@@ -1,0 +1,87 @@
+"""Owner-authorized public product pages, separate from general approved articles."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import urllib.error
+import urllib.request
+
+import gumroad_autolist as auto
+import selltest
+import selltest_site
+import tg_listed
+from gumroad_api import NoRedirect
+
+
+def build(db_path=None, site_dir=None, products_dir=None):
+    products=selltest.products_root(products_dir)
+    site=Path(site_dir)
+    site.mkdir(parents=True,exist_ok=True)
+    listed=set(tg_listed.listed_ids(db_path))
+    packs=selltest.candidates(db_path,products,now=None) if listed else []
+    built=[]
+    for pack in packs:
+        if pack['id'] not in listed:continue
+        model=selltest_site.page_model(pack['id'],False,products,db_path,pack_spec=pack)
+        model['images']=['cover.png']
+        slug=f'listed-{pack["id"]}'
+        model['url']=selltest_site.base_url(db_path)+'/'+slug+'/'
+        page=selltest_site.render(model)
+        selltest_site.public_check(page)
+        source=selltest_site.safe_path(products,Path('upload')/pack['folder']/'cover.png')
+        if selltest_site.landing_page.HAS_PILLOW:
+            with selltest_site.landing_page.Image.open(source) as image:image.verify()
+        dest=selltest_site.safe_path(site,slug);dest.mkdir(exist_ok=True)
+        draft=selltest_site.safe_path(products,Path('listed-page-drafts')/slug)
+        draft.mkdir(parents=True,exist_ok=True)
+        for root in (draft,dest):
+            selltest_site.safe_path(root,'index.html').write_text(page)
+            shutil.copyfile(source,selltest_site.safe_path(root,'cover.png'))
+        built.append(slug)
+    for path in site.glob('listed-*'):
+        if re.fullmatch(r'listed-\d+',path.name) and path.name not in built:
+            if path.is_symlink():raise ValueError('Listed page symlink refused')
+            shutil.rmtree(path)
+    return built
+
+
+def prepare(db_path=None,products_dir=None):
+    if not tg_listed.listed_ids(db_path) and not auto.get('pages_catalog',None,db_path):return []
+    products=selltest.products_root(products_dir)
+    site=products/'listed-site'
+    built=build(db_path,site,products)
+    digest=hashlib.sha256()
+    for path in sorted(site.rglob('*')):
+        if path.is_file():digest.update(str(path.relative_to(site)).encode());digest.update(path.read_bytes())
+    auto.put('pages_catalog',digest.hexdigest(),db_path)
+    return built
+
+
+def dispatch(db_path=None,env=None,opener=None,send=None):
+    """Run after saved state is available on main. The bot build ships listed pages only."""
+    env=os.environ if env is None else env
+    if not auto.get('pages_catalog',None,db_path):return False
+    repo,token=env.get('GITHUB_REPOSITORY',''),env.get('GITHUB_TOKEN','')
+    sha=env.get('LISTED_STATE_SHA','')
+    if not token or not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repo):return False
+    opener=opener or urllib.request.build_opener(NoRedirect()).open
+    base='https://api.github.com/repos/'+repo+'/actions/workflows/publish.yml'
+    headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','User-Agent':'chilli-listed-pages','Content-Type':'application/json'}
+    try:
+        with opener(urllib.request.Request(base+'/runs?per_page=10',headers=headers),timeout=15) as response:
+            runs=json.load(response).get('workflow_runs',[])
+        if sha and any(r.get('head_sha')==sha and (r.get('status')!='completed' or r.get('conclusion')=='success') for r in runs):
+            return False
+        body=json.dumps({'ref':'main','inputs':{'publish_approved':True}}).encode()
+        with opener(urllib.request.Request(base+'/dispatches',data=body,headers=headers,method='POST'),timeout=15) as response:
+            if response.status != 204:raise ValueError('dispatch result')
+        return True
+    except (OSError,ValueError,urllib.error.URLError):
+        auto.report('Listed Pack Pages request kaaledu; Pages setup/Actions permissions check cheyandi.\nNext: /autolist status',send)
+        return False
+
+
+if __name__=='__main__':
+    dispatch()

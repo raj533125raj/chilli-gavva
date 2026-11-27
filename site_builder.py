@@ -13,6 +13,8 @@ import os
 import re
 import sqlite3
 import sys
+from pathlib import Path
+import shutil
 
 import guardrails
 
@@ -65,6 +67,21 @@ def connect(db_path=None):
 def build(db_path=None, site_dir=None, products_dir=None):
     site_dir = site_dir or SITE_DIR
     os.makedirs(site_dir, exist_ok=True)
+    # The robot may publish listed products only. Owner-started publication keeps
+    # the existing explicit approval flow for articles and other page snapshots.
+    import listed_site
+    robot_pages = os.environ.get('GITHUB_ACTOR') == 'github-actions[bot]'
+    if robot_pages:
+        slugs=listed_site.build(db_path,site_dir,products_dir)
+        for child in Path(site_dir).iterdir():
+            if child.name in slugs or child.name == '.gitkeep':continue
+            if child.is_symlink():raise ValueError('Public site symlink refused')
+            if child.is_dir():shutil.rmtree(child)
+            else:child.unlink()
+        items=''.join(f'<li><a href="{s}/">{s}</a></li>' for s in slugs)
+        import selltest_site
+        selltest_site.safe_path(site_dir,'index.html').write_text(PAGE.format(title='Product packs',body='<h1>Product packs</h1><ul>'+items+'</ul>'))
+        return slugs
     conn = connect(db_path)
     rows = conn.execute("SELECT a.id, a.title, a.payload FROM approvals a "
                         "WHERE a.kind = 'public_draft' AND a.status = 'approved' "
@@ -85,7 +102,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
     conn.close()
     import selltest_site
     landing = selltest_site.build_approved(db_path, site_dir, products_dir)
-    all_slugs = [s for (s,) in pages] + landing
+    listed = listed_site.build(db_path,site_dir,products_dir)
+    all_slugs = [s for (s,) in pages] + landing + listed
     items = '\n'.join(f'<li><a href="{html.escape(s)}/">{html.escape(s)}</a></li>' for s in all_slugs)
     index = selltest_site.safe_path(site_dir, "index.html")
     if all_slugs:
@@ -93,7 +111,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
     elif index.exists():
         index.unlink()
     selltest_site.sitemap(site_dir, db_path)
-    return built + landing
+    return built + landing + listed
 
 
 if __name__ == "__main__":

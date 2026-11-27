@@ -352,6 +352,8 @@ def main(argv=None):
     run(args.db,args.products)
     import gumroad_sales
     gumroad_sales.watch(args.db)
+    import listed_site
+    listed_site.prepare(args.db,args.products)
     return 0
 
 

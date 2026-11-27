@@ -53,13 +53,13 @@ def public_check(text):
         raise ValueError('Public page contains private data or amounts')
 
 
-def page_model(aid, sample=False, products_dir=None, db_path=None):
+def page_model(aid, sample=False, products_dir=None, db_path=None, *, pack_spec=None):
     import free_sample
     import selltest_listings
     import tg_listed
     import listing_lint
     products = selltest.products_root(products_dir)
-    pack = member(aid, db_path)
+    pack = pack_spec or member(aid, db_path)
     source = safe_path(products, Path('samples' if sample else 'upload') / pack['folder'])
     if not listing_lint.quality_report(source)['ok']:
         raise ValueError('Listing gate fail; /upload '+str(aid)+' chudandi.')
