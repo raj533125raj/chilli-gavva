@@ -1,0 +1,92 @@
+"""Turn a checked buyer pack and its private price profile into a Gumroad draft."""
+from dataclasses import dataclass
+import html
+import json
+from pathlib import Path
+import re
+import zipfile
+
+import buyer_check
+import gumroad_api
+import keyword_bank
+import listing_fields
+import sell_ready
+import store_kits
+
+PROFILE = 'listing-profile.private.json'
+
+
+@dataclass(frozen=True)
+class Listing:
+    aid: int
+    pack: Path
+    name: str
+    description: str
+    price: int
+    currency: str
+    tags: tuple
+    zip_path: Path
+    cover_path: Path
+    kind: str
+    summary: str
+    cover_url: str = ''
+    taxonomy_id: str = ''
+
+    def create_args(self, file_url):
+        return dict(name=self.name, description=self.description, price=self.price, currency=self.currency,
+                    tags=self.tags, file_url=file_url, permalink=f'pack-{self.aid}', summary=self.summary,
+                    taxonomy_id=self.taxonomy_id or None, published=False)
+
+
+def build(pack, db_path=None, products_dir=None):
+    pack = Path(pack)
+    if pack.is_symlink() or any(p.is_symlink() for p in pack.parents):
+        raise ValueError('Pack symlink vaddu')
+    match = re.fullmatch(r'(\d+)-.+', pack.name)
+    if not match:
+        raise ValueError('Pack number ledu')
+    aid = int(match[1])
+    products = Path(products_dir) if products_dir else pack.parent.parent
+    for name in ('product.zip', 'listing.txt', 'cover.png', PROFILE):
+        if (pack/name).is_symlink() or not (pack/name).is_file():
+            raise ValueError('Pack files leda private listing profile ledu')
+    with zipfile.ZipFile(pack/'product.zip') as archive:
+        if not archive.namelist() or archive.testzip() or any(Path(n).is_absolute() or '..' in Path(n).parts for n in archive.namelist()):
+            raise ValueError('Buyer ZIP sari ledu')
+    profile = json.loads((pack/PROFILE).read_text())
+    price = profile.get('price_cents')
+    currency = profile.get('currency', 'usd')
+    if type(price) is not int or price < 0 or not isinstance(currency, str) or not re.fullmatch('[a-z]{3}', currency):
+        raise ValueError('Private profile lo price_cents integer, currency kavali')
+    evaluation = sell_ready.evaluate_pack(pack, products/'marketing')
+    import truth_check
+    truth = truth_check.check(str(sell_ready.truth_source(pack)))
+    if evaluation.get('status') != 'SELLABLE' or truth.get('verdict') != 'ready':
+        raise ValueError('SELLABLE mariyu truth ready kavali; /ready chudandi')
+    info = store_kits.parse_listing_file(pack/'listing.txt')
+    kind = store_kits.gumroad_product_type(pack, info)
+    # Use the existing buyer-copy preparation, never invent new marketing claims.
+    result = buyer_check.prepare(pack, kind, aid, db_path, products)
+    checks = result['after']['checks']
+    if not all(checks.get(key) is True for key in ('title','inside','problem','files','amounts')):
+        raise ValueError('Buyer check pass kaaledu; /buyercheck chudandi')
+    staged = Path(result['listing']).read_text()
+    fields = listing_fields.parse_fields(staged)
+    title = fields['title']
+    if keyword_bank.contains_brand_or_money(title) or re.search(r'[™®©]', title):
+        raise ValueError('Title lo brand/trademark vaddu')
+    info = dict(store_kits.parse_listing_file(Path(result['listing'])), title=title)
+    copy = store_kits.gumroad_copy(pack, info)
+    description = listing_fields.buyer_description(fields['description'], staged)
+    if sell_ready.check_money_text(title + '\n' + description):
+        raise ValueError('Public copy lo amounts vaddu')
+    description_html = '\n'.join('<p>' + html.escape(block).replace('\n','<br>') + '</p>'
+                                 for block in description.split('\n\n') if block.strip())
+    cover_url = profile.get('cover_url', '')
+    if cover_url and not gumroad_api.https_url(cover_url):
+        raise ValueError('Cover URL HTTPS kavali')
+    taxonomy = profile.get('taxonomy_id', '')
+    if not isinstance(taxonomy, (str, int)) or isinstance(taxonomy, bool):
+        raise ValueError('Taxonomy sari ledu')
+    return Listing(aid, pack, title, description_html, price, currency, tuple(copy['tags'][:5]),
+                   pack/'product.zip', pack/'cover.png', kind, copy['hook'], cover_url, str(taxonomy))
