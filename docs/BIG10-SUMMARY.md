@@ -1,0 +1,10 @@
+- BIG-10 is complete on branch robot-cx10.
+- The robot can create guarded Gumroad listings, limited to two new packs per India day.
+- Automatic listing starts OFF and needs a successful live probe before the owner turns it ON.
+- Create a Gumroad access token with product editing and sales access.
+- Save it as the GitHub secret GUMROAD_ACCESS_TOKEN, and keep each pack’s price in its private listing profile.
+- Run agent-cycle with gumroad_probe=yes, wait for the Telegram success reply, then send /autolist on once.
+- Use /autolist off to stop, /unlist N to disable a listing, and /relist N to restore a checked pack.
+- Sales update private test counts; listed product pages and optional guarded Pinterest posting are connected.
+- All 9294 full-suite tests and all three UTC clock checks passed with twelve real packs retained.
+- Every task is committed locally; protected files are unchanged, .jobs is untracked, and nothing was pushed.
