@@ -25,20 +25,24 @@ def build(db_path=None, site_dir=None, products_dir=None):
     for pack in packs:
         if pack['id'] not in listed:continue
         model=selltest_site.page_model(pack['id'],False,products,db_path,pack_spec=pack)
-        model['images']=['cover.png']
+        image_root=selltest_site.safe_path(products,Path('upload')/pack['folder'])
+        images=['cover.png']+[p.name for p in sorted(image_root.glob('preview*.png'))
+                              if re.fullmatch(r'preview[-_][1-9][0-9]*\.png',p.name)]
+        model['images']=images
         slug=f'listed-{pack["id"]}'
         model['url']=selltest_site.base_url(db_path)+'/'+slug+'/'
         page=selltest_site.render(model)
         selltest_site.public_check(page)
-        source=selltest_site.safe_path(products,Path('upload')/pack['folder']/'cover.png')
-        if selltest_site.landing_page.HAS_PILLOW:
-            with selltest_site.landing_page.Image.open(source) as image:image.verify()
         dest=selltest_site.safe_path(site,slug);dest.mkdir(exist_ok=True)
         draft=selltest_site.safe_path(products,Path('listed-page-drafts')/slug)
         draft.mkdir(parents=True,exist_ok=True)
         for root in (draft,dest):
             selltest_site.safe_path(root,'index.html').write_text(page)
-            shutil.copyfile(source,selltest_site.safe_path(root,'cover.png'))
+            for name in images:
+                source=selltest_site.safe_path(image_root,name)
+                if selltest_site.landing_page.HAS_PILLOW:
+                    with selltest_site.landing_page.Image.open(source) as image:image.verify()
+                shutil.copyfile(source,selltest_site.safe_path(root,name))
         built.append(slug)
     for path in site.glob('listed-*'):
         if re.fullmatch(r'listed-\d+',path.name) and path.name not in built:
@@ -57,6 +61,54 @@ def prepare(db_path=None,products_dir=None):
         if path.is_file():digest.update(str(path.relative_to(site)).encode());digest.update(path.read_bytes())
     auto.put('pages_catalog',digest.hexdigest(),db_path)
     return built
+
+
+def sync_covers(db_path=None, products_dir=None, client=None, opener=None, max_checks=8):
+    """Attach only the exact checked images already live on the public Pages site."""
+    if not auto.enabled(db_path) or not __import__('guardrails').automation_allowed(db_path):
+        return []
+    if client is None and not auto.configured_token():
+        return []
+    from gumroad_api import Client, APIError
+    client=client or Client(auto.configured_token())
+    opener=opener or urllib.request.build_opener(NoRedirect()).open
+    products=selltest.products_root(products_dir)
+    base=selltest_site.base_url(db_path)
+    completed=[]
+    checked=0
+    for aid,row in auto.records(db_path).items():
+        if row['state']!='listed' or not row['product_id']:
+            continue
+        root=selltest_site.safe_path(products,Path('listed-site')/f'listed-{aid}')
+        if not root.is_dir():
+            continue
+        for image in sorted(root.glob('*.png')):
+            if not re.fullmatch(r'cover\.png|preview[-_][1-9][0-9]*\.png',image.name):
+                continue
+            image=selltest_site.safe_path(root,image.name)
+            data=image.read_bytes()
+            digest=hashlib.sha256(data).hexdigest()
+            key=f'pages-cover:{aid}:{image.name}'
+            if auto.get(key,None,db_path)==digest:
+                continue
+            if checked>=max_checks:
+                return completed
+            checked+=1
+            url=base+f'/listed-{aid}/'+image.name
+            try:
+                request=urllib.request.Request(url,headers={'User-Agent':'chilli-gavva-cover-check'})
+                with opener(request,timeout=10) as response:
+                    live=response.read(8*1024*1024+1)
+                if hashlib.sha256(live).hexdigest()!=digest:
+                    continue
+                if not auto.enabled(db_path) or not __import__('guardrails').automation_allowed(db_path):
+                    return completed
+                client.add_cover(row['product_id'],url)
+                auto.put(key,digest,db_path)
+                completed.append(url)
+            except (APIError,OSError,ValueError):
+                continue  # Pages can still be deploying; the next normal cycle checks again.
+    return completed
 
 
 def dispatch(db_path=None,env=None,opener=None,send=None):

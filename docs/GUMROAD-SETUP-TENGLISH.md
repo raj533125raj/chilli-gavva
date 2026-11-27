@@ -8,7 +8,7 @@
 6. `/autolist status`: switch, probe, ee roju Robot count, next Pack chudandi. `/autolist off` future listings aaputhundi. `/unlist N` remote listing disable chestundi. `/relist N` same checked remote product ni restore chestundi; sell-test day reset kaadu.
 7. GitHub inbox step token choodadu: listing/unlist/relist request private DB lo save avutundi. Ade run lo taruvata secret unna step execute chesi Telegram result pampisthundi. Token unna Mac command immediate ga execute avvachu.
 8. Max 2 listing reservations per IST day; failed Pack repu maatrame retry, total max 2 tries. Timeout tarvata product ID confirm kaakapothe auto stop; Store drafts owner check cheyali. Known product ki `/unlist N`, malli probe; unknown ID unte Store lo draft check cheyandi.
-9. Cover public URL lekapothe listing aagadu; owner Store lo cover add cheyochu. Sales auto ga private ledger/test counts lo vastayi. Public status lo amounts/buyer details undavu.
+9. Listed Pack cover mariyu previews Pages site lo publish avutayi. Images live ayyaka normal run lo robot public HTTPS URLs ni Gumroad covers API ki pampistundi. Pages live kaakapothe clean ga skip chesi next run lo check chestundi. Sales auto ga private ledger/test counts lo vastayi. Public status lo amounts/buyer details undavu.
 10. Listed product Pages kosam existing Pages setup kavali: [Pages steps](PAGES-TENGLISH.md). State save ayyaka bot existing publish workflow request chestundi; bot publication listed products maatrame. Owner-started article publishing existing approval flow lo untundi.
 
 Robot purchases, payouts, buyer emails, account settings marchadu. Pinterest separate optional setup: [Pinterest steps](PINTEREST-SETUP-TENGLISH.md).

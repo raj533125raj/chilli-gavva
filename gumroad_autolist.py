@@ -266,8 +266,6 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 except APIError as exc:
                     if exc.status in (401,403,404):raise
                     report(f'Pack #{pack.aid}: Cover add kaaledu; Store lo cover pettandi.\nNext: /autolist status',send)
-            else:
-                report(f'Pack #{pack.aid}: Public cover URL ledu; Store lo cover pettandi.\nNext: /autolist status',send)
             fresh = listing_builder.build(pack.pack,db_path,products_dir)
             if fresh != pack or hashlib.sha256(pack.zip_path.read_bytes()).digest() != digest:
                 raise APIError('Pack maarindi; malli check cheyali')
@@ -465,6 +463,7 @@ def main(argv=None):
     gumroad_sales.watch(args.db)
     import listed_site
     listed_site.prepare(args.db,args.products)
+    listed_site.sync_covers(args.db,args.products)
     import pinterest_api
     pinterest_api.run(args.db,args.products)
     return 0
