@@ -9,8 +9,8 @@ updates=[];
 env.MONTHLY_MINUTES_BUDGET=1700;env.MONTHLY_MINUTES_HARD_CAP=1900;
 values.set('runs',JSON.stringify({month:'2026-11',minutes:1650,runStarted:now-720*60000,runEnded:now-710*60000}));
 values.set('clock',JSON.stringify({lastDispatch:now-720*60000}));
-assert.equal((await worker.tick(env,now,fetchFn)).action,'alarm');
-assert.equal((await worker.tick(env,now+31*60000,fetchFn)).action,'budget-wait');
+assert.equal((await worker.tick(env,now,fetchFn)).action,'watchdog');
+assert.equal((await worker.tick(env,now+31*60000,fetchFn)).action,'watchdog');
 values.set('runs',JSON.stringify({month:'2026-11',minutes:1900,runEnded:now-720*60000}));
 assert.equal((await worker.tick(env,now+211*60000,fetchFn)).action,'budget-wait');
 """)
@@ -24,5 +24,5 @@ assert.equal((await worker.tick(env,now,fetchFn)).action,'budget-wait');
 """)
 
     def test_daily_report_uses_actual_run_age(self):
-        self.assertEqual(daily_report.last_run_line({'minutes_since_last_run':720}),'Last robot run: 12.0 h ago')
+        self.assertEqual(daily_report.last_run_line({'minutes_since_last_success':720}),'Last good run: 720 min ago')
         self.assertIn('unknown',daily_report.last_run_line({'minutes_since_last_dispatch':1}))

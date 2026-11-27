@@ -138,19 +138,39 @@ export async function telegramTokenOk(env, fetchFn) {
   }
 }
 
-export async function dispatch(env, s, reason, fetchFn) {
-  const r = await fetchFn(`https://api.github.com/repos/${s.repo}/actions/workflows/${WORKFLOW}/dispatches`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "chilli-gavva-clock",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ ref: "main", inputs: { reason } }),
-  });
-  return r.status === 204;
+export async function dispatch(env, s, reason, fetchFn, now = Date.now()) {
+  let status = 0;
+  try {
+    const r = await fetchFn(`https://api.github.com/repos/${s.repo}/actions/workflows/${WORKFLOW}/dispatches`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "chilli-gavva-clock", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main", inputs: { reason } }),
+    });
+    status = r.status;
+    if (status === 204) return true;
+  } catch { /* The fixed reason below never includes request URLs or credentials. */ }
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+    const key = `dispatch-notice:${Math.floor(now / 86400000)}`;
+    if (!(await env.STATE.get(key))) {
+      // Reserve before sending: a network timeout may still deliver the notice.
+      await env.STATE.put(key, "1", { expirationTtl: 86400 });
+      try {
+        const reasonText = Number.isInteger(status) && status >= 100 && status <= 599 ? `HTTP ${status}` : "connection problem";
+        await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({chat_id: env.TELEGRAM_CHAT_ID,
+            text: `GitHub run start kaaledu (${reasonText}); robot malli try chestundi. Next: /status`}),
+        });
+      } catch { /* One bounded notice; later ticks still handle owner messages. */ }
+    }
+  }
+  return false;
+}
+
+export function lastGood(runs) {
+  if (Object.prototype.hasOwnProperty.call(runs, "lastSuccess")) return Number(runs.lastSuccess) || 0;
+  return Number(runs.runEnded) || 0; // compatible with the previous Worker record
 }
 
 // ---- the every-minute tick ---------------------------------------------------------------
@@ -164,13 +184,21 @@ export async function tick(env, now, fetchFn = fetch) {
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && used < s.hardCap) {
     const newest = await newestOwnerUpdate(env, fetchFn, now).catch(() => null);
     if (newest !== null && newest > (clock.lastUpdateId ?? -1)) {
-      if (!(await dispatch(env, s, "doorbell", fetchFn))) return { action: "doorbell-failed" };
+      if (!(await dispatch(env, s, "doorbell", fetchFn, now))) return { action: "doorbell-failed" };
       await env.STATE.put("clock", JSON.stringify({ ...clock, lastUpdateId: newest, lastDispatch: now }));
       return { action: "doorbell" };
     }
   }
 
-  if (now - (clock.lastDispatch || 0) < s.alarmMinutes * MINUTE - 30 * 1000) return { action: "idle" };
+  if (now - (clock.lastDispatch || 0) < s.alarmMinutes * MINUTE) return { action: "idle" };
+  const reference = lastGood(runs) || Number(runs.firstSeen) || Number(runs.runStarted) || 0;
+  if (reference > 0 && now - reference >= 90 * MINUTE && used < s.hardCap
+      && now - (clock.lastDispatch || 0) >= 30 * MINUTE && !runInProgress(runs, now, s)) {
+    // Reserve even a refused request, bounding watchdog attempts to one per thirty minutes.
+    await env.STATE.put("clock", JSON.stringify({ ...clock, lastDispatch: now }));
+    const ok = await dispatch(env, s, "watchdog", fetchFn, now);
+    return { action: ok ? "watchdog" : "watchdog-failed" };
+  }
   // Pacing must not hide a skipped GitHub cron for hours. Reserve a bounded
   // stale-run fallback under the hard monthly cap; successful dispatches cool
   // down even when GitHub fails to start the requested run.
@@ -179,7 +207,7 @@ export async function tick(env, now, fetchFn = fetch) {
     && now - (clock.lastDispatch || 0) >= 60 * MINUTE;
   if (!alarmAllowed(used, now, s) && !(stale && used < s.hardCap)) return { action: "budget-wait", used };
   if (runInProgress(runs, now, s)) return { action: "run-in-progress" };
-  if (!(await dispatch(env, s, "alarm", fetchFn))) return { action: "alarm-failed" };
+  if (!(await dispatch(env, s, "alarm", fetchFn, now))) return { action: "alarm-failed" };
   await env.STATE.put("clock", JSON.stringify({ ...clock, lastDispatch: now }));
   return { action: "alarm" };
 }
@@ -235,7 +263,8 @@ export async function handle(request, env, now, fetchFn = fetch) {
       const month = monthKey(now);
       const fresh = runs.month === month ? runs : { month, minutes: 0, runs: 0 };
       const next = { ...fresh, month, minutes: fresh.minutes + minutes, runs: (fresh.runs || 0) + 1, runEnded: now,
-        runStarted: runs.runStarted };
+        runStarted: runs.runStarted, firstSeen: runs.firstSeen || runs.runStarted || now,
+        lastSuccess: body.success === true ? now : lastGood(runs) || null };
       await env.STATE.put("runs", JSON.stringify(next));
       return json({ ok: true, month_minutes: next.minutes });
     }
@@ -252,6 +281,7 @@ export async function handle(request, env, now, fetchFn = fetch) {
       minutes_since_last_dispatch: clock.lastDispatch ? Math.round((now - clock.lastDispatch) / MINUTE) : null,
       minutes_since_last_run: Math.max(runs.runStarted || 0, runs.runEnded || 0)
         ? Math.max(0, Math.round((now - Math.max(runs.runStarted || 0, runs.runEnded || 0)) / MINUTE)) : null,
+      minutes_since_last_success: lastGood(runs) ? Math.max(0, Math.round((now - lastGood(runs)) / MINUTE)) : null,
       month_minutes: monthMinutes(runs, now),
       month_runs: runs.month === monthKey(now) ? runs.runs || 0 : 0,
       budget: s.budget,
@@ -266,7 +296,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(tick(env, Date.now())
       .then((r) => console.log(JSON.stringify(r)))
-      .catch((e) => console.log("tick error: " + String(e && e.message).slice(0, 120))));
+      .catch(() => console.log("Clock tick could not finish; next tick will retry.")));
   },
   async fetch(request, env) {
     return handle(request, env, Date.now());

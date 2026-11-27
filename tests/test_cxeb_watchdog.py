@@ -1,0 +1,60 @@
+import json
+import unittest
+from unittest.mock import patch
+import always_on
+import daily_report
+from tests.test_cxo_alarm_worker import AlarmButtonTests
+
+
+class Watchdog(AlarmButtonTests):
+    def test_ninety_minutes_without_success_dispatches_at_most_each_thirty(self):
+        self.run_case(r"""
+updates=[];
+values.set('runs',JSON.stringify({month:'2026-11',minutes:19999,lastSuccess:now-90*60000,runEnded:now-5*60000}));
+assert.equal((await worker.tick(env,now,fetchFn)).action,'watchdog');
+assert.equal((await worker.tick(env,now+29*60000,fetchFn)).action,'idle');
+assert.equal((await worker.tick(env,now+30*60000,fetchFn)).action,'watchdog');
+assert.deepEqual(dispatchCalls().map(x=>JSON.parse(x.options.body).inputs.reason),['watchdog','watchdog']);
+""")
+    def test_mac_and_owner_hard_cap_still_win(self):
+        self.run_case(r"""
+updates=[];
+values.set('runs',JSON.stringify({lastSuccess:now-120*60000,month:'2026-11',minutes:30000}));
+assert.equal((await worker.tick(env,now,fetchFn)).action,'budget-wait');
+values.set('mac',String(now));
+assert.equal((await worker.tick(env,now,fetchFn)).action,'mac-alive');
+assert.equal(dispatchCalls().length,0);
+""")
+    def test_refusal_reserves_cooldown_and_sends_one_fixed_reason(self):
+        self.run_case(r"""
+updates=[];dispatchOK=false;
+values.set('runs',JSON.stringify({lastSuccess:now-120*60000}));
+assert.equal((await worker.tick(env,now,fetchFn)).action,'watchdog-failed');
+await worker.tick(env,now+60000,fetchFn);
+await worker.tick(env,now+30*60000,fetchFn);
+const notices=calls.filter(c=>c.url.includes('/sendMessage'));
+assert.equal(notices.length,1);
+assert.match(JSON.parse(notices[0].options.body).text,/HTTP 503/);
+assert.equal(dispatchCalls().length,2);
+""")
+    def test_only_successful_end_advances_good_run_even_across_month(self):
+        self.run_case(r"""
+env.WORKER_SECRET='fixture';
+const end=async(body,time)=>worker.handle(new Request('https://clock.example/run',{method:'POST',headers:{Authorization:'Bearer fixture'},body:JSON.stringify({phase:'end',minutes:2,...body})}),env,time,fetchFn);
+await end({success:true},now);
+await end({success:false},now+120*60000);
+assert.equal(JSON.parse(values.get('runs')).lastSuccess,now);
+const response=await worker.handle(new Request('https://clock.example/status',{headers:{Authorization:'Bearer fixture'}}),env,now+121*60000,fetchFn);
+assert.equal((await response.json()).minutes_since_last_success,121);
+""")
+
+
+class Report(unittest.TestCase):
+    def test_success_is_reported_only_when_cycle_really_ran(self):
+        for status,ran,expected in [('success','true',True),('failure','true',False),('success','false',False)]:
+            with patch.object(always_on,'run_finished',return_value={'ok':True}) as finish:
+                always_on.main(['report'],env={'CYCLE_STATUS':status,'ROBOT_RAN':ran})
+            self.assertEqual(finish.call_args.kwargs['success'],expected)
+    def test_actual_age_and_unknown_are_honest(self):
+        self.assertEqual(daily_report.last_run_line({'minutes_since_last_success':95}),'Last good run: 95 min ago')
+        self.assertIn('unknown',daily_report.last_run_line({'minutes_since_last_run':2}))

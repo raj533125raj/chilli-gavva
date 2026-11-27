@@ -33,7 +33,7 @@ Products built: 0; Built products (last 24h): none
 Product drafts waiting: 0; Proposals waiting: 16 + 0 Self-Improvement (product drafts kaadu, meere decide); Approved today: 0 (owner 0, auto 0); Needs fix today: 32 (top: truth_or_build: Failed to parse spec) — robot fix chestondi 32, owner decision kavali 0
 Upload packs ready: 9 (send /packs to see them); Listed: 0
 Sell test ready: 8/8 packs
-GitHub runs: unknown this month (alarm clock not reachable); Door bell: unknown; Last robot run: unknown
+GitHub runs: unknown this month (alarm clock not reachable); Door bell: unknown; Last good run: unknown
 /buttontest median: unknown (measured presses levu); Button presses received in the last 24h: 0
 Errors: none; Telegram self-check: next run lo check chestundi
 Next step for owner: check upload packs; Next: /listnext — ready Pack ni Gumroad lo pettandi.

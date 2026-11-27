@@ -494,6 +494,8 @@ jobs:
         if: always()
         timeout-minutes: 1
         env:
+          CYCLE_STATUS: ${{ job.status }}
+          ROBOT_RAN: ${{ steps.gate.outputs.run }}
           ALWAYS_ON_URL: ${{ secrets.ALWAYS_ON_URL }}
           ALWAYS_ON_SECRET: ${{ secrets.ALWAYS_ON_SECRET }}
         run: python3 run_failure.py run report -- python3 always_on.py report

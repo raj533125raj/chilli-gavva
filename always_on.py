@@ -74,8 +74,11 @@ def run_started(reason, **kw):
     return call("/run", {"phase": "start", "reason": str(reason)[:20]}, **kw)
 
 
-def run_finished(minutes, **kw):
-    return call("/run", {"phase": "end", "minutes": int(minutes)}, **kw)
+def run_finished(minutes, success=None, **kw):
+    payload = {"phase": "end", "minutes": int(minutes)}
+    if success is not None:
+        payload['success'] = success is True
+    return call("/run", payload, **kw)
 
 
 def billed_minutes(started, now=None, setup_seconds=20):
@@ -122,7 +125,9 @@ def main(argv=None, env=None):
         except ValueError:
             started = time.time()
         minutes = billed_minutes(started)
-        reply = run_finished(minutes)
+        status = env.get("CYCLE_STATUS")
+        success = None if status is None else status == "success" and env.get("ROBOT_RAN") == "true"
+        reply = run_finished(minutes, success=success)
         print(f"Reported about {minutes} billed minute(s) to the alarm clock"
               + ("." if reply else " (clock not set up or not reachable)."))
         return 0

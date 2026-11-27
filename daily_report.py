@@ -70,10 +70,10 @@ def door_bell_line(reply):
 
 
 def last_run_line(reply):
-    minutes = reply.get('minutes_since_last_run')
-    if not isinstance(minutes, (int, float)) or minutes < 0:
-        return 'Last robot run: unknown'
-    return f'Last robot run: {minutes / 60:.1f} h ago'
+    minutes = reply.get('minutes_since_last_success')
+    if type(minutes) not in (int, float) or minutes < 0:
+        return 'Last good run: unknown'
+    return f'Last good run: {round(minutes)} min ago'
 
 
 def _minutes(status_fn=None, reply=None):
