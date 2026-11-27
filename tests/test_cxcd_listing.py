@@ -20,8 +20,9 @@ class ReadyPacksFixture(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
         self.products=Path(temp.name)/'products';self.db=str(Path(temp.name)/'robot.db')
+        self.enterContext(patch.object(pb,'PRODUCTS_DIR',str(self.products)))
         from tools.sell_proof import spec_for
-        for aid,kind in ((51,'sheets'),(52,'resume')):
+        for aid,kind in getattr(self,'PACKS',((51,'sheets'),(52,'resume'))):
             spec=spec_for(kind)
             with guardrails.connect(self.db) as conn:
                 conn.execute("INSERT INTO approvals(id,kind,title,payload,status) VALUES(?,'public_draft',?,?,'approved')",

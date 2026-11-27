@@ -306,7 +306,11 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
     if block or review:
         lines.append('; '.join(value for value in (block,review) if value))
     lines.append(next_step + '; Next: ' + action)
-    lines.extend(providers.splitlines())
+    provider_lines=providers.splitlines()
+    if robot_lists and len(provider_lines)>2:
+        lines.extend([provider_lines[0], '; '.join(provider_lines[1:])])
+    else:
+        lines.extend(provider_lines)
     return "\n".join(lines)
 
 
