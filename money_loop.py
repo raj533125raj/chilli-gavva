@@ -90,6 +90,7 @@ def text(db_path=None, products_dir=None, now=None):
 
 def maybe_send(send, get_state, set_state, db_path=None, products_dir=None, now=None):
     now=now or dt.datetime.now(dt.timezone.utc)
+    if now.tzinfo is None:now=now.replace(tzinfo=dt.timezone.utc)
     local=now.astimezone(dt.timezone(dt.timedelta(hours=5,minutes=30)))
     if local.hour<9 or local.hour>=22:
         return False

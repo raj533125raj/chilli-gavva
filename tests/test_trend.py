@@ -1,6 +1,7 @@
 """Unit tests for trend.py (TREND agent)."""
 
 import json
+import datetime
 import os
 import sqlite3
 import tempfile
@@ -65,6 +66,9 @@ def fake_fetcher(url):
 
 class TrendAgentTests(unittest.TestCase):
     def setUp(self):
+        import notification_hours
+        self.enterContext(mock.patch.object(notification_hours,"local_now",return_value=
+            datetime.datetime(2026,11,27,10,tzinfo=notification_hours.IST)))
         self.tmp = tempfile.TemporaryDirectory()
         self.db_path = os.path.join(self.tmp.name, "test_trend.db")
         self.output_status = os.path.join(self.tmp.name, "status.json")

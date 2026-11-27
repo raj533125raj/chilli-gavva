@@ -37,6 +37,7 @@ import json
 import contextvars
 
 _BUTTON_RECEIPT = contextvars.ContextVar("button_receipt", default=None)
+_AUTOMATIC_OUTPUT = contextvars.ContextVar("automatic_output", default=False)
 import os
 import base64
 import binascii
@@ -304,6 +305,9 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
       - list of rows of button texts e.g. [["✅ 91", "❌ 91"], ...] -> ReplyKeyboardMarkup with resize_keyboard=True
       - "remove" or {"remove_keyboard": True} -> ReplyKeyboardRemove
     """
+    import notification_hours
+    if _AUTOMATIC_OUTPUT.get() and notification_hours.quiet() and not notification_hours.urgent(text):
+        return False
     text = _scrub_outgoing(text)
     if not text:
         diagnostics.record("sendMessage", kind="empty_text")
@@ -460,6 +464,9 @@ def send_alert(token, chat_id, text, buttons=None, db_path=None, now=None):
 
     The same error alert goes out at most once per UTC day; repeats are only counted for /errors.
     Replies to the owner's own commands never come here: those always get an answer."""
+    import notification_hours
+    if notification_hours.quiet(now) and not notification_hours.urgent(text):
+        return False
     first_copy, gated = diagnostics.error_gate(text, db_path=db_path, now=now)
     if not first_copy:
         return True
@@ -2830,29 +2837,23 @@ def send_morning_sell_card(token, owner_chat_id, db_path=None, now=None):
     return True
 
 
-def remind_waiting_drafts(token, owner_chat_id, db_path=None, now=None):
-    """Send one owner reminder for a queue containing a draft older than 12 hours.
-
-    This is intentionally a nudge only: it never calls an approval-changing
-    function.  The timestamp is retained in telegram_state only after a
-    successful send, so a Telegram outage can be retried later.
-    """
-    now = time.time() if now is None else now
-    import auto_approve
-    pending, _ = auto_approve.split_waiting(db_path)
-    has_old_draft = any(ts is not None and now - ts > WAITING_DRAFT_AGE_SECONDS
-                         for ts in (_approval_time(item.get("ts")) for item in pending))
-    if not has_old_draft:
+def remind_waiting_drafts(token, owner_chat_id, db_path=None, now=None, card_text=None):
+    """Deliver waiting information only as part of the once-daily morning card."""
+    if card_text is None:
+        return False  # Standalone draft nudges were retired; an actual card is required.
+    import notification_hours
+    if notification_hours.quiet(now):
         return False
-    try:
-        last = float(get_state(WAITING_DRAFT_REMINDER_STATE, 0, db_path) or 0)
-    except (TypeError, ValueError):
-        last = 0
-    if now - last < WAITING_DRAFT_REMINDER_SECONDS:
+    day=notification_hours.local_now(now).date().isoformat()
+    if get_state(WAITING_DRAFT_REMINDER_STATE,None,db_path)==day:
         return False
-    if not send_text(token, owner_chat_id, f"{len(pending)} drafts waiting - /list"):
-        return False
-    set_state(WAITING_DRAFT_REMINDER_STATE, now, db_path)
+    from tg_menu import owner_reply_pages
+    pages=owner_reply_pages(card_text+'\n'+daily_waiting_line(db_path,
+        now.timestamp() if isinstance(now,datetime.datetime) else now))
+    for page in pages:
+        if not send_text(token,owner_chat_id,page):
+            return False
+    set_state(WAITING_DRAFT_REMINDER_STATE,day,db_path)
     return True
 
 
@@ -2999,12 +3000,26 @@ def _run(db_path=None, recovery=False, stats=None):
         print(stats_line(stats))
         return {"configured": True, "commands": commands, "alerts": autofix_alerts,
                 "waiting_reminder": False, "daily_report": False}
+    context_token=_AUTOMATIC_OUTPUT.set(True)
+    try:
+        return _automatic_run(token,chat_id,db_path,stats,commands,autofix_send)
+    finally:
+        _AUTOMATIC_OUTPUT.reset(context_token)
+
+
+def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
+    import autofix
     if os.environ.get("CHILLI_TEST") != "1":
         try:
             import telegram_selfcheck
             telegram_selfcheck.run(db_path)
         except Exception as exc:
             print("Telegram self-check: " + type(exc).__name__)
+    try:
+        import trend
+        trend.flush_pending_digest(db_path)
+    except Exception as exc:
+        print("Trend digest deferred: " + type(exc).__name__)
     import product_pipeline
     product_pipeline.notify_ready(db_path, lambda text: send_alert(token, chat_id, text, db_path=db_path))
     autofix.poll(get_state, set_state, autofix_send, db_path)
@@ -3015,7 +3030,7 @@ def _run(db_path=None, recovery=False, stats=None):
         print(f"Auto-approve skipped: {type(exc).__name__}")
     print(stats_line(stats))
     alerts = alert_new_drafts(token, chat_id, db_path)
-    waiting_reminder = remind_waiting_drafts(token, chat_id, db_path)
+    waiting_reminder = False
     try:
         # Test runs (CHILLI_TEST=1) must not read the real post plan or send a morning message.
         if os.environ.get("CHILLI_TEST") == "1":
@@ -3041,7 +3056,7 @@ def _run(db_path=None, recovery=False, stats=None):
             daily = False
         else:
             daily = daily_report.maybe_send(
-                lambda text: send_text(token, chat_id, text + "\n" + daily_waiting_line(db_path)),
+                lambda text: remind_waiting_drafts(token, chat_id, db_path, now=daily_report._now(), card_text=text),
                 get_state, set_state, db_path)
             if daily:
                 set_state("daily_report_ist_day", ist_day_str, db_path)

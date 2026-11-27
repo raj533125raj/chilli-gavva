@@ -16,6 +16,10 @@ FEED=[
 ]
 
 class SellingTrends(unittest.TestCase):
+    def setUp(self):
+        import notification_hours
+        import datetime
+        self.enterContext(patch("notification_hours.local_now",return_value=datetime.datetime(2026,11,27,10,tzinfo=notification_hours.IST)))
     def test_scores_and_reasons_match_our_niches(self):
         scored=trend.score_items(FEED)
         self.assertEqual(len({row['score'] for row in scored[:5]}),5)
@@ -35,9 +39,9 @@ class SellingTrends(unittest.TestCase):
             rows=trend.run_trend(db_path=str(Path(temp)/'robot.db'),llm=lambda *a,**k: self.fail('No model should inflate trend scores'))
             self.assertEqual(len(rows),8)
             text=send.call_args.args[2]
-            self.assertEqual(text.count('Score:'),5)
+            self.assertEqual(text.count('Score:'),3)
             self.assertNotIn('benchmark',text)
-            self.assertLessEqual(len(text.splitlines()),15)
+            self.assertLessEqual(len(text.splitlines()),5)
 
     def test_substrings_do_not_invent_resume_relevance(self):
         item=trend.rule_based_score({'title':'Cats printable template'})

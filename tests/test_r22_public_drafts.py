@@ -50,7 +50,7 @@ class PublicDraftTitleTests(unittest.TestCase):
 
 
 class WaitingDraftReminderTests(unittest.TestCase):
-    def test_old_drafts_remind_once_per_twelve_hours_without_approval(self):
+    def test_old_drafts_are_only_in_one_morning_card_without_approval(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = os.path.join(tmp, "robot.db")
             old = "2026-10-20T00:00:00"
@@ -65,10 +65,12 @@ class WaitingDraftReminderTests(unittest.TestCase):
             now = inbox._approval_time("2026-10-20T12:01:00")
             sent = []
             with mock.patch.object(inbox, "send_text", side_effect=lambda *args: sent.append(args[2]) or True):
-                self.assertTrue(inbox.remind_waiting_drafts("fake", "owner", db, now))
+                self.assertFalse(inbox.remind_waiting_drafts("fake", "owner", db, now))
+                self.assertTrue(inbox.remind_waiting_drafts("fake", "owner", db, now,card_text="Morning card\nNext: /list"))
                 self.assertFalse(inbox.remind_waiting_drafts("fake", "owner", db, now + 60))
-                self.assertTrue(inbox.remind_waiting_drafts("fake", "owner", db, now + 12 * 60 * 60))
-            self.assertEqual(sent, ["3 drafts waiting - /list", "3 drafts waiting - /list"])
+                self.assertFalse(inbox.remind_waiting_drafts("fake", "owner", db, now + 12 * 60 * 60))
+            self.assertEqual(len(sent),1)
+            self.assertIn("Drafts waiting: 3",sent[0])
             self.assertEqual([guardrails.get_approval(item_id, db)["status"] for item_id in approval_ids],
                              ["pending"] * 3)
 

@@ -439,27 +439,43 @@ def digest_buttons(items: list[dict]):
 
 
 def send_telegram_digest(items: list[dict], db_path=None):
-    """Send ONE short Telegram digest with top items and interactivity buttons."""
-    items=digest_items(items)
+    """Automatic digest: at most five lines, delivered in the owner's daytime."""
+    import notification_hours
+    import telegram_inbox
+    items=digest_items(items)[:3]
     if not items:
         return False
-    configured, token, chat_id = notify._telegram_configured()
+    telegram_inbox.set_state('trend_digest_pending',json.dumps(items),db_path)
+    day=notification_hours.local_now().date().isoformat()
+    if notification_hours.quiet() or telegram_inbox.get_state('trend_digest_day',None,db_path)==day:
+        return False
+    configured,token,chat_id=notify._telegram_configured()
     if not configured:
         return False
-    lines = ["🔥 TREND Digest — ammadaniki product ideas:"]
-    for idx,it in enumerate(items,1):
-        lines.append(f"{idx}. {it['title']} | Score: {it['score']}/100 — Why: {it['why']}")
-        if it.get('url'):lines.append(it['url'])
-    lines.append('Next: Deep Dive leda Propose button nokkandi; owner decide cheyandi.')
-    text='\n'.join(lines)
-    btns = digest_buttons(items)
+    lines=['🔥 TREND Digest — useful product ideas:']
+    for idx,item in enumerate(items,1):
+        title=' '.join(str(item['title']).split())[:110]
+        why=' '.join(str(item.get('why','')).split())[:90]
+        url=' '.join(str(item.get('url','')).split())
+        lines.append(f"{idx}. {title} | Score: {item['score']}/100 — Why: {why} "+url)
+    lines.append('Next: /trends pampandi; full vivaralu chudandi.')
+    if not telegram_inbox.send_text(token,chat_id,'\n'.join(lines),buttons=digest_buttons(items)):
+        return False
+    telegram_inbox.set_state('trend_digest_day',day,db_path)
+    telegram_inbox.set_state('trend_digest_pending','',db_path)
+    return True
 
+
+def flush_pending_digest(db_path=None):
     import telegram_inbox
-    return telegram_inbox.send_text(token, chat_id, text, buttons=btns)
+    try:
+        items=json.loads(telegram_inbox.get_state('trend_digest_pending','',db_path) or '[]')
+    except ValueError:
+        return False
+    return send_telegram_digest(items,db_path) if items else False
 
 
 _CALLBACK_PATTERN = re.compile(r"^(?:cb:)?tr:(d|p):(\d{1,9})$")
-
 
 def handle_callback(token, owner_chat_id, data, db_path=None):
     """Handle Telegram callback queries for Deep dive (summary) and Propose."""

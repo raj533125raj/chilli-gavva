@@ -68,6 +68,9 @@ def send(message: str, db_path=None, now=None) -> bool:
     configured, token, chat_id = _telegram_configured(cfg)
     if not configured:
         return False
+    import notification_hours
+    if notification_hours.quiet(now) and not notification_hours.urgent(message):
+        return False
     message = _scrub_outgoing(message)
     if not message:
         diagnostics.record("sendMessage", kind="empty_text")
