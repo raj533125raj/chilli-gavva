@@ -472,6 +472,10 @@ class RecoveryInboxTests(unittest.TestCase):
     def setUp(self):
         import telegram_inbox
         self.inbox = telegram_inbox
+        import notification_hours
+        import datetime
+        self.enterContext(mock.patch.object(notification_hours,'local_now',return_value=
+            datetime.datetime(2026,11,27,10,tzinfo=notification_hours.IST)))
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.db = str(Path(temp.name) / "robot.db")

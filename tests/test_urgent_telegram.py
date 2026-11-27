@@ -174,14 +174,17 @@ class TelegramIntegrationTests(unittest.TestCase):
 
     def test_normal_run_sends_daily_report_once_with_real_transport(self):
         server = Telegram()
-        with mock.patch.object(daily_report, "_now", return_value=datetime.datetime(2026, 11, 4, 4)), \
+        import notification_hours
+        with mock.patch.object(notification_hours,"local_now",return_value=datetime.datetime(2026,11,4,9,30,tzinfo=notification_hours.IST)), \
+                mock.patch.object(daily_report, "_now", return_value=datetime.datetime(2026, 11, 4, 4)), \
                 mock.patch("auto_approve._as_utc", return_value=datetime.datetime(2026, 11, 4, 4, tzinfo=datetime.timezone.utc)), \
                 mock.patch.object(daily_report, "report_text", return_value="Daily health report"), \
                 mock.patch("improver_loop.maybe_run_weekly", return_value=False), \
                 mock.patch("autofix.poll"), mock.patch("product_pipeline.notify_ready"):
             self.assertTrue(self.run_server(server, recovery=False)["daily_report"])
             self.assertFalse(self.run_server(server, recovery=False)["daily_report"])
-        self.assertEqual(len(server.sent), 2)  # one report plus one morning queue digest
+        self.assertEqual(len(server.sent), 3)  # report, morning queue digest, private Ammakalu card
+        self.assertEqual(sum("Ammakalu" in str(message) for message in server.sent),1)
         self.assertEqual(sum("Daily health report" in str(message) for message in server.sent), 1)
         self.assertTrue(Path(self.db + ".daily-receipts/2026-11-04").is_file())
 

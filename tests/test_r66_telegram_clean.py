@@ -219,7 +219,8 @@ class TestR66TelegramClean(unittest.TestCase):
 
         with mock.patch.object(notify, "_telegram_configured", return_value=(True, "tok", OWNER)), \
              mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
-            notify.send("Notice: Bearer token123 key=abc user@domain.com " + "Z" * 5000)
+            notify.send("Notice: Bearer token123 key=abc user@domain.com " + "Z" * 5000,
+                        now=datetime.datetime(2026,11,27,7,tzinfo=datetime.timezone.utc))
 
         sent_text = captured["data"]["text"]
         self.assertNotIn("token123", sent_text)

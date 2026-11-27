@@ -30,6 +30,8 @@ import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
 COMMANDS = [
+    {"cmd":"/trends","words":["trends","trend vivaralu"],
+     "help_en":"Show detailed saved trends", "help_te":"Saved trends full vivaralu chudandi."},
     {
         "cmd": "/ops",
         "words": ["ops", "ops report", "operations report", "ops vivaralu"],
@@ -703,6 +705,20 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
     cleaned = text.strip()
     lower = cleaned.lower()
     first_token = lower.split()[0] if lower.split() else ""
+
+    if first_token in ('/trends','trends') or lower == 'trend vivaralu':
+        import trend
+        conn=trend.connect(ctx.get('db_path'))
+        try:
+            rows=conn.execute('SELECT id,title,url,score,why FROM trend_items ORDER BY day DESC,score DESC,id DESC LIMIT 10').fetchall()
+        finally:
+            conn.close()
+        lines=['Trends — full saved vivaralu:']
+        for aid,title,url,score,why in rows:
+            lines.extend([f'#{aid} {title} | Score: {score}/100',str(why or ''),str(url or '')])
+        if not rows:lines.append('Saved trends inka levu; next research cycle lo chustanu.')
+        lines.append('Next: /trends pampandi; saved ideas chudandi.')
+        return {'text':'\n'.join(lines)}
 
     # Check multi-word command phrases first to prevent false matching
     if (

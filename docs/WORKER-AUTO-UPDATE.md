@@ -25,7 +25,7 @@ copy it privately to GitHub repository Settings → Secrets and variables → Ac
 → CF_API_TOKEN → Update secret. The next ordinary run retries; no manual code
 paste or workflow run is required.
 
-The public `/version` endpoint returns only a twelve-character code hash. The
+The public HTTP endpoint `GET https://clock.example/version` returns only a twelve-character code hash. The
 normal clock status includes that same hash, and the private daily report compares
 it with current source. Deployment runs after the ordinary state save; an outage
 is allowed to fail without blocking the rest of the workflow. Deployment credentials

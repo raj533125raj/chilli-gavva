@@ -92,11 +92,11 @@ class CrashTests(Base):
     def test_owner_gets_one_short_line(self):
         handled, res = self.call("/xyz 3")
         self.assertTrue(handled)
-        self.assertEqual(res, {"text": "/xyz lo problem vachindi, robot fix chestundi."})
+        self.assertEqual(res, {"text": "/xyz lo problem vachindi, robot fix chestundi.\nNext: /status"})
 
     def test_plain_words_use_the_plugins_command(self):
         handled, res = self.call("xyz chupinchu")
-        self.assertEqual(res["text"], "/xyz lo problem vachindi, robot fix chestundi.")
+        self.assertEqual(res["text"], "/xyz lo problem vachindi, robot fix chestundi.\nNext: /status")
 
     def test_other_plugins_still_answer(self):
         handled, res = self.call("/good")
@@ -105,7 +105,7 @@ class CrashTests(Base):
     def test_crash_then_other_plugin_answers_with_note_once_a_day(self):
         handled, res = self.call("all")
         self.assertEqual(res, {"text": "good answer"})          # the other plugin's reply is unchanged
-        self.assertEqual(self.sent, ["/xyz lo problem vachindi, robot fix chestundi."])
+        self.assertEqual(self.sent, ["/xyz lo problem vachindi, robot fix chestundi.\nNext: /status"])
         handled, res = self.call("all")
         self.assertEqual(res, {"text": "good answer"})
         self.assertEqual(len(self.sent), 1)                      # crash line once a day
@@ -119,7 +119,7 @@ class CrashTests(Base):
     def test_crash_beats_menu_guess(self):
         crasher, _good, menu = self.plugins
         handled, res = self.call("/xyz", plugins=[crasher, menu])
-        self.assertEqual(res["text"], "/xyz lo problem vachindi, robot fix chestundi.")
+        self.assertEqual(res["text"], "/xyz lo problem vachindi, robot fix chestundi.\nNext: /status")
 
     def test_system_exit_in_plugin_does_not_stop_the_inbox(self):
         handled, res = self.call("/quit")
@@ -163,7 +163,7 @@ class CrashTests(Base):
         handled, res = self.call("/silent", plugins=[always, good])
         self.assertEqual(res, {"handled": True})
         self.assertIn("sent by plugin", self.sent)
-        self.assertIn("/always_crash lo problem vachindi, robot fix chestundi.", self.sent)
+        self.assertIn("/always_crash lo problem vachindi, robot fix chestundi.\nNext: /status", self.sent)
 
     def test_doctor_log_gets_the_case_when_doctor_loads(self):
         try:
@@ -197,7 +197,7 @@ class ThroughTheInboxTests(Base):
         with contextlib.redirect_stderr(io.StringIO()):
             handled = ti.process_updates("123:abc", OWNER, db_path=self.db)
         self.assertEqual(handled, 2)
-        self.assertEqual(self.sent, ["/xyz lo problem vachindi, robot fix chestundi.", "good answer"])
+        self.assertEqual(self.sent, ["/xyz lo problem vachindi, robot fix chestundi.\nNext: /status", "good answer"])
         self.assertEqual(len(ti.plugin_crashes(self.db)), 1)
 
     def test_real_plugin_still_answers_next_to_a_crasher(self):

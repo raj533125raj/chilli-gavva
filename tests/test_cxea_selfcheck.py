@@ -32,6 +32,7 @@ class SelfCheck(unittest.TestCase):
         report=check.run(self.db,dt.datetime(2026,11,27,tzinfo=dt.timezone.utc))
         self.assertEqual(report['ok']+len(report['problems']),report['total'])
         self.assertGreater(report['total'],38)
+        self.assertIn('tg_autolist',report['handlers_seen'])
         # Only the report was saved in the owner DB; sandbox command mutations never escape.
         self.assertFalse(guardrails.is_paused(self.db))
         with guardrails.connect(self.db) as conn:
@@ -78,3 +79,27 @@ class SelfCheck(unittest.TestCase):
         self.assertIn('Telegram self-check could not finish.',summary)
         self.assertNotIn('tg_broken',summary)
         self.assertEqual(run_failure.safe_detail('Telegram self-check failed cases: private'),run_failure.UNKNOWN)
+
+    def test_actual_child_cannot_open_owner_database_or_write_through_directory_fd(self):
+        import subprocess
+        import sys
+        outside=Path(self.tmp.name)/'outside.db'
+        marker=Path(self.tmp.name)/'marker'
+        marker.write_text('keep')
+        sandbox=Path(self.tmp.name)/'sandbox';sandbox.mkdir()
+        code="""
+import os, sqlite3, sys
+from pathlib import Path
+import telegram_selfcheck as check
+fd=os.open(sys.argv[2],os.O_RDONLY)
+sys.addaudithook(check.audit_guard(Path(sys.argv[1])))
+blocked=0
+for operation in (lambda: sqlite3.connect(sys.argv[3]),lambda: os.remove('marker',dir_fd=fd)):
+    try: operation()
+    except PermissionError: blocked+=1
+assert blocked==2
+"""
+        env=dict(os.environ,PYTHONPATH=str(Path(check.__file__).parent),PYTHONDONTWRITEBYTECODE='1')
+        result=subprocess.run([sys.executable,'-c',code,str(sandbox),self.tmp.name,str(outside)],cwd=sandbox,env=env,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertFalse(outside.exists());self.assertEqual(marker.read_text(),'keep')

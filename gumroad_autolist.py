@@ -410,6 +410,8 @@ def maybe_start(db_path=None, products_dir=None, now=None, client=None, send=Non
     now=now or dt.datetime.now(dt.timezone.utc)
     if not configured_token() or get('owner_off',False,db_path) is True or not guardrails.automation_allowed(db_path):
         return False
+    if any(row['state'] in {'working','uncertain'} for row in records(db_path).values()):
+        return False
     prior=get('probe',None,db_path)
     if prior is not None and not isinstance(prior,dict):prior=None
     was_enabled=get('enabled',None,db_path)

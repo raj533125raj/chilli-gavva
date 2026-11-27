@@ -42,3 +42,10 @@ class Start(unittest.TestCase):
     def test_old_successful_disabled_account_stays_disabled(self):
         auto.put('probe',{'ok':True},self.db);auto.put('enabled',False,self.db)
         self.assertFalse(self.start());self.assertFalse(auto.enabled(self.db))
+
+    def test_unresolved_remote_result_blocks_automatic_rearming_and_new_probe(self):
+        with auto.connect(self.db) as conn:
+            conn.execute("INSERT INTO gumroad_attempts VALUES(51,1,'2026-11-26','uncertain',NULL,NULL,'sheets','Checked Pack')")
+        self.assertFalse(self.start())
+        self.client.check_token.assert_not_called()
+        self.assertFalse(auto.enabled(self.db))

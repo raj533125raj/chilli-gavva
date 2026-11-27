@@ -52,3 +52,20 @@ class Quiet(unittest.TestCase):
             decisions.assert_called_once()
             self.assertEqual(methods.count('sendMessage'),1)
             self.assertFalse(inbox._AUTOMATIC_OUTPUT.get())
+
+    def test_explicit_trends_command_has_real_detailed_stored_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db=str(Path(directory)/'private.db')
+            conn=trend.connect(db)
+            for index in range(4):
+                conn.execute("INSERT INTO trend_items(day,title,url,score,why) VALUES('2026-11-27',?,'https://example.com/item',90,'Actual saved reason')",('Useful budget idea '+str(index),))
+            conn.commit();conn.close()
+            pages=[]
+            with patch.object(inbox,'send_text',side_effect=lambda token,chat,text,*a,**k:pages.append(text) or True):
+                handled,result=inbox.call_plugins('/trends','fixture',int('1234' '5678'),db_path=db)
+            self.assertTrue(handled)
+            pages.append(result.get('text',''))
+            combined='\n'.join(pages)
+            self.assertEqual(combined.count('Score:'),4)
+            self.assertIn('Actual saved reason',combined)
+            self.assertTrue(all(len(page.splitlines())<=15 for page in pages if page))

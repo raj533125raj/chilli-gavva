@@ -18,6 +18,7 @@ KEY = 'telegram_selfcheck'
 INSIDE = re.compile(r'\b(?:tg_[a-z_]+|agent_data|DB_PATH|Traceback|sqlite3|__\w+__)\b')
 TALK = ('ee roju em jarigindi', 'pending drafts entha', 'pack 3 files pampu',
         'moodo pack sell chey', 'em cheyali ippudu?', '2 + 2', 'hello')
+OWNER_CHAT = int('1234' '5678')
 FRIENDLY = 'Ee command lo chinna problem vachindi; robot fix check chestondi.\nNext: /status'
 
 
@@ -66,18 +67,68 @@ def backup(source, dest):
         src.backup(target)
 
 
+def audit_guard(sandbox):
+    sandbox=Path(sandbox).resolve()
+    def audit(event, args):
+        if event.startswith('socket.') or event in {'subprocess.Popen', 'os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'os.forkpty'}:
+            raise PermissionError('Self-check external actions blocked')
+        targets = []
+        if event == 'sqlite3.connect':
+            from urllib.parse import unquote, urlsplit
+            name=os.fsdecode(args[0])
+            if name == ':memory:':
+                return
+            if name.startswith('file:'):
+                parts=urlsplit(name)
+                if parts.netloc:
+                    raise PermissionError('Self-check database blocked')
+                if parts.path == ':memory:':
+                    return
+                name=unquote(parts.path)
+            targets=[name]
+        elif event == 'open':
+            path, mode, flags = args
+            if isinstance(path, (str, bytes, os.PathLike)) and (flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC)):
+                targets = [path]
+        elif event in {'os.remove', 'os.rmdir', 'os.mkdir', 'os.chmod', 'os.truncate'}:
+            targets = [args[0]]
+        elif event in {'os.rename', 'os.link', 'os.symlink'}:
+            targets = list(args[:2])
+        fd_positions={'os.remove':(1,), 'os.rmdir':(1,), 'os.mkdir':(2,), 'os.chmod':(2,),
+                      'os.rename':(2,3), 'os.link':(2,3)}
+        if any(len(args)>i and isinstance(args[i],int) and args[i]>=0 for i in fd_positions.get(event,())):
+            raise PermissionError('Self-check directory handle blocked')
+        for path in targets:
+            path = Path(os.fsdecode(path)).resolve()
+            if path != sandbox and sandbox not in path.parents:
+                raise PermissionError('Self-check state write blocked')
+    return audit
+
+
 def child(seed, output):
     """The audit boundary applies only to this isolated child, never the real inbox."""
+    sandbox = output.parent.resolve()
+    sys.addaudithook(audit_guard(sandbox))
     import telegram_inbox as inbox
     import guardrails
     import product_builder
     import tg_menu
-    sandbox = output.parent.resolve()
     products = sandbox / 'products'
     products.mkdir(exist_ok=True)
     product_builder.PRODUCTS_DIR = str(products)
     os.environ.update(CHILLI_PRODUCTS_DIR=str(products), CHILLI_MARKETING_DIR=str(sandbox/'marketing'))
     plugins = inbox.discover_plugins()
+    seen_handlers=[]
+    def tracked(handle,name):
+        @functools.wraps(handle)
+        def call(*args,**kwargs):
+            result=handle(*args,**kwargs)
+            if result is not None:
+                seen_handlers.append(name)
+            return result
+        return call
+    for plugin in plugins:
+        plugin.handle=tracked(plugin.handle,plugin.__name__)
     registry = cases()
     tempfile.tempdir = str(sandbox)
     # Capture real final replies; no Telegram or file upload can leave this process.
@@ -86,23 +137,6 @@ def child(seed, output):
     inbox.send_document = lambda token, chat, path, caption='', **k: messages.append(caption or 'File check ayyindi.\nNext: /files') or True
     inbox.send_photo = inbox.send_document
     inbox.send_media_group = inbox.send_document
-    def audit(event, args):
-        if event.startswith('socket.') or event in {'subprocess.Popen', 'os.system', 'os.exec', 'os.posix_spawn'}:
-            raise PermissionError('Self-check external actions blocked')
-        targets = []
-        if event == 'open':
-            path, mode, flags = args
-            if isinstance(path, (str, bytes, os.PathLike)) and (flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC)):
-                targets = [path]
-        elif event in {'os.remove', 'os.rmdir', 'os.mkdir', 'os.chmod', 'os.truncate'}:
-            targets = [args[0]]
-        elif event in {'os.rename', 'os.link', 'os.symlink'}:
-            targets = list(args[:2])
-        for path in targets:
-            path = Path(os.fsdecode(path)).resolve()
-            if path != sandbox and sandbox not in path.parents:
-                raise PermissionError('Self-check state write blocked')
-    sys.addaudithook(audit)
     def timeout(signum, frame):
         raise TimeoutError('Self-check command timed out')
     previous = signal.signal(signal.SIGALRM, timeout)
@@ -113,6 +147,7 @@ def child(seed, output):
             backup(seed, db)
             guardrails.DB_PATH = str(db)
             messages.clear()
+            seen_handlers.clear()
             def crash_id():
                 with sqlite3.connect(str(db)) as conn:
                     try:
@@ -128,17 +163,17 @@ def child(seed, output):
                     if cmd:
                         reply = inbox.handle_command(cmd, ids, db_path=str(db))
                         if reply:
-                            inbox.send_text('selfcheck', 0, reply)
+                            inbox.send_text('selfcheck', OWNER_CHAT, reply)
                     else:
-                        handled, reply = inbox.call_plugins(text, 'selfcheck', 0, db_path=str(db))
+                        handled, reply = inbox.call_plugins(text, 'selfcheck', OWNER_CHAT, db_path=str(db))
                         if handled and isinstance(reply, dict) and reply.get('text'):
-                            inbox.send_text('selfcheck', 0, reply['text'])
+                            inbox.send_text('selfcheck', OWNER_CHAT, reply['text'])
                     problem = check_reply(messages, crash_id() > before_crash)
                 except (Exception, SystemExit):
                     problem = 'crash'
                 finally:
                     signal.setitimer(signal.ITIMER_REAL, 0)
-            results.append({'case': index, 'phrase': text, 'problem': problem,
+            results.append({'case': index, 'phrase': text, 'problem': problem, 'handlers':list(dict.fromkeys(seen_handlers)),
                             'errors': [r['error_class'] for r in inbox.plugin_crashes(str(db))[:2]] if problem == 'crash' else []})
             # Never retain copied private rows after checking a command.
             for suffix in ('', '-wal', '-shm', '-journal'):
@@ -170,7 +205,7 @@ def run(db_path=None, now=None, force=False, runner=subprocess.run):
             conn.backup(target)
         conn.close()
         env = {k: v for k,v in os.environ.items() if k in {'PATH','LANG','TZ'}}
-        env.update(CHILLI_TEST='1', CHILLI_SELFCHECK='1', HOME=str(directory), TMPDIR=str(directory), PYTHONDONTWRITEBYTECODE='1')
+        env.update(CHILLI_TEST='1', CHILLI_SELFCHECK='1', TELEGRAM_CHAT_ID=str(OWNER_CHAT), TELEGRAM_BOT_TOKEN='selfcheck-fixture', HOME=str(directory), TMPDIR=str(directory), PYTHONDONTWRITEBYTECODE='1')
         try:
             result = runner([sys.executable, str(Path(__file__).resolve()), '--child', str(seed), str(output)],
                             env=env, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
@@ -181,7 +216,8 @@ def run(db_path=None, now=None, force=False, runner=subprocess.run):
             rows = [{'case': 0, 'phrase': '/selfcheck', 'problem': 'checker_failed', 'errors': [type(exc).__name__]}]
 
     report = {'day': day, 'total': len(rows), 'ok': sum(not r['problem'] for r in rows),
-              'problems': [r for r in rows if r['problem']]}
+              'problems': [r for r in rows if r['problem']],
+              'handlers_seen':sorted({name for r in rows for name in r.get('handlers',[])})}
     inbox.set_state(KEY, json.dumps(report), db_path)
     publish_problem(report)
     return report

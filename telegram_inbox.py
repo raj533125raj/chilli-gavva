@@ -305,12 +305,12 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
       - list of rows of button texts e.g. [["✅ 91", "❌ 91"], ...] -> ReplyKeyboardMarkup with resize_keyboard=True
       - "remove" or {"remove_keyboard": True} -> ReplyKeyboardRemove
     """
-    import notification_hours
-    if _AUTOMATIC_OUTPUT.get() and notification_hours.quiet() and not notification_hours.urgent(text):
-        return False
     text = _scrub_outgoing(text)
     if not text:
         diagnostics.record("sendMessage", kind="empty_text")
+        return False
+    import notification_hours
+    if _AUTOMATIC_OUTPUT.get() and notification_hours.quiet() and not notification_hours.urgent(text):
         return False
     params = {"chat_id": chat_id, "text": text}
     if buttons:
