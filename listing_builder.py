@@ -16,6 +16,19 @@ import store_kits
 PROFILE = 'listing-profile.private.json'
 
 
+def useful_tags(existing, private=()):
+    if not isinstance(private,(list,tuple)):raise ValueError('Private tags list kavali')
+    tags=[]
+    for raw in list(private)+list(existing):
+        if not isinstance(raw,str):continue
+        tag=' '.join(raw.split())
+        if not tag or len(tag)>20 or keyword_bank.contains_brand_or_money(tag):continue
+        if tag.casefold() not in {t.casefold() for t in tags}:tags.append(tag)
+        if len(tags)==5:break
+    if not tags:raise ValueError('Useful clean search tags kavali')
+    return tuple(tags)
+
+
 @dataclass(frozen=True)
 class Listing:
     aid: int
@@ -54,6 +67,7 @@ def build(pack, db_path=None, products_dir=None):
         if not archive.namelist() or archive.testzip() or any(Path(n).is_absolute() or '..' in Path(n).parts for n in archive.namelist()):
             raise ValueError('Buyer ZIP sari ledu')
     profile = json.loads((pack/PROFILE).read_text())
+    if not isinstance(profile,dict):raise ValueError('Private listing profile object kavali')
     price = profile.get('price_cents')
     currency = profile.get('currency', 'usd')
     if type(price) is not int or price < 0 or not isinstance(currency, str) or not re.fullmatch('[a-z]{3}', currency):
@@ -88,5 +102,5 @@ def build(pack, db_path=None, products_dir=None):
     taxonomy = profile.get('taxonomy_id', '')
     if not isinstance(taxonomy, (str, int)) or isinstance(taxonomy, bool):
         raise ValueError('Taxonomy sari ledu')
-    return Listing(aid, pack, title, description_html, price, currency, tuple(copy['tags'][:5]),
+    return Listing(aid, pack, title, description_html, price, currency, useful_tags(copy['tags'],profile.get('tags',())),
                    pack/'product.zip', pack/'cover.png', kind, copy['hook'], cover_url, str(taxonomy))
