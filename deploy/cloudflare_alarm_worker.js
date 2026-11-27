@@ -7,7 +7,7 @@
 //      OR button press from the owner chat starts the GitHub workflow at once. The peek always asks for
 //      both kinds: Telegram only keeps the kinds a bot last asked for.
 //   3. Alarm: if no run was started for 30 minutes, start the GitHub workflow.
-//      A monthly minutes budget (default 1,700) paces the alarm so GitHub's free 2,000 minutes last.
+//      A monthly minutes budget (default 20000) remains an owner-configurable guard for public free runners.
 //
 // Settings (Worker -> Settings -> Variables and Secrets):
 //   Secrets : GITHUB_TOKEN (fine-grained, this repo only, Actions read/write), WORKER_SECRET,
@@ -25,8 +25,8 @@ export function settings(env) {
     repo: env.GITHUB_REPO || REPO,
     alarmMinutes: Math.max(30, Number(env.ALARM_MINUTES) || 30), // 30 minutes is the fastest allowed
     macStaleMinutes: Number(env.MAC_STALE_MINUTES) || 12,
-    budget: Number(env.MONTHLY_MINUTES_BUDGET) || 1700,
-    hardCap: Number(env.MONTHLY_MINUTES_HARD_CAP) || 1900,
+    budget: Number(env.MONTHLY_MINUTES_BUDGET) || 20000,
+    hardCap: Number(env.MONTHLY_MINUTES_HARD_CAP) || 30000,
     runTimeoutMinutes: 15,
   };
 }
@@ -175,8 +175,8 @@ export async function tick(env, now, fetchFn = fetch) {
   // stale-run fallback under the hard monthly cap; successful dispatches cool
   // down even when GitHub fails to start the requested run.
   const lastRun = Math.max(Number(runs.runStarted) || 0, Number(runs.runEnded) || 0);
-  const stale = lastRun > 0 && now - lastRun >= 210 * MINUTE
-    && now - (clock.lastDispatch || 0) >= 210 * MINUTE;
+  const stale = lastRun > 0 && now - lastRun >= 60 * MINUTE
+    && now - (clock.lastDispatch || 0) >= 60 * MINUTE;
   if (!alarmAllowed(used, now, s) && !(stale && used < s.hardCap)) return { action: "budget-wait", used };
   if (runInProgress(runs, now, s)) return { action: "run-in-progress" };
   if (!(await dispatch(env, s, "alarm", fetchFn))) return { action: "alarm-failed" };

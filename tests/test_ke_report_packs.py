@@ -131,7 +131,7 @@ class TestKeReportPacks(unittest.TestCase):
         self.assertIn("Auto-decided (last 24h): 0 approved, 0 rejected", text)
         self.assertIn("Products built: 0", text)
         self.assertIn("Built products (last 24h): none", text)
-        self.assertIn("GitHub minutes this month: 100 of 2000 free (10 runs)", text)
+        self.assertIn("GitHub runs: 10 this month (public repo — free)", text)
         self.assertIn("Door bell: on", text)
         self.assertIn("Button presses received in the last 24h: 0", text)
         self.assertIn("Errors: none", text)

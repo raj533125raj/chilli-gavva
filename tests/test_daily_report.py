@@ -59,12 +59,12 @@ class DailyTests(Base):
         text = dr.daily_text(self.db, now=today, status_fn=lambda: {"month_minutes": 412, "month_runs": 80})
         self.assertIn("Gemini OK (1 ok, 0 failed)", text)
         self.assertIn("Groq FAIL (0 ok, 1 failed)", text)
-        self.assertIn("GitHub minutes this month: 412 of 2000", text)
+        self.assertIn("GitHub runs: 80 this month (public repo — free)", text)
         self.assertIn("1 task(s) waiting to retry", text)
         text = dr.daily_text(self.db, now=MONDAY, status_fn=lambda: None)
         self.assertIn("Drafts: 2 made, 2 waiting, 1 approved", text)
         self.assertIn("Products built: 1", text)
-        self.assertIn("unknown (alarm clock not reachable)", text)
+        self.assertIn("unknown this month (alarm clock not reachable)", text)
         # Six actionable provider lines are required by BIG-8.
         self.assertLess(len(text), 2000)
 
@@ -128,7 +128,7 @@ class DoorBellAndButtonLineTests(Base):
                                                                    "month_minutes": 3, "month_runs": 2})
         self.assertIn("Door bell: on", text)
         self.assertIn("Button presses received in the last 24h: 2", text)
-        self.assertIn("GitHub minutes this month: 3 of 2000", text)
+        self.assertIn("GitHub runs: 2 this month (public repo — free)", text)
 
     def test_owner_button_press_is_counted_time_only(self):
         a = guardrails.request_approval("public_draft", "Draft x", "body", db_path=self.db)

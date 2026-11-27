@@ -86,11 +86,11 @@ test("door bell resets the alarm timer", async () => {
 });
 
 test("budget pacing and hard cap", async () => {
-  const s = settings({});
+  const s = settings({ MONTHLY_MINUTES_BUDGET: 1700, MONTHLY_MINUTES_HARD_CAP: 1900 });
   assert.equal(alarmAllowed(800, T0, s), true);    // ~half the budget by mid-month is fine
   assert.equal(alarmAllowed(1100, T0, s), false);  // ahead of pace -> wait
   assert.equal(alarmAllowed(1700, Date.UTC(2026, 9, 31, 23), s), false);
-  const e = env({ TELEGRAM_BOT_TOKEN: "tg", TELEGRAM_CHAT_ID: "42" });
+  const e = env({ TELEGRAM_BOT_TOKEN: "tg", TELEGRAM_CHAT_ID: "42", MONTHLY_MINUTES_BUDGET: 1700, MONTHLY_MINUTES_HARD_CAP: 1900 });
   await e.STATE.put("runs", JSON.stringify({ month: "2026-10", minutes: 1950 }));
   const f = fakeFetch([msg(3, 42)]);
   assert.equal((await tick(e, T0, f)).action, "budget-wait");
@@ -171,4 +171,10 @@ test("status says whether the Telegram token works, never shows it", async () =>
   assert.equal(st.door_bell, true);
   const text = JSON.stringify(st);
   assert.ok(!text.includes("GOOD") && !text.includes("42"));
+});
+
+test("public defaults retain owner overrides", () => {
+  assert.equal(settings({}).budget, 20000);
+  assert.equal(settings({}).hardCap, 30000);
+  assert.equal(settings({MONTHLY_MINUTES_BUDGET: "500", MONTHLY_MINUTES_HARD_CAP: "600"}).budget, 500);
 });

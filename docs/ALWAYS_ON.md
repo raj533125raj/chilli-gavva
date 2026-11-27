@@ -103,3 +103,12 @@ If the last actual run is over 210 minutes old, a stale-run fallback can bypass
 soft monthly pacing. It still respects the hard monthly cap, the Mac heartbeat,
 and a 210-minute dispatch cooldown. The status HTTP endpoint exposes actual run age separately
 from the age of the last dispatch request.
+
+## Public repository defaults
+
+The alarm defaults to a monthly guard of 20000 minutes and a hard cap of 30000;
+explicit MONTHLY_MINUTES_BUDGET and MONTHLY_MINUTES_HARD_CAP values still win.
+Stale-run recovery starts after sixty minutes. The owner report displays measured
+run counts, without treating public runners as a limited free-minute allowance.
+[GitHub's runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+confirms standard GitHub-hosted runners are free and unlimited for public repositories.

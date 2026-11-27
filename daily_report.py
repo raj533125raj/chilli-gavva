@@ -78,9 +78,10 @@ def last_run_line(reply):
 
 def _minutes(status_fn=None, reply=None):
     reply = reply if reply is not None else _clock_status(status_fn)
-    if "month_minutes" not in reply:
-        return "GitHub minutes this month: unknown (alarm clock not reachable)"
-    return f"GitHub minutes this month: {reply['month_minutes']} of 2000 free ({reply.get('month_runs', '?')} runs)"
+    runs = reply.get('month_runs')
+    if type(runs) is not int or runs < 0:
+        return "GitHub runs: unknown this month (alarm clock not reachable)"
+    return f"GitHub runs: {runs} this month (public repo — free)"
 
 
 def _count_ready_upload_packs(products_dir=None):
