@@ -11,8 +11,9 @@ class ProbeWorkflow(unittest.TestCase):
         start=text.index('      - name: Gumroad autolist and free traffic')
         end=text.index('      - name: Save state',start)
         step=text[start:end]
-        self.assertIn("github.event.inputs.gumroad_probe == 'yes'",step)
+        self.assertIn('GUMROAD_PROBE:',step)
         self.assertIn('continue-on-error: true',step)
         self.assertIn('python3 gumroad_autolist.py probe',step)
+        self.assertIn('python3 gumroad_autolist.py run',step)
         self.assertLess(text.index('      - name: Pack private products'),start)
         self.assertEqual(text.count('secrets.GUMROAD_ACCESS_TOKEN'),1)

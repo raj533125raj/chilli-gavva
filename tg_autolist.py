@@ -22,6 +22,7 @@ def handle(text,ctx):
     db,products,now=ctx.get('db_path'),ctx.get('products_dir'),ctx.get('now')
     if phrase:
         if not auto.enabled(db):return {'text':'Autolist OFF; probe OK ayyaka on cheyandi.\nNext: /autolist on'}
+        if not auto.configured_token():return {'text':auto.queue_request('list',int(phrase[1]),db)}
         listed=auto.run(db,products,now,send=ctx.get('send_text'),only_id=int(phrase[1]))
         return {'text':('Pack listing chesanu.' if listed else 'Ee Pack listing cheyaledu; gate leda daily slots check cheyandi.')+'\nNext: /autolist status'}
     cmd,value=command[1].lower(),(command[2] or '').lower()
@@ -39,4 +40,5 @@ def handle(text,ctx):
         if value not in ('','status'):return {'text':'on/off/status lo okati ivvandi.\nNext: /autolist status'}
         return {'text':auto.status(db,products,now)}
     if not value.isdigit() or int(value)<=0:return {'text':'Pack number ivvandi.\nNext: /'+cmd+' N'}
+    if not auto.configured_token():return {'text':auto.queue_request(cmd,int(value),db)}
     return {'text':auto.change_listing(int(value),cmd=='relist',db,products,now,send=ctx.get('send_text'))}

@@ -180,6 +180,11 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
     import tg_listed
     if not enabled(db_path) or not guardrails.automation_allowed(db_path):
         return []
+    if client is None and not configured_token():
+        reason='token ledu: GitHub secret GUMROAD_ACCESS_TOKEN pettandi'
+        put('enabled',False,db_path);put('probe',{'ok':False,'reason':reason},db_path)
+        report(reason+'\nNext: Gumroad setup tarvata probe run cheyandi.',send)
+        return []
     client = client or Client(configured_token())
     day = local_day(now)
     results, niches = [], set()
@@ -341,6 +346,34 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
         return reason+'\nNext: /autolist status'
 
 
+def queue_request(action,aid,db_path=None):
+    if action not in ('list','unlist','relist'):raise ValueError('Unknown listing request')
+    with connect(db_path) as conn:
+        conn.execute('CREATE TABLE IF NOT EXISTS gumroad_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, aid INTEGER, done INTEGER DEFAULT 0)')
+        conn.execute('BEGIN IMMEDIATE')
+        if not conn.execute('SELECT 1 FROM gumroad_requests WHERE action=? AND aid=? AND done=0',(action,aid)).fetchone():
+            conn.execute('INSERT INTO gumroad_requests(action,aid) VALUES(?,?)',(action,aid))
+    return f'Pack #{aid} {action} request save chesanu; secret unna step lo chestanu.\nNext: /autolist status'
+
+
+def process_requests(db_path=None,products_dir=None,now=None,client=None,send=None):
+    if client is None and not configured_token():return []
+    with connect(db_path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_requests'").fetchone():return []
+        requests=conn.execute('SELECT id,action,aid FROM gumroad_requests WHERE done=0 ORDER BY id LIMIT 20').fetchall()
+    processed=[]
+    for rid,action,aid in requests:
+        if action=='list':
+            result=run(db_path,products_dir,now,client,send,aid)
+            text=f'Pack #{aid}: '+('listing chesanu.' if result else 'listing cheyaledu; gate/daily slots check cheyandi.')+'\nNext: /autolist status'
+        else:
+            text=change_listing(aid,action=='relist',db_path,products_dir,now,client,send)
+        report(text,send)
+        with connect(db_path) as conn:conn.execute('UPDATE gumroad_requests SET done=1 WHERE id=?',(rid,))
+        processed.append(rid)
+    return processed
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['probe','run'])
@@ -349,6 +382,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.action == 'probe':
         return 0 if probe(args.db, args.products) else 1
+    process_requests(args.db,args.products)
     run(args.db,args.products)
     import gumroad_sales
     gumroad_sales.watch(args.db)

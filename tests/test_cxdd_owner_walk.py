@@ -27,7 +27,7 @@ class OwnerWalk(ReadyPacksFixture):
         self.assertTrue(auto.probe(self.db,self.products,self.ctx['now'],client,send))
         client.enable.assert_not_called();client.delete.assert_called_once()
         self.assertFalse(auto.enabled(self.db))
-        with patch.object(auto,'Client',return_value=client):
+        with patch.object(auto,'Client',return_value=client),patch.object(auto,'configured_token',return_value='fake'):
             reply=self.call('/autolist on');messages.append(reply.get('text',''))
             self.assertTrue(auto.enabled(self.db))
             self.assertEqual(set(auto.run(self.db,self.products,self.ctx['now'],client,send)),{1,2},messages)

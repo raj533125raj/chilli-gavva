@@ -19,6 +19,7 @@ class Commands(unittest.TestCase):
                   'send_text':self.messages.append,'state_get':lambda k,d=None:d,'state_set':lambda k,v:None}
         self.enterContext(patch.dict(os.environ,TELEGRAM_CHAT_ID=CHAT))
         self.enterContext(patch.object(auto,'Client',return_value=self.client))
+        self.enterContext(patch.object(auto,'configured_token',return_value='fake'))
         self.enterContext(patch.object(inbox,'build_plugin_ctx',return_value=self.ctx))
         self.enterContext(patch.object(inbox,'record_plugin_crash',side_effect=AssertionError('plugin crash')))
     def call(self,text):
@@ -61,3 +62,12 @@ class Commands(unittest.TestCase):
         import owner_talk
         self.assertIsNotNone(owner_talk.action_hint('approve 1'))
         self.assertIsNotNone(owner_talk.action_hint('publish pack 1'))
+    def test_inbox_without_token_queues_for_the_secret_scoped_step(self):
+        self.call('pack 1 list chey')
+        with patch.object(auto,'configured_token',return_value=''):
+            self.assertIn('request save chesanu',self.call('/unlist 1'))
+            self.call('/unlist 1')
+        self.client.disable.assert_not_called()
+        self.assertEqual(len(auto.process_requests(self.db,self.products,NOW,self.client,self.messages.append)),1)
+        self.client.disable.assert_called_once_with('pack-1')
+        self.assertFalse(tg_listed.is_listed(1,self.db))

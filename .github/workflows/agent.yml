@@ -106,12 +106,6 @@ jobs:
           DB_KEY: ${{ secrets.DB_KEY }}
         run: python3 run_failure.py run decrypt -- python3 scripts/db_crypt.py decrypt
 
-      - name: Unpack private products
-        timeout-minutes: 2
-        env:
-          DB_KEY: ${{ secrets.DB_KEY }}
-        run: python3 run_failure.py run unpack -- python3 scripts/db_crypt.py unpack-products
-
       # Manual only (Run workflow -> health = yes): one tiny test per AI model + one long-answer test.
       # Prints provider, model, OK/FAIL, error number or timeout, seconds. Never prints keys.
       - name: AI health check (manual only)
@@ -213,6 +207,12 @@ jobs:
           python3 scripts/db_crypt.py decrypt
           git clean -fdq -- exported_content .scheduler_locks
           ROBOT_STEP
+
+      - name: Unpack private products
+        timeout-minutes: 2
+        env:
+          DB_KEY: ${{ secrets.DB_KEY }}
+        run: python3 run_failure.py run unpack -- python3 scripts/db_crypt.py unpack-products
 
       - name: Run scheduled recipe (if slot matches now)
         if: steps.gate.outputs.run == 'true'
@@ -358,14 +358,40 @@ jobs:
         run: python3 run_failure.py run pack -- python3 scripts/db_crypt.py pack-products
 
       - name: Gumroad autolist and free traffic
-        if: steps.gate.outputs.run == 'true' && github.event.inputs.gumroad_probe == 'yes'
+        id: autolist
+        if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         timeout-minutes: 8
         env:
           GUMROAD_ACCESS_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+          PINTEREST_BOARD_ID: ${{ vars.PINTEREST_BOARD_ID }}
+          DB_KEY: ${{ secrets.DB_KEY }}
+          GUMROAD_PROBE: ${{ github.event.inputs.gumroad_probe || 'no' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 gumroad_autolist.py probe
+        run: |
+          # An API outage never stops the later state save. Always pack new private
+          # samples/pages and check exact secret values while they are in memory.
+          set +e
+          if [ "$GUMROAD_PROBE" = "yes" ]; then
+            timeout 300s python3 gumroad_autolist.py probe
+          else
+            timeout 300s python3 gumroad_autolist.py run
+          fi
+          action_rc=$?
+          python3 export_status.py
+          python3 scripts/db_crypt.py pack-products
+          pack_rc=$?
+          python3 secret_guard.py --save
+          guard_rc=$?
+          if [ "$guard_rc" = "0" ] && [ "$pack_rc" = "0" ]; then
+            echo "safe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "safe=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          exit "$action_rc"
 
       - name: Save state
         if: steps.gate.outputs.run == 'true'
@@ -390,6 +416,11 @@ jobs:
           DB_KEY: ${{ secrets.DB_KEY }}
         run: |
           python3 run_failure.py run save -- bash -e -o pipefail <<'ROBOT_STEP'
+          # An outage is safe to save; a failed private-pack or exact-value guard is not.
+          if [ "${{ steps.autolist.outputs.safe }}" != "true" ]; then
+            echo "Private pack or secret check failed; refusing unsafe state save."
+            exit 1
+          fi
           # Monthly drill uses fake data/key only, and saves its month before encryption.
           python3 backup_check.py drill
           # Secret guard: never save a token, key, password, chat id or personal email (blocks the save).
@@ -428,6 +459,19 @@ jobs:
           STATE="agent_data.db.enc products.tar.gz.enc web/data/status.json .scheduler_locks"
           bash scripts/push_state.sh $STATE
           ROBOT_STEP
+
+      - name: Publish listed product pages after saved state
+        if: success() && steps.gate.outputs.run == 'true' && steps.autolist.outputs.safe == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          export LISTED_STATE_SHA="$(git rev-parse HEAD)"
+          python3 listed_site.py
 
       - name: Report minutes to the alarm clock
         if: always()
