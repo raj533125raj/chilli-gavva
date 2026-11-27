@@ -16,6 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
+const CODE_HASH = "44ccfe305244";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -229,6 +230,7 @@ export function authorized(request, env) {
 export async function handle(request, env, now, fetchFn = fetch) {
   const url = new URL(request.url);
   if (url.pathname === "/") return new Response("Chilli Gavva clock is running.\n");
+  if (url.pathname === "/version") return new Response(CODE_HASH + "\n", {headers: {"Content-Type": "text/plain"}});
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
   const s = settings(env);
   const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
@@ -275,6 +277,7 @@ export async function handle(request, env, now, fetchFn = fetch) {
     const clock = await getJson(env, "clock");
     const runs = await getJson(env, "runs");
     return json({
+      code_hash: CODE_HASH,
       mac_alive: macAlive(mac, now, s),
       mac_last_seen_minutes: mac ? Math.round((now - Number(mac)) / MINUTE) : null,
       run_in_progress: runInProgress(runs, now, s),

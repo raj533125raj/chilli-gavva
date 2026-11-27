@@ -132,7 +132,7 @@ class TestKeReportPacks(unittest.TestCase):
         self.assertIn("Products built: 0", text)
         self.assertIn("Built products (last 24h): none", text)
         self.assertIn("GitHub runs: 10 this month (public repo — free)", text)
-        self.assertIn("Door bell: on", text)
+        self.assertIn("Door bell: old ⚠️ (auto update next run)", text)
         self.assertIn("Button presses received in the last 24h: 0", text)
         self.assertIn("Errors: none", text)
         self.assertIn("Next: /listnext", text)

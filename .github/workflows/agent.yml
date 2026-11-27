@@ -477,6 +477,20 @@ jobs:
           bash scripts/push_state.sh $STATE
           ROBOT_STEP
 
+      - name: Update the alarm Worker after saved state
+        id: worker_deploy
+        if: success() && steps.gate.outputs.run == 'true' && steps.autolist.outputs.safe == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          ALWAYS_ON_URL: ${{ secrets.ALWAYS_ON_URL }}
+          DB_KEY: ${{ secrets.DB_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 deploy_worker.py
+
       - name: Publish listed product pages after saved state
         if: success() && steps.gate.outputs.run == 'true' && steps.autolist.outputs.safe == 'true'
         continue-on-error: true

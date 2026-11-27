@@ -110,8 +110,8 @@ class WeeklyTests(Base):
 
 class DoorBellAndButtonLineTests(Base):
     def test_door_bell_line(self):
-        self.assertEqual(dr.door_bell_line({"door_bell": True, "telegram_token_ok": "yes"}), "Door bell: on")
-        self.assertEqual(dr.door_bell_line({"door_bell": False, "telegram_token_ok": "not set"}), "Door bell: off")
+        self.assertEqual(dr.door_bell_line({"door_bell": True, "telegram_token_ok": "yes"}), "Door bell: old ⚠️ (auto update next run)")
+        self.assertEqual(dr.door_bell_line({"door_bell": False, "telegram_token_ok": "not set"}), "Door bell: old ⚠️ (auto update next run)")
         self.assertIn("does NOT accept", dr.door_bell_line({"door_bell": True, "telegram_token_ok": "no"}))
         self.assertIn("unknown", dr.door_bell_line({}))
 
@@ -126,7 +126,7 @@ class DoorBellAndButtonLineTests(Base):
         now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(minutes=1)
         text = dr.daily_text(self.db, now=now, status_fn=lambda: {"door_bell": True, "telegram_token_ok": "yes",
                                                                    "month_minutes": 3, "month_runs": 2})
-        self.assertIn("Door bell: on", text)
+        self.assertIn("Door bell: old ⚠️ (auto update next run)", text)
         self.assertIn("Button presses received in the last 24h: 2", text)
         self.assertIn("GitHub runs: 2 this month (public repo — free)", text)
 

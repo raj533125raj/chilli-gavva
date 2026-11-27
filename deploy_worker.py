@@ -20,6 +20,17 @@ KEEP = ['secret_text', 'plain_text', 'kv_namespace']
 PERMISSION = 'Cloudflare token ki Workers Scripts:Edit permission kavali'
 
 
+def source_version(source=None):
+    source = (ROOT/'deploy/cloudflare_alarm_worker.js').read_text() if source is None else source
+    normalized = re.sub(r'(?m)^const CODE_HASH = "[0-9a-f]{12}";\n', '', source)
+    return hashlib.sha256(normalized.encode()).hexdigest()[:12]
+
+
+def versioned_source(source):
+    return re.sub(r'(?m)^const CODE_HASH = "[0-9a-f]{12}";',
+                  'const CODE_HASH = "' + source_version(source) + '";', source)
+
+
 class APIError(Exception):
     def __init__(self, status=0):
         self.status = status
@@ -145,7 +156,7 @@ def deploy(db_path=None, source_path=None, env=None, client=None, send=None, now
     env=os.environ if env is None else env
     if not env.get('CF_API_TOKEN') or not env.get('CF_ACCOUNT_ID') or not env.get('ALWAYS_ON_URL'):
         return 'not_configured'
-    source=Path(source_path or ROOT/'deploy/cloudflare_alarm_worker.js').read_text()
+    source=versioned_source(Path(source_path or ROOT/'deploy/cloudflare_alarm_worker.js').read_text())
     day=(now or dt.datetime.now(dt.timezone.utc)).date().isoformat()
     import notify
     send=send or notify.send

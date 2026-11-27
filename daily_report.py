@@ -59,14 +59,14 @@ def _clock_status(status_fn=None):
 
 
 def door_bell_line(reply):
-    """Door bell on/off from the alarm clock status (never shows the token)."""
-    if "door_bell" not in reply:
-        return "Door bell: unknown"
-    if not reply.get("door_bell"):
-        return "Door bell: off"
-    if reply.get("telegram_token_ok") == "no":
-        return "Door bell: on, but Telegram does NOT accept its bot token (update it in Cloudflare)"
-    return "Door bell: on"
+    if not reply:
+        return 'Door bell: unknown'
+    from deploy_worker import source_version
+    line = ('Door bell: latest ✅' if reply.get('code_hash') == source_version()
+            else 'Door bell: old ⚠️ (auto update next run)')
+    if reply.get('telegram_token_ok') == 'no':
+        line += '; Worker does NOT accept Telegram token — lead check kavali'
+    return line
 
 
 def last_run_line(reply):
