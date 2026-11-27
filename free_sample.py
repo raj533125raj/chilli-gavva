@@ -66,14 +66,14 @@ def validate(folder):
     return folder
 
 
-def build(aid,products_dir=None,db_path=None):
+def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None):
     import sell_ready
     import tg_listed
     from PIL import Image, ImageOps, ImageDraw
     import mockups
     products=selltest.products_root(products_dir)
     run=selltest.active(db_path)
-    pack=next((p for p in (run or {}).get('packs',[]) if p['id']==aid),None)
+    pack=member_spec or next((p for p in (run or {}).get('packs',[]) if p['id']==aid),None)
     if pack is None:raise ValueError('Pack active Sell test lo ledu')
     name=pack['folder']
     if Path(name).name!=name:raise ValueError('Invalid Pack folder')
@@ -81,7 +81,8 @@ def build(aid,products_dir=None,db_path=None):
     if source.is_symlink() or upload.is_symlink() or not source.is_dir():raise ValueError('Real source Pack missing')
     evaluation=sell_ready.evaluate_pack(upload,products/'marketing')
     if evaluation['status'] not in ('SELLABLE','ALMOST'):raise ValueError('Full Pack is not READY')
-    listed=tg_listed.get_listed(aid,db_path);link=listed['url'] if listed else ''
+    listed=tg_listed.get_listed(aid,db_path);link=paid_url if paid_url is not None else listed['url'] if listed else ''
+    if link and not tg_listed.validate_url(link)[0]:raise ValueError('Sample paid link refused')
     import selltest_listings
     full_copy=selltest_listings.make(upload,pack['format'])
     full_title=full_copy[selltest.title_variant(aid,db_path)]
@@ -99,7 +100,7 @@ def build(aid,products_dir=None,db_path=None):
     if cached.get('source_digest')==digest:
         validate(destination)
         import selltest_emails
-        selltest_emails.write(aid,destination,db_path)
+        if member_spec is None:selltest_emails.write(aid,destination,db_path)
         return destination
     destination.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.free-sample-',dir=destination.parent) as temp:
@@ -135,7 +136,7 @@ def build(aid,products_dir=None,db_path=None):
             if backup.exists():os.replace(backup,destination)
             raise
     import selltest_emails
-    selltest_emails.write(aid,destination,db_path)
+    if member_spec is None:selltest_emails.write(aid,destination,db_path)
     return destination
 
 

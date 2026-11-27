@@ -119,7 +119,7 @@ def evaluate(pack,kind,listing=None,first_image=None,expected_image=None,sample=
             'checks':{key:ok for key,ok,_ in checks},'top_fixes':[fix for _,ok,fix in checks if not ok][:3]}
 
 
-def prepare(pack,kind,aid,db_path=None,products_dir=None):
+def prepare(pack,kind,aid,db_path=None,products_dir=None,*,paid_url=None):
     """Stage safer copy and gallery order; original experiment/approved snapshots stay intact."""
     import io
     import tg_listed
@@ -145,7 +145,7 @@ def prepare(pack,kind,aid,db_path=None,products_dir=None):
     if not short_title(copy['B'],kind,buyer):raise ValueError('Buyer title rule failed')
     products=Path(products_dir) if products_dir else pack.parent.parent
     sample=products/'samples'/pack.name
-    paid=next((row['url'] for row in tg_listed.all_listed(db_path) if row['id']==aid),None)
+    paid=paid_url if paid_url is not None else next((row['url'] for row in tg_listed.all_listed(db_path) if row['id']==aid),None)
     before=evaluate(pack,kind,sample=sample,paid_url=paid)
     dest=pack/'buyer-review'
     if dest.is_symlink():raise ValueError('Buyer review symlink refused')

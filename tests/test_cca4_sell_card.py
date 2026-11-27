@@ -304,9 +304,11 @@ class TalkTests(Base):
         self.assertEqual(len(cards), 1)
         self.assertEqual(str(cards[0]["chat"]), str(SAMPLE_CHAT_ID))
 
-    def test_asking_never_starts_a_launch_or_lists_anything(self):
+    def test_read_only_sell_card_explains_guarded_autolist_without_listing(self):
         self.make_pack("3-focus-planner")
         tg_talk.handle("sell card", self.ctx)
+        self.assertIn('/autolist on','\n'.join(self.texts))
+        self.assertIn('/unlist N','\n'.join(self.texts))
         self.assertEqual(self.state, {})
         self.assertEqual(self.listed, {})
 

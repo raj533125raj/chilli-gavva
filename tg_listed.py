@@ -18,7 +18,7 @@ Rules kept
   - Plugin interface: COMMANDS + handle(text, ctx); replies only through the return value.
   - telegram_inbox is never imported here.
   - Only https links on gumroad.com (or a *.gumroad.com shop) with a /l/<product> path are accepted.
-  - The robot never opens the link and never lists, publishes or sells anything.
+  - This receipt command stores owner links. Guarded Gumroad API listing uses gumroad_autolist.
 """
 from __future__ import annotations
 

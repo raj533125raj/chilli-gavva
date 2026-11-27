@@ -40,7 +40,7 @@ class Listing:
 
 def build(pack, db_path=None, products_dir=None):
     pack = Path(pack)
-    if pack.is_symlink() or any(p.is_symlink() for p in pack.parents):
+    if pack.is_symlink() or pack.parent.is_symlink() or pack.parent.parent.is_symlink():
         raise ValueError('Pack symlink vaddu')
     match = re.fullmatch(r'(\d+)-.+', pack.name)
     if not match:

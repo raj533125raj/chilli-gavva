@@ -221,7 +221,7 @@ def sell_card_text(data: Dict[str, Any], ctx: Optional[Dict[str, Any]] = None) -
     else:
         lines.append("2. Listed packs inka levu. Gumroad lo pettaka: /listed N <link>.")
     lines.append(f"3. Drafts waiting: {drafts} — /list" if drafts else "3. Drafts waiting: 0.")
-    lines += ["Robot edi list / post cheyadu. Anni meere cheyali.",
+    lines += ["Probe OK + /autolist on: Robot list chestundi; /unlist N.",
               "Next: /listnext pampandi; next Pack fields copy cheyandi." if to_list else
               "Next: /today pampandi; ee roju pani chudandi."]
     return "\n".join(lines)
