@@ -1,0 +1,101 @@
+"""Incremental, paginated Gumroad sales with private ledger and durable owner notices."""
+import datetime as dt
+from pathlib import Path
+import re
+import sqlite3
+
+import gumroad_autolist as auto
+from gumroad_api import APIError, Client
+
+
+def schema(conn):
+    import sales_ledger
+    sales_ledger.ensure_sales_schema(conn)
+    conn.execute('CREATE TABLE IF NOT EXISTS gumroad_sales (sale_id TEXT PRIMARY KEY, aid INTEGER NOT NULL, '
+                 'ts TEXT NOT NULL, day TEXT NOT NULL, ledger_id INTEGER NOT NULL, active INTEGER NOT NULL, '
+                 'notified INTEGER NOT NULL DEFAULT 0)')
+
+
+def counts(db_path=None):
+    path = Path(db_path or auto.guardrails.DB_PATH)
+    if not path.is_file():return []
+    conn = sqlite3.connect(str(path))
+    try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return []
+        return [dict(zip(('id','day','sales'),r)) for r in conn.execute(
+            'SELECT aid,day,SUM(active) FROM gumroad_sales GROUP BY aid,day')]
+    finally:conn.close()
+
+
+def watch(db_path=None, now=None, client=None, send=None):
+    if client is None and (not auto.configured_token() or not auto.get('probe',{},db_path).get('ok')):
+        return 0
+    client = client or Client(auto.configured_token())
+    if send is None:
+        import notify
+        send = notify.send
+    rows = auto.records(db_path)
+    mapping = {r['product_id']:r for r in rows.values() if r['product_id']}
+    prior = auto.get('sales_cursor',None,db_path)
+    after = (dt.date.fromisoformat(prior[:10])-dt.timedelta(days=1)).isoformat() if prior else None
+    newest = prior
+    page, seen = None, set()
+    with auto.connect(db_path) as conn:schema(conn)
+    try:
+        for _ in range(100):
+            result = client.list_sales(after=after,page_key=page)
+            for sale in result.get('sales',[]):
+                if not isinstance(sale,dict):continue
+                sid = sale.get('id');pid = sale.get('product_id')
+                if not pid and isinstance(sale.get('product'),dict):pid=sale['product'].get('id')
+                raw = sale.get('created_at')
+                if not isinstance(sid,str) or not sid or not isinstance(raw,str):continue
+                try:
+                    stamp = dt.datetime.fromisoformat(raw.replace('Z','+00:00'))
+                    if stamp.tzinfo is None:continue
+                    stamp = stamp.astimezone(dt.timezone.utc)
+                except ValueError:continue
+                normalized=stamp.isoformat()
+                newest=max(newest or normalized,normalized)
+                if pid not in mapping:continue
+                row=mapping[pid];active=not (sale.get('refunded') or sale.get('disputed') or sale.get('chargebacked'))
+                price=sale.get('price');currency=sale.get('currency')
+                amount=price/100 if type(price) is int and price>=0 else None
+                currency=currency.upper() if isinstance(currency,str) and re.fullmatch('[A-Za-z]{3}',currency) else None
+                with auto.connect(db_path) as conn:
+                    conn.execute('BEGIN IMMEDIATE')
+                    old=conn.execute('SELECT ledger_id FROM gumroad_sales WHERE sale_id=?',(sid,)).fetchone()
+                    if old:
+                        conn.execute('UPDATE gumroad_sales SET active=? WHERE sale_id=?',(int(active),sid))
+                        conn.execute('UPDATE sales SET count=?,amount=?,currency=? WHERE id=?',
+                                     (int(active),amount if active else None,currency,old[0]))
+                        continue
+                    ledger=conn.execute("INSERT INTO sales(pack_id,store,count,ts,note,amount,currency) VALUES(?,'Gumroad',?,?, '',?,?)",
+                                        (str(row['aid']),int(active),normalized,amount if active else None,currency)).lastrowid
+                    conn.execute('INSERT INTO gumroad_sales VALUES(?,?,?,?,?,?,?)',
+                                 (sid,row['aid'],normalized,auto.local_day(stamp),ledger,int(active),0 if active else 1))
+            page=result.get('next_page_key')
+            if not page:break
+            if not isinstance(page,str) or page in seen:raise APIError('Sales pagination sari ledu')
+            seen.add(page)
+        else:raise APIError('Sales pages ekkuva; next run lo continue chestanu')
+        if newest:auto.put('sales_cursor',newest,db_path)
+    except (APIError,ValueError,sqlite3.Error) as exc:
+        reason=exc.reason if isinstance(exc,APIError) else 'Sales response check fail ayindi'
+        if isinstance(exc,APIError) and exc.status in (401,403,404):
+            auto.put('enabled',False,db_path);auto.put('probe',{'ok':False,'reason':reason},db_path)
+        send(reason+'\nNext: /autolist status')
+    with auto.connect(db_path) as conn:
+        pending=conn.execute('SELECT sale_id,aid FROM gumroad_sales WHERE active=1 AND notified=0 ORDER BY ts,sale_id').fetchall()
+    delivered=0
+    for sid,aid in pending:
+        row=rows.get(aid)
+        if not row:continue
+        try:
+            sent=send(f'Sale vachindi 🎉 {row["title"]}\nNext: /selltest stats')
+        except Exception:
+            continue
+        if sent is False:continue
+        with auto.connect(db_path) as conn:conn.execute('UPDATE gumroad_sales SET notified=1 WHERE sale_id=?',(sid,))
+        delivered+=1
+    return delivered

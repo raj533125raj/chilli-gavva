@@ -350,6 +350,8 @@ def main(argv=None):
     if args.action == 'probe':
         return 0 if probe(args.db, args.products) else 1
     run(args.db,args.products)
+    import gumroad_sales
+    gumroad_sales.watch(args.db)
     return 0
 
 

@@ -208,10 +208,18 @@ def stats(db_path=None):
     if not path.is_file():
         return []
     with closing(sqlite3.connect(path)) as conn:
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='sell_test_stats'").fetchone():
-            return []
-        return [dict(zip(('id','day','views','sales'),row)) for row in
-                conn.execute('SELECT approval_id,day,views,sales FROM sell_test_stats ORDER BY day,approval_id')]
+        rows = [dict(zip(('id','day','views','sales'),row)) for row in
+                conn.execute('SELECT approval_id,day,views,sales FROM sell_test_stats ORDER BY day,approval_id')] if conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='sell_test_stats'").fetchone() else []
+    import gumroad_sales
+    merged = {(r['id'],r['day']):r for r in rows}
+    for sale in gumroad_sales.counts(db_path):
+        key=(sale['id'],sale['day'])
+        if key in merged:
+            merged[key]['sales']=max(merged[key]['sales'],sale['sales'])
+        elif sale['sales']:
+            merged[key]=dict(sale,views=0,views_unknown=True)
+    return sorted(merged.values(),key=lambda r:(r['day'],r['id']))
 
 
 def pins_posted(aid, day, products_dir=None):
@@ -251,6 +259,8 @@ def report_block(db_path=None, now=None, products_dir=None):
         pins = pins_posted(pack['id'],day,products_dir)
         if row is None:
             numbers = 'Views - | Sales - | Conversion - (numbers inka ivvaledu)'
+        elif row.get('views_unknown'):
+            numbers = f"Views - | Sales {row['sales']} (Gumroad) | Conversion -"
         else:
             conversion = 100*row['sales']/row['views'] if row['views'] else 0
             numbers = f"Views {row['views']} | Sales {row['sales']} | Conversion {conversion:.1f}%"
