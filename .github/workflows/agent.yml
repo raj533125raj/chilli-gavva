@@ -191,8 +191,16 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends poppler-utils fonts-urw-base35 > /dev/null
           python3 -c "import mockups; print('Image tools ready:', mockups.available())"
 
+      - name: Preserve today state and trusted fallback control
+        if: steps.gate.outputs.run == 'true'
+        timeout-minutes: 2
+        run: |
+          cp tools/last_green.py "$RUNNER_TEMP/last_green.py"
+          python3 "$RUNNER_TEMP/last_green.py" prepare --work "$RUNNER_TEMP/robot-code"
+
       - name: Run tests first
         id: tests
+        continue-on-error: true
         if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.run != 'false'
         timeout-minutes: 28
         env:
@@ -201,14 +209,18 @@ jobs:
         run: |
           python3 run_failure.py run tests -- bash -e -o pipefail <<'ROBOT_STEP'
           python3 tools/run_tests_chunked.py
-          # Some tests write to the real database / status file. Put the committed copies back
-          # (and drop files tests created) so test data is never saved by "Save state".
-          git checkout -- web/data/status.json agent_data.db.enc products.tar.gz.enc .scheduler_locks exported_content
-          python3 scripts/db_crypt.py decrypt
-          git clean -fdq -- exported_content .scheduler_locks
           ROBOT_STEP
 
+      - name: Select current or last green code
+        id: fallback
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
+        timeout-minutes: 2
+        run: |
+          python3 "$RUNNER_TEMP/last_green.py" select --work "$RUNNER_TEMP/robot-code" \
+            --outcome "${{ steps.tests.outcome }}" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
+
       - name: Unpack private products
+        if: steps.gate.outputs.run == 'true'
         timeout-minutes: 2
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
@@ -392,6 +404,11 @@ jobs:
             exit 1
           fi
           exit "$action_rc"
+
+      - name: Restore current code before saving today's state
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
+        timeout-minutes: 2
+        run: python3 "$RUNNER_TEMP/last_green.py" restore-code --work "$RUNNER_TEMP/robot-code"
 
       - name: Save state
         if: steps.gate.outputs.run == 'true'
