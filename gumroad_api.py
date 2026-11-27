@@ -1,0 +1,167 @@
+"""Official Gumroad API transport. Credentials and server error bodies never escape."""
+import json
+import math
+from pathlib import Path
+import time
+from urllib import error, parse, request
+
+BASE = 'https://api.gumroad.com/v2'
+PART_SIZE = 100 * 1024 * 1024
+
+
+class APIError(Exception):
+    def __init__(self, reason, status=None):
+        self.reason, self.status = reason, status
+        super().__init__(reason)
+
+
+class NoRedirect(request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def https_url(value):
+    try:
+        url = parse.urlsplit(value)
+        return bool(url.scheme == 'https' and url.hostname and not url.username and not url.password)
+    except (TypeError, ValueError):
+        return False
+
+
+class Client:
+    def __init__(self, token, *, opener=None, sleep=time.sleep, timeout=30):
+        self._token = str(token or '').strip()
+        self._open = opener or request.build_opener(NoRedirect()).open
+        self._sleep, self.timeout = sleep, timeout
+
+    def _request(self, method, endpoint, data=None, *, raw=False):
+        if not raw and not self._token:
+            raise APIError('token ledu: GitHub secret GUMROAD_ACCESS_TOKEN pettandi')
+        url = endpoint if raw else BASE + endpoint
+        if not https_url(url):
+            raise APIError('API URL sari ledu')
+        headers = {'Accept': 'application/json'}
+        if raw:
+            body = data
+        else:
+            headers['Authorization'] = 'Bearer ' + self._token
+            headers['Content-Type'] = 'application/json'
+            body = json.dumps(data).encode() if data is not None else None
+        for attempt in range(4):
+            try:
+                req = request.Request(url, data=body, method=method, headers=headers)
+                with self._open(req, timeout=self.timeout) as response:
+                    if raw:
+                        etag = response.headers.get('ETag')
+                        if not etag:
+                            raise APIError('Upload ETag ledu')
+                        return etag
+                    result = json.loads(response.read())
+                if not isinstance(result, dict) or result.get('success') is not True:
+                    raise APIError('API success confirm kaaledu')
+                return result
+            except error.HTTPError as exc:
+                status = exc.code
+                exc.close()
+                if (status == 429 or 500 <= status <= 599) and attempt < 3:
+                    self._sleep(2 ** attempt)
+                    continue
+                reason = {401: 'token sari ledu (401)', 403: 'scope ledu (403)',
+                          404: 'API live lo ledu (404)', 429: 'API limit vachindi (429)'}.get(status, 'API request fail ayindi')
+                raise APIError(reason, status) from None
+            except (OSError, error.URLError, TimeoutError):
+                # A timed-out create may already exist: never repeat an ambiguous write.
+                raise APIError('API timeout leda network ledu') from None
+            except (ValueError, TypeError):
+                raise APIError('API response sari ledu') from None
+
+    def check_token(self):
+        result = self._request('GET', '/user')
+        if not isinstance(result.get('user'), dict):
+            raise APIError('API user field ledu')
+        return result['user']
+
+    def upload_file(self, path):
+        path = Path(path)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size <= 0:
+            raise APIError('Upload file ledu')
+        size = path.stat().st_size
+        start = self._request('POST', '/files/presign', {'filename': path.name, 'file_size': size})
+        upload_id, key = start.get('upload_id'), start.get('key')
+        try:
+            if not isinstance(upload_id, str) or not upload_id or not isinstance(key, str) or not key:
+                raise APIError('Upload fields levu')
+            parts = start.get('parts')
+            count = math.ceil(size / PART_SIZE)
+            if not isinstance(parts, list) or len(parts) != count:
+                raise APIError('Upload parts sari levu')
+            if any(not isinstance(p, dict) for p in parts):
+                raise APIError('Upload parts sari levu')
+            parts = sorted(parts, key=lambda p: p.get('part_number', 0))
+            if [p.get('part_number') for p in parts] != list(range(1, count + 1)):
+                raise APIError('Upload part numbers sari levu')
+            completed = []
+            with path.open('rb') as source:
+                for part in parts:
+                    etag = self._request('PUT', part.get('presigned_url'), source.read(PART_SIZE), raw=True)
+                    completed.append({'part_number': part['part_number'], 'etag': etag})
+            result = self._request('POST', '/files/complete', {'upload_id': upload_id, 'key': key, 'parts': completed})
+            if not https_url(result.get('file_url')):
+                raise APIError('Upload file_url ledu')
+            return result['file_url']
+        except Exception:
+            if upload_id and key:
+                try:
+                    self._request('POST', '/files/abort', {'upload_id': upload_id, 'key': key})
+                except APIError:
+                    pass
+            raise
+
+    def create_product(self, *, name, description, price, file_url, display_name='product.zip',
+                       tags=(), currency='usd', permalink='', summary='', taxonomy_id=None, published=False):
+        if published is not False:
+            raise APIError('Create draft maatrame; enable tarvata')
+        if type(price) is not int or price < 0 or not https_url(file_url):
+            raise APIError('Private listing profile sari ledu')
+        data = {'name': name, 'description': description, 'price': price, 'price_currency_type': currency,
+                'tags': list(tags)[:5], 'custom_permalink': permalink, 'custom_summary': summary,
+                'files': [{'url': file_url, 'display_name': display_name}], 'published': 'false'}
+        if taxonomy_id is not None:
+            data['taxonomy_id'] = taxonomy_id
+        result = self._request('POST', '/products', data)
+        product = result.get('product')
+        if not isinstance(product, dict) or not product.get('id'):
+            raise APIError('Product id ledu; /autolist off chesi Store drafts chudandi')
+        return product
+
+    def _product(self, method, product_id, suffix=''):
+        if not isinstance(product_id, str) or not product_id.strip():
+            raise APIError('Product id ledu')
+        return self._request(method, '/products/' + parse.quote(product_id, safe='') + suffix)
+
+    def get_product(self, product_id):
+        result = self._product('GET', product_id).get('product')
+        if not isinstance(result, dict) or str(result.get('id', '')) != product_id:
+            raise APIError('Product read-back sari ledu')
+        return result
+
+    def add_cover(self, product_id, url):
+        if not https_url(url):
+            raise APIError('Public cover HTTPS URL ledu')
+        return self._request('POST', '/products/' + parse.quote(product_id, safe='') + '/covers', {'url': url})
+
+    def enable(self, product_id):
+        return self._product('PUT', product_id, '/enable')
+
+    def disable(self, product_id):
+        return self._product('PUT', product_id, '/disable')
+
+    def delete(self, product_id):
+        return self._product('DELETE', product_id)
+
+    def list_sales(self, after=None, page_key=None, product_id=None):
+        params = {k: v for k, v in [('after', after), ('page_key', page_key), ('product_id', product_id)] if v}
+        result = self._request('GET', '/sales' + ('?' + parse.urlencode(params) if params else ''))
+        if not isinstance(result.get('sales'), list):
+            raise APIError('Sales field ledu')
+        return result
