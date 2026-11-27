@@ -935,7 +935,7 @@ class Drill:
         expect = s["expect"]
         messages = self.messages()
         texts = [str(m.get("text") or "") for m in messages]
-        alerts = [t for t in texts if "run FAILED" in t]
+        alerts = [t for t in texts if t.startswith(("Auto-fix try chestondi", "Robot problem ni gurthinchindi", "Kotha code lo"))]
         alert = alerts[0] if alerts else ""
         hub = self.hub()
         notes: List[str] = []
@@ -950,7 +950,7 @@ class Drill:
                              f"{len(alerts)} alert(s)")
         else:
             failed_twice = first["status"] == "failure" and second["status"] == "failure"
-            named = bool(alert) and re.search(s["found"], alert) is not None
+            named = bool(alert) and re.search(s["found"], second["summary"]) is not None
             found = failed_twice and named
             cells["found"] = "yes" if found else ("alert, but cause not named" if alert else "NO alert")
             if not failed_twice:
@@ -962,8 +962,8 @@ class Drill:
                 notes.append(f"the alert does not name the cause (wanted /{s['found']}/; it says '{problem}')")
 
         # route
-        started = any("Auto-fix: started" in t for t in alerts)
-        not_started = next((re.search(r"Auto-fix: not started — (.+)", t).group(1) for t in alerts
+        started = "Auto-fix: started" in second["finish_output"]
+        not_started = next((re.search(r"Auto-fix: not started — (.+)", t).group(1) for t in [second["finish_output"]]
                             if "Auto-fix: not started — " in t), "")
         if expect == "autofix":
             route = started and "autofix.yml" in flow["requests"]
@@ -1074,12 +1074,12 @@ class Drill:
             problems.append(f"the same message was sent {texts.count(text)} times: {text.splitlines()[0][:60]!r}")
         if not alert:
             return problems + ["no failure alert at all"]
-        if not re.search(r"(?m)^Step: .+$", alert) or not re.search(r"(?m)^Problem: .+$", alert):
-            problems.append("the alert has no Step / Problem lines")
+        if any(word in alert for word in ("paste", "Codex", "runbook", "Likely file:", "Failing tests:")):
+            problems.append("owner alert contains repair details")
         if not started and not not_started:
             problems.append("the alert does not say whether auto-fix started")
         if expect == "autofix":
-            ready = [m for m in messages if "Auto-fix ready" in str(m.get("text") or "")]
+            ready = [m for m in messages if "Fix tests pass ayyayi" in str(m.get("text") or "")]
             datas = [str(b.get("data") or "") for m in ready for b in (m.get("buttons") or [])]
             if not ready:
                 problems.append("no 'Auto-fix ready' message with buttons reached the owner")
@@ -1091,7 +1091,7 @@ class Drill:
                 problems.append("the owner was told auto-fix did not work")
         if expect == "owner" and started:
             problems.append("the alert says auto-fix started for a problem only the owner can fix")
-        if after and after["status"] == "success" and not any(t.startswith("fixed") for t in texts):
+        if after and after["status"] == "success" and not any(t == "Auto-fix pani chesindi ✅" for t in texts):
             problems.append("no 'fixed' message after the run went green again")
         return problems
 

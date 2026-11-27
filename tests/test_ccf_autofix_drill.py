@@ -68,7 +68,7 @@ class Flow(unittest.TestCase):
                     "GITHUB_SERVER_URL": "https://github.com", "GITHUB_RUN_ID": "7002"}
 
     def send(self, text):
-        self.sent.append(run_failure.owner_text(text))
+        self.sent.append(text)
         return True
 
     def dispatch(self, summary, env=None, problem="", attempt=1):
@@ -274,14 +274,14 @@ class ControlCopyDrillTests(Flow):
         alert = self.two_failed_runs(self.LINES)
         self.assertIn(f"Failed tests: {COPY_TEST}", alert)
         self.assertIn(run_failure.autofix_not_started("setup/workflow problem needs a human"), alert)
-        self.assertTrue(alert.endswith(run_failure.TENGLISH_SETUP))
+        self.assertEqual(run_failure.owner_text(alert), run_failure.TENGLISH_SETUP)
         self.assertEqual(self.requests, [], "the AI may not change workflow files, so it is not asked")
 
     def test_the_owner_fix_is_noticed(self):
         self.two_failed_runs(self.LINES)
         self.summary.unlink()
         self.finish("success", now=T0 + 7200)
-        self.assertEqual(self.sent[-1], "fixed ✓")
+        self.assertEqual(self.sent[-1], "Auto-fix pani chesindi ✅")
 
 
 # ---- 6. A bad workflow step ----------------------------------------------------------------------
@@ -315,7 +315,7 @@ class BadWorkflowStepDrillTests(Flow):
         alert = self.sent[0]
         self.assertIn("Step: " + run_failure.STEPS["export"], alert)
         self.assertIn(run_failure.autofix_not_started("setup/workflow problem needs a human"), alert)
-        self.assertTrue(alert.endswith(run_failure.TENGLISH_SETUP))
+        self.assertEqual(run_failure.owner_text(alert), run_failure.TENGLISH_SETUP)
         self.assertEqual(self.requests, [])
         self.assertNotIn(str(self.dir), alert)
 
@@ -498,10 +498,10 @@ class RecoveryInboxTests(unittest.TestCase):
     def test_recovery_run_sends_auto_fix_ready_with_buttons_and_tenglish(self):
         result = self.recovery_run()
         self.assertEqual(result["alerts"], 1)
-        ready = [m for m in self.tg.messages() if m["text"].startswith("Auto-fix ready: ")]
+        ready = [m for m in self.tg.messages() if m["text"].startswith("Fix tests pass ayyayi")]
         self.assertEqual(len(ready), 1)
-        self.assertIn(f"Auto-fix ready: {autofix.TITLE_PREFIX}{STEP}. Tests passed.", ready[0]["text"])
-        self.assertIn("Merge tap cheste", ready[0]["text"])
+        self.assertEqual(ready[0]["text"], run_failure.TENGLISH_LINES[0][1])
+        self.assertNotIn("Merge", ready[0]["text"])
         markup = json.dumps(ready[0]["reply_markup"]) if not isinstance(ready[0]["reply_markup"], str) \
             else ready[0]["reply_markup"]
         self.assertIn(f"af:merge:5:{SHA}", markup)
@@ -510,7 +510,7 @@ class RecoveryInboxTests(unittest.TestCase):
     def test_the_same_result_is_not_sent_twice(self):
         self.recovery_run()
         self.recovery_run()
-        self.assertEqual(len([m for m in self.tg.messages() if m["text"].startswith("Auto-fix ready: ")]), 1)
+        self.assertEqual(len([m for m in self.tg.messages() if m["text"].startswith("Fix tests pass ayyayi")]), 1)
 
     def test_recovery_run_takes_the_merge_tap(self):
         self.recovery_run()
@@ -541,7 +541,7 @@ class OwnerWordingTests(unittest.TestCase):
 
     def test_alert_line_matches_what_happens_next(self):
         text = run_failure.owner_text
-        self.assertTrue(text(self.ALERT + run_failure.AUTOFIX_STARTED).endswith(run_failure.TENGLISH_STARTED))
+        self.assertEqual(text(self.ALERT + run_failure.AUTOFIX_STARTED), run_failure.TENGLISH_TRIED)
         self.assertTrue(text(self.ALERT + run_failure.autofix_not_started("setup/workflow problem needs a human"))
                         .endswith(run_failure.TENGLISH_SETUP))
         self.assertTrue(text(self.ALERT + run_failure.autofix_not_started("already tried in the last 24 h"))
@@ -560,13 +560,13 @@ class OwnerWordingTests(unittest.TestCase):
         for message in messages:
             with self.subTest(message=message):
                 once = run_failure.owner_text(message)
-                self.assertTrue(once.startswith(message + "\n"))
-                self.assertEqual(len(once.splitlines()), 2)
+                self.assertLessEqual(len(once.splitlines()), 2)
                 self.assertEqual(run_failure.owner_text(once), once)
-                self.assertRegex(once.splitlines()[1], r"\b(cheyandi|chudandi|cheyakkarledu)\b")
+                self.assertNotIn("runbook", once)
+                self.assertNotIn("Merge", once)
 
     def test_short_and_unrelated_messages_are_left_alone(self):
-        for message in ("fixed ✓", "Auto-fix merged.", "Auto-fix closed.", "Pack 3 ready ✓", "", None):
+        for message in ("Auto-fix pani chesindi ✅", "Auto-fix merged.", "Auto-fix closed.", "Pack 3 ready ✓", "", None):
             self.assertEqual(run_failure.owner_text(message), message or "")
 
     def test_workflow_commands_send_with_the_tenglish_line(self):
@@ -581,8 +581,7 @@ class OwnerWordingTests(unittest.TestCase):
                 self.assertEqual(autofix.main(["failed"]), 0)
         texts = [call.args[0] for call in send.call_args_list]
         self.assertEqual(len(texts), 2)
-        self.assertIn(f"Failing tests: {KNOWN_TEST}", texts[0])
-        self.assertTrue(texts[0].endswith(run_failure.TENGLISH_NOT_STARTED))   # no GitHub token in this test
+        self.assertEqual(texts[0], run_failure.TENGLISH_NOT_STARTED)
         self.assertEqual(texts[1], run_failure.owner_text(autofix.FAILED))
 
 
@@ -668,10 +667,10 @@ class RealDrillTests(unittest.TestCase):
     def fixed_alone(self, key, problem):
         row = self.check(key, found="yes", route="auto-fix started", fix_branch="yes", tests_green="yes",
                          owner_msg="clear")
-        self.assertIn(problem, row["messages"][0])
-        self.assertTrue(row["messages"][0].endswith(run_failure.TENGLISH_STARTED))
-        self.assertTrue(row["messages"][1].startswith("Auto-fix ready: "))
-        self.assertEqual(row["messages"][2:], ["Auto-fix merged.", "fixed ✓"])
+        self.assertIn(problem, row["runs"][1]["summary"])
+        self.assertEqual(run_failure.owner_text(row["messages"][0]), run_failure.TENGLISH_TRIED)
+        self.assertTrue(row["messages"][1].startswith("Fix tests pass ayyayi"))
+        self.assertEqual(row["messages"][2:], ["Auto-fix merged.", "Auto-fix pani chesindi ✅"])
         self.assertTrue(any(str(data).startswith("af:merge:") for data in row["buttons"]))
         self.assertIn(problem, row["ai_prompt"])
         return row
@@ -680,8 +679,8 @@ class RealDrillTests(unittest.TestCase):
         row = self.check(key, found="yes", fix_branch="not needed", tests_green="yes (after the owner's fix)",
                          owner_msg="clear")
         self.assertEqual(len(row["messages"]), 2)
-        self.assertTrue(row["messages"][0].endswith(run_failure.TENGLISH_SETUP))
-        self.assertEqual(row["messages"][1], "fixed ✓")
+        self.assertEqual(run_failure.owner_text(row["messages"][0]), run_failure.TENGLISH_SETUP)
+        self.assertEqual(row["messages"][1], "Auto-fix pani chesindi ✅")
         self.assertEqual(row["buttons"], [])
         self.assertEqual(row["ai_prompt"], "")
         return row
@@ -710,7 +709,7 @@ class RealDrillTests(unittest.TestCase):
 
     def test_06_bad_workflow_step(self):
         row = self.needs_owner("bad_workflow_step")
-        self.assertIn("Step: " + run_failure.STEPS["export"], row["messages"][0])
+        self.assertIn("Step: " + run_failure.STEPS["export"], row["runs"][1]["summary"])
 
     def test_07_flaky_test(self):
         row = self.check("flaky_test", route="quiet retry, no auto-fix", owner_msg="clear")

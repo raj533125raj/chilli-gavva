@@ -43,7 +43,7 @@ class RunFailureTests(unittest.TestCase):
         self.send.assert_called_once_with(
             "Chilli Gavva: run FAILED 2 times in a row.\n"
             "Step: Run tests first\nProblem: AssertionError: a check failed.\n"
-            "What to do: open the robot-fix-runbook, paste this message into Codex.\n"
+            "Robot code: current\n"
             "robot-fix-runbook: https://github.com/example/robot/blob/main/docs/robot-fix-runbook.md\n"
             "https://github.com/example/robot/actions/runs/1\n"
             "Auto-fix: not started — no GitHub token")

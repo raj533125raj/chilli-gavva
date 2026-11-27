@@ -115,7 +115,7 @@ class V5CRunFailureAlertsTests(unittest.TestCase):
         run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 3600)
         self.assertEqual(self.send.call_count, 1)
 
-    def test_16_repeated_failure_after_6h_sends_alert_with_updated_count(self):
+    def test_16_repeated_failure_after_24h_sends_alert_with_updated_count(self):
         run_failure.write_summary(self.summary_file, "tests", "AssertionError: a check failed.")
         t0 = 1000000.0
         run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0)
@@ -123,7 +123,7 @@ class V5CRunFailureAlertsTests(unittest.TestCase):
         self.assertEqual(self.send.call_count, 1)
 
         # 4th run, 6.1 hours later (22000 seconds later)
-        run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 22000)
+        run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 86420)
         self.assertEqual(self.send.call_count, 2)
         second_msg = self.send.call_args.args[0]
         self.assertIn("FAILED 3 times in a row.", second_msg)
@@ -187,7 +187,7 @@ class V5CRunFailureAlertsTests(unittest.TestCase):
         run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 20)
         self.assertEqual(self.send.call_count, 2)
 
-    # --- PART 3: 'fixed ✓' notification on recovery ---
+    # --- PART 3: 'Auto-fix pani chesindi ✅' notification on recovery ---
 
     def test_21_fixed_sent_once_when_next_run_passes_after_alert(self):
         run_failure.write_summary(self.summary_file, "tests", "AssertionError: a check failed.")
@@ -200,7 +200,7 @@ class V5CRunFailureAlertsTests(unittest.TestCase):
         count = run_failure.finish("success", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 20)
         self.assertEqual(count, 0)
         self.assertEqual(self.send.call_count, 2)
-        self.assertEqual(self.send.call_args.args[0], "fixed ✓")
+        self.assertEqual(self.send.call_args.args[0], "Auto-fix pani chesindi ✅")
 
     def test_22_fixed_not_sent_again_on_subsequent_green_runs(self):
         run_failure.write_summary(self.summary_file, "tests", "AssertionError: a check failed.")

@@ -739,7 +739,7 @@ class WholeFlowTests(Base):
         self.summary.unlink()
         count, _ = self.finish("success", now=T0 + 8000)
         self.assertEqual(count, 0)
-        self.assertEqual(self.telegram[2], "fixed ✓")
+        self.assertEqual(self.telegram[2], "Auto-fix pani chesindi ✅")
         self.assertEqual(len(self.telegram), 3)
         # nothing ever went to the network, and the token never appeared in a message
         self.assertFalse(any("fake-token-for-tests" in text for text in self.telegram))
@@ -819,7 +819,7 @@ class OwnerGuideTests(unittest.TestCase):
         for message in ("run FAILED 2 times in a row", run_failure.AUTOFIX_STARTED,
                         "Auto-fix ready: " + TITLE + ". Tests passed.", "✅ Merge", "❌ Close",
                         "Auto-fix merged.", "Auto-fix closed.", autofix.FAILED, autofix_retry.BUSY_FAILED,
-                        "This auto-fix button is no longer current. Wait for the next test result.", "fixed ✓",
+                        "This auto-fix button is no longer current. Wait for the next test result.", "Auto-fix pani chesindi ✅",
                         "Auto-fix: not started — no GitHub token",
                         "Auto-fix: not started — already tried in the last 24 h",
                         "Auto-fix: not started — setup/workflow problem needs a human",

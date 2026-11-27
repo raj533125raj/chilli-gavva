@@ -68,35 +68,32 @@ def autofix_not_started(reason):
 
 # One plain Tenglish line per auto-fix message, so the owner knows what to do (or that there is
 # nothing to do). Fixed wording only; chosen from the fixed English text, never from private details.
-TENGLISH_STARTED = ("Meeru ippudu emi cheyakkarledu: robot fix try chestondi. "
-                    "Fix ready ayyaka Merge button pampistundi.")
-TENGLISH_SETUP = "Idi setup/workflow problem, robot tanantata fix cheyadu. Meeru runbook chusi fix cheyali."
-TENGLISH_TRIED = "Robot ee roju already okasari auto-fix try chesindi. Meeru runbook chudandi."
-TENGLISH_NOT_STARTED = "Auto-fix start avvaledu. Meeru runbook chudandi."
+TENGLISH_STARTED = ("Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi — "
+                    "meeru emi cheyakkarledu. Auto-fix try chestondi.")
+TENGLISH_SETUP = "Robot problem ni gurthinchindi; lead check kavali. Next: /status"
+TENGLISH_TRIED = "Auto-fix try chestondi; meeru emi cheyakkarledu. Next: /status"
+TENGLISH_NOT_STARTED = "Robot problem ni gurthinchindi; lead check kavali. Next: /status"
+FIXED = "Auto-fix pani chesindi ✅"
 TENGLISH_LINES = (
-    ("Auto-fix ready: ", "Fix ready ga undi, tests pass ayyayi. Merge tap cheste fix robot lo kalustundi; "
-                         "vaddu ante Close tap cheyandi."),
-    ("Auto-fix didn't work", "Auto-fix pani cheyaledu. Meeru runbook chudandi."),
-    ("Auto-fix tried 3 times", "AI servers busy ga unnayi, robot 3 sarlu try chesindi. Meeru runbook chudandi."),
-    ("Auto-fix gave up", "Robot ee sari fix cheyalekapoyindi. Meeru runbook chudandi."),
-    ("This auto-fix button is no longer current", "Ee button paathadi. Kotha message vache varaku wait cheyandi."),
-    ("This auto-fix request is no longer open", "Ee fix already close leda merge ayyindi. Meeru emi cheyakkarledu."),
+    ("Auto-fix ready: ", "Fix tests pass ayyayi; robot check chestondi. Next: /status"),
+    ("Auto-fix didn't work", TENGLISH_SETUP),
+    ("Auto-fix tried 3 times", TENGLISH_SETUP),
+    ("Auto-fix gave up", TENGLISH_SETUP),
+    ("This auto-fix button is no longer current", "Ee button paathadi. Next: /status"),
+    ("This auto-fix request is no longer open", "Ee fix already close leda merge ayyindi. Next: /status"),
 )
 
 
 def owner_text(text):
-    """The same auto-fix message plus its Tenglish line. Other messages come back unchanged."""
+    """Keep repair diagnostics in logs; send only plain owner instructions."""
     text = str(text or "")
-    line = ""
     if text.startswith("Chilli Gavva: run FAILED"):
+        if "Robot code: fallback" in text:
+            return TENGLISH_STARTED
         last = text.rstrip().splitlines()[-1]
-        line = (TENGLISH_STARTED if last == AUTOFIX_STARTED else
-                TENGLISH_SETUP if last == autofix_not_started("setup/workflow problem needs a human") else
-                TENGLISH_TRIED if last == autofix_not_started("already tried in the last 24 h") else
-                TENGLISH_NOT_STARTED)
-    else:
-        line = next((tenglish for start, tenglish in TENGLISH_LINES if text.startswith(start)), "")
-    return text + "\n" + line if line and line not in text else text
+        return (TENGLISH_TRIED if last == AUTOFIX_STARTED or
+                last == autofix_not_started("already tried in the last 24 h") else TENGLISH_NOT_STARTED)
+    return next((line for prefix, line in TENGLISH_LINES if text.startswith(prefix)), text)
 
 
 def owner_send(message):
@@ -542,13 +539,12 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
         }
         had_failure_alert = doc.get("had_failure_alert") is True
         if had_failure_alert:
-            fixed_msg = "fixed ✓"
+            fixed_msg = FIXED
             try:
                 (send or notify.send)(fixed_msg)
             except Exception:
                 pass
             extra_updates["had_failure_alert"] = False
-            extra_updates["failure_groups"] = {}
             extra_updates["last_alert_group"] = None
             extra_updates["last_alert_time"] = None
         save_count(state_path, 0, False, extra=extra_updates)
@@ -561,14 +557,15 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
 
     failure_groups = dict(doc.get("failure_groups") or {})
     initial_count = count - 1 if group_key not in failure_groups and count >= 2 else 0
-    group_info = dict(failure_groups.get(group_key) or {"count": initial_count, "first_seen": current, "last_alert": 0})
+    legacy_alert = (doc.get("last_alert_time") or last_autofix_dispatch(state_path) or current) if alerted and not failure_groups else 0
+    group_info = dict(failure_groups.get(group_key) or {"count": initial_count, "first_seen": current, "last_alert": legacy_alert})
     group_info["count"] = group_info.get("count", 0) + 1
     failure_groups[group_key] = group_info
 
     last_alert_time = group_info.get("last_alert", 0)
     time_since_alert = current - last_alert_time
-    # Group repeated failures (same step + same failing tests) into one alert per 6 h with a count
-    should_alert = count >= 2 and (not alerted or time_since_alert >= 21600)
+    # Group repeated failures (same step + same failing tests) into one alert per 24 h with a count
+    should_alert = count >= 2 and (not group_info.get("last_alert") or time_since_alert >= 86400)
 
     extra_updates = {}
     if count >= 2 or doc.get("had_failure_alert") or "failure_groups" in doc or len(doc) > 2:
@@ -606,7 +603,7 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
         message = (f"Chilli Gavva: run FAILED {count_display} times in a row.\n"
                    + summary
                    + extra_detail
-                   + "\nWhat to do: open the robot-fix-runbook, paste this message into Codex.\n"
+                   + "\nRobot code: " + ("fallback" if env.get("ROBOT_FALLBACK") == "fallback" else "current") + "\n"
                    + links(env) + "\n" + outcome)
         try:
             delivered = (send or notify.send)(message)
@@ -630,7 +627,7 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
         import autofix_retry
         if not retry_reported:
             autofix_retry.dispatch_due(state_path, env, current, dispatch, read_summary(summary_path))
-        autofix_retry.notify_terminal(state_path, send)
+        autofix_retry.notify_terminal(state_path, send, now=current)
     return count
 
 

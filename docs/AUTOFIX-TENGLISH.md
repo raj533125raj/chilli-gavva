@@ -21,7 +21,7 @@ tarvata Telegram lo rendu buttons pampistundi. Merge cheyalo vaddo meere decide 
 | 6 | PR meeda tests run avutayi | Emi raadu (tests ayye varaku wait) |
 | 7 | Tests pass | `Auto-fix ready: ...` + ✅ Merge / ❌ Close buttons |
 | 8 | Meeru button tap chestaru | `Auto-fix merged.` leda `Auto-fix closed.` |
-| 9 | Tarvata run green ayyindi | `fixed ✓` |
+| 9 | Tarvata run green ayyindi | `Auto-fix pani chesindi ✅` |
 
 ---
 
@@ -97,7 +97,7 @@ Madhyalo run green aithe aa retry cancel avutundi.
 Problem poyi tarvata run pass aithe:
 
 ```
-fixed ✓
+Auto-fix pani chesindi ✅
 ```
 
 Inka emi cheyanakkarledu.
@@ -121,7 +121,7 @@ Inka emi cheyanakkarledu.
 ## 7. Idi nijam ga pani chestondani ela telusu?
 
 `tests/test_cc2_autofix_flow.py` ee motham flow ni internet lekunda (offline) run chestundi: fail ayina run summary →
-alert → AI prompt → fake AI proposal → result check → Telegram message → Merge button → `fixed ✓`.
+alert → AI prompt → fake AI proposal → result check → Telegram message → Merge button → `Auto-fix pani chesindi ✅`.
 GitHub, AI, Telegram anni test lo fake; robot code matram asalu code. Mac lo check cheyadaniki:
 
 ```
@@ -197,3 +197,17 @@ Tenglish line vastundi — meeru em cheyalo, leda emi cheyakkarledu ani:
 Mundu GitHub lo fail ayina test perlu alert lo raaledu (`Problem: AssertionError: a check failed.` matrame).
 Ippudu alert lo test peru vastundi, mariyu veelaithe `Likely file:` (e product file lo tappu undochu) kuda.
 Inko fix: main paadayinappudu `Auto-fix ready` message + Merge / Close buttons raaledu; ippudu vastayi.
+
+## Current automatic repair notices
+
+Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi — meeru emi cheyakkarledu. Auto-fix try chestondi.
+
+Robot problem ni gurthinchindi; lead check kavali. Next: /status
+
+Auto-fix try chestondi; meeru emi cheyakkarledu. Next: /status
+
+Fix tests pass ayyayi; robot check chestondi. Next: /status
+
+Ee button paathadi. Next: /status
+
+Ee fix already close leda merge ayyindi. Next: /status

@@ -226,58 +226,30 @@ the filesystem/network sandbox. Secret guard and whitespace checks passed.
 `agent_data.db.enc`, `products.tar.gz.enc`, `.scheduler_locks`, and
 `web/data/status.json` are byte-for-byte unchanged from the starting revision.
 
-The robot retries one failed run quietly. If the next run also fails, it sends one
-message with the failed step, a safe problem summary, and a link to the run.
-A successful run resets the count. Further failures in the same streak do not
-send the same alert again once it has been delivered. If delivery fails, the next
-failed run tries to deliver it again.
+The robot retries a failed run quietly. Repeated problems are grouped by step and
+tests, with at most one owner notice per problem per 24 hours. Details remain in
+the private repair cache and safe workflow logs. The owner never needs to copy an
+alert into a worker. While new code fails, the same cycle uses the cached
+last-green code and today's database and products.
 
-The repeated-failure alert ends with exactly one dispatch outcome, also printed
-in the run log: `Auto-fix: started`, or `Auto-fix: not started — <reason>`.
-The reasons are: `setup/workflow problem needs a human`, `already tried in the
-last 24 h`, `no GitHub token`, or `GitHub refused the request`. Started means
-GitHub accepted the dispatch; the later proposal still has to pass its checks.
-Telegram delivery failure does not prevent dispatch, and a later notification
-attempt respects the saved dispatch reservation.
+The fallback notice is:
+"Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi —
+meeru emi cheyakkarledu. Auto-fix try chestondi."
+A successful repair sends one line: "Auto-fix pani chesindi ✅".
+If a problem needs review, the notice says "lead check kavali".
 
-When auto-fix is configured, the second failure also starts a repair proposal.
-Only one new problem can start in 24 hours, including across successful runs. Workflow
-file failures and setup problems go straight to this runbook because the AI cannot
-edit workflows or install runner dependencies. Missing tools and apt failures use
-`setup problem: <tool>` in the safe summary; unrecognized paths/modules use a fixed
-generic label, never private details. A refused or timed-out dispatch keeps its
-daily reservation to avoid duplicates, but is not recorded as a running repair.
-If every attempted AI provider is busy, rate limited, or times out without a
-proposal, auto-fix waits quietly. The next failing robot cycle after 30 minutes
-starts another attempt for the same problem, up to three attempts total. The
-alarm clock normally starts cycles every 30 minutes; delayed cycles delay retries.
-These retries do not consume the daily allowance for a new problem. A passing
-robot cycle cancels pending retries silently, including late results from an
-attempt that was already running.
+The repair cache survives failed tests and failed saves. It retains safe problem
+identifiers, retry counts, dispatch reservations and delivery timestamps. It never
+contains provider credentials or raw private logs. Retries are bounded to three
+attempts per problem. A new passing cycle cancels obsolete pending retries.
+Setup and workflow changes require lead review. The owner receives no request to
+paste logs or press Merge. Production state remains protected by the save guard.
 
-Busy attempts 1 and 2 send no auto-fix failure message. After busy attempt 3,
-Telegram sends once: "Auto-fix tried 3 times, AI servers were busy. Use the
-robot-fix-runbook." Other failures, including AI making no change, send the
-manual-repair message immediately.
-
-When the proposal's checks pass, Telegram offers **Merge** and **Close**. Merge
-checks the same commit again and uses squash merging. A changed, failing, or
-unfinished proposal cannot be merged by that button. Buttons are handled on the
-next robot run; the recovery inbox still runs when the main tests fail.
-
-1. Open Codex with this robot repository.
-2. Paste the complete alert and ask: "Fix this failure, run the full tests twice,
-   and commit the fix. Never push or print secrets. Stop if a login is needed."
-3. Review Codex's result. Keep passwords, keys, tokens, and private account details
-   out of the conversation.
-
-The counter is saved separately in the workflow cache, including after a tests or
-save failure. It contains the count, delivery status, daily new-problem timestamp,
-last successful cycle time, and retry metadata (problem identifier, attempt,
-safe summary, status, and due time). A short-lived outcome artifact contains only
-safe summary and status fields. Raw provider output, private logs, and the
-database are excluded.
-If the cache is unavailable or has been removed, a new streak starts at zero.
+Legacy regression expectations updated for CXEA-2:
+`tests/test_run_failure.py`, `tests/test_v5c_alerts.py`,
+`tests/test_cc2_autofix_flow.py`, and `tests/test_ccf_autofix_drill.py`.
+The drill now verifies cause names in diagnostics, plain Telegram wording
+separately, the new recovery sentence, and the 24-hour repeat interval.
 
 ## 31 Oct red runs
 

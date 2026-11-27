@@ -506,6 +506,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ROBOT_FALLBACK: ${{ steps.fallback.outputs.mode }}
           RUN_STATUS: ${{ job.status }}
           ROBOT_RAN: ${{ steps.gate.outputs.run }}
         run: python3 run_failure.py finish
