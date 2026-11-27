@@ -20,7 +20,7 @@ def git(*args, cwd=ROOT):
 
 def private_state(name):
     return (Path(name).name.startswith('agent_data.db') or name in
-            ('products.tar.gz.enc', 'web/data/status.json') or name.startswith('.scheduler_locks/'))
+            ('products.tar.gz.enc', 'products.version', 'web/data/status.json') or name.startswith(('products.tar.gz.enc.parts/', '.scheduler_locks/')))
 
 
 def sync_checkout(work):
