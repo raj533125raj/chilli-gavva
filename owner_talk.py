@@ -60,9 +60,11 @@ def local_answer(text, now):
 
 
 def action_hint(text):
-    """Free text can suggest an action command, never perform it."""
+    """Suggest action commands; the exact owner-authorized autolist phrase has its own gate."""
     if str(text).strip().startswith('/'):
         return None
+    if re.fullmatch(r'pack\s+\d+\s+list\s+chey',str(text).strip(),re.I):
+        return None  # tg_autolist enforces the owner's switch, probe, and all sell gates.
     if re.fullmatch(r'(?:auto[ -]?approve|autoapprove)\s+status',str(text).strip(),re.I):
         return None  # Reading settings cannot approve a draft or change a policy.
     import talk_intents

@@ -198,6 +198,13 @@ def sell_card_text(data: Dict[str, Any], ctx: Optional[Dict[str, Any]] = None) -
     """The short card. Every line is a real pack or a real count with the command to tap."""
     lines = [f"🛒 Ee roju ammadaniki em cheyali ({_card_date(ctx or {})})"]
     to_list, listed, drafts = data["to_list"], data["listed"], data["drafts"]
+    import gumroad_autolist
+    if ctx and gumroad_autolist.enabled(ctx.get('db_path')):
+        return '\n'.join(lines+[
+            f"Robot list chesindi: {gumroad_autolist.listed_today(ctx.get('db_path'),ctx.get('now'))} (ee roju, max 2)",
+            f'Unlisted ready Packs: {len(to_list)}; Listed: {len(listed)}; Drafts waiting: {drafts}',
+            'Probe + SELLABLE + buyer check guards tho next run lo list chestanu.',
+            'Undo: /unlist N; aapadaniki /autolist off.', 'Next: /autolist status'])
     if to_list:
         lines.append("Mundu /listnext pampandi — next Pack fields copy cheyandi.")
         lines.append(f"1. Gumroad lo pettali — {len(to_list)} pack(s) ready, inka list cheyaledu:")
@@ -303,6 +310,9 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
     """Standard Telegram plugin entry point."""
     if not isinstance(text, str):
         return None
+    if re.fullmatch(r'pack\s+\d+\s+list\s+chey',text.strip(),re.I):
+        import tg_autolist
+        return tg_autolist.handle(text,ctx)
     if re.fullmatch(r'/?forget(?:@\w+)?', text.strip(), re.I):
         if not os.environ.get('TELEGRAM_CHAT_ID') or str(ctx.get('chat_id')) != os.environ['TELEGRAM_CHAT_ID']:
             return None

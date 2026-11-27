@@ -1,0 +1,42 @@
+"""Owner-only controls for guarded official Gumroad listing."""
+import os
+import re
+import gumroad_autolist as auto
+from tg_menu import owner_reply
+
+COMMANDS=[{'cmd':cmd,'words':[cmd[1:]],'category':'Sell','help_en':help_en,'help_te':help_te}
+          for cmd,help_en,help_te in (
+              ('/autolist','Automatic listing on, off, or status','Robot Gumroad listing on/off/status chudandi.'),
+              ('/unlist','Disable one robot listing','Robot listing ni Gumroad lo disable cheyandi.'),
+              ('/relist','Restore one checked robot listing','Checked Pack ni Gumroad lo malli pettandi.'))]
+
+
+@owner_reply
+def handle(text,ctx):
+    phrase=re.fullmatch(r'pack\s+(\d+)\s+list\s+chey',str(text).strip(),re.I)
+    command=re.fullmatch(r'/(autolist|unlist|relist)(?:@\w+)?(?:\s+(\S+))?',str(text).strip(),re.I)
+    if not phrase and not command:return None
+    import notify
+    owner=os.environ.get('TELEGRAM_CHAT_ID','').strip() or notify._telegram_configured()[2]
+    if not owner or str(ctx.get('chat_id'))!=owner:return None
+    db,products,now=ctx.get('db_path'),ctx.get('products_dir'),ctx.get('now')
+    if phrase:
+        if not auto.enabled(db):return {'text':'Autolist OFF; probe OK ayyaka on cheyandi.\nNext: /autolist on'}
+        listed=auto.run(db,products,now,send=ctx.get('send_text'),only_id=int(phrase[1]))
+        return {'text':('Pack listing chesanu.' if listed else 'Ee Pack listing cheyaledu; gate leda daily slots check cheyandi.')+'\nNext: /autolist status'}
+    cmd,value=command[1].lower(),(command[2] or '').lower()
+    if cmd=='autolist':
+        if value=='off':
+            auto.put('enabled',False,db)
+            return {'text':'Autolist OFF chesanu; kotha listings aagayi.\nNext: /autolist status'}
+        if value=='on':
+            if not auto.get('probe',{},db).get('ok'):
+                return {'text':'Probe OK inka ledu; Autolist OFF lo untundi.\nNext: Gumroad setup tarvata probe run cheyandi.'}
+            if any(row['state'] in ('working','uncertain') for row in auto.records(db).values()):
+                return {'text':'Pack result confirm kaaledu; Store draft chudandi, /unlist N tarvata probe run cheyandi.\nNext: /autolist status'}
+            auto.put('enabled',True,db)
+            return {'text':'Autolist ON ✅ Probe + SELLABLE + buyer guards tho rojuki max 2 listings.\nNext: /autolist status'}
+        if value not in ('','status'):return {'text':'on/off/status lo okati ivvandi.\nNext: /autolist status'}
+        return {'text':auto.status(db,products,now)}
+    if not value.isdigit() or int(value)<=0:return {'text':'Pack number ivvandi.\nNext: /'+cmd+' N'}
+    return {'text':auto.change_listing(int(value),cmd=='relist',db,products,now,send=ctx.get('send_text'))}

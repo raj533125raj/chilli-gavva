@@ -44,9 +44,17 @@ def connect(db_path=None):
 
 
 def get(key, default=None, db_path=None):
-    with connect(db_path) as conn:
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():return default
+    conn = sqlite3.connect(str(path))
+    try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_settings'").fetchone():return default
         row = conn.execute('SELECT value FROM gumroad_settings WHERE key=?', (key,)).fetchone()
-    return json.loads(row[0]) if row else default
+        return json.loads(row[0]) if row else default
+    except (ValueError,sqlite3.Error):
+        return default
+    finally:
+        conn.close()
 
 
 def put(key, value, db_path=None):
@@ -262,6 +270,75 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         if only_id is not None:
             break
     return results
+
+
+def status(db_path=None, products_dir=None, now=None):
+    switch = get('enabled',False,db_path)
+    proof = get('probe',{},db_path)
+    packs = available(db_path,products_dir,now)
+    pending = next((row for row in records(db_path).values() if row['state'] in ('working','uncertain')),None)
+    lines = ['Autolist: '+('ON' if switch else 'OFF'),
+             'Probe: '+str(proof.get('reason') or 'inka run cheyaledu'),
+             f'Robot list chesindi: {listed_today(db_path,now)} (ee roju, max 2)',
+             'Next Pack: '+(f'#{packs[0].aid} {packs[0].name}' if packs else 'SELLABLE private profile tho kotha Pack ledu')]
+    if pending:
+        lines.append(f"Pack #{pending['aid']}: result confirm kaaledu; Store draft chudandi.")
+    lines.append('Next: '+('/autolist off' if switch else '/autolist on' if proof.get('ok') else
+                           'Gumroad setup tarvata probe run cheyandi.'))
+    return '\n'.join(lines)
+
+
+def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None, client=None, send=None):
+    import tg_listed
+    row = records(db_path).get(aid)
+    if not row or not row['product_id']:
+        return 'Robot Gumroad product ID ledu; Store lo owner check cheyandi.\nNext: /autolist status'
+    client = client or Client(configured_token())
+    try:
+        if not relist:
+            client.disable(row['product_id'])
+            tg_listed.remove_listed(aid,db_path)
+            with connect(db_path) as conn:
+                conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
+            return f'Pack #{aid} Gumroad lo disable chesanu ✅\nNext: /relist {aid}'
+        if not enabled(db_path) or not guardrails.automation_allowed(db_path):
+            return 'Autolist OFF leda robot pause ayyindi.\nNext: /autolist on'
+        if row['state'] != 'disabled':
+            return 'Pack disabled state lo ledu.\nNext: /autolist status'
+        pack = next((p for p in choices(db_path,products_dir,now) if p.aid == aid),None)
+        if not pack or hashlib.sha256(pack.zip_path.read_bytes()).hexdigest() != get(f'upload_digest_{aid}',None,db_path):
+            raise APIError('Uploaded Pack maarindi leda SELLABLE kaadu; /ready chudandi')
+        final_buyer_check(pack,row['url'],db_path,products_dir)
+        with connect(db_path) as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            present = conn.execute('SELECT 1 FROM gumroad_daily WHERE day=? AND aid=?',(local_day(now),aid)).fetchone()
+            if not present:
+                if conn.execute('SELECT COUNT(*) FROM gumroad_daily WHERE day=?',(local_day(now),)).fetchone()[0]>=2:
+                    return 'Ee roju 2 slots aipoyayi; repu try cheyandi.\nNext: /autolist status'
+                conn.execute('INSERT INTO gumroad_daily VALUES(?,?)',(local_day(now),aid))
+            changed = conn.execute("UPDATE gumroad_attempts SET state='working' WHERE aid=? AND state='disabled'",(aid,)).rowcount
+            if not changed:
+                return 'Vere run ee Pack handle chestondi.\nNext: /autolist status'
+        client.enable(row['product_id'])
+        if not tg_listed.set_listed(aid,row['url'],db_path,now)['ok']:
+            raise APIError('Listed record save kaaledu')
+        selltest.start_listed(aid,db_path,products_dir,now)
+        with connect(db_path) as conn:
+            conn.execute("UPDATE gumroad_attempts SET state='listed' WHERE aid=?",(aid,))
+        return f'Pack #{aid} Gumroad lo malli pettanu ✅\n{row["url"]}\nUndo: /unlist {aid}\nNext: /autolist status'
+    except (APIError,OSError,ValueError,sqlite3.Error) as exc:
+        if relist:
+            try:
+                client.disable(row['product_id'])
+                tg_listed.remove_listed(aid,db_path)
+                with connect(db_path) as conn:
+                    conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
+            except (APIError,sqlite3.Error):
+                put('enabled',False,db_path)
+        if isinstance(exc,APIError) and exc.status in (401,403,404):
+            put('enabled',False,db_path);put('probe',{'ok':False,'reason':exc.reason},db_path)
+        reason = exc.reason if isinstance(exc,APIError) else 'Pack check fail ayindi'
+        return reason+'\nNext: /autolist status'
 
 
 def main(argv=None):

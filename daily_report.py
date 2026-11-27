@@ -271,7 +271,12 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
 
     import button_timing
     numbers = owner_numbers(db_path, products_dir, now)
-    if numbers['listed'] < numbers['ready_packs']:
+    import gumroad_autolist
+    robot_lists = gumroad_autolist.enabled(db_path)
+    if robot_lists:
+        action = '/autolist status — Robot listing counts chudandi.'
+        next_step = 'Robot next run lo guarded Packs list chestundi'
+    elif numbers['listed'] < numbers['ready_packs']:
         action = '/listnext — ready Pack ni Gumroad lo pettandi.'
         next_step = 'Next step for owner: check upload packs'
     elif waiting:
@@ -294,6 +299,8 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
              button_timing.line(db_path, now) + f"; Button presses received in the last 24h: {buttons}",
              "Errors: " + ("; ".join(errors) if errors else "none")
              + ("; Status: PAUSED (send /resume to start again)" if paused else "")]
+    if robot_lists:
+        lines[0] = f'Robot list chesindi: {gumroad_autolist.listed_today(db_path,now)} (ee roju, max 2); '+action
     block = flat(selltest.report_block(db_path, now, products_dir))
     review = flat(selltest.review_block(db_path, now))
     if block or review:
