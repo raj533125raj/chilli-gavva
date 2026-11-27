@@ -73,6 +73,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
         conn.execute('CREATE TABLE IF NOT EXISTS pinterest_daily (day TEXT, asset_key TEXT, PRIMARY KEY(day,asset_key))')
     posted=[]
     for index,row in enumerate(day_rows,1):
+        if not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):break
         if row.get('channel')!='pinterest' or row.get('status')!='todo' or row.get('ready') is not True:continue
         aid=str(row.get('pack_id','')).split('-')[0]
         if not aid.isdigit() or int(aid) not in listed:continue
@@ -104,6 +105,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
             conn.execute('INSERT INTO pinterest_daily VALUES(?,?)',(day,key))
             conn.execute("INSERT OR REPLACE INTO pinterest_posts VALUES(?,?,'working',NULL)",(key,day))
         try:
+            if not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):break
             pin_id=client.create_pin(row.get('title',''),row.get('description',''),row['link'],image)
             with auto.connect(db_path) as conn:
                 conn.execute("UPDATE pinterest_posts SET state='posted',pin_id=? WHERE asset_key=?",(pin_id,key))

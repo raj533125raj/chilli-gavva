@@ -252,9 +252,14 @@ class OwnerJourneyTests(Harness):
         self.assertIn("/status", listed)
 
         today = self.say("/today")
-        self.assertIn("Today post", today)
-        self.assertIn(folder, today)
-        self.assertIn("posted 1", today)
+        # With the configured products tree carried through the real inbox,
+        # /listed now correctly starts this READY pack's individual sell test.
+        import selltest
+        self.assertEqual([p['id'] for p in selltest.active(self.db)['packs']],[aid])
+        self.assertIn("Ee roju 10 nimishala pani", today)
+        self.assertIn(f"Pack #{aid}: day 1/14", today)
+        self.assertIn(f"/upload {aid} sample", today)
+        self.assertIn("Next: /post today", today)
 
     @unittest.expectedFailure
     def test_approve_button_accepts_approve_id(self):
