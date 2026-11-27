@@ -51,3 +51,17 @@ class Alerts(unittest.TestCase):
             for now in (100003,100004):
                 f.finish('failure',state,summary,out,{},now=now)
             self.assertEqual(out.call_count,2)  # original notice plus recovery
+
+    def test_exhausted_problem_never_starts_a_fourth_attempt_next_day(self):
+        import autofix_retry as retries
+        with tempfile.TemporaryDirectory() as d:
+            state, summary = Path(d)/'state', Path(d)/'failure'
+            f.write_summary(summary,'tests',f.UNKNOWN)
+            safe=f.read_summary(summary)
+            retry=retries.start_request(safe,{'GITHUB_RUN_ID':'10'})
+            retry.update(attempt=3,phase='exhausted')
+            retries.save_retry(state,retry)
+            dispatch=Mock(return_value=True)
+            outcome=f.start_autofix(state,summary,safe,5,True,{'GITHUB_TOKEN':'fixture'},200000,dispatch)
+            self.assertEqual(outcome,f.autofix_not_started('lead check kavali'))
+            dispatch.assert_not_called()

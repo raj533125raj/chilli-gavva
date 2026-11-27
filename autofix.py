@@ -1,5 +1,7 @@
 """Auto-fix requests contain only the robot's safe failure vocabulary."""
 import json
+import io
+import zipfile
 import os
 from pathlib import Path
 import re
@@ -118,7 +120,7 @@ GEMINI_MODELS = (
 )
 GEMINI_BUSY_WAIT = 20
 PROVIDER_ATTEMPT_SECONDS = 90
-GEMINI_ATTEMPT_SECONDS = 70
+GEMINI_ATTEMPT_SECONDS = 180
 GEMINI_RESULT_SECONDS = 10
 PROVIDER_TERM_SECONDS = 5
 PROVIDER_KILL_SECONDS = 1
@@ -436,14 +438,14 @@ def build_prompt(raw, run_id=""):
     step = summary.splitlines()[0][6:]
     marker = f"Robot auto-fix run: {run_id}" if re.fullmatch(r"[0-9]+", run_id) else "Robot auto-fix"
     return (summary + "\n\nFind the real cause, fix it, and add a regression test. "
-            "Run python3 -m unittest discover -s tests until it ends OK. "
+            "Run only the focused regression tests before opening the PR; the trusted check workflow runs the full suite. Keep the patch within 5 files and 200 changed lines. "
             f'Open a PR titled "Auto-fix: {step}" targeting main. '
             f'Include this exact line in its body: "{marker}". '
             "Never touch .github/workflows, secrets, encrypted files, or private products. "
             "Do not read credentials or print environment variables. Never print or log secrets. "
             "Do not include money amounts or product ideas in code, comments, messages, or PR text. "
             "If a password, token, key, or login is requested, stop. "
-            "Do not merge the PR; the owner must approve it in Telegram.")
+            "Do not merge the PR; the trusted robot checks decide automatic merging.")
 
 
 FAILED = "Auto-fix didn't work - use the robot-fix-runbook."
@@ -472,10 +474,11 @@ def protected_path(name):
     name = str(name).lower()
     parts = name.split("/")
     return (not name or "\\" in name or ".." in parts or name.startswith("/")
-            or name.startswith((".github/workflows/", "exported_content/products/", ".aws/", ".git/"))
+            or name.startswith((".github/workflows/", "deploy/", ".scheduler_locks/", "exported_content/products/", ".aws/", ".git/", "tools/ci_"))
             or name.endswith((".enc", ".db", ".sqlite"))
+            or Path(name).name.startswith("agent_data.db")
             or any(part.startswith(".env") or part == "config.json" for part in parts)
-            or name == "opencode.json")
+            or name in {"opencode.json", "web/data/status.json", ".scheduler_locks", "scripts/ci_parity.sh", "tools/run_tests_chunked.py"})
 
 
 def scope_allowed(api, number):
@@ -570,6 +573,79 @@ def validate_check_request(number, sha, env=None, api=None):
         raise ApiError("The auto-fix changed or its scope is not allowed.")
 
 
+PARITY_ARTIFACT = "robot-autofix-parity"
+PARITY_CLOCKS = ["19:45", "01:15", "07:00"]
+LEAD_CHECK = "Auto-fix ki lead check kavali. Robot manchi code tho nadusthondi. Next: /status"
+
+
+def small_patch(api, number):
+    files = api.items(f"/pulls/{number}/files")
+    if not files or len(files) > 5 or not scope_allowed(api, number):
+        return False
+    changes = 0
+    for row in files:
+        for field in ("additions", "deletions"):
+            value = row.get(field)
+            if type(value) is not int or value < 0:
+                return False
+            changes += value
+        # Binary or truncated/absent patch cannot establish a secret-free change.
+        if not isinstance(row.get("patch"), str) or not row["patch"]:
+            return False
+    return changes <= 200
+
+
+def parity_proven(api, sha):
+    """Bind the proof artifact to a completed official Actions run and exact PR SHA."""
+    runs = api.items(f"/commits/{sha}/check-runs?filter=latest", "check_runs")
+    checks = [r for r in runs if r.get("name") == TEST_CHECK and r.get("head_sha") == sha]
+    if len(checks) != 1:
+        return False
+    check = checks[0]
+    if (check.get("conclusion") != "success" or check.get("status") != "completed"
+            or (check.get("app") or {}).get("slug") != "github-actions"):
+        return False
+    match = re.fullmatch(r"https://github\.com/" + re.escape(api.repository) +
+                         r"/actions/runs/([0-9]+)(?:/job/[0-9]+)?", check.get("details_url", ""))
+    if not match:
+        return False
+    run_id = match.group(1)
+    run = api.call("GET", f"/actions/runs/{run_id}")
+    if (run.get("path") != ".github/workflows/autofix-check.yml" or run.get("head_sha") != sha
+            or run.get("event") != "workflow_dispatch" or run.get("status") != "completed"
+            or run.get("conclusion") != "success"
+            or (run.get("head_repository") or {}).get("full_name") != api.repository):
+        return False
+    rows = api.items(f"/actions/runs/{run_id}/artifacts", "artifacts")
+    rows = [r for r in rows if r.get("name") == PARITY_ARTIFACT and not r.get("expired")]
+    if len(rows) != 1 or type(rows[0].get("id")) is not int:
+        return False
+    raw = api.download(f"/actions/artifacts/{rows[0]['id']}/zip")
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            if archive.namelist() != ["parity.json"] or archive.getinfo("parity.json").file_size > 4096:
+                return False
+            proof = json.loads(archive.read("parity.json"))
+        return (isinstance(proof, dict) and proof.get("sha") == sha
+                and proof.get("full_suite") is True and type(proof.get("packs")) is int
+                and proof["packs"] == 12 and proof.get("clocks") == PARITY_CLOCKS)
+    except (ValueError, OSError, zipfile.BadZipFile):
+        return False
+
+
+def automatic_merge(api, pr):
+    number, sha = int(pr["number"]), pr["head"]["sha"]
+    if (not eligible(pr, api.repository) or pr.get("mergeable_state") != "clean"
+            or not small_patch(api, number) or check_state(api, sha) != "green"
+            or not parity_proven(api, sha)):
+        return False
+    current = api.call("GET", f"/pulls/{number}")
+    if (not eligible(current, api.repository) or current["head"]["sha"] != sha
+            or current.get("mergeable_state") != "clean"):
+        return False
+    return api.call("PUT", f"/pulls/{number}/merge", {"merge_method": "squash", "sha": sha}).get("merged") is True
+
+
 def poll(get_state, set_state, send, db_path=None, env=None, api=None):
     env = os.environ if env is None else env
     if not env.get("GITHUB_TOKEN") and api is None:
@@ -585,27 +661,20 @@ def poll(get_state, set_state, send, db_path=None, env=None, api=None):
             if not eligible(pr, api.repository):
                 continue
             sha = pr["head"]["sha"]
-            state = check_state(api, sha)
-            if not scope_allowed(api, number):
-                state = "failed"
-            key = f"autofix_notice:{number}"
-            notice = f"{sha}:{state}"
-            if state == "pending" or get_state(key, None, db_path) == notice:
+            if get_state(f"autofix_merged:{number}", None, db_path) == sha:
                 continue
-            if state == "failed":
-                delivered = send(FAILED, None)
-            elif pr.get("mergeable_state") != "clean":
+            if check_state(api, sha) == "pending":
                 continue
-            else:
-                buttons = [[("✅ Merge", f"af:merge:{number}:{sha}"),
-                            ("❌ Close", f"af:close:{number}:{sha}")]]
-                delivered = send(f"Auto-fix ready: {safe_title(pr)}. Tests passed.", buttons)
-                if delivered:
-                    set_state(f"autofix_offer:{number}", sha, db_path)
-            if delivered:
-                set_state(key, notice, db_path)
+            if automatic_merge(api, pr):
+                set_state(f"autofix_merged:{number}", sha, db_path)
+                # The next passing main cycle sends the one recovery line.
+                continue
+            day = str(int(time.time() // 86400))
+            key = "autofix_review:" + safe_title(pr)
+            if get_state(key, None, db_path) != day and send(LEAD_CHECK, None):
+                set_state(key, day, db_path)
                 sent += 1
-    except (ApiError, KeyError, TypeError, ValueError):
+    except (ApiError, KeyError, TypeError, ValueError, zipfile.BadZipFile):
         print("Auto-fix status is temporarily unavailable.")
     return sent
 

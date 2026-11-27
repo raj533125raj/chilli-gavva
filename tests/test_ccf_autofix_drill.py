@@ -495,31 +495,25 @@ class RecoveryInboxTests(unittest.TestCase):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             return self.inbox._run(self.db, recovery=True)
 
-    def test_recovery_run_sends_auto_fix_ready_with_buttons_and_tenglish(self):
+    def test_recovery_run_requests_lead_for_unproven_fix_without_buttons(self):
         result = self.recovery_run()
         self.assertEqual(result["alerts"], 1)
-        ready = [m for m in self.tg.messages() if m["text"].startswith("Fix tests pass ayyayi")]
-        self.assertEqual(len(ready), 1)
-        self.assertEqual(ready[0]["text"], run_failure.TENGLISH_LINES[0][1])
-        self.assertNotIn("Merge", ready[0]["text"])
-        markup = json.dumps(ready[0]["reply_markup"]) if not isinstance(ready[0]["reply_markup"], str) \
-            else ready[0]["reply_markup"]
-        self.assertIn(f"af:merge:5:{SHA}", markup)
-        self.assertIn(f"af:close:5:{SHA}", markup)
+        messages = self.tg.messages()
+        self.assertEqual(len(messages), 1)
+        self.assertIn("lead check kavali", messages[0]["text"])
+        self.assertNotIn("af:merge:", json.dumps(messages))
 
     def test_the_same_result_is_not_sent_twice(self):
         self.recovery_run()
         self.recovery_run()
-        self.assertEqual(len([m for m in self.tg.messages() if m["text"].startswith("Fix tests pass ayyayi")]), 1)
+        self.assertEqual(len(self.tg.messages()), 1)
 
-    def test_recovery_run_takes_the_merge_tap(self):
+    def test_recovery_run_does_not_accept_an_unoffered_merge_tap(self):
         self.recovery_run()
         tap = {"update_id": 9, "callback_query": {"id": "q9", "data": f"af:merge:5:{SHA}",
-                                                  "from": {"id": self.owner},
-                                                  "message": {"message_id": 5, "chat": {"id": self.owner}}}}
+               "from": {"id": self.owner}, "message": {"message_id": 5, "chat": {"id": self.owner}}}}
         self.recovery_run([tap])
-        self.assertEqual(FakeGitHub.merged, [{"merge_method": "squash", "sha": SHA}])
-        self.assertIn("Auto-fix merged.", [m["text"] for m in self.tg.messages()])
+        self.assertEqual(FakeGitHub.merged, [])
 
     def test_recovery_run_still_sends_no_other_automatic_message(self):
         with mock.patch.object(self.inbox, "alert_new_drafts") as drafts, \
@@ -587,7 +581,7 @@ class OwnerWordingTests(unittest.TestCase):
 
 # ---- the owner guide (docs/AUTOFIX-TENGLISH.md) cannot drift from the drill kit --------------------
 class OwnerGuideDrillTableTests(unittest.TestCase):
-    WHO = {"autofix": "**Robot**", "owner": "**Meeru**", "retry": "**Evaru vaddu**"}
+    WHO = {"autofix": "**Robot**", "owner": "**Lead**", "retry": "**Evaru vaddu**"}
 
     @classmethod
     def setUpClass(cls):
@@ -620,7 +614,7 @@ class OwnerGuideDrillTableTests(unittest.TestCase):
     def test_guide_no_longer_calls_the_test_name_gap_open(self):
         self.assertNotIn("known gap", self.text)
         self.assertIn("python3.11 tools/autofix_drill.py", self.text)
-        self.assertIn("Robot tanantata merge cheyadu", self.text)
+        self.assertIn("full suite", self.text)
         self.assertIsNone(re.search(r"[$₹€£]\s?\d", self.text))
 
 
@@ -665,13 +659,12 @@ class RealDrillTests(unittest.TestCase):
         return row
 
     def fixed_alone(self, key, problem):
-        row = self.check(key, found="yes", route="auto-fix started", fix_branch="yes", tests_green="yes",
-                         owner_msg="clear")
+        row = self.check(key, found="yes", route="auto-fix started", fix_branch="yes",
+                         tests_green="yes (PR only; lead check)", owner_msg="clear")
         self.assertIn(problem, row["runs"][1]["summary"])
-        self.assertEqual(run_failure.owner_text(row["messages"][0]), run_failure.TENGLISH_TRIED)
-        self.assertTrue(row["messages"][1].startswith("Fix tests pass ayyayi"))
-        self.assertEqual(row["messages"][2:], ["Auto-fix merged.", "Auto-fix pani chesindi ✅"])
-        self.assertTrue(any(str(data).startswith("af:merge:") for data in row["buttons"]))
+        self.assertEqual(row["messages"][0], run_failure.TENGLISH_TRIED)
+        self.assertIn("lead check kavali", row["messages"][1])
+        self.assertEqual(row["buttons"], [])
         self.assertIn(problem, row["ai_prompt"])
         return row
 

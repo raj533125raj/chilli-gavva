@@ -81,12 +81,13 @@ class AgentWorkflowDbTests(unittest.TestCase):
                 self.assertFalse(re.search(r"\$\{?DB_KEY|secrets\.DB_KEY", line), f"no key value in: {line.strip()}")
         self.assertNotIn("set -x", workflow_text())
 
-    def test_tests_restore_the_database_by_decrypting_not_by_git_checkout(self):
+    def test_tests_restore_today_database_from_trusted_snapshot(self):
         text = workflow_text()
         tests_block = text[text.index("- name: Run tests first"):text.index("- name: Run scheduled recipe")]
-        self.assertIn("scripts/db_crypt.py decrypt", tests_block)
+        self.assertIn('"$RUNNER_TEMP/last_green.py" select', tests_block)
         self.assertNotIn("git checkout -- agent_data.db", tests_block)
-        self.assertIn("git checkout -- web/data/status.json", tests_block)
+        self.assertIn("--outcome", tests_block)
+        self.assertIn("--baseline-file", tests_block)
 
 
 if __name__ == "__main__":

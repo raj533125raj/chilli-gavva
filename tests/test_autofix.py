@@ -126,7 +126,7 @@ class DispatchTests(unittest.TestCase):
         self.finish()
         self.finish()
         self.dispatch.assert_not_called()
-        self.assertIn("robot-fix-runbook", self.send.call_args.args[0])
+        self.assertEqual(run_failure.owner_text(self.send.call_args.args[0]), run_failure.TENGLISH_SETUP)
 
     def test_workflow_test_name_blocks_dispatch(self):
         name = "test_agent_workflow_db.AgentWorkflowDbTests.test_database_is_opened_before_it_is_used"
@@ -230,19 +230,16 @@ class ApprovalTests(unittest.TestCase):
         self.assertEqual(self.decide(), autofix.FAILED)
         self.assertFalse(any(method == "PUT" for method, _, _ in self.api.calls))
 
-    def test_green_check_notice_has_merge_and_close_buttons(self):
+    def test_green_without_full_parity_proof_requires_lead_and_no_buttons(self):
         self.state.clear()
         self.assertEqual(autofix.poll(self.get, self.set, self.send, api=self.api), 1)
-        message, buttons = self.messages[0]
-        self.assertEqual(message, "Auto-fix ready: Auto-fix: Run tests first. Tests passed.")
-        self.assertEqual(buttons, [[("✅ Merge", f"af:merge:1:{SHA}"), ("❌ Close", f"af:close:1:{SHA}")]])
-        self.assertTrue(all(len(data.encode()) <= 64 for row in buttons for _, data in row))
+        self.assertEqual(self.messages, [(autofix.LEAD_CHECK, None)])
         self.assertEqual(autofix.poll(self.get, self.set, self.send, api=self.api), 0)
 
-    def test_red_checks_send_runbook_and_no_buttons(self):
+    def test_red_checks_request_lead_without_buttons(self):
         self.api.runs[0]["conclusion"] = "failure"
         self.assertEqual(autofix.poll(self.get, self.set, self.send, api=self.api), 1)
-        self.assertEqual(self.messages, [(autofix.FAILED, None)])
+        self.assertEqual(self.messages, [(autofix.LEAD_CHECK, None)])
 
     def test_failed_recheck_blocks_a_previously_offered_green_pr(self):
         autofix.poll(self.get, self.set, self.send, api=self.api)
@@ -518,7 +515,7 @@ class ConfigurationTests(unittest.TestCase):
                          credential + ": " + reference,
                          "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}", "USE_GITHUB_TOKEN: 'true'",
                          "SHARE: 'false'", "PROMPT: ${{ steps.prompt.outputs.prompt }}",
-                         "timeout-minutes: " + ("10" if identifier == "gemini" else "2")):
+                         "timeout-minutes: " + ("21" if identifier == "gemini" else "2")):
                 self.assertIn(text, block)
         self.assertNotIn("NVIDIA_API_KEY", self.workflow_step("gemini"))
         self.assertNotIn("GROQ_API_KEY", self.workflow_step("nim"))
@@ -557,7 +554,7 @@ class ConfigurationTests(unittest.TestCase):
         private = "fixture-" + "private-value"
         prompt = autofix.build_prompt("Step: Run tests first\nProblem: " + private, "1")
         self.assertNotIn(private, prompt)
-        for text in ("find the real cause", "regression test", "python3 -m unittest discover -s tests",
+        for text in ("find the real cause", "regression test", "focused regression tests",
                      '.github/workflows', 'encrypted files', 'private products', 'Auto-fix: Run tests first'):
             self.assertIn(text.lower(), prompt.lower())
 

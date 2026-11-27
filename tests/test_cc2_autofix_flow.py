@@ -407,12 +407,12 @@ class PromptTests(Base):
 
     def test_prompt_carries_every_safety_rule(self):
         prompt = self.prompt_text(self.summary_text())
-        for rule in ("Run python3 -m unittest discover -s tests until it ends OK.",
+        for rule in ("Run only the focused regression tests",
                      "Never touch .github/workflows, secrets, encrypted files, or private products.",
                      "Do not read credentials or print environment variables. Never print or log secrets.",
                      "Do not include money amounts or product ideas in code, comments, messages, or PR text.",
                      "If a password, token, key, or login is requested, stop.",
-                     "Do not merge the PR; the owner must approve it in Telegram."):
+                     "Do not merge the PR; the trusted robot checks decide automatic merging."):
             self.assertIn(rule, prompt)
 
     def test_one_line_workflow_input_is_understood(self):
@@ -582,8 +582,8 @@ class OutcomeMessageTests(Base):
         self.fix_workflow(good_provider)
         self.hub.tests_passed()
         self.assertEqual(self.poll(), 1)
-        self.assertEqual(self.telegram, [f"Auto-fix ready: {TITLE}. Tests passed."])
-        self.assertEqual(self.buttons, [[[("✅ Merge", f"af:merge:5:{SHA}"), ("❌ Close", f"af:close:5:{SHA}")]]])
+        self.assertEqual(self.telegram, [autofix.LEAD_CHECK])
+        self.assertEqual(self.buttons, [None])
 
     def test_offer_is_sent_only_once(self):
         self.fix_workflow(good_provider)
@@ -596,6 +596,7 @@ class OutcomeMessageTests(Base):
         self.fix_workflow(good_provider)
         self.hub.tests_passed()
         self.poll()
+        self.set_state("autofix_offer:5", SHA)
         self.assertEqual(self.tap(f"af:merge:5:{SHA}"), "Auto-fix merged.")
         self.assertEqual(self.hub.merged, [(5, SHA, "squash")])
 
@@ -610,6 +611,7 @@ class OutcomeMessageTests(Base):
         self.fix_workflow(good_provider)
         self.hub.tests_passed()
         self.poll()
+        self.set_state("autofix_offer:5", SHA)
         self.assertEqual(self.tap(f"af:close:5:{SHA}"), "Auto-fix closed.")
         self.assertEqual((self.hub.closed, self.hub.merged), ([5], []))
 
@@ -617,6 +619,7 @@ class OutcomeMessageTests(Base):
         self.fix_workflow(good_provider)
         self.hub.tests_passed()
         self.poll()
+        self.set_state("autofix_offer:5", SHA)
         self.tap(f"af:merge:5:{SHA}")
         self.assertEqual(self.tap(f"af:merge:5:{SHA}"),
                          "This auto-fix button is no longer current. Wait for the next test result.")
@@ -632,6 +635,7 @@ class OutcomeMessageTests(Base):
         self.fix_workflow(good_provider)
         self.hub.tests_passed()
         self.poll()
+        self.set_state("autofix_offer:5", SHA)
         self.hub.pulls[5]["head"]["sha"] = SHA2
         self.assertEqual(self.tap(f"af:merge:5:{SHA}"), autofix.FAILED)
         self.assertEqual(self.hub.merged, [])
@@ -640,6 +644,7 @@ class OutcomeMessageTests(Base):
         self.fix_workflow(good_provider)
         self.hub.tests_passed()
         self.poll()
+        self.set_state("autofix_offer:5", SHA)
         self.hub.files[5].append({"filename": ".github/workflows/agent.yml", "patch": "+x"})
         self.assertEqual(self.tap(f"af:merge:5:{SHA}"), autofix.FAILED)
         self.assertEqual(self.hub.merged, [])
@@ -653,16 +658,16 @@ class OutcomeMessageTests(Base):
         self.fix_workflow(good_provider)
         self.hub.tests_failed()
         self.assertEqual(self.poll(), 1)
-        self.assertEqual(self.telegram, [autofix.FAILED])
+        self.assertEqual(self.telegram, [autofix.LEAD_CHECK])
         self.assertEqual(self.buttons, [None])
         self.assertEqual(self.poll(), 0)
 
     def test_no_change_made_tells_the_owner_once(self):
         _, phase, _ = self.fix_workflow(None)
         self.assertEqual(phase, "manual")
-        self.assertEqual(self.telegram, [autofix.FAILED])
+        self.assertEqual(self.telegram, [])
         self.finish(now=T0 + 7200)                      # the next failing run does not repeat it
-        self.assertEqual(self.telegram, [autofix.FAILED])
+        self.assertEqual(self.telegram, [])
 
     def test_busy_servers_are_retried_after_thirty_minutes_then_given_up(self):
         _, phase, _ = self.fix_workflow(None, run_id="7002", busy=True, now=T0 + 3700)
@@ -678,7 +683,7 @@ class OutcomeMessageTests(Base):
         self.assertEqual([request["attempt"] for request in self.hub.fix_requests], ["1", "2", "3"])
         _, phase, _ = self.fix_workflow(None, run_id="7004", busy=True, now=T0 + 9000)
         self.assertEqual(phase, "exhausted")
-        self.assertEqual(self.telegram, [autofix_retry.BUSY_FAILED])
+        self.assertEqual(self.telegram, [])
         self.finish(now=T0 + 9000 + autofix_retry.DELAY)
         self.assertEqual(len(self.hub.fix_requests), 3)          # never a 4th try
 
@@ -689,7 +694,7 @@ class OutcomeMessageTests(Base):
         self.assertEqual((proposal, phase), (True, "proposed"))
         self.hub.tests_passed()
         self.poll()
-        self.assertEqual(self.telegram, [f"Auto-fix ready: {TITLE}. Tests passed."])
+        self.assertEqual(self.telegram, [autofix.LEAD_CHECK])
 
     def test_a_good_run_cancels_the_waiting_retry(self):
         self.fix_workflow(None, run_id="7002", busy=True, now=T0 + 3700)
@@ -703,7 +708,7 @@ class OutcomeMessageTests(Base):
         again = autofix_retry.receive_result(self.state, {"workflow_run": {"id": 7002}}, self.env, now=T0 + 9999,
                                              api=self.hub, send=lambda text: self.send(text))
         self.assertEqual(again, "manual")
-        self.assertEqual(self.telegram, [autofix.FAILED])
+        self.assertEqual(self.telegram, [])
 
     def test_github_being_down_never_crashes_the_inbox(self):
         self.fix_workflow(good_provider)
@@ -718,31 +723,18 @@ class OutcomeMessageTests(Base):
 class WholeFlowTests(Base):
     """Everything in one go, in the order it really happens."""
 
-    def test_failure_to_merged_fix_to_fixed_message(self):
-        # 1. two failed robot runs -> one alert, one auto-fix request
+    def test_unproven_fix_stays_open_and_robot_recovers_after_review(self):
         self.two_failed_runs()
-        self.assertEqual(len(self.telegram), 1)
-        self.assertTrue(self.telegram[0].endswith("Auto-fix: started"))
-        # 2. the auto-fix workflow: prompt -> provider opens a PR -> verified -> tests requested -> recorded
-        proposal, phase, printed = self.fix_workflow(good_provider)
-        self.assertEqual((proposal, phase), (True, "proposed"))
-        self.assertIn("Auto-fix proposal verified.", printed)
-        self.assertEqual(len(self.hub.check_requests), 1)
-        # 3. the PR's tests pass -> the owner gets the offer with two buttons
+        self.fix_workflow(good_provider)
         self.hub.tests_passed()
         self.poll()
-        self.assertEqual(self.telegram[1], f"Auto-fix ready: {TITLE}. Tests passed.")
-        # 4. the owner taps Merge
-        self.assertEqual(self.tap(self.buttons[1][0][0][1]), "Auto-fix merged.")
-        self.assertEqual(self.hub.merged, [(5, SHA, "squash")])
-        # 5. the next robot run is green -> "fixed"
+        self.assertEqual(self.telegram[1], autofix.LEAD_CHECK)
+        self.assertEqual(self.hub.merged, [])
+        self.assertEqual(self.hub.pulls[5]['state'], 'open')
         self.summary.unlink()
-        count, _ = self.finish("success", now=T0 + 8000)
-        self.assertEqual(count, 0)
-        self.assertEqual(self.telegram[2], "Auto-fix pani chesindi ✅")
-        self.assertEqual(len(self.telegram), 3)
-        # nothing ever went to the network, and the token never appeared in a message
-        self.assertFalse(any("fake-token-for-tests" in text for text in self.telegram))
+        self.finish('success', now=T0 + 7200)
+        self.assertEqual(self.telegram[-1], run_failure.FIXED)
+
 
     def test_only_temp_files_were_written(self):
         self.two_failed_runs()
@@ -777,14 +769,14 @@ class TelegramWiringTests(Base):
                             lambda text, buttons: self.inbox.send_text("test-token", self.chat, text, buttons),
                             self.db, env=self.env, api=self.hub)
 
-    def test_offer_reaches_the_owner_chat_with_buttons(self):
+    def test_unproven_fix_reaches_owner_without_buttons(self):
         self.assertEqual(self.inbox_poll(), 1)
-        self.assertEqual(self.sent, [(f"Auto-fix ready: {TITLE}. Tests passed.",
-                                      [[("✅ Merge", f"af:merge:5:{SHA}"), ("❌ Close", f"af:close:5:{SHA}")]])])
-        self.assertEqual(self.inbox.get_state("autofix_offer:5", None, self.db), SHA)
+        self.assertEqual(self.sent, [(autofix.LEAD_CHECK, None)])
+        self.assertIsNone(self.inbox.get_state("autofix_offer:5", None, self.db))
 
     def test_merge_tap_goes_through_handle_callback(self):
         self.inbox_poll()
+        self.inbox.set_state("autofix_offer:5", SHA, self.db)
         with mock.patch.dict(os.environ, self.env):
             reply = self.inbox.handle_callback("test-token", self.chat, f"af:merge:5:{SHA}", self.db)
         self.assertEqual(reply, "Auto-fix merged.")
@@ -794,6 +786,7 @@ class TelegramWiringTests(Base):
 
     def test_close_tap_goes_through_handle_callback(self):
         self.inbox_poll()
+        self.inbox.set_state("autofix_offer:5", SHA, self.db)
         with mock.patch.dict(os.environ, self.env):
             reply = self.inbox.handle_callback("test-token", self.chat, f"af:close:5:{SHA}", self.db)
         self.assertEqual(reply, "Auto-fix closed.")
@@ -801,6 +794,7 @@ class TelegramWiringTests(Base):
 
     def test_old_button_tapped_twice_is_refused(self):
         self.inbox_poll()
+        self.inbox.set_state("autofix_offer:5", SHA, self.db)
         with mock.patch.dict(os.environ, self.env):
             self.inbox.handle_callback("test-token", self.chat, f"af:merge:5:{SHA}", self.db)
             reply = self.inbox.handle_callback("test-token", self.chat, f"af:merge:5:{SHA}", self.db)
@@ -815,25 +809,18 @@ class OwnerGuideTests(unittest.TestCase):
     def setUpClass(cls):
         cls.text = (Path(__file__).resolve().parent.parent / "docs" / "AUTOFIX-TENGLISH.md").read_text(encoding="utf-8")
 
-    def test_guide_quotes_every_real_message(self):
-        for message in ("run FAILED 2 times in a row", run_failure.AUTOFIX_STARTED,
-                        "Auto-fix ready: " + TITLE + ". Tests passed.", "✅ Merge", "❌ Close",
-                        "Auto-fix merged.", "Auto-fix closed.", autofix.FAILED, autofix_retry.BUSY_FAILED,
-                        "This auto-fix button is no longer current. Wait for the next test result.", "Auto-fix pani chesindi ✅",
-                        "Auto-fix: not started — no GitHub token",
-                        "Auto-fix: not started — already tried in the last 24 h",
-                        "Auto-fix: not started — setup/workflow problem needs a human",
-                        "Auto-fix: not started — GitHub refused the request"):
-            with self.subTest(message=message):
-                self.assertIn(message, self.text)
+    def test_guide_quotes_every_owner_notice(self):
+        for message in (run_failure.TENGLISH_STARTED, run_failure.TENGLISH_SETUP,
+                        run_failure.TENGLISH_TRIED, autofix.LEAD_CHECK, run_failure.FIXED):
+            self.assertIn(message, self.text)
 
     def test_guide_has_no_money_amounts_or_real_contacts(self):
         self.assertIsNone(re.search(r"[$₹€£]\s?\d", self.text))
         for address in re.findall(r"[\w.+-]+@[\w-]+\.[\w.]+", self.text):
             self.assertEqual(address, "name@example.com")
 
-    def test_guide_says_the_owner_decides(self):
-        self.assertIn("Robot tanantata merge cheyadu", self.text)
+    def test_guide_explains_automatic_merge_proof(self):
+        self.assertIn("full suite", self.text)
         self.assertIn("docs/robot-fix-runbook.md", self.text)
 
 

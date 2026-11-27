@@ -328,20 +328,34 @@ rate-limit class. The remote proposal check confirms "no change made". Raw
 provider messages, keys, identifiers, and URLs are never copied into these lines.
 
 
-## Auto-fix time budget (R44)
+## Auto-fix run 20 and current limits
 
-The fix job has a **24-minute hard cap**, below 25 minutes. Explicit fix-step
-limits total 24 minutes: configuration/checkout/Python setup/request preparation
-(1 minute each), OpenCode installation (2), Gemini chain (10), NVIDIA (2), optional
-small Groq (2), three result checks (1 each), and final outcome (1).
+Read-only inspection of [run 20](https://github.com/raj533125raj/chilli-gavva/actions/runs/45926758695)
+confirmed three Gemini attempts ended at their 70-second time limits. NVIDIA
+produced no verified PR, Groq was skipped, and the final proposal check failed.
+The logs do not establish why the model/provider needed longer. The old prompt
+asked for the entire suite plus a PR inside each short process; that workload
+cannot reliably fit the observed window. This is a budget mismatch inferred
+from the logs and the independently measured suite duration, not a claim about
+unseen provider internals.
 
-Each Gemini attempt is capped at **70 seconds**; NVIDIA and Groq at **90 seconds**.
-Process-group cleanup has at most 5 seconds for TERM and 1 for KILL/draining.
-Each in-chain GitHub result check has a **10-second** cap and receives no provider
-API keys. Six Gemini attempts plus three 20-second waits and all cleanup/checks
-fit within 576 seconds, leaving 24 seconds inside its 10-minute step cap.
-A verifier timeout/failure cannot count as success or claim that no change exists;
-the bounded model order and single 503 retry still run. The workflow's independent
-remote result check also runs after the chain. Uncertain checks do not classify
-the whole chain as an all-busy result for a later automatic retry.
-Only fixed safe model/reason/status lines reach the log; raw output is not saved.
+The provider now runs focused regression tests and has 180 seconds per Gemini
+attempt. The existing model order and one retry for a busy server remain bounded:
+six attempts, cleanup, verification and waits fit the 21-minute step; all step
+limits fit the 35-minute job. A trusted, separate check job runs full CI parity
+with twelve actual packs and all three UTC clocks, then uploads a SHA-bound proof.
+No provider credential reaches that test job.
+
+The robot merges only a clean current-head PR with green checks, the verified
+Actions proof artifact, at most five files and 200 changed lines, no secrets,
+and no protected, workflow, deployment or parity-runner changes. Missing proof,
+red checks, head races or API uncertainty leave the PR open. The owner gets one
+plain lead-review notice per day and no Merge buttons. Exhausted problems do not
+restart a fourth attempt the next day. The reduced offline drill deliberately
+cannot produce full parity proof and verifies that its PR remains open for review.
+
+Legacy tests updated in CXEA-3: test_autofix, test_autofix_gemini,
+test_cc2_autofix_flow and test_ccf_autofix_drill now check the longer bounded
+budget, focused provider prompt, and absent-proof lead review. Stored old
+callbacks retain separate migration tests. test_cxea_automerge exercises actual
+automatic merging with fake GitHub run metadata and a real ZIP proof artifact.

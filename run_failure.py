@@ -504,6 +504,10 @@ def links(env):
 def start_autofix(state_path, summary_path, summary, count, alerted, env, current, dispatch):
     if workflow_failure(summary_path, summary):
         return autofix_not_started("setup/workflow problem needs a human")
+    import autofix_retry
+    prior = autofix_retry.saved_retry(state_path)
+    if prior and prior.get('summary') == summary and prior.get('attempt', 0) >= 3 and prior.get('phase') in {'manual', 'exhausted'}:
+        return autofix_not_started("lead check kavali")
     last = last_autofix_dispatch(state_path)
     if last is not None and current - last < 24 * 3600:
         return autofix_not_started("already tried in the last 24 h")
@@ -557,15 +561,21 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
 
     failure_groups = dict(doc.get("failure_groups") or {})
     initial_count = count - 1 if group_key not in failure_groups and count >= 2 else 0
-    legacy_alert = (doc.get("last_alert_time") or last_autofix_dispatch(state_path) or current) if alerted and not failure_groups else 0
+    legacy_alert = None
+    if alerted and not failure_groups:
+        legacy_alert = doc.get("last_alert_time")
+        if legacy_alert is None:
+            legacy_alert = last_autofix_dispatch(state_path)
+        if legacy_alert is None:
+            legacy_alert = current
     group_info = dict(failure_groups.get(group_key) or {"count": initial_count, "first_seen": current, "last_alert": legacy_alert})
     group_info["count"] = group_info.get("count", 0) + 1
     failure_groups[group_key] = group_info
 
-    last_alert_time = group_info.get("last_alert", 0)
-    time_since_alert = current - last_alert_time
+    last_alert_time = group_info.get("last_alert")
+    time_since_alert = current - last_alert_time if last_alert_time is not None else float("inf")
     # Group repeated failures (same step + same failing tests) into one alert per 24 h with a count
-    should_alert = count >= 2 and (not group_info.get("last_alert") or time_since_alert >= 86400)
+    should_alert = count >= 2 and (last_alert_time is None or time_since_alert >= 86400)
 
     extra_updates = {}
     if count >= 2 or doc.get("had_failure_alert") or "failure_groups" in doc or len(doc) > 2:

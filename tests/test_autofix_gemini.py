@@ -45,8 +45,8 @@ class GeminiOrderTests(unittest.TestCase):
         code, events, output, _ = self.run_chain([BUSY] * 6)
         expected = []
         for model in MODELS:
-            expected.extend([("attempt", model, 70), ("verify",), ("wait", 20),
-                             ("attempt", model, 70), ("verify",)])
+            expected.extend([("attempt", model, 180), ("verify",), ("wait", 20),
+                             ("attempt", model, 180), ("verify",)])
         self.assertEqual(events, expected)
         self.assertEqual(code, 1)
         self.assertEqual(output, "busy=true\nreason=server busy (503)\n")
@@ -90,7 +90,7 @@ class GeminiOrderTests(unittest.TestCase):
     def test_auth_failure_stops_the_same_key_chain_without_waiting(self):
         code, events, output, _ = self.run_chain([(1, autofix.AUTH_PROBLEM, False)])
         self.assertEqual(code, 1)
-        self.assertEqual(events, [("attempt", MODELS[0], 70), ("verify",)])
+        self.assertEqual(events, [("attempt", MODELS[0], 180), ("verify",)])
         self.assertEqual(output, "busy=false\nreason=auth problem (401/403)\n")
 
     def test_unverified_check_preserves_model_order_and_the_single_503_retry(self):
@@ -176,16 +176,16 @@ class AttemptBudgetTests(unittest.TestCase):
         fix = workflow.split("  fix:\n", 1)[1].split("\n  prepare:", 1)[0]
         job = int(re.search(r"^    timeout-minutes: (\d+)$", fix, re.M)[1])
         limits = [int(value) for value in re.findall(r"^        timeout-minutes: (\d+)$", fix, re.M)]
-        self.assertLess(job, 25)
-        self.assertEqual(sum(limits), 24)
+        self.assertLessEqual(job, 35)
+        self.assertEqual(sum(limits), 35)
         self.assertLessEqual(sum(limits), job)
         attempts = len(MODELS) * 2
         worst_gemini = attempts * (autofix.GEMINI_ATTEMPT_SECONDS + autofix.PROVIDER_TERM_SECONDS + autofix.PROVIDER_KILL_SECONDS + autofix.GEMINI_RESULT_SECONDS) + len(MODELS) * autofix.GEMINI_BUSY_WAIT
-        self.assertEqual(worst_gemini, 576)
-        self.assertLess(worst_gemini, 10 * 60)
+        self.assertEqual(worst_gemini, 1236)
+        self.assertLess(worst_gemini, 21 * 60)
         self.assertLess(autofix.PROVIDER_ATTEMPT_SECONDS + autofix.PROVIDER_TERM_SECONDS + autofix.PROVIDER_KILL_SECONDS, 2 * 60)
         gemini = fix.split("        id: gemini\n", 1)[1].split("      - name:", 1)[0]
-        self.assertIn("timeout-minutes: 10", gemini)
+        self.assertIn("timeout-minutes: 21", gemini)
         self.assertIn('" gemini-run', gemini)
         self.assertLess(fix.index('" gemini-run'), fix.index('MODEL: nim/'))
         self.assertIn("steps.verify_gemini.outputs.proposal != 'true'", fix.split("        id: nim\n", 1)[1])

@@ -27,7 +27,7 @@ concurrency:
 jobs:
   fix:
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 35
     outputs:
       enabled: ${{ steps.key.outputs.enabled }}
       proposal: ${{ steps.verify_gemini.outputs.proposal == 'true' || steps.verify_nim.outputs.proposal == 'true' || steps.verify_groq.outputs.proposal == 'true' }}
@@ -89,7 +89,7 @@ jobs:
         id: gemini
         if: steps.key.outputs.enabled == 'true'
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 21
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_AUTOFIX_KEY || secrets.GEMINI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

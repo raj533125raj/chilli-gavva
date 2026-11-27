@@ -79,6 +79,8 @@ def select(repo, work, outcome, baseline):
         remove(repo / name)
     for name in names:
         copy_path(work / 'green' / name, repo / name)
+    for parent in {Path(name).parent for name in names if name.endswith('.py')}:
+        remove(repo / parent / '__pycache__')
     manifest['fallback'] = names
     (work / 'manifest.json').write_text(json.dumps(manifest))
     return 'fallback'
@@ -90,6 +92,8 @@ def restore_code(repo, work):
         remove(repo / name)
     for name in manifest['current']:
         copy_path(work / 'current' / name, repo / name)
+    for parent in {Path(name).parent for name in manifest['current'] if name.endswith('.py')}:
+        remove(repo / parent / '__pycache__')
 
 
 def main():
