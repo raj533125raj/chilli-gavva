@@ -1,4 +1,4 @@
-"""Expose two actual built upload packs to the sole disposable CI checkout."""
+"""Expose twelve actual built upload packs to the sole disposable CI checkout."""
 from pathlib import Path
 import shutil
 import sys
@@ -6,6 +6,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
+PACKS=tuple((98001+i,kind) for i,kind in enumerate(
+    ('resume','sheets','planner','notion','biz_sheets','digital_planner')*2))
 
 
 def prepare(destination):
@@ -18,7 +20,7 @@ def prepare(destination):
     if products.exists():
         shutil.rmtree(products)
     products.mkdir(parents=True)
-    for aid, kind in ((98001, 'resume'), (98002, 'sheets')):
+    for aid, kind in PACKS:
         folder = product_builder.build_product(sell_proof.spec_for(kind), aid, out_dir=str(products))
         result = product_builder.truth_check_folder(aid, folder, db_path=str(products.parent / 'pack-proof.db'),
                                                    out_dir=str(products), notify_fn=lambda text: False)
@@ -35,14 +37,14 @@ def prepare(destination):
             raise RuntimeError("Unexpected products directory; previous backup retained")
         visible.rename(backup)
     visible.symlink_to(products, target_is_directory=True)
-    print('REAL PACKS PRESENT: 2 actual ready upload packs', flush=True)
+    print('REAL PACKS PRESENT: 12 actual ready upload packs across six product formats', flush=True)
 
 
 def verify(destination):
-    """Tests must leave both real fixtures present and structurally valid."""
+    """Tests must leave all twelve real fixtures present and structurally valid."""
     import zipfile
     products = Path(destination)
-    for aid in (98001,98002):
+    for aid,_ in PACKS:
         matches = list((products/'upload').glob(str(aid)+'-*'))
         if len(matches)!=1:
             raise AssertionError('Real upload pack fixture missing or ambiguous')
@@ -52,7 +54,7 @@ def verify(destination):
         with zipfile.ZipFile(pack/'product.zip') as archive:
             if not archive.namelist() or archive.testzip() is not None:
                 raise AssertionError('Real pack buyer ZIP invalid')
-    print('REAL PACKS RETAINED: 2 valid buyer ZIPs and listings',flush=True)
+    print('REAL PACKS RETAINED: 12 valid buyer ZIPs and listings',flush=True)
 
 
 if __name__ == '__main__':
