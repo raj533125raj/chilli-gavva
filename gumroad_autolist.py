@@ -354,6 +354,8 @@ def main(argv=None):
     gumroad_sales.watch(args.db)
     import listed_site
     listed_site.prepare(args.db,args.products)
+    import pinterest_api
+    pinterest_api.run(args.db,args.products)
     return 0
 
 

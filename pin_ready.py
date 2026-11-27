@@ -13,7 +13,7 @@ check_pins(folder) is the checker: it re-opens every PNG and re-measures every t
 so it fails on a wrong size, an empty or too long text, missing words, text running off the image (outside
 the safe margin), low text contrast, money words or brand names.
 
-Nothing is posted. The owner uploads the Pins by hand and replaces the link placeholder with the store link.
+This module prepares Pins. pinterest_api posts only with the owner's token and board ID configured.
 """
 from __future__ import annotations
 
@@ -572,8 +572,8 @@ def make_pins(pack_dir: Path | str, out_dir: Path | str, now: Optional[datetime.
 
 
 def sheet_text(data: Dict[str, Any]) -> str:
-    lines = [f"Pinterest Pins: {data.get('pack')}", "Robot edi post cheyadu. Meeru phone / computer nunchi post "
-             f"cheyandi; {LINK_PLACEHOLDER} badulu mee store link pettandi.", ""]
+    lines = [f"Pinterest Pins: {data.get('pack')}", "Token + Board ID unte Robot checked Pins post chestundi. Manual ga kuda post "
+             f"cheyochu; {LINK_PLACEHOLDER} badulu mee store link pettandi.", ""]
     for i, pin in enumerate(data.get("pins") or [], 1):
         lines += [f"== Pin {i}: {pin['file']} ==", f"Title: {pin['title']}", f"Description: {pin['description']}",
                   f"Board: {pin['board']}", f"Link: {pin['link']}", f"Alt text: {pin['alt']}", ""]

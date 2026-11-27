@@ -2,7 +2,7 @@
 
 The owner posts by hand on Pinterest and Instagram. The robot tells him
 exactly what to post today, and remembers what he posted.
-Nothing is posted automatically.
+The guarded Pinterest API runner can post checked Pins when the owner supplies both credentials.
 """
 from __future__ import annotations
 
