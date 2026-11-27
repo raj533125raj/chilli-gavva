@@ -33,6 +33,7 @@ def handle(text,ctx):
         return {'text':'Owner command pampithe chestanu.\nNext: /'+cmd+' '+value}
     if cmd=='autolist':
         if value=='off':
+            auto.put('owner_off',True,db)
             auto.put('enabled',False,db)
             return {'text':'Autolist OFF chesanu; kotha listings aagayi.\nNext: /autolist status'}
         if value=='on':
@@ -40,6 +41,7 @@ def handle(text,ctx):
                 return {'text':'Probe OK inka ledu; Autolist OFF lo untundi.\nNext: Gumroad setup tarvata probe run cheyandi.'}
             if any(row['state'] in ('working','uncertain') for row in auto.records(db).values()):
                 return {'text':'Pack result confirm kaaledu; Store draft chudandi, /unlist N tarvata probe run cheyandi.\nNext: /autolist status'}
+            auto.put('owner_off',False,db)
             auto.put('enabled',True,db)
             return {'text':'Autolist ON ✅ Probe + SELLABLE + buyer guards tho rojuki max 2 listings.\nNext: /autolist status'}
         if value not in ('','status'):return {'text':'on/off/status lo okati ivvandi.\nNext: /autolist status'}

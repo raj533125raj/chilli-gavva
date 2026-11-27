@@ -156,7 +156,8 @@ def probe(db_path=None, products_dir=None, now=None, client=None, send=None):
 
 
 def enabled(db_path=None):
-    return get('enabled', False, db_path) is True and get('probe', {}, db_path).get('ok') is True
+    return (get('owner_off', False, db_path) is not True and get('enabled', False, db_path) is True
+            and get('probe', {}, db_path).get('ok') is True)
 
 
 def local_day(now=None):
@@ -406,6 +407,49 @@ def process_requests(db_path=None,products_dir=None,now=None,client=None,send=No
     return processed
 
 
+def maybe_start(db_path=None, products_dir=None, now=None, client=None, send=None):
+    """First token-bearing normal run probes and arms once; explicit owner OFF wins."""
+    now=now or dt.datetime.now(dt.timezone.utc)
+    if not configured_token() or get('owner_off',False,db_path) is True or not guardrails.automation_allowed(db_path):
+        return False
+    prior=get('probe',None,db_path)
+    if prior is not None and not isinstance(prior,dict):prior=None
+    was_enabled=get('enabled',None,db_path)
+    if isinstance(prior,dict) and prior.get('ok') is True:
+        if was_enabled is True:
+            return True
+        # Older versions did not distinguish a manual OFF from a default OFF.
+        # Preserve a previously disabled, successfully probed account conservatively.
+        if was_enabled is False:
+            return False
+    else:
+        def recent(value):
+            try:
+                stamp=dt.datetime.fromisoformat(str(value).replace('Z','+00:00'))
+                if stamp.tzinfo is None:stamp=stamp.replace(tzinfo=dt.timezone.utc)
+                return (now-stamp).total_seconds()<86400
+            except (ValueError,TypeError):
+                return False
+        if prior and not prior.get('at'):
+            prior=dict(prior,at=now.isoformat());put('probe',prior,db_path)
+            return False
+        if prior and recent(prior.get('at')) or recent(get('automatic_probe_at',None,db_path)):
+            return False
+        put('automatic_probe_at',now.isoformat(),db_path)
+        messages=[]
+        if not probe(db_path,products_dir,now,client,messages.append):
+            if messages:report(messages[-1],send)
+            return False
+    if get('owner_off',False,db_path) is True or not guardrails.automation_allowed(db_path):
+        return False
+    put('enabled',True,db_path)
+    put('automatic_started',True,db_path)
+    with connect(db_path) as conn:
+        notice(conn,'automatic-probe-on','Gumroad probe OK — robot ippudu list chestundi (stop: /autolist off)')
+    flush_notices(db_path,send)
+    return True
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['probe','run'])
@@ -414,6 +458,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.action == 'probe':
         return 0 if probe(args.db, args.products) else 1
+    maybe_start(args.db,args.products)
     process_requests(args.db,args.products)
     run(args.db,args.products)
     import gumroad_sales
