@@ -852,6 +852,12 @@ def build_plugin_ctx(token, chat_id, db_path=None, now=None, message=None):
         "state_get": lambda key, default=None: get_state(key, default=default, db_path=db_path),
         "state_set": lambda key, value: set_state(key, value, db_path=db_path),
     }
+    # Every plugin must use the same configured product tree. In particular,
+    # /ready must not fall through to real exported packs during an isolated run.
+    import product_builder
+    from pathlib import Path
+    ctx['products_dir'] = os.environ.get('CHILLI_PRODUCTS_DIR') or str(product_builder.PRODUCTS_DIR)
+    ctx['marketing_dir'] = os.environ.get('CHILLI_MARKETING_DIR') or str(Path(ctx['products_dir'])/'marketing')
     if message is not None:
         ctx["message"] = message
     return ctx

@@ -45,6 +45,7 @@ class Commands(unittest.TestCase):
         self.assertIn('Next Pack: #3',text)
     def test_unlist_and_guarded_relist_same_product_no_new_create(self):
         self.call('pack 1 list chey');self.call('/unlist 1')
+        self.assertEqual(auto.listed_today(self.db,NOW),1)
         self.assertFalse(tg_listed.is_listed(1,self.db));self.assertEqual(auto.records(self.db)[1]['state'],'disabled')
         self.call('/autolist off');self.call('/relist 1');self.assertEqual(self.client.enable.call_count,1)
         self.call('/autolist on');self.assertIn('malli pettanu',self.call('/relist 1'))
@@ -62,6 +63,8 @@ class Commands(unittest.TestCase):
         import owner_talk
         self.assertIsNotNone(owner_talk.action_hint('approve 1'))
         self.assertIsNotNone(owner_talk.action_hint('publish pack 1'))
+        self.call('autolist off');self.assertTrue(auto.enabled(self.db))
+        self.assertIn('Autolist: ON',self.call('autolist'))
     def test_inbox_without_token_queues_for_the_secret_scoped_step(self):
         self.call('pack 1 list chey')
         with patch.object(auto,'configured_token',return_value=''):

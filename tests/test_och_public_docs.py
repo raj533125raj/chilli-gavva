@@ -35,6 +35,7 @@ ALLOWED_MISSING = {
     # The next group are runtime output files that live inside upload packs,
     # export folders or marketing folders, not in the repo itself.
     "listing.txt": "generated per-pack listing file inside upload packs",
+    "listing-profile.private.json": "owner's private per-pack profile inside encrypted products, never a public repo file",
     "listing.md": "generated per-pack listing file inside upload packs",
     "checklist.txt": "generated per-pack checklist inside upload packs",
     "alt.txt": "generated alt-text file inside marketing pack folders",

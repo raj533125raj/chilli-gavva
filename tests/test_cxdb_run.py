@@ -66,6 +66,14 @@ class Run(unittest.TestCase):
         self.client.create_product.side_effect=APIError('Product id ledu')
         self.assertEqual(self.run_auto(),[]);self.assertFalse(auto.enabled(self.db))
         self.assertEqual(auto.records(self.db)[1]['state'],'uncertain')
+    def test_rejected_create_retries_next_day_without_ambiguous_duplicate(self):
+        create=self.client.create_product.side_effect
+        self.client.create_product.side_effect=APIError('API limit vachindi (429)',429)
+        self.assertEqual(self.run_auto(only_id=1),[])
+        self.assertTrue(auto.enabled(self.db));self.assertEqual(auto.records(self.db)[1]['state'],'failed')
+        self.client.create_product.side_effect=create
+        self.assertEqual(self.run_auto(NOW+dt.timedelta(days=1),only_id=1),[1])
+        self.assertEqual(auto.records(self.db)[1]['tries'],2)
     def test_failed_buyer_check_never_enables(self):
         self.final.side_effect=APIError('Buyer check full pass kaaledu')
         self.assertEqual(self.run_auto(only_id=1),[]);self.client.enable.assert_not_called()
@@ -80,6 +88,13 @@ class Run(unittest.TestCase):
     def test_paused_robot_never_lists(self):
         with patch.object(guardrails,'automation_allowed',return_value=False):self.assertEqual(self.run_auto(),[])
         self.client.upload_file.assert_not_called()
+    def test_listing_notice_retries_even_after_owner_turns_switch_off(self):
+        self.assertEqual(auto.run(self.db,self.products,NOW,self.client,lambda text:False,only_id=1),[1])
+        auto.put('enabled',False,self.db)
+        self.run_auto()
+        self.assertTrue(any('Gumroad lo pettanu' in message for message in self.messages))
+        sent=len(self.messages);self.run_auto();self.assertEqual(len(self.messages),sent)
+        self.assertEqual(self.client.create_product.call_count,1)
 
 
 class RealRun(ReadyPacksFixture):

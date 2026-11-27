@@ -28,13 +28,13 @@ def counts(db_path=None):
 
 
 def watch(db_path=None, now=None, client=None, send=None):
-    if client is None and (not auto.configured_token() or not auto.get('probe',{},db_path).get('ok')):
-        return 0
-    client = client or Client(auto.configured_token())
     if send is None:
         import notify
         send = notify.send
     rows = auto.records(db_path)
+    if client is None and (not auto.configured_token() or not auto.get('probe',{},db_path).get('ok')):
+        return deliver(db_path,rows,send)
+    client = client or Client(auto.configured_token())
     mapping = {r['product_id']:r for r in rows.values() if r['product_id']}
     prior = auto.get('sales_cursor',None,db_path)
     after = (dt.date.fromisoformat(prior[:10])-dt.timedelta(days=1)).isoformat() if prior else None
@@ -85,7 +85,12 @@ def watch(db_path=None, now=None, client=None, send=None):
         if isinstance(exc,APIError) and exc.status in (401,403,404):
             auto.put('enabled',False,db_path);auto.put('probe',{'ok':False,'reason':reason},db_path)
         send(reason+'\nNext: /autolist status')
+    return deliver(db_path,rows,send)
+
+
+def deliver(db_path,rows,send):
     with auto.connect(db_path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return 0
         pending=conn.execute('SELECT sale_id,aid FROM gumroad_sales WHERE active=1 AND notified=0 ORDER BY ts,sale_id').fetchall()
     delivered=0
     for sid,aid in pending:

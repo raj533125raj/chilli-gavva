@@ -159,8 +159,8 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
     # Context helpers
     send_text = ctx.get("send_text")
     state_set = ctx.get("state_set")
-    products_dir = ctx.get("products_dir")
-    marketing_dir = ctx.get("marketing_dir")
+    products_dir = ctx.get("products_dir") or os.environ.get('CHILLI_PRODUCTS_DIR') or str(Path(__file__).resolve().parent/'exported_content/products')
+    marketing_dir = ctx.get("marketing_dir") or os.environ.get('CHILLI_MARKETING_DIR') or str(Path(products_dir)/'marketing')
 
     if aid is not None:
         # User requested specific pack: /ready N

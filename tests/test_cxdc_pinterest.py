@@ -24,18 +24,23 @@ class Pinterest(unittest.TestCase):
         self.products=Path(temp.name)/'products';self.products.mkdir();self.db=str(Path(temp.name)/'robot.db');self.image=self.products/'pin.png'
         Image.new('RGB',(80,100),'white').save(self.image)
         self.env={'PINTEREST_ACCESS_TOKEN':'private-'+'fake','PINTEREST_BOARD_ID':'board'}
+        pin.auto.put('probe',{'ok':True},self.db);pin.auto.put('enabled',True,self.db)
     def test_off_without_both_credentials(self):
         client=Mock()
         for env in ({},{'PINTEREST_ACCESS_TOKEN':'fake'},{'PINTEREST_BOARD_ID':'board'}):
             self.assertEqual(pin.run(self.db,self.products,NOW,env,client),[])
         client.create_pin.assert_not_called()
+        pin.auto.put('enabled',False,self.db)
+        self.assertEqual(pin.run(self.db,self.products,NOW,self.env,client),[])
+        client.create_pin.assert_not_called()
     def test_official_payload_and_no_token_in_errors(self):
         opener=Mock(return_value=io.BytesIO(b'{"id":"pin-one"}'))
         client=pin.Client(self.env['PINTEREST_ACCESS_TOKEN'],'board',opener)
-        self.assertEqual(client.create_pin('Planner','Real planner files','https://gumroad.com/l/planner',self.image),'pin-one')
+        self.assertEqual(client.create_pin('Planner','Real planner files','https://gumroad.com/l/planner?access_token=private-query',self.image),'pin-one')
         request=opener.call_args.args[0];data=json.loads(request.data)
         self.assertEqual(request.full_url,'https://api.pinterest.com/v5/pins')
         self.assertEqual(data['media_source']['source_type'],'image_base64')
+        self.assertEqual(data['link'],'https://gumroad.com/l/planner?utm_source=pinterest&utm_campaign=selltest')
         self.assertEqual(base64.b64decode(data['media_source']['data']),self.image.read_bytes())
         for code,reason in ((401,'token'),(403,'trial-access'),(429,'rate limit')):
             opener.side_effect=HTTPError('https://api.pinterest.com/'+self.env['PINTEREST_ACCESS_TOKEN'],code,'',{},None)

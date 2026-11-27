@@ -22,7 +22,10 @@ class Client:
         import tg_listed
         import sell_ready
         import secret_guard
-        if not tg_listed.validate_url(link)[0]:raise APIError('Pin Gumroad link sari ledu')
+        clean,_=tg_listed.validate_url(link)
+        if not clean:raise APIError('Pin Gumroad link sari ledu')
+        # Only the robot's known public tracking fields may leave the private plan.
+        link=clean+'?utm_source=pinterest&utm_campaign=selltest'
         if sell_ready.check_money_text(title+'\n'+description) or secret_guard.scan_text(title+'\n'+description):
             raise APIError('Pin public copy safe kaadu')
         path=Path(image_path)
@@ -55,7 +58,7 @@ class Client:
 def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
     env=os.environ if env is None else env
     token,board=env.get('PINTEREST_ACCESS_TOKEN','').strip(),env.get('PINTEREST_BOARD_ID','').strip()
-    if not token or not board or not auto.guardrails.automation_allowed(db_path):return []
+    if not token or not board or not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):return []
     import post_planner
     import tg_listed
     import selltest
@@ -104,9 +107,10 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
             pin_id=client.create_pin(row.get('title',''),row.get('description',''),row['link'],image)
             with auto.connect(db_path) as conn:
                 conn.execute("UPDATE pinterest_posts SET state='posted',pin_id=? WHERE asset_key=?",(pin_id,key))
+                auto.notice(conn,'pin:'+pin_id,f'Pinterest Pin pettanu ✅ Pack #{aid}\nhttps://www.pinterest.com/pin/{pin_id}/\nNext: /today')
             post_planner.mark_posted(plan,day,index,now);row['pin_id']=pin_id
             post_planner.save_plan(plan,plan_path);posted.append(pin_id)
-            auto.report(f'Pinterest Pin pettanu ✅ Pack #{aid}\nhttps://www.pinterest.com/pin/{pin_id}/\nNext: /today',send)
+            auto.flush_notices(db_path,send)
         except APIError as exc:
             with auto.connect(db_path) as conn:
                 conn.execute('UPDATE pinterest_posts SET state=? WHERE asset_key=?',('failed' if exc.status else 'uncertain',key))

@@ -1,7 +1,23 @@
 import json
+import io
+import os
+import zipfile
+import unittest
 from unittest.mock import patch
 import listing_builder as builder
 from tests.test_cxcd_listing import ReadyPacksFixture
+
+
+class ZipPrivacy(unittest.TestCase):
+    def test_secret_inside_bundled_workbook_is_rejected(self):
+        value='private-'+'workbook-credential'
+        workbook=io.BytesIO()
+        with zipfile.ZipFile(workbook,'w') as archive:archive.writestr('xl/worksheets/sheet1.xml','<text>'+value+'</text>')
+        bundle=io.BytesIO()
+        with zipfile.ZipFile(bundle,'w') as archive:archive.writestr('workbook.xlsx',workbook.getvalue())
+        bundle.seek(0)
+        with patch.dict(os.environ,GUMROAD_ACCESS_TOKEN=value):
+            with self.assertRaisesRegex(ValueError,'private data'):builder.check_public_zip(bundle)
 
 
 class Builder(ReadyPacksFixture):
@@ -46,3 +62,12 @@ class Builder(ReadyPacksFixture):
         original=self.profile.read_text();self.profile.unlink()
         target=self.products/'private.json';target.write_text(original);self.profile.symlink_to(target)
         with self.assertRaisesRegex(ValueError,'files'):builder.build(self.pack,self.db,self.products)
+        self.profile.unlink();self.profile.write_text(original)
+        with zipfile.ZipFile(self.pack/'product.zip','a') as archive:archive.write(self.profile,builder.PROFILE)
+        with self.assertRaisesRegex(ValueError,'buyer ZIP'):builder.build(self.pack,self.db,self.products)
+    def test_secret_in_public_copy_is_blocked_before_upload(self):
+        value='private-'+'listing-credential'
+        listing=self.pack/'listing.txt'
+        listing.write_text(listing.read_text().replace('Description:\n','Description:\n'+value+' '))
+        with patch.dict(os.environ,GUMROAD_ACCESS_TOKEN=value):
+            with self.assertRaisesRegex(ValueError,'private data'):builder.build(self.pack,self.db,self.products)

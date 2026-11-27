@@ -1,6 +1,7 @@
 """Turn a checked buyer pack and its private price profile into a Gumroad draft."""
 from dataclasses import dataclass
 import html
+import io
 import json
 from pathlib import Path
 import re
@@ -14,6 +15,27 @@ import sell_ready
 import store_kits
 
 PROFILE = 'listing-profile.private.json'
+
+
+def check_public_zip(path):
+    """Check readable buyer data, including XML inside bundled workbooks/documents."""
+    import secret_guard
+    remaining=[64*1024*1024]
+    def inspect(source,depth=0):
+        if depth>3:raise ValueError('Buyer ZIP nested files check limit')
+        with zipfile.ZipFile(source) as archive:
+            for info in archive.infolist():
+                name=info.filename.lower()
+                nested=name.endswith(secret_guard.ZIP_EXT)
+                text=name.endswith(('.xml','.md','.csv','.txt','.json','.rels','.html','.htm','.css','.js'))
+                if not nested and not text:continue
+                remaining[0]-=info.file_size
+                if remaining[0]<0:raise ValueError('Buyer ZIP private-data check limit')
+                data=archive.read(info)
+                if nested:inspect(io.BytesIO(data),depth+1)
+                elif secret_guard.scan_text(data.decode('utf-8','ignore')):
+                    raise ValueError('Buyer ZIP lo private data undi')
+    inspect(path)
 
 
 def useful_tags(existing, private=()):
@@ -66,12 +88,18 @@ def build(pack, db_path=None, products_dir=None):
     with zipfile.ZipFile(pack/'product.zip') as archive:
         if not archive.namelist() or archive.testzip() or any(Path(n).is_absolute() or '..' in Path(n).parts for n in archive.namelist()):
             raise ValueError('Buyer ZIP sari ledu')
+        if any(Path(n).name == PROFILE or Path(n).name.endswith('.private.json') for n in archive.namelist()):
+            raise ValueError('Private listing profile buyer ZIP lo undakudadu')
     profile = json.loads((pack/PROFILE).read_text())
     if not isinstance(profile,dict):raise ValueError('Private listing profile object kavali')
     price = profile.get('price_cents')
     currency = profile.get('currency', 'usd')
     if type(price) is not int or price < 0 or not isinstance(currency, str) or not re.fullmatch('[a-z]{3}', currency):
         raise ValueError('Private profile lo price_cents integer, currency kavali')
+    import secret_guard
+    if secret_guard.scan_text((pack/'listing.txt').read_text()):
+        raise ValueError('Pack public text lo private data undi')
+    check_public_zip(pack/'product.zip')
     evaluation = sell_ready.evaluate_pack(pack, products/'marketing')
     import truth_check
     truth = truth_check.check(str(sell_ready.truth_source(pack)))
@@ -102,5 +130,8 @@ def build(pack, db_path=None, products_dir=None):
     taxonomy = profile.get('taxonomy_id', '')
     if not isinstance(taxonomy, (str, int)) or isinstance(taxonomy, bool):
         raise ValueError('Taxonomy sari ledu')
-    return Listing(aid, pack, title, description_html, price, currency, useful_tags(copy['tags'],profile.get('tags',())),
+    tags=useful_tags(copy['tags'],profile.get('tags',()))
+    if secret_guard.scan_text(title+'\n'+description+'\n'+', '.join(tags)):
+        raise ValueError('Pack public text leda buyer ZIP lo private data undi')
+    return Listing(aid, pack, title, description_html, price, currency, tags,
                    pack/'product.zip', pack/'cover.png', kind, copy['hook'], cover_url, str(taxonomy))

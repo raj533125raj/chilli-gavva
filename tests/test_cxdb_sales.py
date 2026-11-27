@@ -2,7 +2,7 @@ import datetime as dt
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 import gumroad_sales as sales
 import gumroad_autolist as auto
 from gumroad_api import APIError
@@ -35,7 +35,9 @@ class Sales(unittest.TestCase):
     def test_failed_notice_is_retried_without_duplicate_sale(self):
         self.client.list_sales.return_value={'sales':[self.sale]}
         self.assertEqual(self.watch(lambda text:False),0)
-        self.assertEqual(self.watch(),1);self.assertEqual(sum(r['sales'] for r in sales.counts(self.db)),1)
+        with patch.object(auto,'configured_token',return_value=''):
+            self.assertEqual(sales.watch(self.db,send=self.messages.append),1)
+        self.assertEqual(sum(r['sales'] for r in sales.counts(self.db)),1)
     def test_missing_fields_unknown_product_and_refund(self):
         self.client.list_sales.return_value={'sales':[{},None,dict(self.sale,product_id='other'),dict(self.sale,created_at='bad'),self.sale]}
         self.assertEqual(self.watch(),1)

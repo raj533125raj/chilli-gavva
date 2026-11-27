@@ -1,4 +1,6 @@
 import datetime as dt
+import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -53,3 +55,12 @@ class Probe(unittest.TestCase):
         with patch.object(auto,'configured_token',return_value=''),patch.object(auto,'choices') as choices:
             self.assertFalse(auto.probe(self.db,self.root,send=self.messages.append))
         choices.assert_not_called();self.assertIn('token ledu',self.messages[-1])
+    def test_token_source_is_env_or_private_mac_config(self):
+        value='private-'+'config-test'
+        with patch.object(auto,'ROOT',self.root),patch.dict(os.environ,{},clear=True):
+            path=self.root/'config.json';path.write_text(json.dumps({'gumroad_access_token':value}))
+            self.assertEqual(auto.configured_token(),value)
+            with patch.dict(os.environ,GUMROAD_ACCESS_TOKEN='env-test'):
+                self.assertEqual(auto.configured_token(),'env-test')
+            for text in ('[]','broken'):
+                path.write_text(text);self.assertEqual(auto.configured_token(),'')

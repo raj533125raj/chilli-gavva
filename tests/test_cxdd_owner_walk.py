@@ -44,6 +44,7 @@ class OwnerWalk(ReadyPacksFixture):
         report=daily_report.daily_text(self.db,self.ctx['now'],status_fn=lambda:{},products_dir=self.products)
         messages.append(report)
         self.assertIn('Robot list chesindi:',report);self.assertIn('Sales 1',report)
+        self.assertIn('Robot list chesindi: 2',report)
         self.assertEqual(next(p['start_day'] for p in selltest.active(self.db)['packs'] if p['id']==1),first_start)
         for text in messages:
             if not text:continue

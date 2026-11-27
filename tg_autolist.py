@@ -4,17 +4,20 @@ import re
 import gumroad_autolist as auto
 from tg_menu import owner_reply
 
-COMMANDS=[{'cmd':cmd,'words':[cmd[1:]],'category':'Sell','help_en':help_en,'help_te':help_te}
-          for cmd,help_en,help_te in (
-              ('/autolist','Automatic listing on, off, or status','Robot Gumroad listing on/off/status chudandi.'),
-              ('/unlist','Disable one robot listing','Robot listing ni Gumroad lo disable cheyandi.'),
-              ('/relist','Restore one checked robot listing','Checked Pack ni Gumroad lo malli pettandi.'))]
+COMMANDS=[
+    {'cmd':'/autolist','words':['autolist'],'category':'Sell',
+     'help_en':'Automatic listing on, off, or status','help_te':'Robot Gumroad listing on/off/status chudandi.'},
+    {'cmd':'/unlist','words':['unlist'],'category':'Sell',
+     'help_en':'Disable one robot listing','help_te':'Robot listing ni Gumroad lo disable cheyandi.'},
+    {'cmd':'/relist','words':['relist'],'category':'Sell',
+     'help_en':'Restore one checked robot listing','help_te':'Checked Pack ni Gumroad lo malli pettandi.'},
+]
 
 
 @owner_reply
 def handle(text,ctx):
     phrase=re.fullmatch(r'pack\s+(\d+)\s+list\s+chey',str(text).strip(),re.I)
-    command=re.fullmatch(r'/(autolist|unlist|relist)(?:@\w+)?(?:\s+(\S+))?',str(text).strip(),re.I)
+    command=re.fullmatch(r'/?(autolist|unlist|relist)(?:@\w+)?(?:\s+(\S+))?',str(text).strip(),re.I)
     if not phrase and not command:return None
     import notify
     owner=os.environ.get('TELEGRAM_CHAT_ID','').strip() or notify._telegram_configured()[2]
@@ -26,6 +29,8 @@ def handle(text,ctx):
         listed=auto.run(db,products,now,send=ctx.get('send_text'),only_id=int(phrase[1]))
         return {'text':('Pack listing chesanu.' if listed else 'Ee Pack listing cheyaledu; gate leda daily slots check cheyandi.')+'\nNext: /autolist status'}
     cmd,value=command[1].lower(),(command[2] or '').lower()
+    if not str(text).strip().startswith('/') and value and not (cmd=='autolist' and value=='status'):
+        return {'text':'Owner command pampithe chestanu.\nNext: /'+cmd+' '+value}
     if cmd=='autolist':
         if value=='off':
             auto.put('enabled',False,db)

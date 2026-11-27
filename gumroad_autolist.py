@@ -23,6 +23,7 @@ def configured_token():
         return value
     try:
         config = json.loads((ROOT/'config.json').read_text())
+        if not isinstance(config,dict):return ''
         return str(config.get('GUMROAD_ACCESS_TOKEN') or config.get('gumroad_access_token') or '').strip()
     except (OSError, ValueError, TypeError):
         return ''
@@ -36,6 +37,8 @@ def connect(db_path=None):
                  'day TEXT NOT NULL, state TEXT NOT NULL, product_id TEXT, url TEXT, kind TEXT, title TEXT)')
     conn.execute('CREATE TABLE IF NOT EXISTS gumroad_daily (day TEXT NOT NULL, aid INTEGER NOT NULL, '
                  'PRIMARY KEY(day,aid))')
+    conn.execute('CREATE TABLE IF NOT EXISTS gumroad_success (day TEXT NOT NULL, aid INTEGER NOT NULL, PRIMARY KEY(day,aid))')
+    conn.execute('CREATE TABLE IF NOT EXISTS gumroad_notices (event_key TEXT PRIMARY KEY, text TEXT NOT NULL, sent INTEGER DEFAULT 0)')
     try:
         with conn:
             yield conn
@@ -68,6 +71,27 @@ def report(text, send=None):
         send = notify.send
     send(text)
     return text
+
+
+def notice(conn,key,text):
+    conn.execute('INSERT OR IGNORE INTO gumroad_notices(event_key,text) VALUES(?,?)',(key,text))
+
+
+def flush_notices(db_path=None,send=None):
+    if send is None:
+        import notify
+        send=notify.send
+    with connect(db_path) as conn:
+        pending=conn.execute('SELECT event_key,text FROM gumroad_notices WHERE sent=0 ORDER BY rowid').fetchall()
+    delivered=0
+    for key,text in pending:
+        try:
+            if send(text) is False:continue
+        except Exception:
+            continue
+        with connect(db_path) as conn:conn.execute('UPDATE gumroad_notices SET sent=1 WHERE event_key=?',(key,))
+        delivered+=1
+    return delivered
 
 
 def choices(db_path=None, products_dir=None, now=None):
@@ -148,7 +172,8 @@ def records(db_path=None):
 
 def listed_today(db_path=None, now=None):
     day = local_day(now)
-    return sum(row['state'] == 'listed' and row['day'] == day for row in records(db_path).values())
+    with connect(db_path) as conn:
+        return conn.execute('SELECT COUNT(*) FROM gumroad_success WHERE day=?',(day,)).fetchone()[0]
 
 
 def available(db_path=None, products_dir=None, now=None):
@@ -178,6 +203,7 @@ def final_buyer_check(pack, url, db_path=None, products_dir=None):
 
 def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_id=None):
     import tg_listed
+    flush_notices(db_path,send)
     if not enabled(db_path) or not guardrails.automation_allowed(db_path):
         return []
     if client is None and not configured_token():
@@ -254,11 +280,14 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             selltest.start_listed(pack.aid,db_path,products_dir,now)
             with connect(db_path) as conn:
                 conn.execute("UPDATE gumroad_attempts SET state='listed',url=? WHERE aid=?",(url,pack.aid))
+                conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(day,pack.aid))
+                notice(conn,f'listed:{pack.aid}:{day}',f'Gumroad lo pettanu ✅ {pack.name}\n{url}\nUndo: /unlist {pack.aid}\nNext: /autolist status')
             results.append(pack.aid);niches.add(pack.kind)
-            report(f'Gumroad lo pettanu ✅ {pack.name}\n{url}\nUndo: /unlist {pack.aid}\nNext: /autolist status',send)
+            flush_notices(db_path,send)
         except (APIError, OSError, ValueError, RuntimeError, sqlite3.Error, zipfile.BadZipFile) as exc:
             safe = exc.reason if isinstance(exc,APIError) else 'Pack check fail ayindi; /ready chudandi'
-            state = 'uncertain' if uncertain else 'failed'
+            rejected = isinstance(exc,APIError) and exc.status in (400,401,403,404,409,422,429)
+            state = 'uncertain' if uncertain and not rejected else 'failed'
             if product_id:
                 try:
                     client.disable(product_id)
@@ -330,6 +359,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
         selltest.start_listed(aid,db_path,products_dir,now)
         with connect(db_path) as conn:
             conn.execute("UPDATE gumroad_attempts SET state='listed' WHERE aid=?",(aid,))
+            conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(local_day(now),aid))
         return f'Pack #{aid} Gumroad lo malli pettanu ✅\n{row["url"]}\nUndo: /unlist {aid}\nNext: /autolist status'
     except (APIError,OSError,ValueError,sqlite3.Error) as exc:
         if relist:
@@ -368,8 +398,10 @@ def process_requests(db_path=None,products_dir=None,now=None,client=None,send=No
             text=f'Pack #{aid}: '+('listing chesanu.' if result else 'listing cheyaledu; gate/daily slots check cheyandi.')+'\nNext: /autolist status'
         else:
             text=change_listing(aid,action=='relist',db_path,products_dir,now,client,send)
-        report(text,send)
-        with connect(db_path) as conn:conn.execute('UPDATE gumroad_requests SET done=1 WHERE id=?',(rid,))
+        with connect(db_path) as conn:
+            notice(conn,f'request:{rid}',text)
+            conn.execute('UPDATE gumroad_requests SET done=1 WHERE id=?',(rid,))
+        flush_notices(db_path,send)
         processed.append(rid)
     return processed
 

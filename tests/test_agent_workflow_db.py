@@ -28,7 +28,9 @@ class AgentWorkflowDbTests(unittest.TestCase):
         opened = text.index("scripts/db_crypt.py decrypt")
         unpacked = text.index("scripts/db_crypt.py unpack-products")
         self.assertGreater(unpacked, opened)
-        self.assertLess(unpacked, text.index("- name: AI health check"))
+        self.assertLess(text.index("- name: Run tests first"),unpacked)
+        self.assertLess(unpacked, text.index("- name: Run scheduled recipe"))
+        self.assertLess(opened,text.index("- name: AI health check"))
         self.assertLess(opened, text.index("- name: Run tests first"))
         self.assertLess(opened, text.index("- name: Run one agent cycle"))
 
@@ -49,7 +51,8 @@ class AgentWorkflowDbTests(unittest.TestCase):
 
     def test_product_unpack_has_key_and_workflow_does_not_echo_it(self):
         text = workflow_text()
-        step = text[text.index("- name: Unpack private products"):text.index("- name: AI health check")]
+        start=text.index("- name: Unpack private products")
+        step = text[start:text.index("- name: Run scheduled recipe",start)]
         self.assertIn("DB_KEY: ${{ secrets.DB_KEY }}", step)
         self.assertIn("scripts/db_crypt.py unpack-products", step)
         self.assertNotIn("set -x", text)
