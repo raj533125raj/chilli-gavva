@@ -186,7 +186,7 @@ class OncePerDayTests(Base):
                 mock.patch.object(dr, "_minutes", return_value="GitHub minutes this month: 1 of 2000 free"):
             result = ti.run(self.db)
         self.assertTrue(result["daily_report"])
-        self.assertEqual(calls, ["42", "42"])  # daily report and the required morning queue digest
+        self.assertEqual(calls, ["42", "42", "42"])  # morning queue digest, daily report, private Ammakalu card
 
 
 class ProviderLogTests(Base):

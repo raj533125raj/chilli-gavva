@@ -3045,6 +3045,8 @@ def _run(db_path=None, recovery=False, stats=None):
                 get_state, set_state, db_path)
             if daily:
                 set_state("daily_report_ist_day", ist_day_str, db_path)
+        import money_loop
+        money_loop.maybe_send(lambda text: send_text(token, chat_id, text), get_state, set_state, db_path, now=daily_report._now())
         import improver_loop
         improver_loop.maybe_run_weekly(
             lambda text, buttons=None: send_text(token, chat_id, text, buttons),
