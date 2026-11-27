@@ -438,6 +438,7 @@ def build_prompt(raw, run_id=""):
     step = summary.splitlines()[0][6:]
     marker = f"Robot auto-fix run: {run_id}" if re.fullmatch(r"[0-9]+", run_id) else "Robot auto-fix"
     return (summary + "\n\nFind the real cause, fix it, and add a regression test. "
+            "For Telegram self-check failed cases, use telegram_selfcheck.cases() to map indices and reproduce with isolated state. "
             "Run only the focused regression tests before opening the PR; the trusted check workflow runs the full suite. Keep the patch within 5 files and 200 changed lines. "
             f'Open a PR titled "Auto-fix: {step}" targeting main. '
             f'Include this exact line in its body: "{marker}". '

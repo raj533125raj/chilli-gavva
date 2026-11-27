@@ -791,7 +791,7 @@ def discover_plugins(repo_root=None):
         except Exception as exc:
             if mod_name not in _PLUGIN_IMPORT_ERRORS_LOGGED:
                 _PLUGIN_IMPORT_ERRORS_LOGGED.add(mod_name)
-                print(f"Telegram plugin load error for {mod_name}: {exc}", file=sys.stderr)
+                print(f"Telegram plugin load error for {mod_name}: {type(exc).__name__}", file=sys.stderr)
             continue
     return plugins
 
@@ -958,7 +958,7 @@ def plugin_crash_text(text, plugin):
     if not cmd:
         name = str(getattr(plugin, "__name__", "plugin")).split(".")[-1]
         cmd = "/" + (name[3:] if name.startswith("tg_") else name)
-    return f"{cmd} lo problem vachindi, robot fix chestundi."
+    return f"{cmd} lo problem vachindi, robot fix chestundi.\nNext: /status"
 
 
 def _with_crash_note(res, note, ctx, token, chat_id, db_path):
@@ -988,7 +988,8 @@ def record_plugin_crash(plugin, text, exc, db_path=None):
         pass
     try:
         import public_export
-        message = public_export.scrub_text(str(exc))[:300]
+        import secret_guard
+        message = secret_guard.scrub_text(str(exc))[:300]
     except Exception:
         message = "(hidden)"
     print(f"Plugin error in {name}: {message}", file=sys.stderr)
@@ -2998,6 +2999,12 @@ def _run(db_path=None, recovery=False, stats=None):
         print(stats_line(stats))
         return {"configured": True, "commands": commands, "alerts": autofix_alerts,
                 "waiting_reminder": False, "daily_report": False}
+    if os.environ.get("CHILLI_TEST") != "1":
+        try:
+            import telegram_selfcheck
+            telegram_selfcheck.run(db_path)
+        except Exception as exc:
+            print("Telegram self-check: " + type(exc).__name__)
     import product_pipeline
     product_pipeline.notify_ready(db_path, lambda text: send_alert(token, chat_id, text, db_path=db_path))
     autofix.poll(get_state, set_state, autofix_send, db_path)
@@ -3069,6 +3076,11 @@ def main(argv):
     if not result["configured"] and os.environ.get("GITHUB_ACTIONS") == "true":
         raise SystemExit("Telegram is not configured in this workflow job.")
 
+
+from telegram_selfcheck import guard as _guard_owner_handler
+handle_command = _guard_owner_handler(handle_command)
+handle_callback = _guard_owner_handler(handle_callback)
+call_plugins = _guard_owner_handler(call_plugins)
 
 if __name__ == "__main__":
     main(sys.argv[1:])

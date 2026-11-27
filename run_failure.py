@@ -130,11 +130,13 @@ def setup_problem(output):
 
 
 def safe_detail(detail, env=None):
+    if re.fullmatch(r"Telegram self-check failed cases: [0-9]{1,4}(?:,[0-9]{1,4}){0,19}", detail):
+        return detail
     if detail.startswith("Failed tests: "):
         names = safe_test_names(detail[14:].split(", "), env)
         return "Failed tests: " + ", ".join(names) if names else UNKNOWN
     allowed = {*ERRORS.values(), *SETUP_PROBLEMS, PENDING, UNKNOWN, KEY_MISSING,
-               "A command could not complete its work."}
+               "A command could not complete its work.", "Telegram self-check could not finish."}
     return detail if detail in allowed else UNKNOWN
 
 

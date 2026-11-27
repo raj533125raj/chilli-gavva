@@ -298,6 +298,7 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
              '; '.join((_minutes(reply=clock), door_bell_line(clock), last_run_line(clock))),
              button_timing.line(db_path, now) + f"; Button presses received in the last 24h: {buttons}",
              "Errors: " + ("; ".join(errors) if errors else "none")
+             + "; " + __import__("telegram_selfcheck").line(db_path)
              + ("; Status: PAUSED (send /resume to start again)" if paused else "")]
     if robot_lists:
         lines[0] = f'Robot list chesindi: {gumroad_autolist.listed_today(db_path,now)} (ee roju, max 2); '+action

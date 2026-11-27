@@ -1,0 +1,212 @@
+"""Daily owner-command checks in a child with disposable state and no external actions."""
+import contextlib
+import datetime as dt
+import functools
+import io
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import sqlite3
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+KEY = 'telegram_selfcheck'
+INSIDE = re.compile(r'\b(?:tg_[a-z_]+|agent_data|DB_PATH|Traceback|sqlite3|__\w+__)\b')
+TALK = ('ee roju em jarigindi', 'pending drafts entha', 'pack 3 files pampu',
+        'moodo pack sell chey', 'em cheyali ippudu?', '2 + 2', 'hello')
+FRIENDLY = 'Ee command lo chinna problem vachindi; robot fix check chestondi.\nNext: /status'
+
+
+def cases():
+    import tg_menu
+    values = []
+    for entry in tg_menu.collect_all_commands():
+        values.append(entry['cmd'])
+        values.extend(entry.get('words') or [])
+    return list(dict.fromkeys(str(v).strip() for v in values + list(TALK) if str(v).strip()))
+
+
+def check_reply(messages, crashed=False):
+    if crashed:
+        return 'crash'
+    if not messages:
+        return 'no_reply'
+    for message in messages:
+        if len(str(message).splitlines()) > 15:
+            return 'long_reply'
+        if 'Next:' not in str(message):
+            return 'missing_next'
+        if INSIDE.search(str(message)):
+            return 'inside_name'
+    return ''
+
+
+def guard(function):
+    """Last boundary around core commands/callbacks/talk, preserving other messages."""
+    @functools.wraps(function)
+    def safe(*args, **kwargs):
+        try:
+            return function(*args, **kwargs)
+        except (Exception, SystemExit) as exc:
+            import telegram_inbox as inbox
+            # Each public entry point has a different positional DB argument.
+            index = {'handle_command': 2, 'handle_callback': 3, 'call_plugins': 3}[function.__name__]
+            db = kwargs.get('db_path', args[index] if len(args) > index else None)
+            inbox.record_plugin_crash(function, '', exc, db_path=db)
+            return (True, {'text': FRIENDLY}) if function.__name__ == 'call_plugins' else FRIENDLY
+    return safe
+
+
+def backup(source, dest):
+    with sqlite3.connect(str(source)) as src, sqlite3.connect(str(dest)) as target:
+        src.backup(target)
+
+
+def child(seed, output):
+    """The audit boundary applies only to this isolated child, never the real inbox."""
+    import telegram_inbox as inbox
+    import guardrails
+    import product_builder
+    import tg_menu
+    sandbox = output.parent.resolve()
+    products = sandbox / 'products'
+    products.mkdir(exist_ok=True)
+    product_builder.PRODUCTS_DIR = str(products)
+    os.environ.update(CHILLI_PRODUCTS_DIR=str(products), CHILLI_MARKETING_DIR=str(sandbox/'marketing'))
+    plugins = inbox.discover_plugins()
+    registry = cases()
+    tempfile.tempdir = str(sandbox)
+    # Capture real final replies; no Telegram or file upload can leave this process.
+    messages = []
+    inbox.send_text = lambda token, chat, text, *a, **k: messages.append(str(text)) or True
+    inbox.send_document = lambda token, chat, path, caption='', **k: messages.append(caption or 'File check ayyindi.\nNext: /files') or True
+    inbox.send_photo = inbox.send_document
+    inbox.send_media_group = inbox.send_document
+    def audit(event, args):
+        if event.startswith('socket.') or event in {'subprocess.Popen', 'os.system', 'os.exec', 'os.posix_spawn'}:
+            raise PermissionError('Self-check external actions blocked')
+        targets = []
+        if event == 'open':
+            path, mode, flags = args
+            if isinstance(path, (str, bytes, os.PathLike)) and (flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC)):
+                targets = [path]
+        elif event in {'os.remove', 'os.rmdir', 'os.mkdir', 'os.chmod', 'os.truncate'}:
+            targets = [args[0]]
+        elif event in {'os.rename', 'os.link', 'os.symlink'}:
+            targets = list(args[:2])
+        for path in targets:
+            path = Path(os.fsdecode(path)).resolve()
+            if path != sandbox and sandbox not in path.parents:
+                raise PermissionError('Self-check state write blocked')
+    sys.addaudithook(audit)
+    def timeout(signum, frame):
+        raise TimeoutError('Self-check command timed out')
+    previous = signal.signal(signal.SIGALRM, timeout)
+    results = []
+    try:
+        for index, text in enumerate(registry):
+            db = sandbox / ('case-' + str(index) + '.db')
+            backup(seed, db)
+            guardrails.DB_PATH = str(db)
+            messages.clear()
+            def crash_id():
+                with sqlite3.connect(str(db)) as conn:
+                    try:
+                        return conn.execute('SELECT COALESCE(MAX(id),0) FROM plugin_crashes').fetchone()[0]
+                    except sqlite3.OperationalError:
+                        return 0
+            before_crash = crash_id()
+            problem = ''
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                try:
+                    signal.setitimer(signal.ITIMER_REAL, 1.0)
+                    cmd, ids = inbox.parse_command(text)
+                    if cmd:
+                        reply = inbox.handle_command(cmd, ids, db_path=str(db))
+                        if reply:
+                            inbox.send_text('selfcheck', 0, reply)
+                    else:
+                        handled, reply = inbox.call_plugins(text, 'selfcheck', 0, db_path=str(db))
+                        if handled and isinstance(reply, dict) and reply.get('text'):
+                            inbox.send_text('selfcheck', 0, reply['text'])
+                    problem = check_reply(messages, crash_id() > before_crash)
+                except (Exception, SystemExit):
+                    problem = 'crash'
+                finally:
+                    signal.setitimer(signal.ITIMER_REAL, 0)
+            results.append({'case': index, 'phrase': text, 'problem': problem,
+                            'errors': [r['error_class'] for r in inbox.plugin_crashes(str(db))[:2]] if problem == 'crash' else []})
+            # Never retain copied private rows after checking a command.
+            for suffix in ('', '-wal', '-shm', '-journal'):
+                Path(str(db)+suffix).unlink(missing_ok=True)
+        results.extend({'case': len(registry) + index, 'phrase': name, 'problem': 'load_error', 'errors': []}
+                       for index, name in enumerate(sorted(inbox._PLUGIN_IMPORT_ERRORS_LOGGED)))
+    finally:
+        signal.signal(signal.SIGALRM, previous)
+    output.write_text(json.dumps(results))
+
+
+def run(db_path=None, now=None, force=False, runner=subprocess.run):
+    import telegram_inbox as inbox
+    now = now or dt.datetime.now(dt.timezone.utc)
+    day = now.astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat()
+    prior = inbox.get_state(KEY, None, db_path)
+    try:
+        prior = json.loads(prior) if isinstance(prior, str) else prior
+    except ValueError:
+        prior = None
+    if not force and isinstance(prior, dict) and prior.get('day') == day:
+        publish_problem(prior)
+        return prior
+    with tempfile.TemporaryDirectory(prefix='telegram-selfcheck-') as directory:
+        directory = Path(directory)
+        seed, output = directory/'seed.db', directory/'result.json'
+        conn = __import__('guardrails').connect(db_path)
+        with sqlite3.connect(str(seed)) as target:
+            conn.backup(target)
+        conn.close()
+        env = {k: v for k,v in os.environ.items() if k in {'PATH','LANG','TZ'}}
+        env.update(CHILLI_TEST='1', CHILLI_SELFCHECK='1', HOME=str(directory), TMPDIR=str(directory), PYTHONDONTWRITEBYTECODE='1')
+        try:
+            result = runner([sys.executable, str(Path(__file__).resolve()), '--child', str(seed), str(output)],
+                            env=env, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+            if result.returncode != 0 or not output.is_file():
+                raise RuntimeError('Telegram self-check could not finish')
+            rows = json.loads(output.read_text())
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            rows = [{'case': 0, 'phrase': '/selfcheck', 'problem': 'checker_failed', 'errors': [type(exc).__name__]}]
+
+    report = {'day': day, 'total': len(rows), 'ok': sum(not r['problem'] for r in rows),
+              'problems': [r for r in rows if r['problem']]}
+    inbox.set_state(KEY, json.dumps(report), db_path)
+    publish_problem(report)
+    return report
+
+
+def publish_problem(report):
+    if report.get('problems') and os.environ.get('RUNNER_TEMP'):
+        import run_failure
+        if any(r.get('problem') in {'checker_failed', 'load_error'} for r in report['problems']):
+            run_failure.write_summary(Path(os.environ['RUNNER_TEMP'])/'failure.txt', 'inbox',
+                                      'Telegram self-check could not finish.')
+            return
+        indices = ','.join(str(r['case']) for r in report['problems'][:20])
+        run_failure.write_summary(Path(os.environ['RUNNER_TEMP'])/'failure.txt', 'inbox',
+                                  'Telegram self-check failed cases: ' + indices)
+
+
+def line(db_path=None):
+    import telegram_inbox as inbox
+    try:
+        report = json.loads(inbox.get_state(KEY, '{}', db_path))
+        return f"Telegram self-check: {report['ok']}/{report['total']} " + ('OK' if report['ok']==report['total'] else 'fix check chestondi')
+    except (ValueError, KeyError, TypeError):
+        return 'Telegram self-check: next run lo check chestundi'
+
+
+if __name__ == '__main__' and sys.argv[1:2] == ['--child']:
+    child(Path(sys.argv[2]), Path(sys.argv[3]))

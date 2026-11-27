@@ -488,7 +488,7 @@ class Drill:
         for folder in (self.seed, self.sim, self.hooks, self.bin, self.home, self.work, self.cache):
             folder.mkdir(parents=True, exist_ok=True)
         keep_tests = None if self.full else set(helper_test_modules(list(self.s["tests"]), self.root))
-        for name in subprocess.run(["git", "ls-files", "-z"], cwd=str(self.root), stdout=subprocess.PIPE,
+        for name in subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=str(self.root), stdout=subprocess.PIPE,
                                    check=True).stdout.decode("utf-8", "replace").split("\0"):
             base = name.rsplit("/", 1)[-1]
             if (not name or base in NEVER_COPIED or base.startswith("agent_data.db") or base.endswith(".enc")
