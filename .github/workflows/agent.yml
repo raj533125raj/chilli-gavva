@@ -29,6 +29,10 @@ on:
         description: "Run the AI health check first (yes/no)"
         required: false
         default: "no"
+      gumroad_probe:
+        description: "Check Gumroad upload using one unpublished draft, then delete it (yes/no)"
+        required: false
+        default: "no"
 
 permissions:
   contents: write
@@ -352,6 +356,16 @@ jobs:
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
         run: python3 run_failure.py run pack -- python3 scripts/db_crypt.py pack-products
+
+      - name: Gumroad autolist and free traffic
+        if: steps.gate.outputs.run == 'true' && github.event.inputs.gumroad_probe == 'yes'
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          GUMROAD_ACCESS_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 gumroad_autolist.py probe
 
       - name: Save state
         if: steps.gate.outputs.run == 'true'
