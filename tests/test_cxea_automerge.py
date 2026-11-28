@@ -16,7 +16,7 @@ class API(FakeGitHub):
         self.runs[0].update(app={'slug':'github-actions'},details_url='https://github.com/example/robot/actions/runs/12/job/34')
         self.run={'path':'.github/workflows/autofix-check.yml','head_sha':SHA,'event':'workflow_dispatch',
                   'status':'completed','conclusion':'success','head_repository':{'full_name':self.repository}}
-        self.proof={'sha':SHA,'full_suite':True,'packs':12,'clocks':a.PARITY_CLOCKS}
+        self.proof={'sha':SHA,'full_suite':True,'packs':12,'clocks':a.PARITY_CLOCKS,'after_save':True}
     def call(self,method,path,data=None):
         if path=='/actions/runs/12':return self.run
         return super().call(method,path,data)

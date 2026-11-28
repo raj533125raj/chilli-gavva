@@ -58,7 +58,7 @@ jobs:
           import json, os
           from pathlib import Path
           proof = {'sha': os.environ['GITHUB_SHA'], 'full_suite': True, 'packs': 12,
-                   'clocks': ['19:45', '01:15', '07:00']}
+                   'clocks': ['19:45', '01:15', '07:00'], 'after_save': True}
           Path('parity.json').write_text(json.dumps(proof))
           PY
       - uses: actions/upload-artifact@v4

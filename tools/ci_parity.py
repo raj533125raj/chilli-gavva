@@ -132,6 +132,9 @@ def main(argv=None):
             print('\n'.join(log.read_text().splitlines()[-18:]), flush=True)
             print('CI PARITY FOCUSED: ' + ('PASS' if ok else 'FAIL'), flush=True)
             return 0 if ok else 1
+        subprocess.run([str(hosted), 'tools/after_save_rehearsal.py', '--repo', str(repo),
+                        '--products', str(work / 'real-products'), '--prepare-only'],
+                       cwd=repo, env=env, check=True)
         ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4'], env, repo, work / 'full.log')
         print('\n'.join((work / 'full.log').read_text().splitlines()[-18:]), flush=True)
         modules = sensitive_modules(repo)
@@ -145,6 +148,10 @@ def main(argv=None):
             ok = passed and ok
         subprocess.run([str(hosted), "tools/ci_real_packs.py", "--check", str(work / "real-products")],
                        cwd=repo, env=env, check=True)
+        saved_ok = run_checked([str(hosted), 'tools/after_save_rehearsal.py', '--repo', str(repo),
+                                '--cycles-only'], env, repo, work / 'after-save-cycles.log')
+        print('\n'.join((work / 'after-save-cycles.log').read_text().splitlines()[-8:]), flush=True)
+        ok = saved_ok and ok
         print('CI PARITY: ' + ('PASS' if ok else 'FAIL'), flush=True)
         return 0 if ok else 1
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

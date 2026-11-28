@@ -629,7 +629,8 @@ def parity_proven(api, sha):
             proof = json.loads(archive.read("parity.json"))
         return (isinstance(proof, dict) and proof.get("sha") == sha
                 and proof.get("full_suite") is True and type(proof.get("packs")) is int
-                and proof["packs"] == 12 and proof.get("clocks") == PARITY_CLOCKS)
+                and proof["packs"] == 12 and proof.get("clocks") == PARITY_CLOCKS
+                and proof.get("after_save") is True)
     except (ValueError, OSError, zipfile.BadZipFile):
         return False
 
