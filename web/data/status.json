@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-28T21:41:55Z",
+ "generated_at": "2026-11-28T23:45:36Z",
  "llm": {
-  "calls_today": 248,
+  "calls_today": 265,
   "cap": 500
  },
  "agents": [
@@ -372,29 +372,7 @@
     "activity": "off_duty"
    }
   ],
-  "meetings": [
-   {
-    "draft_number": 128,
-    "agents": [
-     "Draft Worker",
-     "QA Checker"
-    ]
-   },
-   {
-    "draft_number": 129,
-    "agents": [
-     "Draft Worker",
-     "QA Checker"
-    ]
-   },
-   {
-    "draft_number": 130,
-    "agents": [
-     "Draft Worker",
-     "QA Checker"
-    ]
-   }
-  ],
+  "meetings": [],
   "letters": []
  },
  "ai_health": [
@@ -403,35 +381,35 @@
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-11-28T21:41:55Z"
+   "checked_at": "2026-11-28T23:45:36Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.5-flash",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-11-28T21:41:55Z"
+   "checked_at": "2026-11-28T23:45:36Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-11-28T21:41:55Z"
+   "checked_at": "2026-11-28T23:45:36Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-28T21:41:55Z"
+   "checked_at": "2026-11-28T23:45:36Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-28T21:41:55Z"
+   "checked_at": "2026-11-28T23:45:36Z"
   }
  ],
  "minutes": {
@@ -464,32 +442,8 @@
    "store_url": null
   },
   {
-   "id": 115,
-   "short_title": "Telugu Cultural Event and Festival Planner for exam takers",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
-  {
    "id": 114,
    "short_title": "Exam Countdown Tracker",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
-  {
-   "id": 113,
-   "short_title": "Telugu Family Calendar for Teachers",
    "has_image": false,
    "listing_status": "draft",
    "truth_check": {
@@ -694,24 +648,52 @@
     ]
    },
    "store_url": null
+  },
+  {
+   "id": 41,
+   "short_title": "Time\u2011blocking planner for solo e",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": [
+     "Raw ** symbols in the listing images"
+    ]
+   },
+   "store_url": null
+  },
+  {
+   "id": 40,
+   "short_title": "Affiliate performance tracker fo",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": [
+     "Raw ** symbols in the listing images"
+    ]
+   },
+   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Target audience unclear",
-   "count": 187
+   "count": 192
   },
   {
    "reason": "Product structure incomplete",
-   "count": 180
+   "count": 188
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 165
+   "count": 168
   },
   {
    "reason": "Risky or prohibited claim",
-   "count": 145
+   "count": 147
   },
   {
    "reason": "Unclear value over free template",
@@ -721,7 +703,7 @@
  "report": {
   "drafts_made": 5,
   "drafts_waiting": 6,
-  "drafts_approved": 6,
+  "drafts_approved": 4,
   "products_built": 0,
   "errors": 0
  },
@@ -831,63 +813,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 248,
+   "calls_used_today": 265,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2417,12 +2399,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-11-28T21:41:54Z",
-  "last_run_end": "2026-11-28T21:41:55Z",
+  "last_run_start": "2026-11-28T23:45:36Z",
+  "last_run_end": "2026-11-28T23:45:36Z",
   "runner": "github-actions",
-  "run_id": "46190697080"
+  "run_id": "46200754105"
  },
  "changelog": [
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
@@ -2441,12 +2424,11 @@
   "CXCG-2 summarize completed BIG-9 work in simple English",
   "CXCG-1 record passing full suite clocks and protected file proof",
   "CXCG-1 part 1 close remaining safety title and regression integration gaps",
-  "agent: owner inbox state [skip ci]",
-  "CXCF-1 verify the owner day and close action queue media and phone reply gaps"
+  "agent: owner inbox state [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-11-29",
-  "summary": "10 tasks completed; 0 approvals reviewed; 0 products built.",
+  "summary": "10 tasks completed; 3 approvals reviewed; 0 products built.",
   "items_done": [
    "Revision completed",
    "Review completed",
@@ -2462,7 +2444,7 @@
  },
  "sunday_letter": {
   "date_ist": "2026-11-29",
-  "summary": "10 tasks completed; 26 approvals reviewed; 10 products built."
+  "summary": "10 tasks completed; 27 approvals reviewed; 10 products built."
  },
  "cubes": [
   {
