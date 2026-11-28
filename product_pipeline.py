@@ -356,8 +356,8 @@ def prepare_upload(folder, out_dir):
     return destination
 
 def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
-                notify_fn=None, day=None, max_time_seconds=240):
-    """Drain already-approved work within the time and AI-call budgets."""
+                notify_fn=None, day=None, max_time_seconds=600):
+    """Drain niche-rotated approved work within a time budget, isolating each draft."""
     if not _allowed(db_path):
         return []
     import workforce
@@ -455,7 +455,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                              and os.path.isfile(os.path.join(out_dir, build["folder"], "listing.md"))), None)
             if not existing and not guardrails.can_call_llm(db_path):
                 results.append(_stuck(aid, stage, "Daily AI call cap reached", db_path))
-                break
+                continue
             result = launch_pack.build_launch_pack(aid, db_path=db_path, out_dir=out_dir,
                                                    llm=llm, existing_folder=existing)
             if result["status"] == "waiting_ai":
@@ -467,7 +467,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                     conn.execute("DELETE FROM product_delivery_attempts WHERE day=? AND approval_id=?", (day, aid))
                 product_builder._record(db_path, aid, "retry", note=product_builder.AI_DOWN)
                 results.append({"id": aid, "status": "waiting_ai", "reason": result["reason"]})
-                break
+                continue
             if result["status"] != "ready":
                 reason = ("; ".join(result.get("reasons", [])[:2])
                           or result.get("reason") or "Launch pack did not pass truth checks")
@@ -515,3 +515,31 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     import promise_check
     promise_check.record_build_cycle(db_path)
     return results
+
+
+def build_progress(db_path=None, now=None):
+    """Measured UTC-day completions and current queue reasons, with no AI calls."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=datetime.timezone.utc)
+    start = now.astimezone(datetime.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + datetime.timedelta(days=1)
+    with product_builder.connect(db_path) as conn:
+        built = conn.execute("SELECT COUNT(*) FROM product_builds WHERE status='built' AND ts>=? AND ts<?",
+                             (start.replace(tzinfo=None).isoformat(), end.replace(tzinfo=None).isoformat())).fetchone()[0]
+    items = pending(db_path)
+    with connect(db_path) as conn:
+        statuses = dict(conn.execute('SELECT approval_id,status FROM product_deliveries'))
+    waiting_ai = sum(statuses.get(item['id']) == 'waiting_ai' for item in items)
+    retry = sum(statuses.get(item['id']) == 'retry' for item in items)
+    if not items:
+        why = 'queue complete'
+    elif guardrails.is_paused(db_path) or guardrails.is_killed():
+        why = 'owner pause'
+    elif waiting_ai:
+        why = f'AI kosam waiting {waiting_ai}; migilinavi next build pass'
+    elif retry:
+        why = f'files/checks retry {retry}; migilinavi next build pass'
+    else:
+        why = 'next build pass; time and daily AI limits apply'
+    return {'built_today': built, 'queue': len(items), 'why': why}

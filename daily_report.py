@@ -200,9 +200,9 @@ def product_path_lines(db_path=None, now=None, include_built=True):
              (f"Proposals waiting: {p['proposals_waiting']} + {p['rule_proposals']} Self-Improvement "
               "(product drafts kaadu, meere decide)" if p['proposals_waiting'] or p['rule_proposals'] else 'Proposals waiting: 0'),
              f"Approved today: {p['approved']} (owner {p['approved_owner']}, auto {p['approved_auto']})"]
-    if include_built:
-        lines.append(f"Built today: {p['built']}")
     import product_pipeline
+    progress = product_pipeline.build_progress(db_path, now)
+    lines.append(f"Built today: {progress['built_today']} / queue {progress['queue']} / why waiting: {progress['why']}")
     queued = sum(product_pipeline.buildable(item['title'], item['payload'])
                  for item in product_pipeline.pending(db_path))
     if queued:

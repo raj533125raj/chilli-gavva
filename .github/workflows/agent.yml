@@ -358,7 +358,7 @@ jobs:
       - name: Build product files from approved drafts
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 12
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -373,7 +373,7 @@ jobs:
           # only for the one-line "ready / needs fix" build message to the owner chat
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 run_failure.py run build -- python3 product_builder.py --max 2
+        run: python3 run_failure.py run build -- python3 product_builder.py --budget-seconds 600
 
       - name: Pack private products
         if: steps.gate.outputs.run == 'true'

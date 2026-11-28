@@ -761,7 +761,7 @@ def product_call_reserve(db_path=None):
         return 0
     waiting = [item for item in product_pipeline.pending(db_path)
                if product_builder.niche_of(item["title"])]
-    return min(guardrails.daily_cap(db_path), 5 * min(2, len(waiting)))
+    return min(guardrails.daily_cap(db_path), 5 * min(10, len(waiting)))
 
 
 def get_daily_pipeline_plan(db_path=None):

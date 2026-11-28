@@ -2557,6 +2557,7 @@ def build_pending(db_path=None, llm=None, max_builds=MAX_BUILDS_PER_RUN, out_dir
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Chilli Gavva Product Builder")
     parser.add_argument("--max", type=int, default=MAX_BUILDS_PER_RUN, help="legacy batch hint; approved work drains within time and AI-call budgets")
+    parser.add_argument("--budget-seconds", type=int, default=600, help="time budget for approved builds")
     parser.add_argument("--list", action="store_true", help="show built products")
     parser.add_argument("--db", default=None)
     args = parser.parse_args(argv)
@@ -2607,7 +2608,8 @@ def _build_all(args):
     import product_pipeline
     for approval_id, name in product_pipeline.check_ready_files(args.db):
         print(f"Product Builder: pack #{approval_id} has a damaged file ({name}); taken back for a rebuild.")
-    results = product_pipeline.run_pending(db_path=args.db, max_builds=args.max)
+    results = product_pipeline.run_pending(db_path=args.db, max_builds=args.max,
+                                           max_time_seconds=max(0, min(600, getattr(args, "budget_seconds", 600))))
     rebuilt = rebuild_versions(args.db)
     for approval_id, folder, verdict in rebuilt:
         print(f"Product Builder: new version of #{approval_id} -> {folder} ({verdict})")

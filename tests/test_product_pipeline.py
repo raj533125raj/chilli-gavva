@@ -327,7 +327,7 @@ class DeliveryTests(unittest.TestCase):
              mock.patch.object(product_builder, "apply_owner_holds", return_value=[]), \
              mock.patch.object(product_builder, "check_unchecked", return_value=[]):
             product_builder.main(["--db", self.db])
-        run.assert_called_once_with(db_path=self.db, max_builds=2)
+        run.assert_called_once_with(db_path=self.db, max_builds=2, max_time_seconds=600)
 
 
 if __name__ == "__main__":
