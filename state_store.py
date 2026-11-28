@@ -47,7 +47,7 @@ def validate(pointer):
     if not isinstance(pointer, dict):
         raise StoreError('Invalid products pointer')
     digest = pointer.get('sha256', '')
-    if (not re.fullmatch('[a-f0-9]{64}', digest) or
+    if (not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest) or
             type(pointer.get('size')) is not int or pointer['size'] <= 0 or
             pointer.get('asset') != 'products-' + digest[:16] + '.tar.gz.enc'):
         raise StoreError('Invalid products pointer')
@@ -174,19 +174,71 @@ def download_checked(pointer, client, target):
 
 
 def previous_snapshots(root):
-    """Return only pointer + encrypted DB pairs from the SAME prior Git commit."""
+    """Read distinct earlier pointer/DB pairs, including exact refs beyond shallow history."""
+    root = Path(root)
     def git(*args):
         return subprocess.check_output(['git', *args], cwd=root, stderr=subprocess.DEVNULL)
     try:
-        revisions = git('log', '-n', '4', '--format=%H', '--', POINTER).decode().splitlines()
-        current = (Path(root) / POINTER).read_bytes()
-        for revision in revisions:
-            raw = git('show', revision + ':' + POINTER)
-            if raw == current:
+        current = json.loads((root / POINTER).read_text())
+        seen = {current.get('asset')}
+        revisions = []
+        from tools.last_green import ensure_revision
+        for reference in current.get('previous') or []:
+            try:
+                validate(reference)
+                revision = reference.get('revision', '')
+            except (StoreError, ValueError, TypeError):
                 continue
-            yield json.loads(raw), git('show', revision + ':agent_data.db.enc')
+            if isinstance(revision, str) and re.fullmatch('[a-f0-9]{40}', revision) and reference['asset'] not in seen:
+                revisions.append((revision, reference))
+        # Legacy pointers lack exact refs. Search bounded available history, but
+        # never retry today's damaged asset just because a counter changed.
+        revisions += [(r, None) for r in git('log', '-n', '50', '--format=%H', '--', POINTER).decode().splitlines()]
+        for revision, reference in revisions:
+            if reference and not ensure_revision(root, revision):
+                continue
+            try:
+                old = validate(json.loads(git('show', revision + ':' + POINTER)))
+                if old.get('asset') in seen:
+                    continue
+                if reference and any(old.get(key) != reference[key] for key in ('asset', 'sha256', 'size')):
+                    continue
+                database = git('show', revision + ':agent_data.db.enc')
+            except (OSError, ValueError, StoreError, subprocess.CalledProcessError):
+                continue
+            seen.add(old.get('asset'))
+            yield old, database
+            if len(seen) >= 3:
+                break
     except (OSError, ValueError, subprocess.CalledProcessError):
         return
+
+
+def snapshot_references(root, old, new_asset):
+    """Carry two distinct paired commit refs across unchanged-archive saves."""
+    try:
+        revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root,
+                                           stderr=subprocess.DEVNULL).decode().strip()
+        committed = json.loads(subprocess.check_output(['git', 'show', 'HEAD:' + POINTER], cwd=root,
+                                                        stderr=subprocess.DEVNULL))
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        revision, committed = '', old
+    references = list(committed.get('previous') or [])
+    if revision and committed.get('mode') != 'parts' and committed.get('asset') != new_asset:
+        references.insert(0, {key: committed[key] for key in ('asset', 'sha256', 'size')})
+        references[0]['revision'] = revision
+    result, seen = [], {new_asset}
+    for reference in references:
+        try:
+            validate(reference)
+            if re.fullmatch('[a-f0-9]{40}', reference.get('revision', '')) and reference['asset'] not in seen:
+                result.append(reference)
+                seen.add(reference['asset'])
+        except (StoreError, ValueError, TypeError):
+            continue
+        if len(result) == 2:
+            break
+    return result
 
 
 def install_previous(root, pointer, database, candidate):
@@ -232,13 +284,13 @@ def restore_archive(root=ROOT, client=None, previous=None):
         try:
             download_checked(pointer, client, archive)
             return 'release'
-        except (StoreError, OSError, ValueError):
+        except (StoreError, OSError, ValueError, KeyError, TypeError, AttributeError):
             # Roll back the DB as well: previous products with today's DB is unsafe.
             for old, database in previous if previous is not None else previous_snapshots(root):
                 candidate = root / (ARCHIVE + '.previous')
                 try:
                     download_checked(old, client, candidate)
-                except (StoreError, OSError, ValueError):
+                except (StoreError, OSError, ValueError, KeyError, TypeError, AttributeError):
                     continue
                 install_previous(root, old, database, candidate)
                 return 'previous paired snapshot'
@@ -267,7 +319,7 @@ def prepare_save(root=ROOT, client=None, send=None):
             raise StoreError('Products storage credentials unavailable')
         pointer = publish_archive(root / ARCHIVE, client)
         pointer.update(mode='release', successful_saves=count + 1, dual=count < 3)
-    except (StoreError, OSError, ValueError):
+    except (StoreError, OSError, ValueError, KeyError, TypeError, AttributeError):
         # A failed upload cannot leave a pointer to an absent asset. Resume parts
         # even after migration, so a temporary Release outage never loses work.
         product_parts.split(str(root / ARCHIVE), str(root / product_parts.PARTS_DIR))
@@ -275,6 +327,7 @@ def prepare_save(root=ROOT, client=None, send=None):
         pointer = dict(asset='products-' + digest[:16] + '.tar.gz.enc', sha256=digest,
                        size=(root / ARCHIVE).stat().st_size, mode='parts',
                        successful_saves=count, dual=True)
+    pointer['previous'] = snapshot_references(root, old, pointer['asset'])
     pointer['migration_notified'] = bool(old.get('migration_notified'))
     pointer['size_notified'] = bool(old.get('size_notified'))
     if pointer['dual']:

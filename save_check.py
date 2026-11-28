@@ -91,6 +91,16 @@ def status_changed(cwd):
 
 
 def other_changed(cwd):
+    # After migration the archive/parts are intentionally ignored by Git. Compare
+    # bytes against HEAD's pointer so a file-only edit cannot disappear on save.
+    pointer = _head_bytes('products.version', cwd)
+    if pointer is not None:
+        import state_store
+        version = state_store.validate(json.loads(pointer))
+        archive = os.path.join(cwd, 'products.tar.gz.enc')
+        if (not os.path.isfile(archive) or os.path.getsize(archive) != version['size']
+                or state_store.sha256(archive) != version['sha256']):
+            return True
     out = _git(["status", "--porcelain", "--"] + OTHER_PATHS, cwd)
     return out.returncode != 0 or bool(out.stdout.strip())
 

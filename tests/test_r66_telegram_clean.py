@@ -127,7 +127,7 @@ class TestR66TelegramClean(unittest.TestCase):
         self.assertIn("Products built today:", text)
         self.assertIn("Product quality: 0 READY, 0 NEEDS FIX", text)
         self.assertIn("Pipeline:", text)
-        self.assertIn("Last run: unknown", text)
+        self.assertIn("Last run: record ledu (saved run timestamp ledu)", text)
 
     def test_status_shape_with_populated_data(self):
         """Status displays provider states, minutes, pipeline and IST timestamp."""

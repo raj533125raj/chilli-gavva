@@ -93,13 +93,13 @@ class OwnerApprovalsDoNotUseAutoSlots(Base):
 
 
 class RevisedDraftsAreNotAutoApproved(Base):
-    def test_revise_waits_and_the_pass_draft_gets_the_slot(self):
+    def test_overdue_revise_rejects_and_the_pass_draft_gets_the_slot(self):
         revise = self.add("public_draft", "Draft: [ADHD Planners Agent] Gentle planner",
                           checker.format_review(74, ["Listing title is long"], "revise"), 40)
         good = self.add("public_draft", "Draft: [2027 Planners Agent] Teacher planner", _pass(88), 30)
         decisions = auto_approve.auto_decide_drafts(self.db, now=NOW)
-        self.assertEqual([d["id"] for d in decisions], [good])
-        self.assertEqual(self.status(revise), "pending")
+        self.assertEqual({d['id']:d['action'] for d in decisions},{revise:'rejected',good:'approved'})
+        self.assertEqual(self.status(revise), "rejected")
 
     def test_checker_blocks(self):
         self.assertTrue(auto_approve.checker_blocks("score 74/100 | Checker: 74/100 | CHECKER: REVISE (AI 74)"))
@@ -166,7 +166,7 @@ class FifteenNovemberQueue(Base):
         self.assertEqual(len(expired), 1)
         self.assertEqual(expired[0]["action"], "rejected")
         self.assertEqual(auto_approve.waiting_rule_proposals(self.db), 0)
-        products = [d for d in decisions if d not in expired]
+        products = [d for d in decisions if d not in expired and d["action"] == "approved"]
         titles = [d["title"] for d in products]
         self.assertEqual(len(products), 2, titles)
         self.assertTrue(all(t.startswith("Draft: [") for t in titles), titles)

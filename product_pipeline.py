@@ -529,9 +529,11 @@ def build_progress(db_path=None, now=None):
         now = now.replace(tzinfo=datetime.timezone.utc)
     start = now.astimezone(datetime.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     end = start + datetime.timedelta(days=1)
-    with product_builder.connect(db_path) as conn:
-        built = conn.execute("SELECT COUNT(*) FROM product_builds WHERE status='built' AND ts>=? AND ts<?",
-                             (start.replace(tzinfo=None).isoformat(), end.replace(tzinfo=None).isoformat())).fetchone()[0]
+    with guardrails.connect(db_path) as conn:
+        exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='product_builds'").fetchone()
+        built = (conn.execute("SELECT COUNT(*) FROM product_builds WHERE status='built' AND ts>=? AND ts<?",
+                              (start.replace(tzinfo=None).isoformat(), end.replace(tzinfo=None).isoformat())).fetchone()[0]
+                 if exists else 0)
     items = pending(db_path)
     with connect(db_path) as conn:
         statuses = dict(conn.execute('SELECT approval_id,status FROM product_deliveries'))

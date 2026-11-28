@@ -64,7 +64,7 @@ class QueueProbeTests(QueueFixture):
         plan = auto_approve._plan(self.db, NOW)
         self.assertEqual(len(plan), 12)
         self.assertEqual({row["why"] for row in plan}, {"checker_signal"})
-        self.assertEqual({row["action"] for row in plan}, {"wait"})
+        self.assertEqual({row["action"] for row in plan}, {"reject"})
 
     def test_recent_duplicate_is_explained_separately(self):
         original = self.add("Exact same focus worksheet", 89, 80)

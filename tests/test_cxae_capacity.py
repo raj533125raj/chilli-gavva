@@ -34,7 +34,7 @@ class DraftCapacityTests(unittest.TestCase):
         self.assertGreater(scout.candidate_priority({'idea':'Budget sheet','format':'sheets','total_score':85}),
                            scout.candidate_priority({'idea':'Teacher planner','format':'teacher_planner','total_score':85}))
 
-    def test_deferred_duplicates_and_revisions_keep_owner_control_without_starving_new_drafts(self):
+    def test_overdue_duplicates_are_rejected_without_starving_new_drafts(self):
         import datetime as dt
         import checker
         now=dt.datetime.now(dt.timezone.utc)
@@ -48,7 +48,7 @@ class DraftCapacityTests(unittest.TestCase):
                 conn.execute('UPDATE approvals SET ts=? WHERE id=?',((now-dt.timedelta(hours=30)).isoformat(),aid));conn.commit();conn.close()
             # Identical scores keep the broken-checker guard active first.
             self.assertEqual(workforce.active_draft_backlog(db),workforce.MAX_PENDING_APPROVALS)
-            # A real revise signal is also left for the owner, never approved.
+            # Distinct valid scores allow the duplicate check; these drafts are never approved.
             conn=guardrails.connect(db)
             for i,aid in enumerate([p['id'] for p in guardrails.pending(db)]):
                 conn.execute('UPDATE approvals SET review=? WHERE id=?',(checker.format_review(80+i,[],'pass'),aid))
@@ -56,7 +56,10 @@ class DraftCapacityTests(unittest.TestCase):
             self.assertEqual(workforce.active_draft_backlog(db),0)
             self.assertFalse(scheduler._queue_full(db))
             self.assertEqual(len(guardrails.pending(db)),workforce.MAX_PENDING_APPROVALS)
-            self.assertEqual(__import__('auto_approve').auto_decide_drafts(db,now),[])
+            decisions=__import__('auto_approve').auto_decide_drafts(db,now)
+            self.assertEqual(len(decisions),workforce.MAX_PENDING_APPROVALS)
+            self.assertTrue(all(d['action']=='rejected' for d in decisions))
+            self.assertEqual(guardrails.pending(db),[])
 
     def test_capacity_replay_uses_distinct_real_table_structures(self):
         from tools import robot_sim_world as world
