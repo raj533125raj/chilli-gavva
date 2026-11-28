@@ -74,7 +74,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
     if robot_pages:
         slugs=listed_site.build(db_path,site_dir,products_dir)
         for child in Path(site_dir).iterdir():
-            if (child.name in slugs or child.name in {'.gitkeep','index.html','sitemap.xml','robots.txt'}
+            if (child.name in slugs or child.name in {'.gitkeep','index.html','sitemap.xml','robots.txt','google-site-verification.html'}
                     or re.fullmatch('niche-[a-z0-9-]+',child.name)):continue
             if child.is_symlink():raise ValueError('Public site symlink refused')
             if child.is_dir():shutil.rmtree(child)
@@ -104,9 +104,10 @@ def build(db_path=None, site_dir=None, products_dir=None):
     all_slugs = [s for (s,) in pages] + landing + listed
     items = '\n'.join(f'<li><a href="{html.escape(s)}/">{html.escape(s)}</a></li>' for s in all_slugs)
     index = selltest_site.safe_path(site_dir, "index.html")
+    import google_verification
     if all_slugs:
-        index.write_text(PAGE.format(title="Pages", body="<h1>Pages</h1><ul>"+items+"</ul>"), encoding="utf-8")
-    elif index.exists():
+        index.write_text(PAGE.format(title="Pages", body="<h1>Pages</h1><ul>"+items+"</ul>").replace("</head>",google_verification.meta(db_path)+"</head>"), encoding="utf-8")
+    elif index.exists() and not google_verification.meta(db_path):
         index.unlink()
     selltest_site.sitemap(site_dir, db_path)
     return built + landing + listed

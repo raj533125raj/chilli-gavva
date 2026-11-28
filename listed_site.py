@@ -60,7 +60,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
 
 
 def prepare(db_path=None,products_dir=None):
-    if not tg_listed.listed_ids(db_path) and not auto.get('pages_catalog',None,db_path):return []
+    if (not tg_listed.listed_ids(db_path) and not auto.get('pages_catalog',None,db_path)
+            and not auto.get('google_site_verification',None,db_path)):return []
     products=selltest.products_root(products_dir)
     site=products/'listed-site'
     built=build(db_path,site,products)

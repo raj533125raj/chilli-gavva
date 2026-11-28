@@ -62,10 +62,15 @@ def render(site, models, db_path=None):
             else:path.unlink()
     nav = '<nav>' + ''.join('<a href="' + e(base + '/' + slug + '/') + '">'
                            + e(items[0]['format'].replace('_', ' ').title()) + '</a>' for slug, items in groups.items()) + '</nav>'
+    import google_verification
+    verification = google_verification.meta(db_path)
+    if verification:
+        selltest_site.safe_path(site, 'google-site-verification.html').write_text(
+            page('Site verification', 'Google site ownership verification.', base + '/google-site-verification.html', '', extra=verification))
     body = '<p>Useful templates and printable packs. Explore the actual previews and choose your download.</p>' + nav + cards(models)
     selltest_site.safe_path(site, 'index.html').write_text(page(
         'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
-        models[0]['url'] + 'cover.png' if models else ''))
+        models[0]['url'] + 'cover.png' if models else '', extra=verification))
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     root = ET.Element('{' + namespace + '}urlset')
@@ -73,7 +78,7 @@ def render(site, models, db_path=None):
         ET.SubElement(ET.SubElement(root, '{' + namespace + '}url'), '{' + namespace + '}loc').text = url
     ET.ElementTree(root).write(selltest_site.safe_path(site, 'sitemap.xml'), encoding='utf-8', xml_declaration=True)
     selltest_site.safe_path(site, 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n')
-    return set(groups) | {'index.html', 'sitemap.xml', 'robots.txt'}
+    return set(groups) | {'index.html', 'sitemap.xml', 'robots.txt', 'google-site-verification.html'}
 
 
 def product_meta(model):
