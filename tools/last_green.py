@@ -7,16 +7,20 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from state_paths import is_private_state
+
 INFRA = ('state_store.py', 'scripts/product_parts.py')
 STATE = ('agent_data.db', 'agent_data.db-wal', 'agent_data.db-shm', 'agent_data.db.enc',
          'products.tar.gz.enc', 'products.tar.gz.enc.parts', 'products.version', 'exported_content', 'web/data/status.json', '.scheduler_locks')
 
 
 def protected(name):
-    return any(name == p or name.startswith(p + '/') for p in STATE) or name.startswith(('agent_data.db', 'products.tar.gz.enc', 'products.version', '.jobs/', '.git/'))
+    return is_private_state(name) or any(name == p or name.startswith(p + '/') for p in STATE) or name.startswith(('.jobs/', '.git/'))
 
 
 def git(repo, *args):

@@ -10,6 +10,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from state_paths import is_private_state
+
 CLOCKS = ('2026-11-23T19:45:00+00:00', '2026-11-23T01:15:00+00:00',
           '2026-11-23T07:00:00+00:00')
 
@@ -19,9 +22,7 @@ def git(*args, cwd=ROOT):
 
 
 def private_state(name):
-    return (Path(name).name.startswith('agent_data.db') or name in
-            ('products.tar.gz.enc', 'web/data/status.json') or name.startswith(
-                ('products.tar.gz.enc.parts/', 'products.version', '.scheduler_locks/')))
+    return is_private_state(name)
 
 
 def sync_checkout(work):

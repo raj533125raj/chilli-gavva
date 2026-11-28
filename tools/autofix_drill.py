@@ -60,6 +60,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
+sys.path.insert(0, str(ROOT))
+from state_paths import is_private_state
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
@@ -491,8 +493,7 @@ class Drill:
         for name in subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=str(self.root), stdout=subprocess.PIPE,
                                    check=True).stdout.decode("utf-8", "replace").split("\0"):
             base = name.rsplit("/", 1)[-1]
-            if (not name or base in NEVER_COPIED or base.startswith("agent_data.db") or base.endswith(".enc")
-                    or name.startswith(("products.tar.gz.enc.parts/", "products.version", ".scheduler_locks/", "web/data/status.json"))
+            if (not name or is_private_state(name) or base in NEVER_COPIED or base.endswith(".enc")
                     or name.startswith(".jobs/")):
                 continue
             if keep_tests is not None and name.startswith("tests/") and base.startswith("test_") \

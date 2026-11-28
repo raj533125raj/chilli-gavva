@@ -54,6 +54,9 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from state_paths import is_private_state
+
 WORLD = Path(__file__).resolve().with_name("robot_sim_world.py")
 
 # Never copied into the sandbox: real state, encrypted secrets, local settings, tests, job notes.
@@ -82,13 +85,14 @@ def tracked_files(root: Path = ROOT) -> List[str]:
     except (OSError, subprocess.CalledProcessError):
         names = []
         for folder, dirs, files in os.walk(root):
-            dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", ".jobs", "tests")]
+            dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", ".jobs", "tests")
+                         and not is_private_state(Path(folder).relative_to(root) / d)]
             for name in files:
                 names.append(os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/"))
     keep = []
     for name in names:
         base = name.rsplit("/", 1)[-1]
-        if base in EXCLUDE_NAMES or base.startswith("agent_data.db") or name.startswith(EXCLUDE_PREFIXES):
+        if is_private_state(name) or base in EXCLUDE_NAMES or name.startswith(EXCLUDE_PREFIXES):
             continue
         if base.endswith((".pyc", ".enc")):
             continue

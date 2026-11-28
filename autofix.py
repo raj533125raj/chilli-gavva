@@ -2,6 +2,7 @@
 import json
 import io
 import zipfile
+from state_paths import is_private_state
 import os
 from pathlib import Path
 import re
@@ -477,7 +478,7 @@ def protected_path(name):
     return (not name or "\\" in name or ".." in parts or name.startswith("/")
             or name.startswith((".github/workflows/", "deploy/", ".scheduler_locks/", "exported_content/products/", ".aws/", ".git/", "tools/ci_"))
             or name.endswith((".enc", ".db", ".sqlite"))
-            or Path(name).name.startswith("agent_data.db")
+            or is_private_state(name)
             or any(part.startswith(".env") or part == "config.json" for part in parts)
             or name in {"opencode.json", "web/data/status.json", ".scheduler_locks", "scripts/ci_parity.sh", "tools/run_tests_chunked.py"})
 

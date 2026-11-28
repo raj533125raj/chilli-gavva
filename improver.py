@@ -14,6 +14,7 @@ import datetime
 import os
 import random
 import shutil
+from state_paths import is_private_state
 import sqlite3
 import subprocess
 import sys
@@ -295,7 +296,9 @@ def verify_proposal(approval_id, db_path=None, source_dir=None, proposal_dir=Non
     try:
         work = os.path.join(tmp, "copy")
         shutil.copytree(source_dir, work,
-                        ignore=shutil.ignore_patterns(".git", "__pycache__", "*.db", "KILL_SWITCH", "config.json"))
+                        ignore=lambda folder, names: set(shutil.ignore_patterns(
+                            ".git", ".jobs", ".aws", ".env", ".venv", "venv", "node_modules", "__pycache__", "*.db", "KILL_SWITCH", "config.json")(folder, names))
+                        | {name for name in names if is_private_state(os.path.join(folder, name))})
         applied = subprocess.run(["git", "apply", "--check", patch_path], cwd=work, capture_output=True, text=True)
         if applied.returncode != 0:
             return {"ok": False, "why": "patch does not apply: " + applied.stderr.strip()[:300]}

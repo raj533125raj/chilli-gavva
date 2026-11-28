@@ -22,13 +22,14 @@ import re
 import sqlite3
 import sys
 import zipfile
+from state_paths import is_private_state
 from urllib.parse import quote, quote_plus
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ALLOW_FILE = os.path.join(BASE_DIR, ".secret_guard_allow")
 SAVE_PATHS = ["agent_data.db", "web/data/status.json", "exported_content", ".scheduler_locks"]
 # products.tar.gz.enc.parts = the encrypted products archive cut into parts (random bytes, like .enc; run #1016).
-SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", "products.tar.gz.enc.parts"}
+SKIP_DIRS = {".jobs", ".git", "__pycache__", "node_modules", ".venv", "venv", "products.tar.gz.enc.parts"}
 # .enc = the encrypted database (random bytes; the plaintext copy is scanned before it is encrypted).
 BINARY_EXT = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".webp", ".woff", ".woff2", ".ttf", ".enc")
 ZIP_EXT = (".zip", ".xlsx", ".docx", ".pptx")
@@ -202,16 +203,24 @@ def scan_file(path, env_secrets=None):
     return [(kind, f"line {no}") for kind, no in scan_text(text, env_secrets)]
 
 
+def _opaque_state(path):
+    # Ciphertext and pointer metadata are not text. Plaintext DB/status/locks
+    # remain scanned before encryption, including the mandatory --save scan.
+    name = os.path.basename(os.fspath(path))
+    return is_private_state(path) and (name.startswith("products.version")
+                                      or "products.tar.gz.enc" in os.fspath(path))
+
+
 def _walk(paths, root):
     for p in paths:
-        if p.replace("\\", "/").startswith(("products.version", "products.tar.gz.enc.parts")):
+        if _opaque_state(p):
             continue
         full = os.path.join(root, p)
         if os.path.isdir(full):
             for d, dirs, files in os.walk(full):
-                dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
+                dirs[:] = [x for x in dirs if x not in SKIP_DIRS and not _opaque_state(os.path.relpath(os.path.join(d, x), root))]
                 for name in files:
-                    if name.startswith("products.version"):
+                    if _opaque_state(os.path.relpath(os.path.join(d, name), root)):
                         continue
                     yield os.path.relpath(os.path.join(d, name), root)
         elif os.path.exists(full):
