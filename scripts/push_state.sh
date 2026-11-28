@@ -17,7 +17,7 @@ for attempt in 1 2; do
   fi
   echo "Push refused; checking whether main moved."
   # Use an explicit refspec: FETCH_HEAD alone must not leave origin/main stale.
-  git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+  git fetch -q --no-tags --filter=blob:none --depth=50 origin +refs/heads/main:refs/remotes/origin/main
   remote=$(git rev-parse origin/main)
   if [ "$remote" = "$base" ]; then
     echo "Main did not move; check workflow write permissions or branch rules."

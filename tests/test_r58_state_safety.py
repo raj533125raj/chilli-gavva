@@ -170,7 +170,7 @@ elif cmd == 'rebase' and '--abort' not in args:
     def test_code_only_remote_change_rebases_and_retries(self):
         result, calls = self.run_script(fail_pushes=1)
         self.assertEqual(result.returncode, 0)
-        self.assertIn(["fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main"], calls)
+        self.assertIn(["fetch", "-q", "--no-tags", "--filter=blob:none", "--depth=50", "origin", "+refs/heads/main:refs/remotes/origin/main"], calls)
         self.assertEqual(sum(c[0] == "push" for c in calls), 2)
         self.assertIn(["rebase", "-q", "origin/main"], calls)
         self.assertFalse(any("--force" in c for c in calls))

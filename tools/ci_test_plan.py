@@ -4,23 +4,27 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.last_green import ensure_revision
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 def state_only(path):
-    return (path in {'agent_data.db.enc','products.tar.gz.enc','web/data/status.json','README.md','.scheduler_locks'}
+    return (path in {'agent_data.db.enc','products.tar.gz.enc','products.version','web/data/status.json','README.md','.scheduler_locks'}
             or path.startswith('.scheduler_locks/') or path.startswith('products.tar.gz.enc.parts/') or path.startswith('docs/') and path.endswith('.md'))
 
 
 def plan(repo=ROOT,baseline='',event='',reason='',force='no'):
     def git(*args):
-        return subprocess.run(['git',*args],cwd=repo,capture_output=True,check=False)
+        return subprocess.run(['git',*args],cwd=repo,capture_output=True,check=False,timeout=25)
     result=git('rev-parse','HEAD')
     head=result.stdout.decode().strip() if result.returncode==0 else ''
     if force.strip().lower() in {'yes','true','1'}:return head,True
-    eligible=event=='schedule' or event=='workflow_dispatch' and reason in {'doorbell','manual'}
+    eligible=event=='schedule' or event=='workflow_dispatch' and reason in {'doorbell','manual','alarm','watchdog'}
     if not eligible or not re.fullmatch('[0-9a-f]{40}',baseline) or not head:return head,True
+    if not ensure_revision(repo,baseline):return head,True
     if git('merge-base','--is-ancestor',baseline,head).returncode!=0:return head,True
     diff=git('diff','--name-only','--no-renames','-z',baseline,head)
     if diff.returncode!=0:return head,True
@@ -39,7 +43,7 @@ def main(argv=None):
     try:baseline=Path(args.baseline_file).read_text().strip()
     except OSError:baseline=''
     try:head,run=plan(args.repo,baseline,args.event,args.reason,args.force)
-    except (OSError,ValueError):head,run='',True
+    except (OSError,ValueError,subprocess.TimeoutExpired):head,run='',True
     output=f'head={head}\nrun={str(run).lower()}\n'
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'],'a') as handle:handle.write(output)

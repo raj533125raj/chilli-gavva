@@ -23,10 +23,31 @@ def git(repo, *args):
     return subprocess.check_output(['git', *args], cwd=repo)
 
 
+def ensure_revision(repo, revision):
+    """Fetch only an exact missing SHA; incomplete ancestry never counts as proof."""
+    if not re.fullmatch('[0-9a-f]{40}', revision or ''):
+        return False
+    try:
+        def run(*args):
+            return subprocess.run(['git', *args], cwd=repo, capture_output=True,
+                                  check=False, timeout=25)
+        if run('cat-file', '-e', revision + '^{commit}').returncode == 0:
+            return True
+        if run('fetch', '--no-tags', '--filter=blob:none', '--depth=1', 'origin', revision).returncode != 0:
+            return False
+        return run('cat-file', '-e', revision + '^{commit}').returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def archive(repo, revision, target):
     """Only ordinary tracked code files; never extract links or private state."""
     names = []
-    with tarfile.open(fileobj=io.BytesIO(git(repo, 'archive', revision))) as bundle:
+    tracked = git(repo, 'ls-tree', '-r', '--name-only', '-z', revision).decode().split('\0')
+    code = [name for name in tracked if name and not protected(name)]
+    if not code:
+        return names
+    with tarfile.open(fileobj=io.BytesIO(git(repo, 'archive', revision, '--', *code))) as bundle:
         for entry in bundle:
             name = entry.name
             if protected(name) or not entry.isfile():
@@ -73,7 +94,8 @@ def select(repo, work, outcome, baseline):
         return 'current'
     if not re.fullmatch('[0-9a-f]{40}', baseline):
         raise ValueError('No last-green revision available')
-    git(repo, 'cat-file', '-e', baseline + '^{commit}')
+    if not ensure_revision(repo, baseline):
+        raise ValueError('Last-green revision unavailable')
     manifest = json.loads((work / 'manifest.json').read_text())
     names = archive(repo, baseline, work / 'green')
     for name in set(manifest['current']) - set(names):
