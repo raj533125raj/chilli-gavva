@@ -15,6 +15,7 @@ import export_status  # noqa: E402
 import guardrails  # noqa: E402
 import serve  # noqa: E402
 import workforce  # noqa: E402
+from tests.honest_draft_fixture import BUDGET
 
 
 class StatusTests(unittest.TestCase):
@@ -36,7 +37,7 @@ class StatusTests(unittest.TestCase):
 
     def test_snapshot_shape_and_no_secrets(self):
         workforce.enqueue("plan", {"topic": "demo"}, db_path=self.db)
-        workforce.run_once(max_tasks=10, db_path=self.db, llm=lambda p, size=None: "PRODUCT NAME: Demo\nPRICE: 5 USD")
+        workforce.run_once(max_tasks=10, db_path=self.db, llm=lambda p, size=None: BUDGET)
         status = export_status.build_status_private(self.db)
         self.assertNotIn("mode", status)
         self.assertEqual(status["money"], {"real_usd": 0.0})

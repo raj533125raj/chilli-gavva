@@ -135,7 +135,7 @@ class TestKeReportPacks(unittest.TestCase):
         self.assertIn("Door bell: old ⚠️ (auto update next run)", text)
         self.assertIn("Button presses received in the last 24h: 0", text)
         self.assertIn("Errors: none", text)
-        self.assertIn("Next: /listnext", text)
+        self.assertIn("Next: /gumroad guide", text)
 
         # Money regex check
         self.assertEqual(MONEY_PATTERN.findall(text), [])
