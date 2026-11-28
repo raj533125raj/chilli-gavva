@@ -85,7 +85,7 @@ class MoneySellLineTests(unittest.TestCase):
                 self.assertEqual(carousel_maker.check_ready_carousel(out / "carousel"), [])
                 found = teams_report.scan_marketing(products)[pack.name]
                 self.assertEqual(found["carousel"]["count"], 1)
-                self.assertEqual(found["pins"]["count"], 5)
+                self.assertEqual(found["pins"]["count"], 11)
 
     def test_listing_gate_and_buyer_check_score(self):
         import buyer_check

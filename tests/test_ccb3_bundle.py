@@ -108,9 +108,9 @@ class HelpTests(Base):
         self.truth = {"verdict": "needs fix", "score": 30, "problems": ["x"]}
         self.assertIn("kanisam 2 ready", self.say("bundle")["text"])
 
-    def test_help_says_the_owner_publishes(self):
+    def test_help_explains_guarded_robot_listing_and_owner_price(self):
         text = self.say("/bundle")["text"]
-        self.assertIn("Robot edi list / publish cheyadu", text)
+        self.assertIn("/autolist ON tho robot list chestundi", text)
         self.assertIn("Price: owner decides", text)
 
 

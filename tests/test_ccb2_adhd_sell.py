@@ -80,7 +80,7 @@ class AdhdSellTests(unittest.TestCase):
                 save_store_link(pack, db)
                 marketing_auto.build_for_pack(pack, str(db), products_dir=products)
                 self.assertEqual(carousel_maker.check_ready_carousel(products / "marketing" / pack.name / "carousel"), [])
-                self.assertEqual(teams_report.scan_marketing(products)[pack.name]["pins"]["count"], 5)
+                self.assertEqual(teams_report.scan_marketing(products)[pack.name]["pins"]["count"], 11)
         self.assertEqual(set(scores.values()), {83})
         print("\nBuyer check scores (free-sample link pending owner /listed):", scores)
 
