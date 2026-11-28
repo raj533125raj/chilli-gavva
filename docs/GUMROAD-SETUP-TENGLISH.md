@@ -1,6 +1,6 @@
 # Gumroad robot listing: one-time owner setup
 
-1. Mee Gumroad account lo official application/access token create cheyandi. Product edit/upload kosam `edit_products`, sales kosam `view_sales` access kavali. Robot login cheyadu; mee password/token ni chat lo pampakandi.
+1. Telegram lo `/gumroad guide` pampandi. Gumroad → Settings → Advanced → Applications → Create application: App name, icon, Redirect URI `http://127.0.0.1` ivvandi → Create application → Generate access token. Product edit/upload kosam `edit_products`, sales kosam `view_sales` access kavali. Robot login cheyadu; mee password/token ni chat lo pampakandi.
 2. GitHub repo → Settings → Secrets and variables → Actions → New repository secret: name `GUMROAD_ACCESS_TOKEN`, value mee private token. Mac lo ignored `config.json` lo `gumroad_access_token` key vadachu; token public files/logs lo undakudadu.
 3. Packs encrypted private products lo untayi. Prathi upload Pack lo `listing-profile.private.json` kavali: integer `price_cents`, three-letter lowercase `currency`, optional `tags`, `taxonomy_id`, public HTTPS `cover_url`. Price owner private profile nunchi maatrame vastundi. Profile lekapothe Pack list kaadu; Robot price guess cheyadu. Public repo lo actual amounts rayakandi. Ee profile buyer ZIP lo undakudadu.
 4. Token unna first normal run lo robot probe automatic ga chestundi. Smallest checked Pack ni unpublished draft create/read/delete chestundi. Failed probe 24 hours tarvata malli try chestundi; manual Run workflow avasaram ledu.
@@ -14,3 +14,5 @@
 Robot purchases, payouts, buyer emails, account settings marchadu. Pinterest separate optional setup: [Pinterest steps](PINTEREST-SETUP-TENGLISH.md).
 
 GitHub reference: [GITHUB_TOKEN workflow dispatch](https://docs.github.com/en/actions/concepts/security/github_token).
+
+Official Gumroad reference: [Create an application for the API](https://gumroad.com/help/article/280-create-application-api).

@@ -119,8 +119,10 @@ def observe(provider, model, ok, kind="", task="general", path=None):
                             conn.execute("SELECT data FROM llm_model_health")), default=0) + 1
             state.update(last_ok=bool(ok), observed_at=now, observed_seq=sequence)
             if ok:
-                state.update(kind="", streak=0, until=0)
+                state.update(kind="", streak=0, until=0, failure_since=0, last_success=now)
             else:
+                if not state.get("failure_since"):
+                    state["failure_since"]=now
                 state["streak"] = state["streak"] + 1 if state["kind"] == kind else 1
                 state.update(kind=kind, last_kind=kind)
                 state["failures"][kind] = state["failures"].get(kind, 0) + 1
@@ -241,3 +243,48 @@ def request_gap(provider, path=None, interval=0.5, max_wait=1):
             return wait
     except (sqlite3.Error, ValueError, TypeError):
         return None
+
+
+def cloudflare_long_failure(path=None, now=None):
+    """Seven days without a success, including legacy per-day provider logs."""
+    now=time.time() if now is None else now
+    states=[s for p,_,s in snapshots(path) if p=='Cloudflare']
+    success=max((s.get('last_success',0) for s in states),default=0)
+    if any(s.get('failure_since',0)>success and now-s['failure_since']>=7*86400 for s in states):
+        return True
+    conn=None
+    try:
+        if isinstance(path,sqlite3.Connection):source=path
+        elif path:
+            conn=sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True);source=conn
+        else:return False
+        try:
+            lease=source.execute("SELECT next_at FROM llm_weekly_probes WHERE provider='Cloudflare'").fetchone()
+        except sqlite3.Error:lease=None
+        if lease and success < lease[0]-7*86400:
+            return True
+        day=datetime.datetime.fromtimestamp(now,datetime.timezone.utc).date()
+        rows=source.execute("SELECT day,ok,fail FROM provider_log WHERE provider='Cloudflare' AND day>=? AND day<=?",
+                            ((day-datetime.timedelta(days=7)).isoformat(),day.isoformat())).fetchall()
+        if success and rows and datetime.datetime.fromtimestamp(success,datetime.timezone.utc).date().isoformat()>=max(r[0] for r in rows):
+            return False
+        return (len([r for r in rows if r[2]>0])>=7 and not any(r[1]>0 for r in rows)
+                and min(r[0] for r in rows)<=(day-datetime.timedelta(days=6)).isoformat())
+    except (sqlite3.Error,ValueError,TypeError):return False
+    finally:
+        if conn is not None:conn.close()
+
+
+def weekly_probe_allowed(provider,path=None,claim=False,now=None):
+    if provider!='Cloudflare' or not cloudflare_long_failure(path,now):return True
+    now=time.time() if now is None else now
+    try:
+        with _connection(path) as conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS llm_weekly_probes(provider TEXT PRIMARY KEY,next_at REAL)')
+            row=conn.execute('SELECT next_at FROM llm_weekly_probes WHERE provider=?',(provider,)).fetchone()
+            if row and row[0]>now:return False
+            if claim:
+                conn.execute('INSERT INTO llm_weekly_probes VALUES(?,?) ON CONFLICT(provider) DO UPDATE SET next_at=excluded.next_at',
+                             (provider,now+7*86400))
+            return True
+    except (sqlite3.Error,ValueError,TypeError):return False

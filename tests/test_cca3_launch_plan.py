@@ -343,7 +343,7 @@ class TextTests(Base):
         for day in range(1, 8):
             self.assertIn(f"Day {day} —", text)
         self.assertIn("🚀 Pack #3 — 7 rojula launch plan", text)
-        self.assertIn("Robot edi post cheyadu", text)
+        self.assertIn("/autolist ON", text)
         self.assertIn("5 Pins, 3 posts, 2 stories", text)
 
     def test_overview_marks_today(self):
@@ -394,7 +394,7 @@ class TextTests(Base):
         for day in range(1, 8):
             with self.subTest(day=day):
                 card = launch_plan.day_card(plan, day)
-                self.assertIn("Robot edi post cheyadu", card)
+                self.assertIn("/autolist ON", card)
                 self.assertIn("meere click cheyandi", card)
                 self.assertLess(len(card), 3500)
 

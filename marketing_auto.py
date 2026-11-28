@@ -378,7 +378,7 @@ def captions_text(view: Path, modules: Dict[str, Any]) -> str:
         except Exception:
             hashtags = []
     lines = [f"Captions: {base_title}",
-             "Copy-paste chesi meere post cheyandi. Robot edi post cheyadu.", ""]
+             "Manual Posts copy-paste cheyandi; /autolist ON tho robot list chestundi, Pinterest setup tho Pins pedutundi.", ""]
     for index, layout in enumerate(CAPTION_LAYOUTS):
         alt, english, tenglish = pins.generate_image_captions_and_alt(
             info["pack_name"], titles[index], layout, "pin", info.get("description") or "")

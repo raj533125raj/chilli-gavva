@@ -208,7 +208,7 @@ def help_text(ctx: Dict[str, Any]) -> str:
             lines.append("Bundle ki kanisam 2 ready (SELLABLE / ALMOST) packs kavali. Ippudu: /ready")
     except Exception as error:
         lines.append(f"Ideas chupinchalekapoya ({type(error).__name__}). Format: /bundle 3,5,7")
-    lines += ["", "Robot edi list / publish cheyadu. Price: owner decides."]
+    lines += ["", "Eligible Packs /autolist ON tho robot list chestundi. Bundle /sell tho check cheyandi. Price: owner decides."]
     return clean("\n".join(lines))
 
 

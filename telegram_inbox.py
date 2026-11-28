@@ -1429,6 +1429,10 @@ def status_text(db_path=None):
                     last_run_ist = _format_ist_time(row[0])
     except Exception:
         pass
+    import run_facts
+    measured=run_facts.latest(db_path)
+    if measured:
+        last_run_ist=_format_ist_time(measured[0].isoformat())
     last_run_line = f"Last run: {last_run_ist}"
 
     # 7. Packs the owner already listed on Gumroad (/listed N <link>); no line when there are none

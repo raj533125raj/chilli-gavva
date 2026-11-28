@@ -296,7 +296,7 @@ def overview_text(plan: Dict[str, Any], today_day: Optional[int] = None) -> str:
     number = plan.get("pack_id")
     lines = [f"🚀 {_label(plan)} — 7 rojula launch plan", f"Title: {plan['title']}",
              f"Gumroad link: {plan['store_url'] or 'inka ivvaledu (' + LINK_PLACEHOLDER + ')'}", "",
-             "Roju ki okka post. Robot edi post cheyadu — prati post meere cheyali.", ""]
+             "Roju ki okka manual Post. Robot /autolist ON tho list chestundi; Pinterest setup tho Pins pedutundi.", ""]
     for day in plan["days"]:
         mark = "👉" if today_day == day["day"] else "•"
         what = day["asset_name"] or "text post"
@@ -337,7 +337,7 @@ def day_card(plan: Dict[str, Any], day: int) -> str:
         number = plan.get("pack_id")
         tail = f"/listed {number} <link>" if number is not None else "/listed N <link>"
         lines += ["", f"Gumroad link inka robot ki teliyadu. Caption lo link meere paste cheyandi (leda {tail})."]
-    lines += ["", "Robot edi post cheyadu. Post chesaka tarvata roju repu."]
+    lines += ["", "Robot /autolist ON tho list chestundi; Pinterest setup tho Pins pedutundi. Manual Post chesaka repu chudandi."]
     return clean("\n".join(lines))
 
 

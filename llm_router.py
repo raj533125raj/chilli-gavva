@@ -237,6 +237,8 @@ def _ordered_models(provider, models):
 def _request_json(req, provider, model, timeout, parse):
     """All runtime HTTP attempts share reservations, breakers and safe diagnostics."""
     _LAST_FAILURE_KIND.set("")
+    if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=False):
+        return None, None
     if in_cooldown(provider, _ROUTER_DB.get()):
         return None, None
     deadline = _DEADLINE.get()
@@ -269,6 +271,8 @@ def _request_json(req, provider, model, timeout, parse):
         if remaining < 0.1:
             return None, None
         timeout = min(timeout, remaining)
+    if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=True):
+        return None, None
     try:
         _ATTEMPTS.set(_ATTEMPTS.get() + 1)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -1005,7 +1009,9 @@ def provider_reason_lines(db_path=None):
     for name, secret in _PROVIDER_SECRETS.items():
         observed = [state for p, _, state in snapshots if p == name and state.get("observed_at")]
         latest = max(observed, key=lambda s: (s["observed_at"], s.get("observed_seq", 0))) if observed else None
-        if name != "GitHubModels" and not configured.get(name):
+        if name == "Cloudflare" and provider_state.cloudflare_long_failure(_state_path(db_path)):
+            reason = "weekly check — AI rest lo undi; vere AI vadutondi"
+        elif name != "GitHubModels" and not configured.get(name):
             reason = "key ledu — owner: GitHub secret " + secret
         elif latest and not latest.get("last_ok"):
             reason = _FAILURE_TE.get(latest.get("last_kind"), "AI fail — next run retry chestondi")

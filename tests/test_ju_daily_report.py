@@ -23,6 +23,7 @@ MONEY_PATTERN = re.compile(
 
 class JuDailyReportTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(mock.patch("gumroad_autolist.configured_token", return_value="fixture"))
         self.env_patcher = mock.patch.dict(os.environ, {
             "GITHUB_ACTIONS": "",
             "RUNNER_ENVIRONMENT": "",

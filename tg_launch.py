@@ -298,7 +298,7 @@ def handle_list(ctx: Dict[str, Any]) -> Dict[str, Any]:
         lines.append(f"#{number} {title[:50]} — {state}")
     if len(packs) > 20:
         lines.append(f"... inko {len(packs) - 20} packs")
-    lines += ["", "Robot edi post cheyadu; roju ki okka post meere cheyali."]
+    lines += ["", "Gumroad /autolist ON tho robot list chestundi; Pinterest setup tho Pins pedutundi. Manual Posts meere cheyandi."]
     text = launch_plan.clean("\n".join(lines))
     send_text = ctx.get("send_text")
     if callable(send_text):

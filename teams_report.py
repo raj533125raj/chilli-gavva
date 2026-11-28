@@ -379,7 +379,7 @@ def report_text(stats: Optional[Dict[str, Dict[str, Any]]] = None, team: Optiona
                   f"  Chesindi: {_made_text(name, s)}",
                   f"  Meekosam waiting: {_waiting_text(name, s)}",
                   f"  Next step: {s['next']}"]
-    lines += ["", "Robot edi post cheyadu — meere post chesi /posted N pampandi."]
+    lines += ["", "Gumroad /autolist ON tho robot list chestundi; Pinterest setup tho Pins pedutundi. Manual Posts tarvata /posted N pampandi."]
     return "\n".join(lines)
 
 

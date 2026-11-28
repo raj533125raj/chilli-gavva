@@ -42,11 +42,15 @@ def _count(conn, sql, args=()):
 def _providers(conn, since_day):
     rows = _q(conn, "SELECT provider, SUM(ok), SUM(fail) FROM provider_log WHERE day >= ? GROUP BY provider "
                     "ORDER BY provider", (since_day,))
+    import llm_provider_state
+    cf_rest=llm_provider_state.cloudflare_long_failure(conn)
+    rows=[r for r in rows if not (cf_rest and r[0]=="Cloudflare")]
     parts = [f"{p} {'OK' if ok else 'FAIL'} ({ok} ok, {fail} failed)" for p, ok, fail in rows]
     import llm_router
     header = "AI: " + "; ".join(parts) if parts else "AI: not used in the last day"
     reasons = llm_router.provider_reason_lines(conn)
-    reasons = [line for line in reasons if not optional_missing(line)]
+    reasons = [line for line in reasons if not optional_missing(line)
+               and not (cf_rest and line.startswith("Cloudflare:"))]
     return header + "\n" + "\n".join(reasons)
 
 
@@ -98,6 +102,12 @@ def last_run_line(reply, db_path=None, now=None, state_path=None):
                 return f'Last good run: {round(minutes)} min ago (saved run state)'
         except (OSError, ValueError, TypeError, AttributeError):
             pass
+    import run_facts
+    fact=run_facts.latest(db_path, now or _now())
+    if fact:
+        current=now or _now()
+        if current.tzinfo is None:current=current.replace(tzinfo=datetime.timezone.utc)
+        return f'Last robot run: {round((current-fact[0]).total_seconds()/60)} min ago ({fact[1]})'
     return 'Last good run: record ledu (alarm/cache lo successful run timestamp ledu)'
 
 
@@ -308,7 +318,10 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
     numbers = owner_numbers(db_path, products_dir, now)
     import gumroad_autolist
     robot_lists = gumroad_autolist.enabled(db_path)
-    if robot_lists:
+    if not gumroad_autolist.configured_token():
+        action = "/gumroad guide — Gumroad Settings → Advanced → Create application → Generate access token; GitHub Settings → Secrets and variables → Actions → New repository secret: GUMROAD_ACCESS_TOKEN."
+        next_step = "Next step for owner: Gumroad setup okkasari cheyandi"
+    elif robot_lists:
         action = '/autolist status — Robot listing counts chudandi.'
         next_step = 'Robot next run lo guarded Packs list chestundi'
     elif numbers['listed'] < numbers['ready_packs']:
@@ -380,6 +393,10 @@ def weekly_text(db_path=None, now=None):
     missing = [line for line in llm_router.provider_reason_lines(db_path) if optional_missing(line)]
     if missing:
         lines.append('Optional AI setup (weekly): ' + '; '.join(missing))
+
+    import llm_provider_state
+    if llm_provider_state.cloudflare_long_failure(db_path):
+        lines.append('Cloudflare weekly check: AI rest lo undi; vaaraniki okkasari check chestundi.')
 
     # Guarded weekly routine run (BINNY-V5B) — never delays or breaks daily report; skipped when CHILLI_TEST=1
     if os.environ.get("CHILLI_TEST") != "1":
