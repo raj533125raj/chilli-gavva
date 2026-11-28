@@ -489,8 +489,13 @@ def _sell_proof():
 
 DRAFT = """PRODUCT NAME: {name}
 BUYER: {buyer}
-PRICE: 9 USD
+PRICE: [amount]
 PLATFORM: Gumroad
+FILE FORMAT: {file_format}
+PAGES: {count} {units}
+ORIENTATION: {orientation}
+LICENSE: Personal use only
+DELIVERY: Instant download
 WHAT'S INSIDE: {inside}
 HOW TO USE: Step 1 download the file. Step 2 open it in your usual app. Step 3 replace the sample rows with your own items and keep it open during the week.
 LISTING TITLE: {name} Digital Download
@@ -552,7 +557,8 @@ def _capacity_draft(subject):
     # Section contents describe the actual tables returned by the model replay.
     return re.sub(r'(?m)^PRICE:.*$', 'PRICE: [amount]', DRAFT.format(
         name=name,buyer=buyer,kind='spreadsheet',inside=inside,
-        tags='record workbook, spreadsheet, organizer, business records, printable guide'))
+        tags='record workbook, spreadsheet, organizer, business records, printable guide',
+        file_format='XLSX',count=len(tabs),units='sheets',orientation='Landscape'))
 
 
 def _capacity_spec(subject):
@@ -578,9 +584,17 @@ def _draft_for(prompt):
     low = prompt.lower()
     for key, name, buyer, kind, inside, tags in DRAFT_KINDS:
         if key in low:
-            return DRAFT.format(name=name, buyer=buyer, kind=kind, inside=inside, tags=tags)
+            return DRAFT.format(name=name, buyer=buyer, kind=kind, inside=inside, tags=tags,
+                                file_format='XLSX' if 'Tab 1' in inside else 'DOCX' if key=='resume' else 'Markdown/CSV' if key=='notion' else 'PDF',
+                                count=max([int(n) for n in re.findall(r'(?:Tab|Page) (\d+)',inside)] or [4]),
+                                units='sheets' if 'Tab 1' in inside else 'pages',
+                                orientation='Landscape' if 'Tab 1' in inside else 'Portrait')
     key, name, buyer, kind, inside, tags = DRAFT_KINDS[0]
-    return DRAFT.format(name=name, buyer=buyer, kind=kind, inside=inside, tags=tags)
+    return DRAFT.format(name=name, buyer=buyer, kind=kind, inside=inside, tags=tags,
+                                file_format='XLSX' if 'Tab 1' in inside else 'DOCX' if key=='resume' else 'Markdown/CSV' if key=='notion' else 'PDF',
+                                count=max([int(n) for n in re.findall(r'(?:Tab|Page) (\d+)',inside)] or [4]),
+                                units='sheets' if 'Tab 1' in inside else 'pages',
+                                orientation='Landscape' if 'Tab 1' in inside else 'Portrait')
 
 
 def fake_llm_reply(prompt):

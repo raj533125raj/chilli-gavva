@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DRAFT = ("PRODUCT NAME: {name}\nBUYER: adults\nPRICE: [amount]\nPLATFORM: Gumroad\nWHAT'S INSIDE: tabs and pages\n"
          "HOW TO USE: Open it.\nLISTING TITLE: {name}\nLISTING DESCRIPTION: A simple tool.\n"
          "SEARCH TAGS: a, b, c, d, e\n")
+from tests.honest_draft_fixture import DETAILS
+DRAFT += DETAILS
 NOV24 = [
     ("Draft: [Budget Sheets Agent] Google Sheets debt snowball payoff tracker with a progress (v4, llm) (rewritten)", "debt_payoff"),
     ("Draft: [Budget Sheets Agent] Google Sheets shared budget for couples who split bills (v4, llm)", "couples_budget"),

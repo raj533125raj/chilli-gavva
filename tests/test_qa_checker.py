@@ -23,6 +23,8 @@ DRAFT = ("PRODUCT NAME: Freelancer Budget Sheet\n"
          "LISTING DESCRIPTION: A calm monthly budget for people paid at different times. Log income as it "
          "arrives and see which bills are covered.\n"
          "SEARCH TAGS: freelancer budget, irregular income, google sheets budget, budget template, money tracker")
+from tests.honest_draft_fixture import DETAILS
+DRAFT += DETAILS.rstrip()
 REWRITTEN = DRAFT.replace("A calm monthly budget", "A clear, calm monthly budget")
 
 

@@ -18,6 +18,7 @@ import re
 from typing import Dict, List, Any, Optional, Tuple
 
 import cubes
+import draft_quality
 import guardrails
 import improver_loop
 import llm_router
@@ -106,7 +107,7 @@ Reply with ONLY this JSON object:
 def critic_fallback(draft_text: str, topic: str = "") -> Dict[str, Any]:
     text = draft_text or ""
     lower = text.lower()
-    weaknesses = []
+    weaknesses = draft_quality.validate(text)
 
     if len(text.strip()) < 300:
         weaknesses.append("Draft is too short and lacks detailed content")
@@ -127,7 +128,7 @@ def run_critic(draft_text: str, topic: str = "", ctx=None, db_path=None, allow_a
     if not allow_ai:
         return critic_fallback(draft_text, topic), 0
 
-    prompt = CRITIC_PROMPT.format(topic=topic or "Digital Product", draft=(draft_text or "")[:5000])
+    prompt = draft_quality.RULES + "\n" + CRITIC_PROMPT.format(topic=topic or "Digital Product", draft=(draft_text or "")[:5000])
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
     if parsed and "weaknesses" in parsed:
@@ -210,11 +211,14 @@ def run_fixer(draft_text: str, topic: str, weaknesses: List[str], buyer_feedback
         return draft_text, 0
 
     weak_str = "\n".join(f"- {w}" for w in weaknesses) if weaknesses else "- Improve clarity and completeness"
-    prompt = FIXER_PROMPT.format(topic=topic or "Digital Product", weaknesses=weak_str,
+    prompt = draft_quality.RULES + "\n" + FIXER_PROMPT.format(topic=topic or "Digital Product", weaknesses=weak_str,
                                   buyer_feedback=buyer_feedback or "N/A", draft=(draft_text or "")[:5000])
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     if raw and len(raw.strip()) >= 200:
-        return raw.strip(), 1
+        cleaned = draft_quality.clean(raw)
+        if not draft_quality.validate(cleaned):
+            return cleaned, 1
+        return draft_text, 1
 
     return draft_text, (1 if raw is not None else 0)
 
@@ -372,6 +376,9 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
             return {"status": "waiting_ai", "verdict": "WAITING_AI", "draft_text": current_draft,
                     "reasons": ["AI answer unavailable or invalid"], "ai_calls": ai_calls}
 
+        copy_issues = draft_quality.validate(current_draft)
+        if copy_issues:
+            judge_res = dict(judge_res, verdict="RETRY", reasons=copy_issues)
         j_verdict = judge_res.get("verdict", "RETRY").upper()
         last_reasons = judge_res.get("reasons") or ["Quality evaluation complete"]
         if judge_res.get("top_fix"):
@@ -486,12 +493,17 @@ def review_approved(approval_id, draft_text, topic, ctx=None, db_path=None):
             remember("waiting_ai", "AI kosam waiting; next run retry")
             return dict(result, status="waiting_ai")
         reasons = "; ".join(result.get("reasons") or ["Council quality checks"])
-        raw = _ask_stage(FIXER_PROMPT.format(topic=topic, weaknesses=reasons,
+        raw = _ask_stage(draft_quality.RULES + "\n" + FIXER_PROMPT.format(topic=topic, weaknesses=reasons,
                          buyer_feedback="Improve the specific council concerns", draft=draft_text), ctx, db_path)
         if not raw or len(raw.strip()) < 200:
             remember("waiting_ai", "Fixer AI answer unavailable or invalid")
             return {"status": "waiting_ai", "verdict": "WAITING_AI"}
-        candidate = secret_guard.clean_ai_text(raw.strip())
+        candidate = draft_quality.clean(secret_guard.clean_ai_text(raw.strip()))
+        issues = draft_quality.validate(candidate)
+        if issues:
+            reason = "; ".join(issues)
+            remember("rejected", reason, candidate)
+            return {"status": "rejected", "verdict": "NEEDS YOU", "reasons": issues, "reason": reason}
         # Save before rechecking, so outages and process restarts cannot trigger
         # repeated rewrites or lose the one improved version.
         remember("improved", reasons, candidate)

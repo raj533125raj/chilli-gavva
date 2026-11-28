@@ -119,11 +119,12 @@ class TestImproverLoop(unittest.TestCase):
         )
         self.conn.commit()
 
+        from tests.honest_draft_fixture import BUDGET
         # Test draft step incorporates writer rules
         captured_prompts = []
         def dummy_llm(prompt, size=None):
             captured_prompts.append(prompt)
-            return "PRODUCT NAME: Test\nBUYER: Anyone\nPRICE: standard\nPLATFORM: Gumroad\nWHAT'S INSIDE: Features\nHOW TO USE: Steps\nLISTING TITLE: Title\nLISTING DESCRIPTION: Desc\nSEARCH TAGS: tag1, tag2, tag3, tag4, tag5"
+            return BUDGET
 
         ctx = {"db_path": self.db, "llm": dummy_llm, "rng": None}
         task = {"payload": {"topic": "Planner Tool", "research": "Some notes"}}

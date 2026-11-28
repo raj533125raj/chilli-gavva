@@ -26,6 +26,7 @@ DRAFT = ("PRODUCT NAME: Approved Fixture\nBUYER: adults\n"
          "HOW TO USE: Print the PDF and write in the sections.\n"
          "LISTING DESCRIPTION: A simple structured printable for personal use.\n"
          "SEARCH TAGS: planner, printable, notes, personal, template\n")
+DRAFT += "FILE FORMAT: PDF\nPAGES: 1 page\nORIENTATION: Portrait\nLICENSE: Personal use only\nDELIVERY: Instant download\n"
 
 
 class DeliveryTests(unittest.TestCase):

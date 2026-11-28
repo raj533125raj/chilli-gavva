@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import guardrails  # noqa: E402
 import improver  # noqa: E402
 import workforce  # noqa: E402
+from tests.honest_draft_fixture import BUDGET, DETAILS
 
 
 class Base(unittest.TestCase):
@@ -71,6 +72,8 @@ class GuardrailTests(Base):
 
 class WorkforceTests(Base):
     def stub_llm(self, prompt):
+        if "Product copy requirements" in prompt:
+            return BUDGET
         return ("# Free tool\nBenefit one. Benefit two. Benefit three. Try it free today and subscribe for "
                 "updates. Works in the browser and needs no account, so you can start in seconds. "
                 "Made for small creators who want simple, honest tools without any sign-up wall.")
@@ -312,7 +315,7 @@ class AIDownTests(Base):
     def test_retry_succeeds_when_the_ai_is_back(self):
         workforce.enqueue("research", {"topic": "budget sheet"}, db_path=self.db)
         workforce.run_once(max_tasks=5, db_path=self.db, llm=lambda p: None)
-        result = workforce.run_once(max_tasks=5, db_path=self.db, llm=lambda p, size=None: self.GOOD)
+        result = workforce.run_once(max_tasks=5, db_path=self.db, llm=lambda p, size=None: self.GOOD + DETAILS)
         self.assertEqual(self.tasks("research"), [("done", 2)])
         self.assertNotIn("ai_down", result)
         self.assertEqual(len(guardrails.pending(self.db)), 1)

@@ -17,6 +17,7 @@ from unittest.mock import patch, MagicMock
 # Import the real modules first so other tests aren't affected
 import guardrails  # real
 import improver    # real
+from tests.honest_draft_fixture import BUDGET, DETAILS
 
 
 # ---------- Build lightweight in-memory stubs ----------
@@ -177,7 +178,7 @@ class TestStepDraft(unittest.TestCase):
         captured = []
         def recording_llm(prompt):
             captured.append(prompt)
-            return "draft content " * 20
+            return BUDGET
         payload = {"topic": TOPIC, "research": "key research notes"}
         result = self._workforce.step_draft(_task("draft", payload), _ctx(recording_llm))
         return result, captured
@@ -207,7 +208,7 @@ class TestStepDraft(unittest.TestCase):
         def boom(tag, db_path=None): raise RuntimeError("boom")
         self._am.facts_for_prompt = boom
         payload = {"topic": "test", "research": "notes"}
-        result = self._workforce.step_draft(_task("draft", payload), _ctx())
+        result = self._workforce.step_draft(_task("draft", payload), _ctx(lambda p: BUDGET))
         self.assertIn("approval_id", result)
 
 

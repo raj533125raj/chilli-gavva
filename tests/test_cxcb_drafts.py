@@ -11,6 +11,7 @@ import auto_approve
 import daily_report
 import guardrails
 import workforce
+from tests.honest_draft_fixture import BUDGET
 
 NOW=dt.datetime(2026,11,26,7,tzinfo=dt.timezone.utc)
 
@@ -40,7 +41,7 @@ class Backlog(unittest.TestCase):
         with self.assertRaises(workforce.AIUnavailable):
             workforce.step_draft({'payload':{'topic':'[Budget Sheets Agent] Family Budget Sheet'}},ctx)
         self.assertIn('off-limits',workforce.step_draft({'payload':{'topic':'fish recipe'}},ctx)['summary'])
-        ctx['llm']=lambda prompt:'Family budget sheet\nFORMAT: sheets\nTrack planned and actual household spending.'
+        ctx['llm']=lambda prompt:BUDGET
         result=workforce.step_draft({'payload':{'topic':'[Budget Sheets Agent] Family Budget Sheet'}},ctx)
         self.assertTrue(result['approval_id'])
     def test_nine_genuine_ready_uploads_do_not_block_new_draft(self):
@@ -57,7 +58,7 @@ class Backlog(unittest.TestCase):
         self.assertEqual(daily_report._count_ready_upload_packs(self.products),9)
         self.assertEqual(workforce.active_draft_backlog(self.db),0)
         result=workforce.step_draft({'payload':{'topic':'[Budget Sheets Agent] Savings Goal Worksheet'}},
-                                   {'db_path':self.db,'llm':lambda prompt:'Savings goal workbook\nFORMAT: sheets',
+                                   {'db_path':self.db,'llm':lambda prompt:BUDGET,
                                     'rng':random.Random(1)})
         self.assertTrue(result['approval_id'])
 
@@ -87,7 +88,7 @@ class Backlog(unittest.TestCase):
         import rest_window
         workforce.enqueue('draft',{'topic':'[Budget Sheets Agent] Savings Goal Worksheet'},db_path=self.db)
         with patch.object(rest_window,'in_rest_window',return_value=False):
-            result=workforce.run_once(max_tasks=1,db_path=self.db,llm=lambda prompt:'Savings goal worksheet\nFORMAT: sheets',rng=random.Random(2))
+            result=workforce.run_once(max_tasks=1,db_path=self.db,llm=lambda prompt:BUDGET,rng=random.Random(2))
         self.assertEqual(result['ran'],1,result)
         self.assertEqual(len(auto_approve.split_waiting(self.db)[0]),1)
 

@@ -19,6 +19,7 @@ import sqlite3
 import sys
 
 import guardrails
+import draft_quality
 import improver
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -70,7 +71,7 @@ DRAFT_FORMAT = """
 Answer with exactly these sections, each starting on its own line with the label in capitals:
 PRODUCT NAME: one line
 BUYER: who it is for and the problem it solves
-PRICE: a price in USD, for example "7 USD"
+PRICE: [amount] (owner decides)
 PLATFORM: Gumroad
 WHAT'S INSIDE: the full structure (tabs, pages or sections, with the columns or fields of each)
 HOW TO USE: 3-5 short steps
@@ -496,7 +497,7 @@ def step_draft(task, ctx):
     import improver_loop
     rules_block = improver_loop.get_active_rules_block("writer", ctx.get("db_path"))
 
-    draft_prompt = (template.format(topic=product) + DRAFT_FORMAT
+    draft_prompt = (template.format(topic=product) + DRAFT_FORMAT + "\n" + draft_quality.RULES
                     + "\n\nResearch notes:\n" + task["payload"].get("research", ""))
     if rules_block:
         draft_prompt += "\n" + rules_block
@@ -505,6 +506,10 @@ def step_draft(task, ctx):
     text = _ask(ctx, draft_prompt, size="large")
     if not text:  # never save a placeholder draft: the task goes back in the queue instead
         raise AIUnavailable("draft: no answer from any AI model")
+    try:
+        text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"))
+    except draft_quality.DraftRejected as exc:
+        raise AIUnavailable("draft validation: " + str(exc)) from None
     mode = "llm"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
@@ -616,7 +621,7 @@ def step_rewrite(task, ctx):
 
     issues = "\n".join(f"- {i}" for i in payload.get("issues", [])) or "- make it clearer and more complete"
     prompt = REWRITE_PROMPT.format(topic=clean_topic(payload.get("topic", "")), issues=issues,
-                                   research=payload.get("research", ""), draft=approval["payload"][:6000])
+                                   research=payload.get("research", ""), draft=approval["payload"][:6000]) + "\n" + draft_quality.RULES
     if rules_block:
         prompt += "\n" + rules_block
     text = _ask(ctx, prompt, size="large")
@@ -624,6 +629,11 @@ def step_rewrite(task, ctx):
         guardrails.set_review(approval_id, (approval["review"] or "") + " | rewrite failed, original kept",
                               ctx["db_path"])
         return {"mode": "fallback", "summary": "rewrite failed, original draft kept"}
+    text = draft_quality.clean(text)
+    reasons = draft_quality.validate(text)
+    if reasons:
+        guardrails.set_review(approval_id, "Draft validation: " + "; ".join(reasons), ctx["db_path"])
+        return {"mode": "rejected", "summary": "rewrite validation failed; original draft kept"}
     conn = guardrails.connect(ctx["db_path"])
     named = re.search(r"(?im)^\s*FORMAT\s*:\s*[a-z_]+\s*$", approval["payload"] or "")
     if named and not re.search(r"(?im)^\s*FORMAT\s*:", text):   # a rewrite keeps the named format
