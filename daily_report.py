@@ -327,7 +327,8 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
              f"Drafts: {made} made, {waiting} waiting, {approved} approved (last 24h); "
              f"Auto-decided (last 24h): {auto_approved} approved, {auto_rejected} rejected",
              f"Products built: {built}; " + built_line,
-             '; '.join(product_path_lines(db_path, now, include_built=False)),
+             '; '.join(product_path_lines(db_path, now, include_built=False)) + '; '
+             + __import__('council_learning').report_line(db_path, now),
              upload_packs_line(products_dir=products_dir, db_path=db_path, now=now) + f"; Listed: {numbers['listed']}",
              flat(product_counts.sell_test_line(db_path, products_dir, now)),
              '; '.join((_minutes(reply=clock), door_bell_line(clock), last_run_line(clock, db_path, now))),

@@ -19,6 +19,7 @@ from typing import Dict, List, Any, Optional, Tuple
 
 import cubes
 import draft_quality
+import council_learning
 import guardrails
 import improver_loop
 import llm_router
@@ -129,6 +130,7 @@ def run_critic(draft_text: str, topic: str = "", ctx=None, db_path=None, allow_a
         return critic_fallback(draft_text, topic), 0
 
     prompt = draft_quality.RULES + "\n" + CRITIC_PROMPT.format(topic=topic or "Digital Product", draft=(draft_text or "")[:5000])
+    prompt += council_learning.prompt(topic, draft_text, db_path)
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
     if parsed and "weaknesses" in parsed:
@@ -177,6 +179,7 @@ def run_buyer(draft_text: str, topic: str = "", ctx=None, db_path=None, allow_ai
         return buyer_fallback(draft_text, topic), 0
 
     prompt = BUYER_PROMPT.format(topic=topic or "Digital Product", draft=(draft_text or "")[:5000])
+    prompt += council_learning.prompt(topic, draft_text, db_path)
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
     if parsed and "conviction" in parsed:
@@ -213,6 +216,7 @@ def run_fixer(draft_text: str, topic: str, weaknesses: List[str], buyer_feedback
     weak_str = "\n".join(f"- {w}" for w in weaknesses) if weaknesses else "- Improve clarity and completeness"
     prompt = draft_quality.RULES + "\n" + FIXER_PROMPT.format(topic=topic or "Digital Product", weaknesses=weak_str,
                                   buyer_feedback=buyer_feedback or "N/A", draft=(draft_text or "")[:5000])
+    prompt += council_learning.prompt(topic, draft_text, db_path)
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     if raw and len(raw.strip()) >= 200:
         cleaned = draft_quality.clean(raw)
@@ -271,6 +275,7 @@ def run_judge(draft_text: str, topic: str, qa_score: int, conviction: int,
     prompt = JUDGE_PROMPT.format(score=qa_score, conviction=conviction, learned_rules=learned_rules,
                                   topic=topic or "Digital Product", weaknesses=weak_str,
                                   buyer_answer=buyer_answer or "N/A", draft=(draft_text or "")[:5000])
+    prompt += council_learning.prompt(topic, draft_text, db_path)
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
     if parsed and "verdict" in parsed:
@@ -387,6 +392,8 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
         log_debate(approval_id, r, "judge", j_verdict, "; ".join(last_reasons[:3]),
                    conviction=last_conviction, top_fix=last_top_fix, db_path=db_path)
 
+        if j_verdict != "PASS":
+            council_learning.remember(topic, current_draft, last_reasons, db_path)
         if j_verdict == "PASS":
             passed = True
             break
@@ -493,6 +500,7 @@ def review_approved(approval_id, draft_text, topic, ctx=None, db_path=None):
             remember("waiting_ai", "AI kosam waiting; next run retry")
             return dict(result, status="waiting_ai")
         reasons = "; ".join(result.get("reasons") or ["Council quality checks"])
+        council_learning.remember(topic, draft_text, result.get("reasons") or [reasons], db_path)
         raw = _ask_stage(draft_quality.RULES + "\n" + FIXER_PROMPT.format(topic=topic, weaknesses=reasons,
                          buyer_feedback="Improve the specific council concerns", draft=draft_text), ctx, db_path)
         if not raw or len(raw.strip()) < 200:

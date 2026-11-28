@@ -20,6 +20,7 @@ import sys
 
 import guardrails
 import draft_quality
+import council_learning
 import improver
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -499,6 +500,7 @@ def step_draft(task, ctx):
 
     draft_prompt = (template.format(topic=product) + DRAFT_FORMAT + "\n" + draft_quality.RULES
                     + "\n\nResearch notes:\n" + task["payload"].get("research", ""))
+    draft_prompt += council_learning.prompt(product, db_path=ctx.get("db_path"))
     if rules_block:
         draft_prompt += "\n" + rules_block
     if mem_block:
@@ -622,6 +624,7 @@ def step_rewrite(task, ctx):
     issues = "\n".join(f"- {i}" for i in payload.get("issues", [])) or "- make it clearer and more complete"
     prompt = REWRITE_PROMPT.format(topic=clean_topic(payload.get("topic", "")), issues=issues,
                                    research=payload.get("research", ""), draft=approval["payload"][:6000]) + "\n" + draft_quality.RULES
+    prompt += council_learning.prompt(clean_topic(payload.get("topic", "")), approval["payload"], ctx.get("db_path"))
     if rules_block:
         prompt += "\n" + rules_block
     text = _ask(ctx, prompt, size="large")
