@@ -16,7 +16,7 @@ STATE = ('agent_data.db', 'agent_data.db-wal', 'agent_data.db-shm', 'agent_data.
 
 
 def protected(name):
-    return any(name == p or name.startswith(p + '/') for p in STATE) or name.startswith(('.jobs/', '.git/'))
+    return any(name == p or name.startswith(p + '/') for p in STATE) or name.startswith(('agent_data.db', 'products.tar.gz.enc', 'products.version', '.jobs/', '.git/'))
 
 
 def git(repo, *args):
