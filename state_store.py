@@ -93,11 +93,11 @@ class GitHub:
             raw = response.read()
         return json.loads(raw) if raw else None
 
-    def release(self):
+    def release(self, create=False):
         try:
             return self.json('GET', '/releases/tags/' + TAG)
         except StoreError as exc:
-            if '(HTTP 404)' not in str(exc):
+            if '(HTTP 404)' not in str(exc) or not create:
                 raise
         try:
             return self.json('POST', '/releases', {'tag_name': TAG, 'name': 'Encrypted robot state',
@@ -128,7 +128,7 @@ def publish_archive(archive, client):
     pointer = {'sha256': sha256(archive), 'size': archive.stat().st_size}
     pointer['asset'] = 'products-' + pointer['sha256'][:16] + '.tar.gz.enc'
     validate(pointer)
-    release = client.release()
+    release = client.release(create=True)
     assets = client.assets(release['id'])
     existing = next((a for a in assets if a['name'] == pointer['asset']), None)
     if existing is not None:
@@ -189,6 +189,41 @@ def previous_snapshots(root):
         return
 
 
+def install_previous(root, pointer, database, candidate):
+    """Install the verified archive/DB/pointer pair, rolling back file IO failures."""
+    database_path = root / 'agent_data.db.enc'
+    pointer_path = root / POINTER
+    staged_db = root / 'agent_data.db.enc.pair-stage'
+    staged_pointer = root / (POINTER + '.pair-stage')
+    files = [(candidate, root / ARCHIVE), (staged_db, database_path), (staged_pointer, pointer_path)]
+    backed, installed = [], []
+    try:
+        if any(Path(str(target) + '.pair-backup').exists() for _, target in files):
+            raise StoreError('Previous products recovery incomplete; fresh checkout required')
+        atomic(staged_db, database)
+        atomic(staged_pointer, (json.dumps(pointer, sort_keys=True) + '\n').encode())
+        for _, target in files:
+            if target.exists():
+                backup = Path(str(target) + '.pair-backup')
+                os.replace(target, backup)
+                backed.append((target, backup))
+        for source, target in files:
+            os.replace(source, target)
+            installed.append(target)
+    except OSError:
+        for target in installed:
+            target.unlink(missing_ok=True)
+        for target, backup in reversed(backed):
+            os.replace(backup, target)
+        raise StoreError('Paired products recovery could not be installed') from None
+    else:
+        for _, backup in backed:
+            backup.unlink(missing_ok=True)
+    finally:
+        for source, _ in files:
+            source.unlink(missing_ok=True)
+
+
 def restore_archive(root=ROOT, client=None, previous=None):
     root = Path(root)
     pointer_path, archive = root / POINTER, root / ARCHIVE
@@ -200,13 +235,13 @@ def restore_archive(root=ROOT, client=None, previous=None):
         except (StoreError, OSError, ValueError):
             # Roll back the DB as well: previous products with today's DB is unsafe.
             for old, database in previous if previous is not None else previous_snapshots(root):
+                candidate = root / (ARCHIVE + '.previous')
                 try:
-                    download_checked(old, client, archive)
-                    atomic(root / 'agent_data.db.enc', database)
-                    atomic(pointer_path, (json.dumps(old, sort_keys=True) + '\n').encode())
-                    return 'previous paired snapshot'
+                    download_checked(old, client, candidate)
                 except (StoreError, OSError, ValueError):
                     continue
+                install_previous(root, old, database, candidate)
+                return 'previous paired snapshot'
     from scripts import product_parts
     if product_parts.join(str(archive), str(root / product_parts.PARTS_DIR)):
         if pointer and (sha256(archive) != pointer.get('sha256') or archive.stat().st_size != pointer.get('size')):
@@ -246,7 +281,7 @@ def prepare_save(root=ROOT, client=None, send=None):
         product_parts.split(str(root / ARCHIVE), str(root / product_parts.PARTS_DIR))
     if send and not pointer['dual'] and not pointer['migration_notified']:
         pointer['migration_notified'] = bool(send('Products storage marindi ✅'))
-    if send and pointer['size'] > 1536 * 1024 * 1024 and not pointer['size_notified']:
+    if send and pointer['size'] > 1_500_000_000 and not pointer['size_notified']:
         pointer['size_notified'] = bool(send('Products backup size ekkuva; old Packs archive check cheyandi.'))
     atomic(path, (json.dumps(pointer, sort_keys=True) + '\n').encode())
     return pointer

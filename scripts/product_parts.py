@@ -13,6 +13,9 @@ Exit code 0 = OK, 1 = a problem (message printed, never file contents).
 import hashlib
 import os
 import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
 
 ARCHIVE = "products.tar.gz.enc"
 PARTS_DIR = ARCHIVE + ".parts"
@@ -34,7 +37,11 @@ def _part_names(parts_dir):
     return sorted(name for name in os.listdir(parts_dir) if name.startswith("part-"))
 
 
-def split(archive=ARCHIVE, parts_dir=PARTS_DIR, part_bytes=PART_BYTES):
+def split(archive=None, parts_dir=None, part_bytes=PART_BYTES):
+    archive = os.fspath(archive or ROOT / ARCHIVE)
+    parts_dir = os.fspath(parts_dir or archive + '.parts')
+    if not isinstance(part_bytes, int) or not 0 < part_bytes <= PART_BYTES:
+        raise ValueError('products part size must be positive and under the GitHub limit')
     if not os.path.isfile(archive) or os.path.islink(archive):
         raise ValueError("products archive missing; nothing to split")
     os.makedirs(parts_dir, exist_ok=True)
@@ -62,7 +69,7 @@ def split(archive=ARCHIVE, parts_dir=PARTS_DIR, part_bytes=PART_BYTES):
             os.remove(os.path.join(parts_dir, name))
     checksum = _sha256(archive) + "\n"
     sha_path = os.path.join(parts_dir, "SHA256")
-    if not (os.path.isfile(sha_path) and open(sha_path).read() == checksum):
+    if not (os.path.isfile(sha_path) and Path(sha_path).read_text() == checksum):
         with open(sha_path, "w") as handle:
             handle.write(checksum)
     return wanted
@@ -73,14 +80,16 @@ def _same(path, data):
         return handle.read() == data
 
 
-def join(archive=ARCHIVE, parts_dir=PARTS_DIR):
+def join(archive=None, parts_dir=None):
+    archive = os.fspath(archive or ROOT / ARCHIVE)
+    parts_dir = os.fspath(parts_dir or archive + '.parts')
     names = _part_names(parts_dir)
     if not names:
         return False
     sha_path = os.path.join(parts_dir, "SHA256")
     if not os.path.isfile(sha_path):
         raise ValueError("products parts checksum missing")
-    want = open(sha_path).read().strip()
+    want = Path(sha_path).read_text().strip()
     tmp = archive + ".joining"
     with open(tmp, "wb") as out:
         for name in names:

@@ -2,7 +2,7 @@
 
 The robot stores encrypted products as assets on the repository's `robot-state`
 GitHub Release. It uploads with the run's `GITHUB_TOKEN` (`contents: write`);
-no extra owner token is needed. `products.version` records the exact asset name,
+no extra owner token is needed. Read-only restores never create a missing release. `products.version` records the exact asset name,
 SHA256 and byte count, committed together with `agent_data.db.enc`.
 
 Only a real state save advances the migration counter. The first three successful
@@ -14,7 +14,7 @@ prevents future large encrypted snapshots from accumulating in Git.
 
 Downloads check bytes and checksum before replacement. A damaged current asset
 tries earlier committed pointer/database pairs; both products and encrypted DB
-roll back together before opening the DB. If earlier assets are unavailable, the
+roll back together before opening the DB. A failed file installation restores the original three files and refuses to continue. If earlier assets are unavailable, the
 current parts must match the current pointer. An unavailable snapshot fails closed.
 The local unpack step verifies the downloaded archive instead of overwriting it
 with possibly older parts. The current storage reader survives runtime fallback.
@@ -24,5 +24,5 @@ main. It retains three product assets, always including the referenced current
 asset, and ignores unrelated release attachments. Upload, save and cleanup failure
 messages contain no tokens or API response bodies. Downloads strip Authorization
 on redirects to asset storage. The size warning is sent once above the configured
-archive threshold and retained in the pointer. Tests use fake APIs and temporary
+1,500,000,000-byte archive threshold and retained in the pointer. Tests use fake APIs and temporary
 files only; no live release changes are made during development.
