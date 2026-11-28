@@ -74,13 +74,11 @@ def build(db_path=None, site_dir=None, products_dir=None):
     if robot_pages:
         slugs=listed_site.build(db_path,site_dir,products_dir)
         for child in Path(site_dir).iterdir():
-            if child.name in slugs or child.name == '.gitkeep':continue
+            if (child.name in slugs or child.name in {'.gitkeep','index.html','sitemap.xml','robots.txt'}
+                    or re.fullmatch('niche-[a-z0-9-]+',child.name)):continue
             if child.is_symlink():raise ValueError('Public site symlink refused')
             if child.is_dir():shutil.rmtree(child)
             else:child.unlink()
-        items=''.join(f'<li><a href="{s}/">{s}</a></li>' for s in slugs)
-        import selltest_site
-        selltest_site.safe_path(site_dir,'index.html').write_text(PAGE.format(title='Product packs',body='<h1>Product packs</h1><ul>'+items+'</ul>'))
         return slugs
     conn = connect(db_path)
     rows = conn.execute("SELECT a.id, a.title, a.payload FROM approvals a "

@@ -1,0 +1,83 @@
+"""Small public catalog made exclusively from checked, listed product models."""
+import html
+import json
+from pathlib import Path
+import re
+import shutil
+import xml.etree.ElementTree as ET
+import selltest_site
+
+STYLE = '''body{font:17px/1.6 system-ui,sans-serif;margin:auto;max-width:70rem;padding:1.2rem;color:#193330;background:#f7faf8}h1,h2{line-height:1.2}a{color:#175749}nav{display:flex;gap:1rem;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1.2rem}article{padding:1rem;background:white;border:1px solid #d5e5dc;border-radius:12px}img{max-width:100%;height:auto;aspect-ratio:1;object-fit:contain}.button{display:inline-block;background:#175749;color:white;padding:.6rem 1rem;border-radius:6px}p{overflow-wrap:anywhere}'''
+
+
+def page(title, description, url, body, image='', kind='website', extra=''):
+    e = lambda value: html.escape(str(value), quote=True)
+    result = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+              '<meta name="viewport" content="width=device-width,initial-scale=1">'
+              '<title>' + e(title) + '</title><meta name="description" content="' + e(description) + '">'
+              '<link rel="canonical" href="' + e(url) + '">'
+              '<meta property="og:type" content="' + e(kind) + '">'
+              '<meta property="og:title" content="' + e(title) + '">'
+              '<meta property="og:description" content="' + e(description) + '">'
+              '<meta property="og:url" content="' + e(url) + '">'
+              + ('<meta property="og:image" content="' + e(image) + '">' if image else '')
+              + '<meta name="twitter:card" content="summary_large_image">'
+              + extra + '<style>' + STYLE + '</style></head><body><header><nav>'
+              '<a href="' + e(url.split('/niche-')[0] if '/niche-' in url else url) + '">Product packs</a>'
+              '</nav></header><main><h1>' + e(title) + '</h1>' + body
+              + '</main><footer><p>Digital downloads for personal use. Review the previews before choosing.</p></footer></body></html>')
+    selltest_site.public_check(result)
+    return result
+
+
+def render(site, models, db_path=None):
+    site = Path(site)
+    base = selltest_site.base_url(db_path)
+    e = lambda value: html.escape(str(value), quote=True)
+    groups = {}
+    for model in models:
+        niche = 'niche-' + re.sub(r'[^a-z0-9]+', '-', model['format'].lower()).strip('-')
+        groups.setdefault(niche, []).append(model)
+    def cards(items):
+        return '<section class="cards">' + ''.join(
+            '<article><a href="' + e(m['url']) + '"><img src="' + e(m['url'] + 'cover.png')
+            + '" width="320" height="320" loading="lazy" alt="' + e(m['title']) + ' cover">'
+            '<h2>' + e(m['title']) + '</h2></a><p>'
+            + e(selltest_site.landing_page.make_meta_description(m['description'], m['title']))
+            + '</p><a class="button" rel="noopener" href="' + e(m['link']) + '">View on Gumroad</a></article>'
+            for m in items) + '</section>'
+    urls = [base + '/'] + [m['url'] for m in models]
+    for slug, items in groups.items():
+        title = items[0]['format'].replace('_', ' ').title() + ' packs'
+        url = base + '/' + slug + '/'
+        dest = selltest_site.safe_path(site, slug)
+        dest.mkdir(exist_ok=True)
+        (dest / 'index.html').write_text(page(title, 'Browse ' + title.lower() + ' and real previews.', url,
+                                             cards(items), items[0]['url'] + 'cover.png'))
+        urls.append(url)
+    for path in site.glob('niche-*'):
+        if path.name not in groups:
+            if path.is_symlink():raise ValueError('Public catalog symlink refused')
+            if path.is_dir():shutil.rmtree(path)
+            else:path.unlink()
+    nav = '<nav>' + ''.join('<a href="' + e(base + '/' + slug + '/') + '">'
+                           + e(items[0]['format'].replace('_', ' ').title()) + '</a>' for slug, items in groups.items()) + '</nav>'
+    body = '<p>Useful templates and printable packs. Explore the actual previews and choose your download.</p>' + nav + cards(models)
+    selltest_site.safe_path(site, 'index.html').write_text(page(
+        'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
+        models[0]['url'] + 'cover.png' if models else ''))
+    namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    ET.register_namespace('', namespace)
+    root = ET.Element('{' + namespace + '}urlset')
+    for url in urls:
+        ET.SubElement(ET.SubElement(root, '{' + namespace + '}url'), '{' + namespace + '}loc').text = url
+    ET.ElementTree(root).write(selltest_site.safe_path(site, 'sitemap.xml'), encoding='utf-8', xml_declaration=True)
+    selltest_site.safe_path(site, 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n')
+    return set(groups) | {'index.html', 'sitemap.xml', 'robots.txt'}
+
+
+def product_meta(model):
+    e = lambda value: html.escape(str(value), quote=True)
+    return ('<meta property="og:type" content="product">'
+            '<meta property="product:availability" content="in stock">'
+            '<meta property="product:retailer_item_id" content="' + e(model['pack_id']) + '">')

@@ -302,7 +302,17 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             report(f'Pack #{pack.aid}: {safe}\nNext: /autolist status',send)
         if only_id is not None:
             break
+    if results:
+        refresh_pages(db_path, products_dir, send)
     return results
+
+
+def refresh_pages(db_path=None, products_dir=None, send=None):
+    try:
+        import listed_site
+        listed_site.prepare(db_path, products_dir)
+    except (OSError, ValueError, sqlite3.Error):
+        report("Listed Pack Site refresh kaaledu; next run retry chestondi.\nNext: /autolist status", send)
 
 
 def status(db_path=None, products_dir=None, now=None):
@@ -333,6 +343,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             tg_listed.remove_listed(aid,db_path)
             with connect(db_path) as conn:
                 conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
+            refresh_pages(db_path, products_dir, send)
             return f'Pack #{aid} Gumroad lo disable chesanu ✅\nNext: /relist {aid}'
         if not enabled(db_path) or not guardrails.automation_allowed(db_path):
             return 'Autolist OFF leda robot pause ayyindi.\nNext: /autolist on'
@@ -359,6 +370,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
         with connect(db_path) as conn:
             conn.execute("UPDATE gumroad_attempts SET state='listed' WHERE aid=?",(aid,))
             conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(local_day(now),aid))
+        refresh_pages(db_path, products_dir, send)
         return f'Pack #{aid} Gumroad lo malli pettanu ✅\n{row["url"]}\nUndo: /unlist {aid}\nNext: /autolist status'
     except (APIError,OSError,ValueError,sqlite3.Error) as exc:
         if relist:

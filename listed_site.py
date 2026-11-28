@@ -22,6 +22,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
     listed=set(tg_listed.listed_ids(db_path))
     packs=selltest.candidates(db_path,products,now=None) if listed else []
     built=[]
+    models=[]
     for pack in packs:
         if pack['id'] not in listed:continue
         model=selltest_site.page_model(pack['id'],False,products,db_path,pack_spec=pack)
@@ -31,7 +32,12 @@ def build(db_path=None, site_dir=None, products_dir=None):
         model['images']=images
         slug=f'listed-{pack["id"]}'
         model['url']=selltest_site.base_url(db_path)+'/'+slug+'/'
+        import public_catalog
+        model["format"]=pack["format"]
+        models.append(model)
         page=selltest_site.render(model)
+        page=re.sub(r'<meta property="og:type" content="[^"]*"\s*/?>', '', page)
+        page=page.replace("</head>", public_catalog.product_meta(model)+"</head>")
         selltest_site.public_check(page)
         dest=selltest_site.safe_path(site,slug);dest.mkdir(exist_ok=True)
         draft=selltest_site.safe_path(products,Path('listed-page-drafts')/slug)
@@ -48,6 +54,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
         if re.fullmatch(r'listed-\d+',path.name) and path.name not in built:
             if path.is_symlink():raise ValueError('Listed page symlink refused')
             shutil.rmtree(path)
+    import public_catalog
+    public_catalog.render(site, models, db_path)
     return built
 
 
