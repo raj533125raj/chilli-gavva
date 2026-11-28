@@ -715,7 +715,7 @@ def sell_key(pack_path: Path, out: Path, products_dir: Path) -> str:
 def _social_maker(part: str):
     if part == "pinterest":
         import pin_ready
-        return pin_ready.make_pins, pin_ready.check_pins
+        return pin_ready.make_campaign_pins, pin_ready.check_pins
     if part == "carousel":
         import carousel_maker
         return carousel_maker.make_ready_carousel, carousel_maker.check_ready_carousel

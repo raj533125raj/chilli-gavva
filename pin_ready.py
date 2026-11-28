@@ -520,7 +520,7 @@ def pin_texts(listing: Dict[str, Any], board: str) -> List[Dict[str, str]]:
 
 # ---- make + check ---------------------------------------------------------------------------------
 def make_pins(pack_dir: Path | str, out_dir: Path | str, now: Optional[datetime.datetime] = None,
-              store_link: Optional[str] = None) -> Dict[str, Any]:
+              store_link: Optional[str] = None, pin_count: int = PIN_COUNT) -> Dict[str, Any]:
     """Make the 5 ready Pins of one pack into `out_dir` (the pack's pinterest folder), check them, and return
     the pins.json data. The folder is replaced atomically; the pack folder is only read."""
     pack_dir, out_dir = Path(pack_dir), Path(out_dir)
@@ -532,7 +532,17 @@ def make_pins(pack_dir: Path | str, out_dir: Path | str, now: Optional[datetime.
             "benefit": first_sentence(listing.get("description") or "", 150) or clean(listing["title"]),
             "pack_title": cut(clean(listing["title"]), TITLE_MAX) or "Printable pack",
             "page_word": page_word(listing)}
+    if pin_count not in (5,11):
+        raise ValueError('Pin campaign must contain five or eleven checked images')
     texts = pin_texts(listing, board)
+    if pin_count == 11:
+        short=cut(clean(listing['title']),60)
+        headings=(f"What you get in {short}",f"Use {short}",f"A closer look at {short}",
+                  f"Start using {short}",f"{short} at a glance",f"Explore {short}")
+        for index,title in enumerate(headings):
+            base=dict(texts[index%5])
+            base.update(title=cut(clean(title),TITLE_MAX))
+            texts.append(base)
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix=".pins-", dir=str(out_dir.parent)))
     try:
@@ -542,16 +552,19 @@ def make_pins(pack_dir: Path | str, out_dir: Path | str, now: Optional[datetime.
                 meta["link"] = store_link
             info["headline"] = meta["title"]
             cv = Canvas(PIN_W, PIN_H, th["bg"])
-            DRAW[meta["design"]](cv, th, info)
+            render_info=dict(info)
+            if pin_count==11 and index>5 and meta["design"]=="benefit":
+                render_info["pack_title"]=meta["title"]
+            DRAW[meta["design"]](cv, th, render_info)
             name = f"pin-{index}.png"
             cv.image.save(stage / name, "PNG", optimize=True)
             pins.append(dict(meta, file=name, width=PIN_W, height=PIN_H, layout=cv.blocks))
         data = {"version": FORMAT_VERSION, "pack": pack_dir.name, "board": board, "link": store_link or LINK_PLACEHOLDER,
-                "main_keyword": texts[0]["main_keyword"],
+                "main_keyword": texts[0]["main_keyword"], "pin_count": pin_count,
                 "theme": {k: hex_of(v) for k, v in th.items()},
                 "made_at": (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(
                     datetime.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"),
-                "note": "Ready to post by hand. Replace [STORE LINK] with the store link. Nothing auto-posts.",
+                "note": "Checked Pins: owner token + board setup + Autolist ON unte robot post chestundi.",
                 "pins": pins}
         (stage / META_FILE).write_text(json.dumps(data, indent=2), encoding="utf-8")
         problems = check_pins(stage)
@@ -569,6 +582,11 @@ def make_pins(pack_dir: Path | str, out_dir: Path | str, now: Optional[datetime.
         shutil.rmtree(stage, ignore_errors=True)
         raise
     return data
+
+
+def make_campaign_pins(pack_dir, out_dir, now=None, store_link=None):
+    """Eleven individually rendered and checked campaign images for automatic Pins."""
+    return make_pins(pack_dir,out_dir,now,store_link,pin_count=11)
 
 
 def sheet_text(data: Dict[str, Any]) -> str:
@@ -698,8 +716,9 @@ def check_pins(folder: Path | str) -> List[str]:
     except (OSError, ValueError):
         return ["Pin vivaralu missing leda broken; pins.json malli save cheyandi."]
     pins = data.get("pins") if isinstance(data, dict) else None
-    if not isinstance(pins, list) or len(pins) != PIN_COUNT:
-        return [f"{PIN_COUNT} Pins tayaru chesi vivaralu save cheyandi."]
+    count=data.get("pin_count",PIN_COUNT) if isinstance(data,dict) else PIN_COUNT
+    if count not in (5,11) or not isinstance(pins, list) or len(pins) != count:
+        return [f"{count} Pins tayaru chesi vivaralu save cheyandi."]
     problems = []
     for i, pin in enumerate(pins, 1):
         label = f"Pin {i}"

@@ -331,7 +331,7 @@ class SellProofTests(unittest.TestCase):
             marketing_auto.build_for_pack(Path(row["pack"]), str(db), products_dir=products)
             self.assertEqual(pin_ready.check_pins(folder), [])
             stats = teams_report.scan_marketing(products)
-            self.assertEqual(stats[Path(row["pack"]).name]["pins"]["count"], 5)
+            self.assertEqual(stats[Path(row["pack"]).name]["pins"]["count"], 11)
 
 
 if __name__ == "__main__":

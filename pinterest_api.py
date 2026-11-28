@@ -4,6 +4,8 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
+from urllib.parse import urlencode, urlsplit
 from pathlib import Path
 import urllib.error
 import urllib.request
@@ -15,7 +17,61 @@ import gumroad_autolist as auto
 class Client:
     def __init__(self,token,board_id,opener=None):
         self._token,self.board_id=str(token or '').strip(),str(board_id or '').strip()
+        self.site_base=''
         self._open=opener or urllib.request.build_opener(NoRedirect()).open
+
+    def _request(self,method,path,payload=None):
+        if not self._token:raise APIError('Pinterest token ledu')
+        request=urllib.request.Request('https://api.pinterest.com/v5/'+path,
+            data=json.dumps(payload).encode() if payload is not None else None,method=method,
+            headers={'Authorization':'Bearer '+self._token,'Content-Type':'application/json','Accept':'application/json'})
+        try:
+            with self._open(request,timeout=30) as response:result=json.load(response)
+        except urllib.error.HTTPError as exc:
+            code=exc.code;exc.close()
+            raise APIError('Pinterest board request fail ayindi; scope/board ownership check cheyandi',code) from None
+        except (OSError,ValueError,urllib.error.URLError):
+            raise APIError('Pinterest board result confirm kaaledu; next run board list check chestundi') from None
+        if not isinstance(result,dict):raise APIError('Pinterest board response sari ledu')
+        return result
+
+    def ensure_board(self,niche,db_path=None):
+        niche=re.sub('[^a-z0-9_-]+','-',str(niche).lower()).strip('-')[:60] or 'digital-downloads'
+        scope=hashlib.sha256(self._token.encode()).hexdigest()[:16]+':'+niche
+        cached=auto.get('pinterest_board:'+scope,'',db_path)
+        if cached:return cached
+        name='Chilli Gavva - '+niche.replace('_',' ').replace('-',' ').title()
+        bookmark='';seen=set()
+        for _ in range(20):
+            result=self._request('GET','boards?'+urlencode(dict(page_size=100,**({'bookmark':bookmark} if bookmark else {}))))
+            items=result.get('items')
+            if not isinstance(items,list):raise APIError('Pinterest boards list sari ledu')
+            match=next((row for row in items if isinstance(row,dict) and row.get('name')==name and row.get('id')),None)
+            if match:
+                board=str(match['id']);auto.put('pinterest_board:'+scope,board,db_path);return board
+            bookmark=result.get('bookmark')
+            if not bookmark:break
+            if not isinstance(bookmark,str) or bookmark in seen:raise APIError('Pinterest boards pagination sari ledu')
+            seen.add(bookmark)
+        else:raise APIError('Pinterest boards list complete kaaledu; Board create cheyaledu')
+        with auto.connect(db_path) as conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS pinterest_board_setup(scope TEXT PRIMARY KEY,state TEXT)')
+            conn.execute('BEGIN IMMEDIATE')
+            old=conn.execute('SELECT state FROM pinterest_board_setup WHERE scope=?',(scope,)).fetchone()
+            if old and old[0] in ('working','uncertain'):
+                raise APIError('Pinterest Board result confirm kaaledu; mee boards check chesi /pinterest guide chudandi')
+            conn.execute("INSERT OR REPLACE INTO pinterest_board_setup VALUES(?,'working')",(scope,))
+        try:
+            result=self._request('POST','boards',{'name':name,'privacy':'PUBLIC','description':'Digital templates and printable packs for personal use.'})
+            board=result.get('id')
+            if not isinstance(board,str) or not board:raise APIError('Pinterest Board ID confirm kaaledu')
+        except APIError as exc:
+            with auto.connect(db_path) as conn:
+                conn.execute('UPDATE pinterest_board_setup SET state=? WHERE scope=?',('failed' if exc.status else 'uncertain',scope))
+            raise
+        auto.put('pinterest_board:'+scope,board,db_path)
+        with auto.connect(db_path) as conn:conn.execute("UPDATE pinterest_board_setup SET state='ready' WHERE scope=?",(scope,))
+        return board
 
     def create_pin(self,title,description,link,image_path):
         if not self._token or not self.board_id:raise APIError('Pinterest token/board ID ledu; OFF lo undi')
@@ -23,7 +79,12 @@ class Client:
         import sell_ready
         import secret_guard
         clean,_=tg_listed.validate_url(link)
-        if not clean:raise APIError('Pin Gumroad link sari ledu')
+        if not clean and self.site_base:
+            target=urlsplit(str(link));base=urlsplit(self.site_base)
+            if (target.scheme=='https' and target.netloc==base.netloc and not target.query and not target.fragment
+                    and re.fullmatch(re.escape(base.path.rstrip('/'))+r'/listed-[1-9][0-9]*/',target.path)):
+                clean=target.geturl()
+        if not clean:raise APIError('Pin listed Pack link sari ledu')
         # Only the robot's known public tracking fields may leave the private plan.
         link=clean+'?utm_source=pinterest&utm_campaign=selltest'
         if sell_ready.check_money_text(title+'\n'+description) or secret_guard.scan_text(title+'\n'+description):
@@ -63,6 +124,8 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
     import tg_listed
     import selltest
     client=client or Client(token,board)
+    import selltest_site
+    if isinstance(client,Client):client.site_base=selltest_site.base_url(db_path)
     day=auto.local_day(now);products=selltest.products_root(products_dir)
     post_planner.refresh_ready_plan(products,now=now,db_path=db_path)
     plan_path=post_planner.plan_path_for(products);plan=post_planner.load_plan(plan_path)
@@ -106,7 +169,16 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
             conn.execute("INSERT OR REPLACE INTO pinterest_posts VALUES(?,?,'working',NULL)",(key,day))
         try:
             if not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):break
-            pin_id=client.create_pin(row.get('title',''),row.get('description',''),row['link'],image)
+            if callable(getattr(type(client),'ensure_board',None)):
+                import product_builder
+                item=auto.guardrails.get_approval(int(aid),db_path) or {}
+                niche=product_builder.draft_format(item.get('title',''),item.get('payload','')) or 'digital-downloads'
+                client.board_id=client.ensure_board(niche,db_path)
+            if not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):break
+            link=row['link']
+            if auto.get(f'pages-cover:{aid}:cover.png',None,db_path):
+                link=selltest_site.base_url(db_path)+f'/listed-{aid}/'
+            pin_id=client.create_pin(row.get('title',''),row.get('description',''),link,image)
             with auto.connect(db_path) as conn:
                 conn.execute("UPDATE pinterest_posts SET state='posted',pin_id=? WHERE asset_key=?",(pin_id,key))
                 auto.notice(conn,'pin:'+pin_id,f'Pinterest Pin pettanu ✅ Pack #{aid}\nhttps://www.pinterest.com/pin/{pin_id}/\nNext: /today')
