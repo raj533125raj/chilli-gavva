@@ -43,6 +43,7 @@ import urllib.error
 import urllib.request
 import contextvars
 import functools
+import hashlib
 import email.utils
 from contextlib import nullcontext
 
@@ -76,8 +77,8 @@ def blocked_by_guard_result(reasons):
     return (f"{BLOCKED_BY_GUARD}: high-severity prompt-injection pattern(s) refused: " + ", ".join(reasons))
 
 
-_TIMEOUT = 25  # seconds per request
-_TIMEOUT_LARGE = 60  # long answers (product drafts) on the large model need more time
+_TIMEOUT = 10  # seconds per ordinary request
+_TIMEOUT_LARGE = 20  # product answers still get more time, within the whole-chain deadline
 
 
 # Some APIs sit behind Cloudflare, which refuses Python's default "Python-urllib" user agent with 403.
@@ -88,6 +89,9 @@ _UA = {"User-Agent": "chilli-gavva/1.0"}
 # {"Cloudflare": {"@cf/meta/llama-3.1-8b-instruct-fp8": 20}}.
 DEFAULT_MODEL_DAILY_CAP = 100
 _TASK_KINDS = {"general", "small", "large", "research", "draft", "review", "code", "vision", "audio", "health"}
+_DEADLINE = contextvars.ContextVar('llm_chat_deadline', default=None)
+_CHAT_FAILURES = contextvars.ContextVar('llm_chat_failures', default=None)
+_CHAT_VISITS = contextvars.ContextVar('llm_chat_visits', default=None)
 _ROUTER_DB = contextvars.ContextVar("llm_router_db", default=None)
 _TASK = contextvars.ContextVar("llm_router_task", default="general")
 _RETRY_AFTER = contextvars.ContextVar("llm_retry_after", default=5.0)
@@ -142,10 +146,18 @@ def _router_scoped(function):
             task = pick_size(args[0] if args else kwargs.get("prompt", ""), kwargs.get("size"))
         task_token = _TASK.set(task if task in _TASK_KINDS else "general")
         attempts_token = _ATTEMPTS.set(0)
+        active_chat = function.__name__ == 'chat'
+        large = pick_size(args[0] if args else kwargs.get('prompt', ''), kwargs.get('size')) == LARGE
+        deadline_token = _DEADLINE.set(time.monotonic() + (45 if large else 30) if active_chat else None)
+        failed_token = _CHAT_FAILURES.set(set() if active_chat else None)
+        visits_token = _CHAT_VISITS.set({} if active_chat else None)
         try:
             with _budget_context(path):
                 return function(*args, **kwargs)
         finally:
+            _DEADLINE.reset(deadline_token)
+            _CHAT_FAILURES.reset(failed_token)
+            _CHAT_VISITS.reset(visits_token)
             _TASK.reset(task_token)
             _ATTEMPTS.reset(attempts_token)
             _ROUTER_DB.reset(db_token)
@@ -227,6 +239,22 @@ def _request_json(req, provider, model, timeout, parse):
     _LAST_FAILURE_KIND.set("")
     if in_cooldown(provider, _ROUTER_DB.get()):
         return None, None
+    deadline = _DEADLINE.get()
+    if deadline is not None:
+        remaining = deadline - time.monotonic()
+        visits = _CHAT_VISITS.get()
+        if remaining < 0.1 or provider in _CHAT_FAILURES.get() or visits.get(provider, 0) >= 2:
+            return None, None
+        gap = provider_state.request_gap(provider, _state_path(), max_wait=min(1, remaining))
+        if gap is None:
+            return None, None
+        if gap:
+            time.sleep(gap)
+        remaining = deadline - time.monotonic()
+        if remaining < 0.1:
+            return None, None
+        timeout = min(timeout, remaining)
+        visits[provider] = visits.get(provider, 0) + 1
     if _public_model(model) != model or not provider_state.reserve(
             provider, model, _model_cap(provider, model), _state_path()):
         return None, None
@@ -236,6 +264,11 @@ def _request_json(req, provider, model, timeout, parse):
     except Exception:
         # A global budget rejection is not a provider failure.
         return None, None
+    if deadline is not None:
+        remaining = deadline - time.monotonic()
+        if remaining < 0.1:
+            return None, None
+        timeout = min(timeout, remaining)
     try:
         _ATTEMPTS.set(_ATTEMPTS.get() + 1)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -255,6 +288,11 @@ def _request_json(req, provider, model, timeout, parse):
         description = _describe(exc)
         kind = _failure_kind(exc, description)
         _LAST_FAILURE_KIND.set(kind)
+        if _CHAT_FAILURES.get() is not None and kind in ('timeout', 'network'):
+            _CHAT_FAILURES.get().add(provider)
+            # A brief provider rest prevents every later draft repeating the same
+            # timeout storm, while other providers and non-AI work continue.
+            set_cooldown(provider, minutes=2, db_path=_ROUTER_DB.get())
         provider_state.observe(provider, model, False, kind, _TASK.get(), _state_path())
         if getattr(exc, "code", None) == 429 and kind in ("rate_limit", "quota"):
             set_cooldown(provider, minutes=_RETRY_AFTER.get() / 60, db_path=_ROUTER_DB.get())
@@ -664,7 +702,7 @@ def pick_size(prompt: str, size: str | None = None) -> str:
 
 @_router_scoped
 @guardrails.budget_scoped
-def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str | None = None) -> str | None:
+def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str | None = None, use_cache: bool = True) -> str | None:
     """Try each provider in order; return first non-None result.
 
     size: "small" (fast model), "large" (stronger model) or None (auto by prompt length).
@@ -686,6 +724,14 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
             # The reason lists pattern names only (no secret text).
             return blocked_by_guard_result(guard_reasons)
     resolved = pick_size(prompt, size)
+    cache_path = _state_path(db_path)
+    # Implicit unittest memory is intentionally not shared as a reply cache.
+    cache_key = hashlib.sha256(json.dumps([prompt, resolved, _TASK.get(), GUARD_ENABLED], ensure_ascii=False).encode()).hexdigest()
+    cache_enabled = use_cache and not isinstance(cache_path, sqlite3.Connection)
+    if cache_enabled:
+        cached = provider_state.cached_reply(cache_key, cache_path)
+        if cached:
+            return cached
     _mod_globals = globals()
     order = provider_state.order([(name, fn.__name__) for name, fn in _PROVIDERS],
                                  _TASK.get(), _state_path(db_path))
@@ -694,6 +740,8 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
     except Exception:
         configured = set()
     for name, fn_name in order:
+        if time.monotonic() >= _DEADLINE.get():
+            break
         if in_cooldown(name, db_path):
             continue  # this free provider hit its limit recently: let the next one work
         fn = _mod_globals[fn_name]
@@ -703,7 +751,7 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
             if name in ("Groq", "Cloudflare"):
                 result = fn(prompt, size=resolved)
             elif name in ("Gemini", "GitHubModels") and resolved == LARGE:
-                result = fn(prompt, timeout=_TIMEOUT_LARGE)  # long drafts need more than 25 s
+                result = fn(prompt, timeout=_TIMEOUT_LARGE)  # bounded larger-answer budget
             else:
                 result = fn(prompt)
         except Exception:
@@ -718,6 +766,8 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
                 result = secret_guard.clean_ai_text(result)
             except Exception:
                 pass
+            if cache_enabled:
+                provider_state.cache_reply(cache_key, result, cache_path, ttl=300 if _TASK.get() == 'research' else 900)
             return result
         if name in _RATE_LIMITED and not in_cooldown(name, db_path) and _ATTEMPTS.get() == before_attempts:
             set_cooldown(name, db_path=db_path)
@@ -1122,7 +1172,7 @@ def health(probe=_probe, long_timeout=90, *, db_path=None):
         body = {"model": target[1], "messages": [{"role": "user", "content": LONG_PROMPT}]}
         ok, reason, secs = attempt(target[0], target[1], target[2], target[3], body, long_timeout, target[4])
         if ok and secs > _TIMEOUT:
-            reason = f"slower than the old {_TIMEOUT}s limit"
+            reason = f"slower than the runtime {_TIMEOUT}s limit"
         results.append({"test": "long", "provider": target[0], "model": target[1], "ok": ok,
                         "reason": reason, "seconds": round(secs, 1)})
         if ok:

@@ -724,7 +724,10 @@ def default_llm(db_path=None):
         result = llm_router.chat(prompt, db_path=db_path, size=size)
         if result:
             return result
-        # Last-resort: local Ollama (dev only, ignored in CI)
+        # Hosted runs never wait on an unconfigured/local-only HTTP fallback.
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            return None
+        # Last-resort: explicitly configured local Ollama, with its own short bound.
         try:
             import engine
             return engine.AutonomousResearchEngine.generate_with_ollama(prompt)

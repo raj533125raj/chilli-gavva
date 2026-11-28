@@ -50,7 +50,7 @@ class HealthTests(RouterTestCase):
                                       "long": (True, "", 40.0)})
         long = results[-1]
         self.assertEqual((long["provider"], long["model"], long["ok"]), ("Gemini", "gem-a", True))
-        self.assertIn("slower than the old 25s limit", long["reason"])
+        self.assertIn("slower than the runtime 10s limit", long["reason"])
 
     def test_long_test_moves_on_when_a_model_is_busy(self):
         seen = []
@@ -196,7 +196,7 @@ class GeminiFallbackTests(RouterTestCase):
                 patch.object(llm_router, "_gemini", lambda p, timeout=None: calls.append(timeout) or "ok"):
             self.assertEqual(llm_router.chat("p", size="large"), "ok")
             self.assertEqual(llm_router.chat("p", size="small"), "ok")
-        self.assertEqual(calls, [60, None])
+        self.assertEqual(calls, [20, None])
 
     def test_default_models_skip_the_retired_one(self):
         with patch.dict(os.environ, {}, clear=True):
@@ -272,7 +272,7 @@ class FailureLogTests(RouterTestCase):
             llm_router._groq("hi", size=llm_router.LARGE)
             llm_router._groq("hi", size=llm_router.SMALL)
         self.assertEqual(seen, [llm_router._TIMEOUT_LARGE, llm_router._TIMEOUT_LARGE, llm_router._TIMEOUT])
-        self.assertEqual(llm_router._TIMEOUT_LARGE, 60)
+        self.assertEqual(llm_router._TIMEOUT_LARGE, 20)
 
 
 if __name__ == "__main__":

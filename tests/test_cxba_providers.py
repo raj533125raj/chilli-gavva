@@ -46,7 +46,8 @@ class ProviderReasons(RouterTestCase):
             text = daily_report._providers(conn, '2000-01-01')
         self.assertIn('Gemini FAIL (0 ok, 1 failed)', text)
         self.assertIn('Gemini: model peru', text)
-        self.assertIn('GitHubModels: OFF', text)
+        self.assertNotIn('GitHubModels: OFF', text)
+        self.assertIn('GitHubModels: OFF', daily_report.weekly_text(self.db))
 
 class ProviderHealing(RouterTestCase):
     def setUp(self):

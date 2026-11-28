@@ -251,7 +251,7 @@ class RouterResilienceTests(RouterTestCase):
         with patch("urllib.request.urlopen", side_effect=[http_error(429, 3036), answer(), answer()]) as network:
             self.assertEqual(router.chat("private request text", db_path=self.db), "answer")
             self.assertTrue(router.in_cooldown("Cloudflare", self.db))
-            self.assertEqual(router.chat("private request text", db_path=self.db), "answer")
+            self.assertEqual(router.chat("private request text", db_path=self.db, use_cache=False), "answer")
         self.assertEqual(network.call_count, 3)
         self.assertIn("openrouter", network.call_args.args[0].full_url)
 

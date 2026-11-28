@@ -200,3 +200,44 @@ def model_order(provider, models, path=None):
                 -state.get("observed_at", 0) if state.get("last_ok") else 0,
                 -state.get("observed_seq", 0) if state.get("last_ok") else 0)
     return sorted(dict.fromkeys(models), key=rank)
+
+
+def cached_reply(key, path=None):
+    """Only hashed prompt identities and scrubbed replies, inside encrypted state."""
+    try:
+        with _connection(path) as conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS llm_reply_cache(key TEXT PRIMARY KEY,reply TEXT,expires REAL)')
+            conn.execute('DELETE FROM llm_reply_cache WHERE expires<=?', (time.time(),))
+            row = conn.execute('SELECT reply FROM llm_reply_cache WHERE key=?', (key,)).fetchone()
+            return row[0] if row else None
+    except (sqlite3.Error, ValueError, TypeError):
+        return None
+
+
+def cache_reply(key, reply, path=None, ttl=900):
+    if not isinstance(reply, str) or not reply or len(reply) > 128000:
+        return
+    try:
+        with _connection(path) as conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS llm_reply_cache(key TEXT PRIMARY KEY,reply TEXT,expires REAL)')
+            conn.execute('INSERT OR REPLACE INTO llm_reply_cache VALUES(?,?,?)', (key, reply, time.time() + ttl))
+            conn.execute('DELETE FROM llm_reply_cache WHERE key NOT IN (SELECT key FROM llm_reply_cache ORDER BY expires DESC LIMIT 100)')
+    except (sqlite3.Error, ValueError, TypeError):
+        pass
+
+
+def request_gap(provider, path=None, interval=0.5, max_wait=1):
+    """Atomically spread requests across runs; busy providers yield without a long wait."""
+    try:
+        with _connection(path) as conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS llm_request_spacing(provider TEXT PRIMARY KEY,next_at REAL)')
+            now = time.time()
+            row = conn.execute('SELECT next_at FROM llm_request_spacing WHERE provider=?',(provider,)).fetchone()
+            wait = max(0, row[0] - now) if row else 0
+            # A clock rollback/corrupt future reservation must never cause a long sleep.
+            if wait > max_wait:
+                return None
+            conn.execute('INSERT OR REPLACE INTO llm_request_spacing VALUES(?,?)',(provider,now + wait + interval))
+            return wait
+    except (sqlite3.Error, ValueError, TypeError):
+        return None

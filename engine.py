@@ -208,7 +208,7 @@ class AutonomousResearchEngine:
             req = urllib.request.Request("http://127.0.0.1:11434/api/generate",
                                          data=json.dumps({"model": model, "prompt": prompt, "stream": False}).encode("utf-8"),
                                          headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=120) as response:
+            with urllib.request.urlopen(req, timeout=20) as response:
                 return (json.loads(response.read().decode("utf-8")).get("response") or "").strip() or None
         except Exception:
             return None
