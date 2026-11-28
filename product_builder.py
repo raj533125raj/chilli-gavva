@@ -2608,6 +2608,8 @@ def _build_all(args):
     import product_pipeline
     for approval_id, name in product_pipeline.check_ready_files(args.db):
         print(f"Product Builder: pack #{approval_id} has a damaged file ({name}); taken back for a rebuild.")
+    kits = product_pipeline.complete_missing_kits(args.db)
+    print(f"Upload kits: completed {kits['completed']}; blocked {kits['blocked']}; unchecked {kits['unchecked']}")
     results = product_pipeline.run_pending(db_path=args.db, max_builds=args.max,
                                            max_time_seconds=max(0, min(600, getattr(args, "budget_seconds", 600))))
     rebuilt = rebuild_versions(args.db)

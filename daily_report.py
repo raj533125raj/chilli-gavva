@@ -203,6 +203,15 @@ def product_path_lines(db_path=None, now=None, include_built=True):
     import product_pipeline
     progress = product_pipeline.build_progress(db_path, now)
     lines.append(f"Built today: {progress['built_today']} / queue {progress['queue']} / why waiting: {progress['why']}")
+    with guardrails.connect(db_path) as conn:
+        rows = _q(conn, "SELECT value FROM control WHERE key='kit_backfill'")
+    if rows:
+        import json
+        try:
+            kits = json.loads(rows[0][0])
+            lines.append(f"Upload kits: last pass completed {kits['completed']}; fix/check {kits['blocked'] + kits['unchecked']}")
+        except (ValueError, KeyError, TypeError):
+            pass
     queued = sum(product_pipeline.buildable(item['title'], item['payload'])
                  for item in product_pipeline.pending(db_path))
     if queued:

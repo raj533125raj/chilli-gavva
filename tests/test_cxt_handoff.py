@@ -37,7 +37,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_one_folder_exact_dimensions_and_identical_gated_listing_sent_through_loader(self):
         folder=self.pack/gumroad_handoff.FOLDER
-        self.assertEqual({p.name for p in folder.iterdir()},set(gumroad_handoff.FILES))
+        self.assertEqual({p.name for p in folder.iterdir()},set(gumroad_handoff.FILES) | {"listing-ab.txt"})
         before=listing_fields.parse_fields((self.pack/'listing.txt').read_text())
         after=listing_fields.parse_fields((folder/'listing.txt').read_text())
         for field in ('title','description','tags'):self.assertEqual(before[field],after[field])

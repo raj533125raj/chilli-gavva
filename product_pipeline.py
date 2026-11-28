@@ -331,6 +331,11 @@ def prepare_upload(folder, out_dir):
     import upload_pack
     import store_kits
     import gumroad_images
+    root = pathlib.Path(out_dir).resolve()
+    if not folder or pathlib.Path(folder).name != folder or folder in ('.', '..'):
+        raise ValueError('Invalid product folder')
+    if (root / folder).is_symlink() or (root / 'upload').is_symlink():
+        raise ValueError('Product source/upload symlink refused')
     uploads = pathlib.Path(out_dir) / "upload"
     uploads.mkdir(parents=True, exist_ok=True)
     destination = uploads / folder
@@ -543,3 +548,46 @@ def build_progress(db_path=None, now=None):
     else:
         why = 'next build pass; time and daily AI limits apply'
     return {'built_today': built, 'queue': len(items), 'why': why}
+
+
+def complete_missing_kits(db_path=None, out_dir=None, max_time_seconds=120):
+    """Repair old built packs using the same gated upload/handoff builders as /upload."""
+    from pathlib import Path
+    import selltest_doctor
+    import selltest_listings
+    products = Path(out_dir or product_builder.PRODUCTS_DIR)
+    rows = [row for row in product_builder.builds(db_path)
+            if row['status'] == 'built' and not product_builder.is_held(row['approval_id'], db_path)]
+    started = time.monotonic()
+    result = {'completed': 0, 'blocked': 0, 'unchecked': 0}
+    for index, row in enumerate(rows):
+        if time.monotonic() - started >= max_time_seconds:
+            result['unchecked'] = len(rows) - index
+            break
+        aid, folder = row['approval_id'], row['folder']
+        if not folder or Path(folder).name != folder or folder in ('.', '..'):
+            result['blocked'] += 1
+            continue
+        pack = products / 'upload' / folder
+        if selltest_doctor.kit_ok(pack):
+            continue
+        saved = guardrails.get_approval(aid, db_path)
+        if not saved or saved['status'] != 'approved':
+            result['blocked'] += 1
+            continue
+        try:
+            # Full truth/listing/ZIP/image gates still apply. Never use an AI spec
+            # or regenerate the source buyer files just to repair a missing kit.
+            pack = prepare_upload(folder, str(products))
+            selltest_listings.write(aid, pack, pack / 'gumroad-upload', db_path)
+            if not selltest_doctor.kit_ok(pack):
+                raise ValueError('Incomplete upload kit')
+            result['completed'] += 1
+        except Exception as error:
+            if product_builder.disk_full(error):
+                raise
+            result['blocked'] += 1
+    with connect(db_path) as conn:
+        conn.execute("INSERT INTO control(key,value) VALUES('kit_backfill',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     (json.dumps(result, sort_keys=True),))
+    return result

@@ -66,9 +66,16 @@ def build(pack, source=None):
     destination=pack/FOLDER
     if destination.is_symlink():
         raise ValueError('Upload folder symlink undakudadhu')
+    import selltest_listings
+    copy = selltest_listings.make(pack)
+    previous_copy = destination / selltest_listings.FILE
+    if previous_copy.is_symlink():
+        raise ValueError('Listing copy symlink refused')
+    variant = 'B' if previous_copy.is_file() and 'Active title: B' in previous_copy.read_text() else 'A'
     with tempfile.TemporaryDirectory(prefix='.handoff-',dir=pack) as temp:
         staged=Path(temp)/'new';staged.mkdir()
         for name in FILES:shutil.copyfile(pack/name,staged/name)
+        (staged/selltest_listings.FILE).write_text(selltest_listings.render(copy, variant))
         previous=Path(temp)/'previous'
         if destination.exists():os.replace(destination,previous)
         try:os.replace(staged,destination)
