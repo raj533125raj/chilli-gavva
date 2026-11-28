@@ -508,10 +508,7 @@ def step_draft(task, ctx):
     text = _ask(ctx, draft_prompt, size="large")
     if not text:  # never save a placeholder draft: the task goes back in the queue instead
         raise AIUnavailable("draft: no answer from any AI model")
-    try:
-        text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"))
-    except draft_quality.DraftRejected as exc:
-        raise AIUnavailable("draft validation: " + str(exc)) from None
+    text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"))
     mode = "llm"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
@@ -898,6 +895,14 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
                 enqueue(follow["kind"], follow["payload"], db_path=db_path)
             complete(task["id"], result, db_path)
             ran += 1
+        except draft_quality.DraftRejected as exc:
+            # A completed but invalid answer is a content rejection, not a
+            # provider outage. One rewrite was already attempted; move on.
+            with connect(db_path) as conn:
+                conn.execute("UPDATE tasks SET status='failed',error=?,finished_ts=? WHERE id=?",
+                             ("Draft reject ayyindi: "+secret_guard.scrub_text(str(exc))[:450],
+                              _utcnow().isoformat(),task['id']))
+            failed += 1
         except AIUnavailable as exc:
             # Back in the queue for a later run (fail() marks it failed after MAX_ATTEMPTS tries).
             fail(task["id"], task["attempts"], exc, db_path)
