@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-28T20:42:22Z",
+ "generated_at": "2026-11-28T21:41:55Z",
  "llm": {
-  "calls_today": 245,
+  "calls_today": 248,
   "cap": 500
  },
  "agents": [
@@ -354,7 +354,7 @@
    {
     "name": "QA Checker",
     "team": "Quality Assurance Department",
-    "activity": "idle"
+    "activity": "off_duty"
    },
    {
     "name": "Review Worker",
@@ -403,35 +403,35 @@
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-11-28T20:42:22Z"
+   "checked_at": "2026-11-28T21:41:55Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.5-flash",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-11-28T20:42:22Z"
+   "checked_at": "2026-11-28T21:41:55Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-11-28T20:42:22Z"
+   "checked_at": "2026-11-28T21:41:55Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-28T20:42:22Z"
+   "checked_at": "2026-11-28T21:41:55Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-28T20:42:22Z"
+   "checked_at": "2026-11-28T21:41:55Z"
   }
  ],
  "minutes": {
@@ -699,11 +699,11 @@
  "reject_reasons": [
   {
    "reason": "Target audience unclear",
-   "count": 186
+   "count": 187
   },
   {
    "reason": "Product structure incomplete",
-   "count": 175
+   "count": 180
   },
   {
    "reason": "Formatting or rubric issue",
@@ -783,27 +783,27 @@
  ],
  "pipeline": {
   "plan": {
-   "plan": 0,
+   "plan": 1,
    "done": 0
   },
   "research": {
-   "plan": 1,
+   "plan": 4,
    "done": 3
   },
   "drafts": {
-   "plan": 1,
+   "plan": 3,
    "done": 4
   },
   "review": {
-   "plan": 1,
+   "plan": 3,
    "done": 3
   },
   "product_builds": {
-   "plan": 1,
+   "plan": 2,
    "done": 0
   },
   "promotion": {
-   "plan": 0,
+   "plan": 2,
    "done": 0
   }
  },
@@ -831,63 +831,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 245,
+   "calls_used_today": 248,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2417,12 +2417,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-11-28T20:40:08Z",
-  "last_run_end": "2026-11-28T20:42:22Z",
+  "last_run_start": "2026-11-28T21:41:54Z",
+  "last_run_end": "2026-11-28T21:41:55Z",
   "runner": "github-actions",
-  "run_id": "46185484011"
+  "run_id": "46190697080"
  },
  "changelog": [
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
@@ -2441,13 +2442,15 @@
   "CXCG-1 record passing full suite clocks and protected file proof",
   "CXCG-1 part 1 close remaining safety title and regression integration gaps",
   "agent: owner inbox state [skip ci]",
-  "CXCF-1 verify the owner day and close action queue media and phone reply gaps",
-  "CXCE-2 skip incomplete Pages setup cleanly and require manual owner publication"
+  "CXCF-1 verify the owner day and close action queue media and phone reply gaps"
  ],
  "daily_report": {
   "date_ist": "2026-11-29",
-  "summary": "7 tasks completed; 0 approvals reviewed; 0 products built.",
+  "summary": "10 tasks completed; 0 approvals reviewed; 0 products built.",
   "items_done": [
+   "Revision completed",
+   "Review completed",
+   "Review completed",
    "Review completed",
    "Draft completed",
    "Draft completed",
@@ -2459,7 +2462,7 @@
  },
  "sunday_letter": {
   "date_ist": "2026-11-29",
-  "summary": "7 tasks completed; 26 approvals reviewed; 10 products built."
+  "summary": "10 tasks completed; 26 approvals reviewed; 10 products built."
  },
  "cubes": [
   {
