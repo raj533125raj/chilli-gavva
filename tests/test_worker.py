@@ -12,9 +12,7 @@ import guardrails  # noqa: E402
 import worker_daemon  # noqa: E402
 import workforce  # noqa: E402
 
-GOOD_DRAFT = ("PRODUCT NAME: Budget Sheet\nBUYER: freelancers\nPRICE: 9 USD\nPLATFORM: Payhip\n"
-              "WHAT'S INSIDE: 3 tabs\nHOW TO USE: 1. Copy. 2. Fill.\nLISTING TITLE: Budget Sheet\n"
-              "LISTING DESCRIPTION: Simple.\nSEARCH TAGS: a, b, c, d, e")
+from tests.honest_draft_fixture import BUDGET as GOOD_DRAFT
 
 
 class WorkerBase(unittest.TestCase):
