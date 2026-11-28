@@ -1,0 +1,10 @@
+- BIG-12 changes are complete on local branch robot-cx12.
+- Products use checked encrypted GitHub Release backups, with a small pointer saved alongside the database.
+- The first three successful release saves also keep parts; upload outages safely fall back to parts.
+- Runs download less history and keep full tests whenever code changes or the comparison is uncertain.
+- Approved builds use a ten-minute budget, rotate product niches, and continue past a bad draft.
+- Missing upload kits are repaired before new AI builds, using the same checked upload builders.
+- Reports show real measurements or explain missing records; overdue drafts follow the 24-hour rule when automatic approval is on.
+- AI waits are bounded, requests are spaced, and repeated prompts reuse answers; file work continues during outages.
+- The full suite passed with 9,478 tests and 18 skips; all three clock sweeps, twelve real packs, and the large archive check passed.
+- Owner step: review and publish these local commits; no new storage secret is needed. Nothing was pushed, and .jobs stays untracked.
