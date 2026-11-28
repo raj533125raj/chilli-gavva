@@ -188,6 +188,8 @@ def _scan_zip(path, env_secrets):
 def scan_file(path, env_secrets=None):
     """Return [(kind, where)] for one file."""
     env_secrets = _env_secrets() if env_secrets is None else env_secrets
+    if _opaque_state(path):
+        return []
     lower = path.lower()
     if lower.endswith(BINARY_EXT):
         return []

@@ -20,6 +20,7 @@ CALLERS = {
     'tools/last_green.py': 'protected',
     'improver.py': 'verify_proposal',
     'autofix.py': 'protected_path',
+    'tools/ci_test_plan.py': 'state_only',
 }
 
 
@@ -29,7 +30,7 @@ class PrivatePaths(unittest.TestCase):
                    'products.tar.gz.enc', 'products.tar.gz.enc.joining',
                    'products.tar.gz.enc.parts', 'products.tar.gz.enc.parts/part-000',
                    'products.version', 'products.version.state-tmp',
-                   'web/data/status.json', '.scheduler_locks', '.scheduler_locks/x')
+                   'web/data/status.json', 'web/data/status.json.tmp', '.scheduler_locks', '.scheduler_locks/x')
         for name in private:
             for candidate in (name, './' + name, '/tmp/clone/' + name, name.replace('/', '\\')):
                 self.assertTrue(state_paths.is_private_state(candidate), candidate)
@@ -39,7 +40,7 @@ class PrivatePaths(unittest.TestCase):
             self.assertFalse(state_paths.is_private_state(name), name)
 
     def test_every_repository_boundary_uses_the_shared_helper(self):
-        self.assertEqual(len(CALLERS), 7)
+        self.assertEqual(len(CALLERS), 8)
         for filename, function in CALLERS.items():
             tree = ast.parse((ROOT / filename).read_text())
             fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == function)
@@ -63,5 +64,5 @@ class PrivatePaths(unittest.TestCase):
             self.assertTrue(secret_guard.scan(['web/data/status.json'], root=temp, allow=[]))
 
     def test_private_state_cannot_be_automatically_edited(self):
-        for name in ('products.version', 'products.tar.gz.enc.parts/part-000', 'agent_data.db-wal'):
+        for name in ('state_paths.py','tools/after_save_rehearsal.py','products.version', 'products.tar.gz.enc.parts/part-000', 'agent_data.db-wal'):
             self.assertTrue(autofix.protected_path(name))

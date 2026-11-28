@@ -404,7 +404,7 @@ def _short_help(text: object, limit: int = 48) -> str:
     return clean[: limit - 3].rstrip() + "..."
 
 
-def format_grouped_menu():
+def format_grouped_menu(compact=False):
     """Build one grouped menu (Sell, Packs, Reports, Settings, plus owner shortcuts)."""
     commands = collect_all_commands()
     groups = {name: [] for name in GROUP_ORDER}
@@ -415,14 +415,14 @@ def format_grouped_menu():
             groups[cat] = []
         cmd = item.get("cmd", "")
         help_te = item.get("help_te") or item.get("help_en") or ""
-        groups[cat].append(f"{cmd} — {_short_help(help_te, 28)}")
+        groups[cat].append(cmd if compact else f"{cmd} — {_short_help(help_te, 28)}")
 
     lines = ["📋 *Chilli Gavva Menu* (Mee robot commands):"]
     order = GROUP_ORDER + [cat for cat in groups if cat not in GROUP_ORDER]
     for cat in order:
         cmd_lines = groups.get(cat, [])
         if cmd_lines:
-            lines.append(f"*{cat}*: " + " · ".join(cmd_lines))
+            lines.append(f"*{cat}*: " + " · ".join(cmd_lines[:4] if compact else cmd_lines))
 
     lines.append("Tip: Edhaina command vivarana kosam `/help <command>` type cheyandi.")
     return "\n".join(lines).strip()
@@ -543,7 +543,7 @@ def handle(text: str, ctx: dict) -> dict | None:
     if norm_greeting in GREETING_WORDS:
         greeting_line = "Namaste andi! 🙏 Chilli Gavva robot ikkada."
         status_line = get_short_status_line(ctx)
-        menu_text = format_grouped_menu()
+        menu_text = format_grouped_menu(compact=True)
         full_text = f"{greeting_line}\n{status_line}\n\n{menu_text}"
         return {"text": full_text}
 

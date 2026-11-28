@@ -7,13 +7,13 @@ import subprocess
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.last_green import ensure_revision
+from state_paths import is_private_state
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 def state_only(path):
-    return (path in {'agent_data.db.enc','products.tar.gz.enc','products.version','web/data/status.json','README.md','.scheduler_locks'}
-            or path.startswith('.scheduler_locks/') or path.startswith('products.tar.gz.enc.parts/') or path.startswith('docs/') and path.endswith('.md'))
+    return is_private_state(path) or path=='README.md' or path.startswith('docs/') and path.endswith('.md')
 
 
 def plan(repo=ROOT,baseline='',event='',reason='',force='no'):

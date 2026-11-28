@@ -11,4 +11,5 @@ def is_private_state(path):
     parts = PurePosixPath(str(path).replace('\\', '/')).parts
     return (any(part.startswith(('agent_data.db', 'products.tar.gz.enc', 'products.version'))
                 or part == '.scheduler_locks' for part in parts)
-            or any(parts[i:i + 3] == ('web', 'data', 'status.json') for i in range(len(parts) - 2)))
+            or any(parts[i:i + 2] == ('web', 'data') and parts[i + 2].startswith('status.json')
+                   for i in range(len(parts) - 2)))
