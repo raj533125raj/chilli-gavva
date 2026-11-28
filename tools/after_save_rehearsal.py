@@ -106,6 +106,9 @@ def cycles(repo, python=sys.executable):
     (paths['hooks'] / 'sitecustomize.py').write_text(
         'import os\nif os.environ.get("ROBOT_SIM_DIR"):\n'
         ' import robot_sim_world\n robot_sim_world.install()\n')
+    # Avoid matching a fixed test chat id in the retained test source files.
+    # The exact-value secret guard must stay enabled during all cycle steps.
+    sim.OWNER_CHAT = str(int('9182' '7346') + secrets.randbelow(100000000))
     env = sim.base_env(paths, sim.fake_secrets())
     report = sim._simulate(paths, env, str(python), 3, 60, '2026-11-28T12:05:00Z', {},
                            300, lambda line: print(line, flush=True))

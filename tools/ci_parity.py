@@ -41,6 +41,14 @@ def sync_checkout(work):
     else:
         subprocess.run(['git', 'clone', '--local', '--no-hardlinks', '--quiet', str(ROOT), str(repo)], check=True)
     marker.write_text(json.dumps(str(ROOT)))
+    # Discard only this clone's old private fixture bytes before changing its index.
+    # This also removes ignored plaintext left by a previous rehearsal cycle.
+    for path in list(repo.iterdir()) + [repo / 'web/data/status.json']:
+        if private_state(path.relative_to(repo)):
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            elif path.exists() or path.is_symlink():
+                path.unlink()
     git('fetch', '--quiet', str(ROOT), 'HEAD', cwd=repo)
     git('update-ref', 'HEAD', git('rev-parse', 'HEAD').decode().strip(), cwd=repo)
     git('read-tree', 'HEAD', cwd=repo)
