@@ -1,0 +1,10 @@
+- BIG-13 is finished on the local robot-cx13 branch; nothing was pushed.
+- Tests now check committed encrypted archive parts and the version pointer after a real save.
+- Drafts must give honest file details; council rejections teach the next drafts in that niche.
+- The 58-draft backlog test built ten checked packs and continued past two rejected drafts.
+- Listed products now have a public catalogue, niche pages, search metadata and a sitemap.
+- Reports use real run records and listing counts; a long-failing Cloudflare provider gets one weekly check.
+- Each automatic Pinterest campaign has eleven checked images, with at most five posting attempts per day.
+- The full 9,542-test suite, three clock sweeps, twelve real packs and three saved-state robot cycles passed.
+- Owner: follow /gumroad guide and /pinterest guide, and put private tokens in GitHub settings.
+- Owner: review and publish the local commits; then use /google guide, send /google CODE and verify in Search Console. .jobs stays untracked.
