@@ -417,7 +417,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                 waiting = summary.get("status") != "rejected"
                 status = "waiting_ai" if waiting else "council_rejected"
                 reason = ("AI kosam waiting; next run retry chestondi" if waiting else
-                          "Council malli no cheppindi; oka improvement tarvata reject: " + summary.get("reason", "quality checks"))
+                          product_council.buyer_reason(summary.get("reason")))
                 with connect(db_path) as conn:
                     conn.execute("UPDATE product_deliveries SET status=?,reason=?,lease_until=0 WHERE approval_id=?",
                                  (status, reason, aid))

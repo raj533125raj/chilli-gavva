@@ -422,6 +422,20 @@ def get_council_summary(approval_id: int, db_path=None) -> Optional[Dict[str, An
     }
 
 
+def buyer_reason(reason):
+    """Fixed buyer words; internal debate/provider text never enters rejection copy."""
+    text = str(reason or '').lower()
+    if 'instruction' in text:
+        return 'Buyer instructions clear ga levu'
+    if any(word in text for word in ('claim', 'promise', 'truth')):
+        return 'Listing claims files tho match kaaledu'
+    if any(word in text for word in ('feature', 'detail', 'structure', 'short')):
+        return 'Pack lo useful details saripoledu'
+    if any(word in text for word in ('duplicate', 'unique', 'free template')):
+        return 'Existing template kanna use clear ga ledu'
+    return 'Buyer ki use clear ga ledu; Pack details improve cheyali'
+
+
 def get_council_card_lines(approval_id: int, db_path=None) -> List[str]:
     summary = get_council_summary(approval_id, db_path=db_path)
     if not summary:
@@ -433,6 +447,9 @@ def get_council_card_lines(approval_id: int, db_path=None) -> List[str]:
     top_fix = summary["top_fix"]
     reasons = summary["reasons"]
 
+    if verdict not in ('PASS', 'APPROVED'):
+        return [f'Buyer checks: {buyer_reason(reasons)}',
+                'Next: Draft lo buyer, contents, use details improve cheyandi.']
     line1 = f"Council: {verdict} after {rounds} round(s); buyer conviction {conviction}/10; top fix: {top_fix}"
     line2 = f"Buyer conviction: {conviction}/10 | Top fix: {top_fix}"
     line3 = f"Reasons: {reasons[:120]}" if reasons else "Reasons: checked against quality guidelines"

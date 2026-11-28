@@ -1408,7 +1408,7 @@ def status_text(db_path=None):
         pipe_line = "Pipeline: unknown"
 
     # 6. Last run time IST
-    last_run_ist = "unknown"
+    last_run_ist = "record ledu (saved run timestamp ledu)"
     try:
         hb = public_export.get_public_cloud_heartbeat()
         end_ts = hb.get("last_run_end") or hb.get("last_run_start")

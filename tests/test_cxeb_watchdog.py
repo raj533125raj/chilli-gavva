@@ -57,4 +57,4 @@ class Report(unittest.TestCase):
             self.assertEqual(finish.call_args.kwargs['success'],expected)
     def test_actual_age_and_unknown_are_honest(self):
         self.assertEqual(daily_report.last_run_line({'minutes_since_last_success':95}),'Last good run: 95 min ago')
-        self.assertIn('unknown',daily_report.last_run_line({'minutes_since_last_run':2}))
+        self.assertIn('successful run timestamp ledu',daily_report.last_run_line({'minutes_since_last_run':2}))

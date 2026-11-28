@@ -34,8 +34,6 @@ MIN_DAILY_LIMIT, MAX_DAILY_LIMIT = 1, 20
 AUTO_REJECT_REASON = "Low score (auto)"
 STATE_SETTINGS_KEY = "auto_approve_settings"
 MAX_SHINGLE_SIMILARITY = 0.45
-QUOTA_MAX_WAIT_HOURS = 72
-CHECKER_MAX_BLOCK_HOURS = 72
 CHECKER_SINCE_KEY = "auto_approve_checker_block_since"
 
 # Backwards compatibility constant (legacy tests expect 70 when unconfigured)
@@ -480,7 +478,6 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
     now_dt = _as_utc(now)
     stopped = guardrails.is_paused(db_path) or guardrails.is_killed()
     broken_checker = None   # checked once, only when a draft gets that far
-    checker_since = _checker_since(db_path)
     approved_today = count_auto_approvals_today(db_path, now=now_dt)
     decided: List[Tuple[int, Set[str]]] = []   # (id, shingles) approved/rejected earlier in this pass
     plan = []
@@ -512,16 +509,11 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
                 decided.append((current["id"], _shingles(text)))
             elif not enabled:
                 entry["why"] = "off"
-            elif approved_today >= daily_limit and hours < QUOTA_MAX_WAIT_HOURS:
-                entry["why"] = "daily_limit"
             else:
                 if broken_checker is None:
                     broken_checker = has_broken_checker_signal(db_path)
                 if broken_checker:
-                    if checker_since and (now_dt - checker_since).total_seconds() >= CHECKER_MAX_BLOCK_HOURS * 3600:
-                        entry["action"], entry["why"] = "reject", "checker_problem"
-                    else:
-                        entry["why"] = "checker_signal"
+                    entry["why"] = "checker_signal"
                 elif checker_blocks(current.get("review")):
                     entry["why"] = "checker_revise"
                 else:
@@ -535,10 +527,19 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
                         is_sim = matched_id is not None
                     if is_sim:
                         entry["why"], entry["match"] = "similar", matched_id
+                    elif approved_today >= daily_limit:
+                        entry["action"], entry["why"] = "reject", "daily_limit"
                     else:
                         entry["action"], entry["why"] = "approve", "ready"
                         approved_today += 1   # the next draft sees this slot as used
                         decided.append((current["id"], _shingles(text)))
+    # Owner's 24-hour rule: safety refusals are decisions, never an endless wait.
+    # Keep owner OFF/pause and never exceed the chosen approval limit.
+    for entry in plan:
+        if (enabled and not stopped and entry['product'] and entry['hours'] >= AUTO_APPROVE_HOURS
+                and entry['action'] == 'wait'
+                and entry.get('why') in {'checker_signal', 'checker_revise', 'similar'}):
+            entry['action'] = 'reject'
     return plan
 
 
@@ -595,7 +596,11 @@ def auto_decide_drafts(db_path=None, now=None):
                                   "line": f"Draft #{approval_id} auto-approved (score {score}/100 >= {threshold}): "
                                           f"{display_title}"})
         elif entry["action"] == "reject":
-            reason = {"checker_problem": "checker problem", "proposal_timeout": "owner time ayipoyindi"}.get(
+            reason = {"checker_problem": "checker problem", "checker_signal": "checker problem",
+                      "checker_revise": "Buyer details inka ready kaaledu; Draft improve cheyali",
+                      "similar": "Idee lanti Pack already undi; kottha buyer use kavali",
+                      "daily_limit": "Daily approval limit aipoyindi; 24h Draft time complete",
+                      "proposal_timeout": "owner time ayipoyindi"}.get(
                 entry["why"], AUTO_REJECT_REASON)
             if reason == AUTO_REJECT_REASON:
                 current = guardrails.get_approval(approval_id, db_path) or {}
@@ -622,10 +627,10 @@ def auto_decide_drafts(db_path=None, now=None):
 # Why a draft is still waiting, in the owner's Tenglish (CCG-3).
 WHY_TEXT = {
     "under_24h": "inka 24 ganta kaaledu ({left}h migilindi)",
-    "daily_limit": "ee roju daily limit ({limit}) aipoyindi; repu run lo vastundi",
-    "similar": "recent draft #{match} laaga undi; meere choodandi",
-    "checker_signal": "checker signal paadu (last 5 scores okate); auto-approve aagindi",
-    "checker_revise": "Checker REVISE annadi; builder build cheyadu, meere decide cheyandi",
+    "daily_limit": "ee roju daily limit ({limit}) aipoyindi; 24h Draft ni reject chestundi",
+    "similar": "recent draft #{match} laaga undi; 24h tarvata reject chestundi",
+    "checker_signal": "quality scores okate; 24h tarvata reject chestundi",
+    "checker_revise": "buyer details ready kaaledu; 24h tarvata reject chestundi",
     "off": "auto-approve OFF lo undi",
     "paused": "robot pause lo undi",
     "no_time": "draft time teliyadu; meere decide cheyandi",
@@ -633,7 +638,7 @@ WHY_TEXT = {
     "ready": "next run lo auto-approve avutundi",
     "proposal": "proposal: meere decide cheyali (auto-approve cheyadu)",
     "proposal_timeout": "owner time ayipoyindi; next run lo proposal reject avutundi",
-    "checker_problem": "checker problem; 3 rojulu aagindi, next run lo reject avutundi",
+    "checker_problem": "quality score nammakanga ledu; 24h tarvata reject chestundi",
 }
 KIND_LABEL = {"scout_idea": "Scout idea", "trend_proposal": "Trend", "code_patch": "Code patch",
               "tool_draft": "Tool", "media_task": "Media"}

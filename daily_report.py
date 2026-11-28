@@ -45,7 +45,14 @@ def _providers(conn, since_day):
     parts = [f"{p} {'OK' if ok else 'FAIL'} ({ok} ok, {fail} failed)" for p, ok, fail in rows]
     import llm_router
     header = "AI: " + "; ".join(parts) if parts else "AI: not used in the last day"
-    return header + "\n" + "\n".join(llm_router.provider_reason_lines(conn))
+    reasons = llm_router.provider_reason_lines(conn)
+    reasons = [line for line in reasons if not optional_missing(line)]
+    return header + "\n" + "\n".join(reasons)
+
+
+def optional_missing(line):
+    return (line.split(':', 1)[0] in {'OpenRouter', 'FreeLLMAPI', 'GitHubModels'}
+            and ('key ledu' in line or ': OFF' in line))
 
 
 def _clock_status(status_fn=None):
@@ -69,11 +76,29 @@ def door_bell_line(reply):
     return line
 
 
-def last_run_line(reply):
+def last_run_line(reply, db_path=None, now=None, state_path=None):
+    import json
+    import math
     minutes = reply.get('minutes_since_last_success')
-    if type(minutes) not in (int, float) or minutes < 0:
-        return 'Last good run: unknown'
-    return f'Last good run: {round(minutes)} min ago'
+    if type(minutes) in (int, float) and math.isfinite(minutes) and minutes >= 0:
+        return f'Last good run: {round(minutes)} min ago'
+    if state_path is None and os.environ.get('RUNNER_TEMP'):
+        state_path = pathlib.Path(os.environ['RUNNER_TEMP']) / 'robot-failure-state.json'
+    if state_path:
+        try:
+            value = json.loads(pathlib.Path(state_path).read_text()).get('last_successful_run')
+            stamp = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+            current = now or _now()
+            if current.tzinfo is None:
+                current = current.replace(tzinfo=datetime.timezone.utc)
+            minutes = (current - stamp).total_seconds() / 60
+            if minutes >= 0:
+                return f'Last good run: {round(minutes)} min ago (saved run state)'
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+    return 'Last good run: record ledu (alarm/cache lo successful run timestamp ledu)'
 
 
 def _minutes(status_fn=None, reply=None):
@@ -217,7 +242,7 @@ def product_path_lines(db_path=None, now=None, include_built=True):
     if queued:
         lines.append(f"Approved build queue: {queued} (ee report tarvata ade run lo build; migilite next run; /packs)")
     if p['council_waiting'] or p['council_improved'] or p['council_rejected']:
-        lines.append(f"Council: AI kosam waiting {p['council_waiting']} | improve chesinavi {p['council_improved']} | reject {p['council_rejected']}")
+        lines.append(f"Buyer checks: AI kosam waiting {p['council_waiting']} | improve chesinavi {p['council_improved']} | reject {p['council_rejected']}")
     split = ""
     if p["needs_fix"]:
         split = (f" — robot fix chestondi {p['fix_robot']}, owner decision kavali {p['fix_owner']}"
@@ -244,7 +269,7 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
     providers = _providers(conn, (now - datetime.timedelta(days=1)).date().isoformat())
     buttons = _count(conn, "SELECT COUNT(*) FROM button_log WHERE ts >= ?", (since,))
     auto_rejected = _count(conn, "SELECT COUNT(*) FROM approvals WHERE status = 'rejected' AND decided_ts >= ? "
-                                 "AND (reason LIKE 'Low score (auto)%' OR reason IN ('checker problem', 'owner time ayipoyindi'))", (since,))
+                                 "AND (reason LIKE 'Low score (auto)%' OR reason IN ('checker problem', 'owner time ayipoyindi', 'Buyer details inka ready kaaledu; Draft improve cheyali', 'Idee lanti Pack already undi; kottha buyer use kavali', 'Daily approval limit aipoyindi; 24h Draft time complete'))", (since,))
     # Only the robot's own decisions: the owner's button approvals have no reason (CCG-1 cause 4)
     auto_approved = _count(conn, "SELECT COUNT(*) FROM approvals WHERE status = 'approved' AND decided_ts >= ? "
                                  "AND reason = 'auto-approved'", (since,))
@@ -305,7 +330,7 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
              '; '.join(product_path_lines(db_path, now, include_built=False)),
              upload_packs_line(products_dir=products_dir, db_path=db_path, now=now) + f"; Listed: {numbers['listed']}",
              flat(product_counts.sell_test_line(db_path, products_dir, now)),
-             '; '.join((_minutes(reply=clock), door_bell_line(clock), last_run_line(clock))),
+             '; '.join((_minutes(reply=clock), door_bell_line(clock), last_run_line(clock, db_path, now))),
              button_timing.line(db_path, now) + f"; Button presses received in the last 24h: {buttons}",
              "Errors: " + ("; ".join(errors) if errors else "none")
              + "; " + __import__("telegram_selfcheck").line(db_path)
@@ -349,6 +374,11 @@ def weekly_text(db_path=None, now=None):
         f"Approved: {approved}. Rejected: {rejected} (top reasons: {top})",
         f"Real money: ${week:.2f} this week, ${total:.2f} in total (only payouts recorded with proof)"
     ]
+
+    import llm_router
+    missing = [line for line in llm_router.provider_reason_lines(db_path) if optional_missing(line)]
+    if missing:
+        lines.append('Optional AI setup (weekly): ' + '; '.join(missing))
 
     # Guarded weekly routine run (BINNY-V5B) — never delays or breaks daily report; skipped when CHILLI_TEST=1
     if os.environ.get("CHILLI_TEST") != "1":

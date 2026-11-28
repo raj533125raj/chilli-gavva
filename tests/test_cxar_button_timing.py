@@ -52,4 +52,4 @@ class MedianTimingTests(unittest.TestCase):
 
     def test_unavailable_observation_is_explicit(self):
         with mock.patch('always_on.call',return_value=None):self.assertFalse(button_timing.record('fake',1,self.db,NOW))
-        self.assertIn('unknown',button_timing.line(self.db,NOW))
+        self.assertIn('last 24h measured press results levu',button_timing.line(self.db,NOW))

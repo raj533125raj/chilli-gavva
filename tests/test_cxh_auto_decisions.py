@@ -41,14 +41,14 @@ class AutoDecisionTests(QueueFixture):
         self.assertEqual(auto_approve.auto_decide_drafts(self.db,NOW)[0]["action"],"rejected")
         self.assertIn("Format check chudandi",self.reason(aid))
 
-    def test_daily_limit_has_a_72_hour_escape(self):
+    def test_daily_limit_rejects_at_24_hours_without_an_escape(self):
         auto_approve.save_settings({"enabled":True,"threshold":70,"daily_limit":0},self.db)
         young=self.add("Waiting quota planner",87,71)
         due=self.add("Overdue quota workbook",91,72)
         low=self.add("Below owner threshold",40,100)
         actions={d["id"]:d["action"] for d in auto_approve.auto_decide_drafts(self.db,NOW)}
-        self.assertEqual(actions,{due:"approved",low:"rejected"})
-        self.assertEqual(guardrails.get_approval(young,self.db)["status"],"pending")
+        self.assertEqual(actions,{young:"rejected",due:"rejected",low:"rejected"})
+        self.assertEqual(auto_approve.count_auto_approvals_today(self.db,NOW),0)
 
     def test_quota_escape_does_not_bypass_revise_or_similarity(self):
         auto_approve.save_settings({"enabled":True,"threshold":70,"daily_limit":0},self.db)
@@ -56,15 +56,15 @@ class AutoDecisionTests(QueueFixture):
         guardrails.decide(original,True,self.db)
         duplicate=self.add("Exact duplicate worksheet",88,80)
         revise=self.add("Needs extra checking",85,90,verdict="revise")
-        self.assertEqual(auto_approve.auto_decide_drafts(self.db,NOW),[])
         reasons={r["id"]:r["why"] for r in auto_approve._plan(self.db,NOW)}
         self.assertEqual(reasons,{duplicate:"similar",revise:"checker_revise"})
+        decisions=auto_approve.auto_decide_drafts(self.db,NOW)
+        self.assertEqual({d['id']:d['action'] for d in decisions},{duplicate:'rejected',revise:'rejected'})
 
-    def test_broken_checker_rejects_after_three_continuous_days(self):
+    def test_broken_checker_rejects_overdue_drafts_without_three_more_days(self):
         ids=[self.add(f"Independent subject {i}",88,30+i) for i in range(12)]
-        self.assertEqual(auto_approve.auto_decide_drafts(self.db,NOW),[])
+        decisions=auto_approve.auto_decide_drafts(self.db,NOW)
         self.assertEqual(auto_approve.auto_decide_drafts(self.db,NOW+datetime.timedelta(hours=71)),[])
-        decisions=auto_approve.auto_decide_drafts(self.db,NOW+datetime.timedelta(hours=72))
         self.assertEqual({d["id"] for d in decisions},set(ids))
         self.assertEqual({d["action"] for d in decisions},{"rejected"})
         self.assertEqual({self.reason(aid) for aid in ids},{"checker problem"})
@@ -109,7 +109,8 @@ class AutoDecisionTests(QueueFixture):
     def test_fake_clock_is_saved_and_limits_the_next_run(self):
         for i,score in enumerate((81,83,86,89)): self.add(f"Unique print subject {i}",score,30+i)
         first=auto_approve.auto_decide_drafts(self.db,NOW)
-        self.assertEqual(len(first),2)
+        self.assertEqual(len(first),4)
+        self.assertEqual(sum(d["action"]=="approved" for d in first),2)
         self.assertEqual(auto_approve.count_auto_approvals_today(self.db,NOW),2)
         self.assertEqual(auto_approve.auto_decide_drafts(self.db,NOW),[])
         for d in first: self.assertEqual(guardrails.get_approval(d["id"],self.db)["decided_ts"],NOW.isoformat())

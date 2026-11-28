@@ -25,4 +25,4 @@ assert.equal((await worker.tick(env,now,fetchFn)).action,'budget-wait');
 
     def test_daily_report_uses_actual_run_age(self):
         self.assertEqual(daily_report.last_run_line({'minutes_since_last_success':720}),'Last good run: 720 min ago')
-        self.assertIn('unknown',daily_report.last_run_line({'minutes_since_last_dispatch':1}))
+        self.assertIn('successful run timestamp ledu',daily_report.last_run_line({'minutes_since_last_dispatch':1}))

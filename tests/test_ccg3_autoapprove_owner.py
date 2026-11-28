@@ -55,7 +55,7 @@ class LimitSettingTests(Base):
         ids = [self.add(f"Draft: [Budget Sheets Agent] sheet {i}", _pass(85), 30 + i) for i in range(4)]
         auto_approve.set_daily_limit(3, self.db)
         decided = auto_approve.auto_decide_drafts(self.db, now=NOW)
-        self.assertEqual([d["id"] for d in decided], ids[:3])
+        self.assertEqual([d["id"] for d in decided if d["action"] == "approved"], ids[:3])
 
     def test_limit_keeps_other_settings_and_range(self):
         settings = auto_approve.set_daily_limit(5, self.db)
@@ -90,7 +90,8 @@ class WaitingReportTests(Base):
         self.assertIn("19h migilindi", next(d["why_text"] for d in report["drafts"] if d["id"] == young))
         # the report is exactly what the next run does
         decided = {d["id"]: d["action"] for d in auto_approve.auto_decide_drafts(self.db, now=NOW)}
-        self.assertEqual(decided, {low: "rejected", ready1: "approved", ready2: "approved"})
+        self.assertEqual(decided, {low: "rejected", revise: "rejected", similar: "rejected",
+                                   ready1: "approved", ready2: "approved", limited: "rejected"})
 
     def test_checker_signal_and_off(self):
         for i in range(5):

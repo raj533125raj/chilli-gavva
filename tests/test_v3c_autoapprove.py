@@ -336,10 +336,10 @@ class SafeAutoApproveTests(unittest.TestCase):
         auto_approve.save_settings({"enabled": True, "threshold": 75, "daily_limit": 2}, self.db)
 
         decisions = auto_approve.auto_decide_drafts(self.db, now=self.fixed_now)
-        # Should NOT be auto-approved due to similarity > 0.45
-        self.assertEqual(len(decisions), 0)
+        # The 24-hour rule rejects duplicates without approving an unsafe draft.
+        self.assertEqual([(d['id'], d['action']) for d in decisions], [(aid_cand, 'rejected')])
         item = guardrails.get_approval(aid_cand, self.db)
-        self.assertEqual(item["status"], "pending")
+        self.assertEqual(item["status"], "rejected")
 
     def test_28_similarity_ignores_self_id(self):
         aid = self.add_draft(
@@ -380,9 +380,9 @@ class SafeAutoApproveTests(unittest.TestCase):
         self.assertEqual(approved[0]["id"], aid1)
         self.assertEqual(approved[1]["id"], aid2)
 
-        # 3rd draft remains pending
+        # The limit still permits only two approvals; excess overdue work is rejected.
         item3 = guardrails.get_approval(aid3, self.db)
-        self.assertEqual(item3["status"], "pending")
+        self.assertEqual(item3["status"], "rejected")
 
     def test_32_custom_daily_limit_1_enforced(self):
         auto_approve.save_settings({"enabled": True, "threshold": 75, "daily_limit": 1}, self.db)
