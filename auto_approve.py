@@ -262,10 +262,7 @@ def is_similar_to_recent_draft(
     if not candidate_text:
         return False, 0.0, None
 
-    cand_words = tokenize_words(candidate_text)
-    if cand_words and cand_words[0] == "draft":
-        cand_words = cand_words[1:]
-    cand_shingles = get_word_shingles(cand_words, k=5)
+    cand_shingles = _shingles(candidate_text)
     if not cand_shingles:
         return False, 0.0, None
 
@@ -300,10 +297,7 @@ def is_similar_to_recent_draft(
                 continue
 
             ref_combined = f"{title or ''} {payload or ''}"
-            ref_words = tokenize_words(ref_combined)
-            if ref_words and ref_words[0] == "draft":
-                ref_words = ref_words[1:]
-            ref_shingles = get_word_shingles(ref_words, k=5)
+            ref_shingles = _shingles(ref_combined)
 
             sim = jaccard_similarity(cand_shingles, ref_shingles)
             if sim > max_sim:
@@ -544,7 +538,12 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
 
 
 def _shingles(text: str) -> Set[str]:
-    """5-word shingles exactly like is_similar_to_recent_draft (leading 'draft' dropped)."""
+    """Compare buyer substance; mandatory format/license/delivery fields are shared metadata.
+
+    Same content with different compliance metadata remains a duplicate. The
+    five-word shingle algorithm and similarity threshold are unchanged.
+    """
+    text = re.sub(r"(?im)^\s*(?:FILE FORMAT|PAGES|ORIENTATION|LICENSE|DELIVERY)\s*:[^\n]*(?:\n|$)", "", text or "")
     words = tokenize_words(text)
     if words and words[0] == "draft":
         words = words[1:]

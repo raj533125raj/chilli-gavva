@@ -23,3 +23,11 @@ class FinalRegressions(unittest.TestCase):
                 path=Path(temp)/name;path.parent.mkdir(parents=True,exist_ok=True)
                 path.write_text('gsk_'+'z'*24)
                 self.assertEqual(secret_guard.scan_file(str(path)),[])
+
+    def test_duplicate_comparison_ignores_only_required_new_metadata(self):
+        import auto_approve
+        from tests.test_cxgb_honesty import GOOD
+        changed=GOOD.replace('6 pages','11 pages').replace('Portrait','Landscape').replace('Personal use only','Personal use')
+        self.assertEqual(auto_approve._shingles(GOOD),auto_approve._shingles(changed))
+        self.assertEqual(auto_approve.jaccard_similarity(auto_approve._shingles(GOOD),auto_approve._shingles(changed)),1)
+        self.assertEqual(auto_approve.MAX_SHINGLE_SIMILARITY,0.45)

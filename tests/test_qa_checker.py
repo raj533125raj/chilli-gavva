@@ -14,7 +14,7 @@ import workforce  # noqa: E402
 
 DRAFT = ("PRODUCT NAME: Freelancer Budget Sheet\n"
          "BUYER: freelancers whose income changes every month\n"
-         "PRICE: 7 USD\n"
+         "PRICE: [amount]\n"
          "PLATFORM: Payhip\n"
          "WHAT'S INSIDE: Instructions tab; Income Log (Date, Client, Amount); Bills (Bill, Due, Cost); "
          "Buffer Fund (Month, Target, Saved); Dashboard with monthly totals.\n"

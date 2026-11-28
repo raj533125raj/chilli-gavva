@@ -282,7 +282,7 @@ class ImproverTests(Base):
 
 
 class AIDownTests(Base):
-    GOOD = ("PRODUCT NAME: Budget Sheet\nBUYER: freelancers\nPRICE: 9 USD\nPLATFORM: Payhip\n"
+    GOOD = ("PRODUCT NAME: Budget Sheet\nBUYER: freelancers\nPRICE: [amount]\nPLATFORM: Payhip\n"
             "WHAT'S INSIDE: 3 tabs\nHOW TO USE: 1. Copy. 2. Fill.\nLISTING TITLE: Budget Sheet\n"
             "LISTING DESCRIPTION: Simple.\nSEARCH TAGS: a, b, c, d, e")
 

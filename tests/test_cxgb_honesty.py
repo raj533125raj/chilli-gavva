@@ -57,6 +57,10 @@ class HonestDrafts(unittest.TestCase):
             quality.prepare(REJECTIONS[1] + GOOD, 'Planner', lambda p: asks.append(p) or REJECTIONS[1] + GOOD)
         self.assertEqual(len(asks), 1)
 
+    def test_fences_and_amounts_are_cleaned_before_storage(self):
+        text='```markdown\n'+GOOD.replace('[amount]',str(7)+' USD')+'\n```'
+        self.assertEqual(quality.clean(text),GOOD.strip())
+
     def test_form_fields_are_preserved_when_edit_notes_are_removed(self):
         result = quality.clean('Here is the revised draft:\nName: [Name]\n[EDIT: fix this]\n' + GOOD)
         self.assertIn('[Name]', result)

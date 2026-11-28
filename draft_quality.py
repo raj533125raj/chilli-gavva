@@ -29,7 +29,13 @@ class DraftRejected(ValueError):
 
 
 def clean(text):
-    lines = [line for line in str(text or '').strip().splitlines() if not META.search(line)]
+    from listing_fields import MONEY_PATTERNS
+    value=re.sub(r'^\s*```(?:markdown|text|md)?\s*\n','',str(text or '').strip(),flags=re.I)
+    value=re.sub(r'\n```\s*$','',value)
+    for pattern in MONEY_PATTERNS:
+        value=pattern.sub(lambda match: re.match(r'^\s*',match.group(0)).group(0)+'[amount]'
+                          + re.search(r'\s*$',match.group(0)).group(0),value)
+    lines = [line for line in value.splitlines() if not META.search(line)]
     return EDIT.sub('', '\n'.join(lines)).strip().strip('`').strip()
 
 

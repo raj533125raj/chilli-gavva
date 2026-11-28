@@ -26,17 +26,17 @@ class DailyCard(unittest.TestCase):
                  patch('product_counts.sell_test_line',return_value='Sell test ready: 8/8 packs'), \
                  patch('llm_router.provider_reason_lines',return_value=['Cloudflare: key ledu; owner setup chudandi.']):
                 text=daily_report.daily_text(db,NOW,status_fn=lambda:{},products_dir=products)
-            expected='''Meeru cheyali: /listnext — ready Pack ni Gumroad lo pettandi.
+            expected='''Meeru cheyali: /gumroad guide — Gumroad Settings → Advanced → Create application → Generate access token; GitHub Settings → Secrets and variables → Actions → New repository secret: GUMROAD_ACCESS_TOKEN.
 Chilli Gavva daily report (2026-11-26)
 Drafts: 0 made, 0 waiting, 0 approved (last 24h); Auto-decided (last 24h): 0 approved, 0 rejected
 Products built: 0; Built products (last 24h): none
-Product drafts waiting: 0; Proposals waiting: 16 + 0 Self-Improvement (product drafts kaadu, meere decide); Approved today: 0 (owner 0, auto 0); Built today: 0 / queue 0 / why waiting: queue complete; Needs fix today: 32 (top: truth_or_build: Failed to parse spec) — robot fix chestondi 32, owner decision kavali 0
+Product drafts waiting: 0; Proposals waiting: 16 + 0 Self-Improvement (product drafts kaadu, meere decide); Approved today: 0 (owner 0, auto 0); Built today: 0 / queue 0 / why waiting: queue complete; Needs fix today: 32 (top: truth_or_build: Failed to parse spec) — robot fix chestondi 32, owner decision kavali 0; Council pass rate today: completed reviews levu
 Upload packs ready: 9 (send /packs to see them); Listed: 0
 Sell test ready: 8/8 packs
 GitHub runs: unknown this month (alarm clock not reachable); Door bell: unknown; Last good run: record ledu (alarm/cache lo successful run timestamp ledu)
 /buttontest median: measure ledu (last 24h measured press results levu; /buttontest press cheyandi); Button presses received in the last 24h: 0
 Errors: none; Telegram self-check: next run lo check chestundi
-Next step for owner: check upload packs; Next: /listnext — ready Pack ni Gumroad lo pettandi.
+Next step for owner: Gumroad setup okkasari cheyandi; Next: /gumroad guide — Gumroad Settings → Advanced → Create application → Generate access token; GitHub Settings → Secrets and variables → Actions → New repository secret: GUMROAD_ACCESS_TOKEN.
 AI: not used in the last day
 Cloudflare: key ledu; owner setup chudandi.'''
             self.assertEqual(text,expected)

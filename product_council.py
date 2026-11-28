@@ -511,6 +511,7 @@ def review_approved(approval_id, draft_text, topic, ctx=None, db_path=None):
         if issues:
             reason = "; ".join(issues)
             remember("rejected", reason, candidate)
+            council_learning.remember(topic, candidate, issues, db_path)
             return {"status": "rejected", "verdict": "NEEDS YOU", "reasons": issues, "reason": reason}
         # Save before rechecking, so outages and process restarts cannot trigger
         # repeated rewrites or lose the one improved version.
