@@ -10,6 +10,7 @@ import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
+INFRA = ('state_store.py', 'scripts/product_parts.py')
 STATE = ('agent_data.db', 'agent_data.db-wal', 'agent_data.db-shm', 'agent_data.db.enc',
          'products.tar.gz.enc', 'products.tar.gz.enc.parts', 'products.version', 'exported_content', 'web/data/status.json', '.scheduler_locks')
 
@@ -79,6 +80,9 @@ def select(repo, work, outcome, baseline):
         remove(repo / name)
     for name in names:
         copy_path(work / 'green' / name, repo / name)
+    # Storage transport must understand today's pointer even when older runtime code runs.
+    for name in INFRA:
+        copy_path(work / 'current' / name, repo / name)
     for parent in {Path(name).parent for name in names if name.endswith('.py')}:
         remove(repo / parent / '__pycache__')
     manifest['fallback'] = names
@@ -88,7 +92,7 @@ def select(repo, work, outcome, baseline):
 
 def restore_code(repo, work):
     manifest = json.loads((work / 'manifest.json').read_text())
-    for name in set(manifest['fallback']) - set(manifest['current']):
+    for name in (set(manifest['fallback']) | set(INFRA)) - set(manifest['current']):
         remove(repo / name)
     for name in manifest['current']:
         copy_path(work / 'current' / name, repo / name)

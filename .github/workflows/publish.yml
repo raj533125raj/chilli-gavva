@@ -50,6 +50,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+      - name: Restore verified products snapshot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 state_store.py restore
       - name: Open the database
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
@@ -57,7 +61,7 @@ jobs:
       - name: Unpack private products
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
-        run: python3 scripts/product_parts.py join && python3 scripts/db_crypt.py unpack-products
+        run: python3 state_store.py verify-local && python3 scripts/db_crypt.py unpack-products
       - name: Build owner-approved pages
         run: |
           python3 -c 'import site_builder; pages = site_builder.build(); print(f"Built {len(pages)} approved page(s).")'

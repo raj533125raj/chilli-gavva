@@ -17,7 +17,7 @@ class MergeTests(unittest.TestCase):
             if 'db_crypt.py pack-products' in line:
                 self.assertIn('product_parts.py split', line)
         self.assertIn('git ls-files -- products.tar.gz.enc products.tar.gz.enc.parts', text)
-        self.assertIn('product_parts.py join && python3 scripts/db_crypt.py unpack-products', text)
+        self.assertIn('state_store.py verify-local && python3 scripts/db_crypt.py unpack-products', text)
         save = text.split('- name: Save state')[1].split('- name: Update')[0]
         self.assertIn('products.tar.gz.enc.parts', save)
         self.assertNotIn('git add products.tar.gz.enc\n', save)

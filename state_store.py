@@ -218,3 +218,85 @@ def restore_archive(root=ROOT, client=None, previous=None):
     if archive.is_file():
         return 'legacy'
     return 'empty'
+
+
+def prepare_save(root=ROOT, client=None, send=None):
+    """Called once per real save, before encrypting the database and committing."""
+    root = Path(root)
+    path = root / POINTER
+    old = json.loads(path.read_text()) if path.exists() else {}
+    count = max(0, int(old.get('successful_saves', 0)))
+    from scripts import product_parts
+    try:
+        if client is None:
+            raise StoreError('Products storage credentials unavailable')
+        pointer = publish_archive(root / ARCHIVE, client)
+        pointer.update(mode='release', successful_saves=count + 1, dual=count < 3)
+    except (StoreError, OSError, ValueError):
+        # A failed upload cannot leave a pointer to an absent asset. Resume parts
+        # even after migration, so a temporary Release outage never loses work.
+        product_parts.split(str(root / ARCHIVE), str(root / product_parts.PARTS_DIR))
+        digest = sha256(root / ARCHIVE)
+        pointer = dict(asset='products-' + digest[:16] + '.tar.gz.enc', sha256=digest,
+                       size=(root / ARCHIVE).stat().st_size, mode='parts',
+                       successful_saves=count, dual=True)
+    pointer['migration_notified'] = bool(old.get('migration_notified'))
+    pointer['size_notified'] = bool(old.get('size_notified'))
+    if pointer['dual']:
+        product_parts.split(str(root / ARCHIVE), str(root / product_parts.PARTS_DIR))
+    if send and not pointer['dual'] and not pointer['migration_notified']:
+        pointer['migration_notified'] = bool(send('Products storage marindi ✅'))
+    if send and pointer['size'] > 1536 * 1024 * 1024 and not pointer['size_notified']:
+        pointer['size_notified'] = bool(send('Products backup size ekkuva; old Packs archive check cheyandi.'))
+    atomic(path, (json.dumps(pointer, sort_keys=True) + '\n').encode())
+    return pointer
+
+
+def verify_local(root=ROOT):
+    root = Path(root)
+    archive = root / ARCHIVE
+    if not archive.exists():
+        from scripts import product_parts
+        product_parts.join(str(archive), str(root / product_parts.PARTS_DIR))
+    pointer = root / POINTER
+    if pointer.exists():
+        value = validate(json.loads(pointer.read_text()))
+        if sha256(archive) != value['sha256'] or archive.stat().st_size != value['size']:
+            raise StoreError('Local products do not match the database pointer')
+    return True
+
+
+def main(argv=None):
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('restore', 'prepare-save', 'prune', 'verify-local', 'needs-parts'))
+    args = parser.parse_args(argv)
+    try:
+        if args.action == 'needs-parts':
+            pointer = json.loads((ROOT / POINTER).read_text())
+            return 0 if pointer.get('dual') or pointer.get('mode') == 'parts' else 1
+        if args.action == 'verify-local':
+            verify_local()
+        else:
+            try:
+                client = GitHub(os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GITHUB_TOKEN'))
+            except StoreError:
+                client = None
+            if args.action == 'restore':
+                print('Products snapshot: ' + restore_archive(client=client))
+            elif args.action == 'prepare-save':
+                import notify
+                pointer = prepare_save(client=client, send=notify.send)
+                print('Products save mode: ' + pointer['mode'])
+            elif client is not None:
+                pointer = json.loads((ROOT / POINTER).read_text())
+                if pointer.get('mode') == 'release':
+                    prune(client, current=pointer['asset'])
+        return 0
+    except (StoreError, OSError, ValueError, KeyError):
+        print('Products snapshot unavailable; refusing an unmatched state save.')
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
