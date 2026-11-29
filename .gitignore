@@ -42,3 +42,4 @@ logs/
 
 # After the three-save dual migration, parts exist only as a local outage fallback.
 /products.tar.gz.enc.parts/
+/web/data/status.json.tmp
