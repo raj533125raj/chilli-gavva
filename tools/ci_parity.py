@@ -161,6 +161,9 @@ def main(argv=None):
                                 '--cycles-only'], env, repo, work / 'after-save-cycles.log')
         print('\n'.join((work / 'after-save-cycles.log').read_text().splitlines()[-8:]), flush=True)
         ok = saved_ok and ok
+        sell_ok = run_checked([str(hosted), 'tools/sell_rehearsal.py'], env, repo, work / 'sell-rehearsal.log')
+        print('\n'.join((work / 'sell-rehearsal.log').read_text().splitlines()[-8:]), flush=True)
+        ok = sell_ok and ok
         print('CI PARITY: ' + ('PASS' if ok else 'FAIL'), flush=True)
         return 0 if ok else 1
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

@@ -141,7 +141,9 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
         aid=str(row.get('pack_id','')).split('-')[0]
         if not aid.isdigit() or int(aid) not in listed:continue
         clean,_=tg_listed.validate_url(row.get('link'))
-        if clean!=listed[int(aid)]:continue
+        import gumroad_samples
+        lead=gumroad_samples.lead_link(int(aid),db_path)
+        if clean not in {listed[int(aid)],lead}:continue
         image=Path(row.get('asset',''))
         if not image.is_absolute():image=auto.ROOT/image
         # A plan cannot upload arbitrary local/private images outside its products tree.

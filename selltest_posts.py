@@ -22,6 +22,9 @@ def _assets(products, packs, links, now, sample_ids=()):
         from selltest_site import tracked_link
         link=tracked_link(link,'pinterest')
         source=products/('samples' if pack['id'] in sample_ids else 'upload')/pack['folder']
+        if pack['id'] in sample_ids:
+            lead=products/'lead-samples'/pack['folder']
+            if lead.is_dir():source=lead
         target=products/'marketing'/pack['folder']
         if not source.is_dir() or source.is_symlink():
             continue
@@ -31,7 +34,7 @@ def _assets(products, packs, links, now, sample_ids=()):
             valid=meta.is_file() and not pin_ready.check_pins(pin_dir)
             data=json.loads(meta.read_text()) if valid else {}
             if not valid or any(p.get('link')!=link for p in data.get('pins',[])):
-                pin_ready.make_pins(source,pin_dir,now=now,store_link=link)
+                pin_ready.make_campaign_pins(source,pin_dir,now=now,store_link=link)
             car_dir=target/'carousel'
             if not (car_dir/carousel_maker.READY_FILE).is_file() or carousel_maker.check_ready_carousel(car_dir):
                 carousel_maker.make_ready_carousel(source,car_dir,now=now)
@@ -92,7 +95,11 @@ def build(products_dir, run, old_plan, db_path=None, now=None):
                     base='Free sample: '+base
                 title=planner.clean_caption(base+': '+HOOKS[occurrence%len(HOOKS)],100)
                 item.update(row);row=item
-                row.update(title=title,caption_short=title,link=tracked_link(link,'pinterest') if channel=='pinterest' else link)
+                # The automatic uploader verifies title/description against the
+                # checked image metadata. Keep that exact title; the hand-post
+                # hook belongs only to the owner's caption preview.
+                row.update(caption_short=title,link=tracked_link(link,'pinterest') if channel=='pinterest' else link)
+                if channel!='pinterest':row['title']=title
                 if channel=='carousel':
                     row['caption']=title+'\nLink: '+link
             plan.append(row)

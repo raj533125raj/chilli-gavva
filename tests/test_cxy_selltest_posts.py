@@ -36,7 +36,11 @@ class SellPlanTests(unittest.TestCase):
             self.assertEqual([r['channel'] for r in rows],['pinterest']*3+['carousel'])
             self.assertEqual(len({r['pack_id'] for r in rows[:3]}),3)
         pins=[p for p in plan if p['channel']=='pinterest']
-        self.assertEqual(len({p['title'] for p in pins}),42)
+        self.assertEqual(len({p['caption_short'] for p in pins}),42)
+        import json
+        for row in pins:
+            meta=json.loads((Path(row['asset']).parent/'pins.json').read_text())
+            self.assertTrue(any(p['file']==Path(row['asset']).name and p['title']==row['title'] and p['description']==row['description'] for p in meta['pins']))
         self.assertLessEqual(max(sum(p['pack_id']==f for p in pins) for f in {p['pack_id'] for p in pins}),6)
         for row in plan:
             index=next(i for i,p in enumerate(self.packs) if p['folder']==row['pack_id'])
