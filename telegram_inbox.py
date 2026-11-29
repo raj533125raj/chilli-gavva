@@ -465,6 +465,7 @@ def send_alert(token, chat_id, text, buttons=None, db_path=None, now=None):
     The same error alert goes out at most once per UTC day; repeats are only counted for /errors.
     Replies to the owner's own commands never come here: those always get an answer."""
     import message_diet
+    diagnostics.error_queued(text,db_path,now)
     return message_diet.dispatch(text, lambda value: send_text(token, chat_id, value, buttons), db_path, now)
 
 
@@ -2029,7 +2030,7 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
     if data == 'cb:diet:more':
         handled, result = call_plugins('/more',token,owner_chat_id,db_path=db_path)
         if isinstance(result,dict) and result.get('text'):
-            send_text(token,owner_chat_id,result['text'])
+            send_text(token,owner_chat_id,result['text'],keyboard=result.get('keyboard'))
         return 'Vivaram pampanu.\nNext: /more chudandi.' if handled else None
     if data and (data.startswith("cb:cube:") or data.startswith("cube:")):
         import cubes

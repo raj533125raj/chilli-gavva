@@ -16,6 +16,8 @@ def connect(db_path=None):
     conn = guardrails.connect(db_path or DATABASE.get())
     conn.execute('CREATE TABLE IF NOT EXISTS message_events(day TEXT, hash TEXT, category TEXT, text TEXT, '
                  'PRIMARY KEY(day,hash))')
+    if 'carded' not in {row[1] for row in conn.execute('PRAGMA table_info(message_events)')}:
+        conn.execute('ALTER TABLE message_events ADD COLUMN carded INTEGER NOT NULL DEFAULT 0')
     conn.execute('CREATE TABLE IF NOT EXISTS message_sends(day TEXT, hash TEXT, kind TEXT, '
                  'PRIMARY KEY(day,hash))')
     if 'delivered' not in {row[1] for row in conn.execute('PRAGMA table_info(message_sends)')}:
@@ -55,7 +57,7 @@ def enqueue(text, db_path=None, now=None, group=None):
     text = public_export.scrub_text(str(text))[:3500]
     digest = hashlib.sha256(text.encode()).hexdigest()
     with connect(db_path) as conn:
-        conn.execute('INSERT OR IGNORE INTO message_events VALUES(?,?,?,?)',
+        conn.execute('INSERT OR IGNORE INTO message_events(day,hash,category,text) VALUES(?,?,?,?)',
                      (day(now), digest, group or category(text), text))
         conn.execute('DELETE FROM message_events WHERE day < ?',
                      ((notification_hours.local_now(now).date()-dt.timedelta(days=8)).isoformat(),))
@@ -111,7 +113,7 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         DELIVERING.reset(marker)
 
 
-def card(kind, db_path=None, now=None):
+def card(kind, db_path=None, now=None, event_limit=None):
     """Short scheduled summary from real saved facts, with one owner action."""
     import daily_report
     import gumroad_autolist
@@ -120,7 +122,8 @@ def card(kind, db_path=None, now=None):
     facts = daily_report.product_path(db_path, now)
     sales = gumroad_sales.counts(db_path)
     with connect(db_path) as conn:
-        events = dict(conn.execute('SELECT category,COUNT(*) FROM message_events WHERE day=? GROUP BY category', (day(now),)))
+        events = dict(conn.execute('SELECT category,COUNT(*) FROM message_events WHERE carded=0 AND rowid<=? GROUP BY category',
+                                  (event_limit if event_limit is not None else 9223372036854775807,)))
     title = 'Ee roju' if kind == 'morning' else 'Ee roju em ayyindi'
     lines = [title,
              f"Drafts {facts['drafts_waiting']} waiting; Packs {facts['built']} build ayyayi",
@@ -129,19 +132,24 @@ def card(kind, db_path=None, now=None):
     council=council_learning.pass_rate(db_path,now)
     lines[1]+='; Council pass '+(f'{council[0]/council[1]*100:.0f}% ({council[0]}/{council[1]})' if council else 'unknown')
     if kind=='evening' and facts['council_rejected']:
-        lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi — robot sari chestondi"
+        import robot_health
+        import product_council
+        reasons=robot_health.query(db_path,"SELECT reason,COUNT(*) AS n FROM council_approved_reviews "
+            "WHERE status='rejected' AND ts>=? GROUP BY reason ORDER BY n DESC,reason LIMIT 1",
+            ((now-dt.timedelta(days=1)).isoformat(),))
+        reason=' ('+product_council.buyer_reason(reasons[0][0])+')' if reasons else ''
+        lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi{reason} — robot sari chestondi"
+    names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
+             'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
+    summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6))
     if notification_hours.local_now(now).weekday()==6:
         import robot_health
         health=robot_health.snapshot(db_path,now)
-        lines.append(f"Sunday: Robot health {health['score']}/100; Proposals {facts['rule_proposals']}")
+        lines.append((summary+'; ' if summary else '')+f"Sunday: Robot health {health['score']}/100; Proposals {facts['rule_proposals']}")
         import optional_steps
         optional=optional_steps.summary(db_path,now)
         if optional:lines[-1]+='; '+optional
-    elif events:
-        names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
-                 'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
-        summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6))
-        if summary:lines.append(summary)
+    elif summary:lines.append(summary)
     lines.append('Next: /more pampandi; vivaram chudandi.')
     return '\n'.join(lines)
 
@@ -152,12 +160,19 @@ def scheduled(send, db_path=None, now=None):
     if notification_hours.quiet(now) or minute < 510 or minute >= 1320:
         return False
     kind = 'morning' if minute < 1170 else 'evening'
-    return dispatch(card(kind,db_path,now), send, db_path, now, kind)
+    with connect(db_path) as conn:
+        limit=conn.execute('SELECT COALESCE(MAX(rowid),0) FROM message_events').fetchone()[0]
+    sent=dispatch(card(kind,db_path,now,limit), send, db_path, now, kind)
+    if sent:
+        with connect(db_path) as conn:
+            conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?)',
+                         (limit,'optional','proposal',local.weekday()==6))
+    return sent
 
 
 def details(db_path=None, now=None):
     with connect(db_path) as conn:
-        rows = conn.execute('SELECT text,category FROM message_events WHERE day=? AND category!=? ORDER BY rowid DESC LIMIT 20',
+        rows = conn.execute('SELECT text,category FROM message_events WHERE (day=? OR carded=0) AND category!=? ORDER BY rowid DESC LIMIT 20',
                             (day(now),'optional')).fetchall()
     sunday=notification_hours.local_now(now).weekday()==6
     parts=[row[0] for row in reversed(rows) if row[1]!='proposal' or sunday]

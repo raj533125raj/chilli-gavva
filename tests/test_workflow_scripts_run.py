@@ -45,7 +45,9 @@ class WorkflowScriptTests(unittest.TestCase):
             'tools/ci_test_plan.py': [(['--baseline-file', 'baseline.txt'], 0)],
             'tools/ci_install.py': [(['--skip-apt', '--retries', '1'], 0)],
             'tools/run_tests_chunked.py': [(['--tests-dir', 'tests', '--jobs', '1'], 0)],
-            'tools/last_green.py': [(['--help'], 0)],
+            'tools/last_green.py': [(['prepare','--repo','history','--work','history-runtime'],0),
+                (['select','--repo','history','--work','history-runtime','--outcome','failure','--baseline-file','baseline.txt'],0),
+                (['restore-code','--repo','history','--work','history-runtime'],0)],
             'scheduler.py': [(['--dry-run'], 0)],
             'cloud_runner.py': [([], 0)],
             'telegram_inbox.py': [([], 0)],
@@ -98,6 +100,15 @@ class WorkflowScriptTests(unittest.TestCase):
             env.update(HOME=str(work), PYTHONPATH=os.pathsep.join((str(hooks), str(work))),
                        RUNNER_TEMP=str(runner), DB_KEY=secrets.token_urlsafe(32),
                        PYTHONDONTWRITEBYTECODE='1', RUN_STATUS='success')
+            history=work/'history';history.mkdir()
+            def git(*args):
+                return subprocess.check_output(['git',*args],cwd=history,stderr=subprocess.PIPE).decode().strip()
+            git('init','-q');git('config','user.name','workflow fixture');git('config','user.email','name@example.com')
+            (history/'entry.py').write_text('VERSION = 1\n')
+            git('add','entry.py');git('commit','-qm','good entry')
+            (work/'baseline.txt').write_text(git('rev-parse','HEAD'))
+            (history/'entry.py').write_text('VERSION = 2\n')
+            git('commit','-qam','current entry')
             def run(script, args, code=0):
                 result = subprocess.run([sys.executable, script, *args], cwd=work, env=env,
                                         capture_output=True, text=True, timeout=90)
@@ -117,6 +128,8 @@ class WorkflowScriptTests(unittest.TestCase):
                         if script == 'backup_check.py' and args != ['drill']:
                             run('scripts/db_crypt.py', ['encrypt'])
                         run(script, args, code)
+                        if script=='tools/last_green.py' and args[0]!='prepare':
+                            self.assertEqual((history/'entry.py').read_text(),'VERSION = '+('1' if args[0]=='select' else '2')+'\n')
             status = json.loads((work / 'web/data/status.json').read_text())
             self.assertIn('generated_at', status)
 

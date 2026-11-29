@@ -242,8 +242,26 @@ def error_sent(text, db_path=None, now=None):
         pass
 
 
+def error_queued(text,db_path=None,now=None):
+    """Count errors kept for card/details without claiming Telegram delivery."""
+    if not looks_like_error(text):return
+    try:
+        conn=_error_conn(db_path)
+        try:
+            day=_day(now);key=ERROR_STATE_PREFIX+error_key(text);rec=_load(conn,key)
+            rec={'day':day,'count':int(rec.get('count') or 0)+1 if rec.get('day')==day else 1,
+                 'sent':bool(rec.get('sent')) if rec.get('day')==day else False,
+                 'queued':True,'head':_head(text)}
+            _save(conn,key,rec)
+            for old,value in conn.execute("SELECT key,value FROM telegram_state WHERE key LIKE ?",(ERROR_STATE_PREFIX+'%',)).fetchall():
+                if old!=key and _parse(value).get('day')!=day:conn.execute('DELETE FROM telegram_state WHERE key=?',(old,))
+            conn.commit()
+        finally:conn.close()
+    except Exception:pass
+
+
 def errors_today(db_path=None, now=None):
-    """[(first line, count)] for errors that reached the owner today, most repeated first."""
+    """[(first line, count)] for recorded errors today, most repeated first."""
     day = _day(now)
     out = []
     try:
@@ -257,7 +275,7 @@ def errors_today(db_path=None, now=None):
         return []
     for (value,) in rows:
         rec = _parse(value)
-        if rec.get("day") == day and rec.get("sent"):
+        if rec.get("day") == day and (rec.get("sent") or rec.get('queued')):
             out.append((str(rec.get("head") or "?"), int(rec.get("count") or 1)))
     return sorted(out, key=lambda item: (-item[1], item[0]))
 

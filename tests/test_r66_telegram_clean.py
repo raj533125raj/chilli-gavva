@@ -180,18 +180,12 @@ class TestR66TelegramClean(unittest.TestCase):
              mock.patch.object(ti, "alert_new_drafts", return_value=0), \
              mock.patch.object(ti, "remind_waiting_drafts", return_value=False):
 
-            # Simulate first run of the day
             import daily_report
-            with mock.patch.object(daily_report, "maybe_send", return_value=True) as mock_daily:
-                res1 = ti.run(self.db)
-                self.assertTrue(res1["daily_report"])
-                mock_daily.assert_called_once()
-
-            # Simulate second run / retry on the same IST day
-            with mock.patch.object(daily_report, "maybe_send", return_value=True) as mock_daily2:
-                res2 = ti.run(self.db)
-                self.assertFalse(res2["daily_report"])
-                mock_daily2.assert_not_called()
+            with mock.patch.object(daily_report,'_now',return_value=datetime.datetime(2026,11,27,4)):
+                self.assertTrue(ti.run(self.db)['daily_report'])
+                self.assertFalse(ti.run(self.db)['daily_report'])
+            self.assertEqual(len(self.sent),1)
+            self.assertIn('/more',self.sent[0][1])
 
     def test_send_text_scrubbing_and_length_limit(self):
         """Outgoing messages are scrubbed of secrets, tokens, emails, money and capped <= 3500 chars."""
@@ -219,8 +213,8 @@ class TestR66TelegramClean(unittest.TestCase):
 
         with mock.patch.object(notify, "_telegram_configured", return_value=(True, "tok", OWNER)), \
              mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
-            notify.send("Notice: Bearer token123 key=abc user@domain.com " + "Z" * 5000,
-                        now=datetime.datetime(2026,11,27,7,tzinfo=datetime.timezone.utc))
+            notify.send("Sale vachindi: Bearer token123 key=abc user@domain.com " + "Z" * 5000,
+                        db_path=self.db,now=datetime.datetime(2026,11,27,7,tzinfo=datetime.timezone.utc))
 
         sent_text = captured["data"]["text"]
         self.assertNotIn("token123", sent_text)

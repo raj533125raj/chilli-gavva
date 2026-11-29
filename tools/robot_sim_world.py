@@ -870,6 +870,10 @@ def _github(req, url, path):
     if path.startswith('/git/matching-refs/') and method=='GET':
         prefix='refs/'+path.removeprefix('/git/matching-refs/')
         return [{'ref':ref} for ref in _load('github_refs.json',[]) if ref.startswith(prefix)]
+    if path.startswith('/git/ref/tags/') and method=='GET':
+        ref='refs/'+path.removeprefix('/git/ref/')
+        if ref in _load('github_refs.json',[]):return {'ref':ref,'object':{'sha':MAIN_SHA}}
+        raise _http_error(url,404,{'message':'Not Found'})
     if path == "/git/refs" and method == "POST":
         try:
             ref = json.loads(_body(req).decode("utf-8") or "{}").get("ref", "")

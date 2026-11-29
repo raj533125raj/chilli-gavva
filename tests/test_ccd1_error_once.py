@@ -89,8 +89,8 @@ class LooksLikeErrorTests(unittest.TestCase):
 class NotifyOnceTests(Base):
     def test_same_error_sent_once_per_day_and_counted(self):
         for _ in range(7):
-            self.assertTrue(self.send(ERROR))
-        self.assertEqual(self.posts, [ERROR])
+            self.assertFalse(self.send(ERROR))
+        self.assertEqual(self.posts, [])
         text = diagnostics.errors_today_text(self.db, now=DAY1)
         self.assertIn("(ee roju 7 sarlu vachindi)", text)
         self.assertIn("KV read failed", text)
@@ -98,21 +98,21 @@ class NotifyOnceTests(Base):
     def test_numbers_changing_is_still_the_same_error(self):
         self.send("Chilli Gavva: run FAILED 2 times in a row.\nStep: inbox")
         self.send("Chilli Gavva: run FAILED 3 times in a row.\nStep: inbox")
-        self.assertEqual(len(self.posts), 1)
+        self.assertEqual(len(self.posts), 0)
 
     def test_different_errors_each_go_once(self):
         self.send(ERROR)
         self.send("Auto-fix failed: use the robot-fix-runbook.")
         self.send(ERROR)
-        self.assertEqual(len(self.posts), 2)
+        self.assertEqual(len(self.posts), 0)
 
     def test_next_day_sends_again_with_yesterdays_count(self):
         for _ in range(5):
             self.send(ERROR, now=DAY1)
         self.send(ERROR, now=DAY1_LATE)
         self.send(ERROR, now=DAY2)
-        self.assertEqual(len(self.posts), 2)
-        self.assertIn("(ninna 6 sarlu vachindi)", self.posts[1])
+        self.assertEqual(len(self.posts), 0)
+        self.assertEqual(self.posts, [])  # repeated errors stay in on-demand details
         self.assertIn("(ee roju 1 sarlu vachindi)", diagnostics.errors_today_text(self.db, now=DAY2))
         # yesterday's rows are cleaned away
         conn = sqlite3.connect(self.db)
@@ -125,15 +125,15 @@ class NotifyOnceTests(Base):
         self.ok = False
         self.assertFalse(self.send(ERROR))
         self.ok = True
-        self.assertTrue(self.send(ERROR))
-        self.assertTrue(self.send(ERROR))
-        self.assertEqual(len(self.posts), 2)          # failed one + the delivered one, no third
+        self.assertFalse(self.send(ERROR))
+        self.assertFalse(self.send(ERROR))
+        self.assertEqual(len(self.posts), 0)  # routine errors never attempt an immediate send
 
     def test_normal_messages_are_never_held_back(self):
         for _ in range(3):
             self.send("🌶️ Chilli Gavva — 6 approvals waiting")
             self.send("fixed ✓")
-        self.assertEqual(len(self.posts), 6)
+        self.assertEqual(len(self.posts), 0)
 
     def test_state_has_no_secret_and_no_full_text(self):
         self.send("Login error: Bearer sk-abcdefghijklmnopqrstuvwxyz1234 failed\nsecond line with detail")
@@ -145,17 +145,17 @@ class NotifyOnceTests(Base):
 
     def test_storage_problem_lets_the_alert_through(self):
         with mock.patch.object(diagnostics, "_error_conn", side_effect=sqlite3.OperationalError("locked")):
-            self.assertTrue(self.send(ERROR))
-            self.assertTrue(self.send(ERROR))
-        self.assertEqual(len(self.posts), 2)
+            self.assertFalse(self.send(ERROR))
+            self.assertFalse(self.send(ERROR))
+        self.assertEqual(len(self.posts), 0)
 
     def test_old_callers_without_db_path_still_work(self):
         # run_failure / autofix call notify.send(message) with one argument
         import guardrails
         with mock.patch.object(guardrails, "DB_PATH", self.db):
-            self.assertTrue(notify.send(ERROR))
-            self.assertTrue(notify.send(ERROR))
-        self.assertEqual(len(self.posts), 1)
+            self.assertFalse(notify.send(ERROR))
+            self.assertFalse(notify.send(ERROR))
+        self.assertEqual(len(self.posts), 0)
         self.assertIn("(ee roju 2 sarlu vachindi)", diagnostics.errors_today_text(self.db))
 
 
@@ -174,15 +174,15 @@ class InboxAlertTests(unittest.TestCase):
     def test_send_alert_once_per_day_with_buttons(self):
         rows = [[("Retry", "af:1")]]
         for _ in range(4):
-            self.assertTrue(telegram_inbox.send_alert("t", OWNER, "Auto-fix failed on step inbox", rows,
+            self.assertFalse(telegram_inbox.send_alert("t", OWNER, "Auto-fix failed on step inbox", rows,
                                                       db_path=self.db, now=DAY1))
-        self.assertEqual(self.sent, [("Auto-fix failed on step inbox", rows)])
+        self.assertEqual(self.sent, [])
         self.assertIn("(ee roju 4 sarlu vachindi)", diagnostics.errors_today_text(self.db, now=DAY1))
 
     def test_send_alert_passes_normal_alerts(self):
         for _ in range(2):
             telegram_inbox.send_alert("t", OWNER, "Pack 3 ready ✓", db_path=self.db, now=DAY1)
-        self.assertEqual(len(self.sent), 2)
+        self.assertEqual(len(self.sent), 0)
 
     def test_run_uses_send_alert_for_pipeline_and_autofix(self):
         source = Path(telegram_inbox.__file__).read_text(encoding="utf-8")

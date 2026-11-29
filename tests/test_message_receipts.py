@@ -27,6 +27,17 @@ class Refs:
 
 
 class DurableMessages(unittest.TestCase):
+    def test_offline_workflow_world_runs_the_actual_git_ref_http_protocol(self):
+        import autofix
+        from tools import robot_sim_world as world
+        with tempfile.TemporaryDirectory() as tmp,patch.object(world,'SIM_DIR',tmp),patch('urllib.request.urlopen',side_effect=world.fake_urlopen):
+            api=autofix.GitHub({'GITHUB_REPOSITORY':'fixture/robot','GITHUB_TOKEN':'fixture'})
+            for letter in ('a','b','c','d'):
+                self.assertTrue(daily_receipts.message_claim('2026-11-29',letter*64,'urgent',env={},api=api))
+                self.assertTrue(daily_receipts.confirm_message('2026-11-29',letter*64,env={},api=api))
+            self.assertFalse(daily_receipts.message_claim('2026-11-29','e'*64,'urgent',env={},api=api))
+            self.assertEqual(len(daily_receipts.confirmed_messages('2026-11-29',env={},api=api)),4)
+
     def test_confirmed_hash_count_combines_robot_and_worker_without_text(self):
         api=Refs();day='2026-11-29'
         for digest in ('a'*64,'b'*64):

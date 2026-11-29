@@ -73,6 +73,7 @@ def send(message: str, db_path=None, now=None) -> bool:
         diagnostics.record("sendMessage", kind="empty_text")
         return False
     import message_diet
+    if not message_diet.DELIVERING.get():diagnostics.error_queued(message,db_path,now)
     return message_diet.dispatch(message, lambda text: _post(token, chat_id, text), db_path, now)
 
 

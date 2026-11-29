@@ -72,5 +72,30 @@ class MessageDietTests(unittest.TestCase):
         self.assertTrue(handled)
         self.assertIn('Draft useful details',result['text'])
 
+    def test_sunday_vivaram_keeps_real_proposal_approval_buttons(self):
+        import improver_loop
+        with improver_loop.connect(self.db) as conn:
+            aid=conn.execute("INSERT INTO learned_rules(rule_text,status,created_ts) VALUES(?,'proposed',?)",
+                             ('Use readable page headings',self.now.isoformat())).lastrowid
+        handled,result=inbox.call_plugins('/more','fixture',int('1234' '5678'),db_path=self.db,now=self.now)
+        self.assertTrue(handled)
+        self.assertIn('Use readable page headings',result['text'])
+        self.assertEqual(result['keyboard']['inline_keyboard'][0][0]['callback_data'],f'imp:a:{aid}')
+        with patch.object(inbox,'send_text',return_value=True):
+            inbox.handle_callback('fixture',int('1234' '5678'),f'imp:a:{aid}',self.db)
+        with improver_loop.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT status FROM learned_rules WHERE id=?',(aid,)).fetchone()[0],'approved')
+
+    def test_updates_after_evening_survive_until_next_morning_without_repeating(self):
+        monday=dt.datetime(2026,11,30,14,tzinfo=dt.timezone.utc)
+        self.assertTrue(diet.scheduled(self.send,self.db,monday))
+        diet.enqueue('New post ready after the evening card',self.db,monday.replace(hour=16),group='post')
+        self.assertFalse(diet.scheduled(self.send,self.db,monday.replace(hour=16)))
+        tomorrow=monday+dt.timedelta(days=1)
+        self.assertTrue(diet.scheduled(self.send,self.db,tomorrow.replace(hour=3)))
+        self.assertIn('Post updates 1',self.sent[-1])
+        self.assertTrue(diet.scheduled(self.send,self.db,tomorrow))
+        self.assertNotIn('Post updates',self.sent[-1])
+
 
 if __name__=='__main__':unittest.main()

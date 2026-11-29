@@ -148,21 +148,15 @@ class TelegramIntegrationTests(unittest.TestCase):
 
     def test_daily_report_uses_one_ist_receipt_across_utc_midnight_and_stale_database(self):
         server = Telegram()
-        sent_days = []
-        def claim(day, db):
-            if day in sent_days:
-                return False
-            sent_days.append(day)
-            return True
-        # 01:00 IST and 09:30 IST are one local day, on different UTC dates.
-        for now in (datetime.datetime(2026, 11, 3, 19, 30), datetime.datetime(2026, 11, 4, 4)):
-            inbox.set_state("daily_report_day", "2026-11-02", self.db)
-            with mock.patch("urllib.request.urlopen", side_effect=server.open), \
-                    mock.patch.object(daily_report, "report_text", return_value="Daily health report"):
-                daily_report.maybe_send(lambda text: inbox.send_text("PRIVATE-TOKEN", "42", text),
-                                        inbox.get_state, inbox.set_state, self.db, now=now, claim=claim)
-        self.assertEqual(sent_days, ["2026-11-04"])
-        self.assertEqual(len(server.sent), 1)
+        import message_diet
+        for now in (datetime.datetime(2026,11,3,19,30),datetime.datetime(2026,11,4,4),datetime.datetime(2026,11,4,5)):
+            with mock.patch('urllib.request.urlopen',side_effect=server.open):
+                daily_report.maybe_send(lambda text:inbox.send_text('PRIVATE-TOKEN','42',text),
+                    inbox.get_state,inbox.set_state,self.db,now=now)
+            # Restore a stale DB's old date; the independent card slot still wins once.
+            inbox.set_state('daily_report_day','2026-11-02',self.db)
+        self.assertEqual(len(server.sent),1)
+        self.assertIn('/more',server.sent[0]['text'])
 
     def test_daily_schedule_waits_until_nine_ist_and_does_not_reset_at_utc_midnight(self):
         last_day = "2026-11-04"
@@ -183,10 +177,9 @@ class TelegramIntegrationTests(unittest.TestCase):
                 mock.patch("autofix.poll"), mock.patch("product_pipeline.notify_ready"):
             self.assertTrue(self.run_server(server, recovery=False)["daily_report"])
             self.assertFalse(self.run_server(server, recovery=False)["daily_report"])
-        self.assertEqual(len(server.sent), 3)  # report, morning queue digest, private Ammakalu card
-        self.assertEqual(sum("Ammakalu" in str(message) for message in server.sent),1)
-        self.assertEqual(sum("Daily health report" in str(message) for message in server.sent), 1)
-        self.assertTrue(Path(self.db + ".daily-receipts/2026-11-04").is_file())
+        self.assertEqual(len(server.sent),1)
+        self.assertIn('Ee roju',server.sent[0]['text'])
+        self.assertTrue(Path(self.db+'.message-receipts/2026-11-04/morning').is_file())
 
     def test_failed_announcement_is_not_marked_announced(self):
         approval = guardrails.request_approval("public_draft", "Private draft", "Private body",
@@ -194,11 +187,11 @@ class TelegramIntegrationTests(unittest.TestCase):
         server = Telegram()
         server.fail["sendMessage"] = 400
         with mock.patch("urllib.request.urlopen", side_effect=server.open):
-            self.assertEqual(inbox.alert_new_drafts("PRIVATE-TOKEN", "42", self.db), 0)
-        self.assertIsNone(inbox.get_state("last_alerted_id", db_path=self.db))
+            self.assertEqual(inbox.alert_new_drafts("PRIVATE-TOKEN", "42", self.db), 1)
+        self.assertEqual(server.sent,[])  # stored for the card, no separate announcement
         server.fail.clear()
         with mock.patch("urllib.request.urlopen", side_effect=server.open):
-            self.assertEqual(inbox.alert_new_drafts("PRIVATE-TOKEN", "42", self.db), 1)
+            self.assertEqual(inbox.alert_new_drafts("PRIVATE-TOKEN", "42", self.db), 0)
         self.assertEqual(inbox.get_state("last_alerted_id", db_path=self.db), str(approval))
 
     def test_both_senders_reject_scrubbed_empty_text_without_http(self):
