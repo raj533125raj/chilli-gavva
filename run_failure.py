@@ -477,7 +477,7 @@ def save_count(path, count, alerted=False, autofix_dispatch=None, extra=None):
     if last_dispatch is not None:
         data["last_autofix_dispatch"] = last_dispatch
     for name in ("autofix_retry", "last_success_at", "last_successful_run", "last_run_failed_step",
-                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert"):
+                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert", "run_history"):
         if extra and name in extra:
             val = extra[name]
             if val is not None:
@@ -665,6 +665,23 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
     return count
 
 
+def record_run(state_path, status, env=None, now=None):
+    """Keep measured completed workflows in the already durable failure cache."""
+    env=os.environ if env is None else env
+    if status=='cancelled' or env.get('ROBOT_RAN')=='false':return
+    stamp=time.time() if now is None else now
+    doc=state_document(state_path)
+    rows=doc.get('run_history',[])
+    rows=rows if isinstance(rows,list) else []
+    run_id=env.get('GITHUB_RUN_ID','')
+    if not re.fullmatch('[0-9]+',run_id):run_id=str(stamp)
+    rows=[r for r in rows if isinstance(r,dict) and type(r.get('stamp')) in (int,float)
+          and math.isfinite(r['stamp']) and stamp-8*86400<=r['stamp'] and r.get('id')!=run_id]
+    rows.append({'id':run_id,'stamp':stamp,'ok':status=='success','fallback':env.get('ROBOT_FALLBACK')=='fallback'})
+    doc['run_history']=rows[-2000:]
+    write_state(state_path,doc)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -683,6 +700,7 @@ def main(argv=None):
     status = os.environ.get("RUN_STATUS", "failure")
     if status == "success" and os.environ.get("ROBOT_RAN") == "false":
         status = "cancelled"
+    record_run(directory / "robot-failure-state.json",status)
     finish(status, directory / "robot-failure-state.json", summary, send=owner_send)
     return 0
 

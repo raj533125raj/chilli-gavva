@@ -418,9 +418,10 @@ def weekly_text(db_path=None, now=None):
 def report_text(db_path=None, now=None, status_fn=None, products_dir=None):
     now = now or _now()
     text = daily_text(db_path, now, status_fn, products_dir=products_dir)
-    if now.weekday() == 6:
+    local_now=(now.replace(tzinfo=datetime.timezone.utc) if now.tzinfo is None else now).astimezone(IST)
+    if local_now.weekday() == 6:
         head, marker, health = text.partition("\nAI:")
-        text = head + "\n" + "; ".join(weekly_text(db_path, now).splitlines()) + marker + health
+        text = head + "\n" + "; ".join(weekly_text(db_path, now).splitlines()) + "\n" + __import__("robot_health").card(db_path,now) + marker + health
     from owner_private import OwnerPrivateText
     return OwnerPrivateText(text)
 
