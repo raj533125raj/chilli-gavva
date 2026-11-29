@@ -25,12 +25,12 @@ class CoverageTests(unittest.TestCase):
 
 @unittest.skipUnless(Image is not None, 'Pillow required')
 class ImportedFormatsTests(unittest.TestCase):
-    def test_new_formats_pass_real_listing_pins_carousel_and_upload(self):
+    def prove_formats(self, kinds):
         import listing_lint
         import pin_ready
         import carousel_maker
         import zipfile
-        for kind in sell_proof.FORMAT_ORDER:
+        for kind in kinds:
             with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temp:
                 row = sell_proof.prove(kind, Path(temp))
                 self.assertIn(row['status'], ('SELLABLE', 'ALMOST'), row)
@@ -44,6 +44,18 @@ class ImportedFormatsTests(unittest.TestCase):
                 self.assertTrue(pins['check']['ok'], pins)
                 carousel = carousel_maker.make_ready_carousel(pack, Path(temp)/'carousel')
                 self.assertTrue(carousel['check']['ok'], carousel)
+
+    def test_formats_1(self):
+        self.prove_formats(sell_proof.FORMAT_ORDER[0::4])
+
+    def test_formats_2(self):
+        self.prove_formats(sell_proof.FORMAT_ORDER[1::4])
+
+    def test_formats_3(self):
+        self.prove_formats(sell_proof.FORMAT_ORDER[2::4])
+
+    def test_formats_4(self):
+        self.prove_formats(sell_proof.FORMAT_ORDER[3::4])
 
 
 @unittest.skipUnless(Image is not None, 'Pillow required')
