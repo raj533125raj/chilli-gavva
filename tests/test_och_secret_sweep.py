@@ -306,6 +306,9 @@ class SecretSweepTests(unittest.TestCase):
                 # figure). report_text includes it on Sundays only, so the money check skips that one line here.
                 # The gap stays documented by test_weekly_letter_money_amount_is_a_known_gap below.
                 text = "\n".join(line for line in text.splitlines() if not line.startswith("Real money:"))
+                # Lead fix push123: compact reports join the Sunday letter into one line ("...; Real money: $0.00 ...;"),
+                # so drop only that segment (red on Sunday 29 Nov). Everything else on the line is still checked.
+                text = re.sub(r"Real money:[^;\n]*", "", text)
                 self.assert_clean(f"daily_report.{builder.__name__}", text)
 
     def test_weekly_letter_is_private_and_public_copy_redacts_amounts(self):

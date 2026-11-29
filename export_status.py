@@ -366,7 +366,21 @@ def _ai_health(db_path=None, checked_at=None):
 def write_status(path=None, db_path=None):
     path = path or STATUS_PATH
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    # Lead fix (runs #1056-#1060): build the whole snapshot first and replace the file only at the end, so a
+    # crash can never leave an empty status.json (an empty file stopped "Save state").
+    tmp = path + ".tmp"
+    try:
+        _write_snapshot(tmp, db_path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    os.replace(tmp, path)
+    return path
+
+
+def _write_snapshot(tmp, db_path=None):
+    with open(tmp, "w", encoding="utf-8") as f:
         # Keep build_status's legacy in-process shape; the file gains only extra fields.
         snapshot = dict(build_status(db_path))
         snapshot["ai_health"] = public_export.get_public_ai_health(db_path, snapshot["generated_at"])
@@ -409,11 +423,8 @@ def write_status(path=None, db_path=None):
             pass
         snapshot["marketing_kits_count"] = mkt_counts
         json.dump(public_export.scrub_public_data(snapshot), f, indent=1)
-    return path
 
 
-if __name__ == "__main__":
-    print("wrote", write_status())
 
 
 def get_freshness_fields(db_path=None):
@@ -463,3 +474,9 @@ def get_freshness_fields(db_path=None):
         "last_successful_run": last_successful,
         "last_run_failed_step": last_failed_step,
     }
+
+
+# Must stay at the very end: run as a script only after every function above is defined
+# (get_freshness_fields used to be defined after this block -> NameError -> empty status.json).
+if __name__ == "__main__":
+    print("wrote", write_status())
