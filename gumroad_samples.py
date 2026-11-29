@@ -59,8 +59,14 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
     import gumroad_autolist as auto
     if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):return []
     listed=set(tg_listed.listed_ids(db_path))
+    if older_than_today:
+        listed={aid for aid in listed if auto.local_day(dt.datetime.fromisoformat(tg_listed.get_listed(aid,db_path)['listed_ts'].replace('Z','+00:00')))<auto.local_day(now)}
+    if not listed:return []
+    attempts=auto.records(db_path)
+    completed={row['niche'] for row in rows(db_path) if row['aid'] in attempts and not (
+        attempts[row['aid']]['state']=='failed' and attempts[row['aid']]['tries']<2 and attempts[row['aid']]['day']<auto.local_day(now))}
     parents={}
-    for parent in auto.choices(db_path,products_dir,now):
+    for parent in auto.choices(db_path,products_dir,now,{'include':listed,'exclude_kinds':completed}):
         if parent.aid not in listed or parent.price<=0:continue
         if older_than_today:
             receipt=tg_listed.get_listed(parent.aid,db_path)
@@ -81,7 +87,7 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
         # Keep pack preparation outside the reservation transaction: buyer
         # preparation may write its own private check receipt.
         if row is not None and pid!=parent.aid:
-            parent=next((p for p in auto.choices(db_path,products_dir,now) if p.aid==pid and p.aid in listed),None)
+            parent=next((p for p in auto.choices(db_path,products_dir,now,{'include':{pid}}) if p.aid==pid and p.aid in listed),None)
             if parent is None:continue
         prior=auto.records(db_path).get(aid)
         if prior and not (prior['state']=='failed' and prior['tries']<2 and prior['day']<auto.local_day(now)):continue
@@ -91,7 +97,7 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
 
 
 def fresh(pack, db_path, products_dir):
-    parent=next((p for p in __import__('gumroad_autolist').choices(db_path,products_dir) if p.aid==pack.sample_parent),None)
+    parent=next((p for p in __import__('gumroad_autolist').choices(db_path,products_dir,None,{'include':{pack.sample_parent}}) if p.aid==pack.sample_parent),None)
     if parent is None:raise ValueError('Paid parent missing')
     return build(parent,pack.aid,db_path,products_dir)
 

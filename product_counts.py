@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 
-def snapshot(db_path, products_dir, marketing_dir=None, now=None):
+def snapshot(db_path, products_dir, marketing_dir=None, now=None, include=None):
     """Return current ready pack evaluations and the last-day built count.
 
     A ZIP on disk cannot override a failed or held database build. A missing database
@@ -28,7 +28,7 @@ def snapshot(db_path, products_dir, marketing_dir=None, now=None):
     packs=[]
     seen=set()
     for aid, title, path in sell_ready.find_all_ready_packs(products_dir):
-        if aid in seen or allowed.get(aid) != path.name:
+        if aid in seen or allowed.get(aid) != path.name or include is not None and aid not in include:
             continue
         evaluation=sell_ready.evaluate_pack(path, marketing_dir or Path(products_dir)/'marketing')
         if evaluation['status'] in (sell_ready.STATUS_SELLABLE, sell_ready.STATUS_ALMOST):

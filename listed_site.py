@@ -20,7 +20,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
     site=Path(site_dir)
     site.mkdir(parents=True,exist_ok=True)
     listed=set(tg_listed.listed_ids(db_path))
-    packs=selltest.candidates(db_path,products,now=None) if listed else []
+    packs=selltest.candidates(db_path,products,now=None,include=listed) if listed else []
     built=[]
     models=[]
     for pack in packs:

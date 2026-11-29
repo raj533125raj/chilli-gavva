@@ -35,6 +35,7 @@ class Kits(unittest.TestCase):
             result=pipeline.complete_missing_kits(self.db,str(self.out))
             self.assertEqual(result,{'completed':1,'blocked':0,'unchecked':0})
             self.assertEqual(pipeline.complete_missing_kits(self.db,str(self.out))['completed'],0)
+            self.assertEqual(pipeline.pending(self.db,str(self.out)),[])
         pack=self.out/'upload'/self.folder
         self.assertTrue(selltest_doctor.kit_ok(pack))
         import promise_check
@@ -60,6 +61,7 @@ class Kits(unittest.TestCase):
         self.assertEqual(result['unchecked'],1)
         with patch.object(pb,'is_held',return_value=True):
             self.assertEqual(pipeline.complete_missing_kits(self.db,str(self.out))['completed'],0)
+            self.assertEqual(pipeline.pending(self.db,str(self.out)),[])
         self.assertFalse((self.out/'upload'/self.folder).exists())
     def test_source_symlink_is_refused(self):
         outside=self.root/'outside';(self.out/self.folder).rename(outside)

@@ -114,13 +114,15 @@ def card(kind, db_path=None, now=None):
     lines = [title,
              f"Drafts {facts['drafts_waiting']} waiting; Packs {facts['built']} build ayyayi",
              f"Listed {gumroad_autolist.listed_today(db_path,now)}/2; Sales {sum(row['sales'] for row in sales if row['day']==day(now))}"]
+    import council_learning
+    council=council_learning.pass_rate(db_path,now)
+    lines[1]+='; Council pass '+(f'{council[0]/council[1]*100:.0f}% ({council[0]}/{council[1]})' if council else 'unknown')
     if kind=='evening' and facts['council_rejected']:
         lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi — robot sari chestondi"
     if notification_hours.local_now(now).weekday()==6:
         import robot_health
         health=robot_health.snapshot(db_path,now)
-        rate='unknown' if health['council_rate'] is None else f"{health['council_rate']*100:.0f}%"
-        lines.append(f"Sunday: Robot health {health['score']}/100; Council pass {rate}; Proposals {facts['rule_proposals']}")
+        lines.append(f"Sunday: Robot health {health['score']}/100; Proposals {facts['rule_proposals']}")
         import optional_steps
         optional=optional_steps.summary(db_path,now)
         if optional:lines[-1]+='; '+optional

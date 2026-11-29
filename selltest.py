@@ -86,12 +86,12 @@ def sync_ready(db_path=None, products_dir=None, now=None):
     return active(db_path)
 
 
-def candidates(db_path=None, products_dir=None, now=None):
+def candidates(db_path=None, products_dir=None, now=None, include=None):
     """Only database-approved, built, held-free packs that pass the real readiness and listing gates."""
     import product_counts
     import listing_lint
     import store_kits
-    view = product_counts.snapshot(_db(db_path), products_root(products_dir), now=now)
+    view = product_counts.snapshot(_db(db_path), products_root(products_dir), now=now,include=include)
     choices = []
     for aid, title, pack, evaluation in (view or {}).get('packs', []):
         if Path(pack).is_symlink():
@@ -129,7 +129,7 @@ def start(db_path=None, products_dir=None, now=None):
 def start_listed(aid, db_path=None, products_dir=None, now=None):
     """Explicit listing starts this READY pack once; duplicate links never restart its day."""
     import post_planner
-    pack = next((p for p in candidates(db_path,products_dir,now) if p['id']==aid),None)
+    pack = next((p for p in candidates(db_path,products_dir,now,include={aid}) if p['id']==aid),None)
     if pack is None:
         return 'READY Pack kavali; /ready lo fixes chudandi.'
     day = post_planner.owner_today(now).isoformat()

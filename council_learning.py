@@ -58,13 +58,28 @@ def pass_rate(db_path=None, now=None):
         return None
     try:
         with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True) as conn:
-            rows = conn.execute("SELECT verdict FROM council_debates WHERE id IN (SELECT MAX(id) FROM council_debates "
+            try:
+                rows = conn.execute("SELECT approval_id,ts,verdict FROM council_debates WHERE id IN (SELECT MAX(id) FROM council_debates "
                                 "WHERE stage='council_summary' AND substr(ts,1,10)=? AND approval_id IS NOT NULL "
                                 "AND verdict IN ('PASS','APPROVED','NEEDS YOU','RETRY','REJECT') GROUP BY approval_id)",
                                 (day,)).fetchall()
+            except sqlite3.Error:rows=[]
+            # A factual/buyer check can reject before asking the AI council.
+            # Those completed quality decisions must not inflate the pass rate.
+            try:
+                rows+=conn.execute("SELECT approval_id,ts,'REJECT' FROM council_approved_reviews "
+                                   "WHERE status='rejected' AND substr(ts,1,10)=?",(day,)).fetchall()
+            except sqlite3.Error:pass
     except sqlite3.Error:
         return None
-    return (sum(r[0] in ('PASS', 'APPROVED') for r in rows), len(rows)) if rows else None
+    latest={}
+    for aid,stamp,verdict in rows:
+        try:
+            moment=dt.datetime.fromisoformat(stamp.replace('Z','+00:00'))
+            if moment.tzinfo is None:moment=moment.replace(tzinfo=dt.timezone.utc)
+        except (ValueError,TypeError,AttributeError):continue
+        if aid not in latest or moment>=latest[aid][0]:latest[aid]=(moment,verdict)
+    return (sum(r[1] in ('PASS','APPROVED') for r in latest.values()),len(latest)) if latest else None
 
 
 def report_line(db_path=None, now=None):

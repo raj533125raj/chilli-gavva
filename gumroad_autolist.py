@@ -94,10 +94,38 @@ def flush_notices(db_path=None,send=None):
     return delivered
 
 
-def choices(db_path=None, products_dir=None, now=None):
+def choices(db_path=None, products_dir=None, now=None, selection=None):
     products = selltest.products_root(products_dir)
     ready = []
-    for pack in selltest.candidates(db_path, products, now):
+    if selection is None:
+        candidates=selltest.candidates(db_path,products,now)
+    else:
+        # Select cheap file metadata before rendering or checking buyer packs.
+        # Every chosen pack still goes through the unmodified full gates below.
+        import sell_ready
+        import store_kits
+        sources=[]
+        for aid,title,path in sell_ready.find_all_ready_packs(products):
+            if aid in selection.get('exclude',()) or selection.get('include') is not None and aid not in selection['include']:
+                continue
+            if not (path/listing_builder.PROFILE).is_file():continue
+            try:
+                kind=store_kits.gumroad_product_type(path,store_kits.parse_listing_file(path/'listing.txt'))
+                if kind in selection.get('exclude_kinds',()):continue
+                sources.append((aid,path,kind))
+            except (OSError,ValueError):continue
+        def checked():
+            used=set();counts=selection.get('counts',{})
+            while sources:
+                sources.sort(key=lambda row: ((row[1]/'product.zip').stat().st_size,row[0]) if selection.get('smallest')
+                             else (counts.get(row[2],0),row[2] in used,row[0]))
+                aid,path,kind=sources.pop(0)
+                for pack in selltest.candidates(db_path,products,now,include={aid}):
+                    yield pack
+                    if any(row.kind==kind for row in ready):used.add(kind)
+                    if selection.get('limit') and len(ready)>=selection['limit']:return
+        candidates=checked()
+    for pack in candidates:
         try:
             ready.append(listing_builder.build(products/'upload'/pack['folder'], db_path, products))
         except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, zipfile.BadZipFile):
@@ -118,7 +146,7 @@ def probe(db_path=None, products_dir=None, now=None, client=None, send=None):
         if pending:
             client.delete(pending)
             put('probe_cleanup', None, db_path)
-        packs = choices(db_path, products_dir, now)
+        packs = choices(db_path, products_dir, now, {'limit':1,'smallest':True})
         if not packs:
             raise APIError('SELLABLE Pack leda private listing profile ledu; /ready chudandi')
         pack = min(packs, key=lambda p: (p.zip_path.stat().st_size, p.aid))
@@ -186,7 +214,8 @@ def available(db_path=None, products_dir=None, now=None):
     for row in rows.values():
         if row['state'] in ('listed','disabled'):
             counts[row['kind']] = counts.get(row['kind'], 0) + 1
-    packs = [p for p in choices(db_path,products_dir,now) if p.aid not in listed and
+    excluded=listed | {aid for aid,row in rows.items() if not (row['state']=='failed' and row['tries']<2 and row['day']<local_day(now))}
+    packs = [p for p in choices(db_path,products_dir,now,{'exclude':excluded,'limit':2,'counts':counts}) if p.aid not in listed and
              (p.aid not in rows or rows[p.aid]['state'] == 'failed' and rows[p.aid]['tries'] < 2 and rows[p.aid]['day'] < local_day(now))]
     import gumroad_samples
     # A continuous paid backlog must not starve samples. Leave the first day

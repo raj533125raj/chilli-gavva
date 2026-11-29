@@ -293,7 +293,7 @@ def rotate_queue(items, delivered=()):
     return result
 
 
-def pending(db_path=None):
+def pending(db_path=None, out_dir=None):
     conn = connect(db_path)
     rows = conn.execute("SELECT a.id, a.title, a.payload, a.review FROM approvals a "
                         "LEFT JOIN product_deliveries d ON d.approval_id=a.id "
@@ -303,13 +303,19 @@ def pending(db_path=None):
                         "COALESCE(a.reason,'') = 'auto-approved', a.id").fetchall()
     built = set(r[0] for r in conn.execute("SELECT approval_id FROM product_deliveries WHERE status IN ('ready','prepared')"))
     build_columns = {r[1] for r in conn.execute("PRAGMA table_info(product_builds)")}
-    if {"approval_id", "status"} <= build_columns:
-        built.update(r[0] for r in conn.execute("SELECT approval_id FROM product_builds WHERE status='built'"))
+    if {"approval_id", "status", "folder"} <= build_columns:
+        from pathlib import Path
+        import selltest_doctor
+        products=Path(out_dir or product_builder.PRODUCTS_DIR)
+        # Legacy built rows predate product_deliveries. Once their actual kit
+        # is complete, do not spend another council/spec/build cycle on them.
+        built.update(aid for aid,folder in conn.execute("SELECT approval_id,folder FROM product_builds WHERE status='built'")
+                     if folder and Path(folder).name==folder and selltest_doctor.kit_ok(products/'upload'/folder))
     delivered = [(title,payload) for aid,title,payload in conn.execute(
         "SELECT id,title,payload FROM approvals WHERE status='approved' AND kind='public_draft'") if aid in built]
     conn.close()
     items = [dict(zip(("id", "title", "payload", "review"), row)) for row in rows
-             if not product_builder.is_held(row[0], db_path)]
+             if row[0] not in built and not product_builder.is_held(row[0], db_path)]
     return rotate_queue(items, delivered)
 
 
@@ -373,7 +379,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     results = []
     # Keep max_builds for existing CLI callers; approvals have already passed
     # their own quota. A second build quota strands approved backlogs.
-    for item in pending(db_path):
+    for item in pending(db_path,out_dir):
         aid, title, payload, review = (item[key] for key in ("id", "title", "payload", "review"))
         if time.monotonic() - started >= max_time_seconds or not _allowed(db_path):
             break
