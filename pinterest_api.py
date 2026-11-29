@@ -119,6 +119,7 @@ class Client:
 def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
     env=os.environ if env is None else env
     token,board=env.get('PINTEREST_ACCESS_TOKEN','').strip(),env.get('PINTEREST_BOARD_ID','').strip()
+    auto.put('optional:pinterest',bool(token and board),db_path)
     if not token or not board or not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):return []
     import post_planner
     import tg_listed

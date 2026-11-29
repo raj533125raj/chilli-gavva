@@ -199,10 +199,10 @@ def deploy(db_path=None, source_path=None, env=None, client=None, send=None, now
             return 'updated'
         except APIError as exc:
             if exc.status in (401,403):
-                key='permission:'+day
-                if not get(conn,key,False):
-                    put(conn,key,True)  # reserve before send; an ambiguous send must not spam
-                    send(PERMISSION)
+                put(conn,'status','permission_needed')
+                conn.commit()
+                import message_diet
+                message_diet.enqueue(PERMISSION,db_path,now,group='optional')
                 return 'permission_needed'
             return 'unavailable'
 

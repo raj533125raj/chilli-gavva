@@ -48,7 +48,10 @@ class Deploy(unittest.TestCase):
         for status in (401,403):
             self.api.status=status
             self.assertEqual(self.run_deploy(),'permission_needed')
-        self.send.assert_called_once_with(d.PERMISSION)
+        self.send.assert_not_called()
+        import message_diet
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM message_events WHERE category='optional'").fetchone()[0],1)
         self.assertEqual(self.api.uploads,[])
     def test_missing_state_binding_refuses_before_source_or_upload(self):
         self.api.config={'bindings':[]}
@@ -74,7 +77,10 @@ class Deploy(unittest.TestCase):
         self.api.upload=Mock(side_effect=d.APIError(403))
         self.assertEqual(self.run_deploy(),'permission_needed')
         self.api.upload.assert_called_once()
-        self.send.assert_called_once_with(d.PERMISSION)
+        self.send.assert_not_called()
+        import message_diet
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM message_events WHERE category='optional'").fetchone()[0],1)
 
     def test_real_transport_scopes_token_and_preserves_state_in_multipart(self):
         from email.parser import BytesParser

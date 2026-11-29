@@ -29,7 +29,7 @@ def day(now=None):
 
 def category(text):
     lower = text.lower()
-    if 'optional' in lower or any(word in lower for word in ('workers scripts:edit', 'openrouter', 'freellmapi', 'google code', 'pinterest token')):
+    if 'optional' in lower or any(word in lower for word in ('workers scripts:edit', 'openrouter', 'freellmapi', 'google code', 'pinterest token', 'pinterest trial-access', 'pinterest setup')):
         return 'optional'
     if 'council' in lower and any(word in lower for word in ('reject', 'vague', 'needs fix')):
         return 'council'
@@ -121,6 +121,9 @@ def card(kind, db_path=None, now=None):
         health=robot_health.snapshot(db_path,now)
         rate='unknown' if health['council_rate'] is None else f"{health['council_rate']*100:.0f}%"
         lines.append(f"Sunday: Robot health {health['score']}/100; Council pass {rate}; Proposals {facts['rule_proposals']}")
+        import optional_steps
+        optional=optional_steps.summary(db_path,now)
+        if optional:lines[-1]+='; '+optional
     elif events:
         names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
                  'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
@@ -148,4 +151,6 @@ def details(db_path=None, now=None):
     if sunday:
         import robot_health
         parts.append(robot_health.card(db_path,now))
+        import optional_steps
+        parts.extend(optional_steps.lines(db_path,now))
     return '\n\n'.join(parts) or 'Ee roju extra vivaram ledu.\nNext: /status chudandi.'
