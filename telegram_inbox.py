@@ -2496,6 +2496,11 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
         seen_message_keys.add(m_key)
         total_k_count = key_counts.get(m_key, 1)
         burst_note = f"\n\n(answered {total_k_count} messages)" if total_k_count > 1 else ""
+        if is_duplicate:
+            # Plugins can send files or pagination before returning. Skip the
+            # second execution itself, rather than only suppressing its final text.
+            handled += 1
+            continue
 
         import owner_talk
         import owner_commands

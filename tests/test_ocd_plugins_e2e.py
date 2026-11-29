@@ -317,14 +317,20 @@ class TestPluginBehaviour(PluginMixin, unittest.TestCase):
 
     def test_duplicate_owner_messages_are_answered_once(self):
         self.rec.clear()
+        single=[{'update_id':9,'message':{'chat':{'id':int(OWNER)},'text':'/menu'}}]
+        self.process_updates(single)
+        single_pages=list(self.rec.texts)
+        self.rec.clear()
         updates = [
             {"update_id": 10, "message": {"chat": {"id": int(OWNER)}, "text": "/menu"}},
             {"update_id": 11, "message": {"chat": {"id": int(OWNER)}, "text": "/menu"}},
         ]
         handled, _stats = self.process_updates(updates)
         self.assertEqual(handled, 2)
-        self.assertEqual(len(self.rec.texts), 1)
-        self.assertIn("answered 2 messages", self.rec.texts[0])
+        self.assertEqual(len(self.rec.texts), len(single_pages))
+        combined="\n".join(self.rec.texts)
+        self.assertEqual(combined.count("Chilli Gavva Menu"),1)
+        self.assertEqual(combined.count("answered 2 messages"),1)
 
     def test_owner_only_plugins_reject_non_owner_directly(self):
         self.ctx["chat_id"] = str(int("1111" "2222"))
