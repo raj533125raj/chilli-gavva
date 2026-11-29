@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parent
 
 
 def path_for(db_path=None):
+    import guardrails
+    if guardrails._TEST_DATABASE is not None:
+        return Path(str(db_path or guardrails.DB_PATH) + '.cycle-safety.json')
     if os.environ.get('RUNNER_TEMP'):
         return Path(os.environ['RUNNER_TEMP']) / 'robot-cycle-safety.json'
     return Path(str(db_path or ROOT / 'agent_data.db') + '.cycle-safety.json')

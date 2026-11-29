@@ -102,7 +102,7 @@ def save_restore(root,db,products,key):
     return saved
 
 
-def rehearse():
+def rehearse(live_shape=False, test_timeout=False):
     import daily_receipts
     import guardrails
     import gumroad_api
@@ -119,7 +119,7 @@ def rehearse():
     import tg_listed
     from tools.sell_proof import spec_for
     start=dt.datetime(2026,11,29,7,tzinfo=dt.timezone.utc)
-    world=OfflineAPI();sent=[]
+    world=OfflineAPI();sent=[];public_posts=[];fallback_mode="current"
     with tempfile.TemporaryDirectory(prefix='sell-rehearsal-state-') as tmp,ExitStack() as stack:
         root=Path(tmp);products=root/'products';db=root/'agent_data.db'
         stack.enter_context(patch.object(builder,'PRODUCTS_DIR',str(products)))
@@ -133,16 +133,65 @@ def rehearse():
         # Bind every notification to this real rehearsal day, even in a clock sweep.
         current=[start]
         def send(text):return notify.send(text,str(db),current[0])
-        for aid,kind in ((51,'sheets'),(52,'resume')):
-            spec=spec_for(kind)
+        kinds=((51,'sheets'),(52,'resume'))
+        if live_shape:
+            kinds=tuple((51+i,('sheets','resume')[i%2]) for i in range(12))
+            # Real production tables, no copied owner data or credentials.
             with guardrails.connect(str(db)) as conn:
-                conn.execute("INSERT INTO approvals(id,ts,kind,title,payload,status) VALUES(?,?,'public_draft',?,?,'approved')",
-                             (aid,start.isoformat(),spec.get('name',kind),json.dumps(spec)))
+                for aid in range(51,109):
+                    spec=spec_for(('sheets','resume')[(aid-51)%2])
+                    conn.execute("INSERT INTO approvals(id,ts,kind,title,payload,status) VALUES(?,?,'public_draft',?,?,'approved')",
+                        (aid,start.isoformat(),spec.get('name','Buyer Pack'),json.dumps(spec)))
+            auto.put('public_channel','@buyer_packs',str(db))
+            import telegram_inbox
+            stack.enter_context(patch.object(telegram_inbox,'send_photo',
+                side_effect=lambda token,target,path,caption='':public_posts.append((target,path,caption)) or True))
+        for index,(aid,kind) in enumerate(kinds):
+            spec=spec_for(kind)
+            if not live_shape:
+                with guardrails.connect(str(db)) as conn:
+                    conn.execute("INSERT INTO approvals(id,ts,kind,title,payload,status) VALUES(?,?,'public_draft',?,?,'approved')",
+                                 (aid,start.isoformat(),spec.get('name',kind),json.dumps(spec)))
             folder=builder.build_product(spec,aid,out_dir=str(products))
             builder._record(str(db),aid,'built',folder)
             verdict=builder.truth_check_folder(aid,folder,db_path=str(db),out_dir=str(products),notify_fn=send)
             require(verdict['verdict']=='ready','Buyer pack did not pass the real gates')
             (products/'upload'/folder/listing_builder.PROFILE).write_text(json.dumps({'price_cents':int('2'+'00')}))
+            if live_shape and index==9:
+                require(len(builder.builds(str(db)))==10,'Initial ten real packs missing')
+                print('BIG-16 DAY: initial 58 approved rows + 10 actual packs',flush=True)
+                with guardrails.connect(str(db)) as conn:
+                    require(conn.execute("SELECT COUNT(*) FROM approvals WHERE status='approved'").fetchone()[0]==58,'Initial schema shape changed')
+        if live_shape:print('BIG-16 DAY: two new real packs and kits built',flush=True)
+        before_day=root/'before-day.db'
+        shutil.copy2(db,before_day)
+        if test_timeout:
+            from tools import last_green, run_tests_chunked
+            import cycle_safety
+            import runpy
+            code=root/'cycle_entry.py'
+            code.write_text('from gumroad_autolist import run as run_cycle\n')
+            def git(*args):return subprocess.check_output(['git',*args],cwd=root,stderr=subprocess.PIPE).decode().strip()
+            git('init','-q');git('config','user.name','rehearsal');git('config','user.email','name@example.com')
+            git('add','cycle_entry.py');git('commit','-qm','Saved cycle entry')
+            baseline=git('rev-parse','HEAD')
+            code.write_text('raise RuntimeError("Candidate cannot run")\n')
+            git('commit','-qam','Broken candidate cycle entry')
+            snapshot=root/'code-snapshot'
+            safety=root/'cycle-safety.json'
+            stack.enter_context(patch.object(cycle_safety,'path_for',return_value=safety))
+            last_green.prepare(root,snapshot)
+            def timed_out(*args,**kwargs):
+                db.write_bytes(b'interrupted test state')
+                raise subprocess.TimeoutExpired(args[0],1)
+            result=run_tests_chunked.run_chunk(['tests.rehearsal_timeout'],runner=timed_out,timeout=1,log_func=lambda _:None)
+            require(result['timed_out'],'Fault did not time out the real chunk controller')
+            fallback_mode=last_green.select(root,snapshot,'failure',baseline)
+            require(fallback_mode=='fallback','Timeout did not select saved code')
+            selected_run=runpy.run_path(str(code))['run_cycle']
+            require(db.read_bytes()==before_day.read_bytes(),'Fallback did not restore pre-test DB')
+        else:
+            selected_run=auto.run
         with patch.dict(os.environ,{'GUMROAD_ACCESS_TOKEN':''}):
             require(not auto.maybe_start(str(db),products,start,send=send),'Token-free robot enabled itself')
         client=gumroad_api.Client('fixture-gumroad',opener=world.open)
@@ -150,11 +199,29 @@ def rehearse():
             require(auto.maybe_start(str(db),products,start,client,send),'Token probe did not arm automatic listings')
         require(len(world.deleted)==1,'Unpublished probe was not deleted')
         require(auto.enabled(str(db)),'Autolist is not ON')
-        paid=auto.run(str(db),products,start,client,send)
-        require(set(paid)=={51,52},'First day did not list two actual paid packs')
+        paid=selected_run(str(db),products,start,client,send)
+        if live_shape:print('BIG-16 DAY: two paid listings via official API client; mode='+fallback_mode,flush=True)
+        require(len(paid)==2 and (live_shape or set(paid)=={51,52}),'First day did not list two actual paid packs')
         require(auto.run(str(db),products,start,client,send)==[],'Daily cap allowed a third listing')
         require(auto.listed_today(str(db),start)==2,'First-day ledger lost the two listings')
+        if live_shape:
+            same_day_samples=gumroad_samples.choices(str(db),products,start)
+            require(same_day_samples,'No actual free sample built during the first day')
+            require(len(public_posts)==2,'New paid listings did not reach public Channel')
+            pages=listed_site.prepare(str(db),products)
+            require(len(pages)==2,'First-day Site missing')
+            pid=auto.records(str(db))[paid[0]]['product_id']
+            world.sales=[{'id':'sale-rehearsal','product_id':pid,'created_at':start.isoformat()}]
+            require(gumroad_sales.watch(str(db),start,client,send)==1,'First-day sale ledger missing')
+            require(message_diet.scheduled(send,str(db),start),'First-day morning card missing')
+            evening=start.replace(hour=14);current[0]=evening
+            require(message_diet.scheduled(send,str(db),evening),'First-day evening card missing')
+            evening_card=sent[-1]
+            require('Sales 1' in evening_card,'First-day evening sale count missing')
+            first_day_messages=list(sent)
+
         # Next day uses the same two slots for actual three-page free samples.
+        day_two_start=len(sent)
         next_day=start+dt.timedelta(days=1);current[0]=next_day
         samples=auto.run(str(db),products,next_day,client,send)
         require(len(samples)==2,'Next day did not list two free samples')
@@ -176,23 +243,48 @@ def rehearse():
         require(pins,'No actual checked Pin reached the official API client')
         require(all(any(gumroad_samples.lead_link(aid,str(db)) in row['link'] for aid in paid) for row in world.pins),
                 'Pins did not lead to the free sample')
-        pid=auto.records(str(db))[51]['product_id']
-        world.sales=[{'id':'sale-rehearsal','product_id':pid,'created_at':next_day.isoformat()}]
-        require(gumroad_sales.watch(str(db),next_day,client,send)==1,'Sale did not reach the private ledger')
+        if not live_shape:
+            pid=auto.records(str(db))[paid[0]]['product_id']
+            world.sales=[{'id':'sale-rehearsal','product_id':pid,'created_at':next_day.isoformat()}]
+            require(gumroad_sales.watch(str(db),next_day,client,send)==1,'Sale did not reach the private ledger')
+            evening=next_day.replace(hour=14);current[0]=evening
+            require(message_diet.scheduled(send,str(db),evening),'Evening card did not reach Telegram')
+            evening_card=sent[-1]
         require(sum(t.startswith('Sale vachindi') for t in sent)==1,'Sale did not send one immediate owner receipt')
-        evening=next_day.replace(hour=14);current[0]=evening
-        require(message_diet.scheduled(send,str(db),evening),'Evening card did not reach Telegram')
-        require('Sales 1' in sent[-1],'Evening card does not contain the real sale count')
+        require('Sales 1' in evening_card,'Evening card does not contain the real sale count')
+        if live_shape:
+            require(all('https://t.me/buyer_packs' in row['description'] for row in world.pins),'Pins missing Channel link')
+            require(all('https://t.me/buyer_packs' in (products/'listed-site'/f'listed-{aid}'/'index.html').read_text() for aid in paid),'Site missing Channel link')
+        if test_timeout:
+            last_green.restore_code(root,snapshot)
         saved=save_restore(root,db,products,secrets.token_urlsafe(32))
-        current[0]=next_day+dt.timedelta(days=1)
+        if live_shape:print('BIG-16 DAY: encrypted parts/pointer commit + plaintext discard/restore passed',flush=True)
+        if test_timeout:
+            cycle_safety.record_save('success',fallback_mode,path=safety,send=lambda _:None)
+            require(cycle_safety.read(safety)['save_failures']==0,'Fallback did not save successfully')
+        current[0]=next_day if live_shape else next_day+dt.timedelta(days=1)
         require(auto.listed_today(str(db),start)==2 and auto.listed_today(str(db),next_day)==2,'Saved listing numbers lost')
         require(sum(row['sales'] for row in gumroad_sales.counts(str(db)))==1,'Saved sale number lost')
         before=len(sent)
         require(gumroad_sales.watch(str(db),current[0],client,send)==0,'Restored sale replayed')
         require(len(sent)==before,'Restored sale sent another message')
         require(auto.run(str(db),products,current[0],client,send)==[],'Restored robot relisted existing packs')
+        if live_shape:
+            saved_db=root/'saved-replay.db';shutil.copy2(db,saved_db)
+            before=len(sent)
+            replay=[(text,start) for text in first_day_messages]+[(text,next_day) for text in sent[day_two_start:]]
+            for _ in range(3):
+                shutil.copy2(before_day,db)
+                for text,moment in replay:
+                    kind=('evening' if text.startswith('Ee roju em ayyindi') else
+                          'morning' if text.startswith('Ee roju') else 'urgent')
+                    message_diet.dispatch(text,lambda value:sent.append(value) or True,str(db),moment,kind)
+            shutil.copy2(saved_db,db)
+            require(len(sent)==before,'Stale failed-save replay repeated owner messages')
         result=dict(paid_listings=len(paid),free_listings=len(samples),pins=len(pins),sales=1,
-                    encrypted_saved_sha=saved,restored=True,evening_lines=len(sent[-1].splitlines()))
+                    encrypted_saved_sha=saved,restored=True,evening_lines=len(evening_card.splitlines()))
+        if live_shape:result.update(approved=58,old_packs=10,new_built=2,day_one_free_samples=len(same_day_samples),
+            channel_posts=len(public_posts),fallback=fallback_mode,stale_replay_messages=0)
     return result
 
 

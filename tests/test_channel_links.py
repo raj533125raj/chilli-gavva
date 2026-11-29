@@ -29,6 +29,7 @@ class ChannelLinks(ReadyPacksFixture):
 
 
 class PinLinks(unittest.TestCase):
+    @unittest.skipUnless(__import__('mockups').available(),'Pillow required')
     def test_actual_pin_runner_adds_channel_to_description_and_keeps_store_link(self):
         from tests.test_cxdc_pinterest import Pinterest,NOW
         fixture=Pinterest();fixture.setUp();self.addCleanup(fixture.doCleanups)

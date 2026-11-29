@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from tools import run_tests_chunked as chunks, ci_test_plan, ci_fast_suite
+from tests.test_cxde_workflow_order import yaml, RUBY
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -30,12 +31,30 @@ class TestSplit(unittest.TestCase):
             self.assertEqual(data['chunks'][0]['modules'],['tests.test_cycle_safety'])
             self.assertGreaterEqual(data['chunks'][0]['seconds'],0)
 
+    def test_full_parity_includes_live_shape_driver_and_sunday_clock(self):
+        from tools import ci_parity
+        source=Path(ci_parity.__file__).read_text()
+        self.assertIn("'tools/big16_rehearsal.py'",source)
+        self.assertIn('ok = live_ok and ok',source)
+        self.assertIn('2026-11-29T06:30:00+00:00',ci_parity.CLOCKS)
+        self.assertEqual(len(ci_parity.CLOCKS),4)
+
+    def test_live_selling_days_have_independent_timeout_budgets(self):
+        split=chunks.split_slow_chunks([['tests.test_big16_sell_day']])
+        self.assertEqual(len(split),2)
+        self.assertTrue(all(len(chunk)==1 for chunk in split))
+        self.assertIn('test_normal_saved_day',split[0][0])
+        self.assertIn('test_timeout_saved_day',split[1][0])
+
+    @unittest.skipUnless(yaml is not None or RUBY,'YAML parser required')
     def test_workflow_tests_every_cycle_but_uses_separate_full_pass_baseline(self):
         from tests.test_cxde_workflow_order import parse_workflow
         steps=parse_workflow()['jobs']['cycle']['steps']
         tests=next(s for s in steps if s.get('id')=='tests')
         self.assertNotIn('test_plan.outputs.run',tests['if'])
         self.assertIn('--suite',tests['run']);self.assertIn('--report',tests['run'])
+        self.assertNotIn('git checkout',tests['run'])
+        self.assertNotIn('DB_KEY',tests.get('env',{}))
         plan=next(s for s in steps if s.get('id')=='test_plan')
         self.assertIn('robot-full-sha.txt',plan['run'])
         remember=next(s for s in steps if s.get('id')=='full_pass')

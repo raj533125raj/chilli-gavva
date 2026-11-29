@@ -56,6 +56,11 @@ class SaveSafety(unittest.TestCase):
             state.write_text('{"save_failures":"broken"}')
             self.assertEqual(safety.read(state)['fallback_failures'],2)
 
+    def test_runner_failure_cache_cannot_pause_isolated_unit_test_databases(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.dict('os.environ',{'RUNNER_TEMP':tmp}):
+            safety.write(Path(tmp)/'robot-cycle-safety.json',{'save_failures':2})
+            self.assertFalse(safety.paused(str(Path(tmp)/'isolated.db')))
+
     def test_notice_reservation_survives_ambiguous_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
             state=Path(tmp)/'safety.json'

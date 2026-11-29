@@ -231,16 +231,11 @@ jobs:
         timeout-minutes: 45
         env:
           CHILLI_TEST: "1"
-          DB_KEY: ${{ secrets.DB_KEY }}
         run: |
           python3 run_failure.py run tests -- bash -e -o pipefail <<'ROBOT_STEP'
           python3 tools/run_tests_chunked.py --jobs 4 --suite "${{ steps.test_plan.outputs.suite || 'full' }}" --report "$RUNNER_TEMP/chunk-times.json"
-          # Some tests write to the real database / status file. Put the committed copies back
-          # (and drop files tests created) so test data is never saved by "Save state".
-          git checkout -- web/data/status.json agent_data.db.enc .scheduler_locks exported_content $(git ls-files -- products.tar.gz.enc products.tar.gz.enc.parts products.version)
-          python3 scripts/product_parts.py join
-          python3 scripts/db_crypt.py decrypt
-          git clean -fdq -- exported_content .scheduler_locks
+          # The following trusted selector atomically restores the exact pre-test
+          # state, including the already-open database, on pass, failure or timeout.
           ROBOT_STEP
 
       - name: Remember complete full test pass

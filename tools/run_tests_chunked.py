@@ -84,6 +84,9 @@ def split_slow_chunks(chunks):
             base = chunk[0]
             result += [[base+'.CoverageTests'], [base+'.EvidenceTests']]
             result += [[base+'.ImportedFormatsTests.test_formats_'+str(n)] for n in range(1,5)]
+        elif chunk == ['tests.test_big16_sell_day']:
+            result += [[chunk[0]+'.LiveSellingDay.test_normal_saved_day_with_real_schema_and_public_channel'],
+                       [chunk[0]+'.LiveSellingDay.test_timeout_saved_day_with_real_schema_and_public_channel']]
         elif chunk == ['tests.test_cce_robot_day']:
             result += [[chunk[0]+'.ShortRobotDayTests'], [chunk[0]+'.ShortBadDayTests']]
         else:

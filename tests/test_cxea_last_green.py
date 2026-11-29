@@ -72,10 +72,10 @@ class Fallback(unittest.TestCase):
 
     def test_two_failed_fallback_saves_stop_old_code(self):
         for _ in range(2):
-            cycle_safety.record_save('failure','fallback',path=self.safety)
+            cycle_safety.record_save('failure','fallback',path=self.safety,send=lambda _:None)
         with patch.object(cycle_safety,'send_notice'):
             self.assertEqual(green.select(self.repo,self.work,'failure',self.baseline),'current')
-        cycle_safety.record_save('success','current',path=self.safety)
+        cycle_safety.record_save('success','current',path=self.safety,send=lambda _:None)
         self.assertEqual(cycle_safety.read(self.safety)['fallback_failures'],2)
 
     def test_new_saved_revision_does_not_inherit_old_fallback_failures(self):

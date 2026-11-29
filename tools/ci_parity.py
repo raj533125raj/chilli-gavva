@@ -164,6 +164,9 @@ def main(argv=None):
         sell_ok = run_checked([str(hosted), 'tools/sell_rehearsal.py'], env, repo, work / 'sell-rehearsal.log')
         print('\n'.join((work / 'sell-rehearsal.log').read_text().splitlines()[-8:]), flush=True)
         ok = sell_ok and ok
+        live_ok = run_checked([str(hosted), 'tools/big16_rehearsal.py'], env, repo, work / 'big16-sell-day.log')
+        print('\n'.join((work / 'big16-sell-day.log').read_text().splitlines()[-10:]), flush=True)
+        ok = live_ok and ok
         print('CI PARITY: ' + ('PASS' if ok else 'FAIL'), flush=True)
         return 0 if ok else 1
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
