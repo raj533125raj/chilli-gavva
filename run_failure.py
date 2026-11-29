@@ -32,6 +32,7 @@ STEPS = {
     "workflow": "Workflow setup",
 }
 PENDING = "The step stopped before it finished (possibly a timeout)."
+TEST_TIMEOUT_FALLBACK = "Tests time teesukunnayi; robot paatha manchi code tho nadichindi"
 UNKNOWN = "The step could not finish."
 KEY_MISSING = "The database key is not configured."
 ERRORS = {
@@ -532,6 +533,26 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
         save_count(state_path, previous, alerted)
         return previous
 
+    summary = read_summary(summary_path) if Path(summary_path).exists() else ''
+    timeout_fallback = (status == 'success' and env.get('ROBOT_FALLBACK') == 'fallback'
+                        and extract_step_name(summary) == STEPS['tests'] and PENDING in summary)
+    if timeout_fallback:
+        # The current cycle really succeeded on verified green code. Retain
+        # timeout diagnostics without turning them into a robot failure/repair.
+        delivered = doc.get('test_timeout_fallback_notified') is True
+        if not delivered:
+            try:
+                delivered = (send or notify.send)(TEST_TIMEOUT_FALLBACK) is not False
+            except Exception:
+                delivered = False
+        save_count(state_path, 0, False, extra={
+            'test_timeout_fallback_notified': delivered,
+            'last_run_failed_step': None,
+            'last_successful_run': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(current)),
+            'last_timeout_fallback': current,
+        })
+        return 0
+
     failed = status == "failure" or Path(summary_path).exists()
     count = previous + 1 if failed else 0
     retry_reported = False
@@ -542,6 +563,7 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
         extra_updates = {
             "last_successful_run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(current)),
             "last_run_failed_step": None,
+            "test_timeout_fallback_notified": False,
         }
         had_failure_alert = doc.get("had_failure_alert") is True
         if had_failure_alert:
