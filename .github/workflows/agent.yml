@@ -390,6 +390,7 @@ jobs:
       # Standard library only (xlsx/docx/pdf are written directly), so nothing to install.
       # A builder error never blocks "Save state"; unfinished drafts are retried next run.
       - name: Build product files from approved drafts
+        id: build_products
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         timeout-minutes: 12
@@ -545,7 +546,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          SAVE_OUTCOME: ${{ steps.save_state.outcome }}
+          SAVE_OUTCOME: ${{ steps.save_state.outcome == 'success' && 'success' || 'failure' }}
           CODE_MODE: ${{ steps.fallback.outputs.mode }}
           CODE_REVISION: ${{ steps.test_plan.outputs.head }}
         run: python3 cycle_safety.py --outcome "$SAVE_OUTCOME" --mode "$CODE_MODE" --revision "$CODE_REVISION"
@@ -621,7 +622,7 @@ jobs:
       # is safe here only because the SHA comparison proved the code unchanged.
       - name: Remember green code revision
         id: green_revision
-        if: success() && steps.gate.outputs.run == 'true' && steps.save_state.outcome == 'success' && steps.agent_cycle.outcome == 'success' && steps.fallback.outputs.mode == 'current' && steps.test_plan.outcome == 'success' && (steps.tests.outcome == 'success' || steps.test_plan.outputs.run == 'false')
+        if: success() && steps.gate.outputs.run == 'true' && steps.save_state.outcome == 'success' && steps.agent_cycle.outcome == 'success' && steps.build_products.outcome == 'success' && steps.fallback.outputs.mode == 'current' && steps.test_plan.outcome == 'success' && (steps.tests.outcome == 'success' || steps.test_plan.outputs.run == 'false')
         continue-on-error: true
         timeout-minutes: 1
         env:

@@ -66,6 +66,12 @@ def build(products_dir, run, old_plan, db_path=None, now=None):
         eligible = [p for p in packs if p.get('start_day',run['start_day']) <= day <=
                     (dt.date.fromisoformat(p.get('start_day',run['start_day']))+dt.timedelta(days=13)).isoformat()]
         if not eligible: continue
+        # A large READY backlog must not consume the automatic traffic slots
+        # with unlisted packs while published packs have real buyer links.
+        import gumroad_autolist
+        linked=[pack for pack in eligible if links.get(pack['id'])]
+        if gumroad_autolist.enabled(db_path) and linked:
+            eligible=linked
         selections=[('pinterest',(day_index*3+slot)%len(eligible)) for slot in range(3)]
         selections.append(('carousel',day_index%len(eligible)))
         for slot,(channel,pack_index) in enumerate(selections):
