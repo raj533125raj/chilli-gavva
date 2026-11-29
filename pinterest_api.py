@@ -188,6 +188,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
             description=row.get('description','')
             launch=__import__('gumroad_offers').mention(int(aid),db_path,now)
             if launch:description=description[:max(0,799-len(launch))]+' '+launch
+            description=__import__('public_channel').pin_description(description,db_path)
             pin_id=client.create_pin(row.get('title',''),description,link,image)
             with auto.connect(db_path) as conn:
                 conn.execute("UPDATE pinterest_posts SET state='posted',pin_id=? WHERE asset_key=?",(pin_id,key))

@@ -45,6 +45,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         model["format"]=pack["format"]
         models.append(model)
         page=selltest_site.render(model)
+        page=page.replace('</body>',__import__('public_channel').html_link(db_path)+'</body>')
         page=re.sub(r'<meta property="og:type" content="[^"]*"\s*/?>', '', page)
         page=page.replace("</head>", public_catalog.product_meta(model)+"</head>")
         selltest_site.public_check(page)

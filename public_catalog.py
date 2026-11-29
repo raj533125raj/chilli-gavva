@@ -31,6 +31,9 @@ def page(title, description, url, body, image='', kind='website', extra=''):
 
 
 def render(site, models, db_path=None):
+    def catalog_page(*args, **kwargs):
+        result=page(*args, **kwargs)
+        return result.replace('</main>', __import__('public_channel').html_link(db_path)+'</main>')
     site = Path(site)
     base = selltest_site.base_url(db_path)
     e = lambda value: html.escape(str(value), quote=True)
@@ -52,7 +55,7 @@ def render(site, models, db_path=None):
         url = base + '/' + slug + '/'
         dest = selltest_site.safe_path(site, slug)
         dest.mkdir(exist_ok=True)
-        (dest / 'index.html').write_text(page(title, 'Browse ' + title.lower() + ' and real previews.', url,
+        (dest / 'index.html').write_text(catalog_page(title, 'Browse ' + title.lower() + ' and real previews.', url,
                                              cards(items), items[0]['url'] + 'cover.png'))
         urls.append(url)
     for path in site.glob('niche-*'):
@@ -68,7 +71,7 @@ def render(site, models, db_path=None):
         selltest_site.safe_path(site, 'google-site-verification.html').write_text(
             page('Site verification', 'Google site ownership verification.', base + '/google-site-verification.html', '', extra=verification))
     body = '<p>Useful templates and printable packs. Explore the actual previews and choose your download.</p>' + nav + cards(models)
-    selltest_site.safe_path(site, 'index.html').write_text(page(
+    selltest_site.safe_path(site, 'index.html').write_text(catalog_page(
         'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
         models[0]['url'] + 'cover.png' if models else '', extra=verification))
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'

@@ -159,3 +159,14 @@ def run(db_path=None, products_dir=None, now=None, send_photo=None):
             import message_diet
             message_diet.enqueue(f'Buyer Channel lo Pack #{aid} post pettanu.\nNext: /channel status',db_path,now,group='post')
     return sent
+
+
+def html_link(db_path=None):
+    url=link(db_path)
+    return ('<p><a href="'+url+'" rel="noopener">Free samples and new packs on Telegram</a></p>') if url else ''
+
+
+def pin_description(text, db_path=None):
+    url=link(db_path)
+    suffix=' Free samples and new packs: '+url if url else ''
+    return str(text)[:800-len(suffix)]+suffix
