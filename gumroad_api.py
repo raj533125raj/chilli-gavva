@@ -118,7 +118,7 @@ class Client:
             raise
 
     def create_product(self, *, name, description, price, file_url, display_name='product.zip',
-                       tags=(), currency='usd', permalink='', summary='', taxonomy_id=None, published=False):
+                       tags=(), currency='usd', permalink='', summary='', taxonomy_id=None, published=False, customizable_price=False):
         if published is not False:
             raise APIError('Create draft maatrame; enable tarvata')
         if type(price) is not int or price < 0 or not https_url(file_url):
@@ -126,6 +126,10 @@ class Client:
         data = {'name': name, 'description': description, 'price': price, 'price_currency_type': currency,
                 'tags': list(tags)[:5], 'custom_permalink': permalink, 'custom_summary': summary,
                 'files': [{'url': file_url, 'display_name': display_name}], 'published': 'false'}
+        if customizable_price:
+            if price != 0:raise APIError('Free sample minimum must be zero')
+            data['customizable_price'] = 'true'
+            data['suggested_price_cents'] = 0
         if taxonomy_id is not None:
             data['taxonomy_id'] = taxonomy_id
         result = self._request('POST', '/products', data)

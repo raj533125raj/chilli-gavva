@@ -140,15 +140,16 @@ def content_pages(source):
     return pages[:3],provenance[:3]
 
 
-def make(source,destination,title,link=''):
+def make(source,destination,title,link='',content_count=3):
     source=Path(source)
     pdfs=sorted(source.glob('*.pdf'),key=lambda p:(not p.name.endswith('-A4.pdf'),p.name))
     if pdfs:
         pages=pdf_pages(pdfs[0])
         if len(pages)<3:raise ValueError('Source PDF has fewer than three pages')
-        pages=pages[:3];provenance=[pdfs[0].name+':'+str(i) for i in range(1,4)]
+        pages=pages[:content_count];provenance=[pdfs[0].name+':'+str(i) for i in range(1,content_count+1)]
     else:
         pages,provenance=content_pages(source)
+        pages,provenance=pages[:content_count],provenance[:content_count]
     if len({size for size,ops in pages})!=1:raise ValueError('Sample preview sizes differ')
     pdf=pdf_design.Pdf('A4');pdf.w,pdf.h=pages[0][0];pdf.pages=[list(ops) for size,ops in pages]
     pdf.new_page()
@@ -158,7 +159,7 @@ def make(source,destination,title,link=''):
     for line in pdf_design.wrap_text(title,22,pdf.w-84,bold=True):
         pdf.text(42,y,line,22,bold=True,color='#264b49');y-=31
     y-=35
-    for text in ['You have tried three real content pages.', 'The complete pack is available as the full version.',
+    for text in ['You have tried '+str(content_count)+' real content pages.', 'The complete pack is available as the full version.',
                  'Full version: '+title, 'Open the full product link below.' if link else 'Find the full pack by its name in the owner Store.',link,
                  'Personal use only. Do not resell or share these files.']:
         for line in pdf_design.wrap_text(text,12,pdf.w-84):

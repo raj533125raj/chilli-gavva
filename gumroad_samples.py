@@ -1,0 +1,104 @@
+"""One real, gated free lead sample per paid niche, using normal autolist slots."""
+import html
+import json
+from pathlib import Path
+import sqlite3
+import zipfile
+import guardrails
+import free_sample
+import listing_builder
+import sample_pdf
+import tg_listed
+
+
+def schema(conn):
+    conn.execute('CREATE TABLE IF NOT EXISTS gumroad_samples (niche TEXT PRIMARY KEY, aid INTEGER UNIQUE NOT NULL, parent INTEGER NOT NULL)')
+
+
+def rows(db_path):
+    path=Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():return []
+    with sqlite3.connect(path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_samples'").fetchone():return []
+        return [dict(zip(('niche','aid','parent'),r)) for r in conn.execute('SELECT niche,aid,parent FROM gumroad_samples')]
+
+
+def build(parent, aid, db_path, products_dir):
+    # parent has already passed the paid pack truth, sell-ready and buyer gates.
+    receipt=tg_listed.get_listed(parent.aid,db_path)
+    if parent.price<=0 or not receipt:raise ValueError('Listed paid parent required')
+    folder=free_sample.build(parent.aid,products_dir,db_path,member_spec={
+        'id':parent.aid,'folder':parent.pack.name,'title':parent.name,'format':parent.kind},
+        paid_url=receipt['url'],compact=True)
+    check(folder,receipt['url'])
+    text=(folder/'listing.txt').read_text()
+    from listing_fields import parse_fields
+    fields=parse_fields(text)
+    description=html.escape(fields['description'])+'<p>Full version: <a href="'+html.escape(receipt['url'],quote=True)+'">'+html.escape(parent.name)+'</a></p>'
+    return listing_builder.Listing(aid,folder,fields['title'],description,0,parent.currency,
+        ('free sample','pdf preview',parent.kind.replace('_',' ')[:20]),folder/'product.zip',folder/'cover.png',
+        parent.kind,'Two real content pages and a full-version guide.',sample_parent=parent.aid)
+
+
+def check(folder, paid_url):
+    free_sample.validate(folder)
+    listing_builder.check_public_zip(Path(folder)/'product.zip')
+    if len(sample_pdf.pdf_pages(Path(folder)/'sample.pdf'))!=3:raise ValueError('Sample must have three pages')
+    with zipfile.ZipFile(Path(folder)/'product.zip') as archive:
+        if paid_url not in archive.read('README.txt').decode():raise ValueError('Full version link missing')
+    if paid_url not in (Path(folder)/'sample.pdf').read_bytes().decode('latin-1'):
+        raise ValueError('Full version PDF link missing')
+
+
+def choices(db_path, products_dir, now=None):
+    import gumroad_autolist as auto
+    if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):return []
+    listed=set(tg_listed.listed_ids(db_path))
+    parents={}
+    for parent in auto.choices(db_path,products_dir,now):
+        if parent.aid in listed and parent.price>0:parents.setdefault(parent.kind,parent)
+    result=[]
+    for niche,parent in parents.items():
+        with auto.connect(db_path) as conn:
+            schema(conn);conn.execute('BEGIN IMMEDIATE')
+            row=conn.execute('SELECT aid,parent FROM gumroad_samples WHERE niche=?',(niche,)).fetchone()
+            if row is None:
+                aid=conn.execute("INSERT INTO approvals(kind,title,payload,status) VALUES('free_sample',?,'{}','approved')",
+                                 ('Free sample: '+parent.name,)).lastrowid
+                conn.execute('INSERT INTO gumroad_samples VALUES(?,?,?)',(niche,aid,parent.aid))
+            else:
+                aid,pid=row
+        # Keep pack preparation outside the reservation transaction: buyer
+        # preparation may write its own private check receipt.
+        if row is not None and pid!=parent.aid:
+            parent=next((p for p in auto.choices(db_path,products_dir,now) if p.aid==pid and p.aid in listed),None)
+            if parent is None:continue
+        prior=auto.records(db_path).get(aid)
+        if prior and not (prior['state']=='failed' and prior['tries']<2 and prior['day']<auto.local_day(now)):continue
+        try:result.append(build(parent,aid,db_path,products_dir))
+        except (OSError,ValueError,RuntimeError,zipfile.BadZipFile):continue
+    return result
+
+
+def fresh(pack, db_path, products_dir):
+    parent=next((p for p in __import__('gumroad_autolist').choices(db_path,products_dir) if p.aid==pack.sample_parent),None)
+    if parent is None:raise ValueError('Paid parent missing')
+    return build(parent,pack.aid,db_path,products_dir)
+
+
+def save_link(pack, url, db_path):
+    # Sample receipts are separate from paid pack receipts/build queues.
+    import selltest
+    with selltest._connect(db_path) as conn:
+        conn.execute('CREATE TABLE IF NOT EXISTS sell_test_sample_links (approval_id INTEGER PRIMARY KEY, url TEXT NOT NULL)')
+        conn.execute('INSERT OR REPLACE INTO sell_test_sample_links VALUES(?,?)',(pack.sample_parent,url))
+    return {'ok':True}
+
+
+def remove_link(aid, db_path):
+    import gumroad_autolist as auto
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        row=conn.execute('SELECT parent FROM gumroad_samples WHERE aid=?',(aid,)).fetchone()
+        if row and conn.execute("SELECT 1 FROM sqlite_master WHERE name='sell_test_sample_links'").fetchone():
+            conn.execute('DELETE FROM sell_test_sample_links WHERE approval_id=?',(row[0],))

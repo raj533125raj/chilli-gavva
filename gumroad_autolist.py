@@ -188,10 +188,19 @@ def available(db_path=None, products_dir=None, now=None):
             counts[row['kind']] = counts.get(row['kind'], 0) + 1
     packs = [p for p in choices(db_path,products_dir,now) if p.aid not in listed and
              (p.aid not in rows or rows[p.aid]['state'] == 'failed' and rows[p.aid]['tries'] < 2 and rows[p.aid]['day'] < local_day(now))]
+    if not packs:
+        import gumroad_samples
+        packs = gumroad_samples.choices(db_path,products_dir,now)
     return sorted(packs, key=lambda p: (counts.get(p.kind,0),p.aid))
 
 
 def final_buyer_check(pack, url, db_path=None, products_dir=None):
+    if pack.sample_parent:
+        import gumroad_samples
+        parent=__import__("tg_listed").get_listed(pack.sample_parent,db_path)
+        if not parent:raise APIError("Listed paid parent missing")
+        gumroad_samples.check(pack.pack,parent["url"])
+        return
     import free_sample
     import buyer_check
     products = selltest.products_root(products_dir)
@@ -216,6 +225,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
     day = local_day(now)
     results, niches = [], set()
     while enabled(db_path):
+        with connect(db_path) as conn:
+            if conn.execute("SELECT COUNT(*) FROM gumroad_daily WHERE day=?",(day,)).fetchone()[0]>=2:break
         packs = available(db_path,products_dir,now)
         packs.sort(key=lambda p: (p.kind in niches,))
         if only_id is not None:
@@ -266,17 +277,18 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 except APIError as exc:
                     if exc.status in (401,403,404):raise
                     report(f'Pack #{pack.aid}: Cover add kaaledu; Store lo cover pettandi.\nNext: /autolist status',send)
-            fresh = listing_builder.build(pack.pack,db_path,products_dir)
+            import gumroad_samples
+            fresh = gumroad_samples.fresh(pack,db_path,products_dir) if pack.sample_parent else listing_builder.build(pack.pack,db_path,products_dir)
             if fresh != pack or hashlib.sha256(pack.zip_path.read_bytes()).digest() != digest:
                 raise APIError('Pack maarindi; malli check cheyali')
             final_buyer_check(pack,url,db_path,products_dir)
             if not enabled(db_path) or not guardrails.automation_allowed(db_path):
                 raise APIError('Autolist OFF leda robot pause ayyindi')
             client.enable(product_id)
-            saved = tg_listed.set_listed(pack.aid,url,db_path,now)
+            saved = gumroad_samples.save_link(pack,url,db_path) if pack.sample_parent else tg_listed.set_listed(pack.aid,url,db_path,now)
             if not saved['ok']:
                 raise APIError('Listed record save kaaledu; /doctor chudandi')
-            selltest.start_listed(pack.aid,db_path,products_dir,now)
+            if not pack.sample_parent:selltest.start_listed(pack.aid,db_path,products_dir,now)
             with connect(db_path) as conn:
                 conn.execute("UPDATE gumroad_attempts SET state='listed',url=? WHERE aid=?",(url,pack.aid))
                 conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(day,pack.aid))
@@ -291,6 +303,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 try:
                     client.disable(product_id)
                     tg_listed.remove_listed(pack.aid,db_path)
+                    __import__("gumroad_samples").remove_link(pack.aid,db_path)
                 except (APIError, sqlite3.Error):
                     state = 'uncertain'
                     safe = 'Draft disable confirm kaaledu; Store owner chudandi'
@@ -341,6 +354,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
         if not relist:
             client.disable(row['product_id'])
             tg_listed.remove_listed(aid,db_path)
+            __import__("gumroad_samples").remove_link(aid,db_path)
             with connect(db_path) as conn:
                 conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
             refresh_pages(db_path, products_dir, send)
@@ -349,7 +363,12 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             return 'Autolist OFF leda robot pause ayyindi.\nNext: /autolist on'
         if row['state'] != 'disabled':
             return 'Pack disabled state lo ledu.\nNext: /autolist status'
-        pack = next((p for p in choices(db_path,products_dir,now) if p.aid == aid),None)
+        sample=next((s for s in __import__("gumroad_samples").rows(db_path) if s["aid"]==aid),None)
+        if sample:
+            parent=next((p for p in choices(db_path,products_dir,now) if p.aid==sample["parent"]),None)
+            pack=__import__("gumroad_samples").build(parent,aid,db_path,products_dir) if parent else None
+        else:
+            pack = next((p for p in choices(db_path,products_dir,now) if p.aid == aid),None)
         if not pack or hashlib.sha256(pack.zip_path.read_bytes()).hexdigest() != get(f'upload_digest_{aid}',None,db_path):
             raise APIError('Uploaded Pack maarindi leda SELLABLE kaadu; /ready chudandi')
         final_buyer_check(pack,row['url'],db_path,products_dir)
@@ -364,9 +383,10 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             if not changed:
                 return 'Vere run ee Pack handle chestondi.\nNext: /autolist status'
         client.enable(row['product_id'])
-        if not tg_listed.set_listed(aid,row['url'],db_path,now)['ok']:
+        saved=__import__('gumroad_samples').save_link(pack,row['url'],db_path) if pack.sample_parent else tg_listed.set_listed(aid,row['url'],db_path,now)
+        if not saved['ok']:
             raise APIError('Listed record save kaaledu')
-        selltest.start_listed(aid,db_path,products_dir,now)
+        if not pack.sample_parent:selltest.start_listed(aid,db_path,products_dir,now)
         with connect(db_path) as conn:
             conn.execute("UPDATE gumroad_attempts SET state='listed' WHERE aid=?",(aid,))
             conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(local_day(now),aid))

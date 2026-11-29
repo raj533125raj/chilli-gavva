@@ -66,7 +66,7 @@ def validate(folder):
     return folder
 
 
-def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None):
+def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,compact=False):
     import sell_ready
     import tg_listed
     from PIL import Image, ImageOps, ImageDraw
@@ -86,11 +86,11 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None):
     import selltest_listings
     full_copy=selltest_listings.make(upload,pack['format'])
     full_title=full_copy[selltest.title_variant(aid,db_path)]
-    fingerprint=hashlib.sha256(('sample-copy-v2'+full_title+link).encode())
+    fingerprint=hashlib.sha256(('sample-copy-v3'+str(compact)+full_title+link).encode())
     for path in sorted(source.iterdir()):
         if path.is_file() and not path.is_symlink() and path.suffix.lower() in ('.pdf','.xlsx','.docx','.html'):
             fingerprint.update(path.name.encode());fingerprint.update(path.read_bytes())
-    digest=fingerprint.hexdigest();destination=products/'samples'/name
+    digest=fingerprint.hexdigest();destination=products/('lead-samples' if compact else 'samples')/name
     if destination.is_symlink():raise ValueError('Sample destination symlink refused')
     meta=destination/'sample.json'
     try:
@@ -105,8 +105,9 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None):
     destination.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.free-sample-',dir=destination.parent) as temp:
         stage=Path(temp)/'kit';stage.mkdir()
-        provenance=sample_pdf.make(source,stage/'sample.pdf',full_title,link)
-        (stage/'README.txt').write_text('FREE SAMPLE\n'+pack['title']+'\nThree real content previews and a full-version page.\nOriginal PDF page numbering is preserved where present.\nFull version: '+full_title+'\n'+link+'\nPersonal use only.\n')
+        provenance=sample_pdf.make(source,stage/'sample.pdf',full_title,link,content_count=2 if compact else 3)
+        count=2 if compact else 3
+        (stage/'README.txt').write_text('FREE SAMPLE\n'+pack['title']+'\n'+str(count)+' real content previews and a full-version page.\nOriginal PDF page numbering is preserved where present.\nFull version: '+full_title+'\n'+link+'\nPersonal use only.\n')
         (stage/'LICENSE.txt').write_text('Personal use only. Do not resell or redistribute.\n')
         with zipfile.ZipFile(stage/'product.zip','w',zipfile.ZIP_DEFLATED) as archive:
             for filename in ('sample.pdf','README.txt','LICENSE.txt'):archive.write(stage/filename,filename)
@@ -122,6 +123,8 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None):
                      'open sample.pdf in a PDF reader, and read the included guide. Workbook and HTML products are shown as rendered '
                      'previews of their actual content. The full product is separate. Personal use only; do not resell or share. '
                      'PDF page count: 4. Download size '+str(max(1,(stage/'product.zip').stat().st_size//1024))+' KB.')
+        if compact:
+            description=description.replace('three real content pages','two real content pages').replace('four-page PDF','three-page PDF').replace('three product content previews','two product content previews').replace('PDF page count: 4','PDF page count: 3')
         description+=' Get the full pack, '+full_title+', from the same shop for the complete files.'
         description+=(' Open the Full version page in sample.pdf for the full-pack link.' if link else
                       ' Look for that full-pack title in this shop; this sample contains previews only.')

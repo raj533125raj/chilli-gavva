@@ -66,11 +66,15 @@ class Listing:
     summary: str
     cover_url: str = ''
     taxonomy_id: str = ''
+    sample_parent: int = 0
 
     def create_args(self, file_url):
-        return dict(name=self.name, description=self.description, price=self.price, currency=self.currency,
+        args = dict(name=self.name, description=self.description, price=self.price, currency=self.currency,
                     tags=self.tags, file_url=file_url, permalink=f'pack-{self.aid}', summary=self.summary,
                     taxonomy_id=self.taxonomy_id or None, published=False)
+        if self.sample_parent:
+            args["customizable_price"] = True
+        return args
 
 
 def build(pack, db_path=None, products_dir=None):
