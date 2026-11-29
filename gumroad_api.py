@@ -1,6 +1,7 @@
 """Official Gumroad API transport. Credentials and server error bodies never escape."""
 import json
 import math
+import re
 from pathlib import Path
 import time
 from urllib import error, parse, request
@@ -153,6 +154,30 @@ class Client:
         if not https_url(url):
             raise APIError('Public cover HTTPS URL ledu')
         return self._request('POST', '/products/' + parse.quote(product_id, safe='') + '/covers', {'url': url})
+
+    def list_offer_codes(self, product_id):
+        result=self._product('GET',product_id,'/offer_codes').get('offer_codes')
+        if not isinstance(result,list):raise APIError('Offer codes response sari ledu')
+        return result
+
+    def create_offer_code(self, product_id, name, percent, valid_at, expires_at):
+        import datetime as dt
+        try:
+            start=dt.datetime.fromisoformat(valid_at.replace('Z','+00:00'))
+            end=dt.datetime.fromisoformat(expires_at.replace('Z','+00:00'))
+            if start.tzinfo is None or end.tzinfo is None or end-start!=dt.timedelta(days=7):raise ValueError()
+        except (ValueError,TypeError,AttributeError):raise APIError('Launch offer seven-day window kavali') from None
+        if type(percent) is not int or not 1<=percent<100 or not re.fullmatch('[A-Za-z0-9]+',name):
+            raise APIError('Private launch offer profile sari ledu')
+        result=self._request('POST','/products/'+parse.quote(product_id,safe='')+'/offer_codes',
+                             {'name':name,'offer_type':'percent','amount_off':percent,'universal':'false',
+                              'valid_at':valid_at,'expires_at':expires_at})
+        code=result.get('offer_code')
+        if not isinstance(code,dict) or not code.get('id'):raise APIError('Launch offer readback ledu')
+        return code
+
+    def delete_offer_code(self, product_id, offer_id):
+        return self._product('DELETE',product_id,'/offer_codes/'+parse.quote(str(offer_id),safe=''))
 
     def enable(self, product_id):
         return self._product('PUT', product_id, '/enable')

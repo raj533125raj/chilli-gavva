@@ -182,7 +182,10 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
                 link=sample_link
             elif auto.get(f'pages-cover:{aid}:cover.png',None,db_path):
                 link=selltest_site.base_url(db_path)+f'/listed-{aid}/'
-            pin_id=client.create_pin(row.get('title',''),row.get('description',''),link,image)
+            description=row.get('description','')
+            launch=__import__('gumroad_offers').mention(int(aid),db_path,now)
+            if launch:description=description[:max(0,799-len(launch))]+' '+launch
+            pin_id=client.create_pin(row.get('title',''),description,link,image)
             with auto.connect(db_path) as conn:
                 conn.execute("UPDATE pinterest_posts SET state='posted',pin_id=? WHERE asset_key=?",(pin_id,key))
                 auto.notice(conn,'pin:'+pin_id,f'Pinterest Pin pettanu ✅ Pack #{aid}\nhttps://www.pinterest.com/pin/{pin_id}/\nNext: /today')

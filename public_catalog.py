@@ -44,7 +44,7 @@ def render(site, models, db_path=None):
             + '" width="320" height="320" loading="lazy" alt="' + e(m['title']) + ' cover">'
             '<h2>' + e(m['title']) + '</h2></a><p>'
             + e(selltest_site.landing_page.make_meta_description(m['description'], m['title']))
-            + '</p><a class="button" rel="noopener" href="' + e(m['link']) + '">'+('Get the free sample' if m['sample'] else 'View on Gumroad')+'</a></article>'
+            + '</p>'+('<p>'+e(m['launch'])+'</p>' if m.get('launch') else '')+'<a class="button" rel="noopener" href="' + e(m['link']) + '">'+('Get the free sample' if m['sample'] else 'View on Gumroad')+'</a></article>'
             for m in items) + '</section>'
     urls = [base + '/'] + [m['url'] for m in models]
     for slug, items in groups.items():

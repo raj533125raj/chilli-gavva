@@ -316,6 +316,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         if only_id is not None:
             break
     if results:
+        __import__('gumroad_offers').sync(db_path,products_dir,now,client,send)
         refresh_pages(db_path, products_dir, send)
     return results
 
@@ -493,6 +494,7 @@ def main(argv=None):
     maybe_start(args.db,args.products)
     process_requests(args.db,args.products)
     run(args.db,args.products)
+    __import__("gumroad_offers").sync(args.db,args.products)
     import gumroad_sales
     gumroad_sales.watch(args.db)
     import listed_site
