@@ -341,11 +341,9 @@ class TestW5COneWeekSimulation(unittest.TestCase):
 
         count = telegram_inbox.alert_new_drafts(self.bot_token, self.owner_chat_id, self.db_path)
         self.assertGreaterEqual(count, 1)
-        self.assertGreaterEqual(len(self.bot.sent_messages), 1)
-
-        # Verify alert message mentions waiting drafts
-        alert_text = self.bot.sent_messages[0]["text"]
-        self.assertTrue("waiting" in alert_text.lower() or "draft" in alert_text.lower())
+        self.assertEqual(self.bot.sent_messages,[])
+        import message_diet
+        self.assertIn('Draft #1',message_diet.details(self.db_path,self.clock.now_utc()))
 
     def test_03_tuesday_owner_lists_drafts(self):
         """Tuesday 10:00 IST: Owner sends /list to inspect queue."""

@@ -80,7 +80,9 @@ class SampleTests(unittest.TestCase):
             import selltest_posts
             plan=selltest_posts.build(products,selltest.active(db),[],db,NOW)
             self.assertTrue(all(p.get('link')=='https://example.gumroad.com/l/free-sample'+('?utm_source=pinterest&utm_campaign=selltest' if p['channel']=='pinterest' else '') for p in plan))
-            self.assertTrue(all(p.get('title','').startswith('Free sample:') for p in plan))
+            pin_titles={p['title'] for p in json.loads((products/'marketing'/name/'pinterest'/'pins.json').read_text())['pins']}
+            self.assertTrue(all(p.get('title') in pin_titles for p in plan if p['channel']=='pinterest'))
+            self.assertTrue(all(p['caption_short'].startswith('Free sample:') for p in plan))
             with self.assertRaises(ValueError):free_sample.set_link(aid,'https://example.com/bad',db)
 
     def test_fourth_full_page_is_not_leaked(self):

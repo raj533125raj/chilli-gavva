@@ -116,10 +116,11 @@ class AutoApproveTests(unittest.TestCase):
             self.db, token="tok", owner_chat_id=OWNER, now=self.fixed_now
         )
         self.assertEqual(count, 2)
-        self.assertEqual(len(self.sent), 2)
-        # Check that one line per decision was sent
-        self.assertIn(f"#{aid1} auto-approved", self.sent[0][1])
-        self.assertIn(f"#{aid2} auto-rejected", self.sent[1][1])
+        self.assertEqual(self.sent, [])
+        import message_diet
+        details=message_diet.details(self.db,self.fixed_now)
+        self.assertIn(f"#{aid1} auto-approved",details)
+        self.assertIn(f"#{aid2} auto-rejected",details)
 
 
 if __name__ == "__main__":

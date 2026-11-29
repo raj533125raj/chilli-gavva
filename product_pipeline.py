@@ -136,9 +136,13 @@ def _marketing_lines(db_path):
 
 
 def notify_ready(db_path=None, send=None):
-    """Retry failed sends without rebuilding or spending any AI calls."""
-    import notify
-    send = send or (lambda text: notify.send(html.escape(text)))
+    """Hand checked readiness notices to the card queue, or an explicit sender.
+
+    A successful queue acknowledgement handles the notice once; it never claims
+    a separate Telegram message was sent. Explicit transport failures still retry.
+    """
+    import message_diet
+    send = send or (lambda text: message_diet.enqueue(text,db_path))
     conn = connect(db_path)
     rows = conn.execute("SELECT d.approval_id, a.title, d.folder FROM product_deliveries d JOIN approvals a ON a.id=d.approval_id "
                         "WHERE d.status='ready' AND d.notified=0 AND a.status='approved' ORDER BY d.approval_id").fetchall()

@@ -153,6 +153,9 @@ class ReceiptServer:
         return {"ref": ref}
 
 
+original = daily_receipts.message_claim
+
+
 class DailyDeliveryTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -160,16 +163,16 @@ class DailyDeliveryTests(unittest.TestCase):
         self.db = str(Path(directory.name) / "daily.db")
 
     def send(self, sender, claim):
-        return daily_report.maybe_send(sender, inbox.get_state, inbox.set_state, self.db,
-                                       now=DAY, status_fn=lambda: {}, claim=claim)
+        with mock.patch.object(daily_receipts, "message_claim", side_effect=claim):
+            return daily_report.maybe_send(sender, inbox.get_state, inbox.set_state, self.db,
+                                           now=DAY, status_fn=lambda: {})
 
     def test_remote_daily_receipt_survives_a_database_save_failure(self):
         server = ReceiptServer()
-        claim = lambda day, db: daily_receipts.claim(day, db, env={}, api=server)
+        claim = lambda day, digest, kind, db_path=None, env=None: original(day, digest, kind, db_path, env={}, api=server)
         sent = []
 
         def send(text):
-            self.assertEqual(inbox.get_state("daily_report_day", db_path=self.db), "2026-10-30")
             self.assertTrue(server.refs)
             sent.append(text)
             return True
@@ -178,7 +181,8 @@ class DailyDeliveryTests(unittest.TestCase):
         inbox.set_state("daily_report_day", "2026-10-29", self.db)  # simulate stale restored state
         self.assertFalse(self.send(send, claim))
         self.assertEqual(len(sent), 1)
-        self.assertEqual(server.refs, {"refs/tags/robot-daily-report/2026-10-30"})
+        self.assertEqual(len(server.refs), 2)
+        self.assertIn("refs/tags/robot-message/2026-10-30/morning", server.refs)
 
     def test_local_receipt_survives_database_rollback_and_has_one_concurrent_winner(self):
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
@@ -190,7 +194,7 @@ class DailyDeliveryTests(unittest.TestCase):
     def test_uncertain_reservation_or_missing_cloud_access_never_sends(self):
         server = ReceiptServer(uncertain=True)
         send = mock.Mock(return_value=True)
-        claim = lambda day, db: daily_receipts.claim(day, db, env={}, api=server)
+        claim = lambda day, digest, kind, db_path=None, env=None: original(day, digest, kind, db_path, env={}, api=server)
         self.assertFalse(self.send(send, claim))
         self.assertFalse(self.send(send, claim))
         send.assert_not_called()
@@ -198,7 +202,7 @@ class DailyDeliveryTests(unittest.TestCase):
 
     def test_uncertain_send_consumes_reservation_even_after_date_rollback(self):
         server = ReceiptServer()
-        claim = lambda day, db: daily_receipts.claim(day, db, env={}, api=server)
+        claim = lambda day, digest, kind, db_path=None, env=None: original(day, digest, kind, db_path, env={}, api=server)
         send = mock.Mock(side_effect=TimeoutError("simulated lost response"))
         with self.assertRaises(TimeoutError):
             self.send(send, claim)

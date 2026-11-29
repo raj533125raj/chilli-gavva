@@ -186,7 +186,7 @@ class InboxAlertTests(unittest.TestCase):
 
     def test_run_uses_send_alert_for_pipeline_and_autofix(self):
         source = Path(telegram_inbox.__file__).read_text(encoding="utf-8")
-        self.assertIn("notify_ready(db_path, lambda text: send_alert(", source)
+        self.assertIn("product_pipeline.notify_ready(db_path)", source)
         self.assertIn("lambda text, buttons: send_alert(", source)
 
 

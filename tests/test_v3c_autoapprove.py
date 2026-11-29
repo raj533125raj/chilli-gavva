@@ -662,8 +662,9 @@ class SafeAutoApproveTests(unittest.TestCase):
         aid = self.add_draft(hours_ago=26, score=88, title="Productivity Template")
         count = auto_approve.run_auto_decisions(self.db, token="tok", owner_chat_id=OWNER, now=self.fixed_now)
         self.assertEqual(count, 1)
-        self.assertEqual(len(self.sent), 1)
-        self.assertIn(f"Draft #{aid} auto-approved", self.sent[0][1])
+        self.assertEqual(self.sent, [])
+        import message_diet
+        self.assertIn(f"Draft #{aid} auto-approved", message_diet.details(self.db, self.fixed_now))
 
     def test_52_owner_previous_decision_prevents_auto_decision(self):
         aid = self.add_draft(hours_ago=26, score=90, title="Owner Already Handled")

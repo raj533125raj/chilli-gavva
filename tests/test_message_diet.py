@@ -97,5 +97,19 @@ class MessageDietTests(unittest.TestCase):
         self.assertTrue(diet.scheduled(self.send,self.db,tomorrow))
         self.assertNotIn('Post updates',self.sent[-1])
 
+    def test_default_ready_notices_acknowledge_queue_without_false_delivery_errors(self):
+        import product_pipeline
+        with product_pipeline.connect(self.db) as conn:
+            conn.execute("INSERT INTO approvals(id,kind,title,status) VALUES(1,'public_draft','Useful Notes Planner','approved')")
+            conn.execute("INSERT INTO product_deliveries(approval_id,status,folder) VALUES(1,'ready','1-notes')")
+        with patch.object(product_pipeline,'_marketing_lines',return_value={}),patch.object(product_pipeline,'_delivery_problem') as problem,patch.object(notify,'_post') as post:
+            product_pipeline.notify_ready(self.db)
+            product_pipeline.notify_ready(self.db)
+        problem.assert_not_called();post.assert_not_called()
+        with product_pipeline.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT notified FROM product_deliveries').fetchone()[0],1)
+        with diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM message_events').fetchone()[0],1)
+
 
 if __name__=='__main__':unittest.main()

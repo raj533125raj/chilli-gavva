@@ -112,7 +112,7 @@ class ShortBadDayTests(unittest.TestCase):
         cls.scenarios = [(1, 1, "half_state_and_clock_back", "state files cut in half + clock 3 h back")]
         cls.report = sim.simulate(hours=3, every=60, events={1: trouble}, scenarios=cls.scenarios)
         cls.scenario = cls.report["scenarios"][0]
-        cls.texts = [m["text"] for m in cls.scenario["owner_messages"]]
+        cls.texts = cls.scenario["queued_messages"]
 
     def test_no_crash_and_the_next_run_is_clean(self):
         self.assertEqual(self.report["errors"], [], _errors_text(self.sim, self.report))

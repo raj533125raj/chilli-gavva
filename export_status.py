@@ -343,7 +343,6 @@ def build_status(db_path=None):
         "pending_approvals": [_public_approval(a) for a in full["pending_approvals"]],
         "worker": {"running": full["worker"].get("running"), "age_seconds": full["worker"].get("age_seconds")},
         "handoffs": _handoffs(db_path),
-        "robot_health": __import__('runtime_health').public_line(db_path),
     }
     office_data = _public_office(db_path)
     import gumroad_sales
@@ -384,6 +383,7 @@ def _write_snapshot(tmp, db_path=None):
     with open(tmp, "w", encoding="utf-8") as f:
         # Keep build_status's legacy in-process shape; the file gains only extra fields.
         snapshot = dict(build_status(db_path))
+        snapshot["robot_health"] = __import__('runtime_health').public_line(db_path)
         snapshot["ai_health"] = public_export.get_public_ai_health(db_path, snapshot["generated_at"])
         snapshot["minutes"] = public_export.get_public_minutes(db_path)
         snapshot["products"] = public_export.get_public_products(db_path)

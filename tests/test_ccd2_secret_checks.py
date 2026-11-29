@@ -107,7 +107,9 @@ class RunStartTests(unittest.TestCase):
         log1 = self.run_start(env)
         log2 = self.run_start(env)
         self.assertEqual(self.kv_runs, [])
-        self.assertEqual(self.sent, [KV_MESSAGE])
+        self.assertEqual(self.sent,[])
+        import message_diet
+        self.assertIn('CF_KV_NAMESPACE_ID',message_diet.details(self.db))
         for text in (log1, log2, " ".join(self.sent)):
             self.assertNotIn(bad, text)
             self.assertNotIn(HEX_A, text)
@@ -124,14 +126,17 @@ class RunStartTests(unittest.TestCase):
     def test_wrong_optional_non_kv_secret_still_runs_kv(self):
         self.run_start(dict(GOOD, ALWAYS_ON_URL="bell"))
         self.assertEqual(len(self.kv_runs), 1)
-        self.assertEqual(len(self.sent), 1)
-        self.assertTrue(self.sent[0].startswith("GitHub Secret ALWAYS_ON_URL tappu ga undi"))
+        self.assertEqual(self.sent,[])
+        import message_diet
+        self.assertIn('GitHub Secret ALWAYS_ON_URL tappu ga undi',message_diet.details(self.db))
 
     def test_two_wrong_secrets_one_message(self):
         self.run_start(dict(GOOD, CF_KV_NAMESPACE_ID="x", CF_ACCOUNT_ID="y"))
-        self.assertEqual(len(self.sent), 1)
-        self.assertIn("CF_KV_NAMESPACE_ID", self.sent[0])
-        self.assertIn("CF_ACCOUNT_ID", self.sent[0])
+        self.assertEqual(self.sent,[])
+        import message_diet
+        details=message_diet.details(self.db)
+        self.assertIn('CF_KV_NAMESPACE_ID',details)
+        self.assertIn('CF_ACCOUNT_ID',details)
 
     def test_recovery_run_sends_no_secret_message(self):
         self.run_start(dict(GOOD, CF_KV_NAMESPACE_ID="x"), recovery=True)

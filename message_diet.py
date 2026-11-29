@@ -118,7 +118,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
     import daily_report
     import gumroad_autolist
     import gumroad_sales
-    now = now or dt.datetime.now(dt.timezone.utc)
+    now = notification_hours.local_now(now).astimezone(dt.timezone.utc)
     facts = daily_report.product_path(db_path, now)
     sales = gumroad_sales.counts(db_path)
     with connect(db_path) as conn:

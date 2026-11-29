@@ -460,7 +460,9 @@ class TalkPluginTests(TalkBase):
         reply = tg_talk.handle("ee roju em jarigindi", self.ctx)
         from tg_menu import owner_reply_pages
         self.assertEqual(reply["text"], owner_reply_pages(daily_report.report_text(db_path=self.db), "/help <command> pampandi; ela vadalo chudandi.", allow_money=True)[-1])
-        self.assertIn("daily report", reply["text"])
+        self.assertIn("Ee roju",reply["text"])
+        self.assertIn("/more",reply["text"])
+        self.assertLessEqual(len(reply["text"].splitlines()),5)
 
     def test_status_is_the_real_status(self):
         with mock.patch.object(telegram_inbox, "status_text", wraps=telegram_inbox.status_text) as status:

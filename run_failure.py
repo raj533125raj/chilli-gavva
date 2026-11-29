@@ -98,8 +98,9 @@ def owner_text(text):
 
 
 def owner_send(message):
-    """What the workflow commands use to reach the owner: Telegram, with the Tenglish line."""
-    return notify.send(owner_text(message))
+    """Queue the workflow transition once; the next card carries its Tenglish update."""
+    import message_diet
+    return message_diet.enqueue(owner_text(message))
 
 
 def setup_problem(output):

@@ -501,16 +501,20 @@ class RecoveryInboxTests(unittest.TestCase):
 
     def test_recovery_run_requests_lead_for_unproven_fix_without_buttons(self):
         result = self.recovery_run()
-        self.assertEqual(result["alerts"], 1)
-        messages = self.tg.messages()
-        self.assertEqual(len(messages), 1)
-        self.assertIn("lead check kavali", messages[0]["text"])
-        self.assertNotIn("af:merge:", json.dumps(messages))
+        self.assertEqual(result["alerts"], 0)
+        self.assertEqual(self.tg.messages(), [])
+        import message_diet
+        text=message_diet.details(self.db)
+        self.assertIn("lead check kavali", text)
+        self.assertNotIn("af:merge:", text)
 
     def test_the_same_result_is_not_sent_twice(self):
         self.recovery_run()
         self.recovery_run()
-        self.assertEqual(len(self.tg.messages()), 1)
+        self.assertEqual(self.tg.messages(), [])
+        import message_diet
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM message_events').fetchone()[0], 1)
 
     def test_recovery_run_does_not_accept_an_unoffered_merge_tap(self):
         self.recovery_run()
@@ -568,8 +572,8 @@ class OwnerWordingTests(unittest.TestCase):
             self.assertEqual(run_failure.owner_text(message), message or "")
 
     def test_workflow_commands_send_with_the_tenglish_line(self):
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(run_failure.notify, "send",
-                                                                         return_value=True) as send:
+        with tempfile.TemporaryDirectory() as folder, mock.patch("message_diet.enqueue", return_value=True) as queued, \
+                mock.patch.object(run_failure.notify, "send", return_value=True) as send:
             folder = Path(folder)
             run_failure.write_summary(folder / "failure.txt", "tests", f"Failed tests: {KNOWN_TEST}")
             env = {"RUNNER_TEMP": str(folder), "RUN_STATUS": "failure", "ROBOT_RAN": "true"}
@@ -577,7 +581,7 @@ class OwnerWordingTests(unittest.TestCase):
                 self.assertEqual(run_failure.main(["finish"]), 0)
                 self.assertEqual(run_failure.main(["finish"]), 0)
                 self.assertEqual(autofix.main(["failed"]), 0)
-        texts = [call.args[0] for call in send.call_args_list]
+        texts = [call.args[0] for call in queued.call_args_list] + [call.args[0] for call in send.call_args_list]
         self.assertEqual(len(texts), 2)
         self.assertEqual(texts[0], run_failure.TENGLISH_NOT_STARTED)
         self.assertEqual(texts[1], run_failure.owner_text(autofix.FAILED))
@@ -666,8 +670,8 @@ class RealDrillTests(unittest.TestCase):
         row = self.check(key, found="yes", route="auto-fix started", fix_branch="yes",
                          tests_green="yes (PR only; lead check)", owner_msg="clear")
         self.assertIn(problem, row["runs"][1]["summary"])
-        self.assertEqual(row["messages"][0], run_failure.TENGLISH_TRIED)
-        self.assertIn("lead check kavali", row["messages"][1])
+        self.assertEqual(row["updates"][0], run_failure.TENGLISH_TRIED)
+        self.assertIn("lead check kavali", row["updates"][1])
         self.assertEqual(row["buttons"], [])
         self.assertIn(problem, row["ai_prompt"])
         return row
@@ -675,9 +679,9 @@ class RealDrillTests(unittest.TestCase):
     def needs_owner(self, key):
         row = self.check(key, found="yes", fix_branch="not needed", tests_green="yes (after the owner's fix)",
                          owner_msg="clear")
-        self.assertEqual(len(row["messages"]), 2)
-        self.assertEqual(run_failure.owner_text(row["messages"][0]), run_failure.TENGLISH_SETUP)
-        self.assertEqual(row["messages"][1], "Auto-fix pani chesindi ✅")
+        self.assertEqual(len(row["updates"]), 2)
+        self.assertEqual(run_failure.owner_text(row["updates"][0]), run_failure.TENGLISH_SETUP)
+        self.assertEqual(row["updates"][1], "Auto-fix pani chesindi ✅")
         self.assertEqual(row["buttons"], [])
         self.assertEqual(row["ai_prompt"], "")
         return row
@@ -698,11 +702,11 @@ class RealDrillTests(unittest.TestCase):
 
     def test_04_syntax_error(self):
         row = self.fixed_alone("syntax_error", "test_cce3_bad_day.")
-        self.assertIn("Likely file: state_guard.py", row["messages"][0])
+        self.assertIn("Likely file: state_guard.py", row["updates"][0])
 
     def test_05_control_copy(self):
         row = self.needs_owner("control_copy")
-        self.assertIn("test_autofix_control_copy.", row["messages"][0])
+        self.assertIn("test_autofix_control_copy.", row["updates"][0])
 
     def test_06_bad_workflow_step(self):
         row = self.needs_owner("bad_workflow_step")
@@ -710,20 +714,20 @@ class RealDrillTests(unittest.TestCase):
 
     def test_07_flaky_test(self):
         row = self.check("flaky_test", route="quiet retry, no auto-fix", owner_msg="clear")
-        self.assertEqual(row["messages"], [])
+        self.assertEqual(row["updates"], [])
 
     def test_08_money_string(self):
         row = self.fixed_alone("money_string", MONEY_TEST)
-        for text in row["messages"] + [row["ai_prompt"]]:
+        for text in row["updates"] + [row["ai_prompt"]]:
             self.assertNotRegex(text, r"[$₹€£]\s?\d")
 
     def test_09_broken_builder(self):
         row = self.fixed_alone("broken_builder", "test_gm1_builders (setup failed)")
-        self.assertIn("Likely file: builder_habit.py", row["messages"][0])
+        self.assertIn("Likely file: builder_habit.py", row["updates"][0])
 
     def test_10_plugin_none(self):
         row = self.fixed_alone("plugin_none", "test_ccb3_bundle.HelpTests.")
-        self.assertIn("Likely file: tg_bundle.py", row["messages"][0])
+        self.assertIn("Likely file: tg_bundle.py", row["updates"][0])
 
 
 if __name__ == "__main__":

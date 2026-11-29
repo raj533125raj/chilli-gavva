@@ -45,7 +45,7 @@ Cloudflare: key ledu; owner setup chudandi.'''
         with tempfile.TemporaryDirectory() as temp:
             db=str(Path(temp)/'robot.db')
             for day in (NOW,NOW+dt.timedelta(days=3)):
-                text=daily_report.report_text(db,day,status_fn=lambda:{},products_dir=Path(temp)/'products')
+                text=daily_report.detailed_report_text(db,day,status_fn=lambda:{},products_dir=Path(temp)/'products')
                 self.assertTrue(text.startswith('Meeru cheyali:'))
                 self.assertLessEqual(len(text.splitlines()),20,text)
                 self.assertGreater(text.index('AI:'),text.index('Products built:'))

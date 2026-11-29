@@ -2825,17 +2825,18 @@ def _telegram_busy(state, exc, db_path):
 
 
 def telegram_back_notice(token, chat_id, db_path=None):
-    """First healthy run after a skipped one: ONE Tenglish line (send_alert: at most once per UTC day)."""
+    """Record the healthy transition once for the next card, with no separate send."""
     try:
         runs = int(get_state(TELEGRAM_OUTAGE_STATE, 0, db_path) or 0)
     except (TypeError, ValueError):
         runs = 1
     if runs <= 0:
         return False
-    sent = send_alert(token, chat_id, TELEGRAM_BACK_TEXT.format(runs=runs), db_path=db_path)
-    if sent:
+    import message_diet
+    queued = message_diet.enqueue(TELEGRAM_BACK_TEXT.format(runs=runs),db_path)
+    if queued:
         set_state(TELEGRAM_OUTAGE_STATE, 0, db_path)
-    return sent
+    return queued
 
 
 def run(db_path=None, recovery=False):
@@ -2947,7 +2948,7 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
     except Exception as exc:
         print("Trend digest deferred: " + type(exc).__name__)
     import product_pipeline
-    product_pipeline.notify_ready(db_path, lambda text: send_alert(token, chat_id, text, db_path=db_path))
+    product_pipeline.notify_ready(db_path)
     autofix.poll(get_state, set_state, autofix_send, db_path)
     try:
         import auto_approve

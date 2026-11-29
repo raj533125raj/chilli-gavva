@@ -25,7 +25,7 @@ values.set('mac',String(now));
 assert.equal((await worker.tick(env,now,fetchFn)).action,'mac-alive');
 assert.equal(dispatchCalls().length,0);
 """)
-    def test_refusal_reserves_cooldown_and_sends_one_fixed_reason(self):
+    def test_refusal_reserves_cooldown_and_waits_for_three_hour_outage(self):
         self.run_case(r"""
 updates=[];dispatchOK=false;
 values.set('runs',JSON.stringify({lastSuccess:now-120*60000}));
@@ -33,8 +33,7 @@ assert.equal((await worker.tick(env,now,fetchFn)).action,'watchdog-failed');
 await worker.tick(env,now+60000,fetchFn);
 await worker.tick(env,now+30*60000,fetchFn);
 const notices=calls.filter(c=>c.url.includes('/sendMessage'));
-assert.equal(notices.length,1);
-assert.match(JSON.parse(notices[0].options.body).text,/HTTP 503/);
+assert.equal(notices.length,0); // outage is still below three hours
 assert.equal(dispatchCalls().length,2);
 """)
     def test_only_successful_end_advances_good_run_even_across_month(self):

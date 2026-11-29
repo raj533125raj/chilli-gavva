@@ -469,7 +469,7 @@ class TestV5BWeeklyRoutine(unittest.TestCase):
         with mock.patch.dict(os.environ, {"CHILLI_TEST": "0"}), \
              mock.patch("weekly_routine.run", return_value="Ee vaaram: test summary"):
 
-            text = daily_report.report_text(db_path=self.db_path, now=self.sunday_utc)
+            text = daily_report.detailed_report_text(db_path=self.db_path, now=self.sunday_utc)
             self.assertIn("Sunday letter (last 7 days)", text)
             self.assertIn("Ee vaaram: test summary", text)
 
@@ -477,7 +477,7 @@ class TestV5BWeeklyRoutine(unittest.TestCase):
         with mock.patch.dict(os.environ, {"CHILLI_TEST": "0"}), \
              mock.patch("weekly_routine.run") as mock_routine:
 
-            text = daily_report.report_text(db_path=self.db_path, now=self.monday_utc)
+            text = daily_report.detailed_report_text(db_path=self.db_path, now=self.monday_utc)
             self.assertNotIn("Sunday letter", text)
             mock_routine.assert_not_called()
 

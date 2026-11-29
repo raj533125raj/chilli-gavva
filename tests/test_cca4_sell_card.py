@@ -318,112 +318,101 @@ class MorningCardTests(Base):
         super().setUp()
         self.make_pack("3-focus-planner")
 
-    def test_sent_once_after_eight_india_time(self):
-        self.assertTrue(self.morning(ist(8, 5)))
-        self.assertEqual(len(self.sent), 1)
-        self.assertEqual(str(self.sent[0]["chat"]), str(SAMPLE_CHAT_ID))
-        self.assertIn("🛒 Ee roju ammadaniki em cheyali (14 Nov)", self.sent[0]["text"])
-        self.assertIn("/sell 3", self.sent[0]["text"])
+    def test_sent_once_after_eight_thirty_india_time(self):
+        self.assertFalse(self.morning(ist(8,5)))
+        self.assertTrue(self.morning(ist(8,30)))
+        self.assertEqual(len(self.sent),1)
+        self.assertEqual(str(self.sent[0]['chat']),str(SAMPLE_CHAT_ID))
+        self.assertIn('Ee roju',self.sent[0]['text'])
+        self.assertIn('/more',self.sent[0]['text'])
 
-    def test_not_before_eight(self):
-        for hour in (0, 3, 6, 7):
-            with self.subTest(hour=hour):
-                self.assertFalse(self.morning(ist(hour, 59)))
-        self.assertEqual(self.sent, [])
+    def test_not_before_eight_thirty(self):
+        for hour in (0,3,6,7):self.assertFalse(self.morning(ist(hour,59)))
+        self.assertFalse(self.morning(ist(8,29)))
+        self.assertEqual(self.sent,[])
 
     def test_not_at_night(self):
-        for hour in (22, 23):
-            with self.subTest(hour=hour):
-                self.assertFalse(self.morning(ist(hour)))
-        self.assertEqual(self.sent, [])
+        for hour in (22,23):self.assertFalse(self.morning(ist(hour)))
+        self.assertEqual(self.sent,[])
 
     def test_never_twice_the_same_day(self):
         self.assertTrue(self.morning(ist(9)))
-        for hour in (9, 12, 18, 21):
-            self.assertFalse(self.morning(ist(hour, 30)))
-        self.assertEqual(len(self.sent), 1)
+        for hour in (9,12,18,21):self.assertFalse(self.morning(ist(hour,30)))
+        self.assertEqual(len(self.sent),1)
 
     def test_again_the_next_morning(self):
-        self.assertTrue(self.morning(ist(9, day=14)))
-        self.assertFalse(self.morning(ist(7, day=15)))
-        self.assertTrue(self.morning(ist(8, day=15)))
-        self.assertIn("(15 Nov)", self.sent[1]["text"])
+        self.assertTrue(self.morning(ist(9,day=14)))
+        self.assertFalse(self.morning(ist(8,day=15)))
+        self.assertTrue(self.morning(ist(8,30,day=15)))
+        self.assertEqual(len(self.sent),2)
 
     def test_late_first_run_still_sends_that_day(self):
         self.assertTrue(self.morning(ist(16)))
 
-    def test_quiet_hours_are_respected(self):
-        settings = tg_settings.load_settings(self.db)
-        settings["quiet_hours"] = {"enabled": True, "start": 21, "end": 11}
-        self.assertTrue(tg_settings.save_settings(settings, self.db))
-        self.assertFalse(self.morning(ist(9)))
-        self.assertFalse(self.morning(ist(10, 59)))
-        self.assertEqual(self.sent, [])
-        self.assertTrue(self.morning(ist(11)))                    # first run after quiet hours end
+    def test_current_owner_fixed_schedule_replaces_the_old_custom_quiet_window(self):
+        settings=tg_settings.load_settings(self.db)
+        settings['quiet_hours']={'enabled':True,'start':21,'end':11}
+        tg_settings.save_settings(settings,self.db)
+        self.assertTrue(self.morning(ist(8,30)))
+        self.assertFalse(self.morning(ist(11)))
 
     def test_quiet_hours_switched_off_do_not_block(self):
-        settings = tg_settings.load_settings(self.db)
-        settings["quiet_hours"] = {"enabled": False, "start": 0, "end": 23}
-        tg_settings.save_settings(settings, self.db)
+        settings=tg_settings.load_settings(self.db)
+        settings['quiet_hours']={'enabled':False,'start':0,'end':23}
+        tg_settings.save_settings(settings,self.db)
         self.assertTrue(self.morning(ist(9)))
 
-    def test_owner_morning_hour_setting_is_respected(self):
-        settings = tg_settings.load_settings(self.db)
-        settings["morning_post_hour"] = 10
-        tg_settings.save_settings(settings, self.db)
-        self.assertFalse(self.morning(ist(9, 30)))
-        self.assertTrue(self.morning(ist(10)))
+    def test_current_owner_fixed_schedule_replaces_the_old_morning_hour(self):
+        settings=tg_settings.load_settings(self.db);settings['morning_post_hour']=10
+        tg_settings.save_settings(settings,self.db)
+        self.assertTrue(self.morning(ist(8,30)))
+        self.assertFalse(self.morning(ist(10)))
 
-    def test_nothing_to_do_sends_nothing_and_waits_for_tomorrow(self):
-        self.truth = {"verdict": "needs fix", "score": 30, "problems": ["x"]}
-        self.assertFalse(self.morning(ist(9)))
-        self.assertEqual(self.sent, [])
-        self.assertEqual(telegram_inbox.get_state(telegram_inbox.MORNING_SELL_CARD_STATE, None, self.db), "2026-11-14")
-        self.truth = {"verdict": "ready", "score": 100, "problems": []}
-        self.assertFalse(self.morning(ist(12)))                   # already looked today
-        self.assertTrue(self.morning(ist(9, day=15)))
+    def test_empty_day_still_has_a_measured_heartbeat(self):
+        self.truth={'verdict':'needs fix','score':30,'problems':['x']}
+        self.assertTrue(self.morning(ist(9)))
+        self.assertIn('Packs 0',self.sent[0]['text'])
+        self.assertFalse(self.morning(ist(12)))
+        self.assertTrue(self.morning(ist(9,day=15)))
 
-    def test_failed_send_is_retried_on_the_next_run(self):
-        self.send_ok = False
+    def test_ambiguous_send_is_reserved_until_the_next_day(self):
+        self.send_ok=False
         self.assertFalse(self.morning(ist(9)))
-        self.assertIsNone(telegram_inbox.get_state(telegram_inbox.MORNING_SELL_CARD_STATE, None, self.db))
-        self.send_ok = True
-        self.assertTrue(self.morning(ist(9, 20)))
+        self.send_ok=True
+        self.assertFalse(self.morning(ist(9,20)))
+        self.assertTrue(self.morning(ist(9,day=15)))
 
     def test_drafts_alone_are_enough_for_a_card(self):
-        self.truth = {"verdict": "needs fix", "score": 30, "problems": ["x"]}
         self.add_draft()
         self.assertTrue(self.morning(ist(9)))
-        self.assertIn("3. Drafts waiting: 1 — /list", self.sent[0]["text"])
+        self.assertIn('Drafts 1 waiting',self.sent[0]['text'])
 
-    def test_listed_pack_gets_its_launch_line(self):
+    def test_manual_listing_does_not_trigger_a_separate_launch_card(self):
         self.list_pack(3)
         self.assertTrue(self.morning(ist(9)))
-        self.assertIn("/launch 3 — Focus Planner Printable Pack for Daily Planning (Day 2/7)", self.sent[0]["text"])
+        self.assertNotIn('/launch',self.sent[0]['text'])
+        self.assertIn('/more',self.sent[0]['text'])
 
     def test_only_one_text_goes_out_and_nothing_else(self):
-        with mock.patch.object(telegram_inbox, "send_document") as document, \
-                mock.patch.object(telegram_inbox, "send_photo") as photo, \
-                mock.patch("urllib.request.urlopen", side_effect=AssertionError("network used")):
+        with mock.patch.object(telegram_inbox,'send_document') as document,mock.patch.object(telegram_inbox,'send_photo') as photo,mock.patch('urllib.request.urlopen',side_effect=AssertionError('network used')):
             self.assertTrue(self.morning(ist(9)))
-        document.assert_not_called()
-        photo.assert_not_called()
-        self.assertEqual(len(self.sent), 1)
-        self.assertEqual(self.listed, {})                          # nothing was marked listed
+        document.assert_not_called();photo.assert_not_called()
+        self.assertEqual(len(self.sent),1);self.assertEqual(self.listed,{})
 
     def test_timestamp_and_naive_datetime_are_accepted(self):
         self.assertTrue(self.morning(ist(9).timestamp()))
-        self.assertFalse(self.morning(datetime.datetime(2026, 11, 14, 4, 0)))    # naive = UTC, same day
+        self.assertFalse(self.morning(datetime.datetime(2026,11,14,4,0)))
 
     def test_the_card_is_short(self):
         self.morning(ist(9))
-        self.assertLess(len(self.sent[0]["text"]), 600)
+        self.assertLess(len(self.sent[0]['text']),600)
+        self.assertLessEqual(len(self.sent[0]['text'].splitlines()),5)
 
-    def test_inbox_cycle_calls_it_only_outside_test_runs(self):
-        source = Path(telegram_inbox.__file__).read_text(encoding="utf-8")
-        self.assertIn('else send_morning_sell_card(token, chat_id, db_path=db_path))', source)
-        self.assertIn('"morning_sell_card": sell_card_sent', source)
+    def test_inbox_cycle_uses_one_shared_card_scheduler(self):
+        source=Path(telegram_inbox.__file__).read_text()
+        body=source[source.index('def _automatic_run('):source.index('def main(',source.index('def _automatic_run('))]
+        self.assertEqual(body.count('message_diet.scheduled('),1)
+        self.assertNotIn('else send_morning_sell_card',body)
 
 
-if __name__ == "__main__":
-    unittest.main()
+if __name__=='__main__':unittest.main()

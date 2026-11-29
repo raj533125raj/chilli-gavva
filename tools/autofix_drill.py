@@ -935,7 +935,11 @@ class Drill:
     def judge(self, first, second, flow, pressed, merged, after) -> Dict[str, Any]:
         s = self.s
         expect = s["expect"]
-        messages = self.messages()
+        physical = self.messages()
+        queued = [row[0] for row in sim.db_rows(self.work / "cycle",
+                  "SELECT text FROM message_events ORDER BY rowid")]
+        messages = physical + [{"text": text} for text in queued
+                               if text not in {m.get("text") for m in physical}]
         texts = [str(m.get("text") or "") for m in messages]
         alerts = [t for t in texts if t.startswith(("Auto-fix try chestondi", "Robot problem ni gurthinchindi", "Kotha code lo"))]
         alert = alerts[0] if alerts else ""
@@ -1047,7 +1051,8 @@ class Drill:
 
         ok = found and route and branch and green and not problems
         return {"key": s["key"], "title": s["title"], "expect": expect, "verdict": "PASS" if ok else "FAIL",
-                "cells": cells, "notes": notes, "messages": texts, "log": self.log,
+                "cells": cells, "notes": notes, "messages": [m.get("text", "") for m in physical],
+                "queued_messages": queued, "updates": texts, "log": self.log,
                 "failed_steps": self.failed_steps,
                 "buttons": [b.get("data") for m in messages for b in (m.get("buttons") or [])],
                 "ai_prompt": ((flow.get("fix") or {}).get("prompt") or ""),

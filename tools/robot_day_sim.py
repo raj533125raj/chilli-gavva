@@ -608,6 +608,8 @@ def scenario_report(paths, steps_run, scenarios) -> List[Dict[str, Any]]:
                                 "text": (m.get("text") or "")[:240]}
                                for m in telegram if m.get("ok") and str(m.get("method", "")).startswith("send")
                                and in_window(m)],
+            "queued_messages": [row[0] for row in db_rows(paths["code"],
+                                "SELECT text FROM message_events ORDER BY rowid")],
             "next_run_clean": bool(after) and not any(s["code"] and not s.get("coe") for s in after),
         })
     return out

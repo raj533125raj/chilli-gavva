@@ -169,7 +169,7 @@ class KdOwnerTextTests(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         chat, text, buttons = self.sent[0]
         self.assertEqual(chat, OWNER)
-        self.assertIn("Chilli Gavva daily report", text)
+        self.assertIn("Ee roju", text)
         self.assertIsNone(buttons)
 
     # 5. "Pinterest room ni pedda chey" -> queued office request
@@ -208,7 +208,7 @@ class KdOwnerTextTests(unittest.TestCase):
         # "daily report"
         self.sent.clear()
         self.run_updates([_upd(3, "roju report chupinchu")])
-        self.assertTrue(any("Chilli Gavva daily report" in t for _, t, _ in self.sent))
+        self.assertTrue(any("Ee roju" in t for _, t, _ in self.sent))
 
         # "list packs"
         self.sent.clear()

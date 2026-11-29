@@ -116,11 +116,13 @@ class TelegramBusyTests(unittest.TestCase):
         self.assertEqual(telegram_inbox.get_state(telegram_inbox.TELEGRAM_OUTAGE_STATE, db_path=self.db), "1")
         self.faults([])
         self.assertFalse(self.run_inbox().get("telegram_busy"))
-        notices = [t for t in self.sent_texts() if "Telegram konchem sepu busy" in t]
-        self.assertEqual(len(notices), 1)
-        self.assertIn("1 run(s)", notices[0])
+        self.assertEqual([t for t in self.sent_texts() if 'Telegram konchem sepu busy' in t],[])
+        import message_diet
+        self.assertIn('1 run(s)',message_diet.details(self.db))
+        self.assertEqual(telegram_inbox.get_state(telegram_inbox.TELEGRAM_OUTAGE_STATE,db_path=self.db),'0')
         self.run_inbox()
-        self.assertEqual(len([t for t in self.sent_texts() if "Telegram konchem sepu busy" in t]), 1)
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM message_events WHERE text LIKE 'Telegram konchem sepu busy%'").fetchone()[0],1)
 
     def test_wrong_token_or_chat_still_fails_loudly(self):
         for status in (401, 403):

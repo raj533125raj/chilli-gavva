@@ -43,7 +43,9 @@ class OperationalHealth(unittest.TestCase):
         self.assertIn('messages today 1',line)
         self.assertNotIn('fixture',line)
         with patch.object(health,'snapshot',return_value=facts):
-            status=export_status.build_status(self.db)
+            output=self.root/'status.json'
+            export_status.write_status(str(output),self.db)
+            status=json.loads(output.read_text())
         self.assertEqual(status['robot_health'],line)
         self.assertNotIn('Sale vachindi',json.dumps(status))
 

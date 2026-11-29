@@ -292,13 +292,11 @@ class KhPostTelegramTests(unittest.TestCase):
         dt = datetime.datetime(2026, 11, 10, 8, 30, tzinfo=IST)
         sent = ti.send_morning_post_plan("tok", OWNER, db_path=self.db, now=dt,
                                          plan_path=self.plan_path, products_dir=self.products_dir)
-        self.assertTrue(sent)
-        self.assertEqual(len(self.sent), 1)
-        self.assertEqual(self.sent[0][0], OWNER)
-        self.assertIn("Today post", self.sent[0][1])
-        # Saved state in telegram_state
-        last_date = ti.get_state("last_morning_post_date", None, self.db)
-        self.assertEqual(last_date, "2026-11-10")
+        self.assertFalse(sent)
+        self.assertEqual(self.sent,[])
+        import message_diet
+        self.assertIn('Today post',message_diet.details(self.db,dt))
+        self.assertIsNone(ti.get_state('last_morning_post_date',None,self.db))
 
     # 19. Morning message not sent twice on same day
     def test_19_morning_message_not_sent_twice_same_day(self):
@@ -307,14 +305,17 @@ class KhPostTelegramTests(unittest.TestCase):
         dt1 = datetime.datetime(2026, 11, 10, 8, 30, tzinfo=IST)
         sent1 = ti.send_morning_post_plan("tok", OWNER, db_path=self.db, now=dt1,
                                           plan_path=self.plan_path, products_dir=self.products_dir)
-        self.assertTrue(sent1)
+        self.assertFalse(sent1)
 
         # Later that morning, e.g. 10:00 IST
         dt2 = datetime.datetime(2026, 11, 10, 10, 0, tzinfo=IST)
         sent2 = ti.send_morning_post_plan("tok", OWNER, db_path=self.db, now=dt2,
                                           plan_path=self.plan_path, products_dir=self.products_dir)
         self.assertFalse(sent2)
-        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sent,[])
+        import message_diet
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM message_events WHERE category='post'").fetchone()[0],1)
 
     # 20. Morning message never sent at night before 08:00 IST (e.g. 05:00 IST)
     def test_20_morning_message_never_sent_before_0800_ist(self):
@@ -339,14 +340,16 @@ class KhPostTelegramTests(unittest.TestCase):
         dt_day1 = datetime.datetime(2026, 11, 10, 9, 0, tzinfo=IST)
         sent1 = ti.send_morning_post_plan("tok", OWNER, db_path=self.db, now=dt_day1,
                                           plan_path=self.plan_path, products_dir=self.products_dir)
-        self.assertTrue(sent1)
+        self.assertFalse(sent1)
 
         dt_day2 = datetime.datetime(2026, 11, 11, 9, 0, tzinfo=IST)
         sent2 = ti.send_morning_post_plan("tok", OWNER, db_path=self.db, now=dt_day2,
                                           plan_path=self.plan_path, products_dir=self.products_dir)
-        self.assertTrue(sent2)
-        self.assertEqual(len(self.sent), 2)
-        self.assertEqual(ti.get_state("last_morning_post_date", None, self.db), "2026-11-11")
+        self.assertFalse(sent2)
+        self.assertEqual(self.sent,[])
+        import message_diet
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM message_events WHERE category='post'").fetchone()[0],2)
 
     # 23. Constraints: no money patterns, length <= 1200 chars, clean paths
     def test_23_message_scrubbed_and_length_bounded(self):
@@ -386,14 +389,14 @@ class KhPostTelegramTests(unittest.TestCase):
         # a real robot run (not a test run) sends the morning plan
         with mock.patch.dict(os.environ, {"CHILLI_TEST": "0"}), \
              mock.patch("notify._telegram_configured", return_value=(True, "tok", OWNER)), \
-             mock.patch.object(ti, "send_morning_post_plan", return_value=True) as mock_morning, \
+             mock.patch.object(ti, "send_morning_post_plan", return_value=False) as mock_morning, \
              mock.patch.object(ti, "process_updates", return_value=0), \
              mock.patch.object(ti, "alert_new_drafts", return_value=0), \
              mock.patch.object(ti, "remind_waiting_drafts", return_value=False), \
              mock.patch("daily_report.maybe_send", return_value=False):
             res = ti._run(db_path=self.db)
             self.assertTrue(mock_morning.called)
-            self.assertTrue(res.get("morning_post_plan"))
+            self.assertFalse(res.get("morning_post_plan"))
 
 
 if __name__ == "__main__":
