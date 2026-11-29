@@ -1,5 +1,6 @@
 """One real, gated free lead sample per paid niche, using normal autolist slots."""
 import html
+import datetime as dt
 import json
 from pathlib import Path
 import sqlite3
@@ -34,7 +35,11 @@ def build(parent, aid, db_path, products_dir):
     text=(folder/'listing.txt').read_text()
     from listing_fields import parse_fields
     fields=parse_fields(text)
-    description=html.escape(fields['description'])+'<p>Full version: <a href="'+html.escape(receipt['url'],quote=True)+'">'+html.escape(parent.name)+'</a></p>'
+    import listing_description
+    copy={'who_for':['People considering '+parent.name+' who want to try its layout before choosing the full version.']}
+    text=listing_description.make(folder,copy,fields['description'])
+    description='\n'.join('<p>'+html.escape(block).replace('\n','<br>')+'</p>' for block in text.split('\n\n') if block.strip())
+    description+='<p>Full version: <a href="'+html.escape(receipt['url'],quote=True)+'">'+html.escape(parent.name)+'</a></p>'
     return listing_builder.Listing(aid,folder,fields['title'],description,0,parent.currency,
         ('free sample','pdf preview',parent.kind.replace('_',' ')[:20]),folder/'product.zip',folder/'cover.png',
         parent.kind,'Two real content pages and a full-version guide.',sample_parent=parent.aid)
@@ -50,13 +55,18 @@ def check(folder, paid_url):
         raise ValueError('Full version PDF link missing')
 
 
-def choices(db_path, products_dir, now=None):
+def choices(db_path, products_dir, now=None, older_than_today=False):
     import gumroad_autolist as auto
     if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):return []
     listed=set(tg_listed.listed_ids(db_path))
     parents={}
     for parent in auto.choices(db_path,products_dir,now):
-        if parent.aid in listed and parent.price>0:parents.setdefault(parent.kind,parent)
+        if parent.aid not in listed or parent.price<=0:continue
+        if older_than_today:
+            receipt=tg_listed.get_listed(parent.aid,db_path)
+            stamp=dt.datetime.fromisoformat(receipt['listed_ts'].replace('Z','+00:00'))
+            if auto.local_day(stamp)>=auto.local_day(now):continue
+        parents.setdefault(parent.kind,parent)
     result=[]
     for niche,parent in parents.items():
         with auto.connect(db_path) as conn:

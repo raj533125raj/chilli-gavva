@@ -188,10 +188,11 @@ def available(db_path=None, products_dir=None, now=None):
             counts[row['kind']] = counts.get(row['kind'], 0) + 1
     packs = [p for p in choices(db_path,products_dir,now) if p.aid not in listed and
              (p.aid not in rows or rows[p.aid]['state'] == 'failed' and rows[p.aid]['tries'] < 2 and rows[p.aid]['day'] < local_day(now))]
-    if not packs:
-        import gumroad_samples
-        packs = gumroad_samples.choices(db_path,products_dir,now)
-    return sorted(packs, key=lambda p: (counts.get(p.kind,0),p.aid))
+    import gumroad_samples
+    # A continuous paid backlog must not starve samples. Leave the first day
+    # available for paid niche variety, then prioritize their sample next day.
+    samples=gumroad_samples.choices(db_path,products_dir,now,older_than_today=bool(packs))
+    return sorted(samples+packs, key=lambda p: (not bool(p.sample_parent),counts.get(p.kind,0),p.aid))
 
 
 def final_buyer_check(pack, url, db_path=None, products_dir=None):

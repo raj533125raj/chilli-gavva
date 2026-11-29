@@ -26,6 +26,10 @@ class FreeSamples(ReadyPacksFixture):
         found=samples.choices(self.db,self.products,self.ctx['now'])
         self.assertEqual(len(found),1);sample=found[0]
         self.assertEqual(sample.price,0);self.assertEqual(sample.sample_parent,51)
+        for section in ('WHAT YOU GET','WHO IT IS FOR','HOW IT WORKS','FORMAT + COMPATIBILITY','LICENSE','DELIVERY','FAQ'):
+            self.assertIn(section,sample.description)
+        self.assertEqual(sample.description.count('Q:'),3)
+        self.assertIn('Instant download',sample.description)
         self.assertEqual(len(sample_pdf.pdf_pages(sample.pack/'sample.pdf')),3)
         meta=json.loads((sample.pack/'sample.json').read_text())
         self.assertEqual(len(meta['source_pages']),2)
@@ -44,6 +48,19 @@ class FreeSamples(ReadyPacksFixture):
         self.assertIn('disable chesanu',auto.change_listing(sample.aid,False,self.db,self.products,client=self.client))
         self.assertNotIn(51,free_sample.links(self.db))
         self.assertTrue(tg_listed.get_listed(51,self.db))
+
+    def test_samples_are_not_starved_by_a_continuous_paid_backlog(self):
+        import dataclasses
+        parent=auto.choices(self.db,self.products,self.ctx['now'])[0]
+        pending=dataclasses.replace(parent,aid=99,name='Other ready paid pack')
+        with patch.object(auto,'choices',return_value=[parent,pending]):
+            today=auto.available(self.db,self.products,self.ctx['now'])
+            self.assertEqual([p.aid for p in today],[99])
+            tomorrow=auto.available(self.db,self.products,self.ctx['now']+dt.timedelta(days=1))
+            self.assertTrue(tomorrow[0].sample_parent)
+            self.assertEqual(tomorrow[0].sample_parent,51)
+            self.assertEqual(tomorrow[-1].aid,99)
+            self.assertEqual(len(samples.rows(self.db)),1)
 
     def test_off_pause_unlisted_free_parent_or_used_slots_do_not_upload(self):
         for flag in ('enabled','owner_off'):
