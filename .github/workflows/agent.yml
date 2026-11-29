@@ -50,7 +50,7 @@ jobs:
   cycle:
     if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
-    timeout-minutes: 44
+    timeout-minutes: 80
     outputs:
       inbox_started: ${{ steps.inbox.outputs.started }}
     steps:
@@ -209,7 +209,8 @@ jobs:
         id: tests
         continue-on-error: true
         if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.run != 'false'
-        timeout-minutes: 28
+        # Lead fix push124: 9,500+ tests hit 28 min (#1065-#1075 timed out -> old code ran -> save failed).
+        timeout-minutes: 45
         env:
           CHILLI_TEST: "1"
           DB_KEY: ${{ secrets.DB_KEY }}
