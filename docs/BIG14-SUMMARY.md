@@ -1,0 +1,10 @@
+- BIG-14 is finished on the local robot-cx14 branch; nothing was pushed.
+- New drafts need a unique idea and a buyer, job and format in the title; one checked rewrite is allowed, and medical claims are blocked.
+- Tests use up to four workers; a test timeout can run last-green code and send one plain owner notice.
+- Each listed paid format niche can get one real three-page free sample, sharing the two daily slots and the owner OFF switch; paid backlogs cannot starve samples.
+- Site buttons and Pins lead to the free sample first; reports separate free downloads from paid sales.
+- Paid and free listings show exact files, three usage steps, compatibility, license, instant delivery and three FAQs, with a cover and up to three verified previews.
+- Launch offers use a private chosen percentage and verified native seven-day expiry; public copy shows only the launch code.
+- The Sunday 9:00 IST card shows measured business results, robot health, the three largest deductions and one suggestion.
+- The full 9,585-test suite, three 2,500-test UTC sweeps, twelve real packs and three saved-state robot cycles passed; protected state and the office app are unchanged.
+- Owner: review and publish the local commits, follow /gumroad guide and /pinterest guide, keep prices and launch_percent_off in each encrypted private listing profile, then check /autolist status.
