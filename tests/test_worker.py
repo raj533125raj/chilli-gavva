@@ -111,7 +111,9 @@ class PlanAndEvolveTests(WorkerBase):
         with open(workforce.CONFIG_PATH, "w") as f:
             f.write('{"daily_drafts": 2}')
         workforce.enqueue("plan", {"topic": "demo"}, db_path=self.db)
-        workforce.run_once(max_tasks=20, db_path=self.db, llm=lambda p, size=None: GOOD_DRAFT)
+        from tests.test_cxha_unique import DIFFERENT
+        workforce.run_once(max_tasks=20, db_path=self.db,
+                           llm=lambda p, size=None: DIFFERENT if "duplicate:" in p else GOOD_DRAFT)
         self.assertEqual(len(guardrails.pending(self.db)), 2)
 
     def test_plan_stops_when_too_many_drafts_wait_for_human(self):

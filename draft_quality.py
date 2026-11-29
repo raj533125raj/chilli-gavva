@@ -40,7 +40,8 @@ def clean(text):
 
 
 def validate(text, metadata=True):
-    reasons = [reason for reason, pattern in CLAIMS if pattern.search(text or '')]
+    from draft_titles import health_reasons
+    reasons = health_reasons(text) + [reason for reason, pattern in CLAIMS if pattern.search(text or '')]
     if any(META.search(line) for line in str(text or '').splitlines()) or EDIT.search(text or ''):
         reasons.append('meta-commentary or edit notes')
     if not metadata:

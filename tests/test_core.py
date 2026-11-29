@@ -282,8 +282,8 @@ class ImproverTests(Base):
 
 
 class AIDownTests(Base):
-    GOOD = ("PRODUCT NAME: Budget Sheet\nBUYER: freelancers\nPRICE: [amount]\nPLATFORM: Payhip\n"
-            "WHAT'S INSIDE: 3 tabs\nHOW TO USE: 1. Copy. 2. Fill.\nLISTING TITLE: Budget Sheet\n"
+    GOOD = ("PRODUCT NAME: Freelancers Budget Sheet XLSX\nBUYER: freelancers\nPRICE: [amount]\nPLATFORM: Payhip\n"
+            "WHAT'S INSIDE: 3 tabs\nHOW TO USE: 1. Copy. 2. Fill.\nLISTING TITLE: Freelancers Budget Sheet XLSX\n"
             "LISTING DESCRIPTION: Simple.\nSEARCH TAGS: a, b, c, d, e")
 
     def run(self, result=None):

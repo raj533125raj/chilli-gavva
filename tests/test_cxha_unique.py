@@ -9,10 +9,10 @@ import guardrails
 import workforce
 from tests.test_cxgb_honesty import GOOD
 
-FAMILY = GOOD.replace('Weekly Focus Planner', 'Families Budget Spreadsheet Organizing Daily Records').replace(
+FAMILY = GOOD.replace('Adults Weekly Focus Planner – PDF', 'Families Budget Spreadsheet Organizing Daily Records').replace(
     'Weekly priorities, daily task spaces, reflection prompts and instructions',
     'Monthly income, family spending categories, bill due dates and savings totals')
-DIFFERENT = GOOD.replace('Weekly Focus Planner', 'Freelance Invoice & Late-Payment Tracker – Google Sheets').replace(
+DIFFERENT = GOOD.replace('Adults Weekly Focus Planner – PDF', 'Freelance Invoice & Late-Payment Tracker – Google Sheets').replace(
     'Weekly priorities, daily task spaces, reflection prompts and instructions',
     'Client names, invoice dates, invoice references, due dates and payment followups').replace(
     'Adults who need one place to organize weekly tasks', 'Freelancers chasing overdue client invoices')

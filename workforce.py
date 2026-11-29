@@ -498,8 +498,9 @@ def step_draft(task, ctx):
     import improver_loop
     rules_block = improver_loop.get_active_rules_block("writer", ctx.get("db_path"))
 
+    import draft_titles
     draft_prompt = (template.format(topic=product) + DRAFT_FORMAT + "\n" + draft_quality.RULES
-                    + "\n\nResearch notes:\n" + task["payload"].get("research", ""))
+                    + "\n" + draft_titles.RULES + "\n\nResearch notes:\n" + task["payload"].get("research", ""))
     draft_prompt += council_learning.prompt(product, db_path=ctx.get("db_path"))
     if rules_block:
         draft_prompt += "\n" + rules_block
@@ -510,7 +511,8 @@ def step_draft(task, ctx):
         raise AIUnavailable("draft: no answer from any AI model")
     import draft_uniqueness
     text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"),
-                                 lambda value: draft_uniqueness.validate(value, ctx["db_path"], ctx.get("products_dir")))
+                                 lambda value: draft_uniqueness.validate(value, ctx["db_path"], ctx.get("products_dir"))
+                                 + draft_titles.validate(value))
     mode = "llm"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
@@ -633,7 +635,8 @@ def step_rewrite(task, ctx):
         return {"mode": "fallback", "summary": "rewrite failed, original draft kept"}
     text = draft_quality.clean(text)
     import draft_uniqueness
-    reasons = draft_quality.validate(text) + draft_uniqueness.validate(
+    import draft_titles
+    reasons = draft_quality.validate(text) + draft_titles.validate(text) + draft_uniqueness.validate(
         text, ctx["db_path"], ctx.get("products_dir"), exclude_id=approval_id)
     if reasons:
         guardrails.set_review(approval_id, "Draft validation: " + "; ".join(reasons), ctx["db_path"])

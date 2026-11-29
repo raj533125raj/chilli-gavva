@@ -7,7 +7,7 @@ import draft_quality as quality
 import guardrails
 import product_council as council
 
-GOOD = """PRODUCT NAME: Weekly Focus Planner
+GOOD = """PRODUCT NAME: Adults Weekly Focus Planner – PDF
 BUYER: Adults who need one place to organize weekly tasks
 PRICE: [amount]
 PLATFORM: Gumroad
@@ -18,7 +18,7 @@ WHAT'S INSIDE: Weekly priorities, daily task spaces, reflection prompts and inst
 HOW TO USE: Download, print a page, write your three tasks, review the week.
 LICENSE: Personal use only
 DELIVERY: Instant download
-LISTING TITLE: Weekly Focus Planner
+LISTING TITLE: Adults Weekly Focus Planner – PDF
 LISTING DESCRIPTION: A printable step-by-step weekly workflow with ready-made writing spaces.
 SEARCH TAGS: weekly planner, focus, printable, tasks, reflection
 FORMAT: planner
