@@ -1,0 +1,59 @@
+"""Gumroad buyer copy whose file list and compatibility come from the actual ZIP."""
+import re
+import zipfile
+import draft_quality
+import store_kits
+
+UNSUPPORTED = re.compile(r'(?i)\b(?:testimonials?|five[- ]star|5[- ]star|best[- ]seller|proven|guaranteed|limited[- ]time|act now)\b|\bonly \d+ (?:left|remaining)\b')
+
+
+def compatibility(archive, names):
+    exts={__import__('pathlib').Path(name).suffix.lower() for name in names}
+    result=[]
+    if '.xlsx' in exts:
+        result.append('XLSX workbook: Microsoft Excel, or import a copy into Google Sheets and check the layout and formulas after import.')
+    if '.pdf' in exts:
+        sizes=set()
+        for name in names:
+            if name.lower().endswith('.pdf'):
+                for w,h in re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]',archive.read(name)):
+                    w,h=sorted((float(w),float(h)))
+                    if abs(w-595.28)<2 and abs(h-841.89)<2:sizes.add('A4')
+                    elif abs(w-612)<2 and abs(h-792)<2:sizes.add('US Letter')
+        result.append('PDF: open in a PDF reader.'+(' Print at Actual size on '+', '.join(sorted(sizes))+'.' if sizes else ' Use the page size recorded in the file.'))
+    for ext,line in (('.docx','DOCX: open in a compatible word processor.'),
+                     ('.csv','CSV: import into a spreadsheet or compatible workspace.'),
+                     ('.md','Markdown: open in a text or Markdown editor.'),
+                     ('.html','HTML: open locally in a browser.'),
+                     ('.ics','ICS: import into a compatible calendar app.'),
+                     ('.png','PNG: open with an image viewer.')):
+        if ext in exts:result.append(line)
+    if not result:result.append('Open the listed files in an app that supports their file extensions.')
+    return result
+
+
+def make(pack, copy, description):
+    with zipfile.ZipFile(pack/'product.zip') as archive:
+        names=sorted(n for n in archive.namelist() if not n.endswith('/'))
+        if not names or archive.testzip():raise ValueError('Buyer ZIP invalid')
+        compatible=compatibility(archive,names)
+        licenses=[n for n in names if __import__('pathlib').Path(n).name.lower().startswith(('license','licence'))]
+        if not licenses or not any(re.search(r'(?i)personal[- ]use',archive.read(n).decode('utf-8','replace')) for n in licenses):
+            raise ValueError('Personal-use license evidence missing')
+    reasons=draft_quality.validate(description,metadata=False)
+    if UNSUPPORTED.search(description):reasons.append('unsupported promotional claim')
+    if reasons:raise ValueError('; '.join(reasons))
+    steps=store_kits.gumroad_how_to_use(store_kits.gumroad_pack_files(pack))
+    use=' '.join(step for step in steps if not step.startswith(('Download','Unzip','Keep the original')))
+    contents='\n'.join('- '+n for n in names)
+    blocks=[description, 'WHAT YOU GET\n'+contents,
+            'WHO IT IS FOR\n'+'\n'.join('- '+line for line in copy['who_for']),
+            'HOW IT WORKS\n1. Download product.zip from your receipt and unzip it.\n2. '+use+
+            '\n3. Save your working copy; keep the original download as a backup.',
+            'FORMAT + COMPATIBILITY\n'+'\n'.join(compatible),
+            'LICENSE\nPersonal use only. Read '+', '.join(licenses)+' for the included terms.',
+            'DELIVERY\nInstant download. Digital files; nothing is shipped.',
+            'FAQ\nQ: What will I receive?\nA: The exact files in What you get above.\n\n'
+            'Q: How do I open the files?\nA: '+ ' '.join(compatible)+'\n\n'
+            'Q: May I resell or share the files?\nA: Personal use only; see the included license.']
+    return '\n\n'.join(blocks)

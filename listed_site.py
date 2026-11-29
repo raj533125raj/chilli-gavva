@@ -28,7 +28,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         model=selltest_site.page_model(pack['id'],False,products,db_path,pack_spec=pack)
         image_root=selltest_site.safe_path(products,Path('upload')/pack['folder'])
         images=['cover.png']+[p.name for p in sorted(image_root.glob('preview*.png'))
-                              if re.fullmatch(r'preview[-_][1-9][0-9]*\.png',p.name)]
+                              if re.fullmatch(r'preview[-_][1-9][0-9]*\.png',p.name)][:3]
         model['images']=images
         import gumroad_samples
         sample_link=gumroad_samples.lead_link(pack['id'],db_path)
@@ -59,6 +59,28 @@ def build(db_path=None, site_dir=None, products_dir=None):
     for path in site.glob('listed-*'):
         if re.fullmatch(r'listed-\d+',path.name) and path.name not in built:
             if path.is_symlink():raise ValueError('Listed page symlink refused')
+            shutil.rmtree(path)
+    # Free listings reuse the same live-byte-verified image transport, with
+    # their own sample artwork. Only public PNGs leave the private sample kit.
+    import gumroad_samples
+    active_samples=set()
+    receipts=auto.records(db_path)
+    for sample in gumroad_samples.rows(db_path):
+        row=receipts.get(sample['aid'],{})
+        parent=next((p for p in packs if p['id']==sample['parent'] and p['id'] in listed),None)
+        if row.get('state')!='listed' or parent is None:continue
+        source=selltest_site.safe_path(products,Path('lead-samples')/parent['folder'])
+        if not source.is_dir():continue
+        slug='sample-'+str(sample['aid']);active_samples.add(slug)
+        dest=selltest_site.safe_path(site,slug);dest.mkdir(exist_ok=True)
+        for name in ('cover.png','preview-1.png','preview-2.png','preview-3.png'):
+            image=selltest_site.safe_path(source,name)
+            if selltest_site.landing_page.HAS_PILLOW:
+                with selltest_site.landing_page.Image.open(image) as pic:pic.verify()
+            shutil.copyfile(image,selltest_site.safe_path(dest,name))
+    for path in site.glob('sample-*'):
+        if re.fullmatch(r'sample-\d+',path.name) and path.name not in active_samples:
+            if path.is_symlink():raise ValueError('Sample image symlink refused')
             shutil.rmtree(path)
     import public_catalog
     public_catalog.render(site, models, db_path)
@@ -91,13 +113,18 @@ def sync_covers(db_path=None, products_dir=None, client=None, opener=None, max_c
     base=selltest_site.base_url(db_path)
     completed=[]
     checked=0
+    sample_ids={s['aid'] for s in __import__('gumroad_samples').rows(db_path)}
     for aid,row in auto.records(db_path).items():
         if row['state']!='listed' or not row['product_id']:
             continue
-        root=selltest_site.safe_path(products,Path('listed-site')/f'listed-{aid}')
+        slug=('sample-' if aid in sample_ids else 'listed-')+str(aid)
+        root=selltest_site.safe_path(products,Path('listed-site')/slug)
         if not root.is_dir():
             continue
-        for image in sorted(root.glob('*.png')):
+        images=[root/'cover.png']+sorted(p for p in root.glob('preview*.png')
+                    if re.fullmatch(r'preview[-_][1-9][0-9]*\.png',p.name))[:3]
+        for image in images:
+            if not image.is_file():continue
             if not re.fullmatch(r'cover\.png|preview[-_][1-9][0-9]*\.png',image.name):
                 continue
             image=selltest_site.safe_path(root,image.name)
@@ -109,7 +136,7 @@ def sync_covers(db_path=None, products_dir=None, client=None, opener=None, max_c
             if checked>=max_checks:
                 return completed
             checked+=1
-            url=base+f'/listed-{aid}/'+image.name
+            url=base+'/'+slug+'/'+image.name
             try:
                 request=urllib.request.Request(url,headers={'User-Agent':'chilli-gavva-cover-check'})
                 with opener(request,timeout=10) as response:

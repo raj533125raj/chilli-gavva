@@ -124,6 +124,8 @@ def build(pack, db_path=None, products_dir=None):
     info = dict(store_kits.parse_listing_file(Path(result['listing'])), title=title)
     copy = store_kits.gumroad_copy(pack, info)
     description = listing_fields.buyer_description(fields['description'], staged)
+    import listing_description
+    description = listing_description.make(pack,copy,description)
     if sell_ready.check_money_text(title + '\n' + description):
         raise ValueError('Public copy lo amounts vaddu')
     description_html = '\n'.join('<p>' + html.escape(block).replace('\n','<br>') + '</p>'
