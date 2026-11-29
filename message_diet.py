@@ -87,6 +87,12 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
     if enqueue_later:
         enqueue(text, db_path, now)
         return False
+    import daily_receipts
+    # Unit-test databases are ephemeral even under CI. Explicit injected API
+    # tests below exercise the real Git-ref protocol, including crash recovery.
+    env = {} if guardrails._TEST_DATABASE is not None else None
+    if not daily_receipts.message_claim(today,digest,kind,db_path or DATABASE.get(),env=env):
+        return False
     marker = DELIVERING.set(True)
     try:
         return bool(send(text))
