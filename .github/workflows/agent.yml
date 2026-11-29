@@ -552,7 +552,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SAVE_OUTCOME: ${{ steps.save_state.outcome == 'success' && 'success' || 'failure' }}
           CODE_MODE: ${{ steps.fallback.outputs.mode }}
-          CODE_REVISION: ${{ steps.test_plan.outputs.head }}
+          CODE_REVISION: ${{ steps.fallback.outputs.revision }}
         run: python3 cycle_safety.py --outcome "$SAVE_OUTCOME" --mode "$CODE_MODE" --revision "$CODE_REVISION"
 
       - name: Save independent cycle safety record

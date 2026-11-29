@@ -78,6 +78,13 @@ class Fallback(unittest.TestCase):
         cycle_safety.record_save('success','current',path=self.safety)
         self.assertEqual(cycle_safety.read(self.safety)['fallback_failures'],2)
 
+    def test_new_saved_revision_does_not_inherit_old_fallback_failures(self):
+        cycle_safety.write(self.safety,{'fallback_revision':'a'*40,'fallback_failures':2,'save_failures':0})
+        self.assertEqual(green.select(self.repo,self.work,'failure',self.baseline),'fallback')
+        state=cycle_safety.read(self.safety)
+        self.assertEqual(state['fallback_revision'],self.baseline)
+        self.assertEqual(state['fallback_failures'],0)
+
     def test_private_files_never_in_code_snapshot(self):
         self.assertFalse((self.work/'current/agent_data.db').exists())
 

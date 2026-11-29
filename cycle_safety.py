@@ -57,6 +57,10 @@ def record_save(outcome, mode, revision='', path=None, send=None):
     path = path or path_for()
     state = read(path)
     was_paused = int(state.get('save_failures', 0)) >= 2
+    if mode == 'fallback' and revision:
+        if state.get('fallback_revision') not in (None,'',revision):
+            state['fallback_failures'] = 0
+        state['fallback_revision'] = revision
     if outcome == 'success':
         state['save_failures'] = 0
         if mode == 'fallback':

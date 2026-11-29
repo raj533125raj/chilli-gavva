@@ -114,6 +114,8 @@ def select(repo, work, outcome, baseline):
                 reason = 'stale'
         except (ValueError, subprocess.CalledProcessError):
             reason = 'unavailable'
+    if not reason and state.get('fallback_revision') not in (None, '', baseline):
+        state['fallback_failures'] = 0
     if int(state.get('fallback_failures', 0)) >= 2:
         reason = 'save failures'
     if reason:
@@ -123,6 +125,7 @@ def select(repo, work, outcome, baseline):
             cycle_safety.write(state_path, state)
             cycle_safety.send_notice('Paatha code save avvatledu; kotha code tho robot nadusthondi.')
         return 'current'
+    state['fallback_revision'] = baseline
     state.pop('current_override_notified', None)
     cycle_safety.write(state_path, state)
     manifest = json.loads((work / 'manifest.json').read_text())
@@ -172,6 +175,7 @@ def main():
         if os.environ.get('GITHUB_OUTPUT'):
             with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                 output.write('mode=' + mode + '\n')
+                output.write('revision=' + (baseline if mode == 'fallback' else git(args.repo, 'rev-parse', 'HEAD').decode().strip()) + '\n')
         print('Robot code: ' + mode)
 
 
