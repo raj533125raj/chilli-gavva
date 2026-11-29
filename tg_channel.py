@@ -9,12 +9,15 @@ COMMANDS=[{'cmd':'/channel','words':['channel'],'help_en':'Public buyer channel 
 
 
 def handle(text,ctx):
-    match=re.fullmatch(r'/channel(?:@\w+)?(?:\s+(\S+))?',str(text).strip(),re.I)
+    match=re.fullmatch(r'/?channel(?:@\w+)?(?:\s+(\S+))?',str(text).strip(),re.I)
     if not match:return None
     import notify
     owner=os.environ.get('TELEGRAM_CHAT_ID','').strip() or notify._telegram_configured()[2]
     if not owner or str(ctx.get('chat_id'))!=owner:return None
     value=match[1] or 'status';db=ctx.get('db_path')
+    if not str(text).strip().startswith('/') and value.lower()!='status':
+        suggestion=value if value.lower()=='off' or public_channel.USERNAME.fullmatch(value) else '@name'
+        return {'text':'Owner command pampithe chestanu.\nNext: /channel '+suggestion}
     if value.lower()=='off':
         auto.put('public_channel','',db)
         return {'text':'Buyer Channel OFF chesanu; kotha posts aagayi.\nNext: /channel status'}

@@ -31,7 +31,9 @@ class ParityTests(unittest.TestCase):
             result = subprocess.run([sys.executable, '-c', script], cwd=ci_parity.ROOT,
                                     capture_output=True, text=True, check=True)
             self.assertIn(moment[11:16], result.stdout)
-            self.assertIn('2026-11-24' if moment[11:13] == '19' else '2026-11-23', result.stdout)
+            import datetime as dt
+            expected=dt.datetime.fromisoformat(moment).astimezone(dt.timezone(dt.timedelta(minutes=330))).date().isoformat()
+            self.assertIn(expected,result.stdout)
 
     def test_refuses_repository_as_workspace(self):
         with self.assertRaises(ValueError):

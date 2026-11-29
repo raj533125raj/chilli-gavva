@@ -85,6 +85,15 @@ class BuyerChannel(unittest.TestCase):
             self.assertIn('https://gumroad.com/l/pack-1',args[2]['caption'])
             self.assertIn('photo',args[3])
 
+    def test_plain_alias_never_echoes_unchecked_values_or_changes_settings(self):
+        import tg_channel
+        owner=str(int('1234' '5678'))
+        private='private-'+'x'*40
+        with patch.dict('os.environ',{'TELEGRAM_CHAT_ID':owner}):
+            result=tg_channel.handle('channel '+private,{'chat_id':owner,'db_path':self.db})
+            self.assertNotIn(private,result['text'])
+            self.assertEqual(channel.username(self.db),'@buyer_packs')
+
     def test_no_owner_text_money_bad_urls_or_outside_cover_can_enter(self):
         pack=self.listing(1)
         for title in ('name@example.com','Private https://example.com','Bad <markup>'):

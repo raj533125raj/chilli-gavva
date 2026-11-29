@@ -669,9 +669,14 @@ class TestW5COneWeekSimulation(unittest.TestCase):
         """Settings: /menu returns grouped command menu."""
         ctx = telegram_inbox.build_plugin_ctx(self.bot_token, self.owner_chat_id, db_path=self.db_path)
         import tg_menu
+        pages=[]
+        ctx['send_text']=lambda text,**kwargs:pages.append(text) or True
         res = tg_menu.handle("/menu", ctx)
         self.assertIsNotNone(res)
-        self.assertIn("Chilli Gavva Menu", res["text"])
+        pages.append(res["text"])
+        self.assertIn("Chilli Gavva Menu", "\n".join(pages))
+        self.assertIn("/channel", "\n".join(pages))
+        self.assertTrue(all(len(page.splitlines())<=15 for page in pages))
 
     def test_34_tg_help_plugin_dispatches(self):
         """Settings: /help approve returns command details."""
