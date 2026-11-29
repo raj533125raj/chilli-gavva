@@ -18,6 +18,8 @@ reports/
 agent_data.db
 agent_data.db-journal
 *.daily-receipts/
+*.message-receipts/
+*.db.health.json
 archive/*.db
 *.db
 # Local-only files (roadmap #41).

@@ -15,6 +15,9 @@ class Refs:
     def __init__(self):self.refs=set()
     def call(self,method,path,data=None):
         if path=='/git/ref/heads/main':return {'object':{'sha':'a'*40}}
+        if path.startswith('/git/matching-refs/'):
+            prefix='refs/'+path.removeprefix('/git/matching-refs/')
+            return [{'ref':ref} for ref in self.refs if ref.startswith(prefix)]
         if method=='POST':
             if data['ref'] in self.refs:raise OSError('existing reference')
             self.refs.add(data['ref']);return {'ref':data['ref']}
@@ -24,6 +27,15 @@ class Refs:
 
 
 class DurableMessages(unittest.TestCase):
+    def test_confirmed_hash_count_combines_robot_and_worker_without_text(self):
+        api=Refs();day='2026-11-29'
+        for digest in ('a'*64,'b'*64):
+            self.assertTrue(daily_receipts.message_claim(day,digest,'urgent',env={},api=api))
+            self.assertTrue(daily_receipts.confirm_message(day,digest,env={},api=api))
+        self.assertTrue(daily_receipts.message_claim(day,'c'*64,'urgent',env={},api=api))
+        self.assertEqual(daily_receipts.confirmed_messages(day,env={},api=api),{'a'*64,'b'*64})
+        self.assertEqual(daily_receipts.confirmed_messages('2026-11-30',env={},api=api),set())
+
     def test_three_failed_saves_each_card_once_local_and_remote(self):
         for remote in (False,True):
             with self.subTest(remote=remote),tempfile.TemporaryDirectory() as tmp:

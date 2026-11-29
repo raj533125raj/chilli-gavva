@@ -19,7 +19,7 @@ const refs=new Set(),sent=[],now=Date.UTC(2026,10,29,9),minute=60000;
 const env={GITHUB_TOKEN:'fixture',TELEGRAM_BOT_TOKEN:'fixture',TELEGRAM_CHAT_ID:'owner'};
 const s={repo:'fixture/robot'};
 const fetch=async(url,init={})=>{
- if(url.includes('/sendMessage')) {sent.push(JSON.parse(init.body));return new Response('{}');}
+ if(url.includes('/sendMessage')) {sent.push(JSON.parse(init.body));return new Response(JSON.stringify({ok:true}));}
  if(url.endsWith('/git/ref/heads/main')) return new Response(JSON.stringify({object:{sha:'a'.repeat(40)}}));
  if(url.endsWith('/git/refs')) {
   const {ref}=JSON.parse(init.body);
@@ -33,6 +33,7 @@ assert.equal(sent.length,0);
 await worker.outageNotice(env,s,{lastSuccess:now-181*minute},now,fetch);
 await worker.outageNotice(env,s,{lastSuccess:now-182*minute},now,fetch);
 assert.equal(sent.length,1);assert.match(sent[0].text,/Robot 3 gantalu/);
+assert.equal([...refs].filter(ref=>ref.includes('/sent-')).length,1);
 for(let n=0;n<3;n++)assert.equal(await worker.reserveOwnerNotice(env,s,'Sale vachindi '+n,now,fetch),true);
 assert.equal(await worker.reserveOwnerNotice(env,s,'Sale vachindi overflow',now,fetch),false);
 assert.equal([...refs].filter(ref=>/urgent-/.test(ref)).length,4);

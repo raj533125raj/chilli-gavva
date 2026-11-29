@@ -185,9 +185,20 @@ export async function outageNotice(env, s, runs, now, fetchFn) {
   const text = "Robot 3 gantalu aagindi; malli start try chestondi.\nNext: /health chudandi.";
   if (!(await reserveOwnerNotice(env,s,text,now,fetchFn))) return;
   try {
-    await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    const response = await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text})});
+    if (response.ok && (await response.json()).ok === true) {
+      const day = new Date(now + 330 * MINUTE).toISOString().slice(0,10);
+      const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
+      const digest = [...bytes].map(n=>n.toString(16).padStart(2,"0")).join("");
+      const base = `https://api.github.com/repos/${s.repo}`;
+      const headers = {Authorization:`Bearer ${env.GITHUB_TOKEN}`,Accept:"application/vnd.github+json",
+        "Content-Type":"application/json","User-Agent":"chilli-gavva-clock"};
+      const head = await fetchFn(base+"/git/ref/heads/main",{headers});
+      if(head.ok) await fetchFn(base+"/git/refs",{method:"POST",headers,body:JSON.stringify({
+        ref:`refs/tags/robot-message/${day}/sent-${digest}`,sha:(await head.json()).object.sha})});
+    }
   } catch { /* The durable reservation remains even after an ambiguous response. */ }
 }
 

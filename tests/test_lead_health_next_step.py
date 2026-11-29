@@ -11,13 +11,13 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import health_check  # noqa: E402
+import runtime_health  # noqa: E402
 import tg_health  # noqa: E402
 
 
 class HealthNextStep(unittest.TestCase):
     def check(self, card):
-        with mock.patch.object(health_check, "get_health_summary", return_value=card):
+        with mock.patch.object(runtime_health, "card", return_value=card + "\nNext: /logs pampandi."):
             out = tg_health.handle_health("/health", {"db_path": None})
         self.assertIn("Next: /logs", out["text"])
         self.assertTrue(out["text"].startswith(card))

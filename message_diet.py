@@ -18,6 +18,8 @@ def connect(db_path=None):
                  'PRIMARY KEY(day,hash))')
     conn.execute('CREATE TABLE IF NOT EXISTS message_sends(day TEXT, hash TEXT, kind TEXT, '
                  'PRIMARY KEY(day,hash))')
+    if 'delivered' not in {row[1] for row in conn.execute('PRAGMA table_info(message_sends)')}:
+        conn.execute('ALTER TABLE message_sends ADD COLUMN delivered INTEGER NOT NULL DEFAULT 0')
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS message_card_day ON message_sends(day,kind) "
                  "WHERE kind IN ('morning','evening')")
     return conn
@@ -81,7 +83,7 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         else:
             enqueue_later = False
             try:
-                conn.execute('INSERT INTO message_sends VALUES(?,?,?)', (today,digest,kind))
+                conn.execute('INSERT INTO message_sends(day,hash,kind) VALUES(?,?,?)', (today,digest,kind))
             except sqlite3.IntegrityError:
                 return False
     if enqueue_later:
@@ -95,7 +97,16 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         return False
     marker = DELIVERING.set(True)
     try:
-        return bool(send(text))
+        delivered=bool(send(text))
+        if delivered:
+            daily_receipts.confirm_message(today,digest,db_path or DATABASE.get(),env=env)
+            with connect(db_path) as conn:
+                conn.execute('UPDATE message_sends SET delivered=1 WHERE day=? AND hash=?',(today,digest))
+            try:
+                import runtime_health
+                runtime_health.record_message(db_path or DATABASE.get(),digest,today,kind)
+            except OSError:pass  # The reservation still prevents a second delivery.
+        return delivered
     finally:
         DELIVERING.reset(marker)
 

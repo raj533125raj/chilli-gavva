@@ -2739,7 +2739,10 @@ def send_morning_post_plan(token, owner_chat_id, db_path=None, now=None, plan_pa
     """Keep post details on demand; the shared card contains the post count."""
     import message_diet
     date = message_diet.day(now)
-    text = today_posts_text(plan_path=plan_path,products_dir=products_dir,date=date)
+    import post_planner
+    import selltest
+    path = plan_path or post_planner.plan_path_for(selltest.products_root(products_dir))
+    text = post_planner.today_text(post_planner.load_plan(path),date=date)
     if not text.startswith('No posts scheduled'):
         message_diet.enqueue(text,db_path,now,group='post')
     return False
@@ -2967,7 +2970,6 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
     try:
         import daily_report
         import message_diet
-        message_diet.enqueue(daily_report.daily_text(db_path),db_path,group='robot')
         import money_loop
         money_loop.maybe_send(lambda text: message_diet.enqueue(text,db_path),get_state,set_state,db_path)
         import improver_loop

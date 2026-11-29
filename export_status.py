@@ -343,6 +343,7 @@ def build_status(db_path=None):
         "pending_approvals": [_public_approval(a) for a in full["pending_approvals"]],
         "worker": {"running": full["worker"].get("running"), "age_seconds": full["worker"].get("age_seconds")},
         "handoffs": _handoffs(db_path),
+        "robot_health": __import__('runtime_health').public_line(db_path),
     }
     office_data = _public_office(db_path)
     import gumroad_sales

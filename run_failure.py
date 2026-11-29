@@ -373,6 +373,7 @@ def read_summary(path):
 
 
 def run_step(step, command, summary_path):
+    started=time.monotonic()
     pending = not Path(summary_path).exists()
     if pending:
         write_summary(summary_path, step, PENDING)
@@ -412,6 +413,9 @@ def run_step(step, command, summary_path):
         if pending:
             Path(summary_path).unlink(missing_ok=True)
         print(f"{STEPS[step]}: done")
+    import runtime_health
+    runtime_health.record_step(Path(summary_path).parent/'robot-failure-state.json',step,status,detail,
+                               time.monotonic()-started)
     return status if status > 0 else (1 if status else 0)
 
 
@@ -477,7 +481,7 @@ def save_count(path, count, alerted=False, autofix_dispatch=None, extra=None):
     if last_dispatch is not None:
         data["last_autofix_dispatch"] = last_dispatch
     for name in ("autofix_retry", "last_success_at", "last_successful_run", "last_run_failed_step",
-                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert", "run_history", "test_timeout_fallback_notified", "last_timeout_fallback"):
+                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert", "run_history", "test_timeout_fallback_notified", "last_timeout_fallback", "operational_health", "message_history"):
         if extra and name in extra:
             val = extra[name]
             if val is not None:

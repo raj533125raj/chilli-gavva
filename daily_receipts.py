@@ -60,6 +60,44 @@ def message_claim(day, digest, kind, db_path=None, env=None, api=None):
         return False
 
 
+def confirm_message(day,digest,db_path=None,env=None,api=None):
+    """Record only Telegram-confirmed deliveries in the independent ledger."""
+    env=os.environ if env is None else env
+    if datetime.date.fromisoformat(day).isoformat()!=day or not re.fullmatch('[a-f0-9]{64}',digest):return False
+    try:
+        if api is not None or env.get('GITHUB_ACTIONS')=='true' or env.get('GITHUB_TOKEN'):
+            if api is None:
+                from autofix import GitHub
+                api=GitHub(env)
+            head=api.call('GET','/git/ref/heads/main')['object']['sha']
+            ref='refs/tags/robot-message/'+day+'/sent-'+digest
+            return api.call('POST','/git/refs',{'ref':ref,'sha':head}).get('ref')==ref
+        directory=Path(str(db_path or guardrails.DB_PATH)+'.message-receipts')/day
+        directory.mkdir(parents=True,exist_ok=True)
+        with (directory/('sent-'+digest)).open('w',encoding='utf-8') as handle:
+            handle.write(day+'\n');handle.flush();os.fsync(handle.fileno())
+        return True
+    except Exception:return False
+
+
+def confirmed_messages(day,db_path=None,env=None,api=None):
+    """Return confirmed hashes across both senders; unavailable stays unknown."""
+    env=os.environ if env is None else env
+    try:
+        if api is not None or env.get('GITHUB_ACTIONS')=='true' or env.get('GITHUB_TOKEN'):
+            if api is None:
+                from autofix import GitHub
+                api=GitHub(env)
+            prefix='refs/tags/robot-message/'+day+'/sent-'
+            rows=api.call('GET','/git/matching-refs/tags/robot-message/'+day+'/sent-')
+            if not isinstance(rows,list):return None
+            return {r['ref'][len(prefix):] for r in rows if isinstance(r,dict) and
+                    str(r.get('ref','')).startswith(prefix) and re.fullmatch('[a-f0-9]{64}',r['ref'][len(prefix):])}
+        directory=Path(str(db_path or guardrails.DB_PATH)+'.message-receipts')/day
+        return {p.name[5:] for p in directory.glob('sent-*') if re.fullmatch('[a-f0-9]{64}',p.name[5:])}
+    except Exception:return None
+
+
 def claim(day, db_path=None, env=None, api=None):
     """At most one sender wins. An uncertain reservation always suppresses the send.
 
