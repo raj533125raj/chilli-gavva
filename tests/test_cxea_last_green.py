@@ -2,6 +2,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+import cycle_safety
 from tools import last_green as green
 from tests.test_cxde_workflow_order import parse_workflow, yaml, RUBY
 
@@ -13,6 +15,10 @@ class Fallback(unittest.TestCase):
         self.repo = Path(self.temp.name) / 'repo'
         self.repo.mkdir()
         self.work = Path(self.temp.name) / 'snapshot'
+        self.safety = Path(self.temp.name) / 'safety.json'
+        self.patcher = patch.object(cycle_safety, 'path_for', return_value=self.safety)
+        self.patcher.start()
+        self.addCleanup(self.patcher.stop)
         self.git('init', '-q')
         self.git('config', 'user.name', 'Test')
         self.git('config', 'user.email', 'name@example.com')
@@ -47,11 +53,31 @@ class Fallback(unittest.TestCase):
         for outcome in ('success','skipped'):
             self.assertEqual(green.select(self.repo,self.work,outcome,''),'current')
             self.assertEqual((self.repo/'app.py').read_text(),'new')
-    def test_missing_or_unknown_green_refuses_after_restoring_state(self):
+    def test_missing_or_unknown_green_runs_current_after_restoring_state(self):
         for baseline in ('', 'a'*40):
-            with self.assertRaises((ValueError,subprocess.CalledProcessError)):
-                green.select(self.repo,self.work,'failure',baseline)
+            with patch('run_failure.owner_send'):
+                self.assertEqual(green.select(self.repo,self.work,'failure',baseline), 'current')
             self.assertEqual((self.repo/'agent_data.db').read_text(),'today')
+    def test_stale_revision_uses_current_and_announces_once(self):
+        real = green.git
+        def git(repo, *args):
+            if args[:3] == ('show', '-s', '--format=%ct'):
+                return b'100000' if args[-1] == 'HEAD' else b'1'
+            return real(repo, *args)
+        with patch.object(green, 'git', side_effect=git), patch('run_failure.owner_send') as send:
+            for _ in range(3):
+                self.assertEqual(green.select(self.repo,self.work,'failure',self.baseline),'current')
+            send.assert_called_once()
+        self.assertEqual((self.repo/'app.py').read_text(),'new')
+
+    def test_two_failed_fallback_saves_stop_old_code(self):
+        for _ in range(2):
+            cycle_safety.record_save('failure','fallback',path=self.safety)
+        with patch('run_failure.owner_send'):
+            self.assertEqual(green.select(self.repo,self.work,'failure',self.baseline),'current')
+        cycle_safety.record_save('success','current',path=self.safety)
+        self.assertEqual(cycle_safety.read(self.safety)['fallback_failures'],2)
+
     def test_private_files_never_in_code_snapshot(self):
         self.assertFalse((self.work/'current/agent_data.db').exists())
 
@@ -71,4 +97,6 @@ class Order(unittest.TestCase):
                  "Restore current code before saving today's state",'Save state']
         self.assertEqual([names.index(n) for n in ordered],sorted(names.index(n) for n in ordered))
         remember=next(s for s in steps if s.get('id')=='green_revision')
+        self.assertIn("steps.save_state.outcome == 'success'",remember['if'])
+        self.assertIn("steps.fallback.outputs.mode == 'current'",remember['if'])
         self.assertIn("steps.tests.outcome == 'success'",remember['if'])

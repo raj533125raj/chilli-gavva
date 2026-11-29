@@ -87,6 +87,15 @@ jobs:
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: robot-failure-v1-
 
+      - name: Restore independent cycle safety record
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/robot-cycle-safety.json
+          key: robot-cycle-safety-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-cycle-safety-v1-
+
       # Keep the dependency definition in this workflow: no new tracked dependency file.
       # setup-python hashes this generated requirements file for its pip download cache.
       - name: Write image requirements
@@ -168,8 +177,8 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/robot-green-sha.txt
-          key: robot-green-code-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: robot-green-code-v1-${{ runner.os }}-py311-
+          key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-green-code-v2-${{ runner.os }}-py311-
 
       - name: Check whether the full suite is needed
         id: test_plan
@@ -203,7 +212,7 @@ jobs:
         timeout-minutes: 2
         run: |
           cp tools/last_green.py "$RUNNER_TEMP/last_green.py"
-          python3 "$RUNNER_TEMP/last_green.py" prepare --work "$RUNNER_TEMP/robot-code"
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" prepare --work "$RUNNER_TEMP/robot-code"
 
       - name: Run tests first
         id: tests
@@ -230,7 +239,7 @@ jobs:
         if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
         timeout-minutes: 2
         run: |
-          python3 "$RUNNER_TEMP/last_green.py" select --work "$RUNNER_TEMP/robot-code" \
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" select --work "$RUNNER_TEMP/robot-code" \
             --outcome "${{ steps.tests.outcome }}" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
 
       - name: Unpack private products
@@ -265,6 +274,7 @@ jobs:
           ROBOT_STEP
 
       - name: Run one agent cycle
+        id: agent_cycle
         if: steps.gate.outputs.run == 'true'
         timeout-minutes: 9
         env:
@@ -424,9 +434,10 @@ jobs:
       - name: Restore current code before saving today's state
         if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
         timeout-minutes: 2
-        run: python3 "$RUNNER_TEMP/last_green.py" restore-code --work "$RUNNER_TEMP/robot-code"
+        run: PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" restore-code --work "$RUNNER_TEMP/robot-code"
 
       - name: Save state
+        id: save_state
         if: steps.gate.outputs.run == 'true'
         timeout-minutes: 3
         env:
@@ -505,6 +516,22 @@ jobs:
           python3 state_store.py prune || true
           ROBOT_STEP
 
+      - name: Record independent save result
+        if: always() && steps.gate.outputs.run == 'true'
+        env:
+          SAVE_OUTCOME: ${{ steps.save_state.outcome }}
+          CODE_MODE: ${{ steps.fallback.outputs.mode }}
+          CODE_REVISION: ${{ steps.test_plan.outputs.head }}
+        run: python3 cycle_safety.py --outcome "$SAVE_OUTCOME" --mode "$CODE_MODE" --revision "$CODE_REVISION"
+
+      - name: Save independent cycle safety record
+        if: always() && steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-cycle-safety.json
+          key: robot-cycle-safety-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Update the alarm Worker after saved state
         id: worker_deploy
         if: success() && steps.gate.outputs.run == 'true' && steps.autolist.outputs.safe == 'true'
@@ -568,7 +595,7 @@ jobs:
       # is safe here only because the SHA comparison proved the code unchanged.
       - name: Remember green code revision
         id: green_revision
-        if: success() && steps.gate.outputs.run == 'true' && steps.test_plan.outcome == 'success' && (steps.tests.outcome == 'success' || steps.test_plan.outputs.run == 'false')
+        if: success() && steps.gate.outputs.run == 'true' && steps.save_state.outcome == 'success' && steps.agent_cycle.outcome == 'success' && steps.fallback.outputs.mode == 'current' && steps.test_plan.outcome == 'success' && (steps.tests.outcome == 'success' || steps.test_plan.outputs.run == 'false')
         continue-on-error: true
         timeout-minutes: 1
         env:
@@ -582,7 +609,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/robot-green-sha.txt
-          key: robot-green-code-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+          key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
 
   recovery_inbox:
     needs: cycle

@@ -57,6 +57,7 @@ class WorkflowScriptTests(unittest.TestCase):
             'gumroad_autolist.py': [(['probe'], 1), (['run'], 0)],
             'export_status.py': [([], 0)],
             'backup_check.py': [(['drill'], 0), ([], 0), (['--saved-products'], 0)],
+            'cycle_safety.py': [(['--outcome', 'success', '--mode', 'current'], 0)],
             'sanitize_state.py': [([], 0)],
             'save_check.py': [([], 0)],
             'deploy_worker.py': [([], 0)],

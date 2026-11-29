@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from state_paths import is_private_state
 
-INFRA = ('state_store.py', 'scripts/product_parts.py')
+INFRA = ('state_store.py', 'scripts/product_parts.py', 'cycle_safety.py', 'message_diet.py')
 STATE = ('agent_data.db', 'agent_data.db-wal', 'agent_data.db-shm', 'agent_data.db.enc',
          'products.tar.gz.enc', 'products.tar.gz.enc.parts', 'products.version', 'exported_content', 'web/data/status.json', '.scheduler_locks')
 
@@ -96,10 +96,32 @@ def select(repo, work, outcome, baseline):
         copy_path(work / 'state' / name, repo / name)
     if outcome != 'failure':
         return 'current'
-    if not re.fullmatch('[0-9a-f]{40}', baseline):
-        raise ValueError('No last-green revision available')
+    import cycle_safety
+    state_path = cycle_safety.path_for()
+    state = cycle_safety.read(state_path)
+    reason = ''
     if not ensure_revision(repo, baseline):
-        raise ValueError('Last-green revision unavailable')
+        reason = 'unavailable'
+    else:
+        try:
+            newest = int(git(repo, 'show', '-s', '--format=%ct', 'HEAD').strip())
+            older = int(git(repo, 'show', '-s', '--format=%ct', baseline).strip())
+            if newest - older > 86400:
+                reason = 'stale'
+        except (ValueError, subprocess.CalledProcessError):
+            reason = 'unavailable'
+    if int(state.get('fallback_failures', 0)) >= 2:
+        reason = 'save failures'
+    if reason:
+        if not state.get('current_override_notified'):
+            # Persist before announcing; a failed state save cannot repeat the notice.
+            state['current_override_notified'] = True
+            cycle_safety.write(state_path, state)
+            import run_failure
+            run_failure.owner_send('Paatha code save avvatledu; kotha code tho robot nadusthondi. Next: /health chudandi.')
+        return 'current'
+    state.pop('current_override_notified', None)
+    cycle_safety.write(state_path, state)
     manifest = json.loads((work / 'manifest.json').read_text())
     names = archive(repo, baseline, work / 'green')
     for name in set(manifest['current']) - set(names):
