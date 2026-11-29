@@ -72,16 +72,9 @@ def send(message: str, db_path=None, now=None) -> bool:
     if not message:
         diagnostics.record("sendMessage", kind="empty_text")
         return False
-    import notification_hours
-    if notification_hours.quiet(now) and not notification_hours.urgent(message):
-        return False
-    first_copy, gated = diagnostics.error_gate(message, db_path=db_path, now=now)
-    if not first_copy:
-        return True
-    ok = _post(token, chat_id, gated)
-    if ok:
-        diagnostics.error_sent(message, db_path=db_path, now=now)
-    return ok
+    import message_diet
+    return message_diet.dispatch(message, lambda text: _post(token, chat_id, text), db_path, now)
+
 
 
 def _post(token, chat_id, message):

@@ -1,0 +1,133 @@
+"""One owner message budget shared by every automatic Telegram transport."""
+import contextvars
+import datetime as dt
+import hashlib
+import json
+import sqlite3
+
+import guardrails
+import notification_hours
+
+DELIVERING = contextvars.ContextVar('budgeted_delivery', default=False)
+DATABASE = contextvars.ContextVar('notification_database', default=None)
+
+
+def connect(db_path=None):
+    conn = guardrails.connect(db_path or DATABASE.get())
+    conn.execute('CREATE TABLE IF NOT EXISTS message_events(day TEXT, hash TEXT, category TEXT, text TEXT, '
+                 'PRIMARY KEY(day,hash))')
+    conn.execute('CREATE TABLE IF NOT EXISTS message_sends(day TEXT, hash TEXT, kind TEXT, '
+                 'PRIMARY KEY(day,hash))')
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS message_card_day ON message_sends(day,kind) "
+                 "WHERE kind IN ('morning','evening')")
+    return conn
+
+
+def day(now=None):
+    return notification_hours.local_now(now).date().isoformat()
+
+
+def category(text):
+    lower = text.lower()
+    if 'optional' in lower or any(word in lower for word in ('workers scripts:edit', 'openrouter', 'freellmapi', 'google code', 'pinterest token')):
+        return 'optional'
+    if 'council' in lower and any(word in lower for word in ('reject', 'vague', 'needs fix')):
+        return 'council'
+    if 'proposal' in lower or 'self-improvement' in lower:
+        return 'proposal'
+    if 'trend' in lower:
+        return 'trend'
+    if 'draft' in lower:
+        return 'draft'
+    if 'post' in lower or 'pin' in lower:
+        return 'post'
+    return 'robot'
+
+
+def immediate(text):
+    return text.startswith(('Sale vachindi', 'Gumroad lo pettanu', 'Robot 3 gantalu aagindi'))
+
+
+def enqueue(text, db_path=None, now=None, group=None):
+    import public_export
+    text = public_export.scrub_text(str(text))[:3500]
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    with connect(db_path) as conn:
+        conn.execute('INSERT OR IGNORE INTO message_events VALUES(?,?,?,?)',
+                     (day(now), digest, group or category(text), text))
+        conn.execute('DELETE FROM message_events WHERE day < ?',
+                     ((notification_hours.local_now(now).date()-dt.timedelta(days=8)).isoformat(),))
+    return True
+
+
+def dispatch(text, send, db_path=None, now=None, kind=None):
+    """Reserve before delivery; an uncertain Telegram response never repeats."""
+    if DELIVERING.get():
+        return send(text)
+    if kind is None and not immediate(text):
+        enqueue(text, db_path, now)
+        return False  # Accepted for the card, but no immediate Telegram delivery.
+    kind = kind or 'urgent'
+    today = day(now)
+    digest = hashlib.sha256(str(text).encode()).hexdigest()
+    with connect(db_path) as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        if conn.execute('SELECT 1 FROM message_sends WHERE day=? AND hash=?', (today,digest)).fetchone():
+            return False
+        count = conn.execute('SELECT COUNT(*) FROM message_sends WHERE day=?', (today,)).fetchone()[0]
+        urgent = conn.execute("SELECT COUNT(*) FROM message_sends WHERE day=? AND kind='urgent'", (today,)).fetchone()[0]
+        if count >= 6 or kind == 'urgent' and urgent >= 4:
+            enqueue_later = True
+        else:
+            enqueue_later = False
+            try:
+                conn.execute('INSERT INTO message_sends VALUES(?,?,?)', (today,digest,kind))
+            except sqlite3.IntegrityError:
+                return False
+    if enqueue_later:
+        enqueue(text, db_path, now)
+        return False
+    marker = DELIVERING.set(True)
+    try:
+        return bool(send(text))
+    finally:
+        DELIVERING.reset(marker)
+
+
+def card(kind, db_path=None, now=None):
+    """Short scheduled summary from real saved facts, with one owner action."""
+    import daily_report
+    import gumroad_autolist
+    import gumroad_sales
+    now = now or dt.datetime.now(dt.timezone.utc)
+    facts = daily_report.product_path(db_path, now)
+    sales = gumroad_sales.counts(db_path)
+    with connect(db_path) as conn:
+        events = dict(conn.execute('SELECT category,COUNT(*) FROM message_events WHERE day=? GROUP BY category', (day(now),)))
+    title = 'Ee roju' if kind == 'morning' else 'Ee roju em ayyindi'
+    lines = [title,
+             f"Drafts {facts['drafts_waiting']} waiting; Packs {facts['built']} build ayyayi",
+             f"Listed {gumroad_autolist.listed_today(db_path,now)}/2; Sales {sum(row['sales'] for row in sales if row['day']==day(now))}"]
+    if events:
+        names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
+                 'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
+        summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6))
+        if summary:lines.append(summary)
+    lines.append('Next: /more pampandi; vivaram chudandi.')
+    return '\n'.join(lines)
+
+
+def scheduled(send, db_path=None, now=None):
+    local = notification_hours.local_now(now)
+    minute = local.hour*60+local.minute
+    if minute < 510 or minute >= 1320:
+        return False
+    kind = 'morning' if minute < 1170 else 'evening'
+    return dispatch(card(kind,db_path,now), send, db_path, now, kind)
+
+
+def details(db_path=None, now=None):
+    with connect(db_path) as conn:
+        rows = conn.execute('SELECT text FROM message_events WHERE day=? AND category!=? ORDER BY rowid DESC LIMIT 20',
+                            (day(now),'optional')).fetchall()
+    return '\n\n'.join(row[0] for row in reversed(rows)) or 'Ee roju extra vivaram ledu.\nNext: /status chudandi.'

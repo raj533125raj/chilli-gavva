@@ -309,9 +309,9 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
     if not text:
         diagnostics.record("sendMessage", kind="empty_text")
         return False
-    import notification_hours
-    if _AUTOMATIC_OUTPUT.get() and notification_hours.quiet() and not notification_hours.urgent(text):
-        return False
+    import message_diet
+    if _AUTOMATIC_OUTPUT.get() and not message_diet.DELIVERING.get():
+        return message_diet.dispatch(text, lambda value: send_text(token, chat_id, value, buttons, keyboard))
     params = {"chat_id": chat_id, "text": text}
     if buttons:
         params["reply_markup"] = {"inline_keyboard": [[{"text": label, "callback_data": data} for label, data in row]
@@ -464,16 +464,9 @@ def send_alert(token, chat_id, text, buttons=None, db_path=None, now=None):
 
     The same error alert goes out at most once per UTC day; repeats are only counted for /errors.
     Replies to the owner's own commands never come here: those always get an answer."""
-    import notification_hours
-    if notification_hours.quiet(now) and not notification_hours.urgent(text):
-        return False
-    first_copy, gated = diagnostics.error_gate(text, db_path=db_path, now=now)
-    if not first_copy:
-        return True
-    ok = send_text(token, chat_id, gated, buttons) if buttons else send_text(token, chat_id, gated)
-    if ok:
-        diagnostics.error_sent(text, db_path=db_path, now=now)
-    return ok
+    import message_diet
+    return message_diet.dispatch(text, lambda value: send_text(token, chat_id, value, buttons), db_path, now)
+
 
 
 def draft_buttons(approval_id):
@@ -3004,11 +2997,14 @@ def _run(db_path=None, recovery=False, stats=None):
         print(stats_line(stats))
         return {"configured": True, "commands": commands, "alerts": autofix_alerts,
                 "waiting_reminder": False, "daily_report": False}
+    import message_diet
+    database_token=message_diet.DATABASE.set(db_path)
     context_token=_AUTOMATIC_OUTPUT.set(True)
     try:
         return _automatic_run(token,chat_id,db_path,stats,commands,autofix_send)
     finally:
         _AUTOMATIC_OUTPUT.reset(context_token)
+        message_diet.DATABASE.reset(database_token)
 
 
 def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
@@ -3079,6 +3075,9 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
             promise_check.send_daily(lambda text: send_text(token, chat_id, text), db_path)
         except Exception as exc:
             print(f"Promise check failed: {type(exc).__name__}")
+    import message_diet
+    message_diet.scheduled(lambda text: send_text(token, chat_id, text,
+        buttons=[[("Vivaram", "cmd:more")]]), db_path)
     print(f"Telegram inbox: {commands} command(s) handled, {alerts} new draft(s) announced"
           + (", daily report sent." if daily else ".")
           + (" morning post plan sent." if morning_sent else "")
