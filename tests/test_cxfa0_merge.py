@@ -16,7 +16,11 @@ class MergeTests(unittest.TestCase):
         for line in text.splitlines():
             if 'db_crypt.py pack-products' in line:
                 self.assertIn('product_parts.py split', line)
-        self.assertIn('git ls-files -- products.tar.gz.enc products.tar.gz.enc.parts', text)
+        self.assertIn('last_green.py" select',text)
+        self.assertIn('--outcome',text)
+        self.assertIn('products.tar.gz.enc.parts',last_green.STATE)
+        self.assertNotIn('git checkout -- web/data/status.json',text)
+        self.assertIn('write_bytes(target, source.read_bytes())',Path(last_green.__file__).read_text())
         self.assertIn('state_store.py verify-local && python3 scripts/db_crypt.py unpack-products', text)
         save = text.split('- name: Save state')[1].split('- name: Update')[0]
         self.assertIn('products.tar.gz.enc.parts', save)
