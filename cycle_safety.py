@@ -17,7 +17,11 @@ def path_for(db_path=None):
 def read(path=None):
     try:
         value = json.loads(Path(path or path_for()).read_text())
-        return value if isinstance(value, dict) else {}
+        if not isinstance(value,dict):raise ValueError('Invalid cycle record')
+        for key in ('save_failures','fallback_failures'):
+            count=value.get(key,0)
+            if type(count) is not int or count<0:raise ValueError('Invalid cycle counter')
+        return value
     except FileNotFoundError:
         return {}
     except (ValueError, OSError):

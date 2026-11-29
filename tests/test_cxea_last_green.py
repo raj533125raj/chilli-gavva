@@ -55,7 +55,7 @@ class Fallback(unittest.TestCase):
             self.assertEqual((self.repo/'app.py').read_text(),'new')
     def test_missing_or_unknown_green_runs_current_after_restoring_state(self):
         for baseline in ('', 'a'*40):
-            with patch('run_failure.owner_send'):
+            with patch.object(cycle_safety,'send_notice'):
                 self.assertEqual(green.select(self.repo,self.work,'failure',baseline), 'current')
             self.assertEqual((self.repo/'agent_data.db').read_text(),'today')
     def test_stale_revision_uses_current_and_announces_once(self):
@@ -64,7 +64,7 @@ class Fallback(unittest.TestCase):
             if args[:3] == ('show', '-s', '--format=%ct'):
                 return b'100000' if args[-1] == 'HEAD' else b'1'
             return real(repo, *args)
-        with patch.object(green, 'git', side_effect=git), patch('run_failure.owner_send') as send:
+        with patch.object(green, 'git', side_effect=git), patch.object(cycle_safety,'send_notice') as send:
             for _ in range(3):
                 self.assertEqual(green.select(self.repo,self.work,'failure',self.baseline),'current')
             send.assert_called_once()
@@ -73,7 +73,7 @@ class Fallback(unittest.TestCase):
     def test_two_failed_fallback_saves_stop_old_code(self):
         for _ in range(2):
             cycle_safety.record_save('failure','fallback',path=self.safety)
-        with patch('run_failure.owner_send'):
+        with patch.object(cycle_safety,'send_notice'):
             self.assertEqual(green.select(self.repo,self.work,'failure',self.baseline),'current')
         cycle_safety.record_save('success','current',path=self.safety)
         self.assertEqual(cycle_safety.read(self.safety)['fallback_failures'],2)

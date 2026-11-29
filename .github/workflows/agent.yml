@@ -261,6 +261,10 @@ jobs:
         id: fallback
         if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
         timeout-minutes: 2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" select --work "$RUNNER_TEMP/robot-code" \
             --outcome "${{ steps.tests.outcome }}" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"

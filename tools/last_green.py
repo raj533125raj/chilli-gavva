@@ -121,8 +121,7 @@ def select(repo, work, outcome, baseline):
             # Persist before announcing; a failed state save cannot repeat the notice.
             state['current_override_notified'] = True
             cycle_safety.write(state_path, state)
-            import run_failure
-            run_failure.owner_send('Paatha code save avvatledu; kotha code tho robot nadusthondi. Next: /health chudandi.')
+            cycle_safety.send_notice('Paatha code save avvatledu; kotha code tho robot nadusthondi.')
         return 'current'
     state.pop('current_override_notified', None)
     cycle_safety.write(state_path, state)

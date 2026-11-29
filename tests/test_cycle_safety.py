@@ -53,6 +53,8 @@ class SaveSafety(unittest.TestCase):
             self.assertFalse(state.exists())
             state.write_text('{')
             self.assertEqual(safety.read(state)['save_failures'],2)
+            state.write_text('{"save_failures":"broken"}')
+            self.assertEqual(safety.read(state)['fallback_failures'],2)
 
     def test_notice_reservation_survives_ambiguous_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
