@@ -21,6 +21,7 @@ def identity(text, fallback=''):
     # Required delivery, license and orientation say nothing about a product's idea.
     idea = ' '.join(field(text, (name,)) for name in
                     (r"WHAT['’]?S INSIDE", 'BUYER', 'PROBLEM', 'CORE IDEA'))
+    if not idea.strip():idea=field(text, ('LISTING DESCRIPTION','DESCRIPTION'))
     return tokens(title), tokens(idea)
 
 

@@ -208,6 +208,13 @@ Draft:
 {draft}"""
 
 
+def save_issues(candidate, approval_id, ctx, db_path):
+    import draft_uniqueness
+    import draft_titles
+    return (draft_quality.validate(candidate)+draft_titles.validate(candidate)
+            +draft_uniqueness.validate(candidate,db_path,(ctx or {}).get('products_dir'),approval_id))
+
+
 def run_fixer(draft_text: str, topic: str, weaknesses: List[str], buyer_feedback: str,
               ctx=None, db_path=None, allow_ai: bool = True) -> Tuple[str, int]:
     if not allow_ai:
@@ -341,6 +348,11 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
             fixed_draft, f_calls = run_fixer(current_draft, topic, weaknesses, buyer_answer,
                                              ctx=ctx, db_path=db_path, allow_ai=(ai_calls < max_ai_calls))
             ai_calls += f_calls
+            if fixed_draft and fixed_draft.strip() != current_draft.strip():
+                issues=save_issues(fixed_draft,approval_id,ctx,db_path)
+                if issues:
+                    weaknesses.extend(issues)
+                    fixed_draft=current_draft
             if fixed_draft and fixed_draft.strip() != current_draft.strip():
                 current_draft = fixed_draft
                 rewritten = True
@@ -507,7 +519,7 @@ def review_approved(approval_id, draft_text, topic, ctx=None, db_path=None):
             remember("waiting_ai", "Fixer AI answer unavailable or invalid")
             return {"status": "waiting_ai", "verdict": "WAITING_AI"}
         candidate = draft_quality.clean(secret_guard.clean_ai_text(raw.strip()))
-        issues = draft_quality.validate(candidate)
+        issues = save_issues(candidate,approval_id,ctx,db_path)
         if issues:
             reason = "; ".join(issues)
             remember("rejected", reason, candidate)
@@ -516,6 +528,10 @@ def review_approved(approval_id, draft_text, topic, ctx=None, db_path=None):
         # Save before rechecking, so outages and process restarts cannot trigger
         # repeated rewrites or lose the one improved version.
         remember("improved", reasons, candidate)
+    issues=save_issues(candidate,approval_id,ctx,db_path)
+    if issues:
+        remember('rejected','; '.join(issues),candidate)
+        return {'status':'rejected','verdict':'NEEDS YOU','reasons':issues}
     result = run_council(None, candidate, topic, ctx=ctx, db_path=db_path,
                          max_rounds=1, max_ai_calls=3, require_ai=True, rewrite=False)
     if result.get("status") in ("waiting_ai", "skipped"):
