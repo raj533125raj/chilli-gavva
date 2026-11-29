@@ -349,11 +349,12 @@ def maybe_run_weekly(send_fn, get_state_fn, set_state_fn, db_path=None, now=None
         return 0
 
     proposals = generate_proposals(db_path=db_path, now=now_dt)
-    sent_count = 0
-    for prop in proposals:
-        card_text, buttons = format_proposal_card(prop)
-        if send_fn(card_text, buttons):
-            sent_count += 1
-
+    import message_diet
+    if proposals:
+        rows=['Sunday Proposals:']
+        for prop in proposals:
+            text, buttons=format_proposal_card(prop)
+            rows.append(text)
+        message_diet.enqueue('\n'.join(rows),db_path,now_dt,group='proposal')
     set_state_fn("improver_loop_last_day", today_str, db_path)
-    return sent_count
+    return len(proposals)

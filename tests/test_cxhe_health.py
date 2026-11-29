@@ -72,7 +72,7 @@ class WeeklyHealth(unittest.TestCase):
         def get(key,default=None,db_path=None):return state.get(key,default)
         def put(key,value,db_path=None):state[key]=value
         with patch.dict(os.environ,RUNNER_TEMP=str(self.root)),patch.object(daily_report.daily_receipts,'claim',return_value=True):
-            for when,expected in ((NOW-dt.timedelta(seconds=1),False),(NOW,True),(NOW+dt.timedelta(hours=1),False)):
+            for when,expected in ((NOW-dt.timedelta(minutes=31),False),(NOW,True),(NOW+dt.timedelta(hours=1),False)):
                 self.assertEqual(daily_report.maybe_send(lambda text:sent.append(text) or True,get,put,self.db,when,status_fn=lambda:{}),expected)
-        self.assertEqual(len(sent),1);self.assertIn('Sunday 9:00 IST',sent[0])
-        self.assertIn('Robot health',sent[0]);self.assertEqual(sent[0].count('Oka suggestion:'),1)
+        self.assertEqual(len(sent),1);self.assertIn('Sunday:',sent[0])
+        self.assertIn('Robot health',sent[0]);self.assertLessEqual(len(sent[0].splitlines()),5)

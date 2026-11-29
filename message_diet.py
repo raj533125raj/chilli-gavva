@@ -114,7 +114,14 @@ def card(kind, db_path=None, now=None):
     lines = [title,
              f"Drafts {facts['drafts_waiting']} waiting; Packs {facts['built']} build ayyayi",
              f"Listed {gumroad_autolist.listed_today(db_path,now)}/2; Sales {sum(row['sales'] for row in sales if row['day']==day(now))}"]
-    if events:
+    if kind=='evening' and facts['council_rejected']:
+        lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi — robot sari chestondi"
+    if notification_hours.local_now(now).weekday()==6:
+        import robot_health
+        health=robot_health.snapshot(db_path,now)
+        rate='unknown' if health['council_rate'] is None else f"{health['council_rate']*100:.0f}%"
+        lines.append(f"Sunday: Robot health {health['score']}/100; Council pass {rate}; Proposals {facts['rule_proposals']}")
+    elif events:
         names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
                  'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
         summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6))
@@ -126,7 +133,7 @@ def card(kind, db_path=None, now=None):
 def scheduled(send, db_path=None, now=None):
     local = notification_hours.local_now(now)
     minute = local.hour*60+local.minute
-    if minute < 510 or minute >= 1320:
+    if notification_hours.quiet(now) or minute < 510 or minute >= 1320:
         return False
     kind = 'morning' if minute < 1170 else 'evening'
     return dispatch(card(kind,db_path,now), send, db_path, now, kind)
@@ -134,6 +141,11 @@ def scheduled(send, db_path=None, now=None):
 
 def details(db_path=None, now=None):
     with connect(db_path) as conn:
-        rows = conn.execute('SELECT text FROM message_events WHERE day=? AND category!=? ORDER BY rowid DESC LIMIT 20',
+        rows = conn.execute('SELECT text,category FROM message_events WHERE day=? AND category!=? ORDER BY rowid DESC LIMIT 20',
                             (day(now),'optional')).fetchall()
-    return '\n\n'.join(row[0] for row in reversed(rows)) or 'Ee roju extra vivaram ledu.\nNext: /status chudandi.'
+    sunday=notification_hours.local_now(now).weekday()==6
+    parts=[row[0] for row in reversed(rows) if row[1]!='proposal' or sunday]
+    if sunday:
+        import robot_health
+        parts.append(robot_health.card(db_path,now))
+    return '\n\n'.join(parts) or 'Ee roju extra vivaram ledu.\nNext: /status chudandi.'

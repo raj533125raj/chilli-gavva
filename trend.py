@@ -356,7 +356,7 @@ def digest_items(items):
     ranked = sorted((rule_based_score(item) for item in items),key=lambda row:-row['score'])
     chosen=[]; news=0
     for item in ranked:
-        if item['ai_news'] and news:continue
+        if item['score'] < 60 or item['ai_news'] and news:continue
         chosen.append(item);news+=int(item['ai_news'])
         if len(chosen)==5:break
     return chosen
@@ -439,29 +439,15 @@ def digest_buttons(items: list[dict]):
 
 
 def send_telegram_digest(items: list[dict], db_path=None):
-    """Automatic digest: at most five lines, delivered in the owner's daytime."""
-    import notification_hours
+    """Only useful trends enter the next card; detailed scores stay on demand."""
+    import message_diet
     import telegram_inbox
     items=digest_items(items)[:3]
-    if not items:
-        return False
-    telegram_inbox.set_state('trend_digest_pending',json.dumps(items),db_path)
-    day=notification_hours.local_now().date().isoformat()
-    if notification_hours.quiet() or telegram_inbox.get_state('trend_digest_day',None,db_path)==day:
-        return False
-    configured,token,chat_id=notify._telegram_configured()
-    if not configured:
-        return False
-    lines=['🔥 TREND Digest — useful product ideas:']
-    for idx,item in enumerate(items,1):
-        title=' '.join(str(item['title']).split())[:110]
-        why=' '.join(str(item.get('why','')).split())[:90]
-        url=' '.join(str(item.get('url','')).split())
-        lines.append(f"{idx}. {title} | Score: {item['score']}/100 — Why: {why} "+url)
-    lines.append('Next: /trends pampandi; full vivaralu chudandi.')
-    if not telegram_inbox.send_text(token,chat_id,'\n'.join(lines),buttons=digest_buttons(items)):
-        return False
-    telegram_inbox.set_state('trend_digest_day',day,db_path)
+    if not items:return False
+    lines=['Trends:']
+    for item in items:
+        lines.append(f"{item['title']} | Score: {item['score']}/100 — {item.get('why','')}")
+    message_diet.enqueue('\n'.join(lines),db_path,group='trend')
     telegram_inbox.set_state('trend_digest_pending','',db_path)
     return True
 

@@ -26,6 +26,8 @@ class Base(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = os.path.join(self.tmp.name, "r.db")
         self.addCleanup(self.tmp.cleanup)
+        routine = mock.patch('weekly_routine.run',return_value='')
+        routine.start();self.addCleanup(routine.stop)
         original = dr.daily_receipts.claim
         receipt = mock.patch.object(dr.daily_receipts, "claim",
                                     side_effect=lambda day, db: original(day, db, env={}))
@@ -76,7 +78,7 @@ class DailyTests(Base):
         self.assertIn("Auto-decided (last 24h): 0 approved, 4 rejected", text)
 
     def test_empty_database(self):
-        text = dr.report_text(self.db, now=MONDAY, status_fn=lambda: {})
+        text = dr.detailed_report_text(self.db, now=MONDAY, status_fn=lambda: {})
         self.assertIn("AI: not used in the last day", text)
         self.assertIn("Errors: none", text)
         self.assertNotIn("Sunday", text)
@@ -99,7 +101,7 @@ class WeeklyTests(Base):
                      "VALUES ('2026-10-17', 'n', 'fake', 1, 99, 'COMPLETED', 'simulated')")
         conn.commit()
         conn.close()
-        text = dr.report_text(self.db, now=SUNDAY, status_fn=lambda: {})
+        text = dr.detailed_report_text(self.db, now=SUNDAY, status_fn=lambda: {})
         self.assertIn("Sunday letter", text)
         self.assertIn("Approved: 1. Rejected: 3 (top reasons: price (2), bad niche (1))", text)
         self.assertIn("Real money: $4.50 this week, $4.50 in total", text)   # simulated rows never count
@@ -162,7 +164,7 @@ class OncePerDayTests(Base):
         return result, sent
 
     def test_once_per_day_after_0330(self):
-        self.assertEqual(self.run_send(datetime.datetime(2026, 10, 12, 3, 0)), (False, []))   # too early
+        self.assertEqual(self.run_send(datetime.datetime(2026, 10, 12, 2, 59)), (False, []))   # too early
         sent, msgs = self.run_send(datetime.datetime(2026, 10, 12, 3, 31))
         self.assertTrue(sent)
         self.assertEqual(len(msgs), 1)
@@ -171,7 +173,9 @@ class OncePerDayTests(Base):
 
     def test_no_retry_after_an_uncertain_telegram_send(self):
         self.assertFalse(self.run_send(MONDAY, ok=False)[0])
-        self.assertEqual(ti.get_state("daily_report_day", db_path=self.db), "2026-10-12")
+        import message_diet
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT day FROM message_sends').fetchone()[0],'2026-10-12')
         self.assertEqual(self.run_send(MONDAY + datetime.timedelta(minutes=30)), (False, []))
 
     def test_inbox_run_sends_report_to_owner_only(self):
@@ -186,7 +190,7 @@ class OncePerDayTests(Base):
                 mock.patch.object(dr, "_minutes", return_value="GitHub minutes this month: 1 of 2000 free"):
             result = ti.run(self.db)
         self.assertTrue(result["daily_report"])
-        self.assertEqual(calls, ["42", "42", "42"])  # morning queue digest, daily report, private Ammakalu card
+        self.assertEqual(calls, ["42"])  # one shared card; details stay on demand
 
 
 class ProviderLogTests(Base):

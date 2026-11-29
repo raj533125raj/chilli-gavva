@@ -40,35 +40,31 @@ class MorningQueueTests(QueueFixture):
         self.assertEqual((data['waiting'],data['decided'],data['approved'],data['rejected'],data['blocked']),
                          (1,3,1,2,1))
         self.assertEqual(data['reasons'],{'under_24h':1})
-        output='\n'.join(text for _,text in self.sent)
+        import message_diet
+        output=message_diet.details(self.db,NOW)
         self.assertIn('Waiting 1; decided today 3 (approved 1 / rejected 2); blocked 1',output)
         self.assertIn('Daily approval limit aipoyindi',output)
-        self.assertEqual(len(self.sent),3)
-        for _,text in self.sent:
-            self.assertLessEqual(len(text.splitlines()),15)
-            self.assertTrue(text.splitlines()[-1].startswith('Next:'))
-            self.assertEqual(secret_guard.scan_text(text,[]),[])
-
-    def test_empty_queue_still_sends_morning_summary_once(self):
+        self.assertEqual(len(self.sent),0)
+    def test_empty_queue_records_summary_once_without_sending(self):
+        import message_diet
         self.assertEqual(self.run_decisions(),0)
-        self.assertEqual(len(self.sent),1)
-        self.assertIn('Waiting 0; decided today 0',self.sent[0][1])
+        self.assertIn('Waiting 0; decided today 0',message_diet.details(self.db,NOW))
         self.assertEqual(self.run_decisions(),0)
-        self.assertEqual(len(self.sent),1)
-        self.run_decisions(NOW+datetime.timedelta(days=1))
-        self.assertEqual(len(self.sent),2)
+        self.assertEqual(self.sent,[])
+        with message_diet.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM message_events').fetchone()[0],1)
 
-    def test_failed_delivery_is_retried(self):
-        with mock.patch.object(telegram_inbox,'send_text',return_value=False):
-            self.run_decisions()
-        self.run_decisions()
-        self.assertEqual(len(self.sent),1)
+    def test_delivery_is_deferred_and_does_not_repeat_events(self):
+        self.run_decisions();self.run_decisions()
+        self.assertEqual(self.sent,[])
 
-    def test_new_drafts_pause_is_in_actual_morning_message(self):
+    def test_new_drafts_pause_is_in_on_demand_details(self):
+        import message_diet
         for i in range(12):self.add(f'Young item {i}',80+i,2)
         self.run_decisions()
-        self.assertIn('Waiting 12',self.sent[0][1])
-        self.assertIn('Kotha Drafts ee run lo aapamu',self.sent[0][1])
+        output=message_diet.details(self.db,NOW)
+        self.assertIn('Waiting 12',output)
+        self.assertIn('Kotha Drafts ee run lo aapamu',output)
         self.assertTrue(auto_approve.queue_digest(self.db,NOW)['new_drafts_paused'])
 
     def test_owner_morning_hour_quiet_and_pause_are_respected(self):

@@ -151,22 +151,44 @@ export async function dispatch(env, s, reason, fetchFn, now = Date.now()) {
     status = r.status;
     if (status === 204) return true;
   } catch { /* The fixed reason below never includes request URLs or credentials. */ }
-  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-    const key = `dispatch-notice:${Math.floor(now / 86400000)}`;
-    if (!(await env.STATE.get(key))) {
-      // Reserve before sending: a network timeout may still deliver the notice.
-      await env.STATE.put(key, "1", { expirationTtl: 86400 });
-      try {
-        const reasonText = Number.isInteger(status) && status >= 100 && status <= 599 ? `HTTP ${status}` : "connection problem";
-        await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({chat_id: env.TELEGRAM_CHAT_ID,
-            text: `GitHub run start kaaledu (${reasonText}); robot malli try chestundi. Next: /status`}),
-        });
-      } catch { /* One bounded notice; later ticks still handle owner messages. */ }
-    }
-  }
   return false;
+}
+
+// The alarm shares the Python sender's independent text/day and four urgent slots.
+export async function reserveOwnerNotice(env, s, text, now, fetchFn) {
+  const day = new Date(now + 330 * MINUTE).toISOString().slice(0, 10);
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  const digest = [...bytes].map(n => n.toString(16).padStart(2, "0")).join("");
+  const base = `https://api.github.com/repos/${s.repo}`;
+  const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json",
+    "Content-Type": "application/json", "User-Agent": "chilli-gavva-clock" };
+  try {
+    const head = await fetchFn(base + "/git/ref/heads/main", {headers});
+    if (!head.ok) return false;
+    const sha = (await head.json()).object.sha;
+    const reserve = async key => {
+      const ref = `refs/tags/robot-message/${day}/${key}`;
+      const response = await fetchFn(base + "/git/refs", {method:"POST",headers,body:JSON.stringify({ref,sha})});
+      if (response.status === 201) return (await response.json()).ref === ref;
+      if (response.status === 422) return false;
+      throw new Error("receipt unavailable");
+    };
+    if (!(await reserve("text-" + digest))) return false;
+    for (let slot = 1; slot <= 4; slot++) if (await reserve("urgent-" + slot)) return true;
+  } catch { /* Uncertain permission or timeout cannot authorize another message. */ }
+  return false;
+}
+
+export async function outageNotice(env, s, runs, now, fetchFn) {
+  const reference = lastGood(runs) || Number(runs.firstSeen) || Number(runs.runStarted) || 0;
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !reference || now-reference <= 180*MINUTE) return;
+  const text = "Robot 3 gantalu aagindi; malli start try chestondi.\nNext: /health chudandi.";
+  if (!(await reserveOwnerNotice(env,s,text,now,fetchFn))) return;
+  try {
+    await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text})});
+  } catch { /* The durable reservation remains even after an ambiguous response. */ }
 }
 
 export function lastGood(runs) {
@@ -181,6 +203,7 @@ export async function tick(env, now, fetchFn = fetch) {
   const clock = await getJson(env, "clock");
   const runs = await getJson(env, "runs");
   const used = monthMinutes(runs, now);
+  await outageNotice(env, s, runs, now, fetchFn);
 
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && used < s.hardCap) {
     const newest = await newestOwnerUpdate(env, fetchFn, now).catch(() => null);

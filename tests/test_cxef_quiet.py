@@ -24,17 +24,16 @@ class Quiet(unittest.TestCase):
             finally:inbox._AUTOMATIC_OUTPUT.reset(marker)
             self.assertEqual(call.call_count,1)
         self.assertTrue(n.urgent('Auto-fix pani chesindi ✅'))
-    def test_trend_digest_is_deferred_then_short_and_once_in_day(self):
+    def test_trend_digest_waits_for_the_shared_card(self):
+        import message_diet
         with tempfile.TemporaryDirectory() as directory:
             db=str(Path(directory)/'private.db')
             items=[{'id':i,'title':'Budget spreadsheet useful idea','score':90,'why':'Useful buyer format','url':'https://example.com/item'} for i in range(1,6)]
-            with patch.object(n,'quiet',return_value=True),patch('telegram_inbox.send_text',return_value=True) as send:
-                self.assertFalse(trend.send_telegram_digest(items,db));send.assert_not_called()
-            with patch.object(n,'quiet',return_value=False),patch('notify._telegram_configured',return_value=(True,'fixture','owner')),patch('telegram_inbox.send_text',return_value=True) as send:
-                self.assertTrue(trend.flush_pending_digest(db))
-                self.assertLessEqual(len(send.call_args.args[2].splitlines()),5)
+            with patch('telegram_inbox.send_text',return_value=True) as send:
+                self.assertTrue(trend.send_telegram_digest(items,db))
                 self.assertFalse(trend.flush_pending_digest(db))
-                send.assert_called_once()
+                send.assert_not_called()
+            self.assertIn('Score:',message_diet.details(db))
 
     def test_night_runs_keep_working_and_manual_reply_still_reaches_owner(self):
         import auto_approve

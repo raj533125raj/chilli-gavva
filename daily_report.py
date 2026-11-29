@@ -415,7 +415,7 @@ def weekly_text(db_path=None, now=None):
     return OwnerPrivateText("\n".join(lines))
 
 
-def report_text(db_path=None, now=None, status_fn=None, products_dir=None):
+def detailed_report_text(db_path=None, now=None, status_fn=None, products_dir=None):
     now = now or _now()
     text = daily_text(db_path, now, status_fn, products_dir=products_dir)
     local_now=(now.replace(tzinfo=datetime.timezone.utc) if now.tzinfo is None else now).astimezone(IST)
@@ -431,6 +431,12 @@ def report_text(db_path=None, now=None, status_fn=None, products_dir=None):
         text='\n'.join(daily_lines+[summary]+payout+[__import__('robot_health').card(db_path,now,compact=True)])+marker+health
     from owner_private import OwnerPrivateText
     return OwnerPrivateText(text)
+
+
+def report_text(db_path=None, now=None, status_fn=None, products_dir=None):
+    import message_diet
+    local=message_diet.notification_hours.local_now(now)
+    return message_diet.card('morning' if local.hour*60+local.minute<1170 else 'evening',db_path,now)
 
 
 def run_weekly_improver(send, get_state, set_state, db_path=None, now=None):
@@ -457,15 +463,6 @@ def delivery_day(now=None):
 
 
 def maybe_send(send, get_state, set_state, db_path=None, now=None, status_fn=None, claim=None):
-    """Reserve today's report before sending; failed/ambiguous delivery is never retried that day."""
-    now = now or _now()
-    if not due(get_state("daily_report_day", None, db_path), now):
-        return False
-    text = report_text(db_path, now, status_fn)
-    day = delivery_day(now)
-    if not (claim or daily_receipts.claim)(day, db_path):
-        print("Daily report skipped: date already reserved or reservation unavailable.")
-        return False
-    # Record the date first, too. A stale database is backed by the independent receipt above.
-    set_state("daily_report_day", day, db_path)
-    return bool(send(text))
+    """Use the common 08:30/19:30 IST budget for every scheduled report."""
+    import message_diet
+    return message_diet.scheduled(send,db_path,now)

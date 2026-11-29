@@ -2026,6 +2026,11 @@ BUTTONTEST_PRESSED = "buttontest_pressed_at"
 
 def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
     """Handle one button press. Returns the reply text (already sent), or None if the data is unknown."""
+    if data == 'cb:diet:more':
+        handled, result = call_plugins('/more',token,owner_chat_id,db_path=db_path)
+        if isinstance(result,dict) and result.get('text'):
+            send_text(token,owner_chat_id,result['text'])
+        return 'Vivaram pampanu.\nNext: /more chudandi.' if handled else None
     if data and (data.startswith("cb:cube:") or data.startswith("cube:")):
         import cubes
         reply = cubes.handle_telegram_callback(data, db_path)
@@ -2704,33 +2709,19 @@ def stats_line(stats, note=""):
 
 
 def alert_new_drafts(token, owner_chat_id, db_path=None):
-    """Announce drafts that joined the queue since the last alert. Returns count announced."""
+    """Record new drafts for the next card; buttons are available in /list."""
     import auto_approve
+    import message_diet
     items, _ = auto_approve.split_waiting(db_path)
     last_seen = int(get_state("last_alerted_id", 0, db_path) or 0)
-    if last_seen == 0 and items:
-        _ensure_checked(items, db_path)
-        # First run: do not flood the phone with the whole backlog, just one summary.
-        if not send_text(token, owner_chat_id, list_text(db_path)):
-            return 0
-        set_state("last_alerted_id", max(it["id"] for it in items), db_path)
-        return len(items)
-    new = [it for it in items if it["id"] > last_seen]
-    if not new:
-        return 0
+    new = [item for item in items if item['id'] > last_seen]
+    if not new:return 0
     _ensure_checked(new, db_path)
-    if not send_text(token, owner_chat_id,
-              f"\U0001f336️ {len(new)} new draft(s) ready. Waiting in total: {len(items)}."
-              + (f" Buttons for the first 10; use /list for the rest." if len(new) > 10 else "")):
-        return 0
-    delivered = 0
-    for it in new[:10]:
-        if not send_text(token, owner_chat_id, draft_card(it, db_path=db_path), draft_buttons(it["id"])):
-            return delivered
-        delivered += 1
-        set_state("last_alerted_id", it["id"], db_path)
-    set_state("last_alerted_id", max(it["id"] for it in new), db_path)
+    for item in new:
+        message_diet.enqueue(f"Draft #{item['id']}: {item['title']}",db_path,group='draft')
+    set_state('last_alerted_id',max(item['id'] for item in new),db_path)
     return len(new)
+
 
 
 def _approval_time(value):
@@ -2745,43 +2736,12 @@ def _approval_time(value):
 
 
 def send_morning_post_plan(token, owner_chat_id, db_path=None, now=None, plan_path=None, products_dir=None):
-    """Once per day, on the first robot run after 08:00 India time, send today_text to owner.
-
-    Never send twice the same day, never at night (22:00-08:00 India time).
-    Remembers last sent date in telegram_state key 'last_morning_post_date'.
-    """
-    ist_zone = ZoneInfo("Asia/Kolkata")
-    if now is None:
-        now_dt = datetime.datetime.now(datetime.timezone.utc)
-    elif isinstance(now, datetime.datetime):
-        now_dt = now if now.tzinfo is not None else now.replace(tzinfo=datetime.timezone.utc)
-    else:
-        now_dt = datetime.datetime.fromtimestamp(now, tz=datetime.timezone.utc)
-
-    ist_dt = now_dt.astimezone(ist_zone)
-    ist_hour = ist_dt.hour
-    ist_date_str = ist_dt.date().isoformat()
-
-    # Never send at night: 22:00 to 08:00 India time (i.e. hour >= 22 or hour < 8)
-    if ist_hour < 8 or ist_hour >= 22:
-        return False
-
-    import selltest
-    run = selltest.active(db_path)
-    if run and 1 <= selltest.day_number(run, now_dt) <= selltest.DAYS:
-        return False  # The single sell-test checklist includes today's posting steps.
-    last_sent_date = get_state("last_morning_post_date", None, db_path)
-    if last_sent_date == ist_date_str:
-        return False
-
-    text = today_posts_text(plan_path=plan_path, products_dir=products_dir, date=ist_date_str)
-    # Nothing planned for today (no ready packs yet): stay quiet instead of sending an empty plan.
-    if text.startswith("No posts scheduled"):
-        return False
-    sent = send_text(token, owner_chat_id, text)
-    if sent:
-        set_state("last_morning_post_date", ist_date_str, db_path)
-        return True
+    """Keep post details on demand; the shared card contains the post count."""
+    import message_diet
+    date = message_diet.day(now)
+    text = today_posts_text(plan_path=plan_path,products_dir=products_dir,date=date)
+    if not text.startswith('No posts scheduled'):
+        message_diet.enqueue(text,db_path,now,group='post')
     return False
 
 
@@ -2789,49 +2749,11 @@ MORNING_SELL_CARD_STATE = "last_morning_sell_card_date"
 
 
 def send_morning_sell_card(token, owner_chat_id, db_path=None, now=None):
-    """CCA-4: once per day, on the first robot run after 08:00 India time, send the short sell card
-    ("Ee roju ammadaniki em cheyali": packs to list, listed packs to post, drafts waiting).
-
-    Never at night (22:00-08:00 India time), never inside the owner's quiet hours (tg_settings),
-    never twice a day, and not at all when there is nothing to do. Nothing is listed or posted.
-    """
-    if now is None:
-        now_dt = datetime.datetime.now(datetime.timezone.utc)
-    elif isinstance(now, datetime.datetime):
-        now_dt = now if now.tzinfo is not None else now.replace(tzinfo=datetime.timezone.utc)
-    else:
-        now_dt = datetime.datetime.fromtimestamp(now, tz=datetime.timezone.utc)
-    ist_dt = now_dt.astimezone(ZoneInfo("Asia/Kolkata"))
-    if ist_dt.hour < 8 or ist_dt.hour >= 22:
-        return False
-    try:
-        import tg_settings
-        if tg_settings.is_quiet_hour(ist_dt, db_path):
-            return False
-        if ist_dt.hour < int(tg_settings.get_morning_post_hour(db_path)):
-            return False          # the owner asked for a later morning message
-    except Exception:
-        pass                      # no settings plugin: the fixed night window above still applies
-    ist_date_str = ist_dt.date().isoformat()
-    if get_state(MORNING_SELL_CARD_STATE, None, db_path) == ist_date_str:
-        return False
-    import selltest_today
-    ctx = build_plugin_ctx(token, owner_chat_id, db_path=db_path, now=now_dt)
-    today = selltest_today.checklist(db_path, ctx.get('products_dir'), now_dt)
-    if today:
-        if not send_text(token, owner_chat_id, today):
-            return False
-        set_state(MORNING_SELL_CARD_STATE, ist_date_str, db_path)
-        return True
-    import tg_talk
-    data = tg_talk.sell_card_data(ctx)
-    if not data["has_work"]:
-        set_state(MORNING_SELL_CARD_STATE, ist_date_str, db_path)      # looked today; stay quiet
-        return False
-    if not send_text(token, owner_chat_id, tg_talk.sell_card_text(data, ctx)):
-        return False                                                    # retried on the next run
-    set_state(MORNING_SELL_CARD_STATE, ist_date_str, db_path)
-    return True
+    """Compatibility entry point for the single 08:30 IST morning card."""
+    import message_diet
+    local = message_diet.notification_hours.local_now(now)
+    if local.hour*60+local.minute >= 1170:return False
+    return message_diet.scheduled(lambda text: send_text(token,owner_chat_id,text),db_path,now)
 
 
 def remind_waiting_drafts(token, owner_chat_id, db_path=None, now=None, card_text=None):
@@ -3040,44 +2962,29 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
     except Exception as exc:
         print(f"Morning post plan skipped: {type(exc).__name__}")
         morning_sent = False
+    sell_card_sent = False  # the single scheduler below owns both card slots
+    daily = False
     try:
-        # Same rule as the post plan: test runs must not read the real packs or send a morning card.
-        sell_card_sent = (False if os.environ.get("CHILLI_TEST") == "1"
-                          else send_morning_sell_card(token, chat_id, db_path=db_path))
-    except Exception as exc:
-        print(f"Morning sell card skipped: {type(exc).__name__}")
-        sell_card_sent = False
-    try:  # one short health report a day (first run after 03:30 UTC), weekly letter on Sundays
         import daily_report
-        ist_day_str = daily_report.delivery_day()
-        last_ist_day = get_state("daily_report_ist_day", None, db_path)
-
-        if last_ist_day == ist_day_str:
-            daily = False
-        else:
-            daily = daily_report.maybe_send(
-                lambda text: remind_waiting_drafts(token, chat_id, db_path, now=daily_report._now(), card_text=text),
-                get_state, set_state, db_path)
-            if daily:
-                set_state("daily_report_ist_day", ist_day_str, db_path)
+        import message_diet
+        message_diet.enqueue(daily_report.daily_text(db_path),db_path,group='robot')
         import money_loop
-        money_loop.maybe_send(lambda text: send_text(token, chat_id, text), get_state, set_state, db_path, now=daily_report._now())
+        money_loop.maybe_send(lambda text: message_diet.enqueue(text,db_path),get_state,set_state,db_path)
         import improver_loop
-        improver_loop.maybe_run_weekly(
-            lambda text, buttons=None: send_text(token, chat_id, text, buttons),
-            get_state, set_state, db_path)
+        improver_loop.maybe_run_weekly(lambda text,buttons=None: message_diet.enqueue(text,db_path,group='proposal'),
+                                      get_state,set_state,db_path)
     except Exception as exc:
-        print(f"Daily report / improver loop skipped: {type(exc).__name__}")
-        daily = False
+        print(f"Daily details deferred: {type(exc).__name__}")
     if os.environ.get("CHILLI_TEST") != "1":
         try:
             import promise_check
-            promise_check.send_daily(lambda text: send_text(token, chat_id, text), db_path)
+            promise_check.send_daily(lambda text: message_diet.enqueue(text, db_path), db_path)
         except Exception as exc:
             print(f"Promise check failed: {type(exc).__name__}")
     import message_diet
-    message_diet.scheduled(lambda text: send_text(token, chat_id, text,
-        buttons=[[("Vivaram", "cmd:more")]]), db_path)
+    import daily_report
+    daily = message_diet.scheduled(lambda text: send_text(token, chat_id, text,
+        buttons=[[("Vivaram", "cb:diet:more")]]), db_path, daily_report._now())
     print(f"Telegram inbox: {commands} command(s) handled, {alerts} new draft(s) announced"
           + (", daily report sent." if daily else ".")
           + (" morning post plan sent." if morning_sent else "")

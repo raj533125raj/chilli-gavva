@@ -781,16 +781,9 @@ def run_auto_decisions(db_path=None, token=None, owner_chat_id=None, now=None):
             messages[0] += "\n" + summary
         else:
             messages.append(summary)
-    from tg_menu import owner_reply_pages
-    for index, line in enumerate(messages):
-        line = owner_reply_pages(line, "/autoapprove status pampandi; waiting reasons chudandi.")[0]
-        sent = False
-        if tok and chat:
-            import telegram_inbox
-            sent = telegram_inbox.send_text(tok, chat, line)
-        elif configured:
-            sent = notify.send(line)
-        if index == 0 and summary and sent is not False:
-            _mark_morning_queue(day, db_path)
+    import message_diet
+    for line in messages:
+        message_diet.enqueue(line,db_path,now,group='draft')
+    if summary:_mark_morning_queue(day,db_path)
 
     return len(decisions)

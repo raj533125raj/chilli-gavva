@@ -36,10 +36,11 @@ class TodayTests(unittest.TestCase):
             self.assertFalse(inbox.send_morning_post_plan('unused', CHAT, self.db, NOW, products_dir=self.products))
             with mock.patch.object(inbox, 'send_text', return_value=False):
                 self.assertFalse(inbox.send_morning_sell_card('unused', CHAT, self.db, NOW))
-            self.assertTrue(inbox.send_morning_sell_card('unused', CHAT, self.db, NOW))
             self.assertFalse(inbox.send_morning_sell_card('unused', CHAT, self.db, NOW))
-            self.assertEqual(send.call_count, 1)
-            self.assertIn('/upload 1', send.call_args.args[2])
+            self.assertFalse(inbox.send_morning_sell_card('unused', CHAT, self.db, NOW))
+            send.assert_not_called()  # uncertain delivery already consumed today's slot
+            self.assertTrue(inbox.send_morning_sell_card('unused', CHAT, self.db, NOW+dt.timedelta(days=1)))
+            self.assertIn('/more', send.call_args.args[2])
             self.assertFalse(inbox.send_morning_sell_card('unused', CHAT, self.db, NOW.replace(hour=1)))
 
     def test_fourteen_days_same_checklist_actual_confirmation_records(self):

@@ -48,7 +48,7 @@ class OwnerDay(fixture.ReadyPacksFixture):
         with patch('tg_settings.is_quiet_hour',return_value=False),patch('tg_settings.get_morning_post_hour',return_value=8):
             self.assertTrue(inbox.send_morning_sell_card('unused',fixture.CHAT,self.db,now=now))
         self.check_messages('morning card')
-        self.assertIn('/listnext',self.texts[0]);self.assertIn('Drafts waiting: 0',self.texts[0])
+        self.assertIn('/more',self.texts[0]);self.assertIn('Drafts 0 waiting',self.texts[0])
         for text in ('2+2','ee roju em cheyali','/listnext'):
             self.say(text)
         aid=tg_listnext.next_pack(self.ctx)['id']

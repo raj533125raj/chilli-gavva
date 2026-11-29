@@ -133,16 +133,17 @@ class AlertTests(InboxBase):
         self.add(); self.add(); self.add()
         n = ti.alert_new_drafts("tok", OWNER, self.db)
         self.assertEqual(n, 3)
-        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(len(self.sent), 0)
         self.assertEqual(ti.alert_new_drafts("tok", OWNER, self.db), 0)
-        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(len(self.sent), 0)
 
     def test_only_new_drafts_announced_once(self):
         self.add()
         ti.alert_new_drafts("tok", OWNER, self.db)
         b = self.add()
         self.assertEqual(ti.alert_new_drafts("tok", OWNER, self.db), 1)
-        self.assertIn(f"#{b}", self.sent[-1][1])
+        import message_diet
+        self.assertIn(f"#{b}", message_diet.details(self.db))
         self.assertEqual(ti.alert_new_drafts("tok", OWNER, self.db), 0)
 
     def test_no_drafts_no_message(self):
@@ -168,8 +169,9 @@ class ButtonTests(InboxBase):
         ti.alert_new_drafts("tok", OWNER, self.db)
         b = self.add()
         ti.alert_new_drafts("tok", OWNER, self.db)
-        self.assertEqual(self.buttons[-1], [[("✅ Approve", f"a:{b}"), ("❌ Reject", f"r:{b}"),
-                                             ("\U0001f441 View", f"v:{b}")]])
+        self.assertEqual(self.buttons, [])
+        self.run_updates([_upd(101, '/list')])
+        self.assertIn(("✅ Approve", f"a:{b}"), [button for rows in self.buttons if rows for row in rows for button in row])
 
     def test_approve_button(self):
         a = self.add()

@@ -27,21 +27,22 @@ class SellingTrends(unittest.TestCase):
         self.assertTrue(all(row['score']>80 for row in scored[:5]))
         self.assertTrue(all(row['score']<=25 for row in scored[5:]))
         self.assertFalse(any(row['ai_news'] for row in trend.digest_items(FEED)))
-    def test_at_most_one_news_even_when_no_product_feed(self):
-        with patch('notify._telegram_configured',return_value=(True,'unused','owner')), patch('telegram_inbox.send_text',return_value=True) as send:
-            trend.send_telegram_digest([dict(row,id=i+1) for i,row in enumerate(FEED[5:])])
-        text=send.call_args.args[2]
-        self.assertEqual(text.count('Score:'),1)
-        self.assertTrue(text.splitlines()[-1].startswith('Next:'))
-    def test_full_fake_feed_cycle_persists_scores_and_digest(self):
-        with tempfile.TemporaryDirectory() as temp, patch('trend.fetch_all_raw_trends',return_value=[dict(row,url=f'https://example.com/item-{i}') for i,row in enumerate(FEED)]), \
-             patch('notify._telegram_configured',return_value=(True,'unused','owner')), patch('telegram_inbox.send_text',return_value=True) as send:
-            rows=trend.run_trend(db_path=str(Path(temp)/'robot.db'),llm=lambda *a,**k: self.fail('No model should inflate trend scores'))
+    def test_low_scoring_news_is_silent(self):
+        with patch('telegram_inbox.send_text',return_value=True) as send:
+            self.assertFalse(trend.send_telegram_digest([dict(row,id=i+1) for i,row in enumerate(FEED[5:])]))
+        send.assert_not_called()
+        self.assertEqual(trend.digest_items(FEED[5:]),[])
+
+    def test_full_fake_feed_cycle_persists_scores_for_the_card(self):
+        import message_diet
+        with tempfile.TemporaryDirectory() as temp, patch('trend.fetch_all_raw_trends',return_value=[dict(row,url=f'https://example.com/item-{i}') for i,row in enumerate(FEED)]), patch('telegram_inbox.send_text',return_value=True) as send:
+            db=str(Path(temp)/'robot.db')
+            rows=trend.run_trend(db_path=db,llm=lambda *a,**k:self.fail('No model should inflate trend scores'))
             self.assertEqual(len(rows),8)
-            text=send.call_args.args[2]
+            text=message_diet.details(db)
             self.assertEqual(text.count('Score:'),3)
             self.assertNotIn('benchmark',text)
-            self.assertLessEqual(len(text.splitlines()),5)
+            send.assert_not_called()
 
     def test_substrings_do_not_invent_resume_relevance(self):
         item=trend.rule_based_score({'title':'Cats printable template'})

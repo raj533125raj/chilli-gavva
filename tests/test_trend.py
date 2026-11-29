@@ -124,13 +124,10 @@ class TrendAgentTests(unittest.TestCase):
             conn.close()
             self.assertEqual(len(rows), 10)
 
-            mock_send.assert_called_once()
-            args, kwargs = mock_send.call_args
-            self.assertEqual(args[0], "token123")
-            self.assertEqual(args[1], "chat456")
-            self.assertIn("TREND Digest", args[2])
-            self.assertLessEqual(len(kwargs["buttons"]), 5)
-            self.assertEqual(len(kwargs["buttons"]), args[2].count("Score:"))
+            mock_send.assert_not_called()  # useful trends enter the shared card
+            import message_diet
+            with message_diet.connect(self.db_path) as conn:
+                self.assertLessEqual(conn.execute("SELECT COUNT(*) FROM message_events WHERE category='trend'").fetchone()[0],1)
 
     def test_deep_dive_callback_returns_summary(self):
         # Run trend to populate database
