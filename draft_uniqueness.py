@@ -1,5 +1,6 @@
 """Compare draft titles and actual ideas with the entire private product history."""
 import re
+import json
 from pathlib import Path
 import guardrails
 
@@ -17,6 +18,16 @@ def tokens(text):
 
 
 def identity(text, fallback=''):
+    try:
+        data=json.loads(text) if isinstance(text,str) and text.lstrip().startswith('{') else None
+    except (ValueError,TypeError):
+        data=None
+    if isinstance(data,dict):
+        listing=data.get('listing') if isinstance(data.get('listing'),dict) else {}
+        title=data.get('name') or data.get('title') or listing.get('title') or fallback
+        inside=data.get('whats_inside') or data.get('core_idea') or listing.get('description') or ''
+        idea=str(inside)+' '+str(data.get('buyer') or listing.get('buyer') or '')
+        return tokens(title),tokens(idea)
     title = field(text, ('PRODUCT NAME', 'LISTING TITLE', 'TITLE', 'NAME')) or fallback
     # Required delivery, license and orientation say nothing about a product's idea.
     idea = ' '.join(field(text, (name,)) for name in
