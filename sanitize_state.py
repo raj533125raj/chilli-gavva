@@ -4,6 +4,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import os
+import subprocess
 
 import secret_guard
 
@@ -45,7 +46,18 @@ def sanitize_status(path):
     path = Path(path)
     if not path.exists():
         return False
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        # Lead fix push124: an empty/broken status.json (written by older code during a last-green fallback) must
+        # never stop the save; put back the last committed copy and carry on.
+        committed = subprocess.run(["git", "show", "HEAD:" + str(path).replace(os.sep, "/")],
+                                   capture_output=True, check=False)
+        if committed.returncode != 0:
+            raise
+        path.write_bytes(committed.stdout)
+        print("status.json was empty or broken; restored the last saved copy.")
+        data = json.loads(committed.stdout.decode("utf-8"))
     clean = secret_guard.scrub_data(data)
     if clean == data:
         return False
