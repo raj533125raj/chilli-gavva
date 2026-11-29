@@ -363,7 +363,7 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
         lines.extend(provider_lines)
     import gumroad_samples
     funnel=gumroad_samples.report(db_path)
-    if funnel:lines.append(funnel)
+    if funnel:lines[5]+='; '+funnel.replace('\n','; ')
     return "\n".join(lines)
 
 
@@ -421,7 +421,14 @@ def report_text(db_path=None, now=None, status_fn=None, products_dir=None):
     local_now=(now.replace(tzinfo=datetime.timezone.utc) if now.tzinfo is None else now).astimezone(IST)
     if local_now.weekday() == 6:
         head, marker, health = text.partition("\nAI:")
-        text = head + "\n" + "; ".join(weekly_text(db_path, now).splitlines()) + "\n" + __import__("robot_health").card(db_path,now) + marker + health
+        daily_lines=head.splitlines()
+        if len(daily_lines)>1:daily_lines[:2]=['; '.join(daily_lines[:2])]
+        weekly=weekly_text(db_path,now).splitlines()
+        # Keep the private payout on its own identifiable line. The weekly
+        # health details fit four readable lines within the existing card cap.
+        payout=[line for line in weekly if line.startswith('Real money:')]
+        summary='; '.join(line for line in weekly if not line.startswith('Real money:'))
+        text='\n'.join(daily_lines+[summary]+payout+[__import__('robot_health').card(db_path,now,compact=True)])+marker+health
     from owner_private import OwnerPrivateText
     return OwnerPrivateText(text)
 

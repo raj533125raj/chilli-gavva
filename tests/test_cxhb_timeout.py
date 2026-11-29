@@ -13,6 +13,8 @@ class TimeoutFallback(unittest.TestCase):
             send=Mock(return_value=True);dispatch=Mock()
             for now in (100000,100001,200000):
                 self.assertEqual(failure.finish('success',state,summary,send,{'ROBOT_FALLBACK':'fallback'},dispatch,now),0)
+            failure.finish('cancelled',state,summary,send,{},now=200001)
+            failure.finish('success',state,summary,send,{'ROBOT_FALLBACK':'fallback'},now=200001)
             send.assert_called_once_with(failure.TEST_TIMEOUT_FALLBACK);dispatch.assert_not_called()
             summary.unlink();failure.finish('success',state,summary,send,{},now=200001)
             failure.write_summary(summary,'tests',failure.PENDING)

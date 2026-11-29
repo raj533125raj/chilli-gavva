@@ -9,7 +9,8 @@ import product_builder
 import product_council as council
 import product_pipeline as pipeline
 import daily_report
-from tests.test_product_pipeline import DRAFT
+from tests.test_product_pipeline import DRAFT as LEGACY_DRAFT
+DRAFT=LEGACY_DRAFT.replace("PRODUCT NAME: Approved Fixture","PRODUCT NAME: Jobseekers Resume Planning PDF")+"\nLISTING TITLE: Jobseekers Resume Planning PDF\n"
 
 
 class CouncilRecovery(unittest.TestCase):
@@ -93,6 +94,7 @@ class CouncilRecovery(unittest.TestCase):
 
     def test_owner_edit_during_recheck_is_never_replaced_or_rejected(self):
         for passes in (True,False):
+            self.db=str(self.root/("race-"+str(passes)+".db"))
             aid = self.approved(); model, calls = self.model(pass_recheck=passes)
             owner_text = DRAFT+'\nOwner changed the instructions.'
             def racing(prompt,**kwargs):

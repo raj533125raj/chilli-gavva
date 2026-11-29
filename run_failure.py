@@ -477,7 +477,7 @@ def save_count(path, count, alerted=False, autofix_dispatch=None, extra=None):
     if last_dispatch is not None:
         data["last_autofix_dispatch"] = last_dispatch
     for name in ("autofix_retry", "last_success_at", "last_successful_run", "last_run_failed_step",
-                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert", "run_history"):
+                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert", "run_history", "test_timeout_fallback_notified", "last_timeout_fallback"):
         if extra and name in extra:
             val = extra[name]
             if val is not None:

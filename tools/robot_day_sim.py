@@ -662,7 +662,7 @@ def build_report(paths, steps_run, timeline, owner, runs, failed_runs) -> Dict[s
         "errors": sorted(errors, key=lambda e: (e.get("kind") != "crash", str(e.get("file")), e.get("line") or 0)),
         "telegram_sent": sum(1 for m in telegram if m.get("ok") and m.get("method", "").startswith(("send", "edit"))),
         "telegram_refused": len(tg_bad),
-        "owner_error_lines": [{"t": m.get("t"), "step": m.get("step"), "text": (m.get("text") or "")[:300]}
+        "owner_error_lines": [{"t": m.get("t"), "step": m.get("step"), "text": (m.get("text") or "")[:4096]}
                               for m in owner_lines],
         "environment": environment,
         "blocked_hosts": sorted({b.get("host") for b in blocked if b.get("host")}),

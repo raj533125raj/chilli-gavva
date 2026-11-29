@@ -83,13 +83,15 @@ def snapshot(db_path=None, now=None, failure_path=None):
                 runs=len(runs),score=max(0,100-sum(p for p,r in penalties)),penalties=penalties[:3],suggestion=suggestion)
 
 
-def card(db_path=None,now=None,failure_path=None):
+def card(db_path=None,now=None,failure_path=None,compact=False):
     data=snapshot(db_path,now,failure_path)
     rate=lambda value:'unknown' if value is None else f'{value*100:.0f}%'
     minus='; '.join('-'+str(points)+' '+reason for points,reason in data['penalties']) or 'levu'
-    return '\n'.join(['Sunday 9:00 IST — ee vaaram',
+    lines=['Sunday 9:00 IST — ee vaaram',
         f"Listed {data['listed']}; Free downloads {data['free_downloads']}, paid sales {data['paid_sales']}",
         'Best niche: '+(data['best_niche'].replace('_',' ') if data['best_niche'] else 'inka measured downloads/sales levu'),
         'Council pass rate '+rate(data['council_rate'])+'; Runs green '+rate(data['green_rate']),
         f"Last-green fallbacks {data['fallbacks']} ({data['runs']} recorded runs); AI uptime "+rate(data['ai_rate']),
-        f"Robot health {data['score']}/100",'Biggest minus points: '+minus,'Oka suggestion: '+data['suggestion']])
+        f"Robot health {data['score']}/100",'Biggest minus points: '+minus,'Oka suggestion: '+data['suggestion']]
+    if compact:lines=['; '.join(lines[:3]),'; '.join(lines[3:5]),'; '.join(lines[5:7]),lines[7]]
+    return '\n'.join(lines)

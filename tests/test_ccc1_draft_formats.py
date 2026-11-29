@@ -84,7 +84,7 @@ class NewDraftTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             db = str(Path(temp) / "w.db")
             guardrails.connect(db).close()
-            llm = lambda prompt, size=None: DRAFT.format(name="Debt Snowball Tracker")
+            llm = lambda prompt, size=None: DRAFT.format(name="Adults Debt Snowball Tracker")
             topic = "[Budget Sheets Agent] Google Sheets debt snowball payoff tracker for adults"
             with mock.patch.object(workforce, "active_draft_backlog", return_value=0):
                 result = workforce.step_draft({"payload": {"topic": topic, "research": "notes"}},

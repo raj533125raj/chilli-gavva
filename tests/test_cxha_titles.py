@@ -12,7 +12,7 @@ class SpecificTitles(unittest.TestCase):
     def test_live_generic_titles_and_unrelated_suffix_fail(self):
         for name in ('Freelancers Work Spreadsheet Organizing Daily Records',
                      'Families Budget Spreadsheet Organizing Daily Records',
-                     'Families Budget Spreadsheet for Remote Creators', 'Budget PDF', 'Families PDF', 'Families Budget'):
+                     'Families Budget Spreadsheet for Remote Creators', 'Budget PDF', 'Families PDF', 'Families Budget', 'Weekly Task Planner PDF'):
             value=GOOD.replace('Adults Weekly Focus Planner – PDF',name)
             self.assertTrue(titles.validate(value),name)
         self.assertFalse(titles.validate(DIFFERENT));self.assertFalse(titles.validate(GOOD))

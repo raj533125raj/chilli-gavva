@@ -503,22 +503,22 @@ LISTING DESCRIPTION: A calm, clean {kind} that keeps everything for one task in 
 SEARCH TAGS: {tags}
 """
 DRAFT_KINDS = [
-    ("budget", "Monthly Budget Spreadsheet", "people who want a simple monthly money overview", "spreadsheet",
+    ("budget", "Families Monthly Budget Spreadsheet", "people who want a simple monthly money overview", "spreadsheet",
      "Tab 1 Monthly Budget (Columns: Category, Planned, Actual, Difference), Tab 2 Bills (Columns: Bill, Due Date, Status)",
      "budget spreadsheet, monthly budget, expense tracker, bill tracker, money planner"),
     ("freelancer", "Freelancer Invoice Tracker", "freelancers who send invoices every month", "tracker",
      "Tab 1 Invoices (Columns: Client, Amount, Due Date, Status), Tab 2 Clients (Columns: Name, Email, Notes)",
      "invoice tracker, freelancer template, client tracker, payment log, small business"),
-    ("adhd", "Gentle Focus Daily Planner", "adults who like short, visual daily plans", "printable planner",
+    ("adhd", "Adults Gentle Focus Daily Planner", "adults who like short, visual daily plans", "printable planner",
      "Page 1 Daily Plan (top 3 tasks, time blocks), Page 2 Brain Dump, Page 3 Weekly Review",
      "daily planner, focus planner, printable planner, adhd planner, to do list"),
-    ("2027", "2027 Teacher Planner", "teachers who plan the school year on paper", "dated planner",
+    ("2027", "2027 Teacher Monthly Lesson Planner", "teachers who plan the school year on paper", "dated planner",
      "Year at a glance, 12 monthly calendar pages for 2027, class roster page, lesson notes page",
      "2027 planner, teacher planner, monthly planner, printable calendar, dated planner"),
-    ("resume", "Simple ATS Resume Bundle", "job seekers who want a clean single-column resume", "resume bundle",
+    ("resume", "Jobseekers ATS Resume Template Bundle", "job seekers who want a clean single-column resume", "resume bundle",
      "Word resume with standard headings, Word cover letter, Excel job application tracker",
      "ats resume, resume template, cover letter, job tracker, word resume"),
-    ("notion", "Client Workspace Notion Template", "freelancers who keep client notes in Notion", "Notion template",
+    ("notion", "Freelancers Client Workspace Notion Template", "freelancers who keep client notes in Notion", "Notion template",
      "Start Here page, Clients database, Projects database, Weekly Review page",
      "notion template, client tracker, notion dashboard, freelancer, productivity"),
 ]
@@ -582,6 +582,23 @@ def _draft_for(prompt):
     subject=_capacity_subject(prompt)
     if subject:return _capacity_draft(subject)
     low = prompt.lower()
+    if 'duplicate:' in low:
+        # Healthy providers must really change the angle; numbered copies of
+        # one answer now correctly fail the real uniqueness gate.
+        angles=(
+            ('Families School Fee Schedule XLSX','School Fees with child, school, installment date and payment reference; Term Calendar with deadline and followup notes'),
+            ('Families Home Repair Expense Workbook','Repair Jobs with room, contractor, appointment and completion notes; Materials List with supplier and item reference'),
+            ('Families Holiday Trip Budget Spreadsheet','Travel Itinerary with destination, departure and return dates; Booking Register with reservation, transport and accommodation notes'),
+            ('Families Meal Shopping Planner XLSX','Weekly Meals with recipe, servings and preparation notes; Grocery Checklist with ingredient, aisle and pantry stock'),
+            ('Families Subscription Bill Tracker XLSX','Subscription Register with service, renewal date, cancellation deadline and account reference; Renewal Decisions with keep, cancel and next review'),
+            ('Families Kids Chore Reward Tracker XLSX','Household Tasks with child, chore, weekday and completion; Reward Choices with goal, agreed reward and celebration notes'),
+        )
+        index=int(_load('rewrite_angle.json',0))
+        _save('rewrite_angle.json',index+1)
+        name,inside=angles[index%len(angles)]
+        return DRAFT.format(name=name,buyer='families organizing household plans',kind='spreadsheet',
+            inside=inside,tags='family plans, household records, spreadsheet, personal planner, workbook',
+            file_format='XLSX',count=2,units='sheets',orientation='Landscape')
     for key, name, buyer, kind, inside, tags in DRAFT_KINDS:
         if key in low:
             return DRAFT.format(name=name, buyer=buyer, kind=kind, inside=inside, tags=tags,

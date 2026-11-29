@@ -9,6 +9,8 @@ import importlib
 import random
 import sys
 import types
+import tempfile
+from pathlib import Path
 import unittest
 from unittest.mock import patch, MagicMock
 
@@ -156,6 +158,10 @@ class TestStepDraft(unittest.TestCase):
     """step_draft: memory injection into draft prompt, fixed listing format."""
 
     def setUp(self):
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
+        self.enterContext(patch.object(guardrails,'DB_PATH',str(Path(temp.name)/'draft.db')))
+        import product_builder
+        self.enterContext(patch.object(product_builder,'PRODUCTS_DIR',str(Path(temp.name)/'products')))
         self._am = _fresh_agent_memory_stub()
         self._patches = [
             patch.dict(sys.modules, {"agent_memory": self._am,
