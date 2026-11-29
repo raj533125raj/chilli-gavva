@@ -180,6 +180,15 @@ jobs:
           key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: robot-green-code-v2-${{ runner.os }}-py311-
 
+      - name: Restore last full test pass
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/robot-full-sha.txt
+          key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-full-tests-v1-${{ runner.os }}-py311-
+
       - name: Check whether the full suite is needed
         id: test_plan
         if: steps.gate.outputs.run == 'true'
@@ -191,12 +200,12 @@ jobs:
           REASON: ${{ github.event.inputs.reason || 'manual' }}
           FULL_TESTS: ${{ github.event.inputs.full_tests || 'no' }}
         run: |
-          python3 tools/ci_test_plan.py --baseline-file "$RUNNER_TEMP/robot-green-sha.txt" \
+          python3 tools/ci_test_plan.py --baseline-file "$RUNNER_TEMP/robot-full-sha.txt" \
             --event "$EVENT" --reason "$REASON" --force "$FULL_TESTS"
 
       # Preserve image-test coverage on full test runs, even without a pending build.
       - name: Install test dependencies
-        if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.run != 'false'
+        if: steps.gate.outputs.run == 'true'
         timeout-minutes: 4
         run: |
           python3 tools/ci_install.py || python3 -m pip install --quiet --disable-pip-version-check -r .agent-image-requirements.txt
@@ -217,7 +226,7 @@ jobs:
       - name: Run tests first
         id: tests
         continue-on-error: true
-        if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.run != 'false'
+        if: steps.gate.outputs.run == 'true'
         # Lead fix push124: 9,500+ tests hit 28 min (#1065-#1075 timed out -> old code ran -> save failed).
         timeout-minutes: 45
         env:
@@ -225,7 +234,7 @@ jobs:
           DB_KEY: ${{ secrets.DB_KEY }}
         run: |
           python3 run_failure.py run tests -- bash -e -o pipefail <<'ROBOT_STEP'
-          python3 tools/run_tests_chunked.py
+          python3 tools/run_tests_chunked.py --jobs 4 --suite "${{ steps.test_plan.outputs.suite || 'full' }}" --report "$RUNNER_TEMP/chunk-times.json"
           # Some tests write to the real database / status file. Put the committed copies back
           # (and drop files tests created) so test data is never saved by "Save state".
           git checkout -- web/data/status.json agent_data.db.enc .scheduler_locks exported_content $(git ls-files -- products.tar.gz.enc products.tar.gz.enc.parts products.version)
@@ -233,6 +242,20 @@ jobs:
           python3 scripts/db_crypt.py decrypt
           git clean -fdq -- exported_content .scheduler_locks
           ROBOT_STEP
+
+      - name: Remember complete full test pass
+        id: full_pass
+        if: steps.tests.outcome == 'success' && steps.test_plan.outputs.run == 'true'
+        env:
+          TESTED_SHA: ${{ steps.test_plan.outputs.head }}
+        run: printf '%s\n' "$TESTED_SHA" > "$RUNNER_TEMP/robot-full-sha.txt"
+
+      - name: Save full test baseline
+        if: steps.full_pass.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-full-sha.txt
+          key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Select current or last green code
         id: fallback

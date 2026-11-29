@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from state_paths import is_private_state
 
 CLOCKS = ('2026-11-23T19:45:00+00:00', '2026-11-23T01:15:00+00:00',
-          '2026-11-23T07:00:00+00:00')
+          '2026-11-23T07:00:00+00:00', '2026-11-29T06:30:00+00:00')
 
 
 def git(*args, cwd=ROOT):
@@ -144,7 +144,7 @@ def main(argv=None):
         subprocess.run([str(hosted), 'tools/after_save_rehearsal.py', '--repo', str(repo),
                         '--products', str(work / 'real-products'), '--prepare-only'],
                        cwd=repo, env=env, check=True)
-        ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4'], env, repo, work / 'full.log')
+        ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json')], env, repo, work / 'full.log')
         print('\n'.join((work / 'full.log').read_text().splitlines()[-18:]), flush=True)
         modules = sensitive_modules(repo)
         for moment in CLOCKS:

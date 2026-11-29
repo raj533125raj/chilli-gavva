@@ -1,0 +1,43 @@
+name: Robot nightly full tests
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 20 * * *' # Backup for the alarm clock's 02:00 IST dispatch.
+permissions:
+  contents: read
+concurrency:
+  group: robot-nightly-tests
+  cancel-in-progress: false
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 50
+          filter: blob:none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install image tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils fonts-urw-base35
+      - name: Full tests saved cycles sell rehearsal twelve packs and four clocks
+        run: |
+          git rev-parse HEAD > "$RUNNER_TEMP/robot-full-sha.txt"
+          scripts/ci_parity.sh --workspace "$RUNNER_TEMP/ci-parity"
+      - name: Save full test baseline
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-full-sha.txt
+          key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-test-evidence
+          path: |
+            ${{ runner.temp }}/ci-parity/*.log
+            ${{ runner.temp }}/ci-parity/chunk-times.json

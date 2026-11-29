@@ -44,7 +44,7 @@ def main(argv=None):
     except OSError:baseline=''
     try:head,run=plan(args.repo,baseline,args.event,args.reason,args.force)
     except (OSError,ValueError,subprocess.TimeoutExpired):head,run='',True
-    output=f'head={head}\nrun={str(run).lower()}\n'
+    output=f'head={head}\nrun={str(run).lower()}\nsuite={"full" if run else "fast"}\n'
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'],'a') as handle:handle.write(output)
     print(output,end='')

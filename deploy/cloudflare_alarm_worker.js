@@ -139,14 +139,14 @@ export async function telegramTokenOk(env, fetchFn) {
   }
 }
 
-export async function dispatch(env, s, reason, fetchFn, now = Date.now()) {
+export async function dispatch(env, s, reason, fetchFn, now = Date.now(), workflow = WORKFLOW) {
   let status = 0;
   try {
-    const r = await fetchFn(`https://api.github.com/repos/${s.repo}/actions/workflows/${WORKFLOW}/dispatches`, {
+    const r = await fetchFn(`https://api.github.com/repos/${s.repo}/actions/workflows/${workflow}/dispatches`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "chilli-gavva-clock", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "main", inputs: { reason } }),
+      body: JSON.stringify({ ref: "main", inputs: workflow === WORKFLOW ? { reason } : {} }),
     });
     status = r.status;
     if (status === 204) return true;
@@ -215,6 +215,17 @@ export async function tick(env, now, fetchFn = fetch) {
   const runs = await getJson(env, "runs");
   const used = monthMinutes(runs, now);
   await outageNotice(env, s, runs, now, fetchFn);
+
+  // A separate read-only full rehearsal, once per IST night, from 02:00.
+  const ist = new Date(now + 330 * MINUTE);
+  const night = ist.toISOString().slice(0, 10);
+  if (ist.getUTCHours() >= 2 && ist.getUTCHours() < 3 && clock.fullTestDay !== night && used < s.hardCap) {
+    if (await dispatch(env, s, "nightly", fetchFn, now, "nightly-tests.yml")) {
+      clock.fullTestDay = night;
+      await env.STATE.put("clock", JSON.stringify(clock));
+    }
+  }
+
 
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && used < s.hardCap) {
     const newest = await newestOwnerUpdate(env, fetchFn, now).catch(() => null);

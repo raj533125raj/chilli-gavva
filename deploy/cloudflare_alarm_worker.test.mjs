@@ -178,3 +178,17 @@ test("public defaults retain owner overrides", () => {
   assert.equal(settings({}).hardCap, 30000);
   assert.equal(settings({MONTHLY_MINUTES_BUDGET: "500", MONTHLY_MINUTES_HARD_CAP: "600"}).budget, 500);
 });
+
+test("02:00 IST dispatches separate full tests once per night", async () => {
+  const e = env(), f = fakeFetch();
+  const at = Date.UTC(2026, 10, 28, 20, 30);
+  await tick(e, at - MIN, f);
+  assert.equal(f.calls.filter(c => c.url.includes('nightly-tests.yml')).length, 0);
+  await tick(e, at, f);
+  await tick(e, at + MIN, f);
+  let full = f.calls.filter(c => c.url.includes('nightly-tests.yml'));
+  assert.equal(full.length, 1);
+  assert.deepEqual(JSON.parse(full[0].init.body), { ref: 'main', inputs: {} });
+  await tick(e, at + 24 * 60 * MIN, f);
+  assert.equal(f.calls.filter(c => c.url.includes('nightly-tests.yml')).length, 2);
+});

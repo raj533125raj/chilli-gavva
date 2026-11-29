@@ -656,6 +656,8 @@ class TestRunTestsChunked(unittest.TestCase):
                 tests_dir="/tmp/tests",
                 chunk_size=15,
                 timeout_per_chunk=90,
+                suite="full",
+                report=None,
             )
 
     def test_55_run_tests_chunked_main_defaults(self):

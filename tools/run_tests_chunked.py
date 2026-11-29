@@ -14,6 +14,7 @@ CHILLI_TEST_JOBS=1) for the old one-after-another behaviour.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import glob
+import json
 import os
 from pathlib import Path
 import re
@@ -25,6 +26,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
 # A module is the unit of fixture isolation. Grouping twenty alphabetically
 # put the three real-product sweeps in one >590s chunk, even with four workers.
 # Keep every test and the same worker limit; independent modules no longer
@@ -355,6 +357,8 @@ def run_all_chunked(
     runner=subprocess.run,
     log_func=print,
     jobs=None,
+    suite="full",
+    report=None,
 ):
     """Discover all tests, run in chunks, print per-chunk status and final summary.
 
@@ -375,6 +379,13 @@ def run_all_chunked(
     run_env["PYTHONPATH"] = os.pathsep.join(extra + ([old_pp] if old_pp else []))
 
     modules = discover_test_modules(tests_dir)
+    if suite == "fast":
+        from tools.ci_fast_suite import FAST_MODULES
+        available = set(modules)
+        missing = set(FAST_MODULES) - available
+        if missing:
+            raise ValueError("Fast test modules missing: " + ", ".join(sorted(missing)))
+        modules = [m for m in modules if m in FAST_MODULES]
     if not modules:
         log_func("No tests found to run.")
         return 0
@@ -394,6 +405,7 @@ def run_all_chunked(
     total_skipped = 0
     all_failing_tests = []
     chunk_timings = {}
+    measured_chunks = []
 
     start_total = time.time()
     any_failed = False
@@ -433,6 +445,7 @@ def run_all_chunked(
         res = futures[idx - 1].result() if pool else run_numbered(idx, chk)
 
         chunk_timings[chunk_name] = res["elapsed"]
+        measured_chunks.append({"modules":chk,"seconds":res["elapsed"],"returncode":res["returncode"],"timed_out":res["timed_out"]})
         parsed = res["parsed"]
         total_tests += parsed["run"]
         total_failures += parsed["failures"]
@@ -476,6 +489,10 @@ def run_all_chunked(
         failed=any_failed,
     )
     log_func(summary_text)
+    if report:
+        from atomic_state import write_text
+        write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":total_tests,
+            "passed":not any_failed and not all_failing_tests,"chunks":measured_chunks}, indent=2))
 
     # For run_failure compatibility: print explicit FAIL: and ERROR: lines so regex picks them up
     if all_failing_tests:
@@ -510,6 +527,8 @@ def main(argv=None):
         default=None,
         help=f"Chunks side by side (default: CPU cores, at most {MAX_JOBS}; or ${JOBS_ENV}). 1 = one after another",
     )
+    parser.add_argument("--suite", choices=("full", "fast"), default="full")
+    parser.add_argument("--report", type=Path)
     args = parser.parse_args(argv)
     if args.jobs is not None and args.jobs >= 1:
         os.environ[JOBS_ENV] = str(args.jobs)
@@ -518,6 +537,8 @@ def main(argv=None):
         tests_dir=args.tests_dir,
         chunk_size=args.chunk_size,
         timeout_per_chunk=args.timeout,
+        suite=args.suite,
+        report=args.report,
     )
 
 
