@@ -508,7 +508,9 @@ def step_draft(task, ctx):
     text = _ask(ctx, draft_prompt, size="large")
     if not text:  # never save a placeholder draft: the task goes back in the queue instead
         raise AIUnavailable("draft: no answer from any AI model")
-    text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"))
+    import draft_uniqueness
+    text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"),
+                                 lambda value: draft_uniqueness.validate(value, ctx["db_path"], ctx.get("products_dir")))
     mode = "llm"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
@@ -630,7 +632,9 @@ def step_rewrite(task, ctx):
                               ctx["db_path"])
         return {"mode": "fallback", "summary": "rewrite failed, original draft kept"}
     text = draft_quality.clean(text)
-    reasons = draft_quality.validate(text)
+    import draft_uniqueness
+    reasons = draft_quality.validate(text) + draft_uniqueness.validate(
+        text, ctx["db_path"], ctx.get("products_dir"), exclude_id=approval_id)
     if reasons:
         guardrails.set_review(approval_id, "Draft validation: " + "; ".join(reasons), ctx["db_path"])
         return {"mode": "rejected", "summary": "rewrite validation failed; original draft kept"}

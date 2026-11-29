@@ -60,17 +60,17 @@ def validate(text, metadata=True):
     return reasons
 
 
-def prepare(text, topic, ask):
+def prepare(text, topic, ask, extra_validate=None):
     """Clean, reject with precise reasons and request at most one real rewrite."""
     candidate = clean(text)
-    reasons = validate(candidate)
+    reasons = validate(candidate) + (extra_validate(candidate) if extra_validate else [])
     if reasons:
         reply = ask('Rewrite the product draft once. Fix these validation failures: ' + '; '.join(reasons)
                     + '\n' + RULES + '\nTopic: ' + str(topic) + '\nDraft:\n' + candidate)
         if not reply:
             raise DraftRejected('; '.join(reasons))
         candidate = clean(reply)
-        reasons = validate(candidate)
+        reasons = validate(candidate) + (extra_validate(candidate) if extra_validate else [])
         if reasons:
             raise DraftRejected('; '.join(reasons))
     return candidate
