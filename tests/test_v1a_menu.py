@@ -44,6 +44,8 @@ class TgMenuUnitTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.db = os.path.join(self.tmp.name, "menu_test.db")
         self.ctx = ti.build_plugin_ctx("tok", OWNER, db_path=self.db)
+        self.pages=[]
+        self.ctx["send_text"]=lambda text,**kwargs:self.pages.append(text) or True
 
     def test_commands_structure(self):
         self.assertTrue(isinstance(tg_menu.COMMANDS, list))
@@ -84,7 +86,7 @@ class TgMenuUnitTests(unittest.TestCase):
     def test_menu_slash(self):
         res = tg_menu.handle("/menu", self.ctx)
         self.assertIsNotNone(res)
-        text = res["text"]
+        text = "\n".join(self.pages+[res["text"]])
         self.assertIn("📋 *Chilli Gavva Menu*", text)
         self.assertIn("*Drafts*:", text)
         self.assertIn("*Packs*:", text)
@@ -95,14 +97,15 @@ class TgMenuUnitTests(unittest.TestCase):
     def test_menu_plain_words(self):
         for w in ("menu", "options", "commands"):
             with self.subTest(word=w):
+                self.pages.clear()
                 res = tg_menu.handle(w, self.ctx)
                 self.assertIsNotNone(res)
-                self.assertIn("📋 *Chilli Gavva Menu*", res["text"])
+                self.assertIn("📋 *Chilli Gavva Menu*", "\n".join(self.pages+[res["text"]]))
 
     def test_help_no_args_shows_menu(self):
         res = tg_menu.handle("/help", self.ctx)
         self.assertIsNotNone(res)
-        self.assertIn("📋 *Chilli Gavva Menu*", res["text"])
+        self.assertIn("📋 *Chilli Gavva Menu*", "\n".join(self.pages+[res["text"]]))
 
     def test_help_specific_command(self):
         res = tg_menu.handle("/help list", self.ctx)
@@ -227,8 +230,10 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
             handled = ti.process_updates("tok", OWNER, self.db)
 
         self.assertEqual(handled, 1)
-        self.assertEqual(len(self.sent), 1)
-        self.assertIn("📋 *Chilli Gavva Menu*", self.sent[0][1])
+        combined="\n".join(text for _,text in self.sent)
+        self.assertEqual(combined.count("Chilli Gavva Menu"),1)
+        self.assertIn("/channel",combined)
+        self.assertTrue(all(len(text.splitlines())<=15 for _,text in self.sent))
 
     def test_inbox_plain_menu_command(self):
         updates = [_upd(3, "menu")]
@@ -236,8 +241,10 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
             handled = ti.process_updates("tok", OWNER, self.db)
 
         self.assertEqual(handled, 1)
-        self.assertEqual(len(self.sent), 1)
-        self.assertIn("📋 *Chilli Gavva Menu*", self.sent[0][1])
+        combined="\n".join(text for _,text in self.sent)
+        self.assertEqual(combined.count("Chilli Gavva Menu"),1)
+        self.assertIn("/channel",combined)
+        self.assertTrue(all(len(text.splitlines())<=15 for _,text in self.sent))
 
     def test_inbox_help_word(self):
         updates = [_upd(4, "/help today")]
