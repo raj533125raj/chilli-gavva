@@ -1,0 +1,288 @@
+"""Execute agent.yml shell steps offline in the single disposable parity checkout.
+
+Only action uses, package installs, and the recursive unit-test command are skipped.
+Shell scripts, encrypted state, Git commits and local-origin saves are real.
+"""
+import argparse
+import ast
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def scalar(value):
+    value = value.strip()
+    if value in ('true', 'false'):
+        return value == 'true'
+    if value.startswith(('"', "'")) and value[-1:] == value[:1]:
+        return ast.literal_eval(value)
+    return value
+
+
+def workflow_jobs(path):
+    """Read the workflow's job/step subset without an optional YAML dependency.
+
+    Run blocks retain their exact text. Unknown step syntax fails closed rather
+    than silently dropping a new check. Expressions remain strings, not YAML tags.
+    """
+    lines = Path(path).read_text().splitlines(keepends=True)
+    jobs, job, step = {}, None, None
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        match = re.match(r'^  ([\w-]+):\s*$', line)
+        if match:
+            job = match[1]
+            jobs[job] = {'steps': []}
+            step = None
+        match = re.match(r'^      - (\w[\w-]*):\s*(.*?)\s*$', line)
+        if match and job:
+            step = {}
+            jobs[job]['steps'].append(step)
+            key, value = match.groups()
+            step[key] = scalar(value)
+        elif job and step is not None and re.match(r'^        [\w-]+:', line):
+            key, value = line.strip().split(':', 1)
+            if value.strip() in ('|', '|-', '|+'):
+                i += 1
+                block = []
+                while i < len(lines) and (lines[i].startswith('          ') or not lines[i].strip()):
+                    block.append(lines[i][10:] if lines[i].startswith('          ') else lines[i])
+                    i += 1
+                step[key] = ''.join(block)
+                continue
+            if key in ('env', 'with') and not value.strip():
+                mapping = {}
+                i += 1
+                while i < len(lines) and (lines[i].startswith('          ') or not lines[i].strip()):
+                    entry = lines[i].strip()
+                    if entry and not entry.startswith('#'):
+                        name, val = entry.split(':', 1)
+                        mapping[name] = scalar(val)
+                    i += 1
+                step[key] = mapping
+                continue
+            step[key] = scalar(value)
+        elif job and step is None and re.match(r'^    (if|needs):', line):
+            key, value = line.strip().split(':', 1)
+            jobs[job][key] = scalar(value)
+        i += 1
+    if not {'cycle', 'recovery_inbox'} <= jobs.keys():
+        raise ValueError('Missing required workflow jobs')
+    return jobs
+
+
+def expression(source, context):
+    """Evaluate the small Actions expression grammar used by the real workflow."""
+    source = str(source).strip()
+    if source.startswith('${{') and source.endswith('}}'):
+        source = source[3:-2].strip()
+    source = source.replace('&&', ' and ').replace('||', ' or ')
+    source = re.sub(r'!(?!=)', ' not ', source).strip()
+    def visit(node):
+        if isinstance(node, ast.Constant): return node.value
+        if isinstance(node, ast.Name):
+            return {'true': True, 'false': False, 'null': None}.get(node.id, context.get(node.id, ''))
+        if isinstance(node, ast.Attribute):
+            obj = visit(node.value)
+            return obj.get(node.attr, '') if isinstance(obj, dict) else ''
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.args and not node.keywords:
+            return {'always': True, 'cancelled': False, 'success': not context.get('_failed'),
+                    'failure': bool(context.get('_failed'))}[node.func.id]
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not): return not visit(node.operand)
+        if isinstance(node, ast.BoolOp):
+            result = visit(node.values[0])
+            for val in node.values[1:]:
+                if (isinstance(node.op, ast.And) and result) or (isinstance(node.op, ast.Or) and not result):
+                    result = visit(val)
+            return result
+        if isinstance(node, ast.Compare) and len(node.ops) == 1:
+            a, b = visit(node.left), visit(node.comparators[0])
+            if isinstance(node.ops[0], ast.Eq): return a == b
+            if isinstance(node.ops[0], ast.NotEq): return a != b
+        raise ValueError('Unsupported workflow expression: ' + source)
+    return visit(ast.parse(source, mode='eval').body)
+
+
+def expand(value, context):
+    return re.sub(r'\$\{\{(.*?)\}\}', lambda m: str(expression(m[1], context)).lower()
+                  if isinstance(expression(m[1], context), bool) else str(expression(m[1], context)), str(value))
+
+
+def enabled(condition, context):
+    condition = str(condition or 'success()')
+    explicit_status = re.search(r'\b(always|cancelled|success|failure)\(', condition)
+    return (explicit_status or not context.get('_failed')) and bool(expression(condition, context))
+
+
+def run_job(job, repo, env, context, logs, timeout_tests=False):
+    context = dict(context, steps={}, _failed=False)
+    results = []
+    for index, step in enumerate(job['steps']):
+        name = step.get('name', step.get('uses', str(index)))
+        record = {'name': name, 'outcome': 'skipped', 'outputs': {}}
+        if step.get('id'): context['steps'][step['id']] = record
+        results.append(record)
+        if not enabled(step.get('if'), context) or 'uses' in step:
+            continue
+        if 'run' not in step: raise ValueError('Missing run block: ' + name)
+        script = expand(step['run'], context)
+        # Package installation is the only shell-step exclusion.
+        if re.search(r'\b(?:apt-get|pip install|tools/ci_install.py)\b', script):
+            record['reason'] = 'package installation'
+            continue
+        script = re.sub(r'^.*python3 tools/run_tests_chunked.py[^\n]*$',
+                        'exit 124' if timeout_tests else ': # recursive unit suite checked separately',
+                        script, flags=re.M)
+        output = Path(env['RUNNER_TEMP']) / ('output-' + str(index))
+        output.write_text('')
+        step_env = dict(env, GITHUB_OUTPUT=str(output))
+        step_env.update({k: expand(v, context) for k, v in step.get('env', {}).items()})
+        log = logs / (str(len(list(logs.iterdir()))) + '.log')
+        with log.open('w') as stream:
+            try:
+                process = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=repo,
+                                         env=step_env, stdout=stream, stderr=subprocess.STDOUT,
+                                         timeout=int(step.get('timeout-minutes', 10)) * 60)
+                rc = process.returncode
+            except subprocess.TimeoutExpired:
+                rc = 124
+        record.update(outcome='success' if rc == 0 else 'failure', log=str(log), returncode=rc)
+        for line in output.read_text().splitlines():
+            if '=' not in line: raise ValueError('Unsupported step output: ' + line)
+            key, value = line.split('=', 1)
+            record['outputs'][key] = value
+        if rc and not step.get('continue-on-error'):
+            context['_failed'] = True
+            context['job'] = {'status': 'failure'}
+            print('REHEARSAL FAIL: ' + name + '\n' + '\n'.join(log.read_text().splitlines()[-6:]), flush=True)
+        print(name + ': ' + record['outcome'], flush=True)
+    return {'result': 'failure' if context['_failed'] else 'success', 'steps': results,
+            'outputs': {'inbox_started': context['steps'].get('inbox', {}).get('outputs', {}).get('started', '')}}
+
+
+def offline_environment(repo, work, moment):
+    hooks = work / 'workflow-hooks'
+    hooks.mkdir(exist_ok=True)
+    # No fake network response can hide an accidental publisher. Every Python
+    # network connection fails, and all remote credentials are empty.
+    (hooks / 'sitecustomize.py').write_text(
+        'import socket, os\n'
+        'def blocked(*a, **k): raise OSError("Workflow rehearsal network forbidden")\n'
+        'socket.socket.connect = blocked\nsocket.socket.connect_ex = blocked\nsocket.getaddrinfo = blocked\n'
+        'from tools.robot_sim_world import install_clock\n'
+        'from datetime import datetime\n'
+        'install_clock(datetime.fromisoformat(os.environ["REHEARSAL_NOW"]).timestamp())\n')
+    runner = work / 'workflow-runner'
+    runner.mkdir(exist_ok=True)
+    binaries = work / 'workflow-bin'
+    binaries.mkdir(exist_ok=True)
+    python = binaries / 'python3'
+    if python.is_symlink(): python.unlink()
+    python.write_text('#!/bin/bash\nexec ' + shlex.quote(sys.executable) + ' "$@"\n')
+    python.chmod(0o700)
+    env = dict(PATH=str(binaries) + os.pathsep + os.environ.get('PATH', '/usr/bin:/bin'),
+               HOME=str(work / 'home'), RUNNER_TEMP=str(runner), TMPDIR=str(work / 'tmp'),
+               PYTHONPATH=os.pathsep.join((str(hooks), str(repo))), REHEARSAL_NOW=moment,
+               GITHUB_WORKSPACE=str(repo), GITHUB_ACTIONS='true', CHILLI_TEST='1', CHILLI_DRY_RUN='1',
+               GITHUB_REPOSITORY='rehearsal/robot', GITHUB_RUN_ID='1', GITHUB_RUN_ATTEMPT='1',
+               GIT_TERMINAL_PROMPT='0', GIT_CONFIG_NOSYSTEM='1', TZ='UTC',
+               GIT_AUTHOR_NAME='workflow rehearsal', GIT_AUTHOR_EMAIL='name@example.com',
+               GIT_COMMITTER_NAME='workflow rehearsal', GIT_COMMITTER_EMAIL='name@example.com')
+    for name in ('HOME', 'TMPDIR'): Path(env[name]).mkdir(exist_ok=True)
+    return env
+
+
+def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=None):
+    from tools.after_save_rehearsal import disposable, prepare, git
+    repo = disposable(repo)
+    work = repo.parent
+    jobs = workflow_jobs(repo / '.github/workflows/agent.yml')
+    origin = git(repo, 'remote', 'get-url', 'origin')
+    if not Path(origin).is_absolute(): raise ValueError('Rehearsal requires a local source origin')
+    # The sole checkout stays in place. Only a bare object store is added; it is
+    # never a second test copy and cannot run application code.
+    bare = work / 'workflow-origin.git'
+    if not bare.exists(): subprocess.run(['git', 'init', '--bare', '-q', str(bare)], check=True)
+    logs = work / 'workflow-logs'
+    logs.mkdir(exist_ok=True)
+    reports = []
+    try:
+        runner = work / 'workflow-runner'
+        if runner.exists(): shutil.rmtree(runner)
+        if real_key:
+            # Candidate preflight uses the real ciphertext in this isolated
+            # checkout. It never reads or writes live plaintext paths.
+            key = real_key
+        else:
+            prepare(repo, products)
+            key = (work / 'after-save-fixture-key').read_text()
+        git(repo, 'remote', 'set-url', 'origin', str(bare))
+        # Local transport only; refuse a symlinked or remote destination.
+        if bare.is_symlink() or not bare.is_dir(): raise ValueError('Unsafe local origin')
+        # Share immutable local objects instead of packing the entire historical
+        # database for each seed. Subsequent Save blocks still push normally.
+        (bare / 'objects/info/alternates').write_text(str(repo / '.git/objects') + '\n')
+        subprocess.run(['git', '--git-dir', str(bare), 'update-ref', 'refs/heads/main',
+                        git(repo, 'rev-parse', 'HEAD')], check=True)
+        for variant in variants:
+            moment = '2026-11-29T06:30:00+00:00' if variant == 'sunday' else '2026-11-30T07:00:00+00:00'
+            env = offline_environment(repo, work, moment)
+            ctx = {'secrets': {'DB_KEY': key}, 'vars': {}, 'runner': {'temp': env['RUNNER_TEMP'], 'os': 'Linux'},
+                   'github': {'event_name': 'workflow_dispatch', 'event': {'inputs': {'force': 'yes'}},
+                              'repository': 'rehearsal/robot', 'run_id': '1', 'run_attempt': '1'},
+                   'job': {'status': 'success'}}
+            for cycle in range(3):
+                # Each hosted run has fresh temporary files. Only records
+                # restored by actions/cache may survive into the next cycle.
+                cached = {'robot-green-sha.txt', 'robot-full-sha.txt',
+                          'robot-cycle-safety.json', 'robot-failure-state.json'}
+                for path in Path(env['RUNNER_TEMP']).iterdir():
+                    if path.name not in cached:
+                        if path.is_dir() and not path.is_symlink(): shutil.rmtree(path)
+                        else: path.unlink()
+                # A successful saved-code baseline must precede the timeout.
+                before = git(repo, 'rev-parse', 'HEAD')
+                result = run_job(jobs['cycle'], repo, env, ctx, logs, timeout_tests=variant == 'timeout')
+                recovery_ctx = dict(ctx, needs={'cycle': result}, _failed=result['result'] == 'failure')
+                if enabled(jobs['recovery_inbox'].get('if'), recovery_ctx):
+                    recovery = run_job(jobs['recovery_inbox'], repo, env, ctx, logs)
+                    if recovery['result'] != 'success': result['result'] = 'failure'
+                result.update(variant=variant, cycle=cycle + 1, before=before, saved=git(repo, 'rev-parse', 'HEAD'))
+                reports.append(result)
+                if result['result'] != 'success': raise RuntimeError('Workflow rehearsal failed: ' + variant)
+                if variant == 'timeout':
+                    selector = next(s for s in result['steps'] if s['name'] == 'Select current or last green code')
+                    if selector['outputs'].get('mode') != 'fallback':
+                        raise AssertionError('Timeout did not execute saved fallback code')
+        (work / 'workflow-rehearsal.json').write_text(json.dumps(reports, indent=2))
+        print('WORKFLOW REHEARSAL: PASS (' + ', '.join(variants) + '; 3 cycles each)', flush=True)
+        return reports
+    finally:
+        git(repo, 'remote', 'set-url', 'origin', origin)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo', required=True)
+    parser.add_argument('--products')
+    parser.add_argument('--variant', choices=('all', 'normal', 'timeout', 'sunday'), default='all')
+    parser.add_argument('--real-state', action='store_true')
+    args = parser.parse_args(argv)
+    variants = ('normal', 'timeout', 'sunday') if args.variant == 'all' else (args.variant,)
+    rehearse(Path(args.repo), Path(args.products or Path(args.repo).parent / 'real-products'), variants,
+             real_key=os.environ['DB_KEY'] if args.real_state else None)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

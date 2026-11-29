@@ -3009,7 +3009,8 @@ def main(argv):
         print(f"Telegram configured: {'yes' if configured else 'no'}")
         return
     result = run(recovery="--recovery" in argv)
-    if not result["configured"] and os.environ.get("GITHUB_ACTIONS") == "true":
+    if (not result["configured"] and os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("CHILLI_DRY_RUN") != "1"):
         raise SystemExit("Telegram is not configured in this workflow job.")
 
 
