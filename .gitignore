@@ -47,3 +47,4 @@ logs/
 /web/data/status.json.tmp
 
 *.cycle-safety.json
+*.channel-receipts/

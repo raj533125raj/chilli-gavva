@@ -1,0 +1,26 @@
+"""Owner-only on/off control for the public buyer channel."""
+import os
+import re
+import gumroad_autolist as auto
+import public_channel
+
+COMMANDS=[{'cmd':'/channel','words':['channel'],'help_en':'Public buyer channel on/off/status',
+    'help_te':'Buyer Channel @name leda off pampandi.'}]
+
+
+def handle(text,ctx):
+    match=re.fullmatch(r'/channel(?:@\w+)?(?:\s+(\S+))?',str(text).strip(),re.I)
+    if not match:return None
+    import notify
+    owner=os.environ.get('TELEGRAM_CHAT_ID','').strip() or notify._telegram_configured()[2]
+    if not owner or str(ctx.get('chat_id'))!=owner:return None
+    value=match[1] or 'status';db=ctx.get('db_path')
+    if value.lower()=='off':
+        auto.put('public_channel','',db)
+        return {'text':'Buyer Channel OFF chesanu; kotha posts aagayi.\nNext: /channel status'}
+    if value.lower()=='status':
+        return {'text':'Buyer Channel: '+(public_channel.link(db) or 'OFF')+'\nRojuki max 3 kotha listing/sample posts.\nNext: /channel @name leda /channel off'}
+    if not public_channel.USERNAME.fullmatch(value):
+        return {'text':'Public Channel @name ivvandi; bot ni admin cheyandi.\nNext: /channel @name'}
+    auto.put('public_channel',value.lower(),db)
+    return {'text':'Buyer Channel ON ✅ '+public_channel.link(db)+'\nKotha listings + free samples maatrame, rojuki max 3.\nNext: /channel status'}

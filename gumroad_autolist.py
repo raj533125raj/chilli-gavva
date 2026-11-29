@@ -324,6 +324,10 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(day,pack.aid))
                 notice(conn,f'listed:{pack.aid}:{day}',f'Gumroad lo pettanu ✅ {pack.name}\n{url}\nUndo: /unlist {pack.aid}\nNext: /autolist status')
             results.append(pack.aid);niches.add(pack.kind)
+            try:
+                __import__('public_channel').enqueue(pack,url,product_id,db_path,products_dir)
+            except (ValueError,OSError,sqlite3.Error):
+                report('Buyer Channel post check kaaledu; listing safe ga undi.\nNext: /channel status',send)
             flush_notices(db_path,send)
         except (APIError, OSError, ValueError, RuntimeError, sqlite3.Error, zipfile.BadZipFile) as exc:
             safe = exc.reason if isinstance(exc,APIError) else 'Pack check fail ayindi; /ready chudandi'
@@ -348,6 +352,10 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
     if results:
         __import__('gumroad_offers').sync(db_path,products_dir,now,client,send)
         refresh_pages(db_path, products_dir, send)
+    try:
+        __import__('public_channel').run(db_path,products_dir,now)
+    except (ValueError,OSError,sqlite3.Error):
+        report('Buyer Channel aagindi; next run check chestondi.\nNext: /channel status',send)
     return results
 
 
