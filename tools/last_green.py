@@ -12,7 +12,21 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from state_paths import is_private_state
+# The workflow copies this file to $RUNNER_TEMP and runs it from there (so old code cannot replace it), where
+# ROOT is not the repo. Lead fix push125 (runs #1079-#1087 stopped at "ModuleNotFoundError: state_paths"):
+# look in the working folder (the repo) too, and keep a built-in copy so this control never depends on imports.
+sys.path.insert(0, os.getcwd())
+try:
+    from state_paths import is_private_state
+except ImportError:
+    from pathlib import PurePosixPath
+
+    def is_private_state(path):
+        parts = PurePosixPath(str(path).replace('\\', '/')).parts
+        return (any(part.startswith(('agent_data.db', 'products.tar.gz.enc', 'products.version'))
+                    or part == '.scheduler_locks' for part in parts)
+                or any(parts[i:i + 2] == ('web', 'data') and parts[i + 2].startswith('status.json')
+                       for i in range(len(parts) - 2)))
 
 INFRA = ('state_store.py', 'scripts/product_parts.py', 'cycle_safety.py', 'message_diet.py', 'atomic_state.py')
 STATE = ('agent_data.db', 'agent_data.db-wal', 'agent_data.db-shm', 'agent_data.db.enc',
