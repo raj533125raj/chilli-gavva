@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from state_paths import is_private_state
 
-INFRA = ('state_store.py', 'scripts/product_parts.py', 'cycle_safety.py', 'message_diet.py')
+INFRA = ('state_store.py', 'scripts/product_parts.py', 'cycle_safety.py', 'message_diet.py', 'atomic_state.py')
 STATE = ('agent_data.db', 'agent_data.db-wal', 'agent_data.db-shm', 'agent_data.db.enc',
          'products.tar.gz.enc', 'products.tar.gz.enc.parts', 'products.version', 'exported_content', 'web/data/status.json', '.scheduler_locks')
 
@@ -68,10 +68,14 @@ def archive(repo, revision, target):
 
 def copy_path(source, target):
     if source.is_dir():
-        shutil.copytree(source, target, dirs_exist_ok=True)
+        for child in source.rglob('*'):
+            if child.is_file():
+                copy_path(child, target / child.relative_to(source))
     elif source.is_file():
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        from atomic_state import write_bytes
+        write_bytes(target, source.read_bytes())
+        shutil.copymode(source, target)
 
 
 def remove(path):

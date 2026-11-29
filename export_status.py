@@ -365,22 +365,13 @@ def _ai_health(db_path=None, checked_at=None):
 
 def write_status(path=None, db_path=None):
     path = path or STATUS_PATH
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    # Lead fix (runs #1056-#1060): build the whole snapshot first and replace the file only at the end, so a
-    # crash can never leave an empty status.json (an empty file stopped "Save state").
-    tmp = path + ".tmp"
-    try:
-        _write_snapshot(tmp, db_path)
-    except BaseException:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        raise
-    os.replace(tmp, path)
+    _write_snapshot(path, db_path)
     return path
 
 
-def _write_snapshot(tmp, db_path=None):
-    with open(tmp, "w", encoding="utf-8") as f:
+def _write_snapshot(path, db_path=None):
+    from atomic_state import writer
+    with writer(path, encoding="utf-8") as f:
         # Keep build_status's legacy in-process shape; the file gains only extra fields.
         snapshot = dict(build_status(db_path))
         snapshot["robot_health"] = __import__('runtime_health').public_line(db_path)

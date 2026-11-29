@@ -26,17 +26,9 @@ def read(path=None):
 
 
 def write(path, value):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as stream:
-        temporary = Path(stream.name)
+    from atomic_state import writer
+    with writer(path, encoding='utf-8') as stream:
         json.dump(value, stream)
-        stream.flush()
-        os.fsync(stream.fileno())
-    try:
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
 SAVE_PAUSED = 'Robot save avvatledu — auto-fix chestondi; messages aapanu'

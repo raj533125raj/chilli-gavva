@@ -80,7 +80,8 @@ def _is_locked(slot_name, date_str):
 def _acquire_lock(slot_name, date_str):
     os.makedirs(LOCK_DIR, exist_ok=True)
     path = _lock_path(slot_name, date_str)
-    with open(path, "w") as f:
+    from atomic_state import writer
+    with writer(path) as f:
         f.write(datetime.datetime.utcnow().isoformat())
     return path
 

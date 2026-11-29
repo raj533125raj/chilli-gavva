@@ -34,13 +34,8 @@ def sha256(path):
 
 
 def atomic(path, data):
-    path = Path(path)
-    temporary = path.with_name(path.name + '.state-tmp')
-    try:
-        temporary.write_bytes(data)
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    from atomic_state import write_bytes
+    write_bytes(path, data)
 
 
 def validate(pointer):

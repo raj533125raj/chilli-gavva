@@ -7,6 +7,7 @@ import os
 import subprocess
 
 import secret_guard
+from atomic_state import writer, write_bytes
 
 
 def _identifier(name):
@@ -55,19 +56,15 @@ def sanitize_status(path):
                                    capture_output=True, check=False)
         if committed.returncode != 0:
             raise
-        path.write_bytes(committed.stdout)
+        data = json.loads(committed.stdout.decode("utf-8"))
+        write_bytes(path, committed.stdout)
         print("status.json was empty or broken; restored the last saved copy.")
         data = json.loads(committed.stdout.decode("utf-8"))
     clean = secret_guard.scrub_data(data)
     if clean == data:
         return False
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8", delete=False) as handle:
-        temporary = Path(handle.name)
+    with writer(path, encoding="utf-8") as handle:
         json.dump(clean, handle, indent=1)
-    try:
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
     return True
 
 
