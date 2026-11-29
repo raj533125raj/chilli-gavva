@@ -66,6 +66,10 @@ def enqueue(text, db_path=None, now=None, group=None):
 
 def dispatch(text, send, db_path=None, now=None, kind=None):
     """Reserve before delivery; an uncertain Telegram response never repeats."""
+    import cycle_safety
+    if (kind or ('urgent' if immediate(text) else 'queued')) != 'urgent' and cycle_safety.paused(db_path or DATABASE.get()):
+        enqueue(text, db_path, now)
+        return False
     if DELIVERING.get():
         return send(text)
     if kind is None and not immediate(text):

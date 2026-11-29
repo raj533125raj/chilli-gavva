@@ -1,0 +1,69 @@
+"""Repeated save failures suppress automatic cards independently of a stale DB."""
+import datetime as dt
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import cycle_safety as safety
+import message_diet as diet
+
+
+class SaveSafety(unittest.TestCase):
+    def test_ten_failed_saves_one_notice_then_one_recovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)/'safety.json';db=Path(tmp)/'state.db';old=Path(tmp)/'old.db'
+            now=dt.datetime(2026,11,29,6,30,tzinfo=dt.timezone.utc)
+            with diet.connect(db):pass
+            shutil.copy2(db,old)
+            sent=[]
+            with patch.object(safety,'path_for',return_value=state):
+                for attempt in range(10):
+                    shutil.copy2(old,db)
+                    safety.record_save('failure','fallback',path=state,send=sent.append)
+                    if attempt:
+                        self.assertFalse(diet.scheduled(lambda text:sent.append(text) or True,db,now))
+                        self.assertFalse(diet.dispatch('Draft waiting',lambda t:sent.append(t) or True,db,now))
+                self.assertEqual(sent,[safety.SAVE_PAUSED])
+                self.assertTrue(safety.paused(db))
+                safety.record_save('success','current',path=state,send=sent.append)
+                safety.record_save('success','current',path=state,send=sent.append)
+                self.assertEqual(sent,[safety.SAVE_PAUSED,safety.SAVE_RECOVERED])
+                self.assertFalse(safety.paused(db))
+                self.assertTrue(diet.scheduled(lambda t:sent.append(t) or True,db,now))
+
+    def test_urgent_and_manual_replies_still_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)/'safety.json';db=Path(tmp)/'state.db'
+            safety.write(state,{'save_failures':2})
+            sent=[]
+            with patch.object(safety,'path_for',return_value=state):
+                self.assertTrue(diet.dispatch('Sale vachindi: Pack',lambda t:sent.append(t) or True,db))
+                import telegram_inbox as inbox
+                with patch.object(inbox,'_call',return_value={'ok':True}) as api:
+                    inbox.send_text('fixture',int('1234' '5678'),'Manual command reply')
+                    api.assert_called_once()
+            self.assertEqual(sent,['Sale vachindi: Pack'])
+
+    def test_skipped_save_not_an_attempt_and_unreadable_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)/'safety.json'
+            safety.record_save('skipped','current',path=state)
+            self.assertFalse(state.exists())
+            state.write_text('{')
+            self.assertEqual(safety.read(state)['save_failures'],2)
+
+    def test_notice_reservation_survives_ambiguous_delivery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)/'safety.json'
+            safety.record_save('failure','current',path=state)
+            def failed(_):raise TimeoutError('ambiguous')
+            with self.assertRaises(TimeoutError):
+                safety.record_save('failure','current',path=state,send=failed)
+            sent=[]
+            safety.record_save('failure','current',path=state,send=sent.append)
+            self.assertEqual(sent,[])
+
+
+if __name__=='__main__':unittest.main()

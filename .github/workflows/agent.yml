@@ -519,6 +519,9 @@ jobs:
       - name: Record independent save result
         if: always() && steps.gate.outputs.run == 'true'
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SAVE_OUTCOME: ${{ steps.save_state.outcome }}
           CODE_MODE: ${{ steps.fallback.outputs.mode }}
           CODE_REVISION: ${{ steps.test_plan.outputs.head }}

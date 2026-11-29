@@ -39,9 +39,28 @@ def write(path, value):
         temporary.unlink(missing_ok=True)
 
 
-def record_save(outcome, mode, revision='', path=None):
+SAVE_PAUSED = 'Robot save avvatledu — auto-fix chestondi; messages aapanu'
+SAVE_RECOVERED = 'Save malli pani chestondi ✅'
+
+
+def paused(db_path=None):
+    return int(read(path_for(db_path)).get('save_failures', 0)) >= 2
+
+
+def send_notice(text):
+    import message_diet
+    import notify
+    configured, token, chat_id = notify._telegram_configured()
+    if not configured:
+        return False
+    return message_diet.dispatch(text + '\nNext: /health chudandi.',
+        lambda value: notify._post(token, chat_id, value), kind='urgent')
+
+
+def record_save(outcome, mode, revision='', path=None, send=None):
     path = path or path_for()
     state = read(path)
+    was_paused = int(state.get('save_failures', 0)) >= 2
     if outcome == 'success':
         state['save_failures'] = 0
         if mode == 'fallback':
@@ -54,7 +73,15 @@ def record_save(outcome, mode, revision='', path=None):
         return state  # Gate skipped: no save attempt, no failure.
     state['last_mode'] = mode
     state['last_revision'] = revision
+    notice = None
+    if not was_paused and int(state['save_failures']) >= 2:
+        notice = SAVE_PAUSED
+    elif was_paused and outcome == 'success':
+        notice = SAVE_RECOVERED
+    # Reserve the transition before delivery; ambiguous delivery never repeats.
     write(path, state)
+    if notice:
+        (send or send_notice)(notice)
     return state
 
 
