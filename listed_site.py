@@ -30,6 +30,12 @@ def build(db_path=None, site_dir=None, products_dir=None):
         images=['cover.png']+[p.name for p in sorted(image_root.glob('preview*.png'))
                               if re.fullmatch(r'preview[-_][1-9][0-9]*\.png',p.name)]
         model['images']=images
+        import gumroad_samples
+        sample_link=gumroad_samples.lead_link(pack['id'],db_path)
+        if sample_link:
+            model['link']=selltest_site.tracked_link(sample_link,'site')
+            model['sample']=True
+            model['description']+=' Try the free sample first: two real content pages and a full-version link. The complete pack is a separate download.'
         slug=f'listed-{pack["id"]}'
         model['url']=selltest_site.base_url(db_path)+'/'+slug+'/'
         import public_catalog

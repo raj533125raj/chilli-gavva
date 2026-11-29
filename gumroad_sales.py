@@ -22,8 +22,10 @@ def counts(db_path=None):
     conn = sqlite3.connect(str(path))
     try:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return []
+        where=' WHERE aid NOT IN (SELECT aid FROM gumroad_samples)' if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='gumroad_samples'").fetchone() else ''
         return [dict(zip(('id','day','sales'),r)) for r in conn.execute(
-            'SELECT aid,day,SUM(active) FROM gumroad_sales GROUP BY aid,day')]
+            'SELECT aid,day,SUM(active) FROM gumroad_sales'+where+' GROUP BY aid,day')]
     finally:conn.close()
 
 
@@ -32,6 +34,7 @@ def watch(db_path=None, now=None, client=None, send=None):
         import notify
         send = notify.send
     rows = auto.records(db_path)
+    sample_ids={r["aid"] for r in __import__("gumroad_samples").rows(db_path)}
     if client is None and (not auto.configured_token() or not auto.get('probe',{},db_path).get('ok')):
         return deliver(db_path,rows,send)
     client = client or Client(auto.configured_token())
@@ -68,10 +71,10 @@ def watch(db_path=None, now=None, client=None, send=None):
                     if old:
                         conn.execute('UPDATE gumroad_sales SET active=? WHERE sale_id=?',(int(active),sid))
                         conn.execute('UPDATE sales SET count=?,amount=?,currency=? WHERE id=?',
-                                     (int(active),amount if active else None,currency,old[0]))
+                                     (int(active and row["aid"] not in sample_ids),amount if active else None,currency,old[0]))
                         continue
                     ledger=conn.execute("INSERT INTO sales(pack_id,store,count,ts,note,amount,currency) VALUES(?,'Gumroad',?,?, '',?,?)",
-                                        (str(row['aid']),int(active),normalized,amount if active else None,currency)).lastrowid
+                                        (str(row['aid']),int(active and row["aid"] not in sample_ids),normalized,amount if active else None,currency)).lastrowid
                     conn.execute('INSERT INTO gumroad_sales VALUES(?,?,?,?,?,?,?)',
                                  (sid,row['aid'],normalized,auto.local_day(stamp),ledger,int(active),0 if active else 1))
             page=result.get('next_page_key')
@@ -92,12 +95,13 @@ def deliver(db_path,rows,send):
     with auto.connect(db_path) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return 0
         pending=conn.execute('SELECT sale_id,aid FROM gumroad_sales WHERE active=1 AND notified=0 ORDER BY ts,sale_id').fetchall()
+    sample_ids={r["aid"] for r in __import__("gumroad_samples").rows(db_path)}
     delivered=0
     for sid,aid in pending:
         row=rows.get(aid)
         if not row:continue
         try:
-            sent=send(f'Sale vachindi 🎉 {row["title"]}\nNext: /selltest stats')
+            sent=send(('Free download vachindi ✅ ' if aid in sample_ids else 'Sale vachindi 🎉 ')+row['title']+'\nNext: /selltest stats')
         except Exception:
             continue
         if sent is False:continue

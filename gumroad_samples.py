@@ -102,3 +102,37 @@ def remove_link(aid, db_path):
         row=conn.execute('SELECT parent FROM gumroad_samples WHERE aid=?',(aid,)).fetchone()
         if row and conn.execute("SELECT 1 FROM sqlite_master WHERE name='sell_test_sample_links'").fetchone():
             conn.execute('DELETE FROM sell_test_sample_links WHERE approval_id=?',(row[0],))
+
+
+def lead_link(aid, db_path):
+    """Only use a sample while its paid parent is still listed."""
+    return free_sample.links(db_path).get(int(aid),'') if tg_listed.get_listed(int(aid),db_path) else ''
+
+
+def metrics(db_path, since=None):
+    import gumroad_autolist as auto
+    path=Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():return {}
+    with sqlite3.connect(path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_attempts'").fetchone():return {}
+        attempts={aid:{'kind':kind,'state':state} for aid,kind,state in conn.execute(
+            'SELECT aid,kind,state FROM gumroad_attempts')}
+    samples={r['aid']:r for r in rows(db_path)}
+    totals={}
+    for aid,row in attempts.items():
+        if row['state'] in ('listed','disabled'):
+            totals.setdefault(row['kind'],{'free_downloads':0,'paid_sales':0})
+    with sqlite3.connect(db_path or guardrails.DB_PATH) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return totals
+        sql='SELECT aid,SUM(active) FROM gumroad_sales'+(' WHERE julianday(ts)>=julianday(?)' if since else '')+' GROUP BY aid'
+        for aid,count in conn.execute(sql,(since,) if since else ()):
+            row=attempts.get(aid)
+            if not row:continue
+            niche=row['kind'];totals.setdefault(niche,{'free_downloads':0,'paid_sales':0})
+            totals[niche]['free_downloads' if aid in samples else 'paid_sales']+=int(count or 0)
+    return totals
+
+
+def report(db_path, since=None):
+    return '\n'.join(niche.replace('_',' ')+': Free downloads '+str(values['free_downloads'])+
+                     ', paid sales '+str(values['paid_sales']) for niche,values in sorted(metrics(db_path,since).items()))

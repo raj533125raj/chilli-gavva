@@ -176,7 +176,11 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
                 client.board_id=client.ensure_board(niche,db_path)
             if not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):break
             link=row['link']
-            if auto.get(f'pages-cover:{aid}:cover.png',None,db_path):
+            import gumroad_samples
+            sample_link=gumroad_samples.lead_link(int(aid),db_path)
+            if sample_link:
+                link=sample_link
+            elif auto.get(f'pages-cover:{aid}:cover.png',None,db_path):
                 link=selltest_site.base_url(db_path)+f'/listed-{aid}/'
             pin_id=client.create_pin(row.get('title',''),row.get('description',''),link,image)
             with auto.connect(db_path) as conn:

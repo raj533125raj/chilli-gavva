@@ -361,6 +361,9 @@ def daily_text(db_path=None, now=None, status_fn=None, products_dir=None):
         lines.extend([provider_lines[0], '; '.join(provider_lines[1:])])
     else:
         lines.extend(provider_lines)
+    import gumroad_samples
+    funnel=gumroad_samples.report(db_path)
+    if funnel:lines.append(funnel)
     return "\n".join(lines)
 
 
