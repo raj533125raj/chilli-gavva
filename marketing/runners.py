@@ -216,6 +216,64 @@ def run_sample(job, ctx):
     return 'done', 'Free sample → Full version: ' + clean
 
 
+# ---- community_drafts: 3 helpful answer drafts per week (Sunday), the owner posts by hand --------------
+def _community_wants(product, ctx):
+    if not ctx.get('sunday'):
+        return []
+    from marketing import community
+    done = {r['slot'] for r in community.community_rows(ctx.get('db_path'), community.week_of(ctx.get('now')))}
+    return [f'answer-{n}' for n in (1, 2, 3) if n not in done]
+
+
+@runner('community_drafts', _community_wants, weekly=3)
+def run_community(job, ctx):
+    from marketing import captain, community
+    db, now = ctx.get('db_path'), ctx.get('now')
+    row = community.make_community(int(job['job'].split('-')[1]), captain.products(db, now), db, now, pack_formats(ctx))
+    if row is None:
+        return 'skipped', 'listed products ledu (leda off-limits topic)'
+    if row['slot'] == 3:
+        import message_diet
+        message_diet.enqueue('Community answer drafts ready (3) ✅ meeru chadivi post cheyandi.\nNext: /drafts community',
+                             db, now, group='draft')
+    return 'done', f"draft for {row['place']}"
+
+
+# ---- email_followers: one update draft per newly listed pack ------------------------------------------
+EMAIL_NEW_DAYS = 14
+
+
+def _email_wants(product, ctx):
+    from marketing import community
+    import datetime as dt
+    cutoff = (ctx['now'] - dt.timedelta(days=EMAIL_NEW_DAYS)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    if (product.get('listed_ts') or '') < cutoff or not community.has_followers(ctx.get('db_path')):
+        return []
+    return _next_missing('email_followers', product['id'], ['update-draft'], ctx)
+
+
+@runner('email_followers', _email_wants)
+def run_email(job, ctx):
+    from marketing import community
+    import message_diet
+    db, now = ctx.get('db_path'), ctx.get('now')
+    row = community.make_email({'id': job['aid']}, pack_dir(job['aid'], ctx), db, now)
+    if row is None:
+        return 'skipped', 'listed kaadu'
+    message_diet.enqueue(f"Email update draft ready ✅ Pack #{job['aid']} (Gumroad followers ki meere pampandi).\n"
+                         'Next: /drafts email', db, now, group='draft')
+    return 'done', 'draft: ' + row['subject'][:80]
+
+
+# ---- affiliate: weekly owner-step check ----------------------------------------------------------------
+@runner('affiliate', lambda product, ctx: ['check'] if ctx.get('sunday') else [], weekly=1)
+def run_affiliate(job, ctx):
+    from marketing import community
+    if community.affiliate_done(ctx.get('db_path')):
+        return 'done', 'Gumroad affiliates ON (owner)'
+    return 'done', 'owner step pending: docs/AFFILIATE-TENGLISH.md'
+
+
 # ---- analytics: today's real sales count (channel split comes from UTM data) ----------------------
 @runner('analytics', lambda product, ctx: ['count'])
 def run_count(job, ctx):

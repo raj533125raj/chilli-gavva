@@ -10,7 +10,8 @@
   ],
   "default_on": true,
   "wraps": [
-    "seo_helper"
+    "tg_listed",
+    "gumroad_samples"
   ],
   "input_card": [
     "listed products grouped by niche",

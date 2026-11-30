@@ -10,7 +10,9 @@
   ],
   "default_on": true,
   "wraps": [
-    "selltest_emails"
+    "pin_ready",
+    "gumroad_samples",
+    "selltest_site"
   ],
   "input_card": [
     "new listed product",

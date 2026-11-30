@@ -32,6 +32,8 @@ def lines(db_path=None,now=None,env=None):
     if value(db_path,'gumroad_settings','optional:pinterest') is not True and not env.get('PINTEREST_ACCESS_TOKEN'):
         ready=ready_pins(db_path)
         result.append('Optional: Pinterest setup'+(f' ({ready} Pins ready files)' if ready else ''))
+    if value(db_path,'gumroad_settings','affiliate_owner_done') is not True and value(db_path,'gumroad_settings','enabled') is True:
+        result.append('Optional: Gumroad affiliates (docs/AFFILIATE-TENGLISH.md)')
     if not value(db_path,'gumroad_settings','google_site_verification') and not value(db_path,'gumroad_settings','google_site_file'):
         result.append('Optional: Google code setup')
     return result

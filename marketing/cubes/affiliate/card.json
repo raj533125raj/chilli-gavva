@@ -9,7 +9,9 @@
     "affiliate checks"
   ],
   "default_on": true,
-  "wraps": [],
+  "wraps": [
+    "gumroad_autolist"
+  ],
   "input_card": [
     "listed products",
     "owner affiliate setting in Gumroad"
