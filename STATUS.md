@@ -1,6 +1,24 @@
 # STATUS (read this first)
 
-Last updated: 2026-11-26 (CC-BIG-1, branch robot-cc6).
+Last updated: 2026-11-30 (CC-BIG-2 / BIG-18, branch robot-cc18).
+
+CC-BIG-2 (digital marketing team, so buyers FIND listed products): `marketing/` is one team of cubes —
+a Captain plus site_seo, pinterest, telegram_channel, short_video, free_sample_funnel, community_drafts,
+email_followers, affiliate, analytics (each: brief.md + card.json with input/output card, checklist,
+daily limit, max limit, wrapped modules). The Captain runs inside `gumroad_autolist.py run`: every LISTED
+product (new first, then best-selling) gets jobs inside free limits; results go to the private job book
+(`marketing_jobs`); the evening card says "Marketing: 3 pins, 1 channel post, 2 site pages"; Sunday has
+the week plan + "Best channel: ...". Owner switches: `/team on|off <cube>` (`/team off captain` = all),
+`/site auto on` (website publishes itself; default OFF), `/channel @name`, Pinterest token,
+`/youtube on` (after docs/YOUTUBE-TENGLISH.md; default OFF, 1/day), `/autolist` for every outside post.
+Website: product pages with category/related links, free-sample pages, how-to guides (2/niche/week),
+sitemap, robots, Product JSON-LD without price, IndexNow ping, Google HTML-file verify
+(docs/SEO-TENGLISH.md); publish.yml checks pages before deploying. Pins: 3 variants per product over
+3 days (normal 3/day, best channel up to 5). Videos: tools/short_video.py (needs ffmpeg; frames otherwise).
+Drafts the owner posts: `/drafts community` (3 a week), `/drafts email`; affiliates: docs/AFFILIATE-TENGLISH.md.
+Analytics: every link has utm_source; sales credited by Gumroad referrer; Pinterest clicks from its API;
+unknown visits stay unknown. Rehearsal: `python3 tools/marketing_rehearsal.py`;
+parity: `bash scripts/ci_parity.sh --github-like`.
 
 CC-BIG-1 (top niches that sell): approved drafts no longer die at "Failed to parse spec": the spec
 reader repairs wrapped/broken JSON, fills listing gaps from the approved draft, retries once with a
