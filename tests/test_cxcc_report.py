@@ -11,6 +11,13 @@ import product_builder
 NOW=dt.datetime(2026,11,26,7,tzinfo=dt.timezone.utc)
 
 class DailyCard(unittest.TestCase):
+    def setUp(self):
+        # On GitHub RUNNER_TEMP holds the real run state (robot-failure-state.json); this exact-card test must not
+        # read it (found by ci_parity --github-like, the same problem as lead push126).
+        import os
+        env = {k: v for k, v in os.environ.items() if k != 'RUNNER_TEMP'}
+        self.enterContext(patch.dict(os.environ, env, clear=True))
+
     def test_exact_live_shape_and_order(self):
         with tempfile.TemporaryDirectory() as temp:
             db=str(Path(temp)/'robot.db');products=Path(temp)/'products'
