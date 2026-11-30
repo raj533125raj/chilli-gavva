@@ -1,0 +1,28 @@
+{
+  "id": "short_video",
+  "name": "Short videos",
+  "role": "Short-video creator",
+  "scope": "product",
+  "daily_limit": 1,
+  "unit": [
+    "video draft",
+    "video drafts"
+  ],
+  "default_on": true,
+  "wraps": [
+    "reel_frames"
+  ],
+  "input_card": [
+    "listed product pack pages and cover"
+  ],
+  "output_card": [
+    "vertical 1080x1920 frames and a 15-25 second slideshow video",
+    "caption with \"Free sample \u2014 link in bio\""
+  ],
+  "checklist": [
+    "only real product pages are shown",
+    "no music with unknown licence",
+    "end card points to the free sample",
+    "YouTube upload only after owner OAuth, max 1 per day"
+  ]
+}

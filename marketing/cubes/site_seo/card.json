@@ -1,0 +1,37 @@
+{
+  "id": "site_seo",
+  "name": "Website + SEO",
+  "role": "SEO specialist",
+  "scope": "product",
+  "daily_limit": 3,
+  "unit": [
+    "site page",
+    "site pages"
+  ],
+  "default_on": true,
+  "wraps": [
+    "listed_site",
+    "selltest_site",
+    "public_catalog",
+    "seo_helper",
+    "seo_meta",
+    "seo_score",
+    "blog_post"
+  ],
+  "input_card": [
+    "listed product pack (listing.txt, cover, previews)",
+    "Gumroad link",
+    "free sample link (if any)"
+  ],
+  "output_card": [
+    "one static product page per listed product",
+    "category pages, sitemap.xml, robots.txt",
+    "helpful how-to blog articles"
+  ],
+  "checklist": [
+    "title and description come from the pack, no invented claims",
+    "no money amounts on our pages",
+    "every image has alt text",
+    "every outgoing link carries UTM source=site"
+  ]
+}

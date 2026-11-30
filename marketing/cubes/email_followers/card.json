@@ -1,0 +1,27 @@
+{
+  "id": "email_followers",
+  "name": "Email followers",
+  "role": "Email and community lead",
+  "scope": "product",
+  "daily_limit": 1,
+  "unit": [
+    "email draft",
+    "email drafts"
+  ],
+  "default_on": true,
+  "wraps": [
+    "selltest_emails"
+  ],
+  "input_card": [
+    "new listed product",
+    "Gumroad followers who took a free sample (owner side)"
+  ],
+  "output_card": [
+    "one helpful update draft per new pack (owner sends in Gumroad)"
+  ],
+  "checklist": [
+    "draft only, the robot never sends email",
+    "no address list is stored",
+    "no money, no pressure words"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "free_sample_funnel",
+  "name": "Free sample funnel",
+  "role": "Launch funnel keeper",
+  "scope": "product",
+  "daily_limit": 3,
+  "unit": [
+    "sample link",
+    "sample links"
+  ],
+  "default_on": true,
+  "wraps": [
+    "gumroad_samples",
+    "free_sample"
+  ],
+  "input_card": [
+    "listed paid product",
+    "its free sample listing (if any)"
+  ],
+  "output_card": [
+    "checked \"Free sample \u2192 Full version\" link for every channel"
+  ],
+  "checklist": [
+    "a sample is only used while its paid product is listed",
+    "the sample really points to the full version",
+    "no fake scarcity or invented numbers"
+  ]
+}

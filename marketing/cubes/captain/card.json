@@ -1,0 +1,34 @@
+{
+  "id": "captain",
+  "name": "Marketing Captain",
+  "role": "Growth and launch lead",
+  "scope": "global",
+  "daily_limit": 1,
+  "unit": [
+    "plan",
+    "plans"
+  ],
+  "default_on": true,
+  "wraps": [
+    "launch_plan",
+    "marketing_auto",
+    "tg_listed",
+    "gumroad_sales"
+  ],
+  "input_card": [
+    "listed products (newest first, then best-selling)",
+    "cube switches and daily limits",
+    "last 14 days of channel visits and sales"
+  ],
+  "output_card": [
+    "one daily job list per cube",
+    "one evening Marketing line",
+    "one Sunday week plan"
+  ],
+  "checklist": [
+    "only LISTED products get jobs",
+    "no cube gets more than its daily limit",
+    "switched-off cubes get no jobs",
+    "kill switch / pause stops the whole team"
+  ]
+}

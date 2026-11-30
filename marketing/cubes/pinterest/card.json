@@ -1,0 +1,35 @@
+{
+  "id": "pinterest",
+  "name": "Pinterest",
+  "role": "Pinterest specialist",
+  "scope": "product",
+  "daily_limit": 5,
+  "unit": [
+    "pin",
+    "pins"
+  ],
+  "default_on": true,
+  "wraps": [
+    "pin_ready",
+    "pin_variants",
+    "pin_boards",
+    "pinterest_api",
+    "post_planner"
+  ],
+  "input_card": [
+    "listed product pack",
+    "checked pin images (1000x1500)",
+    "site page or free sample link"
+  ],
+  "output_card": [
+    "up to 3 pin variants per product over 3 days",
+    "pins posted through the official API when a token exists",
+    "ready pin files otherwise"
+  ],
+  "checklist": [
+    "max 5 pins per day in total",
+    "every pin links to our site page or the free sample, with UTM source=pinterest",
+    "no money, no brand names on pin images",
+    "pin images pass pin_ready checks"
+  ]
+}

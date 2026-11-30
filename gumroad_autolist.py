@@ -544,7 +544,19 @@ def main(argv=None):
     listed_site.sync_covers(args.db,args.products)
     import pinterest_api
     pinterest_api.run(args.db,args.products)
+    marketing_team(args.db,args.products)
     return 0
+
+
+def marketing_team(db_path=None, products_dir=None, now=None):
+    """CXLA-2: the marketing Captain plans and runs today's jobs; a failure never stops the cycle."""
+    try:
+        from marketing import captain
+        return captain.run_day(db_path,products_dir,now)
+    except Exception as exc:
+        import message_diet
+        message_diet.enqueue('Marketing team run aagindi ('+type(exc).__name__+'); repu malli try chestundi.\nNext: /team plan',db_path,now,group='robot')
+        return None
 
 
 if __name__ == '__main__':

@@ -1,0 +1,29 @@
+{
+  "id": "analytics",
+  "name": "Analytics",
+  "role": "Analytics reporter",
+  "scope": "global",
+  "daily_limit": 1,
+  "unit": [
+    "channel count",
+    "channel counts"
+  ],
+  "default_on": true,
+  "wraps": [
+    "gumroad_sales",
+    "gumroad_api"
+  ],
+  "input_card": [
+    "Gumroad sales and views (referrer when available)",
+    "UTM sources on our links"
+  ],
+  "output_card": [
+    "private table of visits and sales per channel per day",
+    "Sunday \"Best channel\" line"
+  ],
+  "checklist": [
+    "counts only in public status, never money",
+    "the table stays in the private database",
+    "no tracking scripts on our pages"
+  ]
+}

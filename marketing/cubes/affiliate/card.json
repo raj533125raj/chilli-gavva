@@ -1,0 +1,24 @@
+{
+  "id": "affiliate",
+  "name": "Affiliates",
+  "role": "Partner helper",
+  "scope": "global",
+  "daily_limit": 1,
+  "unit": [
+    "affiliate check",
+    "affiliate checks"
+  ],
+  "default_on": true,
+  "wraps": [],
+  "input_card": [
+    "listed products",
+    "owner affiliate setting in Gumroad"
+  ],
+  "output_card": [
+    "weekly reminder with the one-time owner steps (docs/AFFILIATE-TENGLISH.md)"
+  ],
+  "checklist": [
+    "the owner turns affiliates on in Gumroad, the robot never does",
+    "no payouts or money moves by the robot"
+  ]
+}

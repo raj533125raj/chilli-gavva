@@ -1,0 +1,28 @@
+{
+  "id": "community_drafts",
+  "name": "Community answers",
+  "role": "Community helper",
+  "scope": "global",
+  "daily_limit": 3,
+  "unit": [
+    "community draft",
+    "community drafts"
+  ],
+  "default_on": true,
+  "wraps": [
+    "seo_helper"
+  ],
+  "input_card": [
+    "listed products grouped by niche",
+    "questions buyers commonly ask in that niche"
+  ],
+  "output_card": [
+    "3 helpful answer drafts per week (owner posts by hand)"
+  ],
+  "checklist": [
+    "drafts only, never posted by the robot",
+    "no link unless the place allows links",
+    "never mass-post, never DM",
+    "helpful first, product second"
+  ]
+}

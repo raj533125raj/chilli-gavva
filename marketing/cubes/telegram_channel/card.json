@@ -1,0 +1,31 @@
+{
+  "id": "telegram_channel",
+  "name": "Telegram channel",
+  "role": "Social media strategist",
+  "scope": "product",
+  "daily_limit": 2,
+  "unit": [
+    "channel post",
+    "channel posts"
+  ],
+  "default_on": true,
+  "wraps": [
+    "public_channel",
+    "tg_channel"
+  ],
+  "input_card": [
+    "listed product with its checked cover",
+    "public channel name (owner set with /channel @name)",
+    "free sample link"
+  ],
+  "output_card": [
+    "one launch post per new product",
+    "one \"Free sample \u2192 Full version\" post when a sample exists"
+  ],
+  "checklist": [
+    "only posts when the owner turned the channel on",
+    "max 2 planned posts per day (channel cap stays 3)",
+    "no money, no private data in captions",
+    "never posts in groups or DMs"
+  ]
+}

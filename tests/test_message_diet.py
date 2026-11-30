@@ -76,7 +76,8 @@ class MessageDietTests(unittest.TestCase):
         import improver_loop
         with improver_loop.connect(self.db) as conn:
             aid=conn.execute("INSERT INTO learned_rules(rule_text,status,created_ts) VALUES(?,'proposed',?)",
-                             ('Use readable page headings',self.now.isoformat())).lastrowid
+                             # Button expiry is checked against the real clock: keep the proposal fresh.
+                             ('Use readable page headings',dt.datetime.now(dt.timezone.utc).isoformat())).lastrowid
         handled,result=inbox.call_plugins('/more','fixture',int('1234' '5678'),db_path=self.db,now=self.now)
         self.assertTrue(handled)
         self.assertIn('Use readable page headings',result['text'])
