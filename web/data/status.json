@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-30T07:44:25Z",
+ "generated_at": "2026-11-30T08:14:13Z",
  "llm": {
-  "calls_today": 115,
+  "calls_today": 133,
   "cap": 500
  },
  "agents": [
@@ -393,35 +393,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-11-30T07:44:25Z"
+   "checked_at": "2026-11-30T08:14:13Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
-   "reason": "Provider request timed out",
-   "checked_at": "2026-11-30T07:44:25Z"
+   "reason": "Provider request failed",
+   "checked_at": "2026-11-30T08:14:13Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-11-30T07:44:25Z"
+   "checked_at": "2026-11-30T08:14:13Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-30T07:44:25Z"
+   "checked_at": "2026-11-30T08:14:13Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-30T07:44:25Z"
+   "checked_at": "2026-11-30T08:14:13Z"
   }
  ],
  "minutes": {
@@ -432,18 +432,6 @@
   {
    "id": 127,
    "short_title": "ADHD Exam Revision Tracker Sheet for Remote Creators",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
-  {
-   "id": 114,
-   "short_title": "Exam Countdown Tracker",
    "has_image": false,
    "listing_status": "draft",
    "truth_check": {
@@ -492,18 +480,6 @@
     "reasons": [
      "Raw ** symbols in the listing images"
     ]
-   },
-   "store_url": null
-  },
-  {
-   "id": 107,
-   "short_title": "Simple Project Expense and Milestone Tracker Sheet",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
    },
    "store_url": null
   },
@@ -687,24 +663,53 @@
     "reasons": []
    },
    "store_url": null
+  },
+  {
+   "id": 36,
+   "short_title": "Subscription revenue tracker for",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": [
+     "Promises 'MRR tracker' (listing.md): promised but not in the files",
+     "Promises 'year overview page' (README.md): no year overview page in the files"
+    ]
+   },
+   "store_url": null
+  },
+  {
+   "id": 35,
+   "short_title": "Event planning budget tracker fo",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": [
+     "Promises 'year overview page' (README.md): no year overview page in the files"
+    ]
+   },
+   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 409
+   "count": 432
   },
   {
    "reason": "Target audience unclear",
-   "count": 226
+   "count": 229
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 207
+   "count": 210
   },
   {
    "reason": "Risky or prohibited claim",
-   "count": 157
+   "count": 160
   },
   {
    "reason": "Unclear value over free template",
@@ -824,68 +829,86 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 115,
+   "calls_used_today": 133,
    "calls_limit_today": 500,
    "context_percent": null
   }
  ],
  "loop_events": [
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-11-30T08:14:03Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-11-30T08:12:33Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-11-30T08:12:33Z"
+  },
   {
    "agent": "Unknown agent",
    "kind": "error",
@@ -1167,24 +1190,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-11-30T05:32:05Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-11-30T05:31:50Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-11-30T05:31:49Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-11-30T05:31:38Z"
   }
  ],
  "activity_events": [
@@ -2434,12 +2439,14 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-11-30T07:44:25Z",
-  "last_run_end": "2026-11-30T07:44:25Z",
+  "last_run_start": "2026-11-30T08:14:13Z",
+  "last_run_end": "2026-11-30T08:14:13Z",
   "runner": "github-actions",
-  "run_id": "46375738835"
+  "run_id": "46379636550"
  },
  "changelog": [
+  "agent: private alarm rollback state [skip ci]",
+  "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2457,13 +2464,11 @@
   "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-11-30",
-  "summary": "11 tasks completed; 17 approvals reviewed; 1 products built.",
+  "summary": "11 tasks completed; 19 approvals reviewed; 1 products built.",
   "items_done": [
    "Review completed",
    "Revision completed",
