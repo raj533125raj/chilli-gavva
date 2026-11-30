@@ -18,6 +18,9 @@ import gumroad_autolist as auto
 
 FUNNEL = 'Free sample → Full version'
 PIN_DAILY = 5
+# Refusals raised by pinterest_api.Client.create_pin BEFORE anything is sent: safe to try again later.
+PIN_PRE_SEND = ('Pin listed Pack link sari ledu', 'Pin public copy safe kaadu', 'Pin PNG file sari ledu',
+                'Pin PNG format kavali', 'Pin image verify kaaledu', 'Pinterest token/board ID ledu; OFF lo undi')
 
 
 def _allowed(db_path):
@@ -94,10 +97,11 @@ def post_pin(job, ctx, image, env=None):
         conn.execute("INSERT OR REPLACE INTO pinterest_posts VALUES(?,?,'working',NULL)", (key, day))
     client = ctx.get('pinterest_client')
     try:
+        import selltest_site
         if client is None:
-            import selltest_site
             client = pinterest_api.Client(env.get('PINTEREST_ACCESS_TOKEN', ''), env.get('PINTEREST_BOARD_ID', ''))
-            client.site_base = selltest_site.base_url(db)
+        if not getattr(client, 'site_base', ''):
+            client.site_base = selltest_site.base_url(db)   # lets the Pin link to our live site page
         board = meta.get('board') or ''
         try:
             client.board_id = client.ensure_board(board, db) if board else client.board_id
@@ -106,8 +110,12 @@ def post_pin(job, ctx, image, env=None):
                 raise
         pin_id = client.create_pin(meta['title'], description, link, image)
     except APIError as exc:
+        sent = exc.status is not None or exc.reason not in PIN_PRE_SEND
         with auto.connect(db) as conn:
-            conn.execute('UPDATE pinterest_posts SET state=? WHERE asset_key=?', ('failed' if exc.status else 'uncertain', key))
+            conn.execute('UPDATE pinterest_posts SET state=? WHERE asset_key=?', ('uncertain' if sent and not exc.status
+                                                                                 else 'failed', key))
+            if not sent:
+                conn.execute('DELETE FROM pinterest_daily WHERE day=? AND asset_key=?', (day, key))  # nothing was sent
         return 'failed', exc.reason
     with auto.connect(db) as conn:
         conn.execute("UPDATE pinterest_posts SET state='posted',pin_id=? WHERE asset_key=?", (pin_id, key))
@@ -127,6 +135,14 @@ def _cover(aid, ctx, sample=False):
     return cover if cover.is_file() and not cover.is_symlink() else None
 
 
+def buyer_title(aid, ctx):
+    """The pack's own listing title (what buyers see in the store), not the internal draft title."""
+    from marketing import runners
+    import pin_ready
+    pack = runners.pack_dir(aid, ctx)
+    return (pin_ready.read_listing(pack).get('title') or '').strip() if pack is not None else ''
+
+
 def channel_caption(aid, kind, ctx):
     """4 short lines: title, one honest line, the funnel, one tracked link. Raises ValueError when unsafe."""
     import gumroad_samples
@@ -140,7 +156,7 @@ def channel_caption(aid, kind, ctx):
     if not row:
         raise ValueError('not listed')
     sample = gumroad_samples.lead_link(int(aid), db)
-    title = ' '.join(str(row['title'] or '').split())[:120]
+    title = ' '.join(str(buyer_title(aid, ctx) or row['title'] or '').split())[:120]
     if kind == 'sample-post':
         if not sample:
             raise ValueError('no sample')

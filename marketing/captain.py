@@ -133,11 +133,16 @@ def run_day(db_path=None, products_dir=None, now=None, ctx=None):
 
 # ---- owner lines ---------------------------------------------------------------------------------
 def _counts(rows, state='done'):
-    counts = {}
+    counts, uploads = {}, 0
     for row in rows:
-        if row['state'] == state and row['cube'] not in SKIP_IN_LINE:
-            counts[row['cube']] = counts.get(row['cube'], 0) + 1
-    return [team.unit_text(cube, counts[cube]) for cube in team.ORDER if counts.get(cube)]
+        if row['state'] != state or row['cube'] in SKIP_IN_LINE:
+            continue
+        if row['cube'] == 'short_video' and row['job'] == 'youtube':
+            uploads += 1
+            continue
+        counts[row['cube']] = counts.get(row['cube'], 0) + 1
+    parts = [team.unit_text(cube, counts[cube]) for cube in team.ORDER if counts.get(cube)]
+    return parts + ([f"{uploads} YouTube upload{'s' if uploads != 1 else ''}"] if uploads else [])
 
 
 def evening_line(db_path=None, now=None):
@@ -166,7 +171,7 @@ def plan_week(db_path=None, products_dir=None, now=None, ctx=None):
     since = (day - dt.timedelta(days=6)).isoformat()
     done = {}
     for row in team.jobs(None, db_path, since=since, until=ctx['day'], state='done'):
-        if row['cube'] != 'captain':
+        if row['cube'] != 'captain' and not (row['cube'] == 'short_video' and row['job'] == 'youtube'):
             done[row['cube']] = done.get(row['cube'], 0) + 1
     ordered = products(db_path, now)
     from marketing import decisions

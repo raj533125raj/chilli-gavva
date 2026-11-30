@@ -189,7 +189,8 @@ def run_video(job, ctx):
     db, now = ctx.get('db_path'), ctx.get('now')
     if job['job'] == 'youtube':
         import youtube_upload
-        title = (tg_listed.get_listed(job['aid'], db) or {}).get('title') or pack.name
+        from marketing import channels
+        title = channels.buyer_title(job['aid'], ctx) or (tg_listed.get_listed(job['aid'], db) or {}).get('title') or pack.name
         return youtube_upload.upload_short(job['aid'], short_dir(pack, ctx) / 'short.mp4', title, db, now,
                                            client=ctx.get('youtube_client'))
     from tools import short_video
@@ -204,7 +205,14 @@ def run_video(job, ctx):
 
 
 # ---- free_sample_funnel: Free sample -> Full version link check -----------------------------------
-@runner('free_sample_funnel', lambda product, ctx: _next_missing('free_sample_funnel', product['id'], ['sample-link'], ctx))
+def _sample_wants(product, ctx):
+    import gumroad_samples
+    if not gumroad_samples.lead_link(int(product['id']), ctx.get('db_path')):
+        return []   # no sample yet: nothing to check (the sample maker makes one when the pack qualifies)
+    return _next_missing('free_sample_funnel', product['id'], ['sample-link'], ctx)
+
+
+@runner('free_sample_funnel', _sample_wants)
 def run_sample(job, ctx):
     import gumroad_samples
     import tg_listed

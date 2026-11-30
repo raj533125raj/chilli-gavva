@@ -219,7 +219,7 @@ class RealPacks(unittest.TestCase):
             self.assertTrue((products / 'listed-site' / f'listed-{aid}' / 'index.html').is_file())
             self.assertEqual(rows[('pinterest', aid)]['state'], 'done', rows[('pinterest', aid)])
             self.assertEqual(rows[('telegram_channel', aid)]['detail'], 'Channel OFF (/channel @name)')
-            self.assertEqual(rows[('free_sample_funnel', aid)]['state'], 'skipped')
+            self.assertNotIn(('free_sample_funnel', aid), rows)      # no free sample yet -> nothing to check
         for aid in (51, 52):
             self.assertEqual(rows[('short_video', aid)]['state'], 'done', rows[('short_video', aid)])
             self.assertTrue((products / 'marketing').rglob('short/frame-1.png'))
