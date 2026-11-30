@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-30T05:44:05Z",
+ "generated_at": "2026-11-30T06:14:04Z",
  "llm": {
-  "calls_today": 60,
+  "calls_today": 70,
   "cap": 500
  },
  "agents": [
@@ -393,35 +393,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-11-30T05:44:05Z"
+   "checked_at": "2026-11-30T06:14:04Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-11-30T05:44:05Z"
+   "checked_at": "2026-11-30T06:14:04Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-11-30T05:44:05Z"
+   "checked_at": "2026-11-30T06:14:04Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-30T05:44:05Z"
+   "checked_at": "2026-11-30T06:14:04Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-30T05:44:05Z"
+   "checked_at": "2026-11-30T06:14:04Z"
   }
  ],
  "minutes": {
@@ -616,22 +616,6 @@
    "store_url": null
   },
   {
-   "id": 43,
-   "short_title": "Family schedule binder for ADHD parent",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": [
-     "Promises 'charts / progress bars' (listing.md): no charts in the files",
-     "Promises 'weekly or daily dated pages' (listing.md): no weekly or daily dated pages",
-     "Promises 'charts / progress bars' (README.md): no charts in the files"
-    ]
-   },
-   "store_url": null
-  },
-  {
    "id": 42,
    "short_title": "Time\u2011block planner for freelance",
    "has_image": true,
@@ -688,24 +672,39 @@
     ]
    },
    "store_url": null
+  },
+  {
+   "id": 38,
+   "short_title": "Google Sheets boutique inventory cost",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": [
+     "Promises 'charts / progress bars' (listing.md): no charts in the files",
+     "Promises 'charts / progress bars' (README.md): no charts in the files"
+    ]
+   },
+   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 318
+   "count": 343
   },
   {
    "reason": "Target audience unclear",
-   "count": 218
+   "count": 219
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 199
+   "count": 204
   },
   {
    "reason": "Risky or prohibited claim",
-   "count": 153
+   "count": 155
   },
   {
    "reason": "Unclear value over free template",
@@ -777,19 +776,19 @@
  ],
  "pipeline": {
   "plan": {
-   "plan": 1,
+   "plan": 0,
    "done": 0
   },
   "research": {
-   "plan": 2,
+   "plan": 1,
    "done": 0
   },
   "drafts": {
-   "plan": 2,
+   "plan": 1,
    "done": 0
   },
   "review": {
-   "plan": 2,
+   "plan": 1,
    "done": 0
   },
   "product_builds": {
@@ -797,7 +796,7 @@
    "done": 0
   },
   "promotion": {
-   "plan": 1,
+   "plan": 0,
    "done": 0
   }
  },
@@ -825,68 +824,74 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 60,
+   "calls_used_today": 70,
    "calls_limit_today": 500,
    "context_percent": null
   }
  ],
  "loop_events": [
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-11-30T06:12:29Z"
+  },
   {
    "agent": "Unknown agent",
    "kind": "error",
@@ -1174,12 +1179,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-11-29T20:53:24Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-11-29T04:45:06Z"
   },
   {
    "agent": "Unknown agent",
@@ -2435,12 +2434,14 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-11-30T05:44:05Z",
-  "last_run_end": "2026-11-30T05:44:05Z",
+  "last_run_start": "2026-11-30T06:14:04Z",
+  "last_run_end": "2026-11-30T06:14:04Z",
   "runner": "github-actions",
-  "run_id": "46361336819"
+  "run_id": "46364657903"
  },
  "changelog": [
+  "agent: private alarm rollback state [skip ci]",
+  "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2458,13 +2459,11 @@
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-11-30",
-  "summary": "11 tasks completed; 13 approvals reviewed; 0 products built.",
+  "summary": "11 tasks completed; 14 approvals reviewed; 0 products built.",
   "items_done": [
    "Review completed",
    "Revision completed",
