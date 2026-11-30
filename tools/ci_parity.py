@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -105,7 +106,8 @@ def run_checked(cmd, env, cwd, log):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--workspace', default='/private/tmp/chilli-ci-parity')
+    parent = os.environ.get('RUNNER_TEMP') or ('/private/tmp' if sys.platform == 'darwin' else tempfile.gettempdir())
+    parser.add_argument('--workspace', default=str(Path(parent) / 'chilli-ci-parity'))
     parser.add_argument('--modules', nargs='+', help='Focused unittest modules; always includes the three guards')
     args = parser.parse_args(argv)
     work = Path(args.workspace).resolve()

@@ -29,7 +29,7 @@ def scalar(value):
     return value
 
 
-def workflow_jobs(path):
+def workflow_jobs(path, required=('cycle', 'recovery_inbox')):
     """Read the workflow's job/step subset without an optional YAML dependency.
 
     Run blocks retain their exact text. Unknown step syntax fails closed rather
@@ -77,7 +77,7 @@ def workflow_jobs(path):
             key, value = line.strip().split(':', 1)
             jobs[job][key] = scalar(value)
         i += 1
-    if not {'cycle', 'recovery_inbox'} <= jobs.keys():
+    if not set(required) <= jobs.keys():
         raise ValueError('Missing required workflow jobs')
     return jobs
 

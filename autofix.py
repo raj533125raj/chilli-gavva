@@ -481,7 +481,7 @@ def protected_path(name):
             or is_private_state(name)
             or any(part.startswith(".env") or part == "config.json" for part in parts)
             or name in {"state_paths.py", "tools/after_save_rehearsal.py", "tools/workflow_rehearsal.py",
-                        "tools/auto_rollback.py", "opencode.json", "web/data/status.json", ".scheduler_locks",
+                        "tools/auto_rollback.py", "tools/candidate_preflight.py", "opencode.json", "web/data/status.json", ".scheduler_locks",
                         "scripts/ci_parity.sh", "tools/run_tests_chunked.py"})
 
 
