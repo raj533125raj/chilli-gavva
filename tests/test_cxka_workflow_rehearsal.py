@@ -3,12 +3,38 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import shutil
 import unittest
 from unittest.mock import patch
 from tools import workflow_rehearsal as w
 
 
 class WorkflowRehearsal(unittest.TestCase):
+    def test_every_workflow_copied_python_script_is_standalone(self):
+        jobs = w.workflow_jobs(w.ROOT / '.github/workflows/agent.yml')
+        import re
+        copies = []
+        for job in jobs.values():
+            for step in job['steps']:
+                copies.extend(re.findall(r'\bcp\s+(\S+\.py)\s+"?\$RUNNER_TEMP/([^"\s]+)', step.get('run','')))
+        self.assertTrue(copies)
+        for source, name in copies:
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp:
+                dest = Path(tmp) / name
+                shutil.copyfile(w.ROOT / source, dest)
+                result = subprocess.run([os.sys.executable,str(dest),'--help'],cwd=tmp,
+                    env={k:v for k,v in os.environ.items() if k not in ('PYTHONPATH','PYTHONHOME')},capture_output=True)
+                self.assertEqual(result.returncode,0,result.stderr.decode())
+
+    def test_auto_fix_rejects_proof_without_complete_workflow_rehearsal(self):
+        import autofix
+        from tests.test_cxea_automerge import API, SHA
+        api = API()
+        self.assertTrue(autofix.parity_proven(api,SHA))
+        for proof in (None, {'cycles':1,'variants':['normal']}, {'cycles':3,'variants':['normal','sunday']}):
+            api.proof['workflow_rehearsal'] = proof
+            self.assertFalse(autofix.parity_proven(api,SHA))
+
     def test_every_actual_run_block_is_read_verbatim(self):
         jobs = w.workflow_jobs(w.ROOT / '.github/workflows/agent.yml')
         text = (w.ROOT / '.github/workflows/agent.yml').read_text()

@@ -631,7 +631,8 @@ def parity_proven(api, sha):
         return (isinstance(proof, dict) and proof.get("sha") == sha
                 and proof.get("full_suite") is True and type(proof.get("packs")) is int
                 and proof["packs"] == 12 and proof.get("clocks") == PARITY_CLOCKS
-                and proof.get("after_save") is True)
+                and proof.get("after_save") is True
+                and proof.get("workflow_rehearsal") == {'cycles': 3, 'variants': ['normal', 'timeout', 'sunday']})
     except (ValueError, OSError, zipfile.BadZipFile):
         return False
 

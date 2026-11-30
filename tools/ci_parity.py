@@ -167,6 +167,10 @@ def main(argv=None):
         live_ok = run_checked([str(hosted), 'tools/big16_rehearsal.py'], env, repo, work / 'big16-sell-day.log')
         print('\n'.join((work / 'big16-sell-day.log').read_text().splitlines()[-10:]), flush=True)
         ok = live_ok and ok
+        workflow_ok = run_checked([str(hosted), 'tools/workflow_rehearsal.py', '--repo', str(repo),
+                                   '--products', str(work / 'real-products')], env, repo, work / 'workflow-rehearsal.log')
+        print('\n'.join((work / 'workflow-rehearsal.log').read_text().splitlines()[-10:]), flush=True)
+        ok = workflow_ok and ok
         print('CI PARITY: ' + ('PASS' if ok else 'FAIL'), flush=True)
         return 0 if ok else 1
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
