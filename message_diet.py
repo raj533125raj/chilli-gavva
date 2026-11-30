@@ -25,7 +25,9 @@ def short_notice(text):
         before, marker, after = line.partition('Next:')
         if before.strip(): lines.append(before.strip())
         if marker and action is None: action = after.split('Next:',1)[0].strip()
-    return '\n'.join(lines[:4] + ['Next: ' + (action or '/more pampandi; vivaram chudandi.')])
+    next_line = 'Next: ' + (action or '/more pampandi; vivaram chudandi.')[:300]
+    body = '\n'.join(lines[:4])[:3500-len(next_line)-1].rstrip()
+    return '\n'.join(([body] if body else []) + [next_line])
 
 
 def connect(db_path=None):

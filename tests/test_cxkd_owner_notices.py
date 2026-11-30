@@ -89,5 +89,11 @@ class OwnerNotices(unittest.TestCase):
             self.assertIn('Undo: /unlist 1',sent[0])
             self.assertNotIn('last_green.py',sent[0]);self.assertNotIn('RuntimeError',sent[0])
 
+    def test_adding_next_never_exceeds_existing_telegram_length_limit(self):
+        text=diet.short_notice('Sale vachindi: '+ 'A'*5000+'\nNext: '+ 'B'*5000)
+        self.assertLessEqual(len(text),3500)
+        self.assertTrue(text.startswith('Sale vachindi: '))
+        self.check(text)
+
 
 if __name__=='__main__':unittest.main()
