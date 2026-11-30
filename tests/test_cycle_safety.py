@@ -44,7 +44,10 @@ class SaveSafety(unittest.TestCase):
                 with patch.object(inbox,'_call',return_value={'ok':True}) as api:
                     inbox.send_text('fixture',int('1234' '5678'),'Manual command reply')
                     api.assert_called_once()
-            self.assertEqual(sent,['Sale vachindi: Pack'])
+        self.assertEqual(len(sent),1)
+        self.assertEqual(sent[0].splitlines()[0],'Sale vachindi: Pack')
+        self.assertEqual(sent[0].count('Next:'),1)
+        self.assertLessEqual(len(sent[0].splitlines()),5)
 
     def test_skipped_save_not_an_attempt_and_unreadable_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
