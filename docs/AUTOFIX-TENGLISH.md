@@ -5,6 +5,7 @@ continue chestundi. Ivaalti database, Drafts, Packs mariyu approvals alage untay
 Meeru alert ni worker lo copy cheyakkarledu.
 
 Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi — meeru emi cheyakkarledu. Auto-fix try chestondi.
+Next: /health chudandi.
 
 Auto-fix try chestondi; meeru emi cheyakkarledu. Next: /status
 
@@ -21,6 +22,7 @@ approvals ni thakadu. Oka code commit ki okasare; revert ni malli revert cheyadu
 Ade problem notice 24 hours lo okasari matrame vastundi. Fix ayyaka:
 
 Auto-fix pani chesindi ✅
+Next: /health chudandi.
 
 Robot full suite, 12 actual Packs, 3 UTC clocks tests pass ayina proof chustundi.
 PR current commit same undali; patch 5 files / 200 changed lines lopala undali.

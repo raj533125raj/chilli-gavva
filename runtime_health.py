@@ -93,14 +93,18 @@ def snapshot(db_path=None,now=None,path=None):
 def card(db_path=None,now=None,path=None):
     data=snapshot(db_path,now,path);show=lambda value:'record ledu' if value is None else str(value)
     reasons={'AssertionError':'Oka check fail ayyindi','Failed tests':'Konni tests fail ayyayi',
-             'FileNotFoundError':'Required file ledu','ModuleNotFoundError':'Required module ledu',
+             'FileNotFoundError':'Required file ledu','ModuleNotFoundError':'Robot start kaaledu',
              'PermissionError':'Access anumati ledu','TimeoutError':'Request time ayipoyindi',
              'CryptError':'Backup open kaaledu','OperationalError':'DB pani poorthi kaaledu',
-             'JSONDecodeError':'JSON response chadavalekapoyanu'}
+             'JSONDecodeError':'Reply chadavalekapoyanu'}
+    steps={'key':'Backup key check','decrypt':'Backup open','unpack':'Packs open','health':'AI check',
+           'tests':'Code check','scheduler':'Daily plan','cycle':'Robot work','inbox':'Telegram replies',
+           'export':'Approved content','build':'Pack build','pack':'Pack backup','save':'Save',
+           'report':'Run report','workflow':'Robot start'}
     reason=('record ledu' if data['last_failed_reason'] is None else
             reasons.get(data['last_failed_reason'].split(':',1)[0],'Step poorthi kaaledu'))
     return '\n'.join(['Health Card — Save: '+show(data['last_good_save']),
-        'Chivari aagina step: '+show(data['last_failed_step'])+'; '+reason,
+        'Chivari aagina pani: '+steps.get(data['last_failed_step'],'record ledu')+'; '+reason,
         'Ee roju fallback '+show(data['fallback_count_today'])+'; Tests '+show(data['test_minutes'])+' min',
         'Ee roju messages '+show(data['messages_sent_today']),
         'Next: /logs pampandi; chivari run chudandi.'])

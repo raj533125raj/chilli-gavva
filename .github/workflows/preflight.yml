@@ -72,7 +72,7 @@ jobs:
           python3 - <<'PY'
           import json, os, urllib.request
           text = ('Kotha code check pass ayyindi, live ✅' if os.environ['LIVE'] == 'true'
-                  else 'Kotha code check fail — live robot safe')
+                  else 'Kotha code check fail — live robot safe') + ' Next: /health chudandi.'
           token, chat = os.environ.get('TELEGRAM_BOT_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
           if token and chat:
               request = urllib.request.Request('https://api.telegram.org/bot' + token + '/sendMessage',

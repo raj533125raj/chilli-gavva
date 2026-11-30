@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import urllib.request
 
-NOTICE = 'Kotha code tho robot fail ayyindi; paatha manchi code ki thirigi vellanu ✅. Lead ki cheppandi.'
+NOTICE = 'Kotha code tho robot fail ayyindi; paatha manchi code ki thirigi vellanu ✅. Lead ki cheppandi. Next: /health chudandi.'
 
 
 def private(path):

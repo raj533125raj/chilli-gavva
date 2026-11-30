@@ -77,6 +77,10 @@ def notice(conn,key,text):
     conn.execute('INSERT OR IGNORE INTO gumroad_notices(event_key,text) VALUES(?,?)',(key,text))
 
 
+def listing_notice(aid, name, url):
+    return f'Gumroad lo pettanu ✅ {name}\n{url}\nUndo: /unlist {aid}\nNext: /autolist status'
+
+
 def flush_notices(db_path=None,send=None):
     if send is None:
         import notify
@@ -322,7 +326,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             with connect(db_path) as conn:
                 conn.execute("UPDATE gumroad_attempts SET state='listed',url=? WHERE aid=?",(url,pack.aid))
                 conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(day,pack.aid))
-                notice(conn,f'listed:{pack.aid}:{day}',f'Gumroad lo pettanu ✅ {pack.name}\n{url}\nUndo: /unlist {pack.aid}\nNext: /autolist status')
+                notice(conn,f'listed:{pack.aid}:{day}',listing_notice(pack.aid,pack.name,url))
             results.append(pack.aid);niches.add(pack.kind)
             try:
                 __import__('public_channel').enqueue(pack,url,product_id,db_path,products_dir)

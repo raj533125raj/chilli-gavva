@@ -3,6 +3,7 @@ import contextvars
 import datetime as dt
 import hashlib
 import json
+import re
 import sqlite3
 
 import guardrails
@@ -10,6 +11,21 @@ import notification_hours
 
 DELIVERING = contextvars.ContextVar('budgeted_delivery', default=False)
 DATABASE = contextvars.ContextVar('notification_database', default=None)
+
+
+def short_notice(text):
+    """Bound automatic owner output; detailed events remain available in /more."""
+    pieces = re.split(r'(https?://\S+)', str(text))
+    for i in range(0,len(pieces),2):
+        pieces[i] = re.sub(r'\b[\w.-]+\.(?:py|yml|yaml|json|sqlite|db)\b', 'Robot check', pieces[i])
+        pieces[i] = re.sub(r'\b\w+_\w+\b|\b[A-Za-z]+Error\b', 'Robot check', pieces[i])
+    text = ''.join(pieces)
+    lines, action = [], None
+    for line in text.splitlines():
+        before, marker, after = line.partition('Next:')
+        if before.strip(): lines.append(before.strip())
+        if marker and action is None: action = after.split('Next:',1)[0].strip()
+    return '\n'.join(lines[:4] + ['Next: ' + (action or '/more pampandi; vivaram chudandi.')])
 
 
 def connect(db_path=None):
@@ -103,7 +119,7 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         return False
     marker = DELIVERING.set(True)
     try:
-        delivered=bool(send(text))
+        delivered=bool(send(short_notice(text)))
         if delivered:
             daily_receipts.confirm_message(today,digest,db_path or DATABASE.get(),env=env)
             with connect(db_path) as conn:

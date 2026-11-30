@@ -32,7 +32,7 @@ STEPS = {
     "workflow": "Workflow setup",
 }
 PENDING = "The step stopped before it finished (possibly a timeout)."
-TEST_TIMEOUT_FALLBACK = "Tests time teesukunnayi; robot paatha manchi code tho nadichindi"
+TEST_TIMEOUT_FALLBACK = "Tests time teesukunnayi; robot paatha manchi code tho nadichindi\nNext: /health chudandi."
 UNKNOWN = "The step could not finish."
 KEY_MISSING = "The database key is not configured."
 ERRORS = {
@@ -70,12 +70,12 @@ def autofix_not_started(reason):
 # One plain Tenglish line per auto-fix message, so the owner knows what to do (or that there is
 # nothing to do). Fixed wording only; chosen from the fixed English text, never from private details.
 TENGLISH_STARTED = ("Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi — "
-                    "meeru emi cheyakkarledu. Auto-fix try chestondi.")
+                    "meeru emi cheyakkarledu. Auto-fix try chestondi.\nNext: /health chudandi.")
 TENGLISH_SETUP = "Robot problem ni gurthinchindi; safe code check chesthundi. Next: /health"
 TENGLISH_REPAIR_STOPPED = "Auto-fix poorthi kaaledu; robot safe code check chesthundi. Next: /health"
 TENGLISH_TRIED = "Auto-fix try chestondi; meeru emi cheyakkarledu. Next: /status"
 TENGLISH_NOT_STARTED = TENGLISH_SETUP
-FIXED = "Auto-fix pani chesindi ✅"
+FIXED = "Auto-fix pani chesindi ✅\nNext: /health chudandi."
 TENGLISH_LINES = (
     ("Auto-fix ready: ", "Fix tests pass ayyayi; robot check chestondi. Next: /status"),
     ("Auto-fix didn't work", TENGLISH_REPAIR_STOPPED),

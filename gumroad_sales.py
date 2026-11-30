@@ -91,6 +91,10 @@ def watch(db_path=None, now=None, client=None, send=None):
     return deliver(db_path,rows,send)
 
 
+def sale_notice(title, sample=False):
+    return ('Free download vachindi ✅ ' if sample else 'Sale vachindi 🎉 ')+title+'\nNext: /selltest stats'
+
+
 def deliver(db_path,rows,send):
     with auto.connect(db_path) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return 0
@@ -101,7 +105,7 @@ def deliver(db_path,rows,send):
         row=rows.get(aid)
         if not row:continue
         try:
-            sent=send(('Free download vachindi ✅ ' if aid in sample_ids else 'Sale vachindi 🎉 ')+row['title']+'\nNext: /selltest stats')
+            sent=send(sale_notice(row['title'],aid in sample_ids))
         except Exception:
             continue
         if sent is False:continue
