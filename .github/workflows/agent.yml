@@ -76,6 +76,32 @@ jobs:
           fetch-depth: 50
           filter: blob:none
 
+      - name: Preserve independent rollback control
+        id: code_revision
+        if: always()
+        run: |
+          cp tools/auto_rollback.py "$RUNNER_TEMP/auto_rollback.py"
+          python3 "$RUNNER_TEMP/auto_rollback.py" identify
+
+      - name: Restore independent rollback record
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/robot-rollback-state.json
+          key: robot-rollback-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-rollback-v1-
+
+      - name: Restore last green revision
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/robot-green-sha.txt
+          key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-green-code-v2-${{ runner.os }}-py311-
+
       # This state survives even when tests or the database save fail.
       - name: Restore failure counter
         if: always()
@@ -170,16 +196,6 @@ jobs:
 
       # Record the actual checkout SHA, not github.sha (checkout follows newest main).
       # A cache miss or any comparison error keeps the full suite enabled.
-      - name: Restore last green revision
-        if: steps.gate.outputs.run == 'true'
-        continue-on-error: true
-        timeout-minutes: 1
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ runner.temp }}/robot-green-sha.txt
-          key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: robot-green-code-v2-${{ runner.os }}-py311-
-
       - name: Restore last full test pass
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
@@ -595,6 +611,27 @@ jobs:
           ALWAYS_ON_URL: ${{ secrets.ALWAYS_ON_URL }}
           ALWAYS_ON_SECRET: ${{ secrets.ALWAYS_ON_SECRET }}
         run: python3 run_failure.py run report -- python3 always_on.py report
+
+      - name: Roll back repeatedly failing new code
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_STATUS: ${{ job.status }}
+          ROBOT_RAN: ${{ steps.gate.outputs.run }}
+          RUN_CODE: ${{ steps.code_revision.outputs.code }}
+        run: python3 "$RUNNER_TEMP/auto_rollback.py" finish
+
+      - name: Save independent rollback record
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-rollback-state.json
+          key: robot-rollback-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Update failure counter and alert on a repeated failure
         id: failure_result

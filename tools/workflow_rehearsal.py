@@ -249,7 +249,7 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=
                 # Each hosted run has fresh temporary files. Only records
                 # restored by actions/cache may survive into the next cycle.
                 cached = {'robot-green-sha.txt', 'robot-full-sha.txt',
-                          'robot-cycle-safety.json', 'robot-failure-state.json'}
+                          'robot-cycle-safety.json', 'robot-failure-state.json', 'robot-rollback-state.json'}
                 for path in Path(env['RUNNER_TEMP']).iterdir():
                     if path.name not in cached:
                         if path.is_dir() and not path.is_symlink(): shutil.rmtree(path)
