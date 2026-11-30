@@ -176,7 +176,7 @@ def main(argv=None):
             library.symlink_to(venv / 'lib', target_is_directory=True)
         env = clean_env(work, hosted)
         env["PYTHONPATH"] = os.pathsep.join((str(repo), str(repo / "tests")))
-        planted = github_like(work, repo, hosted, env) if args.github_like else {}
+        planted = {}
         subprocess.run([str(hosted), '-c', 'import PIL, mockups, sys; assert mockups.available(); assert "hostedtoolcache" in sys.executable; print(sys.executable, "Pillow", PIL.__version__)'],
                        cwd=repo, env=env, check=True)
         subprocess.run([str(hosted), "tools/ci_real_packs.py", str(work / "real-products")],
@@ -193,6 +193,8 @@ def main(argv=None):
         subprocess.run([str(hosted), 'tools/after_save_rehearsal.py', '--repo', str(repo),
                         '--products', str(work / 'real-products'), '--prepare-only'],
                        cwd=repo, env=env, check=True)
+        # Plant the runner state after the prepare step (which builds its own repo state on purpose).
+        planted = github_like(work, repo, hosted, env) if args.github_like else {}
         ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json')], env, repo, work / 'full.log')
         print('\n'.join((work / 'full.log').read_text().splitlines()[-18:]), flush=True)
         modules = sensitive_modules(repo)
