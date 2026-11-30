@@ -97,6 +97,49 @@ def clean_env(work, python):
         PYTHONNOUSERSITE='1', PYTHONUNBUFFERED='1', PYTHONHASHSEED='0', CHILLI_TEST_JOBS='4', LANG='en_US.UTF-8')
 
 
+def fingerprint(path):
+    import hashlib
+    path = Path(path)
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+FIXTURE_DB = '''
+import json, sqlite3, sys
+import guardrails, gumroad_autolist as auto, tg_listed
+db = sys.argv[1]
+with guardrails.connect(db) as conn:
+    for aid in (901, 902):
+        conn.execute("INSERT OR IGNORE INTO approvals(id,kind,title,payload,status) VALUES(?,'public_draft',?,'{}','approved')",
+                     (aid, 'Real-looking pack %d' % aid))
+for aid in (901, 902):
+    tg_listed.set_listed(aid, 'https://example.gumroad.com/l/real%d' % aid, db)
+for key, value in (('enabled', True), ('probe', {'ok': True}), ('public_channel', '@real_channel'), ('site_auto', True),
+                   ('youtube_auto', True), ('pages_catalog', 'real-digest')):
+    auto.put(key, value, db)
+from marketing import team
+team.set_on('pinterest', False, db)
+'''
+
+
+def github_like(work, repo, python, env):
+    """Plant what a GitHub runner really has: RUNNER_TEMP run state + the real database file in the repo root."""
+    runner = Path(work) / 'runner-temp'
+    runner.mkdir(exist_ok=True)
+    state = runner / 'robot-failure-state.json'
+    state.write_text(json.dumps({'consecutive_failures': 3, 'last_successful_run': '2026-11-20T01:00:00+00:00',
+                                 'last_run_failed_step': 'tests', 'status': 'failure'}))
+    (runner / 'failure.txt').write_text('tests failed in the previous run\n')
+    database = Path(repo) / 'agent_data.db'
+    if database.exists():
+        database.unlink()
+    fixture_env = {k: v for k, v in env.items() if k != 'CHILLI_TEST'}
+    subprocess.run(['env', '-i', *[k + '=' + v for k, v in fixture_env.items()], str(python), '-c', FIXTURE_DB, str(database)],
+                   cwd=repo, check=True)
+    env['RUNNER_TEMP'] = str(runner)
+    print('GITHUB-LIKE ENV: RUNNER_TEMP=' + str(runner) + ' + lived-in agent_data.db in the repo root', flush=True)
+    return {path: fingerprint(path) for path in (state, runner / 'failure.txt', database)}
+
+
 def run_checked(cmd, env, cwd, log):
     with Path(log).open('w') as stream:
         result = subprocess.run(['env', '-i', *[k+'='+v for k,v in env.items()], *cmd],
@@ -109,6 +152,9 @@ def main(argv=None):
     parent = os.environ.get('RUNNER_TEMP') or ('/private/tmp' if sys.platform == 'darwin' else tempfile.gettempdir())
     parser.add_argument('--workspace', default=str(Path(parent) / 'chilli-ci-parity'))
     parser.add_argument('--modules', nargs='+', help='Focused unittest modules; always includes the three guards')
+    parser.add_argument('--github-like', action='store_true',
+                        help='Like a GitHub runner: RUNNER_TEMP with a failure-state file and a lived-in agent_data.db '
+                             'in the repo root; fails when any test changed them')
     args = parser.parse_args(argv)
     work = Path(args.workspace).resolve()
     try:
@@ -130,6 +176,7 @@ def main(argv=None):
             library.symlink_to(venv / 'lib', target_is_directory=True)
         env = clean_env(work, hosted)
         env["PYTHONPATH"] = os.pathsep.join((str(repo), str(repo / "tests")))
+        planted = github_like(work, repo, hosted, env) if args.github_like else {}
         subprocess.run([str(hosted), '-c', 'import PIL, mockups, sys; assert mockups.available(); assert "hostedtoolcache" in sys.executable; print(sys.executable, "Pillow", PIL.__version__)'],
                        cwd=repo, env=env, check=True)
         subprocess.run([str(hosted), "tools/ci_real_packs.py", str(work / "real-products")],
@@ -173,6 +220,11 @@ def main(argv=None):
                                    '--products', str(work / 'real-products')], env, repo, work / 'workflow-rehearsal.log')
         print('\n'.join((work / 'workflow-rehearsal.log').read_text().splitlines()[-10:]), flush=True)
         ok = workflow_ok and ok
+        if planted:
+            changed = [str(path) for path, digest in planted.items() if fingerprint(path) != digest]
+            print('GITHUB-LIKE ENV: ' + ('planted RUNNER_TEMP state and repo agent_data.db unchanged' if not changed
+                                         else 'CHANGED by tests: ' + ', '.join(changed)), flush=True)
+            ok = ok and not changed
         print('CI PARITY: ' + ('PASS' if ok else 'FAIL'), flush=True)
         return 0 if ok else 1
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
