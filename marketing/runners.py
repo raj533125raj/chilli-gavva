@@ -162,19 +162,46 @@ def run_channel(job, ctx):
     return channels.channel_post(job, ctx)
 
 
-# ---- short_video: vertical frames (and later the video) from real pack pages ----------------------
-@runner('short_video', lambda product, ctx: _next_missing('short_video', product['id'], ['video'], ctx))
+# ---- short_video: a 15-25 s vertical video from real pages, then (owner ON) one YouTube upload/day ---
+def _video_wants(product, ctx):
+    db = ctx.get('db_path')
+    if not team.ever_done('short_video', product['id'], 'video', db):
+        return ['video']
+    import youtube_upload
+    if youtube_upload.is_on(db) and not team.ever_done('short_video', product['id'], 'youtube', db):
+        old = youtube_upload.state(product['id'], db)
+        if not old or old[0] == 'failed':
+            return ['youtube']
+    return []
+
+
+def short_dir(pack, ctx):
+    return marketing_dir(pack, ctx) / 'short'
+
+
+@runner('short_video', _video_wants)
 def run_video(job, ctx):
     pack = pack_dir(job['aid'], ctx)
     if pack is None:
         return 'skipped', 'Pack ready kaaledu'
-    import marketing_auto
-    import reel_frames
-    reel = Path(reel_frames.make_pack_reel(pack, marketing_auto.marketing_root(products_root(ctx))))
-    frames = sorted(reel.glob('frame-*.png')) if reel.is_dir() else []
-    if not frames:
-        return 'failed', 'reel frames raaledu'
-    return 'done', f'{len(frames)} frames ready'
+    import gumroad_samples
+    import message_diet
+    import tg_listed
+    db, now = ctx.get('db_path'), ctx.get('now')
+    if job['job'] == 'youtube':
+        import youtube_upload
+        title = (tg_listed.get_listed(job['aid'], db) or {}).get('title') or pack.name
+        return youtube_upload.upload_short(job['aid'], short_dir(pack, ctx) / 'short.mp4', title, db, now,
+                                           client=ctx.get('youtube_client'))
+    from tools import short_video
+    sample = bool(gumroad_samples.lead_link(int(job['aid']), db))
+    result = short_video.make(pack, short_dir(pack, ctx), sample, env=ctx.get('env'), runner=ctx.get('ffmpeg_runner') or
+                              short_video.subprocess.run)
+    if result['video']:
+        message_diet.enqueue(f"Short video ready ✅ Pack #{job['aid']} ({result['total']:.0f} s, music ledu)\n"
+                             'Instagram Reels / YouTube Shorts lo post cheyochu.\nNext: /team plan', db, now, group='post')
+        return 'done', f"video short.mp4 {result['total']:.0f}s"
+    return 'done', f"{len(result['frames'])} frames + caption ready ({result['reason']})"
 
 
 # ---- free_sample_funnel: Free sample -> Full version link check -----------------------------------

@@ -3,14 +3,16 @@
   "name": "Short videos",
   "role": "Short-video creator",
   "scope": "product",
-  "daily_limit": 1,
+  "daily_limit": 2,
   "unit": [
     "video draft",
     "video drafts"
   ],
   "default_on": true,
   "wraps": [
-    "reel_frames"
+    "reel_frames",
+    "tools/short_video",
+    "youtube_upload"
   ],
   "input_card": [
     "listed product pack pages and cover"

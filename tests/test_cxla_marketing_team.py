@@ -89,7 +89,7 @@ class CaptainPlan(unittest.TestCase):
         self.assertEqual(len(per_cube['pinterest']), 5)
         self.assertEqual(len(per_cube['site_seo']), 3)
         self.assertEqual(len(per_cube['telegram_channel']), 2)
-        self.assertEqual(len(per_cube['short_video']), 1)
+        self.assertEqual(len(per_cube['short_video']), 2)
         self.assertEqual(len(per_cube['analytics']), 1)
         for cube, rows in per_cube.items():
             self.assertEqual(len({r['aid'] for r in rows}), len(rows), cube)
@@ -219,16 +219,17 @@ class RealPacks(unittest.TestCase):
             self.assertEqual(rows[('pinterest', aid)]['state'], 'done', rows[('pinterest', aid)])
             self.assertEqual(rows[('telegram_channel', aid)]['detail'], 'Channel OFF (/channel @name)')
             self.assertEqual(rows[('free_sample_funnel', aid)]['state'], 'skipped')
-        self.assertEqual(rows[('short_video', 52)]['state'], 'done', rows[('short_video', 52)])   # 1 video/day
-        self.assertNotIn(('short_video', 51), rows)
+        for aid in (51, 52):
+            self.assertEqual(rows[('short_video', aid)]['state'], 'done', rows[('short_video', aid)])
+            self.assertTrue((products / 'marketing').rglob('short/frame-1.png'))
         self.assertNotIn('failed', result)
         line = captain.evening_line(db, NOW)
-        self.assertEqual(line, 'Marketing: 2 site pages, 2 pins, 1 video draft')
+        self.assertEqual(line, 'Marketing: 2 site pages, 2 pins, 2 video drafts')
         tomorrow = captain.plan_day(db, str(products), NOW + dt.timedelta(days=1))
         self.assertEqual(sorted(j['job'] for j in tomorrow if j['cube'] == 'pinterest'), ['pin-2', 'pin-2'])
         # Day 2: pages exist, so the site cube writes the how-to guides (max 2 per niche per week).
         self.assertEqual(sorted(j['job'] for j in tomorrow if j['cube'] == 'site_seo'), ['blog', 'blog'])
-        self.assertEqual([j['aid'] for j in tomorrow if j['cube'] == 'short_video'], [51])
+        self.assertEqual([j for j in tomorrow if j['cube'] == 'short_video'], [])   # YouTube OFF: nothing more
 
 
 if __name__ == '__main__':

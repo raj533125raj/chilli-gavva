@@ -444,6 +444,10 @@ jobs:
           GUMROAD_ACCESS_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}
           PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
           PINTEREST_BOARD_ID: ${{ vars.PINTEREST_BOARD_ID }}
+          # CXLD-2: owner one-time OAuth for YouTube Shorts (docs/YOUTUBE-TENGLISH.md); /youtube on is still required.
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           DB_KEY: ${{ secrets.DB_KEY }}
           GUMROAD_PROBE: ${{ github.event.inputs.gumroad_probe || 'no' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
