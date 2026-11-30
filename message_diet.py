@@ -173,8 +173,11 @@ def card(kind, db_path=None, now=None, event_limit=None):
         if optional:lines[-1]+='; '+optional
     elif summary:lines.append(summary)
     if kind=='evening':
-        from marketing import captain
-        marketing=captain.card_line(db_path,now)
+        try:
+            from marketing import captain
+            marketing=captain.card_line(db_path,now)
+        except ImportError:
+            marketing=''
         if marketing:lines[2]+='; '+marketing
     lines.append('Next: /more pampandi; vivaram chudandi.')
     return '\n'.join(lines)

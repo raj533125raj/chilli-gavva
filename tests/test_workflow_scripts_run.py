@@ -62,6 +62,8 @@ class WorkflowScriptTests(unittest.TestCase):
             'save_check.py': [([], 0)],
             'deploy_worker.py': [([], 0)],
             'listed_site.py': [([], 0)],
+            # CXLB: an empty site checks clean; without a hosted key IndexNow is skipped (no network).
+            'site_seo.py': [(['check', '--site', 'site'], 0), (['indexnow', '--site', 'site'], 0)],
             # An absent workflow artifact must fail closed, without a traceback.
             'autofix_retry.py': [(['receive'], 1)],
         }
@@ -69,7 +71,7 @@ class WorkflowScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='workflow-entry-') as folder:
             work = Path(folder)
             # Copy code only, never the checkout, encrypted state or owner settings.
-            for pattern in ('*.py', 'scripts/*.py', 'tools/*.py', 'recipes/*.json'):
+            for pattern in ('*.py', 'scripts/*.py', 'tools/*.py', 'recipes/*.json', 'marketing/*.py', 'marketing/cubes/*/*'):
                 for source in ROOT.glob(pattern):
                     target = work / source.relative_to(ROOT)
                     target.parent.mkdir(parents=True, exist_ok=True)

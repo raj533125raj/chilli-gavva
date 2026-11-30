@@ -15,3 +15,6 @@ Ippudu missing setup unte green skip avutundi. Log lo oka Tenglish instruction v
 BIG-10 owner decision: listed Pack Pages ki prathi sari manual Run workflow avasaram ledu. Agent state save ayyaka existing publish-content workflow ki automatic request pampisthundi. Bot-started build lo checked, currently listed Gumroad Packs maatrame untayi; Store link real listing link ga untundi. Articles mariyu vere approved page snapshots kosam paina manual owner flow alage untundi. /unlist N tarvata aa Pack automatic catalog nunchi teesesthundi.
 
 Wrong encrypted key, corrupt archive leda a real build/deploy error can still fail a run; those are real errors and are not reported as a successful deployment. Robot Pages enable cheyadu, environment create cheyadu, approval rules marchadu. BIG-10 lo agent.yml Save state tarvata listed Pages request add ayyindi; publish-content workflow itself unchanged. Gumroad setup: [owner steps](GUMROAD-SETUP-TENGLISH.md).
+
+BIG-18 (CXLB-1): robot automatic publish ippudu owner switch venaka undi. Telegram lo `/site auto on` okkasari pampandi (default OFF).
+ON ayyaka kotha listing tarvata, leda roju lo site marithe roju okkasari, robot publish-content start chestundi. `/site auto off` tho aagipotundi; `/site status` lo last request chudandi.

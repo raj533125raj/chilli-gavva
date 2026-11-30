@@ -30,7 +30,7 @@ def page(title, description, url, body, image='', kind='website', extra=''):
     return result
 
 
-def render(site, models, db_path=None):
+def render(site, models, db_path=None, extra_urls=()):
     def catalog_page(*args, **kwargs):
         result=page(*args, **kwargs)
         return result.replace('</main>', __import__('public_channel').html_link(db_path)+'</main>')
@@ -70,13 +70,17 @@ def render(site, models, db_path=None):
     if verification:
         selltest_site.safe_path(site, 'google-site-verification.html').write_text(
             page('Site verification', 'Google site ownership verification.', base + '/google-site-verification.html', '', extra=verification))
-    body = '<p>Useful templates and printable packs. Explore the actual previews and choose your download.</p>' + nav + cards(models)
+    guides = [m for m in models if m.get('blog')]
+    guide_html = ('<h2>How-to guides</h2><ul>' + ''.join('<li><a href="' + e(m['blog']) + '">How to use ' + e(m['title'])
+                  + '</a></li>' for m in guides) + '</ul>') if guides else ''
+    body = '<p>Useful templates and printable packs. Explore the actual previews and choose your download.</p>' + nav + cards(models) + guide_html
     selltest_site.safe_path(site, 'index.html').write_text(catalog_page(
         'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
         models[0]['url'] + 'cover.png' if models else '', extra=verification))
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     root = ET.Element('{' + namespace + '}urlset')
+    urls += [u for u in extra_urls if u not in urls]
     for url in urls:
         ET.SubElement(ET.SubElement(root, '{' + namespace + '}url'), '{' + namespace + '}loc').text = url
     ET.ElementTree(root).write(selltest_site.safe_path(site, 'sitemap.xml'), encoding='utf-8', xml_declaration=True)

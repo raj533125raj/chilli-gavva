@@ -65,9 +65,17 @@ jobs:
       - name: Build owner-approved pages
         run: |
           python3 -c 'import site_builder; pages = site_builder.build(); print(f"Built {len(pages)} approved page(s).")'
+      - name: Check robot pages (titles, alt text, links, no prices)
+        if: github.actor == 'github-actions[bot]'
+        run: python3 site_seo.py check --site site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Tell search engines (IndexNow, free, no login)
+        if: github.actor == 'github-actions[bot]'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python3 site_seo.py indexnow --site site

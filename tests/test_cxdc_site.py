@@ -41,6 +41,10 @@ class Dispatch(unittest.TestCase):
     def test_dispatch_after_save_uses_existing_workflow_and_suppresses_same_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             db=str(Path(temp)/'robot.db');listed_site.auto.put('pages_catalog','digest',db)
+            # CXLB-1: automatic publish needs the owner's /site auto on and a recorded request.
+            import site_seo
+            self.assertFalse(listed_site.dispatch(db,{'GITHUB_TOKEN':'x','GITHUB_REPOSITORY':'owner/robot'},Mock()))
+            site_seo.set_auto(True,db);site_seo.request(db)
             env={'GITHUB_TOKEN':'private-'+'fake','GITHUB_REPOSITORY':'owner/robot','LISTED_STATE_SHA':'revision'}
             done=io.BytesIO(b'');done.status=204
             opener=Mock(side_effect=[io.BytesIO(json.dumps({'workflow_runs':[]}).encode()),done])

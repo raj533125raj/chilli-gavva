@@ -226,7 +226,8 @@ class RealPacks(unittest.TestCase):
         self.assertEqual(line, 'Marketing: 2 site pages, 2 pins, 1 video draft')
         tomorrow = captain.plan_day(db, str(products), NOW + dt.timedelta(days=1))
         self.assertEqual(sorted(j['job'] for j in tomorrow if j['cube'] == 'pinterest'), ['pin-2', 'pin-2'])
-        self.assertFalse([j for j in tomorrow if j['cube'] == 'site_seo'])
+        # Day 2: pages exist, so the site cube writes the how-to guides (max 2 per niche per week).
+        self.assertEqual(sorted(j['job'] for j in tomorrow if j['cube'] == 'site_seo'), ['blog', 'blog'])
         self.assertEqual([j['aid'] for j in tomorrow if j['cube'] == 'short_video'], [51])
 
 

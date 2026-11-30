@@ -75,7 +75,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         slugs=listed_site.build(db_path,site_dir,products_dir)
         for child in Path(site_dir).iterdir():
             if (child.name in slugs or child.name in {'.gitkeep','index.html','sitemap.xml','robots.txt','google-site-verification.html'}
-                    or re.fullmatch('niche-[a-z0-9-]+',child.name)):continue
+                    or re.fullmatch('niche-[a-z0-9-]+|sample-[0-9]+|blog|[a-f0-9]{32}[.]txt|google[a-zA-Z0-9]{8,64}[.]html',child.name)):continue
             if child.is_symlink():raise ValueError('Public site symlink refused')
             if child.is_dir():shutil.rmtree(child)
             else:child.unlink()

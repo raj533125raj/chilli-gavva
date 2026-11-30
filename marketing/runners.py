@@ -44,6 +44,7 @@ def pack_dirs(ctx):
                 folder = products / 'upload' / pack['folder']
                 if pack['id'] in listed and folder.is_dir() and not folder.is_symlink():
                     found[pack['id']] = folder
+                    cache.setdefault('formats', {})[pack['id']] = pack['format']
         cache['packs'] = found
     return cache['packs']
 
@@ -64,15 +65,45 @@ def _next_missing(cube_id, aid, names, ctx):
     return []
 
 
-# ---- site_seo: one public product page per listed product -----------------------------------------
-@runner('site_seo', lambda product, ctx: _next_missing('site_seo', product['id'], ['page'], ctx))
-def run_site(job, ctx):
+# ---- site_seo: one public product page per listed product, then one how-to guide --------------------
+def _site_wants(product, ctx):
+    page = _next_missing('site_seo', product['id'], ['page'], ctx)
+    if page:
+        return page
+    if team.ever_done('site_seo', product['id'], 'blog', ctx.get('db_path')):
+        return []
+    import site_seo
+    fmt = pack_formats(ctx).get(product['id'])
+    return ['blog'] if fmt and site_seo.blog_allowed(fmt, ctx.get('db_path'), ctx.get('now')) else []
+
+
+def pack_formats(ctx):
+    pack_dirs(ctx)
+    return ctx['cache'].get('formats', {})
+
+
+def _build_site(ctx, fresh=False):
     cache = ctx.setdefault('cache', {})
-    if 'site_built' not in cache:
+    if fresh or 'site_built' not in cache:
         import listed_site
         cache['site_built'] = list(listed_site.prepare(ctx.get('db_path'), ctx.get('products_dir')) or [])
+    return cache['site_built']
+
+
+@runner('site_seo', _site_wants)
+def run_site(job, ctx):
     slug = f"listed-{job['aid']}"
-    if slug in cache['site_built']:
+    if job['job'] == 'blog':
+        import site_seo
+        fmt = pack_formats(ctx).get(job['aid'])
+        if not fmt:
+            return 'skipped', 'Pack ready kaaledu'
+        if not site_seo.add_blog(job['aid'], fmt, ctx.get('db_path'), ctx.get('now')):
+            return 'skipped', 'ee vaaram ee niche ki 2 guides ayyayi'
+        _build_site(ctx, fresh=True)
+        guide = products_root(ctx) / 'listed-site' / 'blog' / str(job['aid']) / 'index.html'
+        return ('done', f'listed-site/blog/{job["aid"]}/index.html') if guide.is_file() else ('failed', 'guide page raaledu')
+    if slug in _build_site(ctx):
         return 'done', f'listed-site/{slug}/index.html'
     return 'skipped', 'Pack page ready kaaledu (listing check pass avvali)'
 

@@ -3,8 +3,8 @@ import os
 import re
 import selltest_site
 
-COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Prepare landing drafts: /site prepare N',
-             'help_te': 'Landing Draft kosam /site prepare N pampandi.'}]
+COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Website: /site auto on|off, /site status, /site prepare N',
+             'help_te': 'Website auto publish: /site auto on; Landing Draft kosam /site prepare N.'}]
 
 
 def handle(text, ctx):
@@ -14,6 +14,16 @@ def handle(text, ctx):
     if owner and str(ctx.get('chat_id')) != owner:
         return None
     args = text.strip().split()[1:]
+    if args in (['auto'], ['status'], ['auto', 'status']):
+        import site_seo
+        return {'text': site_seo.status_text(ctx.get('db_path'))}
+    if len(args) == 2 and args[0].lower() == 'auto' and args[1].lower() in ('on', 'off'):
+        import site_seo
+        on = site_seo.set_auto(args[1].lower() == 'on', ctx.get('db_path'))
+        if on:
+            return {'text': 'Site auto ON ✅ kotha listing tarvata (leda roju marpu unte) robot website publish chestundi.\n'
+                            'Pages setup okkasari: docs/PAGES-TENGLISH.md\nNext: /site auto off (undo)'}
+        return {'text': 'Site auto OFF; pages private ga ready avtayi, publish cheyanu.\nNext: /site auto on'}
     try:
         if len(args) in (2, 3) and args[0] == 'preview' and args[1].isdigit() and (len(args) == 2 or args[2] == 'sample'):
             path = selltest_site.preview(int(args[1]), len(args) == 3, ctx.get('products_dir'), ctx.get('db_path'))

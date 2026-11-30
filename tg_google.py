@@ -21,6 +21,11 @@ def handle(text, ctx):
     db = ctx.get('db_path')
     if code.lower() in ('guide', 'status'):
         return {'text': google_verification.guide(db)}
+    if re.fullmatch(r'(?:file\s+)?google[a-zA-Z0-9]{8,64}\.html', code):
+        import site_seo
+        site_seo.set_google_file(code.split()[-1], db)
+        return {'text': 'Google HTML file save chesanu; next Site publish lo root lo untundi.\n'
+                        'Pages green ayyaka Search Console lo Verify nokkandi.\nNext: /site status'}
     try:
         google_verification.set_code(code, db)
     except ValueError:

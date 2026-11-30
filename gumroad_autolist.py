@@ -545,6 +545,8 @@ def main(argv=None):
     import pinterest_api
     pinterest_api.run(args.db,args.products)
     marketing_team(args.db,args.products)
+    import site_seo
+    site_seo.request(args.db)
     return 0
 
 
