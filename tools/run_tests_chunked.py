@@ -373,6 +373,9 @@ def run_all_chunked(
     """
     run_env = dict(os.environ if env is None else env)
     run_env.setdefault("CHILLI_TEST", "1")
+    # GitHub's RUNNER_TEMP holds the real run state (robot-failure-state.json, failure.txt). Tests must never read
+    # or write it; a test that needs a runner folder makes its own (found by ci_parity --github-like).
+    run_env.pop("RUNNER_TEMP", None)
     # Same import paths as "python3 -m unittest discover -s tests": the repo root AND the tests
     # folder (several tests import shared helpers such as test_office_controls by plain name).
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

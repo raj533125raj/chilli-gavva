@@ -204,6 +204,13 @@ def main(argv=None):
             if not passed:
                 print('Details: ' + str(log), flush=True)
             ok = passed and ok
+        if planted:
+            # The unit-test stages are over: no test may have changed the runner state or the repo database.
+            # (The rehearsals below act like real workflow steps and are allowed to write them.)
+            changed = [str(path) for path, digest in planted.items() if fingerprint(path) != digest]
+            print('GITHUB-LIKE ENV: ' + ('tests left the planted RUNNER_TEMP state and repo agent_data.db unchanged'
+                                         if not changed else 'CHANGED by tests: ' + ', '.join(changed)), flush=True)
+            ok = ok and not changed
         subprocess.run([str(hosted), "tools/ci_real_packs.py", "--check", str(work / "real-products")],
                        cwd=repo, env=env, check=True)
         saved_ok = run_checked([str(hosted), 'tools/after_save_rehearsal.py', '--repo', str(repo),
@@ -220,11 +227,6 @@ def main(argv=None):
                                    '--products', str(work / 'real-products')], env, repo, work / 'workflow-rehearsal.log')
         print('\n'.join((work / 'workflow-rehearsal.log').read_text().splitlines()[-10:]), flush=True)
         ok = workflow_ok and ok
-        if planted:
-            changed = [str(path) for path, digest in planted.items() if fingerprint(path) != digest]
-            print('GITHUB-LIKE ENV: ' + ('planted RUNNER_TEMP state and repo agent_data.db unchanged' if not changed
-                                         else 'CHANGED by tests: ' + ', '.join(changed)), flush=True)
-            ok = ok and not changed
         print('CI PARITY: ' + ('PASS' if ok else 'FAIL'), flush=True)
         return 0 if ok else 1
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

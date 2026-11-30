@@ -101,3 +101,22 @@ class PinPreSend(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RunnerStateIsolation(unittest.TestCase):
+    def test_test_runner_never_passes_the_real_runner_temp(self):
+        import subprocess
+        from tools import run_tests_chunked
+        seen = []
+
+        def fake(cmd, **kwargs):
+            seen.append(kwargs.get('env') or {})
+            return subprocess.CompletedProcess(cmd, 0, 'Ran 1 test in 0.01s\n\nOK\n', '')
+        with tempfile.TemporaryDirectory() as temp:
+            tests = Path(temp) / 'tests'
+            tests.mkdir()
+            (tests / 'test_one.py').write_text('import unittest\nclass T(unittest.TestCase):\n def test_x(self): pass\n')
+            run_tests_chunked.run_all_chunked(tests_dir=str(tests), env={'RUNNER_TEMP': '/real/runner', 'PATH': '/bin'},
+                                              runner=fake, log_func=lambda *a: None)
+        self.assertTrue(seen)
+        self.assertTrue(all('RUNNER_TEMP' not in env for env in seen))
