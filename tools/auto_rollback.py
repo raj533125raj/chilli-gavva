@@ -156,13 +156,24 @@ def evaluate(repo, ledger, green_file, status, step, run_id, observed, send=None
     if ancestry.returncode: return 'no saved baseline'
     # A state commit may have landed while this failed cycle was running. Build
     # on that exact remote head, retaining its encrypted state in the new tree.
-    with tempfile.TemporaryDirectory(dir=Path(ledger).parent, prefix='rollback-code-') as temp:
-        revision = revert_code(repo,target,head,temp)
-    attempts = dict(doc.get('attempted', {}))
-    attempts[target] = revision
-    doc['attempted'] = attempts
-    write(ledger, doc)  # Reserve before an ambiguous push or Telegram response.
-    git(repo, 'push', '--quiet', 'origin', revision+':refs/heads/main')
+    for attempt in range(2):
+        with tempfile.TemporaryDirectory(dir=Path(ledger).parent, prefix='rollback-code-') as temp:
+            revision = revert_code(repo,target,head,temp)
+        attempts = dict(doc.get('attempted', {}))
+        attempts[target] = revision
+        doc['attempted'] = attempts
+        write(ledger, doc)  # Reserve before an ambiguous push or Telegram response.
+        try:
+            git(repo, 'push', '--quiet', 'origin', revision+':refs/heads/main')
+            break
+        except subprocess.CalledProcessError:
+            git(repo, 'fetch', '--quiet', '--no-tags', 'origin', 'refs/heads/main:refs/remotes/origin/main')
+            current = git(repo, 'rev-parse', 'origin/main')
+            if subprocess.run(['git','merge-base','--is-ancestor',revision,current],cwd=repo,capture_output=True).returncode == 0:
+                break  # The push reached main even though its response was lost.
+            if attempt or current == head or newest_code(repo,current) != target:
+                raise
+            head = current  # One state-only race: retain the newer save and retry.
     doc['rolled_back'] = revision
     write(ledger, doc)
     (send or send_notice)(NOTICE)

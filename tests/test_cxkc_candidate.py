@@ -49,7 +49,7 @@ class Candidate(unittest.TestCase):
         full=next(s for s in steps if s.get('name','').startswith('Full tests'))
         real=steps[-1]
         self.assertNotIn('secrets.',str(full))
-        self.assertEqual(real['env'],{'DB_KEY':'${{ secrets.DB_KEY }}'})
+        self.assertEqual(real['env'],{'DB_KEY':'${{ secrets.DB_KEY }}','GITHUB_TOKEN':'${{ secrets.GITHUB_TOKEN }}'})
         self.assertIn('CHILLI_TEST_JOBS',full['env'])
         self.assertLess(steps.index(full),steps.index(real))
         self.assertIn('branches: [candidate]',text)
@@ -77,25 +77,39 @@ class Candidate(unittest.TestCase):
             self.assertNotEqual(result.returncode,0)
             self.assertIn(b'network forbidden',result.stderr)
     def test_real_ciphertext_is_staged_only_in_external_marked_clone(self):
-        import json
-        with tempfile.TemporaryDirectory() as tmp:
+        import json, hashlib
+        import state_store
+        from scripts import product_parts
+        for mode in ('parts','release'):
+          with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source=root/'source';source.mkdir()
             repo=root/'repo';repo.mkdir()
             (root/'source.json').write_text(json.dumps(str(source)))
             def git(path,*args):return subprocess.check_output(['git',*args],cwd=path).decode().strip()
+            payload=b'encrypted snapshot transport fixture';digest=hashlib.sha256(payload).hexdigest()
+            pointer={'mode':mode,'sha256':digest,'size':len(payload),'asset':'products-'+digest[:16]+'.tar.gz.enc'}
             for folder in (source,repo):
                 git(folder,'init','-q');git(folder,'config','user.name','test');git(folder,'config','user.email','name@example.com')
                 (folder/'app.py').write_text('checked code')
                 (folder/'agent_data.db.enc').write_bytes(b'encrypted fixture')
-                (folder/'products.version').write_text('encrypted pointer fixture')
+                (folder/'products.version').write_text(json.dumps(pointer))
+                if mode=='parts' or folder==repo:
+                    archive=folder/state_store.ARCHIVE;archive.write_bytes(payload)
+                    product_parts.split(str(archive),str(folder/product_parts.PARTS_DIR));archive.unlink()
                 git(folder,'add','.');git(folder,'commit','-qm','fixture')
             (repo/'agent_data.db').write_text('old plaintext')
             before=(source/'agent_data.db.enc').read_bytes()
-            c.stage_state(repo,source,'HEAD')
+            class ReadOnlyStore:
+                def release(self):return {'id':1}
+                def assets(self,release):return [{'name':pointer['asset'],'id':2,'size':len(payload)}]
+                def download(self,asset,target):Path(target).write_bytes(payload)
+            c.stage_state(repo,source,'HEAD',client=ReadOnlyStore())
             self.assertFalse((repo/'agent_data.db').exists())
             self.assertEqual((repo/'agent_data.db.enc').read_bytes(),before)
             self.assertEqual((source/'agent_data.db.enc').read_bytes(),before)
             self.assertEqual((repo/'app.py').read_text(),'checked code')
+            self.assertEqual(state_store.restore_archive(repo,client=None),'parts')
+            self.assertEqual((repo/state_store.ARCHIVE).read_bytes(),payload)
             with self.assertRaises(ValueError):c.stage_state(source,source,'HEAD')
 
 

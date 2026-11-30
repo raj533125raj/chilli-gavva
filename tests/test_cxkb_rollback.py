@@ -109,6 +109,31 @@ class Rollback(unittest.TestCase):
         self.finish(1);self.assertEqual(self.finish(2),'rolled back')
         self.assertEqual(self.remote('.github/workflows/agent.yml'),'old workflow')
         self.assertEqual(self.remote('app.py'),'good\n')
+    def test_state_only_push_race_retries_once_without_losing_new_save(self):
+        self.bad();self.finish(1)
+        real=r.git; pushes=[]
+        def raced(repo,*args,**kwargs):
+            if args[:2]==('push','--quiet'):
+                pushes.append(args[-1])
+                if len(pushes)==1:
+                    state=self.commit({'agent_data.db.enc':'racing saved state'},'state race')
+                    real(repo,'push','-q','origin',state+':main')
+                    raise subprocess.CalledProcessError(1,['git','push'])
+            return real(repo,*args,**kwargs)
+        with patch.object(r,'git',side_effect=raced):self.assertEqual(self.finish(2),'rolled back')
+        self.assertEqual(len(pushes),2)
+        self.assertEqual(self.remote('app.py'),'good\n')
+        self.assertEqual(self.remote('agent_data.db.enc'),'racing saved state')
+        self.assertEqual(self.sent,[r.NOTICE])
+    def test_lost_push_response_confirms_remote_before_one_notice(self):
+        self.bad();self.finish(1)
+        real=r.git
+        def ambiguous(repo,*args,**kwargs):
+            result=real(repo,*args,**kwargs)
+            if args[:2]==('push','--quiet'):raise subprocess.CalledProcessError(1,['git','push'])
+            return result
+        with patch.object(r,'git',side_effect=ambiguous):self.assertEqual(self.finish(2),'rolled back')
+        self.assertEqual(self.sent,[r.NOTICE])
     def test_dry_run_has_no_git_network_state_or_notice(self):
         self.bad()
         with patch.object(r,'git',side_effect=AssertionError('dry Git call')):

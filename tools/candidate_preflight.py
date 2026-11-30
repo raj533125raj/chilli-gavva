@@ -1,5 +1,6 @@
 """Check candidate code with real encrypted state, or promote an exact tested SHA."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -12,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from state_paths import is_private_state
 
 
-def stage_state(repo, source, ref):
+def stage_state(repo, source, ref, client=None):
     from tools.after_save_rehearsal import disposable, git
     repo = disposable(repo)
     source = Path(source).resolve()
@@ -34,6 +35,19 @@ def stage_state(repo, source, ref):
         path = repo/name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(subprocess.check_output(['git','show',ref+':'+name],cwd=source))
+    # Release-only main snapshots need one authenticated READ before entering
+    # the network-free world. Preserve the exact ciphertext/pointer/DB pair;
+    # local parts let the unchanged workflow restore it without credentials.
+    import state_store
+    from scripts import product_parts
+    pointer=state_store.validate(json.loads((repo/'products.version').read_text()))
+    if pointer.get('mode') != 'parts':
+        if not product_parts.join(str(repo/state_store.ARCHIVE),str(repo/product_parts.PARTS_DIR)):
+            if client is None: raise ValueError('Release snapshot read access is unavailable')
+            state_store.download_checked(pointer,client,repo/state_store.ARCHIVE)
+        state_store.verify_local(repo)
+        product_parts.split(str(repo/state_store.ARCHIVE),str(repo/product_parts.PARTS_DIR))
+        names += [str(path.relative_to(repo)) for path in (repo/product_parts.PARTS_DIR).rglob('*') if path.is_file()]
     existing = git(repo, 'ls-files').splitlines()
     paths = sorted(set(names) | {name for name in existing if is_private_state(name)})
     git(repo, 'add', '-f', '-A', '--', *paths)
@@ -79,7 +93,10 @@ def main(argv=None):
         key = os.environ.get('DB_KEY','')
         if not key: raise ValueError('Encrypted state check needs its scoped key')
         from tools.workflow_rehearsal import rehearse
-        repo = stage_state(args.repo,args.state_source,args.state_ref)
+        import state_store
+        token=os.environ.get('GITHUB_TOKEN')
+        client=state_store.GitHub(os.environ.get('GITHUB_REPOSITORY',''),token) if token else None
+        repo = stage_state(args.repo,args.state_source,args.state_ref,client=client)
         rehearse(repo,repo.parent/'real-products',real_key=key)
     return 0
 

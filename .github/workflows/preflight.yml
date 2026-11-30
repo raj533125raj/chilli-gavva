@@ -14,7 +14,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v5
         with:
@@ -37,6 +37,7 @@ jobs:
       - name: Rehearse with isolated encrypted main state
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 tools/candidate_preflight.py rehearse --repo "$RUNNER_TEMP/candidate-parity/repo" \
             --state-source "$GITHUB_WORKSPACE" --state-ref origin/main
