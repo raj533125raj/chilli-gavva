@@ -29,11 +29,24 @@ def lines(db_path=None,now=None,env=None):
         result.append('Optional: Door bell update — Cloudflare Workers edit setup')
     if not env.get('OPENROUTER_API_KEY'):result.append('Optional: OpenRouter setup')
     if not env.get('FREELLMAPI_KEY'):result.append('Optional: FreeLLMAPI setup')
-    if value(db_path,'gumroad_settings','optional:pinterest') is not True:
-        result.append('Optional: Pinterest setup')
-    if not value(db_path,'gumroad_settings','google_site_verification'):
+    if value(db_path,'gumroad_settings','optional:pinterest') is not True and not env.get('PINTEREST_ACCESS_TOKEN'):
+        ready=ready_pins(db_path)
+        result.append('Optional: Pinterest setup'+(f' ({ready} Pins ready files)' if ready else ''))
+    if not value(db_path,'gumroad_settings','google_site_verification') and not value(db_path,'gumroad_settings','google_site_file'):
         result.append('Optional: Google code setup')
     return result
+
+
+def ready_pins(db_path=None):
+    """Pins the marketing team saved as ready files (no Pinterest token yet)."""
+    path=Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():return 0
+    try:
+        with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as conn:
+            return conn.execute("SELECT COUNT(*) FROM marketing_jobs WHERE cube='pinterest' AND state='done' "
+                                "AND detail LIKE 'ready file%'").fetchone()[0]
+    except sqlite3.Error:
+        return 0
 
 
 def summary(db_path=None,now=None,env=None):

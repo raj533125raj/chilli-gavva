@@ -121,6 +121,12 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
     token,board=env.get('PINTEREST_ACCESS_TOKEN','').strip(),env.get('PINTEREST_BOARD_ID','').strip()
     auto.put('optional:pinterest',bool(token and board),db_path)
     if not token or not board or not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):return []
+    try:
+        from marketing import captain,team
+        if team.is_on('pinterest',db_path) and team.jobs(captain.today(now),db_path,cube='captain'):
+            return []  # CXLC-1: today the marketing Captain's Pinterest cube posts (same tables, same 5/day cap)
+    except ImportError:
+        pass
     import post_planner
     import tg_listed
     import selltest

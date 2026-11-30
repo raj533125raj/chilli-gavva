@@ -112,14 +112,28 @@ def run_site(job, ctx):
 PIN_JOBS = ('pin-1', 'pin-2', 'pin-3')
 
 
-@runner('pinterest', lambda product, ctx: _next_missing('pinterest', product['id'], PIN_JOBS, ctx),
-        remaining=lambda product, ctx: sum(not team.ever_done('pinterest', product['id'], j, ctx.get('db_path'))
-                                           for j in PIN_JOBS))
+def _pin_finished(aid, job, ctx):
+    """With a Pinterest token a variant counts only when it was really posted; without, a ready file counts."""
+    from marketing import channels
+    rows = team.jobs(None, ctx.get('db_path'), cube='pinterest', aid=aid, state='done')
+    rows = [r for r in rows if r['job'] == job]
+    if channels.pinterest_ready(ctx):
+        return any(r['detail'].startswith('posted') for r in rows)
+    return bool(rows)
+
+
+def _pin_wants(product, ctx):
+    return [j for j in PIN_JOBS if not _pin_finished(product['id'], j, ctx)][:1]
+
+
+@runner('pinterest', _pin_wants,
+        remaining=lambda product, ctx: sum(not _pin_finished(product['id'], j, ctx) for j in PIN_JOBS))
 def run_pin(job, ctx):
     pack = pack_dir(job['aid'], ctx)
     if pack is None:
         return 'skipped', 'Pack ready kaaledu'
     import pin_ready
+    from marketing import channels
     folder = marketing_dir(pack, ctx) / 'pinterest'
     if pin_ready.check_pins(folder):
         import marketing_auto
@@ -128,31 +142,24 @@ def run_pin(job, ctx):
     image = folder / (job['job'] + '.png')
     if problems or not image.is_file():
         return 'failed', (problems or ['pin file missing'])[0]
+    if channels.pinterest_ready(ctx):
+        return channels.post_pin(job, ctx, image)
     return 'done', 'ready file ' + image.name
 
 
-# ---- telegram_channel: the public buyer channel post of a new listing ------------------------------
-def _channel_state(aid, ctx):
-    import public_channel
-    channel = public_channel.username(ctx.get('db_path'))
-    if not channel:
-        return None, 'Channel OFF (/channel @name)'
-    with public_channel.connect(ctx.get('db_path')) as conn:
-        row = conn.execute('SELECT state FROM channel_posts WHERE channel=? AND aid=? ORDER BY rowid DESC LIMIT 1',
-                           (channel, int(aid))).fetchone()
-    return (row[0] if row else ''), channel
+# ---- telegram_channel: launch post + "Free sample -> Full version" post ----------------------------
+def _channel_wants(product, ctx):
+    import gumroad_samples
+    jobs = ['launch-post']
+    if gumroad_samples.lead_link(int(product['id']), ctx.get('db_path')):
+        jobs.append('sample-post')
+    return [j for j in jobs if not team.ever_done('telegram_channel', product['id'], j, ctx.get('db_path'))][:1]
 
 
-@runner('telegram_channel', lambda product, ctx: _next_missing('telegram_channel', product['id'], ['launch-post'], ctx))
+@runner('telegram_channel', _channel_wants)
 def run_channel(job, ctx):
-    state, info = _channel_state(job['aid'], ctx)
-    if state is None:
-        return 'skipped', info
-    if state == 'sent':
-        return 'done', 'posted in ' + info
-    if state in ('pending', 'reserved'):
-        return 'skipped', 'channel queue lo undi (rojuki max 3)'
-    return 'skipped', 'channel queue lo ledu'
+    from marketing import channels
+    return channels.channel_post(job, ctx)
 
 
 # ---- short_video: vertical frames (and later the video) from real pack pages ----------------------

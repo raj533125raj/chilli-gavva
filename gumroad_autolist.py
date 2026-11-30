@@ -542,9 +542,10 @@ def main(argv=None):
     import listed_site
     listed_site.prepare(args.db,args.products)
     listed_site.sync_covers(args.db,args.products)
+    # The Captain plans first; on a planned day the older Pinterest planner path steps aside.
+    marketing_team(args.db,args.products)
     import pinterest_api
     pinterest_api.run(args.db,args.products)
-    marketing_team(args.db,args.products)
     import site_seo
     site_seo.request(args.db)
     return 0
