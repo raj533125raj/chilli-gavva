@@ -25,5 +25,6 @@
     "draft only, the robot never sends email",
     "no address list is stored",
     "no money, no pressure words"
-  ]
+  ],
+  "max_limit": 2
 }

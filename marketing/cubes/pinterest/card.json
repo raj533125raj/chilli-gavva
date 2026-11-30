@@ -3,7 +3,7 @@
   "name": "Pinterest",
   "role": "Pinterest specialist",
   "scope": "product",
-  "daily_limit": 5,
+  "daily_limit": 3,
   "unit": [
     "pin",
     "pins"
@@ -31,5 +31,6 @@
     "every pin links to our site page or the free sample, with UTM source=pinterest",
     "no money, no brand names on pin images",
     "pin images pass pin_ready checks"
-  ]
+  ],
+  "max_limit": 5
 }

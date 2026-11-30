@@ -24,5 +24,6 @@
     "a sample is only used while its paid product is listed",
     "the sample really points to the full version",
     "no fake scarcity or invented numbers"
-  ]
+  ],
+  "max_limit": 5
 }

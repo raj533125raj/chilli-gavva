@@ -39,6 +39,12 @@ def watch(db_path=None, now=None, client=None, send=None):
         return deliver(db_path,rows,send)
     client = client or Client(auto.configured_token())
     mapping = {r['product_id']:r for r in rows.values() if r['product_id']}
+    try:
+        from marketing import analytics
+        import selltest_site
+        site_base=selltest_site.base_url(db_path)
+    except (ImportError,ValueError):
+        analytics=None;site_base=''
     prior = auto.get('sales_cursor',None,db_path)
     after = (dt.date.fromisoformat(prior[:10])-dt.timedelta(days=1)).isoformat() if prior else None
     newest = prior
@@ -77,6 +83,9 @@ def watch(db_path=None, now=None, client=None, send=None):
                                         (str(row['aid']),int(active and row["aid"] not in sample_ids),normalized,amount if active else None,currency)).lastrowid
                     conn.execute('INSERT INTO gumroad_sales VALUES(?,?,?,?,?,?,?)',
                                  (sid,row['aid'],normalized,auto.local_day(stamp),ledger,int(active),0 if active else 1))
+                    if analytics is not None:
+                        # CXLF-1: which channel brought this buyer (referrer when Gumroad gives one), private.
+                        analytics.record_sale(conn,sid,row['aid'],auto.local_day(stamp),sale.get('referrer'),site_base)
             page=result.get('next_page_key')
             if not page:break
             if not isinstance(page,str) or page in seen:raise APIError('Sales pagination sari ledu')

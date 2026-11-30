@@ -169,20 +169,24 @@ def plan_week(db_path=None, products_dir=None, now=None, ctx=None):
         if row['cube'] != 'captain':
             done[row['cube']] = done.get(row['cube'], 0) + 1
     ordered = products(db_path, now)
+    from marketing import decisions
+    decision = decisions.decide(db_path, now)
     targets = {}
     for cube_id in team.ORDER[1:]:
         spec = runners.RUNNERS.get(cube_id)
         if spec is None or not team.is_on(cube_id, db_path):
             continue
         card = team.load_card(cube_id)
-        week_cap = daily_limit(cube_id, db_path, now) * 7
+        base = team.limit(cube_id)
+        week_cap = decisions.adjusted_limit(cube_id, base, db_path, _now(now) + dt.timedelta(days=1)) * 7
         if card['scope'] == 'global':
             remaining = week_cap if spec.get('weekly') is None else spec['weekly']
         else:
             remaining = sum(spec.get('remaining', lambda p, c: len(spec['wants'](p, c)))(p, ctx) for p in ordered)
         if min(week_cap, remaining):
             targets[cube_id] = min(week_cap, remaining)
-    plan = {'week': week_key(now), 'done': done, 'targets': targets, 'products': [p['id'] for p in ordered]}
+    plan = {'week': week_key(now), 'done': done, 'targets': targets, 'products': [p['id'] for p in ordered],
+            'best': decisions.best_line(db_path, now, decision), 'choice': decision['choice']}
     with team.connect(db_path) as conn:
         conn.execute('INSERT OR REPLACE INTO marketing_weekly VALUES(?,?,?)',
                      (plan['week'], json.dumps(plan, sort_keys=True), team._stamp(now)))
@@ -198,7 +202,8 @@ def week_line(db_path=None, now=None):
     done = [team.unit_text(c, plan['done'][c]) for c in team.ORDER if plan['done'].get(c) and c not in SKIP_IN_LINE]
     nxt = [team.unit_text(c, plan['targets'][c]) for c in team.ORDER if plan['targets'].get(c) and c not in SKIP_IN_LINE]
     return ('Marketing week: ' + (', '.join(done[:4]) or '0 done') +
-            ('; next week up to ' + ', '.join(nxt[:4]) if nxt else ''))
+            ('; next week up to ' + ', '.join(nxt[:4]) if nxt else '') +
+            ('; ' + plan['best'] if plan.get('best') else ''))
 
 
 def card_line(db_path=None, now=None):

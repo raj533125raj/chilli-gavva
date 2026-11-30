@@ -30,5 +30,6 @@
     "no cube gets more than its daily limit",
     "switched-off cubes get no jobs",
     "kill switch / pause stops the whole team"
-  ]
+  ],
+  "max_limit": 1
 }

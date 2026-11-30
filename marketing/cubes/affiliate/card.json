@@ -22,5 +22,6 @@
   "checklist": [
     "the owner turns affiliates on in Gumroad, the robot never does",
     "no payouts or money moves by the robot"
-  ]
+  ],
+  "max_limit": 1
 }

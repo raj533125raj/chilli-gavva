@@ -27,5 +27,6 @@
     "max 2 planned posts per day (channel cap stays 3)",
     "no money, no private data in captions",
     "never posts in groups or DMs"
-  ]
+  ],
+  "max_limit": 3
 }

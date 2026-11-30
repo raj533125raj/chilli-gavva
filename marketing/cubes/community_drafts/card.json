@@ -25,5 +25,6 @@
     "no link unless the place allows links",
     "never mass-post, never DM",
     "helpful first, product second"
-  ]
+  ],
+  "max_limit": 3
 }

@@ -349,6 +349,13 @@ def build_status(db_path=None):
     sales_counts = gumroad_sales.counts(db_path)
     if sales_counts:
         status_card['store_counts'] = {'gumroad_sales':sum(r['sales'] for r in sales_counts)}
+    try:
+        from marketing import analytics
+        marketing = analytics.public_counts(db_path)
+    except Exception:
+        marketing = {}  # the public snapshot never fails because of marketing counts
+    if marketing:
+        status_card['marketing'] = marketing
     if office_data is not None:
         status_card["office"] = office_data
     return status_card

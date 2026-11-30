@@ -36,6 +36,9 @@ def load_card(cube_id):
         raise ValueError('Cube card incomplete: ' + cube_id)
     if not isinstance(card['daily_limit'], int) or not 1 <= card['daily_limit'] <= 20:
         raise ValueError('Cube daily limit out of range: ' + cube_id)
+    card.setdefault('max_limit', card['daily_limit'])
+    if not isinstance(card['max_limit'], int) or not card['daily_limit'] <= card['max_limit'] <= 20:
+        raise ValueError('Cube max limit out of range: ' + cube_id)
     if card['scope'] not in ('product', 'global'):
         raise ValueError('Cube scope invalid: ' + cube_id)
     for key in ('input_card', 'output_card', 'checklist'):

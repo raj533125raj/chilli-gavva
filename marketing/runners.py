@@ -8,7 +8,6 @@ ctx is one shared dict per Captain run: db_path, products_dir, now, day, cache (
 jobs of the same run, so for example the site is built once even when three products need a page).
 Global cubes (scope "global") get product None in wants and aid 0 in their jobs.
 """
-import json
 from pathlib import Path
 
 from marketing import team
@@ -274,9 +273,8 @@ def run_affiliate(job, ctx):
     return 'done', 'owner step pending: docs/AFFILIATE-TENGLISH.md'
 
 
-# ---- analytics: today's real sales count (channel split comes from UTM data) ----------------------
+# ---- analytics: per-channel visits and sales (private table), see marketing/analytics.py ------------
 @runner('analytics', lambda product, ctx: ['count'])
 def run_count(job, ctx):
-    import gumroad_sales
-    sales = sum(int(row['sales'] or 0) for row in gumroad_sales.counts(ctx.get('db_path')) if row['day'] == ctx['day'])
-    return 'done', json.dumps({'sales_today': sales})
+    from marketing import analytics
+    return 'done', analytics.count(ctx)

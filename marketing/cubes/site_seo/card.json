@@ -33,5 +33,6 @@
     "no money amounts on our pages",
     "every image has alt text",
     "every outgoing link carries UTM source=site"
-  ]
+  ],
+  "max_limit": 5
 }

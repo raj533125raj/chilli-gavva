@@ -26,5 +26,6 @@
     "no music with unknown licence",
     "end card points to the free sample",
     "YouTube upload only after owner OAuth, max 1 per day"
-  ]
+  ],
+  "max_limit": 2
 }

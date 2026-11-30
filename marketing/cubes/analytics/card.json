@@ -11,7 +11,8 @@
   "default_on": true,
   "wraps": [
     "gumroad_sales",
-    "gumroad_api"
+    "gumroad_api",
+    "pinterest_api"
   ],
   "input_card": [
     "Gumroad sales and views (referrer when available)",
@@ -25,5 +26,6 @@
     "counts only in public status, never money",
     "the table stays in the private database",
     "no tracking scripts on our pages"
-  ]
+  ],
+  "max_limit": 1
 }

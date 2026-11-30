@@ -53,7 +53,9 @@ def handle(text, ctx):
         card = team.load_card(team.resolve(args[0]))
         intro = next((line for line in card['brief'].splitlines()[1:] if line.strip()), '')
         return {'text': f"{card['name']} ({card['role']}) — {'ON' if team.is_on(card['id'], db) else 'OFF'}, "
-                        f"max {card['daily_limit']}/day\n{intro[:300]}\n"
+                        f"max {card['daily_limit']}/day" + (f" (best channel aithe {card['max_limit']})"
+                                                             if card['max_limit'] > card['daily_limit'] else '')
+                        + f"\n{intro[:300]}\n"
                         f"Output: {card['output_card'][0][:120]}\nNext: /team off {card['id']} leda /team plan"}
     return {'text': 'Team command: /team, /team plan, /team on <cube>, /team off <cube>.\nNext: /team status'}
 

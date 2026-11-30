@@ -48,7 +48,8 @@ class Cards(unittest.TestCase):
             self.assertFalse(sell_ready.check_money_text(card['brief']), card['id'])
             for module in card['wraps']:
                 self.assertTrue((ROOT / (module + '.py')).is_file(), (card['id'], module))
-        self.assertEqual(team.limit('pinterest'), 5)
+        self.assertEqual(team.limit('pinterest'), 3)
+        self.assertEqual(team.load_card('pinterest')['max_limit'], 5)
 
     def test_broken_card_is_refused(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -86,7 +87,7 @@ class CaptainPlan(unittest.TestCase):
         per_cube = {}
         for job in jobs:
             per_cube.setdefault(job['cube'], []).append(job)
-        self.assertEqual(len(per_cube['pinterest']), 5)
+        self.assertEqual(len(per_cube['pinterest']), 3)
         self.assertEqual(len(per_cube['site_seo']), 3)
         self.assertEqual(len(per_cube['telegram_channel']), 2)
         self.assertEqual(len(per_cube['short_video']), 2)
@@ -187,7 +188,7 @@ class TeamCommand(unittest.TestCase):
         text = self.call('/team plan')
         self.assertIn('Ee roju plan:', text)
         self.assertIn('2 site pages', text)
-        self.assertIn('max 5/day', self.call('/team pinterest'))
+        self.assertIn('max 3/day (best channel aithe 5)', self.call('/team pinterest'))
 
     def test_teams_report_still_owned_by_tg_teams_and_stranger_ignored(self):
         import tg_team
