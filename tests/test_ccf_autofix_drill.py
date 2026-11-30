@@ -281,7 +281,7 @@ class ControlCopyDrillTests(Flow):
         self.two_failed_runs(self.LINES)
         self.summary.unlink()
         self.finish("success", now=T0 + 7200)
-        self.assertEqual(self.sent[-1], "Auto-fix pani chesindi ✅")
+        self.assertEqual(self.sent[-1], run_failure.FIXED)
 
 
 # ---- 6. A bad workflow step ----------------------------------------------------------------------
@@ -681,7 +681,7 @@ class RealDrillTests(unittest.TestCase):
                          owner_msg="clear")
         self.assertEqual(len(row["updates"]), 2)
         self.assertEqual(run_failure.owner_text(row["updates"][0]), run_failure.TENGLISH_SETUP)
-        self.assertEqual(row["updates"][1], "Auto-fix pani chesindi ✅")
+        self.assertEqual(row["updates"][1], run_failure.FIXED)
         self.assertEqual(row["buttons"], [])
         self.assertEqual(row["ai_prompt"], "")
         return row

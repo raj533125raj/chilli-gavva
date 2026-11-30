@@ -200,7 +200,7 @@ class V5CRunFailureAlertsTests(unittest.TestCase):
         count = run_failure.finish("success", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 20)
         self.assertEqual(count, 0)
         self.assertEqual(self.send.call_count, 2)
-        self.assertEqual(self.send.call_args.args[0], "Auto-fix pani chesindi ✅")
+        self.assertEqual(self.send.call_args.args[0], run_failure.FIXED)
 
     def test_22_fixed_not_sent_again_on_subsequent_green_runs(self):
         run_failure.write_summary(self.summary_file, "tests", "AssertionError: a check failed.")

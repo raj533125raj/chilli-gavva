@@ -74,7 +74,7 @@ QUICK_STEP_TIMEOUT = 240                # seconds; the real "Run tests first" li
 QUICK_CHUNK_TIMEOUT = 120               # seconds; the real chunk limit is 8 minutes
 HANG_CHUNK_TIMEOUT = 3                 # the drill whose test never ends: do not wait 2 minutes for it
 FULL_STEP_TIMEOUT = 28 * 60
-TENGLISH = re.compile(r"(?i)\b(cheyandi|chestondi|chestundi|chesindi|ayyindi|kavali|meeru|vaddu|undi|chudandi|"
+TENGLISH = re.compile(r"(?i)\b(cheyandi|chestondi|chestundi|chesthundi|chesindi|ayyindi|kavali|meeru|vaddu|undi|chudandi|"
                       r"kaaledu|avutundi|cheyakkarledu|cheyali|ledu|vachindi|pampistundi)\b")
 MONEY = chr(36) + "1" "9"               # built at run time: no money amount is written in this file
 
@@ -1088,7 +1088,8 @@ class Drill:
                 problems.append("unproven PR must not pressure the owner with Merge buttons")
         if expect == "owner" and started:
             problems.append("the alert says auto-fix started for a problem only the owner can fix")
-        if after and after["status"] == "success" and not any(t == "Auto-fix pani chesindi ✅" for t in texts):
+        import run_failure
+        if after and after["status"] == "success" and not any(t == run_failure.FIXED for t in texts):
             problems.append("no 'fixed' message after the run went green again")
         return problems
 

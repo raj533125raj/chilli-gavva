@@ -235,7 +235,7 @@ last-green code and today's database and products.
 The fallback notice is:
 "Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi —
 meeru emi cheyakkarledu. Auto-fix try chestondi."
-A successful repair sends one line: "Auto-fix pani chesindi ✅".
+A successful repair sends "Auto-fix pani chesindi ✅" and one Next action to check /health.
 If a problem needs review, the notice says "lead check kavali".
 
 The repair cache survives failed tests and failed saves. It retains safe problem
