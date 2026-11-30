@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-30T21:48:27Z",
+ "generated_at": "2026-11-30T22:18:21Z",
  "llm": {
   "calls_today": 200,
   "cap": 500
@@ -205,12 +205,6 @@
  ],
  "pending_approvals": [
   {
-   "id": 134,
-   "ts": "2026-11-29T21:53:55.656290",
-   "kind": "public_draft",
-   "title": "Draft #134"
-  },
-  {
    "id": 135,
    "ts": "2026-11-30T01:12:35.976142",
    "kind": "public_draft",
@@ -251,18 +245,6 @@
    "to_agent": "Content Manager",
    "item": "draft #139",
    "at": "2026-11-30T20:17:43Z"
-  },
-  {
-   "from_agent": "Draft Worker",
-   "to_agent": "Content Manager",
-   "item": "draft #132",
-   "at": "2026-11-29T21:59:13Z"
-  },
-  {
-   "from_agent": "Draft Worker",
-   "to_agent": "Content Manager",
-   "item": "draft #134",
-   "at": "2026-11-29T21:53:55Z"
   }
  ],
  "office": {
@@ -373,15 +355,7 @@
     "activity": "off_duty"
    }
   ],
-  "meetings": [
-   {
-    "draft_number": 139,
-    "agents": [
-     "Draft Worker",
-     "QA Checker"
-    ]
-   }
-  ],
+  "meetings": [],
   "letters": []
  },
  "ai_health": [
@@ -390,35 +364,35 @@
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-11-30T21:48:27Z"
+   "checked_at": "2026-11-30T22:18:21Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-11-30T21:48:27Z"
+   "checked_at": "2026-11-30T22:18:21Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-11-30T21:48:27Z"
+   "checked_at": "2026-11-30T22:18:21Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-30T21:48:27Z"
+   "checked_at": "2026-11-30T22:18:21Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-11-30T21:48:27Z"
+   "checked_at": "2026-11-30T22:18:21Z"
   }
  ],
  "minutes": {
@@ -697,7 +671,7 @@
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 216
+   "count": 218
   },
   {
    "reason": "Risky or prohibited claim",
@@ -710,7 +684,7 @@
  ],
  "report": {
   "drafts_made": 5,
-  "drafts_waiting": 6,
+  "drafts_waiting": 5,
   "drafts_approved": 1,
   "products_built": 3,
   "errors": 2
@@ -2431,10 +2405,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-11-30T21:48:27Z",
-  "last_run_end": "2026-11-30T21:48:27Z",
+  "last_run_start": "2026-11-30T22:18:21Z",
+  "last_run_end": "2026-11-30T22:18:21Z",
   "runner": "github-actions",
-  "run_id": "46520329867"
+  "run_id": "46525495856"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2460,7 +2434,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-01",
-  "summary": "5 tasks completed; 2 approvals reviewed; 0 products built.",
+  "summary": "5 tasks completed; 3 approvals reviewed; 0 products built.",
   "items_done": [
    "Review completed",
    "Draft completed",
