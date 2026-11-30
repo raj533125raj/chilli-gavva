@@ -20,7 +20,7 @@ MAX_ATTEMPTS = 3
 ARTIFACT = "robot-autofix-result"
 FILENAME = "autofix-result.json"
 PHASES = {"running", "waiting", "exhausted", "manual", "proposed", "cancelled", "dispatch_failed"}
-BUSY_FAILED = "Auto-fix tried 3 times, AI servers were busy. Use the robot-fix-runbook."
+BUSY_FAILED = run_failure.TENGLISH_REPAIR_STOPPED
 
 
 def valid_id(value):
@@ -109,16 +109,8 @@ def dispatch_due(path, env, now, dispatch=None, summary=None, report=print):
 
 
 def terminal_message(retry):
-    if not retry:
-        return autofix.FAILED
-    phase = retry.get("phase")
-    reason = retry.get("reason", "")
-    if phase == "exhausted":
-        if reason:
-            return f"Auto-fix tried 3 times, AI servers were busy ({reason}). Use the robot-fix-runbook."
-        return BUSY_FAILED
-    if phase == "manual" and reason:
-        return f"Auto-fix gave up: {reason}. Use the robot-fix-runbook."
+    # Keep detailed provider/test failures in the artifact and logs. The live
+    # independent rollback check owns recovery; never ask the owner to debug.
     return autofix.FAILED
 
 

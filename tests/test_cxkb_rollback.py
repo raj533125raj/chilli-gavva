@@ -8,6 +8,15 @@ from tools import auto_rollback as r
 
 
 class Rollback(unittest.TestCase):
+    def test_failed_repairs_never_ask_owner_to_paste_code_or_debug(self):
+        import autofix_retry, run_failure
+        for retry in (None, {'phase':'manual','reason':'paste into Codex'},
+                      {'phase':'exhausted','reason':'provider_module.py'}):
+            message=autofix_retry.terminal_message(retry)
+            self.assertEqual(message,run_failure.TENGLISH_REPAIR_STOPPED)
+            self.assertNotRegex(message.lower(),r'paste|codex|runbook|provider_module')
+        self.assertEqual(run_failure.owner_text("Auto-fix didn't work — paste into Codex"),
+                         run_failure.TENGLISH_REPAIR_STOPPED)
     def test_safety_net_and_workflow_proof_cannot_be_edited_by_auto_fix(self):
         import autofix
         self.assertTrue(autofix.protected_path('tools/auto_rollback.py'))

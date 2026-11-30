@@ -450,7 +450,7 @@ def build_prompt(raw, run_id=""):
             "Do not merge the PR; the trusted robot checks decide automatic merging.")
 
 
-FAILED = "Auto-fix didn't work - use the robot-fix-runbook."
+FAILED = run_failure.TENGLISH_REPAIR_STOPPED
 TEST_CHECK = "Auto-fix tests"
 TITLE_PREFIX = "Auto-fix: "
 CALLBACK = re.compile(r"^af:(merge|close):([1-9][0-9]{0,8}):([0-9a-f]{40})$")

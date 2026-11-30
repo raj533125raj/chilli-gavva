@@ -8,9 +8,15 @@ Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi â€
 
 Auto-fix try chestondi; meeru emi cheyakkarledu. Next: /status
 
-Robot problem ni gurthinchindi; lead check kavali. Next: /status
+Robot problem ni gurthinchindi; safe code check chesthundi. Next: /health
+
+Auto-fix poorthi kaaledu; robot safe code check chesthundi. Next: /health
 
 Auto-fix ki lead check kavali. Robot manchi code tho nadusthondi. Next: /status
+
+Kotha code same step lo rendu cycles fail aithe, mundu Save pass ayina code
+record unte robot code changes ni thirigi teesesthundi. Database, Packs mariyu
+approvals ni thakadu. Oka code commit ki okasare; revert ni malli revert cheyadu.
 
 Ade problem notice 24 hours lo okasari matrame vastundi. Fix ayyaka:
 

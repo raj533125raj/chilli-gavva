@@ -71,15 +71,16 @@ def autofix_not_started(reason):
 # nothing to do). Fixed wording only; chosen from the fixed English text, never from private details.
 TENGLISH_STARTED = ("Kotha code lo oka test fail ayyindi. Robot paatha manchi code tho nadusthondi — "
                     "meeru emi cheyakkarledu. Auto-fix try chestondi.")
-TENGLISH_SETUP = "Robot problem ni gurthinchindi; lead check kavali. Next: /status"
+TENGLISH_SETUP = "Robot problem ni gurthinchindi; safe code check chesthundi. Next: /health"
+TENGLISH_REPAIR_STOPPED = "Auto-fix poorthi kaaledu; robot safe code check chesthundi. Next: /health"
 TENGLISH_TRIED = "Auto-fix try chestondi; meeru emi cheyakkarledu. Next: /status"
-TENGLISH_NOT_STARTED = "Robot problem ni gurthinchindi; lead check kavali. Next: /status"
+TENGLISH_NOT_STARTED = TENGLISH_SETUP
 FIXED = "Auto-fix pani chesindi ✅"
 TENGLISH_LINES = (
     ("Auto-fix ready: ", "Fix tests pass ayyayi; robot check chestondi. Next: /status"),
-    ("Auto-fix didn't work", TENGLISH_SETUP),
-    ("Auto-fix tried 3 times", TENGLISH_SETUP),
-    ("Auto-fix gave up", TENGLISH_SETUP),
+    ("Auto-fix didn't work", TENGLISH_REPAIR_STOPPED),
+    ("Auto-fix tried 3 times", TENGLISH_REPAIR_STOPPED),
+    ("Auto-fix gave up", TENGLISH_REPAIR_STOPPED),
     ("This auto-fix button is no longer current", "Ee button paathadi. Next: /status"),
     ("This auto-fix request is no longer open", "Ee fix already close leda merge ayyindi. Next: /status"),
 )

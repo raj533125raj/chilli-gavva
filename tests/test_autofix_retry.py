@@ -66,7 +66,7 @@ class RetryTests(unittest.TestCase):
             self.send.assert_not_called()
             self.assertTrue(retries.dispatch_due(self.state, ENV, attempt * 2000 + 1800, self.dispatch))
         self.assertEqual(self.result(3, run_id="23", now=6000), "exhausted")
-        self.send.assert_called_once_with("Auto-fix tried 3 times, AI servers were busy. Use the robot-fix-runbook.")
+        self.send.assert_called_once_with(run_failure.TENGLISH_REPAIR_STOPPED)
         self.result(3, run_id="23", now=6100)
         self.result(3, run_id="24", now=6200)
         self.finish("failure", 10000)
