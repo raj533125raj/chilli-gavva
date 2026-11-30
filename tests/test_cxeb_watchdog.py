@@ -6,6 +6,20 @@ import daily_report
 from tests.test_cxo_alarm_worker import AlarmButtonTests
 
 
+def _isolated_last_run_line(reply):
+    """Lead fix push126: on GitHub RUNNER_TEMP holds the real run state and agent_data.db is the real database, so
+    these honesty checks must not read them (runs #1091-#1102 kept running old code because of that)."""
+    import os, tempfile
+    from unittest import mock
+    import guardrails
+    with tempfile.TemporaryDirectory() as tmp:
+        db = os.path.join(tmp, "empty.db")
+        guardrails.connect(db).close()
+        env = {k: v for k, v in os.environ.items() if k != "RUNNER_TEMP"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            return daily_report.last_run_line(reply, db_path=db, state_path=os.path.join(tmp, "missing.json"))
+
+
 class Watchdog(AlarmButtonTests):
     def test_ninety_minutes_without_success_dispatches_at_most_each_thirty(self):
         self.run_case(r"""
@@ -56,5 +70,5 @@ class Report(unittest.TestCase):
                 always_on.main(['report'],env={'CYCLE_STATUS':status,'ROBOT_RAN':ran})
             self.assertEqual(finish.call_args.kwargs['success'],expected)
     def test_actual_age_and_unknown_are_honest(self):
-        self.assertEqual(daily_report.last_run_line({'minutes_since_last_success':95}),'Last good run: 95 min ago')
-        self.assertIn('successful run timestamp ledu',daily_report.last_run_line({'minutes_since_last_run':2}))
+        self.assertEqual(_isolated_last_run_line({'minutes_since_last_success':95}),'Last good run: 95 min ago')
+        self.assertIn('successful run timestamp ledu',_isolated_last_run_line({'minutes_since_last_run':2}))
