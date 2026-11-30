@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import secrets
 import shlex
+import signal
 import shutil
 import subprocess
 import sys
@@ -136,10 +137,10 @@ def run_job(job, repo, env, context, logs, timeout_tests=False):
             continue
         if 'run' not in step: raise ValueError('Missing run block: ' + name)
         script = expand(step['run'], context)
-        # Package installation is the only shell-step exclusion.
-        if re.search(r'\b(?:apt-get|pip install|tools/ci_install.py)\b', script):
-            record['reason'] = 'package installation'
-            continue
+        # Omit installer commands, retaining the rest of their shell blocks
+        # (in particular the real mockup/tool checks after installation).
+        script = re.sub(r'^.*(?:python3 tools/ci_install\.py|python3 -m pip install|sudo apt-get)[^\n]*$',
+                        ': # package installation supplied by the parent CI job', script, flags=re.M)
         script = re.sub(r'^.*python3 tools/run_tests_chunked.py[^\n]*$',
                         'exit 124' if timeout_tests else ': # recursive unit suite checked separately',
                         script, flags=re.M)
@@ -149,12 +150,14 @@ def run_job(job, repo, env, context, logs, timeout_tests=False):
         step_env.update({k: expand(v, context) for k, v in step.get('env', {}).items()})
         log = logs / (str(len(list(logs.iterdir()))) + '.log')
         with log.open('w') as stream:
+            process = subprocess.Popen(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=repo,
+                                       env=step_env, stdout=stream, stderr=subprocess.STDOUT,
+                                       start_new_session=True)
             try:
-                process = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=repo,
-                                         env=step_env, stdout=stream, stderr=subprocess.STDOUT,
-                                         timeout=int(step.get('timeout-minutes', 10)) * 60)
-                rc = process.returncode
+                rc = process.wait(timeout=float(step.get('timeout-minutes', 10)) * 60)
             except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
                 rc = 124
         record.update(outcome='success' if rc == 0 else 'failure', log=str(log), returncode=rc)
         for line in output.read_text().splitlines():
@@ -204,6 +207,7 @@ def offline_environment(repo, work, moment):
 
 def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=None):
     from tools.after_save_rehearsal import disposable, prepare, git
+    if variants[0] == 'timeout': variants = ('normal',) + tuple(variants)
     repo = disposable(repo)
     work = repo.parent
     jobs = workflow_jobs(repo / '.github/workflows/agent.yml')
@@ -260,10 +264,18 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=
                 result.update(variant=variant, cycle=cycle + 1, before=before, saved=git(repo, 'rev-parse', 'HEAD'))
                 reports.append(result)
                 if result['result'] != 'success': raise RuntimeError('Workflow rehearsal failed: ' + variant)
+                remote = subprocess.check_output(['git', '--git-dir', str(bare), 'rev-parse', 'refs/heads/main'], text=True).strip()
+                if remote != result['saved']:
+                    raise AssertionError('Save did not reach the local origin')
                 if variant == 'timeout':
                     selector = next(s for s in result['steps'] if s['name'] == 'Select current or last green code')
                     if selector['outputs'].get('mode') != 'fallback':
                         raise AssertionError('Timeout did not execute saved fallback code')
+            # Exercise the real recovery shell too, as the auto-fix completion
+            # event would. Empty network credentials must produce no delivery.
+            recovery = run_job(jobs['recovery_inbox'], repo, env, ctx, logs)
+            if recovery['result'] != 'success':
+                raise RuntimeError('Recovery inbox rehearsal failed')
         (work / 'workflow-rehearsal.json').write_text(json.dumps(reports, indent=2))
         print('WORKFLOW REHEARSAL: PASS (' + ', '.join(variants) + '; 3 cycles each)', flush=True)
         return reports
