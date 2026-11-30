@@ -139,9 +139,10 @@ class Numbers(unittest.TestCase):
 
     def test_public_status_has_counts_only(self):
         import export_status
-        self.watch([sale('s1', 'prod100', SUNDAY.date().isoformat(), 'https://www.pinterest.com/pin/9/')])
-        team.add_job(captain.today(SUNDAY), 'site_seo', 100, 'page', self.db, SUNDAY)
-        team.finish(captain.today(SUNDAY), 'site_seo', 100, 'page', 'done', 'listed-site/listed-100/index.html', self.db, SUNDAY)
+        today = auto.local_day()      # the public export uses the real clock (clock-shifted in CI parity)
+        self.watch([sale('s1', 'prod100', today, 'https://www.pinterest.com/pin/9/')])
+        team.add_job(today, 'site_seo', 100, 'page', self.db)
+        team.finish(today, 'site_seo', 100, 'page', 'done', 'listed-site/listed-100/index.html', self.db)
         status = export_status.build_status(self.db)
         marketing = status['marketing']
         self.assertEqual(marketing['jobs_done'], {'site_seo': 1})
