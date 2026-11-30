@@ -16,6 +16,14 @@ class API:
 
 
 class Candidate(unittest.TestCase):
+    def test_owner_guide_has_five_plain_lines_and_no_new_owner_setup(self):
+        text=(w.ROOT/'docs/CANDIDATE-TENGLISH.md').read_text()
+        self.assertEqual(len(text.splitlines()),5)
+        self.assertIn('emi setup cheyakkarledu',text)
+        self.assertIn('Lead push boxes',text)
+        self.assertIn('`candidate`',text)
+        self.assertIn('fail aithe live robot alage',text)
+        self.assertEqual(text.count('Next:'),1)
     def test_candidate_gate_is_protected_from_auto_fix_edits(self):
         import autofix
         self.assertTrue(autofix.protected_path('tools/candidate_preflight.py'))
