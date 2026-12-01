@@ -68,7 +68,9 @@ class LandingTests(unittest.TestCase):
             self.assertIn('h1', [tag for tag, _ in parser.tags])
             links = [attrs['href'] for tag, attrs in parser.tags if tag == 'a' and attrs.get('href', '').startswith('https:')]
             self.assertTrue(links)
-            self.assertTrue(all('utm_source=site' in link and 'utm_campaign=selltest' in link for link in links))
+            tracked = [l for l in links if '/l/' in l]
+            self.assertTrue(tracked)
+            self.assertTrue(all('utm_source=site' in link and 'utm_campaign=selltest' in link for link in tracked))
             for ref in parser.refs:
                 if not ref.startswith(('https:', '#')):
                     self.assertTrue((folder/ref).is_file(), ref)
@@ -135,7 +137,7 @@ class LandingTests(unittest.TestCase):
         for aid in ids: guardrails.decide(aid, True, self.db)
         slugs = site_builder.build(self.db, self.site, self.products)
         urls = [element.text for element in ET.parse(self.site/'sitemap.xml').getroot().iter() if element.tag.endswith('}loc')]
-        self.assertEqual(set(urls), {'https://example.com/shop/'+slug+'/' for slug in slugs})
+        self.assertEqual(set(urls), {'https://example.com/shop/'+slug+'/' for slug in slugs} | {'https://example.com/shop/'+t+'/' for t in ('licence','refund','privacy','contact','faq')})
         for slug in ('selltest-27-pack', 'selltest-27-sample'):
             text = (self.site/slug/'index.html').read_text()
             schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)[1])

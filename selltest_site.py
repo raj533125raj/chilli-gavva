@@ -96,7 +96,7 @@ def page_model(aid, sample=False, products_dir=None, db_path=None, *, pack_spec=
                 folder=pack['folder'], url=base_url(db_path)+f"/selltest-{aid}-{'sample' if sample else 'pack'}/")
 
 
-def render(model):
+def render(model, db_path=None):
     page = landing_page.generate_landing_html(model['folder'], model['title'], model['description'],
         model['files'], model['tags'], model['faq'], model['images'])
     if model['link']:
@@ -116,6 +116,11 @@ def render(model):
                         'property="og:image" content="'+html.escape(model['url']+'cover.png', quote=True)+'"')
     page = page.replace('</head>', '<link rel="canonical" href="'+html.escape(model['url'], quote=True)+'">\n'+
                         '<script type="application/ld+json">'+schema_json+'</script>\n</head>')
+    try:
+        import site_trust
+        page = site_trust.inject_footer_links(page, base_url(db_path), db_path)
+    except Exception:
+        pass
     public_check(page)
     return page
 
@@ -123,7 +128,7 @@ def render(model):
 def draft(aid, sample=False, products_dir=None, db_path=None):
     products = selltest.products_root(products_dir)
     model = page_model(aid, sample, products, db_path)
-    page = render(model)
+    page = render(model, db_path)
     source = safe_path(products, Path('samples' if sample else 'upload')/model['folder'])
     contents = {'index.html': page.encode(), 'page.json': json.dumps(model, sort_keys=True).encode()}
     for name in model['images']:

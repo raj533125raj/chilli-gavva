@@ -25,10 +25,10 @@ PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>body{{font:18px/1.6 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1.2rem;color:#1b1b1f}}
-h1{{line-height:1.2}}footer{{margin-top:3rem;font-size:.8rem;color:#666}}</style></head>
+h1{{line-height:1.2}}footer{{margin-top:3rem;font-size:.8rem;color:#666}}.trust-links a{{margin-right:.3rem}}</style></head>
 <body><main>
 {body}
-</main><footer>Written with AI assistance and approved by the site owner. No income or results are promised.</footer>
+</main><footer>Written with AI assistance and approved by the site owner. No income or results are promised.{trust}</footer>
 </body></html>
 """
 
@@ -90,8 +90,14 @@ def build(db_path=None, site_dir=None, products_dir=None):
         slug = f"{approval_id}-{slugify(page_title or title, 'page')}"
         folder = os.path.join(site_dir, slug)
         os.makedirs(folder, exist_ok=True)
+        trust = ''
+        try:
+            import site_trust, selltest_site
+            trust = '<div class="trust-links" style="margin-top:.5rem">' + site_trust.footer_links_html(selltest_site.base_url(db_path), db_path) + '</div>'
+        except Exception:
+            trust = ''
         with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-            f.write(PAGE.format(title=html.escape(page_title or title), body=body))
+            f.write(PAGE.format(title=html.escape(page_title or title), body=body, trust=trust))
         conn.execute("INSERT INTO site_pages (approval_id, slug, built_ts) VALUES (?, ?, ?)",
                      (approval_id, slug, datetime.datetime.now().isoformat(timespec="seconds")))
         built.append(slug)
@@ -105,8 +111,14 @@ def build(db_path=None, site_dir=None, products_dir=None):
     items = '\n'.join(f'<li><a href="{html.escape(s)}/">{html.escape(s)}</a></li>' for s in all_slugs)
     index = selltest_site.safe_path(site_dir, "index.html")
     import google_verification
+    trust = ''
+    try:
+        import site_trust
+        trust = '<div class="trust-links" style="margin-top:.5rem">' + site_trust.footer_links_html(selltest_site.base_url(db_path), db_path) + '</div>'
+    except Exception:
+        trust = ''
     if all_slugs:
-        index.write_text(PAGE.format(title="Pages", body="<h1>Pages</h1><ul>"+items+"</ul>").replace("</head>",google_verification.meta(db_path)+"</head>"), encoding="utf-8")
+        index.write_text(PAGE.format(title="Pages", body="<h1>Pages</h1><ul>"+items+"</ul>", trust=trust).replace("</head>",google_verification.meta(db_path)+"</head>"), encoding="utf-8")
     elif index.exists() and not google_verification.meta(db_path):
         index.unlink()
     selltest_site.sitemap(site_dir, db_path)

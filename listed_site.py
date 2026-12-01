@@ -119,7 +119,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
     active_blogs=set()
     for model in models:
         if not model.get('blog'):continue
-        url,page=site_seo.article(model,model['image_root'],base)
+        url,page=site_seo.article(model,model['image_root'],base,db_path)
         dest=selltest_site.safe_path(blog_root,str(model['pack_id']))
         dest.mkdir(parents=True,exist_ok=True)
         selltest_site.safe_path(dest,'index.html').write_text(page)
@@ -134,6 +134,12 @@ def build(db_path=None, site_dir=None, products_dir=None):
     for model in models:
         model.pop('image_root',None)
     site_seo.write_root_files(site,db_path)
+    try:
+        import site_trust
+        site_trust.build(site,db_path)
+        extra_urls.extend(site_trust.urls(base))
+    except Exception:
+        pass
     public_catalog.render(site, models, db_path, extra_urls)
     return built
 

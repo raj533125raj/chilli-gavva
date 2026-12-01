@@ -252,7 +252,7 @@ def sample_page(model, sample_url, sample_dir, base, db_path=None):
             + '<a href="' + _e(model['url']) + '">' + _e(model['title']) + '</a>.</p>')
     page = public_catalog.page('Free sample: ' + model['title'],
                                ('Free sample of ' + model['title'] + ': two real pages to try before the full version.')[:155],
-                               url, body, url + 'cover.png' if images else '')
+                               url, body, url + 'cover.png' if images else '', base=base, db_path=db_path)
     return url, page
 
 
@@ -283,7 +283,7 @@ def add_blog(aid, niche, db_path=None, now=None):
         return cur.rowcount == 1
 
 
-def article(model, pack_dir, base):
+def article(model, pack_dir, base, db_path=None):
     """A how-to article built only from listing.txt, the buyer ZIP file list and the pack's own steps."""
     import pin_ready
     import public_catalog
@@ -310,7 +310,7 @@ def article(model, pack_dir, base):
             + '. More <a href="' + _e(base + '/' + niche_slug(model['format']) + '/') + '">' + _e(category) + ' packs</a>.</p>')
     headline = 'How to use ' + title
     page = public_catalog.page(headline[:90], ('How to use ' + title + ' step by step: what is inside and simple tips.')[:155],
-                               url, body, model['url'] + 'cover.png', kind='article')
+                               url, body, model['url'] + 'cover.png', kind='article', base=base, db_path=db_path)
     return url, page
 
 

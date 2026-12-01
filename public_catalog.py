@@ -7,11 +7,21 @@ import shutil
 import xml.etree.ElementTree as ET
 import selltest_site
 
-STYLE = '''body{font:17px/1.6 system-ui,sans-serif;margin:auto;max-width:70rem;padding:1.2rem;color:#193330;background:#f7faf8}h1,h2{line-height:1.2}a{color:#175749}nav{display:flex;gap:1rem;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1.2rem}article{padding:1rem;background:white;border:1px solid #d5e5dc;border-radius:12px}img{max-width:100%;height:auto;aspect-ratio:1;object-fit:contain}.button{display:inline-block;background:#175749;color:white;padding:.6rem 1rem;border-radius:6px}p{overflow-wrap:anywhere}'''
+STYLE = '''body{font:17px/1.6 system-ui,sans-serif;margin:auto;max-width:70rem;padding:1.2rem;color:#193330;background:#f7faf8}h1,h2{line-height:1.2}a{color:#175749}nav{display:flex;gap:1rem;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1.2rem}article{padding:1rem;background:white;border:1px solid #d5e5dc;border-radius:12px}img{max-width:100%;height:auto;aspect-ratio:1;object-fit:contain}.button{display:inline-block;background:#175749;color:white;padding:.6rem 1rem;border-radius:6px}p{overflow-wrap:anywhere}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #d5e5dc;font-size:.9rem;color:#445}.trust-links a{margin-right:.3rem}'''
 
 
-def page(title, description, url, body, image='', kind='website', extra=''):
+def page(title, description, url, body, image='', kind='website', extra='', base=None, db_path=None):
     e = lambda value: html.escape(str(value), quote=True)
+    if base is None:
+        import selltest_site as _ss
+        base = _ss.base_url(db_path)
+    home = str(base).rstrip('/')
+    trust = ''
+    try:
+        import site_trust
+        trust = site_trust.footer_links_html(home, db_path)
+    except Exception:
+        trust = ''
     result = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
               '<meta name="viewport" content="width=device-width,initial-scale=1">'
               '<title>' + e(title) + '</title><meta name="description" content="' + e(description) + '">'
@@ -23,9 +33,10 @@ def page(title, description, url, body, image='', kind='website', extra=''):
               + ('<meta property="og:image" content="' + e(image) + '">' if image else '')
               + '<meta name="twitter:card" content="summary_large_image">'
               + extra + '<style>' + STYLE + '</style></head><body><header><nav>'
-              '<a href="' + e(url.split('/niche-')[0] if '/niche-' in url else url) + '">Product packs</a>'
+              '<a href="' + e(home) + '">Product packs</a>'
               '</nav></header><main><h1>' + e(title) + '</h1>' + body
-              + '</main><footer><p>Digital downloads for personal use. Review the previews before choosing.</p></footer></body></html>')
+              + '</main><footer><p>Digital downloads for personal use. Review the previews before choosing.</p>'
+              + trust + '</footer></body></html>')
     selltest_site.public_check(result)
     return result
 
@@ -56,7 +67,7 @@ def render(site, models, db_path=None, extra_urls=()):
         dest = selltest_site.safe_path(site, slug)
         dest.mkdir(exist_ok=True)
         (dest / 'index.html').write_text(catalog_page(title, 'Browse ' + title.lower() + ' and real previews.', url,
-                                             cards(items), items[0]['url'] + 'cover.png'))
+                                             cards(items), items[0]['url'] + 'cover.png', base=base, db_path=db_path))
         urls.append(url)
     for path in site.glob('niche-*'):
         if path.name not in groups:
@@ -76,7 +87,7 @@ def render(site, models, db_path=None, extra_urls=()):
     body = '<p>Useful templates and printable packs. Explore the actual previews and choose your download.</p>' + nav + cards(models) + guide_html
     selltest_site.safe_path(site, 'index.html').write_text(catalog_page(
         'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
-        models[0]['url'] + 'cover.png' if models else '', extra=verification))
+        models[0]['url'] + 'cover.png' if models else '', extra=verification, base=base, db_path=db_path))
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     root = ET.Element('{' + namespace + '}urlset')
