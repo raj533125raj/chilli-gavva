@@ -83,6 +83,12 @@ def watch(db_path=None, now=None, client=None, send=None):
                                         (str(row['aid']),int(active and row["aid"] not in sample_ids),normalized,amount if active else None,currency)).lastrowid
                     conn.execute('INSERT INTO gumroad_sales VALUES(?,?,?,?,?,?,?)',
                                  (sid,row['aid'],normalized,auto.local_day(stamp),ledger,int(active),0 if active else 1))
+                    if active and row["aid"] not in sample_ids:
+                        try:
+                            import aftersale_drafts
+                            aftersale_drafts.on_sale(sid,row['aid'],normalized,db_path,stamp)
+                        except Exception:
+                            pass
                     if analytics is not None:
                         # CXLF-1: which channel brought this buyer (referrer when Gumroad gives one), private.
                         analytics.record_sale(conn,sid,row['aid'],auto.local_day(stamp),sale.get('referrer'),site_base)

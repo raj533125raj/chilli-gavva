@@ -1106,7 +1106,7 @@ def plugins_first(text, owner_intent, plugins=None):
 
 
 # ---- command handling --------------------------------------------------------
-_COMMANDS = "status|list|view|approve|reject|packs|pack|marketing|pipeline|pause|resume|buttontest|rules|cubes|doctor|autofix_drill|help|start|today|posted|ab|week|errors"
+_COMMANDS = "status|list|view|approve|reject|packs|pack|marketing|aftersale|pipeline|pause|resume|buttontest|rules|cubes|doctor|autofix_drill|help|start|today|posted|ab|week|errors"
 # "/approve 4", "/approve" or "/approve@bot 4 5": anything after a real slash command is fine.
 _SLASH_CMD = re.compile(rf"^/({_COMMANDS})(?:@\w+)?(?:\s+(.*))?$", re.IGNORECASE | re.DOTALL)
 # Without a slash only the bare form counts: "approve 4", "approve 4, 5", "list". A normal sentence such as
@@ -1959,6 +1959,17 @@ def handle_command(cmd, ids, db_path=None):
         return pack_detail_text(ids[0], db_path) if ids else "Send /pack <number> to view pack details."
     if cmd == "marketing":
         return marketing_text(ids[0] if ids else None)
+    if cmd == "aftersale":
+        import aftersale_drafts
+        drafts = aftersale_drafts.list_drafts(db_path)
+        if not drafts:
+            return "After-sale drafts levu.\nNext: /status"
+        lines = ["After-sale drafts (owner only, robot never emails buyers):"]
+        for d in drafts[:10]:
+            lines.append(f"#{d['id']} [{d['status']}] {d['title']}")
+        lines.append(aftersale_drafts.weekly_summary(db_path))
+        lines.append("Next: /view <id> or /approve <id>")
+        return "\n".join(lines)
     if cmd == "list":
         return list_text(db_path)
     if cmd == "view":

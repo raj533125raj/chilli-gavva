@@ -230,6 +230,15 @@ def request_approval(kind, title, payload, review=None, db_path=None):
     return approval_id
 
 
+def add_approval(kind, title, text, payload=None, db_path=None):
+    """Convenience wrapper: store text as payload text; payload dict kept in review/json as needed."""
+    if isinstance(payload, dict):
+        payload = json.dumps(payload)
+    elif payload is None:
+        payload = text
+    return request_approval(kind, title, payload, review=text, db_path=db_path)
+
+
 def set_review(approval_id, review, db_path=None):
     conn = connect(db_path)
     conn.execute("UPDATE approvals SET review = ? WHERE id = ?", (review, approval_id))
