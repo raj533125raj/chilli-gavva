@@ -1487,6 +1487,15 @@ def _buyer_listing(spec, facts, files):
     tags += ["digital files", "personal use", "download guide"]
     listing["tags"] = list(dict.fromkeys(tag.casefold() for tag in tags if 0 < len(tag) <= 20))[:10]
     details = [plain(line.split(" — ", 1)[-1].replace("`", "")) for line in facts.get("contents", [])]
+    # KLB: mention week-start and paper-size variants clearly when present.
+    variant_notes = []
+    names = [str(f) for f in files]
+    if any("monday-start" in n.lower() for n in names) and any(re.search(r"-A4\.pdf$", n, re.I) for n in names) and any("monday-start" not in n.lower() and n.lower().endswith('.pdf') for n in names):
+        variant_notes.append("Includes both Sunday-start and Monday-start calendar versions.")
+    if any(re.search(r"-A4\.pdf$", n, re.I) for n in names) and any(re.search(r"-Letter\.pdf$", n, re.I) for n in names):
+        variant_notes.append("Includes both A4 and US Letter paper sizes.")
+    if variant_notes:
+        details = list(dict.fromkeys(details + variant_notes))
     steps = [plain(step) for step in spec.get("instructions", [])]
     if not steps:
         steps = ["Download and extract the archive, then open the included files. Read the guide before using them."]
@@ -1534,8 +1543,13 @@ def _build_planner(folder, spec):
         name = f"{spec['short_name']}-{size}.pdf"
         build_planner_pdf(os.path.join(folder, name), planner_spec, size)
         files.append(name)
-    return files, ["Print the A4 or US Letter PDF at 100% scale (or use it in a PDF annotation app).",
-                   "Print as many copies as you need for personal use."]
+    files, how_to, variant_notes = build_pack_variants(folder, spec, files, [
+        "Print the A4 or US Letter PDF at 100% scale (or use it in a PDF annotation app).",
+        "Print as many copies as you need for personal use.",
+    ])
+    if variant_notes:
+        how_to.append("Variants included in this pack: " + "; ".join(variant_notes) + ".")
+    return files, how_to
 
 
 def _build_notion(folder, spec):
@@ -1742,6 +1756,141 @@ def _build_resume(folder, spec):
 
 LICENSE_TEXT = "Personal use only. Do not resell or share the files.\n"
 
+
+# ---- KLB: variants inside the same pack ------------------------------------------------
+MAX_VARIANT_FILES = 4
+
+
+def _week_start_label(calendar_kind):
+    import pdf_design
+    kind = pdf_design.CALENDARS.get(calendar_kind or "jan-dec", pdf_design.CALENDARS["jan-dec"])
+    return pdf_design.DAY_NAMES.get(kind["first_weekday"], "Sunday")
+
+
+def dated_calendar_variants(spec):
+    """Return specs to build: original + opposite week-start variant for dated/weekly calendars.
+
+    Max 1 extra variant (2 files A4+Letter = 2 extra). Original spec is returned unchanged
+    as the first item. Only applies to dated_planner or specs with dated weekly/calendar pages.
+    """
+    base = dict(spec)
+    kind = base.get("kind")
+    has_dated_calendar = kind == "dated_planner"
+    if not has_dated_calendar:
+        dated = base.get("dated_pages") or {}
+        has_dated_calendar = bool(dated.get("weekly") or dated.get("year_overview"))
+    if not has_dated_calendar:
+        return [base]
+    cal = base.get("calendar") or "jan-dec"
+    import pdf_design
+    current = pdf_design.CALENDARS.get(cal, pdf_design.CALENDARS["jan-dec"])
+    # Alternate between Sunday-start and Monday-start calendar families.
+    if current["first_weekday"] == 6:
+        alt_cal = "uk-academic"
+    else:
+        alt_cal = "us-academic" if cal == "uk-academic" else "jan-dec"
+    if alt_cal == cal:
+        return [base]
+    alt = copy.deepcopy(base)
+    alt["calendar"] = alt_cal
+    alt["variant_of"] = base.get("short_name") or base.get("name")
+    alt["variant_label"] = _week_start_label(alt_cal) + " start"
+    # Recompute dated_pages range for the alternate calendar's 12-month span.
+    if isinstance(alt.get("dated_pages"), dict):
+        try:
+            months, _first = pdf_design.planner_months(alt)
+            first = datetime.date(*months[0], 1)
+            last_month = months[-1]
+            last = datetime.date(*last_month, __import__('calendar').monthrange(*last_month)[1])
+            dp = dict(alt["dated_pages"])
+            dp["start"] = first.isoformat()
+            dp["end"] = last.isoformat()
+            alt["dated_pages"] = dp
+        except Exception:
+            return [base]
+    base_label = _week_start_label(cal) + " start"
+    base = copy.deepcopy(base)
+    base["variant_label"] = base_label
+    return [base, alt]
+
+
+def _variant_file_name(short_name, variant_label, size):
+    label = re.sub(r"[^a-z0-9]+", "-", str(variant_label).lower()).strip("-")
+    return f"{short_name}-{label}-{size}.pdf"
+
+
+def build_pack_variants(folder, spec, files, how_to):
+    """Add printable variants inside the same product folder.
+
+    Returns (files, how_to, variant_notes). At most MAX_VARIANT_FILES extra files.
+    """
+    variant_notes = []
+    kind = spec.get("kind")
+    printable = kind in ("planner", "dated_planner") or any(f.lower().endswith(".pdf") for f in files)
+    if not printable:
+        return files, how_to, variant_notes
+
+    # Ensure A4 and Letter both exist for printable packs when missing.
+    pdfs = [f for f in files if f.lower().endswith(".pdf")]
+    has_a4 = any(re.search(r"-A4\.pdf$", f, re.I) for f in pdfs)
+    has_letter = any(re.search(r"-Letter\.pdf$", f, re.I) for f in pdfs)
+    if pdfs and (not has_a4 or not has_letter):
+        # Try to build missing size from a known planner builder.
+        if kind in ("planner", "dated_planner"):
+            builder = build_dated_planner_pdf if kind == "dated_planner" else build_planner_pdf
+            for size, present in (("A4", has_a4), ("Letter", has_letter)):
+                if present:
+                    continue
+                name = f"{spec['short_name']}-{size}.pdf"
+                target = os.path.join(folder, name)
+                if not os.path.exists(target):
+                    planner_spec = dict(spec)
+                    import pdf_themes
+                    pdf_themes.register_themes_in_pdf_design()
+                    if "style" not in planner_spec:
+                        planner_spec["style"] = pdf_themes.get_theme_for_spec(spec)["slug"]
+                    builder(target, planner_spec, size)
+                    files.append(name)
+                    variant_notes.append(f"{size} PDF")
+
+    # Calendar week-start variants for dated/weekly calendars.
+    variants = dated_calendar_variants(spec)
+    extra_added = 0
+    if len(variants) > 1:
+        base_label = variants[0].get("variant_label", "")
+        for variant in variants[1:]:
+            if extra_added >= MAX_VARIANT_FILES:
+                break
+            label = variant.get("variant_label") or "Variant"
+            for size in ("A4", "Letter"):
+                if extra_added >= MAX_VARIANT_FILES:
+                    break
+                vname = _variant_file_name(spec["short_name"], label, size)
+                target = os.path.join(folder, vname)
+                if os.path.exists(target):
+                    if vname not in files:
+                        files.append(vname)
+                    continue
+                planner_spec = dict(variant)
+                import pdf_themes
+                pdf_themes.register_themes_in_pdf_design()
+                if "style" not in planner_spec:
+                    planner_spec["style"] = pdf_themes.get_theme_for_spec(spec)["slug"]
+                builder = build_dated_planner_pdf if kind == "dated_planner" else build_planner_pdf
+                builder(target, planner_spec, size)
+                files.append(vname)
+                extra_added += 1
+            if extra_added:
+                variant_notes.append(f"{label} calendar (A4 and US Letter)")
+    # Dedupe while preserving order
+    seen = set()
+    deduped = []
+    for f in files:
+        if f not in seen:
+            seen.add(f)
+            deduped.append(f)
+    return deduped, how_to, variant_notes[:4]
+
 def _build_dated_planner(folder, spec):
     files = []
     # Ensure theme from spec or niche default is applied
@@ -1758,9 +1907,13 @@ def _build_dated_planner(folder, spec):
     import pdf_design
     months, first = pdf_design.planner_months(spec)
     span = (f"{_calendar_name(months[0])} to {_calendar_name(months[-1])}")
-    return files, ["Print the A4 or US Letter PDF at 100% scale (or use it in a PDF annotation app).",
-                   f"Every month from {span} has its own calendar page; weeks start on "
-                   f"{pdf_design.DAY_NAMES[first]}."]
+    notes = [f"Every month from {span} has its own calendar page; weeks start on {pdf_design.DAY_NAMES[first]}."]
+    files, how_to, variant_notes = build_pack_variants(folder, spec, files, [
+        "Print the A4 or US Letter PDF at 100% scale (or use it in a PDF annotation app).",
+    ] + notes)
+    if variant_notes:
+        how_to.append("Variants included in this pack: " + "; ".join(variant_notes) + ".")
+    return files, how_to
 
 
 def _calendar_name(year_month):
@@ -1790,6 +1943,9 @@ def get_builder_dispatch(kind: str):
                 how_to = instructions if isinstance(instructions, list) else [str(instructions)]
                 renamed = standard_pdf_names(folder, spec)
                 files = [renamed.get(os.path.basename(str(name)), name) for name in created_files]
+                files, how_to, variant_notes = build_pack_variants(folder, spec, files, how_to)
+                if variant_notes:
+                    how_to.append("Variants included in this pack: " + "; ".join(variant_notes) + ".")
                 return list(files), how_to
             return _adapted_builder
     except Exception:

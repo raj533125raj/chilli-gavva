@@ -369,13 +369,14 @@ def image_facts(folder):
             import calendar
             months = [(int(t.split()[1]), list(calendar.month_name).index(t.split()[0])) for t in f["titles"]
                       if len(t.split()) == 2 and t.split()[0] in calendar.month_name[1:] and t.split()[1].isdigit()]
-            first, last = months[0], months[-1]
-            out["dated"] = pdf_design.year_label(months)                      # "2027" or "2027-28"
-            out["dated_range"] = (f"{calendar.month_abbr[first[1]]} {first[0]} - "
-                                  f"{calendar.month_abbr[last[1]]} {last[0]}")
+            if months:
+                first, last = months[0], months[-1]
+                out["dated"] = pdf_design.year_label(months)                      # "2027" or "2027-28"
+                out["dated_range"] = (f"{calendar.month_abbr[first[1]]} {first[0]} - "
+                                      f"{calendar.month_abbr[last[1]]} {last[0]}")
             for page in f["page_items"]:                                       # the first month page's grid
                 big = " ".join(t for fo, s, _, _, t in page["items"] if fo == "F2" and s >= 18)
-                if big == f"{calendar.month_name[first[1]]} {first[0]}":
+                if months and big == f"{calendar.month_name[months[0][1]]} {months[0][0]}":
                     heads = sorted((x, t) for fo, s, x, _, t in page["items"] if s == 9 and t in
                                    ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"))
                     out["week_start"] = {"Sun": "Sunday", "Mon": "Monday"}.get(heads[0][1]) if heads else None
