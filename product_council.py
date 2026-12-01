@@ -299,6 +299,25 @@ def run_judge(draft_text: str, topic: str, qa_score: int, conviction: int,
 
 
 # --- Council Pipeline Execution ---
+def _budget_mode() -> str:
+    """normal|light|critical_only from current LLM caps. No env needed."""
+    try:
+        day_cap = guardrails.daily_cap()
+        week_cap = guardrails.weekly_cap()
+        used_day = guardrails.calls_today()
+        used_week = guardrails.weekly_calls()
+        day_ratio = (used_day / day_cap) if day_cap else 1.0
+        week_ratio = (used_week / week_cap) if week_cap else 1.0
+        worst = max(day_ratio, week_ratio)
+        if worst >= 0.95:
+            return "critical_only"
+        if worst >= 0.80:
+            return "light"
+    except Exception:
+        return "normal"
+    return "normal"
+
+
 def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
                 ctx: Optional[Dict[str, Any]] = None, db_path: Optional[str] = None,
                 max_rounds: int = 3, max_ai_calls: int = 8, require_ai: bool = False, rewrite: bool = True) -> Dict[str, Any]:
@@ -309,6 +328,15 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
             "verdict": "SKIPPED",
             "draft_text": draft_text
         }
+
+    mode = _budget_mode()
+    if mode == "critical_only":
+        max_rounds = 1
+        max_ai_calls = min(max_ai_calls, 1)
+        rewrite = False
+    elif mode == "light":
+        max_rounds = min(max_rounds, 2)
+        max_ai_calls = min(max_ai_calls, 4)
 
     current_draft = draft_text or ""
     approval = guardrails.get_approval(approval_id, db_path) if approval_id else None
@@ -334,8 +362,9 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
                    "; ".join(weaknesses[:3]), db_path=db_path)
 
         # 2. Buyer's Voice
+        allow_buyer = ai_calls < max_ai_calls and mode != "critical_only"
         buyer_res, b_calls = run_buyer(current_draft, topic, ctx=ctx, db_path=db_path,
-                                       allow_ai=(ai_calls < max_ai_calls))
+                                       allow_ai=allow_buyer)
         ai_calls += b_calls
         last_conviction = buyer_res.get("conviction", 5)
         buyer_answer = buyer_res.get("answer", "")
@@ -423,7 +452,8 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
         "top_fix": last_top_fix,
         "reasons": last_reasons,
         "draft_text": current_draft,
-        "ai_calls": ai_calls
+        "ai_calls": ai_calls,
+        "budget_mode": mode,
     }
 
 

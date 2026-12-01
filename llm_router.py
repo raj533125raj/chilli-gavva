@@ -31,6 +31,7 @@ in health. All runtime calls still obey the global budget and injection guard.
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
 import os
