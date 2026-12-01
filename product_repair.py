@@ -1,20 +1,21 @@
 """product_repair.py — Repair old "NEEDS FIX" products safely and cheaply.
 
 For each built product whose truth check verdict is NEEDS FIX, decides the cheapest honest fix:
-  (a) Rewrite the listing / README so it promises ONLY what the files really contain
-      (using existing truth_check facts + sanitizing helpers, read-only imports).
-  (b) If a missing promised part is small (e.g., dated/daily page), ask the existing
-      builder to rebuild once.
+  (a) Rewrite listing / README / cover idea so it promises ONLY what the files really contain.
+  (b) Raw markdown in listing images -> redraw the images from real files.
+  (c) Missing / invalid listing image -> make cover/previews from real files.
+  (d) If a missing promised part is small (e.g., dated/daily page), rebuild once.
 
-Max 3 repairs per day, respecting the daily AI cap and kill switch.
-Re-runs truth check after repair and records the verdict (READY or still NEEDS FIX + reason)
-in the database tables the pipeline already uses (truth_checks and product_builds).
+Max 2 repair rounds per pack per day; after that the pack is held with a reason.
+Max 3 packs attempted per daily run. Respects kill switch / automation hold.
+Re-runs truth check after repair and records the verdict in truth_checks/product_builds.
 Never raises on run_daily: exceptions are caught, recorded, and returned in a summary dict.
 """
 
+import datetime
+import json
 import os
 import re
-import sys
 import logging
 from typing import Dict, Any, Optional, List, Tuple
 
@@ -27,10 +28,12 @@ logger = logging.getLogger(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PRODUCTS_DIR = os.path.join(BASE_DIR, "exported_content", "products")
 DEFAULT_MAX_REPAIRS = 3
+MAX_ROUNDS_PER_PACK_PER_DAY = 2
+REQUIRED_IMAGES = ("cover.png", "preview-1.png", "preview-2.png", "preview-3.png")
 
 
 def connect(db_path=None):
-    """Database connection ensuring truth_checks and product_builds exist."""
+    """Database connection ensuring truth_checks, product_builds, and repair log exist."""
     conn = guardrails.connect(db_path)
     conn.execute(
         "CREATE TABLE IF NOT EXISTS product_builds ("
@@ -41,16 +44,128 @@ def connect(db_path=None):
         "CREATE TABLE IF NOT EXISTS truth_checks ("
         "approval_id INTEGER PRIMARY KEY, verdict TEXT, score INTEGER, notified TEXT)"
     )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS product_repair_log ("
+        "approval_id INTEGER, day TEXT, round INTEGER, verdict TEXT, action TEXT, "
+        "reason TEXT, ts TEXT, PRIMARY KEY (approval_id, day, round))"
+    )
     conn.commit()
     return conn
+
+
+def _utc_day(now=None) -> str:
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=datetime.timezone.utc)
+    return now.astimezone(datetime.timezone.utc).date().isoformat()
+
+
+def _repair_rounds_today(conn, approval_id: int, day: str) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) FROM product_repair_log WHERE approval_id = ? AND day = ?",
+        (approval_id, day),
+    ).fetchone()
+    return int(row[0] or 0) if row else 0
+
+
+def _log_repair(conn, approval_id: int, day: str, verdict: str, action: str, reason: str) -> int:
+    round_no = _repair_rounds_today(conn, approval_id, day) + 1
+    ts = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat()
+    conn.execute(
+        "INSERT OR REPLACE INTO product_repair_log "
+        "(approval_id, day, round, verdict, action, reason, ts) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (approval_id, day, round_no, verdict, action, (reason or "")[:300], ts),
+    )
+    conn.commit()
+    return round_no
+
+
+def _hold_for_day(conn, approval_id: int, folder: str, day: str, reason: str) -> Dict[str, Any]:
+    note = f"held: {reason}"[:300]
+    conn.execute(
+        "UPDATE product_builds SET status = 'needs_fix', note = ? WHERE approval_id = ?",
+        (note, approval_id),
+    )
+    conn.execute(
+        "INSERT OR REPLACE INTO truth_checks (approval_id, verdict, score, notified) "
+        "VALUES (?, 'needs fix', COALESCE((SELECT score FROM truth_checks WHERE approval_id = ?), 0), 'needs fix')",
+        (approval_id, approval_id),
+    )
+    conn.commit()
+    return {
+        "approval_id": approval_id,
+        "folder": folder,
+        "verdict": "held",
+        "action": "hold",
+        "problems": [reason],
+    }
+
+
+def _missing_or_invalid_images(folder: str) -> List[str]:
+    files = set(os.listdir(folder)) if os.path.isdir(folder) else set()
+    missing = [name for name in REQUIRED_IMAGES if name not in files]
+    invalid = []
+    for name in REQUIRED_IMAGES:
+        if name in missing:
+            continue
+        path = os.path.join(folder, name)
+        try:
+            from PIL import Image
+            with Image.open(path) as img:
+                if min(img.size) < 100:
+                    raise ValueError("placeholder")
+                img.verify()
+        except Exception:
+            invalid.append(name)
+    return missing + invalid
+
+
+def _redraw_listing_images(folder: str) -> List[str]:
+    """Redraw listing images from real product files. Returns written file names."""
+    spec = product_builder.spec_from_folder(folder)
+    written = product_builder.write_listing_images(folder, spec)
+    # Keep README/listing facts in sync with rewritten images/copy.
+    facts = truth_check.facts(folder)
+    listing_path = os.path.join(folder, "listing.md")
+    readme_path = os.path.join(folder, "README.md")
+    if os.path.exists(listing_path):
+        with open(listing_path, "r", encoding="utf-8", errors="ignore") as f:
+            content = f.read()
+        if "**" in content:
+            with open(listing_path, "w", encoding="utf-8") as f:
+                f.write(re.sub(r"\*{2,}", "", content))
+    if os.path.exists(readme_path):
+        with open(readme_path, "r", encoding="utf-8", errors="ignore") as f:
+            content = f.read()
+        if "**" in content:
+            with open(readme_path, "w", encoding="utf-8") as f:
+                f.write(re.sub(r"\*{2,}", "", content))
+    _ensure_extra_proof_promises(listing_path, readme_path, facts)
+    return written
 
 
 def _unmet_claims_and_problems(folder: str) -> Tuple[List[str], Dict[str, Any], Dict[str, Any]]:
     """Inspect the folder with truth_check. Return (problems, check_res, facts)."""
     check_res = truth_check.check(folder, with_images=False)
-    problems = check_res.get("problems", [])
+    problems = list(check_res.get("problems", []))
     facts = truth_check.facts(folder)
-    return problems, check_res, facts
+    bad_images = _missing_or_invalid_images(folder)
+    if bad_images:
+        problems.append(f"Missing or invalid listing images: {', '.join(sorted(set(bad_images)))}")
+    try:
+        image_text = truth_check.image_texts(folder)
+    except Exception:
+        image_text = []
+    if any("**" in t for t in image_text):
+        problems.append("raw ** symbols in the listing images")
+    # Deduplicate while preserving order.
+    seen = set()
+    deduped = []
+    for p in problems:
+        if p not in seen:
+            seen.add(p)
+            deduped.append(p)
+    return deduped, check_res, facts
 
 
 def sanitize_listing_text_for_facts(text: str, facts: Dict[str, Any], kind: str) -> str:
@@ -113,14 +228,63 @@ def sanitize_listing_text_for_facts(text: str, facts: Dict[str, Any], kind: str)
         while words and words[0].lower() in truth_check._NOT_NAMES:
             words = words[1:]
         if not words:
-            return full
+            return ""
         part = f"{' '.join(words)} {suffix}".strip().lower()
         part_words = [w for w in re.findall(r"[a-z]+", part) if w not in ("database", "page", "sheet", "tab", "tracker", "section", "the", "and")]
         if part_words and any(all(w in n for w in part_words) for n in proven_names):
             return full
-        return f"{prefix.lower()} {suffix}"
+        return ""
 
     cleaned = truth_check._NAMED.sub(repl_unproven_named, cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\s+,", ",", cleaned)
+    cleaned = re.sub(r",\s*,+", ", ", cleaned)
+    cleaned = re.sub(r"(,\s*)+(?=[\.\n]|$)", "", cleaned)
+    # Second pass catches named parts left lowercase/capitalized oddly after rewrites.
+    cleaned = truth_check._NAMED.sub(repl_unproven_named, cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\s+,", ",", cleaned)
+    cleaned = re.sub(r",\s*,+", ", ", cleaned)
+    cleaned = re.sub(r"(,\s*)+(?=[\.\n]|$)", "", cleaned)
+
+    # 8b. Remove any remaining unproven named parts (case-insensitive second pass).
+    proven_names = set(truth_check._names(facts))
+    for _ in range(2):
+        for m in list(truth_check._NAMED.finditer(cleaned)):
+            full = m.group(0)
+            prefix = m.group(1)
+            suffix = m.group(2)
+            words = prefix.split()
+            while words and words[0].lower() in truth_check._NOT_NAMES:
+                words = words[1:]
+            if not words:
+                cleaned = cleaned.replace(full, "", 1)
+                continue
+            part = f"{' '.join(words)} {suffix}".strip().lower()
+            part_words = [w for w in re.findall(r"[a-z]+", part) if w not in ("database", "page", "sheet", "tab", "tracker", "section", "the", "and")]
+            if part_words and any(all(w in n for w in part_words) for n in proven_names):
+                continue
+            cleaned = re.sub(re.escape(full), "", cleaned, count=1, flags=re.I)
+        # catch lowercased remnants like "mrr tracker", "currencyrates tab"
+        lower_named = re.compile(r"\b([a-z][\w'’&-]*(?:\s+[a-z][\w'’&-]*){0,3})\s+(database|page|sheet|tab|tracker|section)s?\b")
+        for m in list(lower_named.finditer(cleaned)):
+            full = m.group(0)
+            prefix = m.group(1)
+            suffix = m.group(2)
+            words = prefix.split()
+            while words and words[0].lower() in truth_check._NOT_NAMES:
+                words = words[1:]
+            if not words:
+                continue
+            part = f"{' '.join(words)} {suffix}".strip().lower()
+            part_words = [w for w in re.findall(r"[a-z]+", part) if w not in ("database", "page", "sheet", "tab", "tracker", "section", "the", "and")]
+            if part_words and any(all(w in n for w in part_words) for n in proven_names):
+                continue
+            cleaned = re.sub(re.escape(full), "", cleaned, count=1, flags=re.I)
+        cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+        cleaned = re.sub(r"\s+,", ",", cleaned)
+        cleaned = re.sub(r",\s*,+", ", ", cleaned)
+        cleaned = re.sub(r"(,\s*)+(?=[\.\n]|$)", "", cleaned)
 
     # 9. Adjust page/sheet/database counts
     actual_count = facts["pages"] if facts["kind"] == "pdf" else (len(facts["sheets"]) or len(facts["md"]) + len(facts["csv"]))
@@ -298,48 +462,126 @@ def repair_by_rebuild(folder: str, approval_id: int, out_dir: str) -> bool:
 
 
 def repair_product(approval_id: int, folder_name: str, db_path: Optional[str] = None,
-                   out_dir: Optional[str] = None) -> Dict[str, Any]:
+                   out_dir: Optional[str] = None, now=None) -> Dict[str, Any]:
     """Attempt the cheapest honest repair for one product folder."""
     out_dir = out_dir or PRODUCTS_DIR
-    folder = os.path.join(out_dir, folder_name)
-    if not os.path.isdir(folder):
-        return {"approval_id": approval_id, "verdict": "needs fix", "reason": "Folder not found"}
+    day = _utc_day(now)
+    conn = connect(db_path)
+    try:
+        folder = os.path.join(out_dir, folder_name)
+        if not os.path.isdir(folder):
+            return {"approval_id": approval_id, "folder": folder_name, "verdict": "needs fix",
+                    "action": "missing", "problems": ["Folder not found"]}
 
-    problems, check_res, facts = _unmet_claims_and_problems(folder)
-    if check_res.get("verdict") == "ready":
-        _record_verdict(db_path, approval_id, folder_name, "ready", check_res.get("score", 100), [])
-        return {"approval_id": approval_id, "verdict": "ready", "action": "none"}
+        rounds_today = _repair_rounds_today(conn, approval_id, day)
+        if rounds_today >= MAX_ROUNDS_PER_PACK_PER_DAY:
+            return _hold_for_day(
+                conn, approval_id, folder_name, day,
+                f"2 repair rounds ayyayi, inka fix avvaledu; owner review kavali ({day})",
+            )
 
-    action_taken = "none"
+        problems, check_res, facts = _unmet_claims_and_problems(folder)
+        if check_res.get("verdict") == "ready" and not _missing_or_invalid_images(folder):
+            _record_verdict(db_path, approval_id, folder_name, "ready", check_res.get("score", 100), [])
+            return {"approval_id": approval_id, "folder": folder_name, "verdict": "ready", "action": "none", "problems": []}
 
-    # Strategy (a) or (b): Decide cheapest honest fix
-    if _can_small_rebuild(problems, facts):
-        success = repair_by_rebuild(folder, approval_id, out_dir)
-        action_taken = "small_rebuild"
-        if success:
-            facts = truth_check.facts(folder)
+        actions = []
+        reasons = " | ".join(problems[:3])
+
+        bad_images = _missing_or_invalid_images(folder)
+        raw_md_images = any("raw **" in p.lower() and "image" in p.lower() for p in problems)
+        image_problem = bad_images or raw_md_images or any("listing image" in p.lower() for p in problems)
+        small_rebuild_initial = _can_small_rebuild(problems, facts)
+
+        # (d-first for small structural gaps) rebuild once when a small dated/weekly part is missing.
+        if small_rebuild_initial:
+            if repair_by_rebuild(folder, approval_id, out_dir):
+                actions.append("small_rebuild")
+                facts = truth_check.facts(folder)
+            else:
+                actions.append("small_rebuild_failed")
+
+        # (a) rewrite listing/readme/cover idea to match facts only.
+        facts = truth_check.facts(folder)
+        problems, check_res, facts = _unmet_claims_and_problems(folder)
+        listing_promises = any(
+            p.startswith("Promises '") or "red flag" in p.lower() or "promises" in p.lower()
+            for p in problems
+        )
+        if listing_promises or (not image_problem and not small_rebuild_initial):
             repair_by_listing_rewrite(folder, facts)
-        else:
-            repair_by_listing_rewrite(folder, facts)
-            action_taken = "listing_rewrite_fallback"
-    else:
+            if "listing_rewrite" not in actions:
+                actions.append("listing_rewrite")
+
+        # (b)/(c) redraw missing/bad/raw-markdown images from real pages/files.
+        problems, check_res, facts = _unmet_claims_and_problems(folder)
+        bad_images = _missing_or_invalid_images(folder)
+        raw_md_images = any("raw **" in p.lower() and "image" in p.lower() for p in problems)
+        image_problem = bad_images or raw_md_images or any("listing image" in p.lower() for p in problems)
+        if image_problem or "raw **" in " ".join(problems).lower():
+            try:
+                _redraw_listing_images(folder)
+                actions.append("redraw_images")
+            except Exception as exc:
+                logger.warning("Image redraw failed for #%s: %s", approval_id, exc)
+                actions.append("redraw_images_failed")
+
+        # Final listing cleanup after rebuild/redraw.
+        facts = truth_check.facts(folder)
         repair_by_listing_rewrite(folder, facts)
-        action_taken = "listing_rewrite"
 
-    # Re-run truth check after repair
-    tc_result = product_builder.truth_check_folder(approval_id, folder_name, db_path=db_path, out_dir=out_dir,
-                                                   notify_fn=lambda msg: True)
-    verdict = tc_result.get("verdict", "needs fix")
-    remaining_problems = tc_result.get("problems", [])
-
-    return {
-        "approval_id": approval_id,
-        "folder": folder_name,
-        "action": action_taken,
-        "verdict": verdict,
-        "score": tc_result.get("score", 0),
-        "problems": remaining_problems,
-    }
+        tc_result = product_builder.truth_check_folder(
+            approval_id, folder_name, db_path=db_path, out_dir=out_dir, notify_fn=lambda msg: True
+        )
+        verdict = tc_result.get("verdict", "needs fix")
+        remaining = tc_result.get("problems", [])
+        bad_after = _missing_or_invalid_images(folder)
+        if bad_after and verdict == "ready":
+            verdict = "needs fix"
+            remaining = remaining + [f"Missing or invalid listing images: {', '.join(sorted(set(bad_after)))}"]
+        # truth_check_folder() with notify_fn records verdict to DB; keep that, but log our round.
+        try:
+            log_conn = connect(db_path)
+            try:
+                _log_repair(log_conn, approval_id, day, verdict, "+".join(actions) or "none", reasons)
+                rounds_after = _repair_rounds_today(log_conn, approval_id, day)
+            finally:
+                log_conn.close()
+        except Exception:
+            rounds_after = 1
+        action = "+".join(actions) or "none"
+        # Backward-compatible primary action names expected by existing tests/callers.
+        if "small_rebuild" in actions:
+            action = "small_rebuild"
+        elif "small_rebuild_failed" in actions and "listing_rewrite" in actions:
+            action = "listing_rewrite_fallback"
+        elif actions == ["listing_rewrite"]:
+            action = "listing_rewrite"
+        result = {
+            "approval_id": approval_id,
+            "folder": folder_name,
+            "action": action,
+            "actions": actions,
+            "verdict": verdict,
+            "score": tc_result.get("score", 0),
+            "problems": remaining,
+            "rounds_today": rounds_after,
+        }
+        if verdict != "ready" and rounds_after >= MAX_ROUNDS_PER_PACK_PER_DAY:
+            hold_conn = connect(db_path)
+            try:
+                hold = _hold_for_day(
+                    hold_conn, approval_id, folder_name, day,
+                    f"2 repair rounds ayyayi, inka fix avvaledu: {'; '.join(remaining[:2])[:180]}",
+                )
+            finally:
+                hold_conn.close()
+            result.update(hold)
+            result["action"] = action
+            result["actions"] = actions
+        return result
+    finally:
+        conn.close()
 
 
 def _record_verdict(db_path: Optional[str], approval_id: int, folder: str, verdict: str,
@@ -395,17 +637,21 @@ def get_products_needing_repair(db_path: Optional[str] = None, out_dir: Optional
 
 
 def run_daily(db_path: Optional[str] = None, out_dir: Optional[str] = None,
-              llm=None, max_repairs: int = DEFAULT_MAX_REPAIRS) -> Dict[str, Any]:
+              llm=None, max_repairs: int = DEFAULT_MAX_REPAIRS, now=None) -> Dict[str, Any]:
     """Public daily entry point for product repairs.
 
     Guarded: catches all unexpected exceptions, records them, and returns a summary.
-    Never crashes or stops the normal pipeline. Respects kill switch and daily limit of 3 repairs.
+    Never crashes or stops the normal pipeline. Respects kill switch and daily limit.
+    Max 2 repair rounds per pack per day; then the pack is held with a reason.
     """
+    day = _utc_day(now)
     summary: Dict[str, Any] = {
         "status": "ok",
+        "day": day,
         "attempted": 0,
         "repaired": 0,
         "still_needs_fix": 0,
+        "held": 0,
         "errors": 0,
         "results": [],
     }
@@ -426,14 +672,18 @@ def run_daily(db_path: Optional[str] = None, out_dir: Optional[str] = None,
 
         repairs_allowed = min(max_repairs, DEFAULT_MAX_REPAIRS)
         for item in candidates[:repairs_allowed]:
-            summary["attempted"] += 1
             app_id = item["approval_id"]
             folder = item["folder"]
+            summary["attempted"] += 1
             try:
-                res = repair_product(app_id, folder, db_path=db_path, out_dir=out_dir)
+                res = repair_product(app_id, folder, db_path=db_path, out_dir=out_dir, now=now)
                 summary["results"].append(res)
-                if res.get("verdict") == "ready":
+                verdict = res.get("verdict")
+                if verdict == "ready":
                     summary["repaired"] += 1
+                elif verdict == "held":
+                    summary["held"] += 1
+                    summary["still_needs_fix"] += 1
                 else:
                     summary["still_needs_fix"] += 1
             except Exception as item_exc:
@@ -452,12 +702,70 @@ def run_daily(db_path: Optional[str] = None, out_dir: Optional[str] = None,
         summary["status"] = "error"
         summary["error"] = str(exc)
 
+    try:
+        conn = connect(db_path)
+        try:
+            _save_daily_summary(conn, summary.get("day", day), summary)
+        finally:
+            conn.close()
+    except Exception:
+        pass
     return summary
 
 
-if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description="Repair 'NEEDS FIX' products")
+def _save_daily_summary(conn, day: str, summary: Dict[str, Any]) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS product_repair_daily (day TEXT PRIMARY KEY, repaired INTEGER, held INTEGER, still_needs_fix INTEGER, attempted INTEGER, ts TEXT)"
+    )
+    conn.execute(
+        "INSERT OR REPLACE INTO product_repair_daily (day,repaired,held,still_needs_fix,attempted,ts) VALUES (?,?,?,?,?,?)",
+        (
+            day,
+            int(summary.get("repaired", 0) or 0),
+            int(summary.get("held", 0) or 0),
+            int(summary.get("still_needs_fix", 0) or 0),
+            int(summary.get("attempted", 0) or 0),
+            datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(),
+        ),
+    )
+    conn.commit()
+
+
+def last_daily_summary(db_path: Optional[str] = None, now=None) -> Dict[str, Any]:
+    day = _utc_day(now)
+    conn = connect(db_path)
+    try:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS product_repair_daily (day TEXT PRIMARY KEY, repaired INTEGER, held INTEGER, still_needs_fix INTEGER, attempted INTEGER, ts TEXT)"
+        )
+        row = conn.execute(
+            "SELECT repaired, held, still_needs_fix, attempted FROM product_repair_daily WHERE day = ?",
+            (day,),
+        ).fetchone()
+        if not row:
+            return {}
+        return {
+            "day": day,
+            "repaired": int(row[0] or 0),
+            "held": int(row[1] or 0),
+            "still_needs_fix": int(row[2] or 0),
+            "attempted": int(row[3] or 0),
+        }
+    finally:
+        conn.close()
+
+
+def daily_report_line(summary: Dict[str, Any]) -> str:
+    repaired = int(summary.get("repaired", 0) or 0)
+    held = int(summary.get("held", 0) or 0)
+    if repaired <= 0 and held <= 0:
+        return ""
+    parts = []
+    if repaired > 0:
+        parts.append(f"{repaired} packs READY ayyayi")
+    if held > 0:
+        parts.append(f"{held} hold")
+    return "Repair: " + ", ".join(parts) + "."
     parser.add_argument("--db", default=None, help="Path to database")
     parser.add_argument("--out", default=None, help="Path to products output folder")
     parser.add_argument("--max", type=int, default=DEFAULT_MAX_REPAIRS, help="Max repairs")

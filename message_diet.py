@@ -150,6 +150,15 @@ def card(kind, db_path=None, now=None, event_limit=None):
     lines = [title,
              f"Drafts {facts['drafts_waiting']} waiting; Packs {facts['built']} build ayyayi",
              f"Listed {gumroad_autolist.listed_today(db_path,now)}/2; Sales {sum(row['sales'] for row in sales if row['day']==day(now))}"]
+    if kind == 'evening':
+        try:
+            import product_repair
+            repair = product_repair.last_daily_summary(db_path, now)
+            line = product_repair.daily_report_line(repair)
+            if line:
+                lines[2] += '; ' + line
+        except Exception:
+            pass
     import council_learning
     council=council_learning.pass_rate(db_path,now)
     lines[1]+='; Council pass '+(f'{council[0]/council[1]*100:.0f}% ({council[0]}/{council[1]})' if council else 'unknown')
