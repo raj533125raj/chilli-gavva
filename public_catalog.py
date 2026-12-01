@@ -37,6 +37,12 @@ def page(title, description, url, body, image='', kind='website', extra='', base
               '</nav></header><main><h1>' + e(title) + '</h1>' + body
               + '</main><footer><p>Digital downloads for personal use. Review the previews before choosing.</p>'
               + trust + '</footer></body></html>')
+    try:
+        channel = __import__('public_channel').html_link(db_path)
+        if channel and channel not in result:
+            result = result.replace('</main>', channel + '</main>', 1)
+    except Exception:
+        pass
     selltest_site.public_check(result)
     return result
 
