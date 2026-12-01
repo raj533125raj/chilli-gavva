@@ -95,7 +95,16 @@ _CHAT_VISITS = contextvars.ContextVar('llm_chat_visits', default=None)
 _ROUTER_DB = contextvars.ContextVar("llm_router_db", default=None)
 _TASK = contextvars.ContextVar("llm_router_task", default="general")
 _RETRY_AFTER = contextvars.ContextVar("llm_retry_after", default=5.0)
+_JOB_CALLS = contextvars.ContextVar("llm_job_calls", default=0)
+_JOB_MAX_CALLS = contextvars.ContextVar("llm_job_max_calls", default=0)
+_JOB_DEADLINE = contextvars.ContextVar("llm_job_deadline", default=None)
 _ATTEMPTS = contextvars.ContextVar("llm_provider_attempts", default=0)
+
+
+def job_budget(max_calls=8, seconds=180):
+    """Per-job AI budget: max calls and wall-clock seconds. Partial progress should be saved by caller."""
+    return contextvars.copy_context().run  # not used directly
+
 # Real provider answers in this process (not budget refusals): cloud_runner tells the owner once a day when a
 # run made AI calls and none of them worked (CCE-3: all providers down).
 _PROCESS_OUTCOMES = {"ok": 0, "failed": 0}
@@ -146,9 +155,15 @@ def _router_scoped(function):
             task = pick_size(args[0] if args else kwargs.get("prompt", ""), kwargs.get("size"))
         task_token = _TASK.set(task if task in _TASK_KINDS else "general")
         attempts_token = _ATTEMPTS.set(0)
+        # optional per-job caps: if caller sets job vars outside, we respect them
+        job_calls_token = _JOB_CALLS.set(_JOB_CALLS.get() if _JOB_CALLS.get() is not None else 0)
         active_chat = function.__name__ == 'chat'
         large = pick_size(args[0] if args else kwargs.get('prompt', ''), kwargs.get('size')) == LARGE
-        deadline_token = _DEADLINE.set(time.monotonic() + (45 if large else 30) if active_chat else None)
+        # wall-clock: default per-call chain deadlines; per-job deadline can override
+        job_deadline = _JOB_DEADLINE.get()
+        base_deadline = 45 if large else 30
+        deadline = job_deadline if (job_deadline is not None and job_deadline < (time.monotonic() + base_deadline)) else time.monotonic() + base_deadline
+        deadline_token = _DEADLINE.set(deadline if active_chat else None)
         failed_token = _CHAT_FAILURES.set(set() if active_chat else None)
         visits_token = _CHAT_VISITS.set({} if active_chat else None)
         try:
@@ -160,6 +175,7 @@ def _router_scoped(function):
             _CHAT_VISITS.reset(visits_token)
             _TASK.reset(task_token)
             _ATTEMPTS.reset(attempts_token)
+            _JOB_CALLS.reset(job_calls_token)
             _ROUTER_DB.reset(db_token)
     return wrapped
 
@@ -178,6 +194,32 @@ def _public_model(model):
     if not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9@_./:\-]{1,100}", model):
         return "configured-model"
     return model if scrub(model) == model else "configured-model"
+
+
+@contextlib.contextmanager
+def job_budget(max_calls=8, seconds=180):
+    """Per-job AI budget: max calls and wall-clock seconds."""
+    tokens = set_job_budget(max_calls=max_calls, seconds=seconds)
+    try:
+        yield
+    finally:
+        reset_job_budget(tokens)
+    """Set per-job AI budget in current context. Returns reset tokens."""
+    tokens = (
+        _JOB_MAX_CALLS.set(max(0, int(max_calls))),
+        _JOB_CALLS.set(0),
+        _JOB_DEADLINE.set(time.monotonic() + max(1, int(seconds))),
+    )
+    return tokens
+
+
+def reset_job_budget(tokens):
+    for var, tok in zip((_JOB_MAX_CALLS, _JOB_CALLS, _JOB_DEADLINE), tokens):
+        var.reset(tok)
+
+
+class JobBudgetExceeded(RuntimeError):
+    pass
 
 
 class _ProviderError(ValueError):
@@ -237,6 +279,13 @@ def _ordered_models(provider, models):
 def _request_json(req, provider, model, timeout, parse):
     """All runtime HTTP attempts share reservations, breakers and safe diagnostics."""
     _LAST_FAILURE_KIND.set("")
+    # Per-job budget guard: call before any provider work.
+    job_max = _JOB_MAX_CALLS.get()
+    if job_max and _JOB_CALLS.get() >= job_max:
+        return None, None
+    job_deadline = _JOB_DEADLINE.get()
+    if job_deadline is not None and time.monotonic() >= job_deadline:
+        return None, None
     if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=False):
         return None, None
     if in_cooldown(provider, _ROUTER_DB.get()):
@@ -275,6 +324,7 @@ def _request_json(req, provider, model, timeout, parse):
         return None, None
     try:
         _ATTEMPTS.set(_ATTEMPTS.get() + 1)
+        _JOB_CALLS.set((_JOB_CALLS.get() or 0) + 1)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             text = parse(json.loads(resp.read().decode()))
         if not isinstance(text, str):

@@ -34,6 +34,7 @@ DB_PATH = os.path.join(_TEST_DATABASE.name if _TEST_DATABASE else BASE_DIR, "age
 KILL_FILE = os.path.join(BASE_DIR, "KILL_SWITCH")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 DEFAULT_DAILY_CAP = 500  # own safety cap on LLM calls per day (Groq free tier allows far more)
+DEFAULT_WEEKLY_CAP = int(os.environ.get("LLM_WEEKLY_CAP", "2500") or 2500)
 
 # When CHILLI_TEST=1, record_call() is a no-op so tests don't eat the real cap
 _TESTING = os.environ.get("CHILLI_TEST") == "1"
@@ -187,6 +188,38 @@ def automation_allowed(db_path=None):
     return not is_killed() and not is_paused(db_path) and autonomy(db_path) != "manual"
 
 
+def _week_key(day=None):
+    d = datetime.date.fromisoformat(day) if day else datetime.datetime.now(datetime.timezone.utc).date()
+    iso = d.isocalendar()
+    return f"{iso.year}-W{iso.week:02d}"
+
+
+def weekly_calls(db_path=None):
+    conn = connect(db_path)
+    try:
+        wk = _week_key(today())
+        # include current day and previous 6 days in same ISO week approximation by checking last 7 rows
+        rows = conn.execute("SELECT day, llm_calls FROM usage_log ORDER BY day DESC LIMIT 14").fetchall()
+        total = 0
+        for day, calls in rows:
+            try:
+                if _week_key(day) == wk:
+                    total += int(calls or 0)
+            except Exception:
+                continue
+        return total
+    finally:
+        conn.close()
+
+
+def weekly_cap():
+    try:
+        val = int(os.environ.get("LLM_WEEKLY_CAP", str(DEFAULT_WEEKLY_CAP)))
+        return max(0, min(100000, val))
+    except Exception:
+        return DEFAULT_WEEKLY_CAP
+
+
 def calls_today(db_path=None):
     conn = connect(db_path)
     row = conn.execute("SELECT llm_calls FROM usage_log WHERE day = ?", (today(),)).fetchone()
@@ -195,7 +228,9 @@ def calls_today(db_path=None):
 
 
 def can_call_llm(db_path=None):
-    return (not is_killed()) and not is_paused(db_path) and calls_today(db_path) < daily_cap(db_path)
+    return ((not is_killed()) and not is_paused(db_path)
+            and calls_today(db_path) < daily_cap(db_path)
+            and weekly_calls(db_path) < weekly_cap())
 
 
 def record_call(db_path=None):
@@ -208,8 +243,20 @@ def record_call(db_path=None):
             # cannot both consume the last call. A failed request still consumes its reservation.
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT llm_calls FROM usage_log WHERE day=?", (today(),)).fetchone()
-            if (row[0] if row else 0) >= _cap(conn):
+            used = row[0] if row else 0
+            if used >= _cap(conn):
                 raise BudgetExceeded("Daily LLM call budget reached.")
+            wk = _week_key(today())
+            rows = conn.execute("SELECT day, llm_calls FROM usage_log ORDER BY day DESC LIMIT 14").fetchall()
+            week_total = 0
+            for day, calls in rows:
+                try:
+                    if _week_key(day) == wk:
+                        week_total += int(calls or 0)
+                except Exception:
+                    continue
+            if week_total >= weekly_cap():
+                raise BudgetExceeded("Weekly LLM call budget reached.")
             conn.execute("INSERT INTO usage_log (day, llm_calls) VALUES (?, 1) "
                          "ON CONFLICT(day) DO UPDATE SET llm_calls = llm_calls + 1", (today(),))
     finally:
