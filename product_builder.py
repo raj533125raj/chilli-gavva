@@ -294,6 +294,69 @@ def spec_prompt(niche, draft):
             + json.dumps(example, indent=1) + "\n\nApproved draft:\n" + draft[:5000])
 
 
+def fallback_spec(niche, draft):
+    """Last-resort spec from the approved draft when AI JSON is unusable.
+
+    Uses only draft text and deterministic niche defaults. No invented claims,
+    no risky promises, no fake reviews/stats.
+    """
+    info = NICHES.get(niche)
+    if not info:
+        return None, "Unsupported product niche"
+    fallback = draft_listing(draft)
+    title = _clean(fallback.get("title") or fallback.get("name") or f"{info['buyer'].split(',')[0].strip()} pack", 140)
+    description = _clean(fallback.get("description") or
+                         f"A simple {info['kind'].replace('_', ' ')} for {info['buyer'].lower()}.", 3000)
+    tags = [t for t in (fallback.get("tags") or []) if _clean(t, 40)][:5]
+    tags = (tags + [t for t in info.get("tags", []) if t not in tags])[:5]
+    spec = {
+        "name": _clean(fallback.get("name") or title, 80),
+        "short_name": _slug(title),
+        "kind": info["kind"],
+        "niche": niche,
+        "listing": {
+            "title": title,
+            "description": description,
+            "tags": tags,
+            "price_usd": info["price"],
+            "buyer": info["buyer"],
+            "platform": info["platform"],
+        },
+        "instructions": ["Make a copy of the files.", "Read the Instructions page first.", "Edit only the blank areas; keep formula or template cells unchanged."],
+        "cover_image_idea": f"Clean, calm cover for {title}",
+    }
+    kind = info["kind"]
+    if kind == "sheets":
+        spec["sheets"] = [dict(_SHEET_EXAMPLE)]
+    elif kind in ("planner", "dated_planner"):
+        spec["pages"] = [{"title": "Daily Plan", "subtitle": "Simple daily planning page",
+                          "sections": [{"heading": "Top priorities", "type": "lines", "count": 3},
+                                       {"heading": "Tasks", "type": "checklist", "items": ["Task 1", "Task 2", "Task 3"]},
+                                       {"heading": "Notes", "type": "notes", "count": 5}]}]
+        spec["daily_page"] = True
+        if kind == "dated_planner":
+            spec["calendar"] = "jan-dec"
+            spec["year"] = PLANNER_YEAR
+    elif kind == "notion":
+        spec["pages"] = [{"title": "Start Here", "markdown": "# Start Here\n\nUse this template as a simple starting point."}]
+        spec["databases"] = [{"name": "Tracker", "columns": ["Name", "Status", "Notes"],
+                              "rows": [["Sample item", "Open", "Replace with your own details"]]}]
+    elif kind == "resume":
+        spec["resume"] = [{"heading": "Professional Summary", "bullets": ["[Short summary about your experience]"]},
+                          {"heading": "Experience", "bullets": ["[Job Title], [Company], [Dates]", "[Result you achieved]"]}]
+        spec["cover_letter"] = ["Dear [Hiring Manager Name],", "[Why this role fits you]", "Kind regards,", "[Your Name]"]
+        spec["tracker"] = dict(_DEFAULT_TRACKER)
+    else:
+        spec.update({k: v for k, v in EXAMPLES.get(kind, {}).items() if k not in spec})
+        spec["title"] = spec["name"]
+    # Normalize through the normal spec path so claims/risky text checks still apply.
+    spec, reason = parse_spec(json.dumps(spec), niche, draft)
+    if spec is None:
+        return None, reason or "fallback spec invalid"
+    spec["_fallback"] = True
+    return spec, None
+
+
 def rewrite_spec_prompt(niche, draft, reason, previous):
     """The one automatic retry: tell the model exactly why its spec could not be used."""
     return ("Your previous product spec could not be used. Problem: " + str(reason)[:200] + ".\n"
@@ -304,22 +367,23 @@ def rewrite_spec_prompt(niche, draft, reason, previous):
 
 
 def request_spec(ask, niche, draft):
-    """Ask the large model for a spec; one automatic 'rewrite spec' retry when it cannot be parsed.
-
-    ask(prompt) -> reply text. Returns (spec, None) or (None, reason). A missing reply (AI down or
-    call cap) is returned as AI_DOWN at once: that is not the draft's fault and must not use a retry.
-    """
+    """Ask the large model for a spec; one automatic rewrite retry, then a safe draft fallback."""
     reply = ask(spec_prompt(niche, draft))
     spec, reason = parse_spec(reply, niche, draft)
-    if spec is not None or reason == AI_DOWN:
-        return spec, reason
+    if spec is not None:
+        return spec, None
+    if reason == AI_DOWN:
+        return None, reason
     retry = ask(rewrite_spec_prompt(niche, draft, reason, reply))
     spec, second = parse_spec(retry, niche, draft)
     if spec is not None:
         return spec, None
     if second == AI_DOWN:
         return None, f"{reason} (rewrite retry got no AI reply)"
-    return None, f"{second} (after one rewrite retry)"
+    spec, fb_reason = fallback_spec(niche, draft)
+    if spec is not None:
+        return spec, None
+    return None, f"{second or reason} (after one rewrite retry; fallback failed: {fb_reason})"
 
 
 def _clean(value, limit=200):
