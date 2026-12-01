@@ -229,12 +229,26 @@ def available(db_path=None, products_dir=None, now=None):
 
 
 def final_buyer_check(pack, url, db_path=None, products_dir=None):
+    import title_safety
     if pack.sample_parent:
         import gumroad_samples
         parent=__import__("tg_listed").get_listed(pack.sample_parent,db_path)
         if not parent:raise APIError("Listed paid parent missing")
         gumroad_samples.check(pack.pack,parent["url"])
         return
+    # KLC: title/claim safety before listing. One automatic rewrite attempt.
+    title = getattr(pack, "name", "") or ""
+    safe_title, issues = title_safety.sanitize_title(title)
+    if issues:
+        if safe_title and safe_title != title:
+            try:
+                pack.name = safe_title
+            except Exception:
+                pass
+            title = safe_title
+            issues = title_safety.title_issues(title)
+        if issues:
+            raise APIError('Title safety blocked: ' + '; '.join(issues[:3]))
     import free_sample
     import buyer_check
     products = selltest.products_root(products_dir)

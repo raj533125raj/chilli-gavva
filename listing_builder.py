@@ -119,13 +119,19 @@ def build(pack, db_path=None, products_dir=None):
     staged = Path(result['listing']).read_text()
     fields = listing_fields.parse_fields(staged)
     title = fields['title']
-    if keyword_bank.contains_brand_or_money(title) or re.search(r'[™®©]', title):
-        raise ValueError('Title lo brand/trademark vaddu')
+    import title_safety
+    safe_title, issues = title_safety.sanitize_title(title)
+    if issues and safe_title:
+        title = safe_title
+        issues = title_safety.title_issues(title)
+    if issues or keyword_bank.contains_brand_or_money(title) or re.search(r'[™®©]', title):
+        raise ValueError('Title safety fail: ' + '; '.join(issues or ['brand/trademark vaddu']))
     info = dict(store_kits.parse_listing_file(Path(result['listing'])), title=title)
     copy = store_kits.gumroad_copy(pack, info)
     description = listing_fields.buyer_description(fields['description'], staged)
     import listing_description
     description = listing_description.make(pack,copy,description)
+    description = title_safety.sanitize_claim_text(description)
     if sell_ready.check_money_text(title + '\n' + description):
         raise ValueError('Public copy lo amounts vaddu')
     description_html = '\n'.join('<p>' + html.escape(block).replace('\n','<br>') + '</p>'

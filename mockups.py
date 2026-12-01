@@ -54,6 +54,11 @@ DRAWN = None    # the Truth Checker sets this to a list to collect every text th
 def plain(text):
     """Curly quotes and dashes become plain ones and accents are dropped; nothing is silently cut."""
     out = "".join(_PLAIN.get(ch, ch) for ch in str(text or ""))
+    # Strip common markdown markers before drawing on images.
+    out = re.sub(r"\*\*([^*]+)\*\*", r"\1", out)
+    out = re.sub(r"\*([^*\n]+)\*", r"\1", out)
+    out = re.sub(r"`([^`]+)`", r"\1", out)
+    out = re.sub(r"^#{1,6}\s*", "", out, flags=re.M)
     return unicodedata.normalize("NFKD", out).encode("ascii", "ignore").decode()
 
 
