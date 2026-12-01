@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-01T01:49:12Z",
+ "generated_at": "2026-12-01T02:19:00Z",
  "llm": {
   "calls_today": 36,
   "cap": 500
@@ -352,35 +352,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-01T01:49:12Z"
+   "checked_at": "2026-12-01T02:19:00Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-01T01:49:12Z"
+   "checked_at": "2026-12-01T02:19:00Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-01T01:49:12Z"
+   "checked_at": "2026-12-01T02:19:00Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-01T01:49:12Z"
+   "checked_at": "2026-12-01T02:19:00Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-01T01:49:12Z"
+   "checked_at": "2026-12-01T02:19:00Z"
   }
  ],
  "minutes": {
@@ -739,23 +739,23 @@
    "done": 0
   },
   "research": {
-   "plan": 2,
+   "plan": 4,
    "done": 0
   },
   "drafts": {
-   "plan": 2,
+   "plan": 3,
    "done": 0
   },
   "review": {
-   "plan": 2,
+   "plan": 3,
    "done": 0
   },
   "product_builds": {
-   "plan": 1,
+   "plan": 2,
    "done": 0
   },
   "promotion": {
-   "plan": 1,
+   "plan": 2,
    "done": 0
   }
  },
@@ -845,6 +845,18 @@
   }
  ],
  "loop_events": [
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-01T02:17:41Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-01T02:17:41Z"
+  },
   {
    "agent": "Unknown agent",
    "kind": "error",
@@ -1132,18 +1144,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-01T00:19:57Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-01T00:19:54Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-01T00:19:52Z"
   }
  ],
  "activity_events": [
@@ -2393,10 +2393,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-01T01:49:12Z",
-  "last_run_end": "2026-12-01T01:49:12Z",
+  "last_run_start": "2026-12-01T02:19:00Z",
+  "last_run_end": "2026-12-01T02:19:00Z",
   "runner": "github-actions",
-  "run_id": "46556058681"
+  "run_id": "46559883196"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
