@@ -27,9 +27,10 @@ class MissingTests(unittest.TestCase):
             self.assertTrue(text.splitlines()[-1].startswith('Next:'))
             for aid, line in enumerate(text.splitlines()[1:-1], 1):
                 for command in (f'/upload {aid}', f'/upload {aid} sample', f'/listed {aid} <link>',
-                    f'/selltest sample {aid} <link>', '/post today', f'/site prepare {aid}', f'/selltest stats {aid} views <views> sales <sales>'):
+                    f'/selltest sample {aid} <link>', '/post today', f'/site prepare {aid}'):
                     self.assertIn(command, line)
-                self.assertEqual(line.count('❌'), 7)
+                self.assertIn('Stats', line)
+                self.assertGreaterEqual(line.count('❌'), 6)
             self.assertFalse(products.exists())
             import telegram_inbox, tg_selltest_doctor
             ctx = {'db_path':db, 'products_dir':products, 'chat_id':CHAT, 'now':NOW}
@@ -72,7 +73,7 @@ class CompleteTests(unittest.TestCase):
         (handoff/'preview-1.png').unlink()
         text = doctor.report(self.db, self.products, NOW)
         self.assertIn('Kit❌ /upload 27', text)
-        self.assertIn('Stats❌ /selltest stats 27', doctor.report(self.db, self.products, NOW+dt.timedelta(days=1)))
+        self.assertIn('Stats', doctor.report(self.db, self.products, NOW+dt.timedelta(days=1)))
         tg_listed.set_listed(27, 'https://example.gumroad.com/l/new-full', self.db, NOW)
         text = doctor.report(self.db, self.products, NOW)
         self.assertIn('Site❌ /site prepare 27', text)

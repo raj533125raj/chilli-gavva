@@ -29,6 +29,9 @@ def _connect(db_path=None):
     conn.execute('CREATE TABLE IF NOT EXISTS sell_test_packs (slot INTEGER PRIMARY KEY, approval_id INTEGER UNIQUE NOT NULL, '
                  'title TEXT NOT NULL, folder TEXT NOT NULL, format TEXT NOT NULL, listing_score INTEGER NOT NULL)')
     conn.execute('CREATE TABLE IF NOT EXISTS sell_test_pack_starts (approval_id INTEGER PRIMARY KEY, start_day TEXT NOT NULL)')
+    conn.execute('CREATE TABLE IF NOT EXISTS sell_test_auto_stats (approval_id INTEGER NOT NULL, day TEXT NOT NULL, '
+                 'views INTEGER, sales INTEGER NOT NULL DEFAULT 0, views_known INTEGER NOT NULL DEFAULT 0, '
+                 'source TEXT NOT NULL DEFAULT "gumroad", ts TEXT NOT NULL, PRIMARY KEY(approval_id,day))')
     try:
         with conn:
             yield conn
@@ -129,26 +132,30 @@ def start(db_path=None, products_dir=None, now=None):
 def start_listed(aid, db_path=None, products_dir=None, now=None):
     """Explicit listing starts this READY pack once; duplicate links never restart its day."""
     import post_planner
-    pack = next((p for p in candidates(db_path,products_dir,now,include={aid}) if p['id']==aid),None)
+    pack = next((p for p in candidates(db_path, products_dir, now, include={aid}) if p['id'] == aid), None)
     if pack is None:
         return 'READY Pack kavali; /ready lo fixes chudandi.'
     day = post_planner.owner_today(now).isoformat()
     with _connect(db_path) as conn:
         conn.execute('BEGIN IMMEDIATE')
         conn.execute('CREATE TABLE IF NOT EXISTS sell_test_listing_starts (approval_id INTEGER PRIMARY KEY, start_day TEXT NOT NULL)')
-        if conn.execute('SELECT 1 FROM sell_test_listing_starts WHERE approval_id=?',(aid,)).fetchone():
+        if conn.execute('SELECT 1 FROM sell_test_listing_starts WHERE approval_id=?', (aid,)).fetchone():
             return 'Sell test day mundu start ayyindi; malli reset cheyaledu.'
-        member = conn.execute('SELECT 1 FROM sell_test_packs WHERE approval_id=?',(aid,)).fetchone()
-        if not member and conn.execute('SELECT COUNT(*) FROM sell_test_packs').fetchone()[0]>=8:
+        member = conn.execute('SELECT 1 FROM sell_test_packs WHERE approval_id=?', (aid,)).fetchone()
+        if not member and conn.execute('SELECT COUNT(*) FROM sell_test_packs').fetchone()[0] >= 8:
             return 'Sell test lo 8 packs unnayi; /selltest swap A B tho owner selection marchandi.'
-        conn.execute('INSERT OR IGNORE INTO sell_test VALUES(1,?)',(day,))
+        conn.execute('INSERT OR IGNORE INTO sell_test VALUES(1,?)', (day,))
         if not member:
-            slot=conn.execute('SELECT COALESCE(MAX(slot),0)+1 FROM sell_test_packs').fetchone()[0]
+            slot = conn.execute('SELECT COALESCE(MAX(slot),0)+1 FROM sell_test_packs').fetchone()[0]
             conn.execute('INSERT INTO sell_test_packs VALUES(?,?,?,?,?,?)',
-                         (slot,aid,pack['title'],pack['folder'],pack['format'],pack['listing_score']))
-        conn.execute('INSERT OR REPLACE INTO sell_test_pack_starts VALUES(?,?)',(aid,day))
-        conn.execute('INSERT INTO sell_test_listing_starts VALUES(?,?)',(aid,day))
-    return 'Ee Pack sell test Day 1 start chesanu; /selltest stats lo counts ivvandi.'
+                         (slot, aid, pack['title'], pack['folder'], pack['format'], pack['listing_score']))
+        conn.execute('INSERT OR REPLACE INTO sell_test_pack_starts VALUES(?,?)', (aid, day))
+        conn.execute('INSERT INTO sell_test_listing_starts VALUES(?,?)', (aid, day))
+    try:
+        refresh_auto_stats(db_path=db_path, now=now)
+    except Exception:
+        pass
+    return 'Ee Pack sell test Day 1 start chesanu; Gumroad numbers auto sync chestanu. Kavali ante /selltest stats N views <views> sales <sales> override ivvandi.'
 
 
 def swap(old_id, new_id, db_path=None, products_dir=None, now=None):
@@ -185,13 +192,13 @@ def plan_text(run, now=None):
 
 
 def save_stats(aid, views, sales, db_path=None, now=None):
-    """Replace this owner's daily totals, never add a resubmission twice."""
+    """Owner optional override: replace this pack's daily totals."""
     import post_planner
     run = active(db_path)
-    pack = next((p for p in (run or {}).get('packs',[]) if p['id']==aid), None)
-    if not pack or not 1 <= day_number(run,now,pack) <= DAYS:
+    pack = next((p for p in (run or {}).get('packs', []) if p['id'] == aid), None)
+    if not pack or not 1 <= day_number(run, now, pack) <= DAYS:
         raise ValueError('Ee Pack active Sell test lo ledu leda 14 rojulu poorthi ayyayi.')
-    if any(type(n) is not int or not 0 <= n <= 999999999 for n in (views,sales)) or sales > views:
+    if any(type(n) is not int or not 0 <= n <= 999999999 for n in (views, sales)) or sales > views:
         raise ValueError('Views, Sales positive whole numbers leda zero ivvandi; Sales Views ni minchakudadhu.')
     day = post_planner.owner_today(now).isoformat()
     with _connect(db_path) as conn:
@@ -199,27 +206,121 @@ def save_stats(aid, views, sales, db_path=None, now=None):
                      'views INTEGER NOT NULL CHECK(views>=0), sales INTEGER NOT NULL CHECK(sales>=0 AND sales<=views), '
                      'PRIMARY KEY(approval_id,day))')
         conn.execute('INSERT INTO sell_test_stats VALUES(?,?,?,?) ON CONFLICT(approval_id,day) '
-                     'DO UPDATE SET views=excluded.views,sales=excluded.sales',(aid,day,views,sales))
+                     'DO UPDATE SET views=excluded.views,sales=excluded.sales', (aid, day, views, sales))
     return day
 
 
-def stats(db_path=None):
+def _auto_stat_rows(db_path=None):
     path = Path(_db(db_path))
     if not path.is_file():
         return []
     with closing(sqlite3.connect(path)) as conn:
-        rows = [dict(zip(('id','day','views','sales'),row)) for row in
-                conn.execute('SELECT approval_id,day,views,sales FROM sell_test_stats ORDER BY day,approval_id')] if conn.execute(
-                    "SELECT 1 FROM sqlite_master WHERE name='sell_test_stats'").fetchone() else []
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='sell_test_auto_stats'").fetchone():
+            return []
+        return [dict(zip(('id', 'day', 'views', 'sales', 'views_known', 'source'), row)) for row in
+                conn.execute('SELECT approval_id,day,views,sales,views_known,source FROM sell_test_auto_stats ORDER BY day,approval_id')]
+
+
+def refresh_auto_stats(db_path=None, now=None, client=None):
+    """Pull sell-test stats from official Gumroad API; owner manual totals stay as overrides.
+
+    Sales: from Gumroad sales ledger (official list_sales sync). Views: from product endpoint
+    when the API exposes a numeric count; otherwise unknown (never guessed as 0).
+    """
+    import gumroad_autolist as auto
     import gumroad_sales
-    merged = {(r['id'],r['day']):r for r in rows}
+    run = active(db_path)
+    if not run:
+        return {'status': 'no_run', 'updated': 0}
+
+    try:
+        gumroad_sales.watch(db_path=db_path, now=now, client=client, send=lambda _msg: False)
+        api_status = 'ok'
+    except Exception as exc:
+        api_status = getattr(exc, 'reason', 'api_unavailable')
+
+    rows_by_id = {r['aid']: r for r in auto.records(db_path).values() if r.get('product_id')}
+    if client is None and (not auto.configured_token() or not auto.get('probe', {}, db_path).get('ok')):
+        client = None
+    else:
+        client = client or auto.Client(auto.configured_token())
+
+    sales_by_pack_day = {}
+    for row in gumroad_sales.counts(db_path):
+        sales_by_pack_day.setdefault(row['id'], {})[row['day']] = int(row.get('sales', 0) or 0)
+
+    updates = []
+    for pack in (run or {}).get('packs', []):
+        rec = rows_by_id.get(pack['id'])
+        views = None
+        views_known = False
+        if client and rec:
+            try:
+                product = client.get_product(rec['product_id'])
+                for key in ('page_views_count', 'views_count', 'product_views', 'views'):
+                    raw_views = product.get(key)
+                    if type(raw_views) is int and raw_views >= 0:
+                        views = raw_views
+                        views_known = True
+                        break
+            except Exception as exc:
+                api_status = getattr(exc, 'reason', api_status or 'api_unavailable')
+        updates.append((pack['id'], views, views_known))
+
+    day = __import__('post_planner').owner_today(now).isoformat()
+    ts = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
+    with _connect(db_path) as conn:
+        for aid, views, views_known in updates:
+            sales_count = int(sales_by_pack_day.get(aid, {}).get(day, 0))
+            old = conn.execute('SELECT views,sales,views_known,source FROM sell_test_auto_stats WHERE approval_id=? AND day=?',
+                               (aid, day)).fetchone()
+            if api_status != 'ok' and not old and aid not in sales_by_pack_day:
+                continue
+            conn.execute('INSERT INTO sell_test_auto_stats (approval_id,day,views,sales,views_known,source,ts) VALUES (?,?,?,?,?,?,?) '
+                         'ON CONFLICT(approval_id,day) DO UPDATE SET views=excluded.views,sales=excluded.sales,'
+                         'views_known=excluded.views_known,source=excluded.source,ts=excluded.ts',
+                         (aid, day, views, sales_count, int(views_known), 'gumroad_api', ts))
+    return {'status': api_status, 'updated': len(updates), 'day': day}
+
+
+def stats(db_path=None, now=None, refresh=True):
+    if refresh:
+        try:
+            refresh_auto_stats(db_path=db_path, now=now)
+        except Exception:
+            pass
+    path = Path(_db(db_path))
+    if not path.is_file():
+        return []
+    with closing(sqlite3.connect(path)) as conn:
+        manual = [dict(zip(('id', 'day', 'views', 'sales'), row)) for row in
+                  conn.execute('SELECT approval_id,day,views,sales FROM sell_test_stats ORDER BY day,approval_id')] if conn.execute(
+                      "SELECT 1 FROM sqlite_master WHERE name='sell_test_stats'").fetchone() else []
+        auto_rows = _auto_stat_rows(db_path)
+
+    merged = {}
+    # Auto stats are baseline (official). Manual stats override when owner explicitly entered them.
+    for row in auto_rows:
+        key = (row['id'], row['day'])
+        item = {'id': row['id'], 'day': row['day'], 'sales': int(row['sales']), 'source': row.get('source', 'gumroad_api')}
+        if row.get('views_known'):
+            item['views'] = int(row['views'] or 0)
+        else:
+            item['views'] = 0
+            item['views_unknown'] = True
+        merged[key] = item
+    for row in manual:
+        merged[(row['id'], row['day'])] = {'id': row['id'], 'day': row['day'], 'views': int(row['views']), 'sales': int(row['sales']), 'source': 'manual'}
+
+    # Fallback: if auto rows missing but gumroad_sales has sales, use them with unknown views.
+    import gumroad_sales
     for sale in gumroad_sales.counts(db_path):
-        key=(sale['id'],sale['day'])
+        key = (sale['id'], sale['day'])
         if key in merged:
-            merged[key]['sales']=max(merged[key]['sales'],sale['sales'])
+            merged[key]['sales'] = max(int(merged[key].get('sales', 0)), int(sale['sales']))
         elif sale['sales']:
-            merged[key]=dict(sale,views=0,views_unknown=True)
-    return sorted(merged.values(),key=lambda r:(r['day'],r['id']))
+            merged[key] = dict(sale, views=0, views_unknown=True, source='gumroad_sales')
+    return sorted(merged.values(), key=lambda r: (r['day'], r['id']))
 
 
 def pins_posted(aid, day, products_dir=None):
@@ -258,14 +359,14 @@ def report_block(db_path=None, now=None, products_dir=None):
         row = rows.get(pack['id'])
         pins = pins_posted(pack['id'],day,products_dir)
         if row is None:
-            numbers = 'Views - | Sales - | Conversion - (numbers inka ivvaledu)'
+            numbers = 'Views - | Sales - | Conversion - (Gumroad sync inka ledu)'
         elif row.get('views_unknown'):
-            numbers = f"Views - | Sales {row['sales']} (Gumroad) | Conversion -"
+            numbers = f"Views ? | Sales {row['sales']} (Gumroad) | Conversion -"
         else:
-            conversion = 100*row['sales']/row['views'] if row['views'] else 0
+            conversion = 100 * row['sales'] / row['views'] if row['views'] else 0
             numbers = f"Views {row['views']} | Sales {row['sales']} | Conversion {conversion:.1f}%"
         lines.append(f"#{pack['id']}: day {day_number(run,now,pack)}/14 | {numbers} | Pins posted {pins}")
-    lines.append('Next: /selltest stats N views 120 sales 1 (ee roju totals) pampandi.')
+    lines.append('Next: /selltest list chudandi; kavali ante /selltest stats N views 120 sales 1 (override) pampandi.')
     return '\n'.join(lines)
 
 
@@ -350,9 +451,9 @@ SELL_TEST_STEPS = (
     '/upload N sample; free listing meere chesi /selltest sample N <link> pampandi.',
     'Day 1-14: /post today; Pin images, captions, links tho meere post cheyandi.',
     'Post chesaka /posted N pampandi; ikkada N ee roju Post number.',
-    'Rojuku paid Pack totals: /selltest stats N views 120 sales 1; mee numbers pettandi.',
+    'Views/Sales robot Gumroad API nunchi auto sync chestundi; kavali ante /selltest stats N views 120 sales 1 override.',
     'Day 7: /selltest swap-title N; /upload N lo Title B ni Store Name lo meere save cheyandi.',
-    'Day 14: stats save chesi /selltest list lo Keep, Change, Drop reasons chudandi.',
+    'Day 14: /selltest list lo Keep, Change, Drop reasons chudandi.',
     'Upload, listed, stats lo N Pack number; Price, Publish, next rotation meere decide cheyandi.',
     'Next: /selltest pampandi.',
 )

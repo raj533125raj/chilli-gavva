@@ -45,7 +45,7 @@ def handle(text,ctx):
             day = selltest.save_stats(int(args[1]),int(args[3]),int(args[5]),db,now)
             import selltest_learning
             selltest_learning.record(db,products,now)
-            return {'text':f"Pack #{args[1]} {day} totals save chesanu. Malli pampithe ee roju totals replace avuthayi.\n"+selltest.report_block(db,now,products).rsplit('Next:',1)[0]+'Next: /doctor selltest pampandi; missing steps chudandi.'}
+            return {'text':f"Pack #{args[1]} {day} totals save chesanu (owner override). Malli pampithe ee roju totals replace avuthayi.\n"+(selltest.report_block(db,now,products) or '').rsplit('Next:',1)[0]+'Next: /doctor selltest pampandi; missing steps chudandi.'}
         elif len(args)==2 and args[0]=='swap-title' and re.fullmatch(r'\d{1,9}',args[1]):
             copy=selltest.swap_title(int(args[1]),db,products,now)
             return {'text':'Title B enchukunnaru: '+copy['B']+

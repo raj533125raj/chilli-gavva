@@ -13,7 +13,7 @@ def checklist(db_path=None, products_dir=None, now=None):
     day = post_planner.owner_today(now).isoformat()
     paid = {p['id'] for p in tg_listed.all_listed(db_path)}
     samples = free_sample.links(db_path)
-    measured = {r['id'] for r in selltest.stats(db_path) if r['day'] == day}
+    measured = {r['id'] for r in selltest.stats(db_path, now=now) if r['day'] == day}
     posts = [r for r in post_planner.load_plan(post_planner.plan_path_for(root)) if r.get('date') == day]
     label = f"day {selltest.day_number(run, now)}/14" if len({p.get("start_day",run["start_day"]) for p in run["packs"]})==1 else "prathi Pack own day"
     lines = ["Ee roju 10 nimishala pani | "+label]
@@ -44,7 +44,7 @@ def checklist(db_path=None, products_dir=None, now=None):
         if aid in measured:
             tasks.append('✅ stats')
         else:
-            tasks.append(f'/selltest stats {aid} views <views> sales <sales>')
+            tasks.append(f'/selltest list (Gumroad auto; override: /selltest stats {aid} views <views> sales <sales>)')
         lines.append(f"Pack #{aid}: day {selltest.day_number(run,now,pack)}/14 | " + ' → '.join(tasks or ['Ee roju pani poorthi.']))
     lines.append('Next: /post today pampandi; ready Posts techukondi; missing upload/link steps paina chudandi.')
     return '\n'.join(lines)

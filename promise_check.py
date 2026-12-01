@@ -86,10 +86,13 @@ def check(db_path=None, products_dir=None, now=None):
         run=selltest.active(db_path)
         if selltest.running(run,now):
             today=post_planner.owner_today(now).isoformat()
-            measured={r['id'] for r in selltest.stats(db_path) if r['day']==today}
+            stats=selltest.stats(db_path,now=now)
+            measured={r['id'] for r in stats if r['day']==today and not (r.get('views_unknown') and r.get('sales',0)==0 and r.get('source')!='manual')}
             missing=[p['id'] for p in run['packs'] if 1 <= selltest.day_number(run,now,p) <= 14 and p['id'] not in measured]
-            if missing:
-                problems.append(('stats',f'Promise stats: ee Sell test day lo {len(missing)} Packs numbers enter cheyaledu. Fix: /selltest stats {missing[0]} views <views> sales <sales>'))
+            unknown=[r['id'] for r in stats if r['day']==today and r.get('views_unknown')]
+            if missing or unknown:
+                ids = missing or unknown
+                problems.append(('stats',f'Promise stats: ee Sell test day lo {len(ids)} Packs Gumroad numbers inka ready kaaledu (API down/unknown). Fix: /selltest list chudandi; kavali ante /selltest stats {ids[0]} views <views> sales <sales> override ivvandi.'))
     finally:
         conn.close()
     return problems

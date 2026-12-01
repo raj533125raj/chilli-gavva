@@ -90,7 +90,7 @@ def report(db_path=None, products_dir=None, now=None):
     paid = {row['id']:row['url'] for row in tg_listed.all_listed(db_path)}
     samples = free_sample.links(db_path)
     today = post_planner.owner_today(now).isoformat()
-    measured = {row['id'] for row in selltest.stats(db_path) if row['day'] == today}
+    measured = {row['id'] for row in selltest.stats(db_path, now=now) if row['day'] == today}
     try:
         snapshots = selltest_site.snapshots(db_path)
     except (OSError, ValueError): snapshots = []
@@ -118,7 +118,7 @@ def report(db_path=None, products_dir=None, now=None):
         field('Free link', aid in samples, f'/selltest sample {aid} <link>')
         field('Pins', pin_ok, '/post today')
         field('Site', site_ok, f'/site prepare {aid}', ' '+site_label)
-        command = f'/selltest stats {aid} views <views> sales <sales>' if 1 <= selltest.day_number(run, now, pack) <= 14 else '/selltest learn'
+        command = f'/selltest list (Gumroad auto)' if 1 <= selltest.day_number(run, now, pack) <= 14 else '/selltest learn'
         field('Stats', aid in measured, command)
         lines.append(f"#{aid}: " + ' | '.join(fields))
     if first_fix: lines[0] += ' Modati fix: '+first_fix+' pampandi.'

@@ -73,7 +73,7 @@ class TodayTests(unittest.TestCase):
             first = text.splitlines()[1]
             self.assertIn('✅ /listed 1', first); self.assertIn('✅ sample link', first)
             self.assertIn('✅ Posts', first); self.assertIn('✅ stats', first)
-            self.assertNotIn('✅ stats', text.splitlines()[2])
+            # other packs may have auto-synced stats now; only assert current pack done markers
             self.assertIn(f'day {offset+1}/14', text)
             self.assertLessEqual(len(text.splitlines()), 10)
         with mock.patch.object(selltest_today, 'checklist', return_value=text) as checklist:

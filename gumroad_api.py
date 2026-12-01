@@ -188,6 +188,13 @@ class Client:
     def delete(self, product_id):
         return self._product('DELETE', product_id)
 
+    def list_products(self):
+        result = self._request('GET', '/products')
+        products = result.get('products')
+        if not isinstance(products, list):
+            raise APIError('Products field ledu')
+        return products
+
     def list_sales(self, after=None, page_key=None, product_id=None):
         params = {k: v for k, v in [('after', after), ('page_key', page_key), ('product_id', product_id)] if v}
         result = self._request('GET', '/sales' + ('?' + parse.urlencode(params) if params else ''))

@@ -107,7 +107,7 @@ def watch(db_path=None, now=None, client=None, send=None):
 
 
 def sale_notice(title, sample=False):
-    return ('Free download vachindi ✅ ' if sample else 'Sale vachindi 🎉 ')+title+'\nNext: /selltest stats'
+    return ('Free download vachindi ✅ ' if sample else 'Sale vachindi 🎉 ') + title + '\nNext: /selltest list'
 
 
 def deliver(db_path,rows,send):
