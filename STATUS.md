@@ -1,6 +1,19 @@
 # STATUS (read this first)
 
-Last updated: 2026-12-02 (CC-BIG-3, branch robot-cc19).
+Last updated: 2026-12-03 (CC-BIG-4, branch robot-cc20).
+
+CC-BIG-4 (better products + more ways to sell them): the digital planner is now a real hyperlinked tablet
+PDF (builder_digital_planner.py): 4 editions (dated 2027 / undated x light / dark), every page has 16 tab
+links + prev/next/week/month/year buttons, embedded OFL Inter font. Truth Check proves "hyperlinks" /
+"tablet version" only from real in-file links (>= 13 per page, no web links); listing says "tap a tab to
+jump" and "works in PDF apps that support links, e.g. GoodNotes". The Thursday 2027 Planners niche gets
+it as a priority seed. Bundles (gumroad_bundles.py): 3+ READY listed packs for one buyer -> one zip with
+cover collage + CONTENTS.txt, listed by the same guarded /autolist (inside 2/day), private price advice
+below the parts, pages link both ways. Seasons (season.py, fixed calendar, no web): new-year Dec-Jan,
+tax Jan-Feb, school Jul-Aug, holiday Oct-Nov get priority 6 weeks before until 2 weeks before the end
+(niche ideas first, Captain order, Sunday line "Season: ... (next N weeks)"). Titles
+(title_tournament.py): 5 scored candidates per pack; best = listed Title A, second = Day-7 Title B;
+scores only in the private DB table title_tournament.
 
 CC-BIG-3 (the factory never stalls + more READY packs listed + first buyers): with Groq + Gemini down
 the build step used to stop every approved Draft at "AI kosam waiting" (live: 29 approved, 0 built).
