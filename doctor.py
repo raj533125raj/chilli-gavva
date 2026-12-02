@@ -543,6 +543,26 @@ def is_healed_today(item_key: str, db_path=None, now_dt=None) -> bool:
         conn.close()
 
 
+def owner_case_exists(item_key: str, db_path=None) -> bool:
+    """True when this item was already handed to the owner (it is never reported again every day)."""
+    conn = connect(db_path)
+    try:
+        row = conn.execute("SELECT 1 FROM doctor_cases WHERE category='doctor_heal' AND step=? AND status='needs_owner' "
+                           "LIMIT 1", (item_key,)).fetchone()
+        return bool(row)
+    finally:
+        conn.close()
+
+
+def owner_line(cat_type, ident, reason, tries) -> str:
+    """CNA-2: one simple Tenglish line with ONE button action for the owner."""
+    short = scrub_text(str(reason or ""))[:90]
+    if cat_type == "pipeline_stage":
+        return (f"Pack #{ident}: robot {tries} auto-fixes try chesindi, build kaaledu ({short}). "
+                f"Next: /view {ident} lo Reject button nokkandi")
+    return f"Doctor: {tries} auto-fixes tarvata kuda stuck ({short}). Next: /doctor lo chudandi"
+
+
 def get_heal_count(item_key: str, db_path=None) -> int:
     """Return total number of prior heal attempts for this item_key."""
     conn = connect(db_path)
@@ -554,6 +574,16 @@ def get_heal_count(item_key: str, db_path=None) -> int:
         return row[0] if row else 0
     finally:
         conn.close()
+
+
+def _backup_checkable(root) -> bool:
+    """A backup key in this run and the single products archive that backup_check.verify reads."""
+    from scripts import db_crypt
+    try:
+        db_crypt.require_key(os.environ)
+    except db_crypt.CryptError:
+        return False
+    return os.path.isfile(os.path.join(root, "products.tar.gz.enc"))
 
 
 def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
@@ -738,10 +768,14 @@ def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
                     pass
 
         # 7. Backup stale
+        # CNA-2: only where a backup can really be checked (key in this run, single products archive). Steps
+        # without DB_KEY (and every test) made a false "Backup key ledu" owner item each run; the workflow's
+        # own backup steps check the split products parts and alert the owner themselves.
         try:
             import backup_check
             root = os.path.dirname(os.path.abspath(__file__))
-            backup_check.verify(root, os.environ, compare_products=False)
+            if _backup_checkable(root):
+                backup_check.verify(root, os.environ, compare_products=False)
         except Exception as exc:
             msg = str(exc) if "Backup" in str(exc) or "backup" in str(exc) else "Backup check fail ayindi"
             items.append({
@@ -826,7 +860,12 @@ def heal_stuck_items(db_path=None, now_ts=None) -> dict:
 
             # 2. Mark needs owner after 3 failed heals
             if prior_heals >= 3:
-                owner_reason = f"Doctor: needs owner review after {prior_heals} failed heal attempts ({reason})"
+                # CNA-2: the owner hears about one item ONCE. The build queue keeps retrying it and parks it
+                # after 7 fails / 3 days; the Doctor never re-marks it every day (live: "after 7 failed heals").
+                if owner_case_exists(item_key, db_path):
+                    skipped_count += 1
+                    continue
+                owner_reason = owner_line(cat_type, ident, reason, prior_heals)
                 if cat_type == "pipeline_stage":
                     conn.execute("UPDATE product_deliveries SET status='needs_owner', reason=?, lease_until=0 WHERE approval_id=?",
                                  (owner_reason, ident))
@@ -898,6 +937,25 @@ def heal_stuck_items(db_path=None, now_ts=None) -> dict:
                 conn.commit()
                 remedy_desc = f"Reset stale lease for product #{ident} (was expired)"
                 heal_status = "lease_reset"
+            elif cat_type == "pipeline_stage" and prior_heals == 1:
+                # CNA-2 fix 2 of 3: next build uses the deterministic spec from the approved Draft (no AI JSON).
+                import product_pipeline
+                product_pipeline.connect(db_path).close()
+                conn.execute("UPDATE product_deliveries SET status='retry', force_fallback=1, lease_until=0 "
+                             "WHERE approval_id=?", (ident,))
+                conn.commit()
+                remedy_desc = f"Product #{ident}: next build uses the fallback spec from the approved Draft"
+                heal_status = "fallback_spec"
+            elif cat_type == "pipeline_stage" and prior_heals == 2:
+                # CNA-2 fix 3 of 3: fresh build (a new spec and files) instead of re-checking the old folder.
+                conn.execute("UPDATE product_deliveries SET status='retry', lease_until=0 WHERE approval_id=?", (ident,))
+                has_builds = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='product_builds'").fetchone()
+                if has_builds:
+                    conn.execute("UPDATE product_builds SET status='retry' WHERE approval_id=? AND status IN "
+                                 "('needs_fix','failed','built')", (ident,))
+                conn.commit()
+                remedy_desc = f"Product #{ident}: fresh build scheduled (old folder kept, not deleted)"
+                heal_status = "fresh_build"
             elif cat_type == "pipeline_stage":
                 conn.execute("UPDATE product_deliveries SET status='building', lease_until=? WHERE approval_id=?",
                              (now_ts + 600, ident))

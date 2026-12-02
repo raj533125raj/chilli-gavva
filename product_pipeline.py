@@ -35,11 +35,59 @@ def connect(db_path=None):
     columns = {row[1] for row in conn.execute("PRAGMA table_info(product_deliveries)")}
     if "fails" not in columns:
         conn.execute("ALTER TABLE product_deliveries ADD COLUMN fails INTEGER DEFAULT 0")
+    # CNA-2: the Doctor's second automatic fix asks the next build to use the deterministic spec.
+    if "force_fallback" not in columns:
+        conn.execute("ALTER TABLE product_deliveries ADD COLUMN force_fallback INTEGER DEFAULT 0")
     conn.commit()
     return conn
 
 
 STUCK_AFTER = 2
+# CNA-2: an approved Draft older than PARK_AFTER_DAYS with PARK_AFTER_FAILS failed builds is parked:
+# no daily retries, no daily owner lines; it is tried once a week (Sunday UTC) at the back of the queue.
+PARK_AFTER_FAILS = 7
+PARK_AFTER_DAYS = 3
+PARKED = "parked"
+
+
+def park_old_stuck(db_path=None, now=None):
+    """Park old, often-failed Drafts automatically. Returns the newly parked ids."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=datetime.timezone.utc)
+    cutoff = (now - datetime.timedelta(days=PARK_AFTER_DAYS)).astimezone(datetime.timezone.utc)
+    parked = []
+    with connect(db_path) as conn:
+        rows = conn.execute("SELECT d.approval_id, COALESCE(a.decided_ts, a.ts), d.reason FROM product_deliveries d "
+                            "JOIN approvals a ON a.id=d.approval_id WHERE a.status='approved' "
+                            "AND COALESCE(d.fails,0) >= ? AND COALESCE(d.status,'') NOT IN ('ready','prepared',?)",
+                            (PARK_AFTER_FAILS, PARKED)).fetchall()
+        for aid, stamp, reason in rows:
+            try:
+                when = datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=datetime.timezone.utc)
+            if when > cutoff:
+                continue
+            last = str(reason or "").replace("Parked: ", "")[:160]
+            conn.execute("UPDATE product_deliveries SET status=?, reason=?, lease_until=0 WHERE approval_id=?",
+                         (PARKED, f"Parked: {last}", aid))
+            parked.append(aid)
+    return parked
+
+
+def parked_ids(db_path=None):
+    with connect(db_path) as conn:
+        return [r[0] for r in conn.execute("SELECT approval_id FROM product_deliveries WHERE status=? "
+                                           "ORDER BY approval_id", (PARKED,))]
+
+
+def forced_fallback(aid, db_path=None):
+    with connect(db_path) as conn:
+        row = conn.execute("SELECT COALESCE(force_fallback,0) FROM product_deliveries WHERE approval_id=?", (aid,)).fetchone()
+    return bool(row and row[0])
 
 
 def fail_count(aid, db_path=None):
@@ -311,11 +359,12 @@ def rotate_queue(items, delivered=()):
     return result
 
 
-def pending(db_path=None, out_dir=None):
+def pending(db_path=None, out_dir=None, include_parked=False):
     conn = connect(db_path)
+    skip = "('ready','prepared')" if include_parked else "('ready','prepared','parked')"
     rows = conn.execute("SELECT a.id, a.title, a.payload, a.review FROM approvals a "
                         "LEFT JOIN product_deliveries d ON d.approval_id=a.id "
-                        "WHERE a.status='approved' AND a.kind='public_draft' AND COALESCE(d.status,'') NOT IN ('ready','prepared') "
+                        f"WHERE a.status='approved' AND a.kind='public_draft' AND COALESCE(d.status,'') NOT IN {skip} "
                         # CNA-1: a draft that failed STUCK_AFTER builds goes to the back, so it never blocks the rest.
                         # CCG-2: never tried first; then the owner's own approvals before auto-approved ones
                         f"ORDER BY COALESCE(d.fails,0) >= {STUCK_AFTER}, COALESCE((SELECT MAX(day) FROM product_delivery_attempts p WHERE p.approval_id=a.id),''), "
@@ -394,6 +443,8 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     out_dir = out_dir or product_builder.PRODUCTS_DIR
     llm = llm or workforce.default_llm(db_path)
     day = day or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    park_old_stuck(db_path)
+    weekly_retry = datetime.date.fromisoformat(day).weekday() == 6   # parked Drafts: one try on Sunday
     started = time.monotonic()
     results = []
     # CNA-1: once the AI is down in this run (no council answer, no spec reply, daily cap used), every
@@ -402,7 +453,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     ai_down = not guardrails.can_call_llm(db_path)
     # Keep max_builds for existing CLI callers; approvals have already passed
     # their own quota. A second build quota strands approved backlogs.
-    for item in pending(db_path,out_dir):
+    for item in pending(db_path, out_dir, include_parked=weekly_retry):
         aid, title, payload, review = (item[key] for key in ("id", "title", "payload", "review"))
         if time.monotonic() - started >= max_time_seconds or not _allowed(db_path):
             break
@@ -506,7 +557,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                 ai_down = True   # daily cap used: build from the deterministic spec, never stall
             niche = product_builder.niche_for_draft(title, payload)
             spec = None
-            if ai_down and not existing:
+            if (ai_down or forced_fallback(aid, db_path)) and not existing:
                 spec, _why = product_builder.fallback_spec(niche, payload)
             result = launch_pack.build_launch_pack(aid, db_path=db_path, out_dir=out_dir,
                                                    llm=llm, existing_folder=existing, spec=spec)
@@ -538,7 +589,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
             prepare_upload(folder, out_dir)
             names, digest = _inventory(os.path.join(out_dir, folder))
             with connect(db_path) as conn:
-                conn.execute("UPDATE product_deliveries SET status='prepared', reason='', folder=?, files=?, digest=?, lease_until=0 WHERE approval_id=?",
+                conn.execute("UPDATE product_deliveries SET status='prepared', reason='', fails=0, force_fallback=0, folder=?, files=?, digest=?, lease_until=0 WHERE approval_id=?",
                              (folder, json.dumps(names), digest, aid))
             product_builder._record(db_path, aid, "awaiting_encryption", folder, "Truth check READY; awaiting private encryption")
             results.append({"id": aid, "status": "prepared", "folder": folder})

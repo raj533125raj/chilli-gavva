@@ -64,10 +64,20 @@ def check(db_path=None, products_dir=None, now=None):
                 old=completed>=2 or (now-stamp).total_seconds()>2*CYCLE_HOURS*3600 if stamp else True
             except ValueError: old=True
             if old: stuck.append(aid)
+        has_deliveries=rows(conn,"SELECT name FROM sqlite_master WHERE name='product_deliveries'")
+        if stuck and has_deliveries:
+            # CNA-2: parked Drafts (old, 7+ failed builds) are tried weekly and never shown daily.
+            parked={aid for (aid,) in rows(conn,"SELECT approval_id FROM product_deliveries WHERE status='parked'")}
+            stuck=[aid for aid in stuck if aid not in parked]
         if stuck:
-            causes=rows(conn,"SELECT approval_id,reason FROM product_deliveries WHERE reason != ''")
-            reason=next((str(reason)[:100] for aid,reason in causes if aid in stuck),'build step complete kaaledu')
-            problems.append(('build',f"Promise build: {len(stuck)} approved Drafts, 2 cycles leda 6h daatina files levu; {reason}. Fix: /doctor promises; /view {stuck[0]}"))
+            causes=rows(conn,"SELECT approval_id,reason FROM product_deliveries WHERE reason != ''") if has_deliveries else []
+            owner=next(((aid,str(reason)) for aid,reason in causes if aid in stuck and 'Next: /view' in str(reason)),None)
+            if owner:
+                # The Doctor tried every automatic fix: its line names the ONE owner button action.
+                problems.append(('build',f"Promise build: {len(stuck)} approved Drafts files levu. {owner[1][:220]}"))
+            else:
+                reason=next((str(reason)[:100] for aid,reason in causes if aid in stuck),'build step complete kaaledu')
+                problems.append(('build',f"Promise build: {len(stuck)} approved Drafts files levu; {reason}. Robot auto-fix chestondi. Next: /view {stuck[0]}"))
         missing=[]
         for aid,folder in rows(conn,"SELECT approval_id,folder FROM product_builds WHERE status='built'"):
             if not folder or Path(folder).name != folder or not selltest_doctor.kit_ok(products/'upload'/folder): missing.append(aid)

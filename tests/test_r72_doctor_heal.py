@@ -193,7 +193,9 @@ class TestDoctorHeal(unittest.TestCase):
         conn = doctor.connect(self.db_path)
         row = conn.execute("SELECT status, reason FROM product_deliveries WHERE approval_id = 105").fetchone()
         self.assertEqual(row[0], "needs_owner")
-        self.assertIn("Doctor: needs owner review after 3 failed heal attempts", row[1])
+        # CNA-2: one simple owner line with ONE button action (was "Doctor: needs owner review after N ...").
+        self.assertIn("robot 3 auto-fixes try chesindi", row[1])
+        self.assertIn("Next: /view 105 lo Reject button", row[1])
 
         # Verify case in doctor_cases
         case = conn.execute("SELECT status, remedy FROM doctor_cases WHERE step = ? ORDER BY id DESC LIMIT 1", (item_key,)).fetchone()

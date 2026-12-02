@@ -157,7 +157,9 @@ class LiveShapedDay(Base):
         out = factory_rehearsal.run_build_step(self.db, os.path.join(self.tmp.name, "products"))
         order = [r["id"] for r in out["results"]]
         self.assertGreaterEqual(len(out["built"]), 4, out["results"])
-        self.assertEqual(order[-1], ids["stuck"])                # the stuck item never blocks the queue
+        # CNA-2: #8 (approved 4 days ago, 7 failed builds) is parked: no daily retry, never blocks the queue.
+        self.assertNotIn(ids["stuck"], order)
+        self.assertEqual(product_pipeline.parked_ids(self.db), [ids["stuck"]])
         self.assertFalse(set(order) & set(ids["ready"]))         # READY packs are never rebuilt
         self.assertLessEqual(out["ai_calls"], 6)                 # dead AI is not asked again for every Draft
         with sqlite3.connect(self.db) as conn:
@@ -166,6 +168,15 @@ class LiveShapedDay(Base):
                                      "AND top_fix='rules_only' AND verdict='PASS'").fetchone()[0]
         self.assertEqual(prepared, len(out["built"]))
         self.assertGreaterEqual(summaries, len(out["built"]))
+
+    def test_parked_item_gets_its_weekly_try_last_on_sunday(self):
+        ids = factory_rehearsal.make_live_db(self.db)
+        with mock.patch.object(product_council, "rules_council",
+                               side_effect=lambda aid, *a, **k: {"verdict": "NEEDS YOU", "reasons": ["test"]}):
+            out = factory_rehearsal.run_build_step(self.db, os.path.join(self.tmp.name, "products"),
+                                                   day="2026-12-06")   # a Sunday
+        order = [r["id"] for r in out["results"]]
+        self.assertEqual(order[-1], ids["stuck"])
         self.assertGreater(product_pipeline.fail_count(ids["stuck"], self.db), 7)
 
     def test_ai_up_path_still_uses_the_ai_council(self):
