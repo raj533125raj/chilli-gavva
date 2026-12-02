@@ -162,6 +162,12 @@ def card(kind, db_path=None, now=None, event_limit=None):
     import council_learning
     council=council_learning.pass_rate(db_path,now)
     lines[1]+='; Council pass '+(f'{council[0]/council[1]*100:.0f}% ({council[0]}/{council[1]})' if council else 'unknown')
+    if kind=='evening':
+        # CNB-2: Drafts reach the AI council only after the no-AI pre-check; the card shows both numbers.
+        import product_council
+        checked=product_council.precheck_counts(db_path,now)
+        if checked and checked[1]:
+            lines[1]+=f'; Pre-check stop {checked[1]}'
     if kind=='evening' and facts['council_rejected']:
         import robot_health
         import product_council

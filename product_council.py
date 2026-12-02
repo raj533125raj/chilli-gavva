@@ -460,6 +460,51 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
 RULES_COUNCIL_MIN_QA = 60
 
 
+def precheck(draft_text: str, topic: str = "", approval_id: Optional[int] = None, db_path=None) -> List[str]:
+    """CNB-2: the no-AI gate a Draft passes BEFORE it reaches the AI council.
+
+    Copy rules, BIG-14 title rules, the critic's structure checks and the QA floor. A Draft that fails here
+    would fail the council anyway; stopping it first keeps the council's AI calls for Drafts that can pass.
+    Every outcome is recorded for the evening card (pre-check stops vs council pass rate).
+    """
+    import draft_titles
+    text = draft_text or ""
+    reasons = list(draft_quality.validate(text)) + list(draft_titles.validate(text))
+    critic = critic_fallback(text, topic)
+    if critic["verdict"] != "OK":
+        reasons += critic["weaknesses"]
+    qa_score = int(qa_checklist.score(text).get("score", 0))
+    if qa_score < RULES_COUNCIL_MIN_QA:
+        reasons.append(f"QA score {qa_score}/100 below {RULES_COUNCIL_MIN_QA}")
+    reasons = list(dict.fromkeys(str(r)[:150] for r in reasons))
+    try:
+        with connect(db_path) as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS council_prechecks (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, "
+                         "approval_id INTEGER, ok INTEGER, reasons TEXT)")
+            conn.execute("INSERT INTO council_prechecks (ts, approval_id, ok, reasons) VALUES (?, ?, ?, ?)",
+                         (datetime.datetime.now(datetime.timezone.utc).isoformat(), approval_id, int(not reasons),
+                          "; ".join(reasons[:3])))
+    except Exception:
+        pass   # reporting must never block the review
+    return reasons
+
+
+def precheck_counts(db_path=None, now=None):
+    """(passed, stopped) pre-checks for the UTC day of now; latest outcome per Draft. None without data."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    day = (now.astimezone(datetime.timezone.utc) if now.tzinfo else now).date().isoformat()
+    try:
+        with connect(db_path) as conn:
+            rows = conn.execute("SELECT ok FROM council_prechecks WHERE id IN (SELECT MAX(id) FROM council_prechecks "
+                                "WHERE substr(ts,1,10)=? GROUP BY COALESCE(approval_id, -id))", (day,)).fetchall()
+    except Exception:
+        return None
+    if not rows:
+        return None
+    passed = sum(1 for (ok,) in rows if ok)
+    return passed, len(rows) - passed
+
+
 def rules_council(approval_id: Optional[int], draft_text: str, topic: str = "", db_path=None) -> Dict[str, Any]:
     """CNA-1: the no-AI council for an APPROVED draft while every AI provider is down.
 

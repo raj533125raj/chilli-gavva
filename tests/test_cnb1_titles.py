@@ -91,7 +91,8 @@ class LivePathBeforeCouncil(Base):
         def council(approval_id, text, *a, **k):
             seen.append(text)
             raise RuntimeError("stop after council input is known")
-        with mock.patch.object(product_council, "run_council", side_effect=council):
+        with mock.patch.object(product_council, "run_council", side_effect=council), \
+                mock.patch.object(product_council, "precheck", return_value=[]):   # CNB-2 gate tested on its own
             with self.assertRaises(RuntimeError):
                 workforce.step_review({"payload": {"approval_id": aid, "topic": "Family budget"}},
                                       {"db_path": self.db, "llm": None})

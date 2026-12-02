@@ -564,8 +564,12 @@ def step_review(task, ctx):
                                 (fixed, approval_id, draft_text)).rowcount:
                     draft_text = fixed
 
-    # Product Council pipeline: debate and refine draft before checker scoring
-    council_res = product_council.run_council(approval_id, draft_text, clean_topic(topic), ctx=ctx, db_path=ctx["db_path"])
+    # CNB-2: the no-AI pre-check before the AI council. A Draft that fails it does not spend the council's
+    # AI calls (critic, buyer, fixer, judge); the checker below still scores it and queues the one rewrite.
+    pre = product_council.precheck(draft_text, clean_topic(topic), approval_id, ctx["db_path"])
+    council_res = None
+    if not pre:
+        council_res = product_council.run_council(approval_id, draft_text, clean_topic(topic), ctx=ctx, db_path=ctx["db_path"])
     if council_res and council_res.get("draft_text"):
         draft_text = council_res["draft_text"]
 
