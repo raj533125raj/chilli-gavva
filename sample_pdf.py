@@ -14,11 +14,16 @@ def pdf_pages(path):
     Links to omitted pages are intentionally not copied into a preview.
     """
     data=Path(path).read_bytes()
-    if b'/Encrypt' in data or b'/XObject' in data or b'/Filter' in data:
+    filters=set(re.findall(rb'/Filter\s*/([A-Za-z0-9]+)',data))
+    if b'/Encrypt' in data or b'/XObject' in data or filters-{b'FlateDecode'}:
         raise ValueError('Sample PDF source uses unsupported compressed/image resources')
     fonts=set(re.findall(rb'/BaseFont\s*/([^\s/>]+)',data))
-    if not fonts or not fonts <= {b'Helvetica',b'Helvetica-Bold'}:
+    # COA-1: the tablet planner embeds Inter (OFL) as F1/F2 and deflates its pages; the preview keeps the
+    # same regular/bold roles with the standard Helvetica pair. Any other font or filter is still refused.
+    if not fonts or not (fonts <= {b'Helvetica',b'Helvetica-Bold'} or fonts <= {b'Inter-Regular',b'Inter-Bold'}):
         raise ValueError('Sample source font resources cannot be preserved')
+    if filters and not fonts <= {b'Inter-Regular',b'Inter-Bold'}:
+        raise ValueError('Sample PDF source uses unsupported compressed/image resources')
     start=re.search(rb'startxref\s+(\d+)\s+%%EOF',data)
     if not start:
         raise ValueError('PDF cross-reference missing')
@@ -47,7 +52,11 @@ def pdf_pages(path):
             content=re.search(rb'/Contents\s+(\d+) 0 R',body)
             if not box or not content:
                 raise ValueError('PDF page size/content missing')
-            stream=objects[int(content[1])].split(b'stream\n',1)[1].rsplit(b'\nendstream',1)[0]
+            head,stream=objects[int(content[1])].split(b'stream\n',1)
+            stream=stream.rsplit(b'\nendstream',1)[0]
+            if b'/FlateDecode' in head:
+                import zlib
+                stream=zlib.decompress(stream)
             pages.append(((float(box[1]),float(box[2])),stream.decode('latin-1').splitlines()))
         else:
             kids=re.search(rb'/Kids\s*\[(.*?)\]',body,re.S)

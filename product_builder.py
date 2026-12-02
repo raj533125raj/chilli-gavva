@@ -114,7 +114,9 @@ def niche_of(title):
 # about that product (top niches: money sheets and ADHD planners). Only the same file type: a spreadsheet
 # draft never becomes a PDF, a planner draft never becomes a spreadsheet.
 SPECIFIC_FORMATS = {"sheets": ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds"),
-                    "planner": ("adhd_planner",)}
+                    "planner": ("adhd_planner",),
+                    # COA-2: a 2027 planner draft about a hyperlinked tablet planner gets the linked PDF builder
+                    "dated_planner": ("digital_planner",)}
 _FORMAT_LINE = re.compile(r"(?im)^\s*\**\s*FORMAT\s*\**\s*:\s*([a-z_]+)\s*$")
 
 
@@ -784,11 +786,21 @@ def _sanitize_text(text, spec, facts=None):
     text = re.sub(r"\bfillable\b", "printable", text, flags=re.I)
     text = re.sub(r"\beditable pdf\b", "printable PDF", text, flags=re.I)
     text = re.sub(r"\btype (?:on|into) the pdf\b", "write on the printed PDF", text, flags=re.I)
-    text = re.sub(r"\b(?:hyperlinked|hyperlinks?|clickable)\b", "printable", text, flags=re.I)
+    # COA-2: link / tablet words stay only when the files prove real internal links on every page
+    # (before the build: only the hyperlinked digital planner builder makes them)
+    if facts:
+        import truth_check
+        linked = truth_check._proven("hyperlinks", facts)[0]
+        tablet = truth_check._proven("digital tablet version", facts)[0]
+    else:
+        linked = tablet = kind == "digital_planner"
+    if not linked:
+        text = re.sub(r"\b(?:hyperlinked|hyperlinks?|clickable)\b", "printable", text, flags=re.I)
 
     text = re.sub(r"\bstickers?\b", "labels", text, flags=re.I)
-    text = re.sub(r"\bgoodnotes\b|\bnotability\b|\btablet version\b", "printable version", text, flags=re.I)
-    text = re.sub(r"\bdigital planner\b", "printable planner", text, flags=re.I)
+    if not tablet:
+        text = re.sub(r"\bgoodnotes\b|\bnotability\b|\bxodo\b|\btablet version\b", "printable version", text, flags=re.I)
+        text = re.sub(r"\bdigital planner\b", "printable planner", text, flags=re.I)
 
     text = re.sub(r"\bcalendar views?\b", "calendar layout", text, flags=re.I)
     text = re.sub(r"\bkanban\b|\btimeline views?|\bgallery views?|\bboard views?\b", "view", text, flags=re.I)

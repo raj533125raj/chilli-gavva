@@ -32,7 +32,8 @@ BRAND_WORDS = {
 BRAND_PATTERNS = sorted(BRAND_WORDS, key=len, reverse=True)
 BRAND_RX = re.compile(r"\b(" + "|".join(re.escape(b) for b in BRAND_PATTERNS) + r")\b", re.I)
 ALLOWED_CONTEXT_RX = re.compile(
-    r"\b(?:for|works in|works with|compatible with|use in|use with|made for|designed for|import into)\s+"
+    r"(?:\b(?:for|works in|works with|compatible with|use in|use with|made for|designed for|import into)|"
+    r"\bsupport links, e\.g\.)\s+"
     r"(?P<brand>" + "|".join(re.escape(b) for b in BRAND_PATTERNS) + r")\b",
     re.I,
 )

@@ -33,11 +33,14 @@ CLAIMS = [
     ("calendar / board / timeline views", r"\b(?:calendar views?|kanban|timeline views?|gallery views?|board views?|(?:calendar|list|table)\s*,\s*(?:list|kanban|table|calendar))\b"),
     ("buttons", r"\b(?:buttons?|one[- ]click|single click)\b"),
     ("duplicate link", r"\bduplicate\b"),
-    ("fillable / editable PDF", r"\b(?:fillable|editable pdf|type (?:on|into) the pdf|hyperlinked|hyperlinks?|clickable)\b"),
+    ("fillable / editable PDF", r"\b(?:fillable|editable pdf|type (?:on|into) the pdf)\b"),
+    # COA-2: links are their own promise, proven only by real internal link annotations on every page
+    ("hyperlinks", r"\b(?:hyperlinked|hyperlinks?|clickable|tap (?:a|the|any) (?:month )?tabs? to jump)\b"),
     ("charts / progress bars", r"\b(?:charts?|graphs?|progress bars?)\b"),
     ("drop-down menus", r"\b(?:drop-?downs?|select (?:field|option|menu)s?)\b"),
     ("weekly or daily dated pages", r"\b(?:daily dated pages?|dated daily pages?|weekly dated pages?|dated weekly pages?|weekly spreads?|week of)\b"),
-    ("stickers / digital tablet version", r"\b(?:stickers?|goodnotes|notability|digital planner|tablet version)\b"),
+    ("stickers", r"\bstickers?\b"),
+    ("digital tablet version", r"\b(?:goodnotes|notability|xodo|digital planner|tablet version)\b"),
 ]
 APOSTROPHE_WORDS = re.compile(r"\b(?:dont|doesnt|didnt|cant|wont|isnt|arent|wasnt|youre|youll|youve|theyre|"
                               r"thats|whats|lets go|todays|weeks goals|months goals|its time)\b", re.IGNORECASE)
@@ -89,6 +92,39 @@ def _pdf_pages(path):
     return pages
 
 
+LINK_TABS_MIN = 13      # a hyperlinked planner needs at least its index + 12 month links on every page
+
+
+def pdf_link_facts(data):
+    """Link annotations read from PDF bytes: pages, links per page, links to a page that is not in the
+    file, and links that leave the file (/URI, /Launch, /GoToR). Nothing is assumed from the text."""
+    text = data.decode("latin-1") if isinstance(data, (bytes, bytearray)) else data
+    objs = {int(m.group(1)): m.group(2) for m in re.finditer(r"(\d+) 0 obj\s*(.*?)\s*endobj", text, re.S)}
+    pages = [n for n, body in objs.items() if re.match(r"<<\s*/Type\s*/Page\b(?!s)", body)]
+    page_set = set(pages)
+    per_page, bad, external = [], 0, 0
+    for n in pages:
+        m = re.search(r"/Annots\s*\[([^\]]*)\]", objs[n])
+        count = 0
+        for ref in re.findall(r"(\d+) 0 R", m.group(1) if m else ""):
+            body = objs.get(int(ref), "")
+            if not re.search(r"/Subtype\s*/Link\b", body):
+                continue
+            if re.search(r"/(?:URI|Launch|GoToR)\b", body):
+                external += 1
+                continue
+            dest = re.search(r"/Dest\s*\[\s*(\d+) 0 R", body)
+            if not dest or int(dest.group(1)) not in page_set:
+                bad += 1
+                continue
+            count += 1
+        per_page.append(count)
+    box = re.search(r"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", text)
+    return {"pages": len(pages), "links": sum(per_page), "min_links": min(per_page) if per_page else 0,
+            "bad": bad, "external": external,
+            "landscape": bool(box and float(box.group(1)) > float(box.group(2)))}
+
+
 def facts(folder):
     """Everything the folder really delivers."""
     names = sorted(os.listdir(folder))
@@ -105,6 +141,9 @@ def facts(folder):
         with open(os.path.join(folder, next((n for n in pdfs if n.endswith("-A4.pdf")), pdfs[0])), "rb") as fh:
             box = re.search(rb"/MediaBox \[0 0 [\d.]+ ([\d.]+)\]", fh.read())
         f["page_height"] = float(box.group(1)) if box else 842
+        main = next((n for n in pdfs if n.endswith("-A4.pdf")), pdfs[0])
+        with open(os.path.join(folder, main), "rb") as fh:
+            f["links"] = pdf_link_facts(fh.read())
         for p in pages:
             big = []
             for font, size, _, _, text in p["items"]:
@@ -211,7 +250,17 @@ def _proven(claim, f):
     if claim == "duplicate link":
         return False, "there is no 'Duplicate' template link, only files to import"
     if claim == "fillable / editable PDF":
-        return False, "the PDFs are print-only (no fillable fields or links)"
+        return False, "the PDFs are print-only (no fillable fields)"
+    if claim in ("hyperlinks", "digital tablet version"):
+        links = f.get("links") or {}
+        linked = (kind == "pdf" and links.get("pages") == f["pages"] and links.get("pages", 0) >= 2
+                  and links.get("min_links", 0) >= LINK_TABS_MIN and not links.get("bad") and not links.get("external"))
+        if not linked:
+            return False, "the PDF has no working internal links on every page"
+        if claim == "digital tablet version" and not links.get("landscape"):
+            return False, "the linked PDF is not a landscape tablet page"
+        return True, (f"{links['links']} internal links, at least {links['min_links']} on every page"
+                      + (", landscape tablet pages" if claim == "digital tablet version" else ""))
     if claim == "charts / progress bars":
         if f["charts"]:
             return True, "the workbook has charts"
@@ -232,8 +281,8 @@ def _proven(claim, f):
         import calendar
         months = {t.split()[0] for t in f["titles"] if len(t.split()) == 2 and t.split()[0] in calendar.month_name[1:]}
         return (True, "12 month pages exist") if len(months) == 12 else (False, f"only {len(months)} month pages")
-    if claim == "stickers / digital tablet version":
-        return False, "no stickers or tablet version in the files"
+    if claim == "stickers":
+        return False, "no stickers in the files"
     return False, "not found in the files"
 
 

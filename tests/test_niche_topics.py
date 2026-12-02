@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -121,7 +122,9 @@ class LegacyPriceIdentityTests(Base):
                 conn = workforce.connect(db)
                 conn.execute("UPDATE tasks SET status = 'done'")
                 conn.commit();conn.close()
-                self.assertEqual(nt.fresh_tasks(recipe,db_path=db,llm=None),[])
+                # COA-2 adds priority seed ideas on purpose; this test is about OLD done tasks only.
+                with mock.patch.object(nt,'PRIORITY_SEEDS',{}):
+                    self.assertEqual(nt.fresh_tasks(recipe,db_path=db,llm=None),[])
                 conn = workforce.connect(db)
                 stored = [json.loads(row[0])['topic'] for row in conn.execute('SELECT payload FROM tasks ORDER BY id')]
                 conn.close()

@@ -727,6 +727,42 @@ def gumroad_pack_files(pack_dir: Path) -> List[Dict[str, Any]]:
     return [found[key] for key in sorted(found)]
 
 
+LINKED_PDF_LINE = "Hyperlinked PDF: tap a tab to jump. All links stay inside the file"
+LINKED_APPS_LINE = "Works in PDF apps that support links, e.g. GoodNotes"
+
+
+def linked_pdf_names(pack_dir: Path) -> List[str]:
+    """COA-2: buyer PDFs (in product.zip or the folder) whose every page has real internal link
+    annotations (truth_check.pdf_link_facts). Only these may be sold as hyperlinked / tap-a-tab."""
+    import zipfile
+    try:
+        import truth_check
+    except Exception:
+        return []
+    pack_dir = Path(pack_dir)
+    blobs: Dict[str, bytes] = {}
+    archive = pack_dir / "product.zip"
+    try:
+        if archive.is_file():
+            with zipfile.ZipFile(archive) as bundle:
+                for info in bundle.infolist():
+                    if info.filename.lower().endswith(".pdf") and info.file_size < 64 * 1024 * 1024:
+                        blobs.setdefault(Path(info.filename).name, bundle.read(info))
+        if pack_dir.is_dir():
+            for path in sorted(pack_dir.glob("*.pdf")):
+                if path.is_file() and not path.is_symlink():
+                    blobs.setdefault(path.name, path.read_bytes())
+    except (OSError, zipfile.BadZipFile):
+        return []
+    linked = []
+    for name, data in sorted(blobs.items()):
+        facts = truth_check.pdf_link_facts(data)
+        if (facts["pages"] >= 2 and facts["min_links"] >= truth_check.LINK_TABS_MIN
+                and not facts["bad"] and not facts["external"]):
+            linked.append(name)
+    return linked
+
+
 def _is_guide_file(name: str) -> bool:
     low = name.lower()
     return low.startswith(("readme", "read-me", "read_me", "license", "licence", "how-to", "how_to"))
@@ -821,6 +857,7 @@ def gumroad_whats_inside(pack_dir: Path, listing_info: Dict[str, str],
     exts = {item["ext"] for item in content}
     names = [item["name"].lower() for item in files]
     fillable = _PDF_EXT in exts and _pack_has_fillable_pdf(pack_dir)
+    linked = _PDF_EXT in exts and bool(linked_pdf_names(pack_dir))
     bullets: List[str] = []
     seen = set()
 
@@ -843,8 +880,11 @@ def gumroad_whats_inside(pack_dir: Path, listing_info: Dict[str, str],
     if pdfs:
         pdf_names = " ".join(item["name"].lower() for item in content if item["ext"] == _PDF_EXT)
         sizes = "A4 and US Letter sizes" if ("a4" in pdf_names and "letter" in pdf_names) else ""
-        kind = "fillable PDF" if fillable else "printable PDF"
+        kind = "fillable PDF" if fillable else "hyperlinked tablet PDF" if linked else "printable PDF"
         add(_plural(pdfs, f"{kind} file", f"{kind} files") + (f" ({sizes})" if sizes else ""))
+        if linked:
+            add(LINKED_PDF_LINE)
+            add(LINKED_APPS_LINE)
     sheets = count(_SHEET_EXTS)
     if sheets:
         add(_plural(sheets, "spreadsheet workbook (.xlsx)", "spreadsheet workbooks (.xlsx)"))
@@ -909,8 +949,9 @@ def _only_real_files(answer: str, files: List[Dict[str, Any]]) -> str:
     return " ".join(kept).strip()
 
 
-def gumroad_how_to_use(files: List[Dict[str, Any]]) -> List[str]:
-    """Numbered steps that match the file types really in the pack."""
+def gumroad_how_to_use(files: List[Dict[str, Any]], linked: bool = False) -> List[str]:
+    """Numbered steps that match the file types really in the pack (linked: the PDFs have real
+    internal links, see linked_pdf_names)."""
     content = [item for item in files if not _is_guide_file(item["name"])]
     exts = {item["ext"] for item in content}
     names = [item["name"].lower() for item in files]
@@ -919,7 +960,10 @@ def gumroad_how_to_use(files: List[Dict[str, Any]]) -> List[str]:
         steps.append("Unzip product.zip (double-click it on a computer).")
     if any(name.startswith(("readme", "read-me", "read_me")) for name in names):
         steps.append("Open the README first: it lists every file.")
-    if _PDF_EXT in exts:
+    if _PDF_EXT in exts and linked:
+        steps.append("Open the PDF in a PDF app that supports links, e.g. GoodNotes, and tap a tab to jump; "
+                     "switch to pen mode to write.")
+    elif _PDF_EXT in exts:
         steps.append("Open the PDF in any free PDF reader and print at 100% (\"Actual size\"), "
                      "or use it on a tablet with a PDF notes app.")
     if exts & _SHEET_EXTS:
@@ -1033,7 +1077,7 @@ def gumroad_copy(pack_dir: Path, listing_info: Dict[str, str]) -> Dict[str, Any]
         "about": rest,
         "whats_inside": gumroad_whats_inside(pack_dir, listing_info, files),
         "who_for": list(GUMROAD_TYPES[product_type]["audience"]),
-        "how_to_use": gumroad_how_to_use(files),
+        "how_to_use": gumroad_how_to_use(files, linked=bool(linked_pdf_names(pack_dir))),
         "files": gumroad_file_list(files),
         "faq": gumroad_faq(pack_dir, files),
         "tags": gumroad_tags(listing_info.get("tags", ""), product_type),

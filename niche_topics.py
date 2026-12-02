@@ -29,6 +29,20 @@ _PRICE_PHRASE = re.compile(
 _TOPIC = re.compile(r"^\[(?P<agent>[^\]]+)\]\s*(?P<idea>.+?)(?P<suffix>,\s*sold\s+on\b.*)$", re.S | re.I)
 
 
+# COA-2: ideas a niche must get soon, seeded once and picked FIRST (old timestamp sorts before every
+# starter / AI idea). The Thursday 2027 Planners niche gets the hyperlinked tablet planner this way;
+# product_builder.SPECIFIC_FORMATS turns such a draft into the digital_planner builder.
+PRIORITY_SEEDS = {
+    "niche_planners_2027": [
+        "hyperlinked 2027 digital planner for PDF apps that support links, with tap-to-jump month, week "
+        "and day tabs, plus an undated edition and a dark edition, for busy adults who plan on a tablet",
+        "hyperlinked undated digital planner for students who plan on a tablet, with tap-to-jump month, "
+        "week and day tabs and notes pages",
+    ],
+}
+PRIORITY_TS = "2000-01-01T00:00:00+00:00"
+
+
 def normalize_topic(topic):
     """Price wording is metadata, never the identity of an idea in old tasks or pool rows."""
     return re.sub(r"\s+", " ", _PRICE_PHRASE.sub("", topic)).strip() if isinstance(topic, str) else ""
@@ -130,6 +144,9 @@ def fresh_tasks(recipe, db_path=None, llm=None, now=None):
     for _, idea, _ in parsed:   # starter topics seed the pool once
         conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) VALUES (?, ?, 'new', "
                      "'recipe', ?)", (niche, idea, stamp))
+    for idea in PRIORITY_SEEDS.get(niche, ()):
+        conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) VALUES (?, ?, 'new', "
+                     "'priority', ?)", (niche, idea, PRIORITY_TS))
     conn.commit()
     done = done_topics(niche, db_path, agent)
 

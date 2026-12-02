@@ -7,7 +7,7 @@ import store_kits
 UNSUPPORTED = re.compile(r'(?i)\b(?:testimonials?|five[- ]star|5[- ]star|best[- ]seller|proven|guaranteed|limited[- ]time|act now)\b|\bonly \d+ (?:left|remaining)\b')
 
 
-def compatibility(archive, names):
+def compatibility(archive, names, linked=False):
     exts={__import__('pathlib').Path(name).suffix.lower() for name in names}
     result=[]
     if '.xlsx' in exts:
@@ -21,6 +21,8 @@ def compatibility(archive, names):
                     if abs(w-595.28)<2 and abs(h-841.89)<2:sizes.add('A4')
                     elif abs(w-612)<2 and abs(h-792)<2:sizes.add('US Letter')
         result.append('PDF: open in a PDF reader.'+(' Print at Actual size on '+', '.join(sorted(sizes))+'.' if sizes else ' Use the page size recorded in the file.'))
+        if linked:   # COA-2: only when every page has real internal links
+            result.append(store_kits.LINKED_PDF_LINE+'. '+store_kits.LINKED_APPS_LINE+'.')
     for ext,line in (('.docx','DOCX: open in a compatible word processor.'),
                      ('.csv','CSV: import into a spreadsheet or compatible workspace.'),
                      ('.md','Markdown: open in a text or Markdown editor.'),
@@ -36,14 +38,15 @@ def make(pack, copy, description):
     with zipfile.ZipFile(pack/'product.zip') as archive:
         names=sorted(n for n in archive.namelist() if not n.endswith('/'))
         if not names or archive.testzip():raise ValueError('Buyer ZIP invalid')
-        compatible=compatibility(archive,names)
+        linked=bool(store_kits.linked_pdf_names(pack))
+        compatible=compatibility(archive,names,linked)
         licenses=[n for n in names if __import__('pathlib').Path(n).name.lower().startswith(('license','licence'))]
         if not licenses or not any(re.search(r'(?i)personal[- ]use',archive.read(n).decode('utf-8','replace')) for n in licenses):
             raise ValueError('Personal-use license evidence missing')
     reasons=draft_quality.validate(description,metadata=False)
     if UNSUPPORTED.search(description):reasons.append('unsupported promotional claim')
     if reasons:raise ValueError('; '.join(reasons))
-    steps=store_kits.gumroad_how_to_use(store_kits.gumroad_pack_files(pack))
+    steps=store_kits.gumroad_how_to_use(store_kits.gumroad_pack_files(pack),linked=linked)
     use=' '.join(step for step in steps if not step.startswith(('Download','Unzip','Keep the original')))
     contents='\n'.join('- '+n for n in names)
     blocks=[description, 'WHAT YOU GET\n'+contents,

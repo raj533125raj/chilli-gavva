@@ -210,12 +210,14 @@ def sanitize_listing_text_for_facts(text: str, facts: Dict[str, Any], kind: str)
         cleaned = re.sub(r"\bfillable(?:\s+pdf)?\b", "printable PDF", cleaned, flags=re.I)
         cleaned = re.sub(r"\beditable pdf\b", "printable PDF", cleaned, flags=re.I)
         cleaned = re.sub(r"\btype (?:on|into) the pdf\b", "write on the printed PDF", cleaned, flags=re.I)
-        cleaned = re.sub(r"\bhyperlinked|hyperlinks?|clickable\b", "clean printable", cleaned, flags=re.I)
+        if not truth_check._proven("hyperlinks", facts)[0]:     # COA-2: real link annotations stay
+            cleaned = re.sub(r"\bhyperlinked|hyperlinks?|clickable\b", "clean printable", cleaned, flags=re.I)
 
     # 7. Stickers / digital tablet version
     cleaned = re.sub(r"\bstickers?\b", "labels", cleaned, flags=re.I)
-    cleaned = re.sub(r"\bgoodnotes\b|\bnotability\b|\btablet version\b", "printable edition", cleaned, flags=re.I)
-    cleaned = re.sub(r"\bdigital planner\b", "printable planner", cleaned, flags=re.I)
+    if not truth_check._proven("digital tablet version", facts)[0]:
+        cleaned = re.sub(r"\bgoodnotes\b|\bnotability\b|\bxodo\b|\btablet version\b", "printable edition", cleaned, flags=re.I)
+        cleaned = re.sub(r"\bdigital planner\b", "printable planner", cleaned, flags=re.I)
 
     # 8. Unproven named parts (e.g. 'CurrencyRates tab', 'Use tab', 'MRR tracker')
     proven_names = set(truth_check._names(facts))

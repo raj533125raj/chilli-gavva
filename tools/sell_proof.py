@@ -140,7 +140,7 @@ def builtin_specs() -> Dict[str, tuple]:
 
 
 CUSTOM_SPECS = {
-    "digital_planner": _custom("digital_planner", "Tablet PDF Planner with Month Tabs", "digital-planner", year=2027, instructions=["Import the PDF into a tablet notes app and tap the month tabs. The weekly and daily pages are undated."]),
+    "digital_planner": _custom("digital_planner", "Tablet PDF Planner with Month Tabs", "digital-planner", year=2027, instructions=["Open the PDF in a PDF app that supports links, e.g. GoodNotes, and tap a tab to jump. digital_planner.pdf is dated 2027; the undated PDFs have no dates."]),
     "biz_sheets": _custom("biz_sheets", "Small Business Order and Profit Workbook", "business-workbook"),
     "adhd_planner": _custom("adhd_planner", "Energy-Based Daily Planner Printable", "energy-planner", edition="energy"),
     "debt_payoff": _custom("debt_payoff", "Debt Snowball and Avalanche Payoff Tracker", "debt-payoff"),
