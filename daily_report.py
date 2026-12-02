@@ -410,6 +410,14 @@ def weekly_text(db_path=None, now=None):
             lines.append(line)
     except Exception:
         pass
+    try:
+        import backup_restore_check
+        br = backup_restore_check.maybe_run_weekly(db_path=db_path, now=now)
+        line = (br or {}).get("line") or ""
+        if line:
+            lines.append(line)
+    except Exception:
+        pass
 
     # Guarded weekly routine run (BINNY-V5B) — never delays or breaks daily report; skipped when CHILLI_TEST=1
     if os.environ.get("CHILLI_TEST") != "1":
