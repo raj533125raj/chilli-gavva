@@ -535,12 +535,12 @@ Rules:
 def generate_deep_dive_summary(item: dict, db_path=None) -> str:
     """Generate a short deep dive summary via llm_router with fallback."""
     try:
-        import llm_router
+        import llm_router, prompt_guard
         prompt = SUMMARY_PROMPT.format(
-            title=item.get("title", ""),
-            snippet=item.get("snippet", ""),
-            why=item.get("why", ""),
-            url=item.get("url", ""),
+            title=prompt_guard.sanitize_untrusted_text(str(item.get("title", "")), source="trend_deep_dive", db_path=db_path),
+            snippet=prompt_guard.sanitize_untrusted_text(str(item.get("snippet", "")), source="trend_deep_dive", db_path=db_path),
+            why=prompt_guard.sanitize_untrusted_text(str(item.get("why", "")), source="trend_deep_dive", db_path=db_path),
+            url=prompt_guard.sanitize_untrusted_text(str(item.get("url", "")), source="trend_deep_dive", db_path=db_path),
         )
         reply = llm_router.chat(prompt, db_path=db_path, size="small")
         if reply and len(reply.strip()) > 20:

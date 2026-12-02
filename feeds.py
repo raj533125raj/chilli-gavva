@@ -172,9 +172,20 @@ def fetch_all(max_per_feed: int = 3) -> list[dict]:
             raw, err = fetch_text(url)
             if err or not raw:
                 continue
+            try:
+                import prompt_guard
+                raw = prompt_guard.sanitize_untrusted_text(raw, source=f"feeds:{name}")
+            except Exception:
+                pass
             items = parser(raw)
             for item in items[:max_per_feed]:
                 item["source"] = name
+                try:
+                    import prompt_guard
+                    item["title"] = prompt_guard.sanitize_untrusted_text(str(item.get("title","")), source=f"feeds:{name}")
+                    item["snippet"] = prompt_guard.sanitize_untrusted_text(str(item.get("snippet","")), source=f"feeds:{name}")
+                except Exception:
+                    pass
                 results.append(item)
         except Exception:
             continue
