@@ -401,6 +401,16 @@ def weekly_text(db_path=None, now=None):
     if llm_provider_state.cloudflare_long_failure(db_path):
         lines.append('Cloudflare weekly check: AI rest lo undi; vaaraniki okkasari check chestundi.')
 
+    # Weekly security watch - private report, one owner line only if issue found.
+    try:
+        import security_watch
+        sw = security_watch.maybe_run_weekly(db_path=db_path, now=now)
+        line = (sw or {}).get("line") or ""
+        if line:
+            lines.append(line)
+    except Exception:
+        pass
+
     # Guarded weekly routine run (BINNY-V5B) — never delays or breaks daily report; skipped when CHILLI_TEST=1
     if os.environ.get("CHILLI_TEST") != "1":
         try:
