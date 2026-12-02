@@ -194,6 +194,10 @@ def card(kind, db_path=None, now=None, event_limit=None):
             except Exception:
                 price=''
             if price:lines[-1]+='; '+price
+            # COC-1: "Season: new-year planners (next 4 weeks)" from the fixed season calendar
+            import season
+            season_line=season.line(now)
+            if season_line:lines[-1]+='; '+season_line
     elif summary:lines.append(summary)
     if kind=='evening':
         try:

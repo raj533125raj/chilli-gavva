@@ -54,6 +54,11 @@ def products(db_path=None, now=None):
     older = [p for p in items if p not in fresh]
     older.sort(key=lambda p: (p['listed_ts'] or '', p['id']), reverse=True)
     older.sort(key=lambda p: p['sales'], reverse=True)
+    try:   # COC-1: among packs with the same sales, in-season packs (fixed calendar) get the jobs first
+        import season
+        older.sort(key=lambda p: (-p['sales'], not season.in_season(p.get('title', ''), _now(now))))
+    except Exception:
+        pass
     return fresh + older
 
 

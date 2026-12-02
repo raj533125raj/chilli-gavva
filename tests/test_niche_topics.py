@@ -30,6 +30,10 @@ class Base(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.db = os.path.join(self.tmp.name, "n.db")
         self.prompts = []
+        # COC-1: these tests are about the starter/AI pool, not the season calendar (season has its own tests).
+        patcher = mock.patch('season.ideas_for', return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def llm(self, reply):
         def call(prompt, size=None):

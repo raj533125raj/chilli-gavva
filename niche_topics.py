@@ -144,7 +144,8 @@ def fresh_tasks(recipe, db_path=None, llm=None, now=None):
     for _, idea, _ in parsed:   # starter topics seed the pool once
         conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) VALUES (?, ?, 'new', "
                      "'recipe', ?)", (niche, idea, stamp))
-    for idea in PRIORITY_SEEDS.get(niche, ()):
+    import season    # COC-1: in-season ideas (fixed calendar) go first while the season's window is open
+    for idea in season.ideas_for(niche, now) + list(PRIORITY_SEEDS.get(niche, ())):
         conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) VALUES (?, ?, 'new', "
                      "'priority', ?)", (niche, idea, PRIORITY_TS))
     conn.commit()
