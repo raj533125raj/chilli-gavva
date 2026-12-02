@@ -61,11 +61,17 @@ PLAYBOOK = {
     "json_parse": "JSON parse error",
     "db_locked": "Database locked",
     "missing_file": "Missing file",
-    "telegram_api": "Telegram API error",
-    "github_api": "GitHub API error",
-    "code_error": "Code-related error",
-    "doctor_heal": "Doctor Heal Stuck Work",
-    "weekly_summary": "Weekly Doctor Summary",
+        "telegram_api": "Telegram API error",
+        "github_api": "GitHub API error",
+        "code_error": "Code-related error",
+        "doctor_heal": "Doctor Heal Stuck Work",
+        "weekly_summary": "Weekly Doctor Summary",
+        "selltest_missing": "Selltest missing link/data",
+        "listing_blocked": "Listing blocked",
+        "backup_stale": "Backup stale",
+        "hook_low_ctr": "Hook low CTR",
+        "price_anomaly": "Price anomaly",
+        "channel_dead": "Channel dead"
 }
 
 
@@ -551,7 +557,7 @@ def get_heal_count(item_key: str, db_path=None) -> int:
 
 
 def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
-    """Inspect the 4 stuck categories: pipeline stages, launch packs, office requests, scheduled missions."""
+    """Inspect stuck categories including selltest, listing, backup, hook/price/channel signals."""
     now_ts = time.time() if now_ts is None else now_ts
     items = []
     conn = connect(db_path)
@@ -639,7 +645,6 @@ def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
                 next_run = float(r["next_run"] or 0)
                 item_key = f"scheduled_mission:{m_id}"
                 if st == "active" and next_run < (now_ts - 3600):
-                    # Check if there is an active queued or running task for this mission
                     t_rows = conn.execute("SELECT payload FROM tasks WHERE kind='office_task' AND status IN ('queued', 'running')").fetchall()
                     has_active_task = False
                     for tr in t_rows:
@@ -651,7 +656,6 @@ def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
                                 has_active_task = True
                                 break
                         except Exception as e:
-                            # Bad JSON -> skip that item and record a short reason, never crash
                             items.append({
                                 "category_type": "scheduled_mission",
                                 "item_key": f"bad_payload_mission:{m_id}",
@@ -684,6 +688,94 @@ def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
                     "raw": dict(r)
                 })
 
+        # 5. Selltest missing links/data
+        try:
+            import selltest
+            run = selltest.active(db_path)
+            if run:
+                for pack in run.get("packs", []):
+                    aid = pack["id"]
+                    missing = []
+                    if not pack.get("listed_url"):
+                        missing.append("missing listed link")
+                    if not pack.get("sample_url"):
+                        missing.append("missing sample link")
+                    if 1 <= selltest.day_number(run, datetime.datetime.fromtimestamp(now_ts, tz=datetime.timezone.utc), pack) <= 14:
+                        day = datetime.datetime.fromtimestamp(now_ts, tz=datetime.timezone.utc).astimezone(IST).date().isoformat()
+                        measured = {r["id"] for r in selltest.stats(db_path, now=datetime.datetime.fromtimestamp(now_ts, tz=datetime.timezone.utc), refresh=False) if r.get("day") == day}
+                        if aid not in measured:
+                            missing.append("missing stats")
+                    if missing:
+                        items.append({
+                            "category_type": "selltest",
+                            "item_key": f"selltest:{aid}",
+                            "ident": aid,
+                            "kind": "owner",
+                            "reason": f"Selltest #{aid}: " + ", ".join(missing),
+                            "raw": {"aid": aid, "missing": missing},
+                        })
+        except Exception:
+            pass
+
+        # 6. Listing blocked
+        for table in ("listing_blocked", "product_blocked", "listing_blocks"):
+            if table in tables:
+                try:
+                    rows = conn.execute(f"SELECT * FROM {table} LIMIT 20").fetchall()
+                    for r in rows:
+                        rd = dict(r)
+                        ident = rd.get("approval_id") or rd.get("id") or rd.get("pack_id") or "unknown"
+                        reason = rd.get("reason") or rd.get("error") or rd.get("note") or "listing blocked"
+                        items.append({
+                            "category_type": "listing_blocked",
+                            "item_key": f"listing_blocked:{table}:{ident}",
+                            "ident": ident,
+                            "kind": "owner",
+                            "reason": f"Listing blocked #{ident}: {reason}",
+                            "raw": rd,
+                        })
+                except Exception:
+                    pass
+
+        # 7. Backup stale
+        try:
+            import backup_check
+            root = os.path.dirname(os.path.abspath(__file__))
+            backup_check.verify(root, os.environ, compare_products=False)
+        except Exception as exc:
+            msg = str(exc) if "Backup" in str(exc) or "backup" in str(exc) else "Backup check fail ayindi"
+            items.append({
+                "category_type": "backup",
+                "item_key": "backup:stale",
+                "ident": "backup",
+                "kind": "owner",
+                "reason": scrub_text(msg)[:200],
+                "raw": {"error": type(exc).__name__},
+            })
+
+        # 8. Hook CTR / 9. Price anomaly / 10. Channel dead - from reports if present
+        for table, cat, key_prefix in (
+            ("hook_metrics", "hook_ctr", "hook"),
+            ("price_anomalies", "price_anomaly", "price"),
+            ("channel_metrics", "channel_dead", "channel"),
+        ):
+            if table in tables:
+                try:
+                    rows = conn.execute(f"SELECT * FROM {table} LIMIT 20").fetchall()
+                    for r in rows:
+                        rd = dict(r)
+                        ident = rd.get("id") or rd.get("channel") or rd.get("hook") or rd.get("approval_id") or "unknown"
+                        reason = rd.get("reason") or rd.get("status") or rd.get("note") or cat
+                        items.append({
+                            "category_type": cat,
+                            "item_key": f"{key_prefix}:{ident}",
+                            "ident": ident,
+                            "kind": "owner",
+                            "reason": f"{cat.replace('_', ' ')}: {reason}",
+                            "raw": rd,
+                        })
+                except Exception:
+                    pass
     finally:
         conn.close()
 
@@ -780,6 +872,27 @@ def heal_stuck_items(db_path=None, now_ts=None) -> dict:
                 continue
 
             # 3. Apply safe automatic remedy: reset stale lease or retry later
+            if kind == "owner":
+                # Owner action required: record case, no destructive auto-change.
+                facts = {
+                    "agent": "Doctor",
+                    "step": item_key,
+                    "error_class": "NeedsOwnerAttention",
+                    "error_message": reason,
+                    "last_5_actions": [],
+                    "task_id": ident if (cat_type == "scheduled_mission" and (isinstance(ident, int) or str(ident).isdigit())) else None
+                }
+                record_case(
+                    facts=facts,
+                    category="doctor_heal",
+                    diagnosis=f"Owner attention needed: {reason}",
+                    remedy="No auto-change; reported to owner/log",
+                    status="needs_owner",
+                    actions_count=prior_heals + 1,
+                    db_path=db_path
+                )
+                needs_owner_count += 1
+                continue
             if kind == "stale_lease" and cat_type == "pipeline_stage":
                 conn.execute("UPDATE product_deliveries SET lease_until=0 WHERE approval_id=?", (ident,))
                 conn.commit()
