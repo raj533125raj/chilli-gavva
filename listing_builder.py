@@ -67,6 +67,7 @@ class Listing:
     cover_url: str = ''
     taxonomy_id: str = ''
     sample_parent: int = 0
+    bundle_members: tuple = ()      # COB-1: a bundle of these listed single packs (gumroad_bundles)
 
     def create_args(self, file_url):
         args = dict(name=self.name, description=self.description, price=self.price, currency=self.currency,

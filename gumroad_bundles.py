@@ -1,0 +1,309 @@
+"""COB-1: bundle packs for one buyer, listed through the SAME guarded autolist (counts in its 2/day).
+
+When 3 or more listed, READY paid packs share a buyer (for example freelancers: invoice + rate + client
+tracker), one bundle is made per buyer:
+  products/bundles/<aid>-<buyer>-bundle/
+    product.zip   every member's buyer files, each in its own folder, plus CONTENTS.txt, README.txt,
+                  LICENSE.txt (personal use)
+    cover.png     collage (fan) of the members' REAL cover images
+    listing.txt   title + description (no amounts)
+The bundle description links every single pack; each single pack's site page links back to the bundle
+(listed_site). The bundle price is private: lower than the sum of its parts (price advice table only;
+the public text never shows amounts). Nothing is listed here: gumroad_autolist.run lists a bundle only
+while /autolist is ON, inside the same daily limit, with the same reservation and undo path.
+"""
+import hashlib
+import html
+import json
+from pathlib import Path
+import re
+import sqlite3
+import zipfile
+
+import guardrails
+import listing_builder
+
+MIN_MEMBERS = 3
+MAX_MEMBERS = 4
+ADVICE_SHARE = 70          # bundle advice = 70% of the sum of the member prices (private)
+
+# (slug, buyer label, words in a pack's title / tags / kind that mean this buyer). First match wins.
+BUYERS = [
+    ("freelancer", "Freelancer", r"freelanc|self[- ]employed|invoice|clients?\b|rate card|contractor"),
+    ("job-seeker", "Job Seeker", r"resume|cover letter|job (?:search|application|tracker)|interview"),
+    ("teacher", "Teacher", r"teacher|classroom|lesson"),
+    ("student", "Student", r"student|study|exam|semester|college|university"),
+    ("small-business", "Small Business", r"small business|shop owner|orders?\b|inventory|biz"),
+    ("budget", "Budget", r"budget|debt|savings|sinking fund|expense|money"),
+    ("planner", "Planner", r"adhd|planner|routine|habit"),
+]
+
+
+def schema(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS gumroad_bundles (buyer TEXT PRIMARY KEY, aid INTEGER UNIQUE NOT NULL, "
+                 "members TEXT NOT NULL, parts_cents INTEGER NOT NULL, advice_cents INTEGER NOT NULL, "
+                 "url TEXT DEFAULT '')")
+
+
+def rows(db_path=None):
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return []
+    with sqlite3.connect(path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_bundles'").fetchone():
+            return []
+        return [dict(zip(("buyer", "aid", "members", "parts_cents", "advice_cents", "url"), r[:5] + (r[5] or "",)))
+                | {"members": json.loads(r[2])}
+                for r in conn.execute("SELECT buyer,aid,members,parts_cents,advice_cents,url FROM gumroad_bundles")]
+
+
+def buyer_of(listing):
+    """(slug, label) of the buyer a pack is for, from its own title, tags and kind; None when unclear."""
+    text = " ".join([listing.name, " ".join(listing.tags), listing.kind.replace("_", " ")]).lower()
+    for slug, label, rx in BUYERS:
+        if re.search(rx, text):
+            return slug, label
+    return None
+
+
+def price_advice(member_prices):
+    """Private bundle price: lower than the sum of its parts (whole currency units when possible)."""
+    parts = sum(int(p) for p in member_prices)
+    advice = parts * ADVICE_SHARE // 100
+    if advice >= 100:
+        advice = advice // 100 * 100
+    advice = max(1, min(advice, parts - 1))
+    return parts, advice
+
+
+def groups(listings):
+    """{buyer slug: (label, [member listings])} for buyers with at least MIN_MEMBERS paid packs."""
+    found = {}
+    for item in sorted(listings, key=lambda p: p.aid):
+        if item.price <= 0 or item.sample_parent or getattr(item, "bundle_members", ()):
+            continue
+        who = buyer_of(item)
+        if who:
+            found.setdefault(who[0], (who[1], []))[1].append(item)
+    out = {}
+    for slug, (label, members) in found.items():
+        currencies = {m.currency for m in members}
+        if len(members) >= MIN_MEMBERS and len(currencies) == 1:
+            out[slug] = (label, members[:MAX_MEMBERS])
+    return out
+
+
+def _slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")[:40] or "pack"
+
+
+def _member_files(member):
+    with zipfile.ZipFile(member.zip_path) as archive:
+        return [(info.filename, archive.read(info)) for info in archive.infolist()
+                if not info.is_dir() and not Path(info.filename).name.startswith(".")]
+
+
+def _links(members, db_path):
+    import tg_listed
+    out = {}
+    for m in members:
+        row = tg_listed.get_listed(m.aid, db_path)
+        if not row or not row.get("url"):
+            raise ValueError("Bundle member must be listed")
+        out[m.aid] = row["url"]
+    return out
+
+
+def title_for(label, members):
+    return f"{label} Bundle: {len(members)} Packs in One Download"
+
+
+def description_text(label, members, links):
+    """Plain text; every line passes the claim cleaner on its own, the store links are added after it
+    (the cleaner removes store brand names, which would break the links to the single packs)."""
+    import title_safety
+    clean = lambda line: title_safety.sanitize_claim_text(line).strip()  # noqa: E731
+    lines = [clean(f"{len(members)} {label.lower()} packs in one download. Each pack is the same set of files "
+                   "that is sold on its own page, in its own folder inside the ZIP."), "",
+             "WHAT YOU GET"]
+    for n, m in enumerate(members, 1):
+        lines.append(f"{n}. {clean(m.name)} - single pack page: {links[m.aid]}")
+    lines += ["", "CONTENTS", "CONTENTS.txt in the ZIP lists every file of every pack.", "",
+              "LICENSE", "Personal use only. Read LICENSE.txt for the included terms.", "",
+              "DELIVERY", "Instant download. Digital files; nothing is shipped."]
+    return "\n".join(lines)
+
+
+def build(slug, label, members, aid, db_path, products_dir):
+    """Write the bundle folder and return its listing_builder.Listing (bundle_members set)."""
+    import bundle_builder
+    import secret_guard
+    import sell_ready
+    import selltest
+    import title_safety
+    links = _links(members, db_path)
+    products = selltest.products_root(products_dir)
+    folder = products / "bundles" / f"{aid}-{slug}-bundle"
+    folder.mkdir(parents=True, exist_ok=True)
+    title = title_for(label, members)
+    safe, issues = title_safety.sanitize_title(title)
+    if issues and not safe:
+        raise ValueError("Bundle title safety fail")
+    title = safe or title
+    contents = [f"{title}", "=" * len(title), ""]
+    entries = []
+    for n, m in enumerate(members, 1):
+        sub = f"{n}-{_slug(m.name)}"
+        files = _member_files(m)
+        contents.append(f"{sub}/  ({m.name})")
+        for name, data in files:
+            entries.append((f"{sub}/{name}", data))
+            contents.append(f"  - {name}")
+        contents.append("")
+    readme = (f"{title}\n\nOpen CONTENTS.txt to see every file. Each folder is one complete pack with its own "
+              "README. Start with the pack you need today.\n")
+    license_text = ("Personal use only. You may use these files for yourself. You may not resell, share or "
+                    "redistribute them. Each pack folder keeps its own licence file.\n")
+    zpath = folder / "product.zip"
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in [("CONTENTS.txt", "\n".join(contents).encode()), ("README.txt", readme.encode()),
+                           ("LICENSE.txt", license_text.encode())] + entries:
+            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data)
+    listing_builder.check_public_zip(zpath)
+    bundle_builder._create_fan_cover([str(m.cover_path) for m in members], str(folder / "cover.png"))
+    text = description_text(label, members, links)
+    if sell_ready.check_money_text(title + "\n" + text) or secret_guard.scan_text(title + "\n" + text):
+        raise ValueError("Bundle public text lo amounts / private data vaddu")
+    (folder / "listing.txt").write_text(f"TITLE: {title}\n\nDESCRIPTION:\n{text}\n", encoding="utf-8")
+    parts, advice = price_advice([m.price for m in members])
+    blocks = []
+    for block in text.split("\n\n"):
+        safe_block = html.escape(block)
+        for m in members:
+            url = html.escape(links[m.aid], quote=True)
+            safe_block = safe_block.replace(url, f'<a href="{url}">{url}</a>')
+        blocks.append("<p>" + safe_block.replace("\n", "<br>") + "</p>")
+    tags = listing_builder.useful_tags([label.lower() + " bundle", "bundle"] + [t for m in members for t in m.tags])
+    return listing_builder.Listing(aid, folder, title, "\n".join(blocks), advice, members[0].currency, tags,
+                                   zpath, folder / "cover.png", "bundle",
+                                   f"{len(members)} {label.lower()} packs in one download.",
+                                   bundle_members=tuple(m.aid for m in members))
+
+
+def choices(db_path=None, products_dir=None, now=None):
+    """Bundles ready for the autolist today (built, not yet listed or a failed first try)."""
+    import gumroad_autolist as auto
+    import tg_listed
+    if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
+        return []
+    listed = set(tg_listed.listed_ids(db_path))
+    if len(listed) < MIN_MEMBERS:
+        return []
+    paid = [p for p in auto.choices(db_path, products_dir, now, {"include": listed}) if p.aid in listed]
+    attempts = auto.records(db_path)
+    result = []
+    for slug, (label, members) in groups(paid).items():
+        ids = [m.aid for m in members]
+        parts, advice = price_advice([m.price for m in members])
+        with auto.connect(db_path) as conn:
+            schema(conn)
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT aid,members FROM gumroad_bundles WHERE buyer=?", (slug,)).fetchone()
+            if row is None:
+                aid = conn.execute("INSERT INTO approvals(kind,title,payload,status) VALUES('bundle',?,'{}','approved')",
+                                   ("Bundle: " + title_for(label, members),)).lastrowid
+                conn.execute("INSERT INTO gumroad_bundles(buyer,aid,members,parts_cents,advice_cents) VALUES(?,?,?,?,?)",
+                             (slug, aid, json.dumps(ids), parts, advice))
+            else:
+                aid = row[0]
+                prior = attempts.get(aid)
+                if prior and prior["state"] in ("listed", "working", "uncertain"):
+                    continue           # a listed bundle keeps its members (undo with /unlist first)
+                conn.execute("UPDATE gumroad_bundles SET members=?,parts_cents=?,advice_cents=? WHERE buyer=?",
+                             (json.dumps(ids), parts, advice, slug))
+        prior = auto.records(db_path).get(aid)
+        if prior and not (prior["state"] == "failed" and prior["tries"] < 2 and prior["day"] < auto.local_day(now)):
+            continue
+        try:
+            result.append(build(slug, label, members, aid, db_path, products_dir))
+        except (OSError, ValueError, RuntimeError, zipfile.BadZipFile):
+            continue
+    return result
+
+
+def _members_now(pack, db_path, products_dir):
+    import gumroad_autolist as auto
+    found = {p.aid: p for p in auto.choices(db_path, products_dir, None, {"include": set(pack.bundle_members)})}
+    if set(found) != set(pack.bundle_members):
+        raise ValueError("Bundle member pack is no longer ready")
+    return [found[a] for a in pack.bundle_members]
+
+
+def check(pack, db_path=None, products_dir=None):
+    """Before enabling: every member is still listed, and the ZIP holds exactly the members' current files."""
+    members = _members_now(pack, db_path, products_dir)
+    _links(members, db_path)
+    want = {}
+    for n, m in enumerate(members, 1):
+        for name, data in _member_files(m):
+            want[f"{n}-{_slug(m.name)}/{name}"] = hashlib.sha256(data).hexdigest()
+    with zipfile.ZipFile(pack.zip_path) as archive:
+        have = {i.filename: hashlib.sha256(archive.read(i)).hexdigest() for i in archive.infolist()
+                if i.filename not in ("CONTENTS.txt", "README.txt", "LICENSE.txt")}
+    if have != want:
+        raise ValueError("Bundle ZIP does not match its member packs")
+    parts, advice = price_advice([m.price for m in members])
+    if not 0 < pack.price < parts:
+        raise ValueError("Bundle price must be lower than the sum of its parts")
+
+
+def fresh(pack, db_path=None, products_dir=None):
+    members = _members_now(pack, db_path, products_dir)
+    row = next((r for r in rows(db_path) if r["aid"] == pack.aid), None)
+    if row is None:
+        raise ValueError("Bundle record missing")
+    label = next(lb for s, lb, _ in BUYERS if s == row["buyer"])
+    return build(row["buyer"], label, members, pack.aid, db_path, products_dir)
+
+
+def rebuild(aid, db_path=None, products_dir=None):
+    """The bundle Listing for /relist: same members, current files."""
+    import types
+    row = next(r for r in rows(db_path) if r["aid"] == aid)
+    return fresh(types.SimpleNamespace(aid=aid, bundle_members=tuple(row["members"])), db_path, products_dir)
+
+
+def save_link(pack, url, db_path=None):
+    import gumroad_autolist as auto
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        conn.execute("UPDATE gumroad_bundles SET url=? WHERE aid=?", (url, pack.aid))
+    return {"ok": True}
+
+
+def remove_link(aid, db_path=None):
+    import gumroad_autolist as auto
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        conn.execute("UPDATE gumroad_bundles SET url='' WHERE aid=?", (aid,))
+
+
+def links_for_members(db_path=None):
+    """{member pack aid: (bundle title, bundle url)} for listed bundles (single pack pages link back)."""
+    import gumroad_autolist as auto
+    attempts = auto.records(db_path) if Path(db_path or guardrails.DB_PATH).is_file() else {}
+    out = {}
+    for row in rows(db_path):
+        state = attempts.get(row["aid"], {})
+        if row["url"] and state.get("state") == "listed":
+            for member in row["members"]:
+                out.setdefault(member, (state.get("title") or "Bundle", row["url"]))
+    return out
+
+
+def advice_lines(db_path=None):
+    """Private owner lines: bundle price advice vs the sum of its parts (cents, never public)."""
+    return [f"Bundle #{r['aid']} ({r['buyer']}): advice {r['advice_cents']} < parts {r['parts_cents']} (cents, private)"
+            for r in rows(db_path)]

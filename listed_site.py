@@ -67,11 +67,15 @@ def build(db_path=None, site_dir=None, products_dir=None):
     # Two packs of one format can get the same template title/description: search engines then see
     # duplicate pages. On a clash use each pack's own listing title and first description sentences.
     site_seo.unique_copy(models)
+    bundle_back=__import__('gumroad_bundles').links_for_members(db_path)
     # Pass 2: product pages with navigation, related packs and the how-to guide link.
     for model in models:
         slug=f'listed-{model["pack_id"]}'
         page=selltest_site.render(model)
         page=page.replace('</body>',__import__('public_channel').html_link(db_path)+'</body>')
+        bundle=bundle_back.get(model['pack_id'])
+        if bundle:   # COB-1: a single pack page links back to its listed bundle
+            page=page.replace('</body>','<p><a href="'+html.escape(bundle[1],quote=True)+'">Also in a bundle: '+html.escape(bundle[0])+'</a></p></body>',1)
         if model.get('blog'):
             page=page.replace('</body>','<p><a href="'+html.escape(model['blog'],quote=True)+'">How to use '+html.escape(model['title'])+' (step-by-step guide)</a></p></body>',1)
         page=site_seo.add_nav(page,base,model,models)

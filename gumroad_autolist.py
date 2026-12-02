@@ -235,11 +235,17 @@ def available(db_path=None, products_dir=None, now=None):
     # A continuous paid backlog must not starve samples. Leave the first day
     # available for paid niche variety, then prioritize their sample next day.
     samples=gumroad_samples.choices(db_path,products_dir,now,older_than_today=bool(packs))
-    return sorted(samples+packs, key=lambda p: (not bool(p.sample_parent),counts.get(p.kind,0),p.aid))
+    # COB-1: buyer bundles of 3+ listed packs share the same slots (2/day) and the same gates below.
+    import gumroad_bundles
+    bundles=gumroad_bundles.choices(db_path,products_dir,now) if not packs else []
+    return sorted(samples+packs+bundles, key=lambda p: (not bool(p.sample_parent),counts.get(p.kind,0),p.aid))
 
 
 def final_buyer_check(pack, url, db_path=None, products_dir=None):
     import title_safety
+    if pack.bundle_members:
+        __import__("gumroad_bundles").check(pack,db_path,products_dir)
+        return
     if pack.sample_parent:
         import gumroad_samples
         parent=__import__("tg_listed").get_listed(pack.sample_parent,db_path)
@@ -337,17 +343,22 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                     if exc.status in (401,403,404):raise
                     report(f'Pack #{pack.aid}: Cover add kaaledu; Store lo cover pettandi.\nNext: /autolist status',send)
             import gumroad_samples
-            fresh = gumroad_samples.fresh(pack,db_path,products_dir) if pack.sample_parent else listing_builder.build(pack.pack,db_path,products_dir)
+            import gumroad_bundles
+            fresh = (gumroad_samples.fresh(pack,db_path,products_dir) if pack.sample_parent else
+                     gumroad_bundles.fresh(pack,db_path,products_dir) if pack.bundle_members else
+                     listing_builder.build(pack.pack,db_path,products_dir))
             if fresh != pack or hashlib.sha256(pack.zip_path.read_bytes()).digest() != digest:
                 raise APIError('Pack maarindi; malli check cheyali')
             final_buyer_check(pack,url,db_path,products_dir)
             if not enabled(db_path) or not guardrails.automation_allowed(db_path):
                 raise APIError('Autolist OFF leda robot pause ayyindi')
             client.enable(product_id)
-            saved = gumroad_samples.save_link(pack,url,db_path) if pack.sample_parent else tg_listed.set_listed(pack.aid,url,db_path,now)
+            saved = (gumroad_samples.save_link(pack,url,db_path) if pack.sample_parent else
+                     gumroad_bundles.save_link(pack,url,db_path) if pack.bundle_members else
+                     tg_listed.set_listed(pack.aid,url,db_path,now))
             if not saved['ok']:
                 raise APIError('Listed record save kaaledu; /doctor chudandi')
-            if not pack.sample_parent:selltest.start_listed(pack.aid,db_path,products_dir,now)
+            if not pack.sample_parent and not pack.bundle_members:selltest.start_listed(pack.aid,db_path,products_dir,now)
             with connect(db_path) as conn:
                 conn.execute("UPDATE gumroad_attempts SET state='listed',url=? WHERE aid=?",(url,pack.aid))
                 conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(day,pack.aid))
@@ -367,6 +378,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                     client.disable(product_id)
                     tg_listed.remove_listed(pack.aid,db_path)
                     __import__("gumroad_samples").remove_link(pack.aid,db_path)
+                    __import__("gumroad_bundles").remove_link(pack.aid,db_path)
                 except (APIError, sqlite3.Error):
                     state = 'uncertain'
                     safe = 'Draft disable confirm kaaledu; Store owner chudandi'
@@ -423,6 +435,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             client.disable(row['product_id'])
             tg_listed.remove_listed(aid,db_path)
             __import__("gumroad_samples").remove_link(aid,db_path)
+            __import__("gumroad_bundles").remove_link(aid,db_path)
             with connect(db_path) as conn:
                 conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
             refresh_pages(db_path, products_dir, send)
@@ -432,7 +445,13 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
         if row['state'] != 'disabled':
             return 'Pack disabled state lo ledu.\nNext: /autolist status'
         sample=next((s for s in __import__("gumroad_samples").rows(db_path) if s["aid"]==aid),None)
-        if sample:
+        bundle=next((b for b in __import__("gumroad_bundles").rows(db_path) if b["aid"]==aid),None)
+        if bundle:
+            try:
+                pack=__import__("gumroad_bundles").rebuild(aid,db_path,products_dir)
+            except (ValueError,OSError,StopIteration):
+                pack=None
+        elif sample:
             parent=next((p for p in choices(db_path,products_dir,now) if p.aid==sample["parent"]),None)
             pack=__import__("gumroad_samples").build(parent,aid,db_path,products_dir) if parent else None
         else:
@@ -451,10 +470,12 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             if not changed:
                 return 'Vere run ee Pack handle chestondi.\nNext: /autolist status'
         client.enable(row['product_id'])
-        saved=__import__('gumroad_samples').save_link(pack,row['url'],db_path) if pack.sample_parent else tg_listed.set_listed(aid,row['url'],db_path,now)
+        saved=(__import__('gumroad_samples').save_link(pack,row['url'],db_path) if pack.sample_parent else
+               __import__('gumroad_bundles').save_link(pack,row['url'],db_path) if pack.bundle_members else
+               tg_listed.set_listed(aid,row['url'],db_path,now))
         if not saved['ok']:
             raise APIError('Listed record save kaaledu')
-        if not pack.sample_parent:selltest.start_listed(aid,db_path,products_dir,now)
+        if not pack.sample_parent and not pack.bundle_members:selltest.start_listed(aid,db_path,products_dir,now)
         with connect(db_path) as conn:
             conn.execute("UPDATE gumroad_attempts SET state='listed' WHERE aid=?",(aid,))
             conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(local_day(now),aid))
