@@ -296,8 +296,12 @@ def send_doctor_card(case_id: int, facts: dict, category: str, diagnosis: str, d
            f"Pick an action below:")
     configured, token, chat_id = notify._telegram_configured()
     if configured:
+        import message_diet
         import telegram_inbox
-        telegram_inbox.send_text(token, chat_id, msg, doctor_buttons(case_id))
+        # CNE-1: Doctor cards went straight to Telegram, outside the 6-a-day message budget. A code error that
+        # triggered an auto-fix is urgent (with its buttons, max 4 urgent/day); other cases wait for the card.
+        message_diet.dispatch(msg, lambda text: telegram_inbox.send_text(token, chat_id, text, doctor_buttons(case_id)),
+                              db_path, kind='urgent' if category == 'code_error' else None)
 
 
 def apply_remedy(category: str, facts: dict, db_path=None) -> tuple[str, str]:
