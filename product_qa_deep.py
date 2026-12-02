@@ -219,7 +219,19 @@ def _check_pdf_pure_python(filepath: str, filename: str) -> Tuple[List[Dict[str,
             "detail": f"Pages have different sizes: {set(sizes)}"
         })
 
-    streams = re.findall(r"stream\r?\n(.*?)\r?\nendstream", data, re.S)
+    streams = []
+    # COA-1: read page content streams only; inflate FlateDecode ones, skip embedded font files (/Length1)
+    for head, body in re.findall(r"(<<[^\n]*>>)\s*stream\r?\n(.*?)\r?\nendstream", data, re.S):
+        if "/Length1" in head:
+            continue
+        if "/FlateDecode" in head:
+            try:
+                body = zlib.decompress(body.encode("latin-1")).decode("latin-1", errors="replace")
+            except zlib.error:
+                continue
+        streams.append(body)
+    if not streams:
+        streams = re.findall(r"stream\r?\n(.*?)\r?\nendstream", data, re.S)
     if not streams:
         streams_compressed = re.findall(r"<<.*?/Filter\s*/FlateDecode.*?>>\s*stream\r?\n(.*?)\r?\nendstream", data, re.S)
         if streams_compressed:

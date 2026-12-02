@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import zipfile
+import zlib
 
 READY_MIN = 80        # below this a product always needs a fix
 RED_FLAG = 95         # at or above this, extra proof is required
@@ -44,13 +45,31 @@ CUT_LIMITS = {18, 44, 64, 70, 88}   # the old PDF builder cut text at these leng
 
 
 # ---- facts: what the files really contain ---------------------------------------------------------------
+def _content_streams(data):
+    """The page content streams of a PDF (latin-1 text). COA-1: a FlateDecode stream is inflated and an
+    embedded font file (its dictionary has /Length1) is not a page. Plain streams are read as before."""
+    out = []
+    for head, body in re.findall(r"(<<[^\n]*>>)\s*stream\r?\n(.*?)\r?\nendstream", data, re.S):
+        if "/Length1" in head:
+            continue
+        if "/FlateDecode" in head:
+            try:
+                body = zlib.decompress(body.encode("latin-1")).decode("latin-1")
+            except zlib.error:
+                continue
+        out.append(body)
+    if not out:     # unusual writer: fall back to every stream, as before
+        out = re.findall(r"stream\n(.*?)\nendstream", data, re.S)
+    return out
+
+
 def _pdf_pages(path):
     """Text items per page of a PDF made by our builder: [[(font, size, x, y, text)], ...]."""
     with open(path, "rb") as f:
         data = f.read().decode("latin-1")
     op = re.compile(r"BT /(F1|F2) ([\d.]+) Tf ([\d.]+) ([\d.]+) Td \((.*)\) Tj ET$")
     pages = []
-    for stream in re.findall(r"stream\n(.*?)\nendstream", data, re.S):
+    for stream in _content_streams(data):
         items, low = [], None
         for line in stream.splitlines():
             m = op.match(line)

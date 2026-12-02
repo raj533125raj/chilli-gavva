@@ -87,6 +87,9 @@ class DigitalPlannerTests(unittest.TestCase):
         expected = {
             "digital_planner.pdf", "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
+            # COA-1: dark + undated editions and the embedded font's OFL licence
+            "digital_planner_dark.pdf", "digital_planner_undated.pdf", "digital_planner_undated_dark.pdf",
+            "Inter-OFL.txt",
         }
         self.assertEqual(set(self.files), expected)
         for n in expected:

@@ -1,21 +1,32 @@
-"""builder_digital_planner.py — Hyperlinked digital planner for iPad/tablet note apps.
+"""builder_digital_planner.py — Hyperlinked digital planner for tablet PDF note apps.
 
 FORMAT = 'digital_planner'
-Builds a deterministic landscape PDF with clickable side-tab link annotations.
-The PDF writer is self-contained in this file (pdf_design.py is not modified).
-No stock images, no currency amounts, no network.
+
+COA-1 (CC-BIG-4): one build makes FOUR landscape tablet PDFs
+  digital_planner.pdf                 dated (2027 by default), light
+  digital_planner_dark.pdf            dated, dark
+  digital_planner_undated.pdf         undated (write your own dates), light
+  digital_planner_undated_dark.pdf    undated, dark
+
+Every page has clickable side tabs (Year, Jan..Dec, Week, Day, Notes) and page links:
+  year -> month -> week -> day (and back), prev / next day and week, notes index -> notes pages.
+The links are real PDF /Link annotations with an internal /Dest (no external links, no URI actions).
+The font is Inter (SIL Open Font License 1.1, fonts/Inter-*.ttf), embedded as TrueType; the OFL text
+ships with the pack. Previews are rendered from the SAME page drawings (Pillow), so they show the real
+tabs. No stock images, no currency amounts, no network. Deterministic: same spec -> same bytes.
 """
 
 from __future__ import annotations
 
 import calendar
-import hashlib
+import datetime as _dt
 import json
-import re
 import shutil
 import tempfile
+import unicodedata
+import zlib
 from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -32,6 +43,11 @@ KEYWORDS = [
     "hyperlinked planner", "tablet planner", "notability planner",
 ]
 
+ROOT = Path(__file__).resolve().parent
+FONT_DIR = ROOT / "fonts"
+FONT_FILES = {"F1": "Inter-Regular.ttf", "F2": "Inter-Bold.ttf"}
+FONT_LICENSE = "Inter-LICENSE.txt"
+
 DEFAULT_TITLE = "Hyperlinked Digital Planner"
 DEFAULT_YEAR = 2027
 MONTHS = [
@@ -39,23 +55,40 @@ MONTHS = [
     "July", "August", "September", "October", "November", "December",
 ]
 WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-# Landscape tablet ratio roughly 2388x1668 -> use points scaled to keep PDF reasonable
+WEEK_DAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+NOTES_PAGES = 12
+
+# Landscape tablet page (about the 10.9" / 11" tablet ratio), in PDF points.
 PAGE_W = 1194.0
 PAGE_H = 834.0
-MARGIN = 54.0
-TAB_W = 54.0
-TAB_GAP = 4.0
+MARGIN = 40.0
+TAB_W = 74.0
+HEAD_H = 64.0
+CONTENT_R = PAGE_W - TAB_W - 22.0          # right edge of the page content
+TAB_LABELS = ["Year"] + [m[:3] for m in MONTHS] + ["Week", "Day", "Notes"]
+TAB_KEYS = ["year"] + [f"month:{i}" for i in range(12)] + ["tab:week", "tab:day", "notes"]
 
-COL = {
-    "ink": "#1f2933",
-    "muted": "#5f6b73",
-    "accent": "#4f6d7a",
-    "soft": "#edf3f6",
-    "line": "#cfd8dc",
-    "paper": "#fbfcfd",
-    "tab": "#dce8ee",
-    "tab_active": "#4f6d7a",
+THEMES = {
+    "light": {
+        "paper": "#fbfcfd", "ink": "#1f2933", "muted": "#5f6b73", "accent": "#4f6d7a",
+        "soft": "#edf3f6", "line": "#cfd8dc", "tab": "#dce8ee", "tab_active": "#4f6d7a",
+        "tab_ink": "#1f2933", "tab_active_ink": "#ffffff", "head": "#4f6d7a", "head_ink": "#ffffff",
+        "head_muted": "#e3edf1", "button": "#6c8a97", "out": "#f1f3f4",
+    },
+    "dark": {
+        "paper": "#1b1f24", "ink": "#e7ecef", "muted": "#a3afb7", "accent": "#8fb5c5",
+        "soft": "#242a30", "line": "#3b444c", "tab": "#2a3137", "tab_active": "#8fb5c5",
+        "tab_ink": "#d6dde1", "tab_active_ink": "#11161a", "head": "#2f3a42", "head_ink": "#f2f5f7",
+        "head_muted": "#b9c6cd", "button": "#45535d", "out": "#20252a",
+    },
 }
+EDITIONS = [
+    # (file name, dated, theme)
+    ("digital_planner.pdf", True, "light"),
+    ("digital_planner_dark.pdf", True, "dark"),
+    ("digital_planner_undated.pdf", False, "light"),
+    ("digital_planner_undated_dark.pdf", False, "dark"),
+]
 
 
 def _clean_title(value: Any) -> str:
@@ -78,547 +111,754 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
     return {"title": title, "year": year}
 
 
-def _font(size: int, bold: bool = False):
-    try:
-        import mockups
-        face = mockups.font("bold" if bold else "regular", size)
-        if face is not None:
-            return face
-    except Exception:
-        pass
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
-
-
-# ---- minimal PDF with link annotations --------------------------------------
-
-def _pdf_escape(text: str) -> str:
-    # WinAnsi-ish simple escape; keep ASCII-safe for portability
+def _ascii(text: str) -> str:
     out = []
     for ch in str(text):
-        code = ord(ch)
-        if ch in ("\\", "(", ")"):
-            out.append("\\" + ch)
-        elif 32 <= code <= 126:
+        if 32 <= ord(ch) <= 126:
             out.append(ch)
+        elif ch in "–—":
+            out.append("-")
         else:
-            # best-effort ASCII fallback
-            import unicodedata
-            plain = unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode("ascii")
-            out.extend(list(plain))
+            out.append(unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode("ascii"))
     return "".join(out)
+
+
+def _pdf_escape(text: str) -> str:
+    return _ascii(text).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def _rgb(hex_color: str) -> Tuple[float, float, float]:
     h = hex_color.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))  # type: ignore
 
 
-def _c(color: str, stroke: bool = False) -> str:
-    r, g, b = _rgb(color)
+# ---- fonts ------------------------------------------------------------------------------------------
+
+class _Fonts:
+    """Inter metrics for both PDF widths and Pillow previews. Falls back to Helvetica metrics when the
+    font files are missing (then the PDF uses the standard Helvetica font instead of embedding)."""
+
+    def __init__(self):
+        self.embedded = HAS_PILLOW and all((FONT_DIR / f).is_file() for f in FONT_FILES.values())
+        self.widths: Dict[str, List[int]] = {}
+        self.metrics: Dict[str, Tuple[int, int]] = {}
+        self._pil: Dict[Tuple[str, int], Any] = {}
+        for key, name in FONT_FILES.items():
+            if self.embedded:
+                face = ImageFont.truetype(str(FONT_DIR / name), 1000)
+                self.widths[key] = [int(round(face.getlength(chr(c)))) for c in range(32, 127)]
+                self.metrics[key] = face.getmetrics()
+            else:
+                avg = 556 if key == "F1" else 611
+                self.widths[key] = [278 if c == 32 else avg for c in range(32, 127)]
+                self.metrics[key] = (718, 207)
+
+    def width(self, text: str, size: float, font: str = "F1") -> float:
+        table = self.widths[font]
+        return sum(table[ord(c) - 32] for c in _ascii(text) if 32 <= ord(c) <= 126) * size / 1000.0
+
+    def pil(self, font: str, size: int):
+        key = (font, max(6, int(size)))
+        if key not in self._pil:
+            if self.embedded:
+                self._pil[key] = ImageFont.truetype(str(FONT_DIR / FONT_FILES[font]), key[1])
+            else:
+                try:
+                    self._pil[key] = ImageFont.load_default(size=key[1])
+                except TypeError:
+                    self._pil[key] = ImageFont.load_default()
+        return self._pil[key]
+
+
+_FONTS: Optional[_Fonts] = None
+
+
+def fonts() -> _Fonts:
+    global _FONTS
+    if _FONTS is None:
+        _FONTS = _Fonts()
+    return _FONTS
+
+
+# ---- page model: drawing ops + links by page key ----------------------------------------------------
+
+class Page:
+    def __init__(self, key: str, theme: Dict[str, str]):
+        self.key = key
+        self.t = theme
+        self.ops: List[tuple] = []
+        self.links: List[Tuple[float, float, float, float, str]] = []
+
+    def fill(self, x, y, w, h, color):
+        self.ops.append(("fill", x, y, w, h, self.t.get(color, color)))
+
+    def rect(self, x, y, w, h, color="line", width=0.8):
+        self.ops.append(("rect", x, y, w, h, self.t.get(color, color), width))
+
+    def line(self, x1, y1, x2, y2, color="line", width=0.6):
+        self.ops.append(("line", x1, y1, x2, y2, self.t.get(color, color), width))
+
+    def text(self, x, y, s, size=10.0, bold=False, color="ink"):
+        self.ops.append(("text", x, y, _ascii(s), size, "F2" if bold else "F1", self.t.get(color, color)))
+
+    def text_center(self, cx, y, s, size=10.0, bold=False, color="ink"):
+        w = fonts().width(s, size, "F2" if bold else "F1")
+        self.text(cx - w / 2.0, y, s, size, bold, color)
+
+    def text_right(self, rx, y, s, size=10.0, bold=False, color="ink"):
+        w = fonts().width(s, size, "F2" if bold else "F1")
+        self.text(rx - w, y, s, size, bold, color)
+
+    def link(self, x, y, w, h, dest: Optional[str]):
+        if dest:
+            self.links.append((x, y, w, h, dest))
+
+    def button(self, x, y, w, h, label, dest, color="button", ink="head_ink", size=11.0):
+        self.fill(x, y, w, h, color)
+        self.text_center(x + w / 2.0, y + h / 2.0 - size * 0.36, label, size, True, ink)
+        self.link(x, y, w, h, dest)
+
+
+def _f(v: float) -> str:
+    s = f"{v:.2f}"
+    return "0.00" if s == "-0.00" else s
+
+
+def _color(c: str, stroke: bool) -> str:
+    r, g, b = _rgb(c)
     return f"{r:.3f} {g:.3f} {b:.3f} {'RG' if stroke else 'rg'}"
 
 
-class LinkPdf:
-    """Small PDF writer supporting text, lines, rects, fills, and link annotations."""
-
-    def __init__(self, w: float = PAGE_W, h: float = PAGE_H):
-        self.w = w
-        self.h = h
-        self.pages: List[Dict[str, Any]] = []
-
-    def new_page(self) -> int:
-        self.pages.append({"ops": [], "annots": []})
-        return len(self.pages) - 1
-
-    @property
-    def _ops(self) -> List[str]:
-        return self.pages[-1]["ops"]
-
-    @property
-    def _annots(self) -> List[Dict[str, Any]]:
-        return self.pages[-1]["annots"]
-
-    def fill(self, x, y, w, h, color: str):
-        self._ops.append(f"{_c(color)} {x:.2f} {y:.2f} {w:.2f} {h:.2f} re f 0 g")
-
-    def rect(self, x, y, w, h, color: str = COL["line"], width: float = 0.8):
-        self._ops.append(f"{_c(color, True)} {width:.2f} w {x:.2f} {y:.2f} {w:.2f} {h:.2f} re S 0 G")
-
-    def line(self, x1, y1, x2, y2, color: str = COL["line"], width: float = 0.8):
-        self._ops.append(f"{_c(color, True)} {width:.2f} w {x1:.2f} {y1:.2f} m {x2:.2f} {y2:.2f} l S 0 G")
-
-    def text(self, x, y, s: str, size: float = 10, bold: bool = False, color: str = COL["ink"]):
-        font = "/F2" if bold else "/F1"
-        self._ops.append(f"{_c(color)}\nBT {font} {size:.2f} Tf {x:.2f} {y:.2f} Td ({_pdf_escape(s)}) Tj ET\n0 g")
-
-    def text_center(self, cx, y, s: str, size: float = 10, bold: bool = False, color: str = COL["ink"]):
-        # rough centering with Helvetica average width
-        avg = 0.52 if not bold else 0.56
-        w = len(_pdf_escape(s)) * size * avg
-        self.text(cx - w / 2, y, s, size=size, bold=bold, color=color)
-
-    def link_rect(self, x, y, w, h, dest_page: int):
-        """Add an internal link annotation to dest_page (0-based)."""
-        self._annots.append({"rect": [x, y, x + w, y + h], "dest_page": dest_page})
-
-    def save(self, path: Union[str, Path], title: str = ""):
-        path = Path(path)
-        objects: List[bytes] = []
-
-        def add_obj(body: bytes) -> int:
-            objects.append(body)
-            return len(objects)
-
-        # reserve 1: catalog, 2: pages, 3: font1, 4: font2
-        objects.extend([b"", b"", b"", b""])
-        font1_id = 3
-        font2_id = 4
-        objects[font1_id - 1] = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
-        objects[font2_id - 1] = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"
-
-        page_ids: List[int] = []
-        page_content_ids: List[int] = []
-        # first pass create page/content placeholders
-        for _ in self.pages:
-            content_id = add_obj(b"")
-            page_id = add_obj(b"")
-            page_content_ids.append(content_id)
-            page_ids.append(page_id)
-
-        # second pass write content and page objects with annotations
-        for i, page in enumerate(self.pages):
-            stream = "\n".join(page["ops"]).encode("latin-1", "replace")
-            content_body = b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream)
-            objects[page_content_ids[i] - 1] = content_body
-
-            annot_refs = []
-            for ann in page["annots"]:
-                dest_page_idx = int(ann["dest_page"])
-                if 0 <= dest_page_idx < len(page_ids):
-                    target = page_ids[dest_page_idx]
-                    rect = ann["rect"]
-                    rect_str = "[%.2f %.2f %.2f %.2f]" % tuple(rect)
-                    ann_body = (
-                        f"<< /Type /Annot /Subtype /Link /Rect {rect_str} /Border [0 0 0] "
-                        f"/Dest [{target} 0 R /Fit] >>"
-                    ).encode("latin-1")
-                    annot_id = add_obj(ann_body)
-                    annot_refs.append(f"{annot_id} 0 R")
-
-            annots_part = ""
-            if annot_refs:
-                annots_part = " /Annots [" + " ".join(annot_refs) + "]"
-            page_body = (
-                f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {self.w:.2f} {self.h:.2f}] "
-                f"/Resources << /Font << /F1 {font1_id} 0 R /F2 {font2_id} 0 R >> >> "
-                f"/Contents {page_content_ids[i]} 0 R{annots_part} >>"
-            ).encode("latin-1")
-            objects[page_ids[i] - 1] = page_body
-
-        kids = " ".join(f"{pid} 0 R" for pid in page_ids)
-        objects[1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode("latin-1")
-        objects[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
-
-        info_id = add_obj(
-            f"<< /Producer (Chilli Gavva Product Builder) /Title ({_pdf_escape(title)}) /Creator (Chilli Gavva robot) >>".encode("latin-1")
-        )
-
-        out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
-        offsets = []
-        for i, body in enumerate(objects, 1):
-            offsets.append(len(out))
-            out += f"{i} 0 obj\n".encode("latin-1")
-            out += body
-            out += b"\nendobj\n"
-        xref = len(out)
-        out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("latin-1")
-        for off in offsets:
-            out += f"{off:010d} 00000 n \n".encode("latin-1")
-        out += (
-            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R /Info {info_id} 0 R >>\n"
-            f"startxref\n{xref}\n%%EOF\n"
-        ).encode("latin-1")
-        path.write_bytes(bytes(out))
+def _content_stream(page: Page) -> bytes:
+    """Plain PDF operators, one text object per line ("BT /F1 10.00 Tf x y Td (..) Tj ET") so the
+    robot's checkers can read the words back after inflating the stream."""
+    out = []
+    for op in page.ops:
+        kind = op[0]
+        if kind == "fill":
+            _, x, y, w, h, c = op
+            out.append(f"{_color(c, False)} {_f(x)} {_f(y)} {_f(w)} {_f(h)} re f")
+        elif kind == "rect":
+            _, x, y, w, h, c, lw = op
+            out.append(f"{_color(c, True)} {_f(lw)} w {_f(x)} {_f(y)} {_f(w)} {_f(h)} re S")
+        elif kind == "line":
+            _, x1, y1, x2, y2, c, lw = op
+            out.append(f"{_color(c, True)} {_f(lw)} w {_f(x1)} {_f(y1)} m {_f(x2)} {_f(y2)} l S")
+        elif kind == "text":
+            _, x, y, s, size, font, c = op
+            out.append(_color(c, False))
+            out.append(f"BT /{font} {_f(size)} Tf {_f(x)} {_f(y)} Td ({_pdf_escape(s)}) Tj ET")
+    return "\n".join(out).encode("latin-1", "replace")
 
 
-def _draw_tabs(pdf: LinkPdf, targets: Dict[str, int], active: str = ""):
-    # tabs on right side: Index + 12 months
-    labels = ["Index"] + [m[:3] for m in MONTHS]
-    keys = ["index"] + [f"month:{i}" for i in range(12)]
-    tab_h = (pdf.h - 120) / len(labels)
-    x = pdf.w - TAB_W
-    for i, (label, key) in enumerate(zip(labels, keys)):
-        y = pdf.h - 70 - (i + 1) * tab_h
-        fill = COL["tab_active"] if key == active else COL["tab"]
-        text_col = "#ffffff" if key == active else COL["ink"]
-        pdf.fill(x, y + 2, TAB_W - 8, tab_h - TAB_GAP, fill)
-        pdf.rect(x, y + 2, TAB_W - 8, tab_h - TAB_GAP, COL["line"], 0.5)
-        # rotate-ish not supported; write short vertical-ish by stacking? better horizontal small text
-        pdf.text(x + 8, y + tab_h / 2 - 4, label, 8, bold=(key == active), color=text_col)
-        dest = targets.get(key)
-        if dest is not None:
-            pdf.link_rect(x, y + 2, TAB_W - 8, tab_h - TAB_GAP, dest)
+def write_pdf(path: Union[str, Path], pages: List[Page], title: str) -> Dict[str, Any]:
+    """Write pages as a PDF with internal link annotations. Returns link facts."""
+    fts = fonts()
+    index = {p.key: i for i, p in enumerate(pages)}
+    objects: List[bytes] = [b"", b""]           # 1 catalog, 2 pages
+
+    def add(body: bytes) -> int:
+        objects.append(body)
+        return len(objects)
+
+    font_ids: Dict[str, int] = {}
+    for key, name in FONT_FILES.items():
+        if fts.embedded:
+            raw = (FONT_DIR / name).read_bytes()
+            packed = zlib.compress(raw, 9)
+            file_id = add(b"<< /Length %d /Length1 %d /Filter /FlateDecode >>\nstream\n" % (len(packed), len(raw))
+                          + packed + b"\nendstream")
+            asc, desc = fts.metrics[key]
+            base = name.rsplit(".", 1)[0]
+            desc_id = add((f"<< /Type /FontDescriptor /FontName /{base} /Flags 32 "
+                           f"/FontBBox [-200 -{desc} 1200 {asc}] /ItalicAngle 0 /Ascent {asc} /Descent -{desc} "
+                           f"/CapHeight 727 /StemV {80 if key == 'F1' else 140} /FontFile2 {file_id} 0 R >>").encode())
+            widths = " ".join(str(w) for w in fts.widths[key])
+            font_ids[key] = add((f"<< /Type /Font /Subtype /TrueType /BaseFont /{base} /FirstChar 32 /LastChar 126 "
+                                 f"/Widths [{widths}] /FontDescriptor {desc_id} 0 R "
+                                 f"/Encoding /WinAnsiEncoding >>").encode())
+        else:
+            base = "Helvetica" if key == "F1" else "Helvetica-Bold"
+            font_ids[key] = add(f"<< /Type /Font /Subtype /Type1 /BaseFont /{base} /Encoding /WinAnsiEncoding >>".encode())
+
+    # reserve page + content ids first so links can point at any page
+    page_ids, content_ids = [], []
+    for _ in pages:
+        content_ids.append(add(b""))
+        page_ids.append(add(b""))
+    link_counts: List[int] = []
+    for i, page in enumerate(pages):
+        stream = zlib.compress(_content_stream(page), 9)
+        objects[content_ids[i] - 1] = (b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(stream)
+                                       + stream + b"\nendstream")
+        refs = []
+        for x, y, w, h, dest in page.links:
+            if dest not in index:
+                raise ValueError(f"link to a missing page: {dest}")
+            target = page_ids[index[dest]]
+            refs.append(f"{add(f'<< /Type /Annot /Subtype /Link /Rect [{_f(x)} {_f(y)} {_f(x + w)} {_f(y + h)}] /Border [0 0 0] /Dest [{target} 0 R /Fit] >>'.encode())} 0 R")
+        link_counts.append(len(refs))
+        annots = f" /Annots [{' '.join(refs)}]" if refs else ""
+        objects[page_ids[i] - 1] = (
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {_f(PAGE_W)} {_f(PAGE_H)}] "
+            f"/Resources << /Font << /F1 {font_ids['F1']} 0 R /F2 {font_ids['F2']} 0 R >> >> "
+            f"/Contents {content_ids[i]} 0 R{annots} >>").encode()
+    objects[1] = f"<< /Type /Pages /Kids [{' '.join(f'{p} 0 R' for p in page_ids)}] /Count {len(page_ids)} >>".encode()
+    objects[0] = b"<< /Type /Catalog /Pages 2 0 R /PageMode /UseNone >>"
+    info_id = add(f"<< /Producer (Chilli Gavva Product Builder) /Title ({_pdf_escape(title)}) >>".encode())
+
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = []
+    for i, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n".encode()
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R /Info {info_id} 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    Path(path).write_bytes(bytes(out))
+    return {"page_count": len(pages), "links_per_page": link_counts, "links": sum(link_counts)}
 
 
-def _draw_header(pdf: LinkPdf, title: str, subtitle: str = ""):
-    pdf.fill(0, pdf.h - 52, pdf.w, 52, COL["accent"])
-    pdf.text(MARGIN, pdf.h - 32, title[:70], 20, bold=True, color="#ffffff")
-    if subtitle:
-        pdf.text(MARGIN + 420, pdf.h - 32, subtitle[:60], 11, color="#e8eff2")
-    pdf.line(MARGIN, MARGIN, pdf.w - TAB_W - 12, MARGIN, COL["line"], 0.8)
+# ---- planner structure ------------------------------------------------------------------------------
+
+def _dated_weeks(year: int) -> List[List[_dt.date]]:
+    """Monday-start weeks that touch the year (the first may start in December, the last end in January)."""
+    start = _dt.date(year, 1, 1)
+    start -= _dt.timedelta(days=start.weekday())
+    weeks = []
+    while start.year < year or (start.year == year):
+        weeks.append([start + _dt.timedelta(days=n) for n in range(7)])
+        start += _dt.timedelta(days=7)
+        if start > _dt.date(year, 12, 31):
+            break
+    return weeks
 
 
-def _draw_index(pdf: LinkPdf, norm: Dict[str, Any], targets: Dict[str, int]):
-    _draw_header(pdf, norm["title"], f"{norm['year']} · Hyperlinked tablet planner")
-    _draw_tabs(pdf, targets, active="index")
-    left = MARGIN
-    top = pdf.h - 90
-    pdf.text(left, top, "Tap a month tab on the right, or tap a month card below.", 11, color=COL["muted"])
-    cols, rows = 4, 3
-    gap = 14
-    card_w = (pdf.w - TAB_W - 24 - 2 * MARGIN - (cols - 1) * gap) / cols
-    card_h = (top - 40 - MARGIN - (rows - 1) * gap) / rows
-    for i, month in enumerate(MONTHS):
-        c = i % cols
-        r = i // cols
-        x = left + c * (card_w + gap)
-        y = top - 30 - (r + 1) * card_h - r * gap
-        pdf.fill(x, y, card_w, card_h, COL["soft"])
-        pdf.rect(x, y, card_w, card_h, COL["line"], 0.8)
-        pdf.text(x + 14, y + card_h - 24, month, 16, bold=True, color=COL["accent"])
-        pdf.text(x + 14, y + card_h - 44, f"Open {month} overview", 9, color=COL["muted"])
-        pdf.text(x + 14, y + 24, "Monthly + weekly + daily links", 8, color=COL["muted"])
-        pdf.link_rect(x, y, card_w, card_h, targets[f"month:{i}"])
+def _dlabel(d: _dt.date) -> str:
+    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
 
 
-def _draw_month(pdf: LinkPdf, norm: Dict[str, Any], month_idx: int, targets: Dict[str, int], weekly_targets: List[int], daily_targets: List[int]):
-    month = MONTHS[month_idx]
-    _draw_header(pdf, f"{month} {norm['year']}", "Monthly overview")
-    _draw_tabs(pdf, targets, active=f"month:{month_idx}")
-    left = MARGIN
-    top = pdf.h - 100
-    # Calendar dates follow the selected year; weekly and daily note pages stay undated.
-    pdf.text(left, top + 10, "Monthly calendar - use with any PDF notes app.", 10, color=COL["muted"])
-    grid_w = (pdf.w - TAB_W - 24 - 2 * MARGIN) * 0.68
-    grid_h = pdf.h - 170
-    cell_w = grid_w / 7
-    cell_h = (grid_h - 24) / 6
-    gx = left
-    gy = MARGIN
-    for i, wd in enumerate(WEEK_DAYS):
-        pdf.fill(gx + i * cell_w, gy + grid_h - 24, cell_w, 24, COL["soft"])
-        pdf.rect(gx + i * cell_w, gy + grid_h - 24, cell_w, 24, COL["line"], 0.6)
-        pdf.text(gx + i * cell_w + 8, gy + grid_h - 17, wd, 9, bold=True, color=COL["accent"])
-    first_weekday, days_in_month = calendar.monthrange(norm["year"], month_idx + 1)
-    for r in range(6):
-        for c in range(7):
-            x = gx + c * cell_w
-            y = gy + (5 - r) * cell_h
-            pdf.rect(x, y, cell_w, cell_h, COL["line"], 0.5)
-            day = r * 7 + c - first_weekday + 1
-            if 1 <= day <= days_in_month:
-                pdf.text(x + 6, y + cell_h - 14, str(day), 8, color=COL["muted"])
-    # right panel links
-    px = left + grid_w + 18
-    pw = pdf.w - TAB_W - 24 - px - 8
-    pdf.fill(px, MARGIN, pw, grid_h, "#ffffff")
-    pdf.rect(px, MARGIN, pw, grid_h, COL["line"], 0.8)
-    pdf.text(px + 12, MARGIN + grid_h - 24, "Quick links", 12, bold=True, color=COL["accent"])
-    ly = MARGIN + grid_h - 52
-    for i, widx in enumerate(weekly_targets[:5]):
-        label = f"Week {i + 1}"
-        pdf.fill(px + 10, ly - 8, pw - 20, 28, COL["soft"])
-        pdf.rect(px + 10, ly - 8, pw - 20, 28, COL["line"], 0.6)
-        pdf.text(px + 18, ly, label, 10, color=COL["ink"])
-        pdf.link_rect(px + 10, ly - 8, pw - 20, 28, widx)
-        ly -= 36
-    ly -= 8
-    pdf.text(px + 12, ly, "Daily pages", 11, bold=True, color=COL["accent"])
-    ly -= 24
-    for i, didx in enumerate(daily_targets[:7]):
-        label = f"Day {i + 1}"
-        pdf.fill(px + 10, ly - 6, pw - 20, 24, "#ffffff")
-        pdf.rect(px + 10, ly - 6, pw - 20, 24, COL["line"], 0.5)
-        pdf.text(px + 18, ly, label, 9, color=COL["ink"])
-        pdf.link_rect(px + 10, ly - 6, pw - 20, 24, didx)
-        ly -= 28
+class Planner:
+    """Builds the list of pages for one edition and draws them."""
+
+    def __init__(self, norm: Dict[str, Any], dated: bool, theme_name: str):
+        self.norm = norm
+        self.year = norm["year"]
+        self.dated = dated
+        self.t = THEMES[theme_name]
+        self.pages: List[Page] = []
+        if dated:
+            self.weeks = _dated_weeks(self.year)
+            self.week_of: Dict[_dt.date, int] = {d: i for i, w in enumerate(self.weeks) for d in w}
+        else:
+            self.weeks = []
+            self.week_of = {}
+
+    # page keys
+    @staticmethod
+    def k_month(m):
+        return f"month:{m}"
+
+    def k_day(self, m, d):
+        return f"day:{m}:{d}"
+
+    @staticmethod
+    def k_week(i):
+        return f"week:{i}"
+
+    def week_month(self, i: int) -> int:
+        """The month a week belongs to (dated: its first day inside the year; undated: week:m:n)."""
+        if self.dated:
+            first = next(d for d in self.weeks[i] if d.year == self.year)
+            return first.month - 1
+        return int(str(i).split(":")[0])
+
+    def tab_targets(self, month: int) -> Dict[str, str]:
+        targets = {"year": "year", "notes": "notes"}
+        for m in range(12):
+            targets[self.k_month(m)] = self.k_month(m)
+        if self.dated:
+            targets["tab:week"] = self.k_week(self.week_of[_dt.date(self.year, month + 1, 1)])
+        else:
+            targets["tab:week"] = self.k_week(f"{month}:0")
+        targets["tab:day"] = self.k_day(month, 1)
+        return targets
+
+    # -- shared chrome --
+    def new_page(self, key: str) -> Page:
+        p = Page(key, self.t)
+        p.fill(0, 0, PAGE_W, PAGE_H, "paper")
+        self.pages.append(p)
+        return p
+
+    def chrome(self, p: Page, title: str, subtitle: str, month: int, active: str,
+               buttons: List[Tuple[str, Optional[str]]]):
+        p.fill(0, PAGE_H - HEAD_H, PAGE_W - TAB_W, HEAD_H, "head")
+        p.text(MARGIN, PAGE_H - 36, title, 22, True, "head_ink")
+        if subtitle:
+            p.text(MARGIN, PAGE_H - 55, subtitle, 9.5, False, "head_muted")
+        # header buttons (right side): links back up the tree and to the next / previous page
+        x = CONTENT_R
+        for label, dest in reversed(buttons):
+            if not dest:
+                continue
+            w = fonts().width(label, 11, "F2") + 26
+            x -= w
+            p.button(x, PAGE_H - HEAD_H + 16, w, 32, label, dest)
+            x -= 8
+        # side tabs on every page
+        targets = self.tab_targets(month)
+        tab_h = (PAGE_H - 24) / len(TAB_KEYS)
+        p.fill(PAGE_W - TAB_W, 0, TAB_W, PAGE_H, "soft")
+        for i, (label, key) in enumerate(zip(TAB_LABELS, TAB_KEYS)):
+            y = PAGE_H - 12 - (i + 1) * tab_h
+            on = key == active
+            p.fill(PAGE_W - TAB_W + 6, y + 2, TAB_W - 12, tab_h - 4, "tab_active" if on else "tab")
+            p.text_center(PAGE_W - TAB_W / 2.0, y + tab_h / 2.0 - 4, label, 11, on,
+                          "tab_active_ink" if on else "tab_ink")
+            p.link(PAGE_W - TAB_W + 6, y + 2, TAB_W - 12, tab_h - 4, targets[key])
+
+    def lines(self, p: Page, x, y_top, w, y_bottom, step=26.0):
+        y = y_top
+        while y > y_bottom:
+            p.line(x, y, x + w, y, "line", 0.6)
+            y -= step
+
+    # -- page order --
+    def build(self) -> List[Page]:
+        self.pages = []
+        self.page_year()
+        for m in range(12):
+            self.page_month(m)
+        if self.dated:
+            for i in range(len(self.weeks)):
+                self.page_week_dated(i)
+            for m in range(12):
+                for d in range(1, calendar.monthrange(self.year, m + 1)[1] + 1):
+                    self.page_day_dated(_dt.date(self.year, m + 1, d))
+        else:
+            for m in range(12):
+                for w in range(5):
+                    self.page_week_undated(m, w)
+            for m in range(12):
+                for d in range(1, 32):
+                    self.page_day_undated(m, d)
+        self.page_notes_index()
+        for n in range(1, NOTES_PAGES + 1):
+            self.page_notes(n)
+        return self.pages
+
+    # -- year --
+    def page_year(self):
+        p = self.new_page("year")
+        title = f"{self.year} at a Glance" if self.dated else "Year at a Glance"
+        sub = (f"{self.norm['title']} - tap a month name, a date or a side tab to jump" if self.dated else
+               "Undated planner - write your own year, tap a month to jump")
+        self.chrome(p, title, sub, 0, "year", [("Notes", "notes")])
+        cols, rows, gap = 4, 3, 18.0
+        top = PAGE_H - HEAD_H - 18
+        cw = (CONTENT_R - MARGIN - (cols - 1) * gap) / cols
+        ch = (top - MARGIN - (rows - 1) * gap) / rows
+        for m in range(12):
+            c, r = m % cols, m // cols
+            x = MARGIN + c * (cw + gap)
+            y = top - (r + 1) * ch - r * gap
+            p.fill(x, y, cw, ch, "soft")
+            p.rect(x, y, cw, ch, "line", 0.8)
+            p.text(x + 12, y + ch - 24, MONTHS[m], 14, True, "accent")
+            p.link(x, y + ch - 32, cw, 32, self.k_month(m))
+            if self.dated:
+                cell_w = (cw - 16) / 7
+                cell_h = (ch - 56) / 6
+                for i, wd in enumerate(WEEK_DAYS):
+                    p.text_center(x + 8 + (i + 0.5) * cell_w, y + ch - 46, wd[0], 8, True, "muted")
+                first, days = calendar.monthrange(self.year, m + 1)
+                for d in range(1, days + 1):
+                    slot = first + d - 1
+                    cx = x + 8 + (slot % 7) * cell_w
+                    cy = y + ch - 56 - (slot // 7 + 1) * cell_h
+                    p.text_center(cx + cell_w / 2, cy + cell_h / 2 - 3, str(d), 8.5, False, "ink")
+                    p.link(cx, cy, cell_w, cell_h, self.k_day(m, d))
+            else:
+                p.text(x + 12, y + ch - 50, "Goals for this month", 9, False, "muted")
+                self.lines(p, x + 12, y + ch - 70, cw - 24, y + 10, 22)
+                p.link(x, y, cw, ch - 32, self.k_month(m))
+
+    # -- month --
+    def page_month(self, m: int):
+        p = self.new_page(self.k_month(m))
+        if self.dated:
+            title, sub = f"{MONTHS[m]} {self.year}", "Monthly calendar - tap a date for its day page, W for its week"
+        else:
+            title, sub = MONTHS[m], "Undated month - write the dates in; tap a box for that day page, W for the week"
+        self.chrome(p, title, sub, m, self.k_month(m), [("Year", "year")])
+        grid_l, grid_r = MARGIN + 46, MARGIN + (CONTENT_R - MARGIN) * 0.72
+        top = PAGE_H - HEAD_H - 22
+        cell_w = (grid_r - grid_l) / 7
+        if self.dated:
+            first, days = calendar.monthrange(self.year, m + 1)
+            rows = (first + days + 6) // 7
+            heads = WEEK_DAYS
+        else:
+            first, days, rows = 0, 31, 5
+            heads = ["", "", "", "", "", "", ""]
+        cell_h = (top - 24 - MARGIN) / rows
+        for i in range(7):
+            p.fill(grid_l + i * cell_w, top - 24, cell_w, 24, "soft")
+            p.rect(grid_l + i * cell_w, top - 24, cell_w, 24, "line", 0.6)
+            if heads[i]:
+                p.text(grid_l + i * cell_w + 8, top - 16, heads[i], 9, True, "accent")
+            else:
+                p.line(grid_l + i * cell_w + 8, top - 17, grid_l + (i + 1) * cell_w - 8, top - 17, "line", 0.6)
+        for r in range(rows):
+            y = top - 24 - (r + 1) * cell_h
+            # week button
+            if self.dated:
+                d0 = max(1, r * 7 - first + 1)
+                wk = self.week_of[_dt.date(self.year, m + 1, d0)]
+                label, dest = f"W{wk + 1}", self.k_week(wk)
+            else:
+                label, dest = f"W{r + 1}", self.k_week(f"{m}:{r}")
+            p.button(MARGIN, y + 4, 38, cell_h - 8, label, dest, size=10)
+            for c in range(7):
+                x = grid_l + c * cell_w
+                d = r * 7 + c - first + 1
+                inside = 1 <= d <= days
+                if not inside:
+                    p.fill(x, y, cell_w, cell_h, "out")
+                p.rect(x, y, cell_w, cell_h, "line", 0.6)
+                if inside:
+                    p.text(x + 6, y + cell_h - 15, str(d), 8, False, "ink")
+                    p.link(x, y, cell_w, cell_h, self.k_day(m, d))
+        # side panel
+        px = grid_r + 18
+        pw = CONTENT_R - px
+        p.rect(px, MARGIN, pw, top - MARGIN, "line", 0.8)
+        p.fill(px, top - 28, pw, 28, "soft")
+        p.text(px + 10, top - 19, "Focus this month", 11, True, "accent")
+        self.lines(p, px + 10, top - 54, pw - 20, top - 200, 26)
+        p.fill(px, top - 238, pw, 28, "soft")
+        p.text(px + 10, top - 229, "Notes", 11, True, "accent")
+        self.lines(p, px + 10, top - 264, pw - 20, MARGIN + 8, 26)
+
+    # -- weeks --
+    def _week_columns(self, p: Page, cols: List[Tuple[str, str, Optional[str], bool]], top: float):
+        col_w = (CONTENT_R - MARGIN) / 7
+        for i, (head, sub, dest, inside) in enumerate(cols):
+            x = MARGIN + i * col_w
+            if not inside:
+                p.fill(x, MARGIN, col_w, top - MARGIN, "out")
+            p.fill(x, top - 44, col_w, 44, "soft")
+            p.rect(x, MARGIN, col_w, top - MARGIN, "line", 0.7)
+            p.text(x + 8, top - 18, head, 11, True, "accent")
+            if sub:
+                p.text(x + 8, top - 34, sub, 9, False, "muted")
+            else:
+                p.line(x + 8, top - 36, x + col_w - 8, top - 36, "line", 0.6)
+            p.link(x, top - 44, col_w, 44, dest)
+            self.lines(p, x + 6, top - 70, col_w - 12, MARGIN + 6, 26)
+
+    def page_week_dated(self, i: int):
+        week = self.weeks[i]
+        p = self.new_page(self.k_week(i))
+        m = self.week_month(i)
+        prev_key = self.k_week(i - 1) if i > 0 else None
+        next_key = self.k_week(i + 1) if i + 1 < len(self.weeks) else None
+        self.chrome(p, f"Week of {_dlabel(week[0])}", f"Week {i + 1} of {len(self.weeks)} - tap a day to open it",
+                    m, "tab:week", [("< Prev", prev_key), (MONTHS[m], self.k_month(m)), ("Next >", next_key)])
+        top = PAGE_H - HEAD_H - 20
+        cols = []
+        for n, d in enumerate(week):
+            inside = d.year == self.year
+            cols.append((WEEK_DAYS_LONG[n], _dlabel(d), self.k_day(d.month - 1, d.day) if inside else None, inside))
+        self._week_columns(p, cols, top)
+
+    def page_week_undated(self, m: int, w: int):
+        p = self.new_page(self.k_week(f"{m}:{w}"))
+        prev_key = self.k_week(f"{m}:{w - 1}") if w > 0 else None
+        next_key = self.k_week(f"{m}:{w + 1}") if w < 4 else None
+        first = w * 7 + 1
+        last = min(31, first + 6)
+        self.chrome(p, f"{MONTHS[m]} - Week {w + 1}", f"Days {first}-{last} of the month - write the weekday under each day",
+                    m, "tab:week", [("< Prev", prev_key), (MONTHS[m], self.k_month(m)), ("Next >", next_key)])
+        top = PAGE_H - HEAD_H - 20
+        cols = []
+        for n in range(7):
+            d = first + n
+            inside = d <= 31
+            cols.append((f"Day {d}" if inside else "Extra", "", self.k_day(m, d) if inside else None, inside))
+        self._week_columns(p, cols, top)
+
+    # -- days --
+    def _day_body(self, p: Page, date_line: bool):
+        top = PAGE_H - HEAD_H - 20
+        left_w = (CONTENT_R - MARGIN) * 0.52
+        # schedule
+        p.fill(MARGIN, top - 28, left_w, 28, "soft")
+        p.text(MARGIN + 10, top - 19, "Schedule", 11, True, "accent")
+        hours = list(range(6, 22))
+        row_h = (top - 28 - MARGIN) / len(hours)
+        for n, hour in enumerate(hours):
+            y = top - 28 - (n + 1) * row_h
+            p.rect(MARGIN, y, left_w, row_h, "line", 0.5)
+            p.text(MARGIN + 8, y + row_h / 2 - 3.5, f"{hour}:00", 9, False, "muted")
+            p.line(MARGIN + 52, y, MARGIN + 52, y + row_h, "line", 0.5)
+        # priorities, to-do, notes
+        x = MARGIN + left_w + 18
+        w = CONTENT_R - x
+        y = top
+        if date_line:
+            p.text(x, y - 14, "Date:", 10, True, "muted")
+            p.line(x + 40, y - 16, x + w, y - 16, "line", 0.8)
+            y -= 30
+        sections = [("Top 3 priorities", 3, True), ("To-do", 7, True), ("Notes", 99, False)]
+        for name, count, boxes in sections:
+            p.fill(x, y - 28, w, 28, "soft")
+            p.text(x + 10, y - 19, name, 11, True, "accent")
+            y -= 28
+            n = 0
+            while n < count and y - 26 > MARGIN:
+                y -= 26
+                if boxes:
+                    p.rect(x + 8, y + 4, 11, 11, "muted", 0.8)
+                    p.line(x + 26, y + 2, x + w - 8, y + 2, "line", 0.6)
+                else:
+                    p.line(x + 8, y + 2, x + w - 8, y + 2, "line", 0.6)
+                n += 1
+            y -= 14
+        p.rect(x, MARGIN, w, top - MARGIN, "line", 0.8)
+
+    def page_day_dated(self, d: _dt.date):
+        m = d.month - 1
+        p = self.new_page(self.k_day(m, d.day))
+        prev_d, next_d = d - _dt.timedelta(days=1), d + _dt.timedelta(days=1)
+        prev_key = self.k_day(prev_d.month - 1, prev_d.day) if prev_d.year == self.year else None
+        next_key = self.k_day(next_d.month - 1, next_d.day) if next_d.year == self.year else None
+        wk = self.week_of[d]
+        doy = d.timetuple().tm_yday
+        total = 366 if calendar.isleap(self.year) else 365
+        self.chrome(p, _dlabel(d), f"{WEEK_DAYS_LONG[d.weekday()]} - day {doy} of {total}", m, "tab:day",
+                    [("< Prev", prev_key), (f"Week {wk + 1}", self.k_week(wk)), (MONTHS[m][:3], self.k_month(m)),
+                     ("Next >", next_key)])
+        self._day_body(p, date_line=False)
+
+    def page_day_undated(self, m: int, d: int):
+        p = self.new_page(self.k_day(m, d))
+        prev_key = self.k_day(m, d - 1) if d > 1 else None
+        next_key = self.k_day(m, d + 1) if d < 31 else None
+        w = (d - 1) // 7
+        self.chrome(p, f"{MONTHS[m]} - Day {d}", "Undated day page - write the date and weekday", m, "tab:day",
+                    [("< Prev", prev_key), (f"Week {w + 1}", self.k_week(f"{m}:{w}")), (MONTHS[m][:3], self.k_month(m)),
+                     ("Next >", next_key)])
+        self._day_body(p, date_line=True)
+
+    # -- notes --
+    def page_notes_index(self):
+        p = self.new_page("notes")
+        self.chrome(p, "Notes", f"{NOTES_PAGES} lined notes pages - tap one to open it", 0, "notes", [("Year", "year")])
+        top = PAGE_H - HEAD_H - 30
+        cols, gap = 4, 18.0
+        bw = (CONTENT_R - MARGIN - (cols - 1) * gap) / cols
+        rows = (NOTES_PAGES + cols - 1) // cols
+        bh = (top - MARGIN - (rows - 1) * gap) / rows
+        for n in range(NOTES_PAGES):
+            c, r = n % cols, n // cols
+            x = MARGIN + c * (bw + gap)
+            y = top - (r + 1) * bh - r * gap
+            p.fill(x, y, bw, bh, "soft")
+            p.rect(x, y, bw, bh, "line", 0.8)
+            p.text(x + 14, y + bh - 28, f"Notes page {n + 1}", 14, True, "accent")
+            p.text(x + 14, y + bh - 46, "Topic:", 9, False, "muted")
+            self.lines(p, x + 14, y + bh - 70, bw - 28, y + 10, 22)
+            p.link(x, y, bw, bh, f"note:{n + 1}")
+
+    def page_notes(self, n: int):
+        p = self.new_page(f"note:{n}")
+        prev_key = f"note:{n - 1}" if n > 1 else None
+        next_key = f"note:{n + 1}" if n < NOTES_PAGES else None
+        self.chrome(p, f"Notes {n}", "Lined page", 0, "notes",
+                    [("< Prev", prev_key), ("All notes", "notes"), ("Next >", next_key)])
+        top = PAGE_H - HEAD_H - 20
+        p.rect(MARGIN, MARGIN, CONTENT_R - MARGIN, top - MARGIN, "line", 0.8)
+        p.text(MARGIN + 12, top - 22, "Topic:", 10, True, "muted")
+        p.line(MARGIN + 58, top - 24, CONTENT_R - 12, top - 24, "line", 0.8)
+        self.lines(p, MARGIN + 12, top - 52, CONTENT_R - MARGIN - 24, MARGIN + 8, 26)
 
 
-def _draw_weekly(pdf: LinkPdf, norm: Dict[str, Any], month_idx: int, week_no: int, targets: Dict[str, int]):
-    month = MONTHS[month_idx]
-    _draw_header(pdf, f"{month} Week {week_no}", f"{norm['year']} · Weekly plan")
-    _draw_tabs(pdf, targets, active=f"month:{month_idx}")
-    left = MARGIN
-    top = pdf.h - 108
-    cols = 7
-    col_w = (pdf.w - TAB_W - 24 - 2 * MARGIN) / cols
-    row_h = pdf.h - 170
-    for i, day in enumerate(WEEK_DAYS):
-        x = left + i * col_w
-        pdf.fill(x, MARGIN + row_h - 28, col_w, 28, COL["soft"])
-        pdf.rect(x, MARGIN, col_w, row_h, COL["line"], 0.7)
-        pdf.text(x + 8, MARGIN + row_h - 19, day, 10, bold=True, color=COL["accent"])
-        for ln in range(12):
-            ly = MARGIN + row_h - 46 - ln * ((row_h - 54) / 12)
-            pdf.line(x + 6, ly, x + col_w - 6, ly, COL["line"], 0.4)
-
-
-def _draw_daily(pdf: LinkPdf, norm: Dict[str, Any], month_idx: int, day_no: int, targets: Dict[str, int]):
-    month = MONTHS[month_idx]
-    _draw_header(pdf, f"{month} Day {day_no}", f"{norm['year']} · Daily plan")
-    _draw_tabs(pdf, targets, active=f"month:{month_idx}")
-    left = MARGIN
-    right = pdf.w - TAB_W - 24 - MARGIN
-    top = pdf.h - 110
-    # schedule
-    pdf.text(left, top + 8, "Schedule", 11, bold=True, color=COL["accent"])
-    sched_w = (right - left) * 0.58
-    row_h = (top - MARGIN - 20) / 12
-    for r in range(12):
-        y = top - 16 - (r + 1) * row_h
-        pdf.rect(left, y, sched_w, row_h, COL["line"], 0.5)
-        pdf.text(left + 6, y + row_h / 2 - 3, f"{7 + r}:00", 8, color=COL["muted"])
-        pdf.line(left + 45, y, left + 45, y + row_h, COL["line"], 0.4)
-    # notes/priorities
-    nx = left + sched_w + 16
-    nw = right - nx
-    pdf.rect(nx, MARGIN, nw, top - MARGIN, COL["line"], 0.8)
-    pdf.fill(nx, top - 28, nw, 28, COL["soft"])
-    pdf.text(nx + 10, top - 20, "Priorities & Notes", 11, bold=True, color=COL["accent"])
-    for i, label in enumerate(["Top 3 priorities", "To-do list", "Notes"]):
-        by = top - 60 - i * 150
-        pdf.text(nx + 10, by, label, 9, bold=True, color=COL["ink"])
-        for ln in range(5):
-            ly = by - 18 - ln * 18
-            if ly > MARGIN + 20:
-                pdf.line(nx + 10, ly, nx + nw - 10, ly, COL["line"], 0.5)
-
-
-def _draw_notes(pdf: LinkPdf, norm: Dict[str, Any], targets: Dict[str, int]):
-    _draw_header(pdf, "Notes", f"{norm['year']} · Extra pages")
-    _draw_tabs(pdf, targets, active="index")
-    left = MARGIN
-    right = pdf.w - TAB_W - 24 - MARGIN
-    top = pdf.h - 110
-    bottom = MARGIN
-    pdf.rect(left, bottom, right - left, top - bottom, COL["line"], 0.8)
-    for i in range(28):
-        y = top - 24 - i * ((top - bottom - 40) / 28)
-        if y > bottom + 12:
-            pdf.line(left + 14, y, right - 14, y, COL["line"], 0.5)
+def build_edition(path: Union[str, Path], norm: Dict[str, Any], dated: bool = True, theme: str = "light") -> Dict[str, Any]:
+    pages = Planner(norm, dated, theme).build()
+    title = f"{norm['title']} - {norm['year'] if dated else 'Undated'} ({theme})"
+    info = write_pdf(path, pages, title)
+    info.update({"dated": dated, "theme": theme, "keys": [p.key for p in pages]})
+    return info
 
 
 def build_pdf(path: Path, norm: Dict[str, Any]) -> Dict[str, Any]:
-    pdf = LinkPdf(PAGE_W, PAGE_H)
-    # Plan: index, 12 months, 5 weekly per month, 7 daily per month, 1 notes = 1+12+60+84+1 = 158
-    index_page = pdf.new_page()
-    month_pages = [pdf.new_page() for _ in range(12)]
-    weekly_pages: List[List[int]] = []
-    daily_pages: List[List[int]] = []
-    for _ in range(12):
-        weekly_pages.append([pdf.new_page() for _ in range(5)])
-        daily_pages.append([pdf.new_page() for _ in range(7)])
-    notes_page = pdf.new_page()
-
-    targets = {"index": index_page, "notes": notes_page}
-    for i in range(12):
-        targets[f"month:{i}"] = month_pages[i]
-
-    # index
-    pdf.pages[index_page]["ops"] = []
-    pdf.pages[index_page]["annots"] = []
-    # temporarily switch active page by moving ops/annots reference: easiest rebuild by drawing into selected page
-    def with_page(idx):
-        class _Ctx:
-            def __enter__(self_non):
-                self_non.ops = pdf.pages[idx]["ops"]
-                self_non.ann = pdf.pages[idx]["annots"]
-                pdf.pages[idx]["ops"] = []
-                pdf.pages[idx]["annots"] = []
-                return idx
-            def __exit__(self_non, exc_type, exc, tb):
-                return False
-        return _Ctx()
-
-    # We draw by setting current page via helper
-    orig_pages = pdf.pages
-
-    def draw_on(page_idx):
-        pdf.pages.append({"ops": [], "annots": []})  # dummy not used
-        # We'll directly operate by swapping list objects
-        pass
-
-    # simpler: create fresh LinkPdf-like drawing by monkeypatching current ops/annots
-    class PageCtx:
-        def __init__(self, p: LinkPdf, idx: int):
-            self.p = p; self.idx = idx; self.prev=None
-        def __enter__(self):
-            self.prev = self.p.pages[self.idx]
-            # use same dict object
-            self.p.pages[self.idx] = self.prev
-            # make _ops/_annots refer to this page
-            self.p._active_idx = self.idx
-            return self.prev
-        def __exit__(self, exc_type, exc, tb):
-            return False
-
-    # Patch LinkPdf to use active index
-    pdf._active_idx = 0
-    def _ops_get(self):
-        return self.pages[self._active_idx]["ops"]
-    def _ann_get(self):
-        return self.pages[self._active_idx]["annots"]
-    LinkPdf._ops = property(_ops_get)  # type: ignore
-    LinkPdf._annots = property(_ann_get)  # type: ignore
-
-    pdf._active_idx = index_page
-    _draw_index(pdf, norm, targets)
-    for i in range(12):
-        pdf._active_idx = month_pages[i]
-        _draw_month(pdf, norm, i, targets, weekly_pages[i], daily_pages[i])
-        for w, wp in enumerate(weekly_pages[i], start=1):
-            pdf._active_idx = wp
-            _draw_weekly(pdf, norm, i, w, targets)
-        for d, dp in enumerate(daily_pages[i], start=1):
-            pdf._active_idx = dp
-            _draw_daily(pdf, norm, i, d, targets)
-    pdf._active_idx = notes_page
-    _draw_notes(pdf, norm, targets)
-
-    pdf.save(path, title=norm["title"])
-    page_count = len(pdf.pages)
-    return {"page_count": page_count, "month_pages": month_pages, "index_page": index_page, "targets": targets}
+    """The main (dated, light) edition. Kept for callers of the first version."""
+    return build_edition(path, norm, True, "light")
 
 
-def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:
-    if not HAS_PILLOW:
-        raise RuntimeError("Pillow is required for digital planner images")
-    labels = ["Cover", "Index Page", "Monthly Page", "Daily Page"]
-    kind = preview % len(labels)
-    w, h = (1600, 1067)
-    bg = "#f7fafb"
-    ink = COL["ink"]; accent = COL["accent"]; soft = COL["soft"]; line = COL["line"]
-    im = Image.new("RGB", (w, h), bg)
-    draw = ImageDraw.Draw(im)
-    draw.rectangle([20, 20, w - 20, h - 20], outline=accent, width=4)
-    draw.rectangle([20, 20, w - 20, 84], fill=accent)
-    draw.text((44, 36), "CHILLI GAVVA · DIGITAL PLANNER", fill="#ffffff", font=_font(24, True))
-    draw.text((48, 110), norm["title"][:48], fill=ink, font=_font(46, True))
-    draw.text((48, 170), f"{norm['year']} · Hyperlinked · iPad/tablet · A4 landscape style", fill=accent, font=_font(24, True))
-    draw.text((48, 206), "For GoodNotes, Notability, and other note apps that open PDFs", fill=COL["muted"], font=_font(18))
+# ---- previews: the same page drawings rendered with Pillow ------------------------------------------
 
-    def mini(x, y, mw, mh, title):
-        draw.rectangle([x, y, x + mw, y + mh], fill="#ffffff", outline=line, width=2)
-        draw.rectangle([x, y, x + mw, y + 26], fill=accent)
-        draw.text((x + 8, y + 5), title, fill="#ffffff", font=_font(12, True))
-        for i in range(6):
-            ly = y + 42 + i * ((mh - 52) / 6)
-            draw.line([x + 10, ly, x + mw - 10, ly], fill=line, width=1)
+def render_page(page: Page, width: int = 1600):
+    scale = width / PAGE_W
+    height = int(round(PAGE_H * scale))
+    im = Image.new("RGB", (width, height), page.t["paper"])
+    dr = ImageDraw.Draw(im)
+    fts = fonts()
 
-    if kind == 0:
-        draw.rounded_rectangle([48, 260, w - 48, h - 110], radius=18, fill="#ffffff", outline=line, width=2)
-        draw.text((72, 280), "INSIDE THE PLANNER", fill=accent, font=_font(20, True))
-        mini(72, 330, 430, 420, "Index")
-        mini(540, 330, 430, 420, "Monthly")
-        mini(1008, 330, 430, 420, "Daily")
-        draw.text((72, 780), "Index · 12 months · Weekly pages · Daily pages · Notes · Clickable side tabs", fill=ink, font=_font(18))
-    elif kind == 1:
-        draw.text((48, 250), "INDEX PAGE", fill=accent, font=_font(22, True))
-        for i, m in enumerate(MONTHS):
-            c = i % 4; r = i // 4
-            x = 48 + c * 360; y = 296 + r * 190
-            draw.rectangle([x, y, x + 330, y + 160], fill=soft, outline=line, width=2)
-            draw.text((x + 14, y + 16), m, fill=accent, font=_font(18, True))
-            draw.text((x + 14, y + 52), "Tap to open month", fill=COL["muted"], font=_font(13))
-        # side tabs
-        for i, lab in enumerate(["Index"] + [m[:3] for m in MONTHS]):
-            ty = 296 + i * 44
-            draw.rectangle([w - 80, ty, w - 48, ty + 38], fill=accent if i == 0 else COL["tab"], outline=line)
-    elif kind == 2:
-        draw.text((48, 250), "MONTHLY PAGE", fill=accent, font=_font(22, True))
-        # grid
-        gx, gy, gw, gh = 48, 296, 980, 620
-        draw.rectangle([gx, gy, gx + gw, gy + gh], fill="#ffffff", outline=line, width=2)
-        for c in range(7):
-            x = gx + c * gw / 7
-            draw.line([x, gy, x, gy + gh], fill=line, width=1)
-            draw.text((x + 8, gy + 8), WEEK_DAYS[c], fill=accent, font=_font(12, True))
-        for r in range(6):
-            y = gy + 30 + r * (gh - 30) / 6
-            draw.line([gx, y, gx + gw, y], fill=line, width=1)
-        draw.rectangle([1050, 296, w - 100, 916], fill=soft, outline=line, width=2)
-        draw.text((1068, 316), "Quick links", fill=accent, font=_font(16, True))
-        for i in range(5):
-            yy = 360 + i * 56
-            draw.rectangle([1068, yy, w - 120, yy + 40], fill="#ffffff", outline=line)
-            draw.text((1080, yy + 10), f"Week {i+1}", fill=ink, font=_font(13))
-        for i, lab in enumerate(["Index"] + [m[:3] for m in MONTHS]):
-            ty = 296 + i * 44
-            draw.rectangle([w - 80, ty, w - 48, ty + 38], fill=accent if lab == 'Jan' else COL["tab"], outline=line)
-    else:
-        draw.text((48, 250), "DAILY PAGE", fill=accent, font=_font(22, True))
-        draw.rectangle([48, 296, 860, 916], fill="#ffffff", outline=line, width=2)
-        draw.text((64, 312), "Schedule", fill=accent, font=_font(16, True))
-        for i in range(10):
-            yy = 350 + i * 52
-            draw.line([64, yy, 840, yy], fill=line, width=1)
-            draw.text((64, yy - 18), f"{7+i}:00", fill=COL["muted"], font=_font(11))
-        draw.rectangle([890, 296, w - 100, 916], fill=soft, outline=line, width=2)
-        draw.text((908, 316), "Priorities & Notes", fill=accent, font=_font(16, True))
-        for i in range(12):
-            yy = 360 + i * 42
-            draw.line([908, yy, w - 120, yy], fill=line, width=1)
-        for i, lab in enumerate(["Index"] + [m[:3] for m in MONTHS]):
-            ty = 296 + i * 44
-            draw.rectangle([w - 80, ty, w - 48, ty + 38], fill=accent if lab == 'Jan' else COL["tab"], outline=line)
+    def X(v):
+        return v * scale
 
-    draw.text((48, h - 72), "Clickable side tabs on every page · Index · 12 months · Weekly · Daily · Notes", fill=COL["muted"], font=_font(16))
-    draw.text((w - 260, h - 72), labels[kind], fill=accent, font=_font(18, True))
-    im.save(str(path), format="PNG", optimize=True)
+    def Y(v):
+        return height - v * scale
+
+    for op in page.ops:
+        kind = op[0]
+        if kind == "fill":
+            _, x, y, w, h, c = op
+            dr.rectangle([X(x), Y(y + h), X(x + w), Y(y)], fill=c)
+        elif kind == "rect":
+            _, x, y, w, h, c, lw = op
+            dr.rectangle([X(x), Y(y + h), X(x + w), Y(y)], outline=c, width=max(1, int(round(lw * scale))))
+        elif kind == "line":
+            _, x1, y1, x2, y2, c, lw = op
+            dr.line([X(x1), Y(y1), X(x2), Y(y2)], fill=c, width=max(1, int(round(lw * scale))))
+        elif kind == "text":
+            _, x, y, s, size, font, c = op
+            dr.text((X(x), Y(y)), s, fill=c, font=fts.pil(font, int(round(size * scale))), anchor="ls")
+    return im
 
 
-def _readme(norm: Dict[str, Any]) -> str:
-    return "\n".join([
-        f"{norm['title']} — {norm['year']}",
+def _callout(im, xy: Tuple[int, int], text: str, accent: str):
+    dr = ImageDraw.Draw(im)
+    f = fonts().pil("F2", 30)
+    w = int(f.getlength(text)) + 40
+    x, y = xy
+    dr.rounded_rectangle([x, y, x + w, y + 58], radius=14, fill=accent)
+    dr.text((x + 20, y + 40), text, fill="#ffffff", font=f, anchor="ls")
+
+
+def _page(pages: List[Page], key: str) -> Page:
+    return next(p for p in pages if p.key == key)
+
+
+def make_images(out: Path, norm: Dict[str, Any], light: List[Page], dark: List[Page], undated: List[Page]) -> List[str]:
+    accent = THEMES["light"]["accent"]
+    names = []
+    # cover: title + two real page renders (light month, dark day)
+    w, h = 1600, 1200
+    cover = Image.new("RGB", (w, h), "#eef3f5")
+    dr = ImageDraw.Draw(cover)
+    dr.rectangle([0, 0, w, 150], fill=accent)
+    dr.text((60, 95), _ascii(norm["title"])[:44], fill="#ffffff", font=fonts().pil("F2", 56), anchor="ls")
+    dr.text((60, 135), f"Hyperlinked tablet PDF - {norm['year']} dated + undated - light + dark",
+            fill="#e3edf1", font=fonts().pil("F1", 28), anchor="ls")
+    a = render_page(_page(light, "month:0"), 1000)
+    b = render_page(_page(dark, "day:0:1"), 1000)
+    cover.paste(b, (540, 520))
+    dr.rectangle([538, 518, 1541, 1219], outline="#9fb3bc", width=2)
+    cover.paste(a, (60, 200))
+    dr.rectangle([58, 198, 1061, 899], outline="#9fb3bc", width=2)
+    _callout(cover, (1090, 230), "Tap a tab to jump", accent)
+    dr.text((1090, 340), "Year > Month > Week > Day", fill="#1f2933", font=fonts().pil("F2", 30), anchor="ls")
+    dr.text((1090, 385), "Side tabs on every page", fill="#5f6b73", font=fonts().pil("F1", 26), anchor="ls")
+    dr.text((1090, 425), "4 PDFs in one download", fill="#5f6b73", font=fonts().pil("F1", 26), anchor="ls")
+    cover.save(out / "cover.png", format="PNG", optimize=True)
+    names.append("cover.png")
+    shots = [
+        (render_page(_page(light, "year"), 1600), "Tap a date or a month to jump"),
+        (render_page(_page(light, "week:1"), 1600), "Tap a day to open its page"),
+        (render_page(_page(dark, "day:0:4"), 1600), "Dark edition - side tabs on every page"),
+    ]
+    for i, (shot, label) in enumerate(shots, 1):
+        im = Image.new("RGB", (shot.size[0], shot.size[1] + 96), "#eef3f5")
+        im.paste(shot, (0, 0))
+        _callout(im, (40, shot.size[1] + 19), label, accent)
+        im.save(out / f"preview_{i}.png", format="PNG", optimize=True)
+        names.append(f"preview_{i}.png")
+    del undated
+    return names
+
+
+# ---- pack text ----------------------------------------------------------------------------------------
+
+def _readme(norm: Dict[str, Any], editions: Dict[str, Dict[str, Any]]) -> str:
+    y = norm["year"]
+    lines = [
+        f"{norm['title']} - {y}",
         "=" * 52,
         "",
         "WHAT IS INSIDE",
-        "- 1 hyperlinked landscape PDF digital planner (tablet-friendly size)",
-        "- Index page with month links",
-        "- 12 monthly pages",
-        "- Weekly planning pages",
-        "- Daily planning pages",
-        "- Notes page",
-        "- Clickable side tabs on every page (Index + months)",
+        f"- digital_planner.pdf: dated {y}, light ({editions['digital_planner.pdf']['page_count']} pages)",
+        f"- digital_planner_dark.pdf: dated {y}, dark ({editions['digital_planner_dark.pdf']['page_count']} pages)",
+        f"- digital_planner_undated.pdf: undated, light ({editions['digital_planner_undated.pdf']['page_count']} pages)",
+        f"- digital_planner_undated_dark.pdf: undated, dark ({editions['digital_planner_undated_dark.pdf']['page_count']} pages)",
+        f"- Dated: year at a glance, 12 months, {len(_dated_weeks(y))} weeks (Monday start), one page for every day, {NOTES_PAGES} notes pages",
+        f"- Undated: year page, 12 months, 5 weeks per month, 31 day pages per month, {NOTES_PAGES} notes pages",
+        "- Side tabs on every page: Year, Jan-Dec, Week, Day, Notes",
         "- cover.png and three preview images",
         "",
+        "HOW THE LINKS WORK",
+        "- Tap a tab to jump. Year > Month > Week > Day: tap a month, then a date or W (week), then a day.",
+        "- Every week and day page has buttons back to its month, plus < Prev and Next >.",
+        "- The Week and Day tabs open the first week and the first day of the month you are in.",
+        "- All links stay inside the PDF. There are no web links.",
+        "",
         "HOW TO USE IN A NOTE APP",
-        "1. Download the PDF to your iPad/tablet or cloud drive.",
-        "2. Import/open it in GoodNotes, Notability, Noteshelf, Xodo, or another PDF note app.",
-        "3. Use read/select mode to tap tabs and links; use pen mode to write.",
-        "4. Duplicate daily/weekly pages in your note app if you want extra copies.",
+        "1. Download the PDF to your tablet or cloud drive.",
+        "2. Open or import it in a PDF app that supports links, e.g. GoodNotes, Notability or Xodo.",
+        "3. Tap links in read / select mode; switch to pen mode to write.",
+        "4. Pages are landscape (tablet shape). Print is possible but the planner is made for screens.",
+        "",
+        "FONT",
+        "Inter, by The Inter Project Authors, SIL Open Font License 1.1 (see Inter-OFL.txt).",
         "",
         "LICENSE",
         "Personal use only. Do not resell or redistribute the files.",
-    ]) + "\n"
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def _license(norm: Dict[str, Any]) -> str:
     return "\n".join([
-        f"LICENSE — {norm['title']}",
+        f"LICENSE - {norm['title']}",
         "",
         "This digital planner is for personal use only.",
         "You may use it on your own devices and note apps.",
         "You may not resell, redistribute, share, or claim the files as your own.",
+        "The embedded Inter font is under the SIL Open Font License 1.1 (Inter-OFL.txt).",
         "",
     ])
 
 
-def _write_text(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8")
+def link_facts(pdf_path: Union[str, Path]) -> Dict[str, Any]:
+    """Read the link annotations back from a PDF file: pages, links per page, internal-only, bad targets."""
+    import re
+    data = Path(pdf_path).read_bytes().decode("latin-1")
+    objs = {int(m.group(1)): m.group(2) for m in re.finditer(r"(\d+) 0 obj\n(.*?)\nendobj", data, re.S)}
+    pages = [n for n, b in objs.items() if re.match(r"<< /Type /Page\b(?!s)", b)]
+    page_set = set(pages)
+    per_page, bad, external = [], 0, 0
+    for n in pages:
+        m = re.search(r"/Annots \[([^\]]*)\]", objs[n])
+        refs = [int(r) for r in re.findall(r"(\d+) 0 R", m.group(1))] if m else []
+        count = 0
+        for r in refs:
+            body = objs.get(r, "")
+            if "/Subtype /Link" not in body:
+                continue
+            if "/URI" in body or "/Launch" in body:
+                external += 1
+            d = re.search(r"/Dest \[(\d+) 0 R", body)
+            if not d or int(d.group(1)) not in page_set:
+                bad += 1
+            count += 1
+        per_page.append(count)
+    return {"pages": len(pages), "links_per_page": per_page, "links": sum(per_page),
+            "min_links": min(per_page) if per_page else 0, "bad_targets": bad, "external": external}
 
 
 def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
@@ -629,34 +869,40 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     temp_dir = Path(tempfile.mkdtemp(prefix="digital_planner_build_"))
     names: List[str] = []
     try:
-        pdf_name = "digital_planner.pdf"
-        info = build_pdf(temp_dir / pdf_name, norm)
-        names.append(pdf_name)
-
-        cover_name = "cover.png"
-        _cover_image(temp_dir / cover_name, norm, preview=0)
-        names.append(cover_name)
-        for i in range(1, 4):
-            n = f"preview_{i}.png"
-            _cover_image(temp_dir / n, norm, preview=i)
-            names.append(n)
-
-        names.extend(["README.txt", "LICENSE.txt"])
-        _write_text(temp_dir / "README.txt", _readme(norm))
-        _write_text(temp_dir / "LICENSE.txt", _license(norm))
-
+        editions: Dict[str, Dict[str, Any]] = {}
+        page_sets: Dict[Tuple[bool, str], List[Page]] = {}
+        for name, dated, theme in EDITIONS:
+            pages = Planner(norm, dated, theme).build()
+            page_sets[(dated, theme)] = pages
+            title = f"{norm['title']} - {norm['year'] if dated else 'Undated'} ({theme})"
+            info = write_pdf(temp_dir / name, pages, title)
+            editions[name] = {"dated": dated, "theme": theme, "page_count": info["page_count"],
+                              "links": info["links"], "min_links_per_page": min(info["links_per_page"])}
+            names.append(name)
+        names += make_images(temp_dir, norm, page_sets[(True, "light")], page_sets[(True, "dark")],
+                             page_sets[(False, "light")])
+        (temp_dir / "README.txt").write_text(_readme(norm, editions), encoding="utf-8")
+        (temp_dir / "LICENSE.txt").write_text(_license(norm), encoding="utf-8")
+        names += ["README.txt", "LICENSE.txt"]
+        if (FONT_DIR / FONT_LICENSE).is_file():
+            shutil.copyfile(FONT_DIR / FONT_LICENSE, temp_dir / "Inter-OFL.txt")
+            names.append("Inter-OFL.txt")
+        main = editions["digital_planner.pdf"]
         manifest = {
             "format": FORMAT,
             "title": norm["title"],
             "year": norm["year"],
-            "page_count": info["page_count"],
+            "page_count": main["page_count"],
             "hyperlinked": True,
-            "tab_links": ["index"] + [f"month:{i}" for i in range(12)],
+            "external_links": 0,
+            "tab_links": list(TAB_KEYS),
+            "editions": editions,
+            "font": "Inter (SIL Open Font License 1.1)",
             "files": sorted(names + ["manifest.json"]),
         }
-        _write_text(temp_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+        (temp_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+                                                 encoding="utf-8")
         names.append("manifest.json")
-
         out_path.mkdir(parents=True, exist_ok=True)
         for name in names:
             shutil.copy2(temp_dir / name, out_path / name)
