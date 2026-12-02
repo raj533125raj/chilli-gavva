@@ -47,7 +47,11 @@ class SiteBuilderTests(unittest.TestCase):
         self.assertNotIn("<img", page)
         self.assertIn("&lt;script&gt;", page)
         self.assertNotIn("http://", page.replace("w3.org", ""))
-        self.assertNotIn("https://", page)
+        # Trust-page links (licence, refund, privacy, contact, faq) point to the site's OWN base URL; nothing else
+        # may be absolute (no external files, scripts or images).
+        import selltest_site
+        own = selltest_site.base_url(self.db).rstrip("/").lower()
+        self.assertNotIn("https://", page.replace(own + "/", ""))
         self.assertNotIn("src=", page.replace("&lt;img src=x", ""))   # only the escaped text mentions src
 
     def test_slug_is_safe(self):

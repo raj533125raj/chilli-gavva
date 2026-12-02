@@ -151,10 +151,8 @@ def start_listed(aid, db_path=None, products_dir=None, now=None):
                          (slot, aid, pack['title'], pack['folder'], pack['format'], pack['listing_score']))
         conn.execute('INSERT OR REPLACE INTO sell_test_pack_starts VALUES(?,?)', (aid, day))
         conn.execute('INSERT INTO sell_test_listing_starts VALUES(?,?)', (aid, day))
-    try:
-        refresh_auto_stats(db_path=db_path, now=now)
-    except Exception:
-        pass
+    # CNF-1: no Gumroad stats sync here. start_listed runs INSIDE the autolist loop; a sales-API hiccup there
+    # (gumroad_sales.watch on 401) switched autolist OFF after the first listing. Stats sync in their own step.
     return 'Ee Pack sell test Day 1 start chesanu; Gumroad numbers auto sync chestanu. Kavali ante /selltest stats N views <views> sales <sales> override ivvandi.'
 
 
@@ -302,7 +300,11 @@ def stats(db_path=None, now=None, refresh=True):
     # Auto stats are baseline (official). Manual stats override when owner explicitly entered them.
     for row in auto_rows:
         key = (row['id'], row['day'])
-        item = {'id': row['id'], 'day': row['day'], 'sales': int(row['sales']), 'source': row.get('source', 'gumroad_api')}
+        if not row.get('views_known') and not int(row['sales'] or 0):
+            # CNF-1: an API row with unknown views and no sale carries no number: it is missing data, not
+            # "0 views" (KMB made such rows look like zero traffic -> wrong 'traffic fix' advice).
+            continue
+        item = {'id': row['id'], 'day': row['day'], 'sales': int(row['sales'])}
         if row.get('views_known'):
             item['views'] = int(row['views'] or 0)
         else:
@@ -319,7 +321,7 @@ def stats(db_path=None, now=None, refresh=True):
         if key in merged:
             merged[key]['sales'] = max(int(merged[key].get('sales', 0)), int(sale['sales']))
         elif sale['sales']:
-            merged[key] = dict(sale, views=0, views_unknown=True, source='gumroad_sales')
+            merged[key] = dict(sale, views=0, views_unknown=True)
     return sorted(merged.values(), key=lambda r: (r['day'], r['id']))
 
 

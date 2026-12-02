@@ -15,9 +15,9 @@ Gumroad lo ZIP, Cover, Thumbnail, Previews add chesi meere Publish; /listed N <l
 /upload N sample; free listing meere chesi /selltest sample N <link> pampandi.
 Day 1-14: /post today; Pin images, captions, links tho meere post cheyandi.
 Post chesaka /posted N pampandi; ikkada N ee roju Post number.
-Rojuku paid Pack totals: /selltest stats N views 120 sales 1; mee numbers pettandi.
+Views/Sales robot Gumroad API nunchi auto sync chestundi; kavali ante /selltest stats N views 120 sales 1 override.
 Day 7: /selltest swap-title N; /upload N lo Title B ni Store Name lo meere save cheyandi.
-Day 14: stats save chesi /selltest list lo Keep, Change, Drop reasons chudandi.
+Day 14: /selltest list lo Keep, Change, Drop reasons chudandi.
 Upload, listed, stats lo N Pack number; Price, Publish, next rotation meere decide cheyandi.
 Next: /selltest pampandi.
 ```
