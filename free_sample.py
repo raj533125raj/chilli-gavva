@@ -84,7 +84,7 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
     listed=tg_listed.get_listed(aid,db_path);link=paid_url if paid_url is not None else listed['url'] if listed else ''
     if link and not tg_listed.validate_url(link)[0]:raise ValueError('Sample paid link refused')
     import selltest_listings
-    full_copy=selltest_listings.make(upload,pack['format'])
+    full_copy=selltest_listings.make(upload,pack['format'],db_path)
     full_title=full_copy[selltest.title_variant(aid,db_path)]
     fingerprint=hashlib.sha256(('sample-copy-v3'+str(compact)+full_title+link).encode())
     for path in sorted(source.iterdir()):

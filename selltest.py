@@ -436,7 +436,7 @@ def swap_title(aid,db_path=None,products_dir=None,now=None):
     if pack is None:raise ValueError('Ee Pack active Sell test lo ledu.')
     if Path(pack['folder']).name!=pack['folder']:raise ValueError('Invalid Pack folder')
     folder=products_root(products_dir)/'upload'/pack['folder']
-    copy=selltest_listings.make(folder,pack['format'])
+    copy=selltest_listings.make(folder,pack['format'],db_path)
     with _connect(db_path) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS sell_test_titles (approval_id INTEGER PRIMARY KEY, variant TEXT NOT NULL CHECK(variant IN ('A','B')))")
         conn.execute("INSERT INTO sell_test_titles VALUES(?,'B') ON CONFLICT(approval_id) DO UPDATE SET variant='B'",(aid,))

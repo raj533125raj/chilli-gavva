@@ -73,7 +73,7 @@ def page_model(aid, sample=False, products_dir=None, db_path=None, *, pack_spec=
         title, description, tags = info['title'], info['description'], info['tags']
         url = free_sample.links(db_path).get(aid, '')
     else:
-        copy = selltest_listings.make(source, pack['format'])
+        copy = selltest_listings.make(source, pack['format'], db_path)
         title, description, tags = copy[selltest.title_variant(aid, db_path)], copy['description'], copy['tags']
         listed = tg_listed.get_listed(aid, db_path)
         url = listed['url'] if listed else ''

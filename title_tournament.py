@@ -1,0 +1,199 @@
+"""title_tournament.py — COD-1 Best title wins.
+
+Before a pack is listed: 5 title candidates (rules, plus AI ideas when an AI is available) are scored with
+the robot's own checks, and the best one becomes Title A (the listed title), the second the Day-7 Title B
+(the sell-test swap). Every score is kept in a PRIVATE log (DB table title_tournament), never in public text.
+
+A candidate is OUT (score 0) when:
+  * Kilo's title_safety finds a brand, medical or hype word (also checked: keyword_bank brand/money and
+    medical words in every form: treats, healing, therapy ...),
+  * the BIG-14 rules (draft_titles.title_reasons) fail: no buyer, no concrete job or no format,
+  * the buyer check rule fails (buyer_check.short_title: at most 6 words, buyer + product term).
+Points for a candidate that is in:
+  * search terms from the keyword bank (the pack's own tags/title terms + the product type's tags): +12 per
+    multi-word term, +4 per single word, at most 48,
+  * length: 25-60 characters +10, else +0,
+  * the format word near the start (first 4 words) +6, the buyer as the first word +6.
+Ties: shorter title first, then alphabetical (deterministic).
+"""
+import datetime as dt
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+import guardrails
+
+N_CANDIDATES = 5
+_HYPE = re.compile(r"(?i)\b(?:ultimate|best|#1|number one|guaranteed?|perfect|amazing|life[- ]changing|"
+                   r"instant results?|income|earn|money[- ]making|viral|secret)\b")
+# Medical words in every grammar form (title_safety.MEDICAL_RX matches base forms only, e.g. "treat").
+_MEDICAL = re.compile(r"(?i)\b(?:cur(?:e|es|ed|ing)|treat(?:s|ed|ing|ment)?|heal(?:s|ed|ing)?|therap\w*|"
+                      r"anxiety|depression|diagnos\w*|symptoms?|medical|clinical|disorders?|illness|disease)\b")
+
+
+def connect(db_path=None):
+    conn = sqlite3.connect(str(db_path or guardrails.DB_PATH))
+    conn.execute("CREATE TABLE IF NOT EXISTS title_tournament (aid INTEGER PRIMARY KEY, ts TEXT, a TEXT, b TEXT, "
+                 "scores TEXT)")
+    return conn
+
+
+def _title_case(text):
+    small = {"and", "for", "of", "with", "to", "in", "the", "a"}
+    words = str(text).split()
+    return " ".join(w if (w.isupper() and len(w) > 1) or (i and w.lower() in small) else w[:1].upper() + w[1:]
+                    for i, w in enumerate(words))
+
+
+def _clean(text):
+    text = re.sub(r"[\"'`*#]+", "", str(text or ""))
+    text = re.sub(r"\s+", " ", text).strip(" -:.,")
+    return text
+
+
+def bank_terms(pack, kind):
+    """The keyword bank for one pack: its own listing terms + the product type's store tags."""
+    import keyword_bank
+    import store_kits
+    terms = set()
+    try:
+        terms |= set(keyword_bank.extract_pack_terms(Path(pack)))
+    except Exception:
+        pass
+    for tag in store_kits.GUMROAD_TYPES.get(kind, store_kits.GUMROAD_TYPES["digital_pack"])["tags"]:
+        clean = keyword_bank.clean_term(tag)
+        if clean and not keyword_bank.contains_brand_or_money(clean):
+            terms.add(clean)
+    return {t for t in terms if 3 <= len(t) <= 40}
+
+
+FORMAT_WORD = {"sheets": "Spreadsheet", "biz_sheets": "Workbook", "resume": "Template Pack",
+               "notion": "Workspace Template", "digital_planner": "Tablet PDF", "debt_payoff": "Spreadsheet",
+               "couples_budget": "Spreadsheet", "freelance_budget": "Spreadsheet", "sinking_funds": "Spreadsheet"}
+
+
+def rule_candidates(pack, kind, base_title=""):
+    """At least 5 distinct rule-made titles: buyer + product keyword (+ job word / format) variants."""
+    import buyer_check
+    import draft_titles
+    import selltest_listings
+    staged, buyer = buyer_check.title_choice(pack, kind)
+    keyword = selltest_listings.PROFILES.get(kind, ("Digital Pack",))[0]
+    fmt = FORMAT_WORD.get(kind, "Printable PDF")
+    jobs = [m.group(0).title() for m in draft_titles.JOB.finditer(f"{staged} {base_title}")
+            if m.group(0).lower() not in keyword.lower() and not draft_titles.BUYER.fullmatch(m.group(0))]
+    job = jobs[0] if jobs else ""
+    found = [base_title, staged,
+             f"{buyer} {keyword} Template",
+             f"{buyer} {keyword} {fmt}" if fmt.split()[-1].lower() not in keyword.lower() else "",
+             f"{buyer} {keyword}",
+             f"{buyer} {job} {keyword}" if job else "",
+             f"{keyword} for {buyer}",
+             f"{buyer} {job} {keyword} {fmt}" if job else "",
+             f"{buyer} {job} {keyword} Template" if job else "",
+             f"{buyer} {keyword} Pack"]
+    if kind == "digital_planner":
+        found.insert(2, f"{buyer} Hyperlinked {keyword}")
+    return [t for t in dict.fromkeys(_title_case(_clean(t)) for t in found) if t]
+
+
+def ai_candidates(llm, kind, base_title, buyer, keyword, n=3):
+    """Titles suggested by the AI (when one is available); every one is still scored by the rules."""
+    if llm is None:
+        return []
+    prompt = (f"Write {n} different product titles for a digital download. Product: {keyword}. Buyer: {buyer}. "
+              f"Current title: {base_title}. Each title: at most 6 words, starts with the buyer, names the product "
+              "and its format, no brand names, no health claims, no hype words. One title per line, nothing else.")
+    try:
+        try:
+            reply = llm(prompt, size="small")
+        except TypeError:
+            reply = llm(prompt)
+    except Exception:
+        return []
+    out = []
+    for line in str(reply or "").splitlines():
+        line = _clean(re.sub(r"^\s*(?:[-*•]|\d+[.)])\s*", "", line))
+        if 10 <= len(line) <= 80:
+            out.append(_title_case(line))
+    return out[:n]
+
+
+def score(title, pack, kind, buyer, terms):
+    """(points, reasons). points 0 = out."""
+    import buyer_check
+    import draft_titles
+    import keyword_bank
+    import title_safety
+    reasons = []
+    reasons += title_safety.title_issues(title)
+    if keyword_bank.contains_brand_or_money(title):
+        reasons.append("brand or amount")
+    if _HYPE.search(title):
+        reasons.append("hype word")
+    if _MEDICAL.search(title):
+        reasons.append("medical word")
+    reasons += draft_titles.title_reasons(title, f"BUYER: {buyer}")
+    if not buyer_check.short_title(title, kind, buyer):
+        reasons.append("buyer check: buyer + product in 6 words")
+    if reasons:
+        return 0, list(dict.fromkeys(reasons))
+    low = title.lower()
+    words = low.split()
+    points = 0
+    hits = sorted(t for t in terms if re.search(r"\b" + re.escape(t) + r"\b", low))
+    points += min(48, sum(12 if " " in t else 4 for t in hits))
+    points += 10 if 25 <= len(title) <= 60 else 0
+    import draft_titles as dtl
+    if any(dtl.FORMAT.fullmatch(w) for w in re.findall(r"[a-z]+", " ".join(words[:4]))):
+        points += 6
+    if words and words[0].rstrip("s") == buyer.lower().rstrip("s"):
+        points += 6
+    return max(1, points), [f"terms: {', '.join(hits[:5])}" if hits else "no bank terms"]
+
+
+def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None):
+    """Score 5 candidates; return {'A', 'B', 'scores': [{title, points, reasons}]} and log it privately.
+    A is None when no candidate passes (the caller keeps its own checked title)."""
+    import buyer_check
+    import selltest_listings
+    pack = Path(pack)
+    staged, buyer = buyer_check.title_choice(pack, kind)
+    keyword = selltest_listings.PROFILES.get(kind, ("Digital Pack",))[0]
+    rules = rule_candidates(pack, kind, base_title or staged)
+    ideas = [t for t in dict.fromkeys(ai_candidates(llm, kind, base_title or staged, buyer, keyword)) if t not in rules]
+    terms = bank_terms(pack, kind)
+
+    def scored(title):
+        points, reasons = score(title, pack, kind, buyer, terms)
+        return {"title": title, "points": points, "reasons": reasons}
+    # The 5 candidates: every AI idea (up to 3) + the strongest rule titles (the current title always stays in).
+    rule_rows = [scored(t) for t in rules]
+    keep = [rule_rows[0]] + sorted(rule_rows[1:], key=lambda r: -r["points"])
+    rows = ([scored(t) for t in ideas] + keep)[:N_CANDIDATES]
+    if rule_rows[0] not in rows:
+        rows[-1] = rule_rows[0]
+    ranked = sorted((r for r in rows if r["points"] > 0), key=lambda r: (-r["points"], len(r["title"]), r["title"]))
+    result = {"A": ranked[0]["title"] if ranked else None, "B": ranked[1]["title"] if len(ranked) > 1 else None,
+              "scores": rows}
+    stamp = (now or dt.datetime.now(dt.timezone.utc)).isoformat(timespec="seconds")
+    with connect(db_path) as conn:
+        conn.execute("INSERT OR REPLACE INTO title_tournament VALUES(?,?,?,?,?)",
+                     (int(aid), stamp, result["A"], result["B"], json.dumps(rows)))
+    return result
+
+
+def get(aid, db_path=None):
+    """The logged result for a pack, read-only (never creates a table or a database file)."""
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return None
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='title_tournament'").fetchone():
+            return None
+        row = conn.execute("SELECT a,b,scores,ts FROM title_tournament WHERE aid=?", (int(aid),)).fetchone()
+    finally:
+        conn.close()
+    return {"A": row[0], "B": row[1], "scores": json.loads(row[2]), "ts": row[3]} if row else None

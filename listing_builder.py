@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import re
+import sqlite3
 import zipfile
 
 import buyer_check
@@ -127,6 +128,15 @@ def build(pack, db_path=None, products_dir=None):
         issues = title_safety.title_issues(title)
     if issues or keyword_bank.contains_brand_or_money(title) or re.search(r'[™®©]', title):
         raise ValueError('Title safety fail: ' + '; '.join(issues or ['brand/trademark vaddu']))
+    # COD-1: 5 candidates scored (keyword bank, BIG-14 rules, title_safety, buyer check); best = Title A.
+    import title_tournament
+    try:
+        best = title_tournament.run(pack, kind, aid, title, db_path).get('A')
+    except (OSError, ValueError, KeyError, sqlite3.Error):
+        best = None
+    if best and not title_safety.title_issues(best) and not keyword_bank.contains_brand_or_money(best) \
+            and not re.search(r'[™®©]', best):
+        title = best
     info = dict(store_kits.parse_listing_file(Path(result['listing'])), title=title)
     copy = store_kits.gumroad_copy(pack, info)
     description = listing_fields.buyer_description(fields['description'], staged)

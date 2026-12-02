@@ -1,5 +1,6 @@
 """Buyer-focused A/B copy for the owner's private sell-test upload kits."""
 from pathlib import Path
+import re
 import zipfile
 
 # Primary keyword, two concrete buyer benefits, and the buyer's opening problem.
@@ -32,7 +33,7 @@ PROFILES={
 FILE='listing-ab.txt'
 
 
-def make(pack,kind=None):
+def make(pack,kind=None,db_path=False):
     import store_kits
     import sell_ready
     import listing_fields
@@ -63,6 +64,19 @@ def make(pack,kind=None):
     for variant in ('A','B'):
         failures=[name for name,level,_ in listing_lint.quality_checks(render(result,variant),pack,keyword) if level=='FAIL']
         if failures:raise ValueError('Listing gate: '+', '.join(failures))
+    # COD-1: the title tournament's A (listed) and B (Day-7 swap) win when logged and they pass the same gate.
+    # db_path=False (old callers) keeps the fixed profile titles; None means the default private DB (read-only).
+    number=re.fullmatch(r'(\d+)-.+',pack.name)
+    if db_path is not False and number:
+        import title_tournament
+        logged=title_tournament.get(int(number[1]),db_path)
+        if logged and logged['A'] and logged['B']:
+            # Same sell-test shape as the profile titles: winning title + ' - ' + its buyer benefit (40-80 chars).
+            trial=dict(result,A=logged['A']+' - '+a,B=logged['B']+' - '+b)
+            if not sell_ready.check_money_text(trial['A']+'\n'+trial['B']) and not any(
+                    level=='FAIL' for variant in ('A','B')
+                    for _,level,_ in listing_lint.quality_checks(render(trial,variant),pack,keyword)):
+                result=trial
     return result
 
 
@@ -80,7 +94,7 @@ def write(aid,pack,destination,db_path=None):
     if member is None:return None
     pack,destination=Path(pack),Path(destination)
     if pack.name!=member['folder'] or destination.is_symlink():raise ValueError('Sell-test Pack folder mismatch')
-    copy=make(pack,member['format'])
+    copy=make(pack,member['format'],db_path)
     target=destination/FILE
     if target.is_symlink():raise ValueError('Listing destination symlink refused')
     destination.mkdir(parents=True,exist_ok=True)
