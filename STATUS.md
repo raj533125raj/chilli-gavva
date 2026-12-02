@@ -1,6 +1,24 @@
 # STATUS (read this first)
 
-Last updated: 2026-11-30 (CC-BIG-2 / BIG-18, branch robot-cc18).
+Last updated: 2026-12-02 (CC-BIG-3, branch robot-cc19).
+
+CC-BIG-3 (the factory never stalls + more READY packs listed + first buyers): with Groq + Gemini down
+the build step used to stop every approved Draft at "AI kosam waiting" (live: 29 approved, 0 built).
+Now an AI-down run uses the no-AI rules council and the deterministic fallback spec from the approved
+Draft (truth checks still decide READY); `python3 tools/factory_rehearsal.py` builds 8 of 8 with AI down.
+A Draft that fails 2 builds goes to the back of the queue; > 3 days + >= 7 fails = parked (weekly Sunday
+try, no daily lines). Doctor: 3 different auto-fixes (retry, fallback spec, fresh build), then ONE owner
+line once ("Next: /view N lo Reject button"). Titles: template titles ("... Organizing Daily Records")
+are rewritten to buyer + job + format before the council, or dropped; owner screens show the Draft's own
+title. Drafts reach the AI council only after a no-AI pre-check (evening card: "Council pass N% (a/b);
+Pre-check stop k"). Every NEEDS FIX pack is re-checked daily and a READY one is prepared the same run;
+evening card "Ready to list: N · listed today T · total L". Each new listing gets its site page, 3 pin
+files, a channel post and a short video the same owner day (`python3 tools/listing_kit_rehearsal.py`).
+First week per listed pack: marketing/first_week.py (switched-ON free channels only); morning card has at
+most ONE manual action ("Ee roju: Reddit lo ee answer post cheyandi (/drafts community)"); the robot never
+posts to communities or DMs. Sunday card: per-pack "Price: #N keep/change (...)" (words only) next to the
+channel decision. Telegram: `python3 tools/message_day_count.py` = 6 automatic messages on a busy day;
+Doctor cards now inside that budget.
 
 CC-BIG-2 (digital marketing team, so buyers FIND listed products): `marketing/` is one team of cubes —
 a Captain plus site_seo, pinterest, telegram_channel, short_video, free_sample_funnel, community_drafts,
