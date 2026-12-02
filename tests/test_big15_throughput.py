@@ -92,7 +92,7 @@ class NovemberThroughput(unittest.TestCase):
             self.assertEqual(counts,(10,12))
             card=message_diet.card('evening',db,NOW)
             self.assertIn('Council pass',card)
-            self.assertIn('Listed 2/2',card)
+            self.assertIn('listed today 2 ',card)   # CNC-1 ready-queue line replaced 'Listed 2/2'
             self.assertLessEqual(len(card.splitlines()),5)
             print(f'29 NOV THROUGHPUT: approved=58 old_ready=10 missing_kits_repaired=11 new_built=10 total_kits=31 listed=2 council={counts[0]}/{counts[1]} build_seconds={elapsed:.2f} list_seconds={listing_elapsed:.2f}')
 

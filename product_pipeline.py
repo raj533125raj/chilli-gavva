@@ -617,6 +617,18 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
             why = (str(error)[:200] if isinstance(error, ValueError) and str(error).startswith("Listing gate:")
                    else f"Stage failed ({type(error).__name__})")
             results.append(_stuck(aid, stage, why, db_path))
+    # R66-JB: repair up to 3 old NEEDS FIX products per day; CNC-1: every other NEEDS FIX pack is re-checked,
+    # and a pack that is READY now gets its upload kit and joins the prepared packs of THIS run (encrypted,
+    # announced, then listed by autolist), not a later day. Never stops the pipeline.
+    try:
+        import product_repair
+        repair = product_repair.run_daily(db_path=db_path, out_dir=out_dir, llm=llm, max_repairs=3)
+        for item in repair.get("results", []):
+            if item.get("verdict") == "ready":
+                deliver_repaired(item["approval_id"], item["folder"], db_path, out_dir)
+    except Exception as error:
+        if product_builder.disk_full(error):
+            raise
     # CI supplies DB_KEY only in its separate pack-products step. Prepared packs
     # survive that boundary; encryption failures never become ready receipts.
     with connect(db_path) as conn:
@@ -630,15 +642,30 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     import gumroad_handoff
     gumroad_handoff.build_missing(out_dir, db_path)
     notify_ready(db_path, notify_fn)
-    # R66-JB: repair up to 3 old NEEDS FIX products per day. Never stops the pipeline.
-    try:
-        import product_repair
-        product_repair.run_daily(db_path=db_path, out_dir=out_dir, llm=llm, max_repairs=3)
-    except Exception:
-        pass
     import promise_check
     promise_check.record_build_cycle(db_path)
     return results
+
+
+def deliver_repaired(aid, folder, db_path=None, out_dir=None):
+    """CNC-1: a repaired pack that is READY gets a fresh upload kit and is 'prepared' at once."""
+    out_dir = out_dir or product_builder.PRODUCTS_DIR
+    saved = guardrails.get_approval(aid, db_path)
+    if not saved or saved["status"] != "approved" or product_builder.is_held(aid, db_path):
+        return False
+    with connect(db_path) as conn:
+        row = conn.execute("SELECT status FROM product_deliveries WHERE approval_id=?", (aid,)).fetchone()
+    if row and row[0] in ("ready", "prepared"):
+        return False
+    prepare_upload(folder, out_dir)
+    names, digest = _inventory(os.path.join(out_dir, folder))
+    with connect(db_path) as conn:
+        conn.execute("INSERT INTO product_deliveries (approval_id, status, folder, files, digest, lease_until, fails) "
+                     "VALUES (?, 'prepared', ?, ?, ?, 0, 0) ON CONFLICT(approval_id) DO UPDATE SET status='prepared', "
+                     "reason='', fails=0, force_fallback=0, folder=excluded.folder, files=excluded.files, "
+                     "digest=excluded.digest, lease_until=0", (aid, folder, json.dumps(names), digest))
+    product_builder._record(db_path, aid, "awaiting_encryption", folder, "Repaired; truth check READY; awaiting private encryption")
+    return True
 
 
 def build_progress(db_path=None, now=None):

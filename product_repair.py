@@ -671,6 +671,21 @@ def run_daily(db_path: Optional[str] = None, out_dir: Optional[str] = None,
         candidates = get_products_needing_repair(db_path=db_path, out_dir=out_dir)
 
         repairs_allowed = min(max_repairs, DEFAULT_MAX_REPAIRS)
+        # CNC-1: every NEEDS FIX pack is re-checked the same day (truth check only, no rewrite, no AI);
+        # the repair actions stay limited to repairs_allowed packs per day.
+        summary["rechecked"] = 0
+        for item in candidates[repairs_allowed:]:
+            try:
+                problems, check_res, _facts = _unmet_claims_and_problems(os.path.join(out_dir, item["folder"]))
+                summary["rechecked"] += 1
+                if check_res.get("verdict") == "ready" and not _missing_or_invalid_images(os.path.join(out_dir, item["folder"])):
+                    _record_verdict(db_path, item["approval_id"], item["folder"], "ready", check_res.get("score", 100), [])
+                    summary["repaired"] += 1
+                    summary["results"].append({"approval_id": item["approval_id"], "folder": item["folder"],
+                                               "verdict": "ready", "action": "recheck", "problems": []})
+            except Exception as item_exc:
+                logger.exception(f"Error re-checking product #{item['approval_id']}: {item_exc}")
+                summary["errors"] += 1
         for item in candidates[:repairs_allowed]:
             app_id = item["approval_id"]
             folder = item["folder"]

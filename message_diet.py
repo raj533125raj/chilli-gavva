@@ -194,6 +194,11 @@ def card(kind, db_path=None, now=None, event_limit=None):
         except ImportError:
             marketing=''
         if marketing:lines[2]+='; '+marketing
+        # CNC-1: the READY -> listed flow ("Ready to list: 6 · listed today 2 · total 4") replaces the
+        # "Listed n/2" part of the same line: the card stays at most 5 lines.
+        import ready_queue
+        queue=ready_queue.line(db_path,None,now)
+        if queue:lines[2]=queue+lines[2][lines[2].index(';'):]
     lines.append('Next: /more pampandi; vivaram chudandi.')
     return '\n'.join(lines)
 
