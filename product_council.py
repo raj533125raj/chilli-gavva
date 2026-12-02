@@ -457,6 +457,32 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
     }
 
 
+RULES_COUNCIL_MIN_QA = 60
+
+
+def rules_council(approval_id: Optional[int], draft_text: str, topic: str = "", db_path=None) -> Dict[str, Any]:
+    """CNA-1: the no-AI council for an APPROVED draft while every AI provider is down.
+
+    It uses only the council's own deterministic checks: copy rules (claims, meta text, template titles),
+    the critic's structure checks (buyer, what's inside, search tags, enough detail) and the QA
+    checklist. The keyword-based buyer conviction is not used (it can be gamed). The built files still
+    pass the truth check and the pack quality bar before anything is READY.
+    """
+    text = draft_text or ""
+    critic = critic_fallback(text, topic)
+    issues = [] if critic["verdict"] == "OK" else list(critic["weaknesses"])
+    qa_score = int(qa_checklist.score(text).get("score", 0))
+    if qa_score < RULES_COUNCIL_MIN_QA:
+        issues.append(f"QA score {qa_score}/100 below {RULES_COUNCIL_MIN_QA}")
+    verdict = "NEEDS YOU" if issues else "PASS"
+    reasons = issues[:3] or [f"Rules council (AI down): QA {qa_score}/100, copy and structure checks clean"]
+    if approval_id:
+        log_debate(approval_id, 1, "council_summary", verdict, "; ".join(reasons),
+                   top_fix="rules_only", db_path=db_path)
+    return {"status": "completed" if not issues else "waiting_ai", "verdict": verdict, "reasons": reasons,
+            "rules_only": True, "qa_score": qa_score, "draft_text": text}
+
+
 def get_council_summary(approval_id: int, db_path=None) -> Optional[Dict[str, Any]]:
     if not approval_id:
         return None

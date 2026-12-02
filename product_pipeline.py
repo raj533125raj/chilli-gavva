@@ -31,8 +31,21 @@ def connect(db_path=None):
         notified INTEGER DEFAULT 0, lease_until REAL DEFAULT 0)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS product_delivery_attempts (
         day TEXT, approval_id INTEGER, PRIMARY KEY (day, approval_id))""")
+    # CNA-1: failed builds per draft. After STUCK_AFTER failures a draft moves to the back of the queue.
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(product_deliveries)")}
+    if "fails" not in columns:
+        conn.execute("ALTER TABLE product_deliveries ADD COLUMN fails INTEGER DEFAULT 0")
     conn.commit()
     return conn
+
+
+STUCK_AFTER = 2
+
+
+def fail_count(aid, db_path=None):
+    with connect(db_path) as conn:
+        row = conn.execute("SELECT COALESCE(fails,0) FROM product_deliveries WHERE approval_id=?", (aid,)).fetchone()
+    return row[0] if row else 0
 
 
 def _allowed(db_path):
@@ -69,9 +82,10 @@ def _stuck(aid, stage, reason, db_path, folder=""):
     with connect(db_path) as conn:
         old = conn.execute("SELECT reason FROM product_deliveries WHERE approval_id=?", (aid,)).fetchone()
         # Upsert: a draft stopped before a daily slot was reserved (CCG-2) still shows its reason in /doctor.
-        conn.execute("INSERT INTO product_deliveries (approval_id, status, reason, folder, lease_until) "
-                     "VALUES (?, 'retry', ?, ?, 0) ON CONFLICT(approval_id) DO UPDATE SET status='retry', "
-                     "reason=excluded.reason, folder=excluded.folder, lease_until=0", (aid, reason, folder))
+        conn.execute("INSERT INTO product_deliveries (approval_id, status, reason, folder, lease_until, fails) "
+                     "VALUES (?, 'retry', ?, ?, 0, 1) ON CONFLICT(approval_id) DO UPDATE SET status='retry', "
+                     "reason=excluded.reason, folder=excluded.folder, lease_until=0, "
+                     "fails=COALESCE(product_deliveries.fails,0)+1", (aid, reason, folder))
     product_builder._record(db_path, aid, "needs_fix" if folder else "retry", folder, reason)
     if not old or old[0] != reason:
         facts = doctor.collect_facts("Product Builder", f"product_{aid}_{stage}", reason, db_path=db_path)
@@ -302,8 +316,9 @@ def pending(db_path=None, out_dir=None):
     rows = conn.execute("SELECT a.id, a.title, a.payload, a.review FROM approvals a "
                         "LEFT JOIN product_deliveries d ON d.approval_id=a.id "
                         "WHERE a.status='approved' AND a.kind='public_draft' AND COALESCE(d.status,'') NOT IN ('ready','prepared') "
+                        # CNA-1: a draft that failed STUCK_AFTER builds goes to the back, so it never blocks the rest.
                         # CCG-2: never tried first; then the owner's own approvals before auto-approved ones
-                        "ORDER BY COALESCE((SELECT MAX(day) FROM product_delivery_attempts p WHERE p.approval_id=a.id),''), "
+                        f"ORDER BY COALESCE(d.fails,0) >= {STUCK_AFTER}, COALESCE((SELECT MAX(day) FROM product_delivery_attempts p WHERE p.approval_id=a.id),''), "
                         "COALESCE(a.reason,'') = 'auto-approved', a.id").fetchall()
     built = set(r[0] for r in conn.execute("SELECT approval_id FROM product_deliveries WHERE status IN ('ready','prepared')"))
     build_columns = {r[1] for r in conn.execute("PRAGMA table_info(product_builds)")}
@@ -381,6 +396,10 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     day = day or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     started = time.monotonic()
     results = []
+    # CNA-1: once the AI is down in this run (no council answer, no spec reply, daily cap used), every
+    # later draft uses the no-AI council rules and the deterministic fallback spec straight away: no
+    # time is lost waiting for dead providers, and approved drafts still become packs.
+    ai_down = not guardrails.can_call_llm(db_path)
     # Keep max_builds for existing CLI callers; approvals have already passed
     # their own quota. A second build quota strands approved backlogs.
     for item in pending(db_path,out_dir):
@@ -421,8 +440,23 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
         stage = "council"
         try:
             summary = product_council.get_council_summary(aid, db_path)
-            if not summary or summary["verdict"] not in ("PASS", "APPROVED"):
+            if (not summary or summary["verdict"] not in ("PASS", "APPROVED")) and not ai_down:
                 summary = product_council.review_approved(aid, payload, title, ctx={"llm": llm}, db_path=db_path)
+                if summary.get("verdict") not in ("PASS", "APPROVED") and summary.get("status") in ("waiting_ai", "skipped"):
+                    ai_down = True
+            if (not summary or summary.get("verdict") not in ("PASS", "APPROVED")) and ai_down:
+                summary = product_council.rules_council(aid, payload, title, db_path=db_path)
+                if summary["verdict"] != "PASS":
+                    # Owner-approved text is kept (never rejected without the AI council); it waits for the
+                    # AI and counts one failed try, so after STUCK_AFTER it moves behind the other drafts.
+                    reason = "AI down; rules check: " + "; ".join(summary["reasons"][:2])
+                    with connect(db_path) as conn:
+                        conn.execute("UPDATE product_deliveries SET status='waiting_ai', reason=?, lease_until=0, "
+                                     "fails=COALESCE(fails,0)+1 WHERE approval_id=?", (reason[:300], aid))
+                        conn.execute("DELETE FROM product_delivery_attempts WHERE day=? AND approval_id=?", (day, aid))
+                    product_builder._record(db_path, aid, "retry", note=product_builder.AI_DOWN)
+                    results.append({"id": aid, "status": "waiting_ai", "reason": reason})
+                    continue
             if summary.get("verdict") not in ("PASS", "APPROVED"):
                 waiting = summary.get("status") != "rejected"
                 status = "waiting_ai" if waiting else "council_rejected"
@@ -469,10 +503,20 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                              and build["status"] in ("built", "needs_fix", "awaiting_encryption")
                              and os.path.isfile(os.path.join(out_dir, build["folder"], "listing.md"))), None)
             if not existing and not guardrails.can_call_llm(db_path):
-                results.append(_stuck(aid, stage, "Daily AI call cap reached", db_path))
-                continue
+                ai_down = True   # daily cap used: build from the deterministic spec, never stall
+            niche = product_builder.niche_for_draft(title, payload)
+            spec = None
+            if ai_down and not existing:
+                spec, _why = product_builder.fallback_spec(niche, payload)
             result = launch_pack.build_launch_pack(aid, db_path=db_path, out_dir=out_dir,
-                                                   llm=llm, existing_folder=existing)
+                                                   llm=llm, existing_folder=existing, spec=spec)
+            if result["status"] == "waiting_ai" and not existing:
+                # No AI reply for the spec: the same draft is built now from the fallback spec.
+                ai_down = True
+                spec, _why = product_builder.fallback_spec(niche, payload)
+                if spec is not None:
+                    result = launch_pack.build_launch_pack(aid, db_path=db_path, out_dir=out_dir,
+                                                           llm=llm, spec=spec)
             if result["status"] == "waiting_ai":
                 # CCZ-1: no AI reply for the spec is not the draft's fault: give the daily slot back,
                 # keep the draft, try again next run (no /doctor case, no needs-fix count).
@@ -507,7 +551,10 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                     conn.execute("UPDATE product_deliveries SET status='retry', reason=?, lease_until=0 "
                                  "WHERE approval_id=?", (f"Product #{aid}: disk full; retry next run", aid))
                 raise
-            results.append(_stuck(aid, stage, f"Stage failed ({type(error).__name__})", db_path))
+            # CNA-1: a listing gate names its own fix (fixed Tenglish text); other errors keep only the type.
+            why = (str(error)[:200] if isinstance(error, ValueError) and str(error).startswith("Listing gate:")
+                   else f"Stage failed ({type(error).__name__})")
+            results.append(_stuck(aid, stage, why, db_path))
     # CI supplies DB_KEY only in its separate pack-products step. Prepared packs
     # survive that boundary; encryption failures never become ready receipts.
     with connect(db_path) as conn:

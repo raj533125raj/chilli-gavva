@@ -327,7 +327,8 @@ def fallback_spec(niche, draft):
     }
     kind = info["kind"]
     if kind == "sheets":
-        spec["sheets"] = [dict(_SHEET_EXAMPLE)]
+        # CNA-1: the tabs the approved draft names (Tab 1 X (Columns: ...)); the generic log only if none.
+        spec["sheets"] = _draft_sheets(draft) or [dict(_SHEET_EXAMPLE)]
     elif kind in ("planner", "dated_planner"):
         spec["pages"] = [{"title": "Daily Plan", "subtitle": "Simple daily planning page",
                           "sections": [{"heading": "Top priorities", "type": "lines", "count": 3},
@@ -338,13 +339,18 @@ def fallback_spec(niche, draft):
             spec["calendar"] = "jan-dec"
             spec["year"] = PLANNER_YEAR
     elif kind == "notion":
-        spec["pages"] = [{"title": "Start Here", "markdown": "# Start Here\n\nUse this template as a simple starting point."}]
-        spec["databases"] = [{"name": "Tracker", "columns": ["Name", "Status", "Notes"],
-                              "rows": [["Sample item", "Open", "Replace with your own details"]]}]
+        spec["pages"], spec["databases"] = _draft_notion(draft, title)
     elif kind == "resume":
-        spec["resume"] = [{"heading": "Professional Summary", "bullets": ["[Short summary about your experience]"]},
-                          {"heading": "Experience", "bullets": ["[Job Title], [Company], [Dates]", "[Result you achieved]"]}]
-        spec["cover_letter"] = ["Dear [Hiring Manager Name],", "[Why this role fits you]", "Kind regards,", "[Your Name]"]
+        # CNA-1: the shape _norm_resume reads ({"sections": ...} / {"paragraphs": ...}); the old lists never parsed.
+        spec["resume"] = {"sections": [
+            {"heading": "Professional Summary", "bullets": ["[Two lines about your experience and the role you want]"]},
+            {"heading": "Experience", "bullets": ["[Job Title], [Company], [Dates]", "[Result you achieved, with a number]"]},
+            {"heading": "Skills", "bullets": ["[Skill 1]", "[Skill 2]", "[Skill 3]"]},
+            {"heading": "Education", "bullets": ["[Degree or course], [School], [Year]"]}]}
+        spec["cover_letter"] = {"paragraphs": ["Dear [Hiring Manager Name],",
+                                               "[Why this role and this company fit you]",
+                                               "[One example of work you did that matches the job]",
+                                               "Kind regards,", "[Your Name]"]}
         spec["tracker"] = dict(_DEFAULT_TRACKER)
     else:
         spec.update({k: v for k, v in EXAMPLES.get(kind, {}).items() if k not in spec})
@@ -355,6 +361,69 @@ def fallback_spec(niche, draft):
         return None, reason or "fallback spec invalid"
     spec["_fallback"] = True
     return spec, None
+
+
+_TAB_RX = re.compile(r"Tab\s*\d+\s*[:.-]?\s*([^()\n,]{2,40}?)\s*\((?:Columns?|Cols?)\s*:\s*([^)]+)\)", re.I)
+_TAB_RECORD_RX = re.compile(r"([A-Z][^.:\n]{2,40}?) tab: record ([^.\n]+)\.")
+_MONEY_WORDS = re.compile(r"(?i)\b(amount|planned|actual|difference|budget|cost|price|paid|balance|total|fee|spent|income)\b")
+_DATE_WORDS = re.compile(r"(?i)\b(date|due|deadline|month|day)\b")
+
+
+def _draft_sheets(draft):
+    """CNA-1: sheets named by the approved draft itself, with typed columns and blank example rows."""
+    found = [(m.group(1), m.group(2)) for m in _TAB_RX.finditer(draft or "")]
+    found = found or [(m.group(1), m.group(2)) for m in _TAB_RECORD_RX.finditer(draft or "")]
+    sheets = []
+    for name, columns in found[:5]:
+        cols = [_clean(c, 40) for c in re.split(r",|\band\b", columns) if _clean(c, 40)][:12]
+        if not cols:
+            continue
+        typed = [{"name": c, "type": "money" if _MONEY_WORDS.search(c) else "date" if _DATE_WORDS.search(c) else "text"}
+                 for c in cols]
+        rows = [[f"Example {n}" if i == 0 else "" for i in range(len(cols))] for n in (1, 2, 3)]
+        sheet = {"name": _clean(name, 31), "columns": typed, "rows": rows}
+        money = [c["name"] for c in typed if c["type"] == "money"]
+        due = next((c["name"] for c in typed if c["type"] == "date" and "due" in c["name"].lower()), None)
+        status = next((c["name"] for c in typed if c["name"].lower() == "status"), None)
+        if due and status:
+            # The approved draft names a due date and a status: a real OVERDUE flag column.
+            sheet["columns"][typed.index(next(c for c in typed if c["name"] == status))]["options"] = ["Open", "Done"]
+            sheet["overdue"] = {"due": due, "status": status, "done": "Done"}
+        elif money:
+            sheet["balance"] = {"in": money[0], "out": ""}
+        sheets.append(sheet)
+    return sheets
+
+
+_NOTION_GUIDE = ("## What this page is for\n\n{purpose}\n\n## How to use it\n\n"
+                 "1. Import the included Markdown and CSV files into your own Notion workspace.\n"
+                 "2. Replace the example rows with your own items. Keep the column names so the views keep working.\n"
+                 "3. Add one new line whenever something changes, instead of rewriting old lines.\n"
+                 "4. Once a week, open this page, look at what is still open and choose the next step for each item.\n\n"
+                 "## Simple weekly routine\n\n"
+                 "- Monday: add new items and set a next step for each one.\n"
+                 "- Midweek: update the status of anything you worked on.\n"
+                 "- Friday: close finished items and write one short note about what to change next week.\n\n"
+                 "## Notes\n\nEverything here is an editable example. Delete what you do not need and rename "
+                 "anything to match your own words. Personal use only.\n")
+
+
+def _draft_notion(draft, title):
+    """CNA-1: Notion pages and databases named in WHAT'S INSIDE; every page has a real how-to guide."""
+    inside = re.search(r"(?im)^WHAT'?S INSIDE\s*:\s*(.+)$", draft or "")
+    items = [_clean(i, 60) for i in re.split(r",|;", inside.group(1)) if _clean(i, 60)] if inside else []
+    page_names = [re.sub(r"(?i)\s*page$", "", i) for i in items if re.search(r"(?i)\bpage$", i)]
+    db_names = [re.sub(r"(?i)\s*database$", "", i) for i in items if re.search(r"(?i)\bdatabase$", i)]
+    page_names = page_names or ["Start Here"]
+    if "start here" not in {p.lower() for p in page_names}:
+        page_names.insert(0, "Start Here")
+    pages = [{"title": name, "markdown": f"# {name}\n\n" + _NOTION_GUIDE.format(
+        purpose=f"This is the {name} page of {title}. Use it to keep your notes for this part of the work in one place.")}
+        for name in page_names[:4]]
+    dbs = [{"name": name, "columns": ["Name", "Status", "Next Step", "Date", "Notes"],
+            "rows": [[f"Example {n}", "Open", "Replace with your next step", "", "Replace with your own notes"]
+                     for n in (1, 2, 3, 4, 5)]} for name in (db_names or ["Tracker"])[:3]]
+    return pages, dbs
 
 
 def rewrite_spec_prompt(niche, draft, reason, previous):
@@ -380,6 +449,9 @@ def request_spec(ask, niche, draft):
         return spec, None
     if second == AI_DOWN:
         return None, f"{reason} (rewrite retry got no AI reply)"
+    if "risky" in f"{reason} {second}".lower():
+        # CNA-1: a risky promise is a content problem, not a JSON problem: never paper over it.
+        return None, f"{second or reason} (after one rewrite retry)"
     spec, fb_reason = fallback_spec(niche, draft)
     if spec is not None:
         return spec, None
@@ -1234,9 +1306,11 @@ def _data_sheet(wb, sheet_spec):
     total_row, totals = last + 2, {}
     direction = next((c for c, col in enumerate(cols)
                       if {str(option).strip().lower() for option in col["options"]} >= {"in", "out"}), None)
-    Workbook.put(sheet, total_row, 0, "TOTAL IN" if direction is not None else "TOTAL", S_BOLD)
-    if direction is not None:
-        Workbook.put(sheet, total_row + 1, 0, "TOTAL OUT", S_BOLD)
+    # CNA-1: a TOTAL label only above real SUM cells (a text-only sheet had a "TOTAL" with nothing summed).
+    if any(col["type"] in ("money", "number") for col in cols[1:]):
+        Workbook.put(sheet, total_row, 0, "TOTAL IN" if direction is not None else "TOTAL", S_BOLD)
+        if direction is not None:
+            Workbook.put(sheet, total_row + 1, 0, "TOTAL OUT", S_BOLD)
     for c, col in enumerate(cols):
         if col["type"] in ("money", "number") and c > 0:
             style = S_TOTAL_MONEY if col["type"] == "money" else S_TOTAL_NUM

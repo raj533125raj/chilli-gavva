@@ -239,11 +239,11 @@ class FlowTests(Base):
     def test_bad_json_retries_then_gives_up(self):
         aid = self.add(TITLES["Budget Sheets Agent"])
         llm = StubLLM("Sure! {not json")
-        for expected in ("retry", "retry", "failed"):
-            self.assertEqual(self.run_builder(llm)[0]["status"], expected)
+        # KMC-1 (Kilo): after the one rewrite retry the deterministic fallback spec builds the approved draft.
+        self.assertIn(self.run_builder(llm)[0]["status"], ("built", "needs_fix"))
         self.assertEqual(self.run_builder(llm), [])
-        self.assertEqual(llm.calls, 2 * pb.MAX_TRIES)   # CCZ-1: one automatic rewrite retry per try
-        self.assertFalse(os.path.exists(os.path.join(self.out, f"{aid}-freelancer-budget")))
+        self.assertEqual(llm.calls, 2)   # CCZ-1: one automatic rewrite retry, then the fallback (no AI)
+        self.assertTrue(any(name.startswith(f"{aid}-") for name in os.listdir(self.out)))
 
     def test_retry_succeeds_on_next_run(self):
         self.add(TITLES["Budget Sheets Agent"])
