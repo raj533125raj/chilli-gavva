@@ -36,7 +36,8 @@ def ffmpeg_path(env=None):
     configured = env.get('SHORT_VIDEO_FFMPEG', '').strip()
     if configured:
         return configured if Path(configured).is_file() and os.access(configured, os.X_OK) else ''
-    return shutil.which('ffmpeg') or ''
+    # Lead fix push128: honour the given env's PATH (an empty PATH means 'no ffmpeg'); GitHub runners do have ffmpeg.
+    return shutil.which('ffmpeg', path=env.get('PATH', os.defpath)) or ''
 
 
 def plan(page_count):
