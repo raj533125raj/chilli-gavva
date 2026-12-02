@@ -71,7 +71,7 @@ class WorkflowScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='workflow-entry-') as folder:
             work = Path(folder)
             # Copy code only, never the checkout, encrypted state or owner settings.
-            for pattern in ('*.py', 'scripts/*.py', 'tools/*.py', 'recipes/*.json', 'marketing/*.py', 'marketing/cubes/*/*'):
+            for pattern in ('*.py', 'scripts/*.py', 'tools/*.py', 'recipes/*.json', 'recipes/*.yaml', 'schedule.yaml', 'marketing/*.py', 'marketing/cubes/*/*'):
                 for source in ROOT.glob(pattern):
                     target = work / source.relative_to(ROOT)
                     target.parent.mkdir(parents=True, exist_ok=True)
