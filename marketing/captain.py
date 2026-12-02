@@ -123,6 +123,11 @@ def plan_day(db_path=None, products_dir=None, now=None, ctx=None):
         if count:
             planned[cube_id] = count
     summary = ', '.join(team.unit_text(cube, n) for cube, n in planned.items()) or 'no jobs'
+    try:   # CND-1: keep every listed pack's 7-day first-week plan (switched-ON free channels only)
+        from marketing import first_week
+        first_week.save(db_path, now, ctx.get('env'), ctx)
+    except Exception:
+        pass
     team.add_job(day, 'captain', 0, 'plan', db_path, now)
     team.finish(day, 'captain', 0, 'plan', 'done', f'{len(ordered)} listed: {summary}', db_path, now)
     if ctx['sunday']:

@@ -199,6 +199,17 @@ def card(kind, db_path=None, now=None, event_limit=None):
         import ready_queue
         queue=ready_queue.line(db_path,None,now)
         if queue:lines[2]=queue+lines[2][lines[2].index(';'):]
+    if kind=='morning':
+        # CND-1: at most ONE manual marketing action a day, e.g. "Ee roju: Reddit lo ee answer post cheyandi
+        # (/drafts community)". It joins the last line before Next (the card stays <= 5 lines).
+        try:
+            from marketing import first_week
+            action=first_week.owner_line(db_path,now)
+        except Exception:
+            action=''
+        if action:
+            if len(lines)>=4:lines[-1]+='; '+action
+            else:lines.append(action)
     lines.append('Next: /more pampandi; vivaram chudandi.')
     return '\n'.join(lines)
 

@@ -22,7 +22,8 @@ class TodayTests(unittest.TestCase):
         text = selltest_today.checklist(self.db, self.products, NOW)
         self.assertEqual(len(text.splitlines()), 10)
         self.assertIn('/upload 1 →', text); self.assertIn('/listed 8 <link>', text)
-        self.assertLess(text.index('/listed 1'), text.index('/selltest stats 1'))
+        # Kilo KMB: stats come from the Gumroad API now (no manual stats step on day 1).
+        self.assertLess(text.index('/listed 1'), text.index('✅ stats'))
         self.assertTrue(text.splitlines()[-1].startswith('Next:'))
         self.assertEqual(selltest_today.checklist(self.db, self.products, NOW+dt.timedelta(days=14)), '')
 
