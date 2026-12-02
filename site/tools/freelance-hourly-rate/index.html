@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Freelance Hourly Rate Calculator | Chilli Gavva</title>
+  <meta name="description" content="Free freelance hourly rate calculator. Estimate a sustainable hourly rate from your income goal, expenses, billable hours, and time off.">
+  <style>
+    :root{--bg:#f8faf7;--card:#fff;--text:#1f2933;--muted:#52606d;--accent:#1f7a5a;--border:#d9e2ec;--soft:#e8f5ef}
+    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+    main{max-width:760px;margin:0 auto;padding:24px 16px 48px} .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+    h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2;margin:.2rem 0} h2{font-size:1.15rem;margin:0 0 .75rem} p,li,label{color:var(--muted)}
+    .lede{font-size:1.02rem;max-width:62ch} .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    label{display:block;font-weight:600;font-size:.95rem;color:var(--text)} input{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font:inherit}
+    button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
+    button:hover{filter:brightness(.96)} .result{background:var(--soft);border-radius:12px;padding:16px;margin-top:14px}
+    .big{font-size:1.8rem;font-weight:800;color:var(--accent);margin:4px 0} .small{font-size:.92rem}
+    .cta{background:#fff8e8;border:1px solid #f0dfb8} a{color:var(--accent)}
+    footer{font-size:.88rem;color:var(--muted);margin-top:24px}
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="../../">Chilli Gavva</a> / Free Tools</p>
+    <h1>Freelance Hourly Rate Calculator</h1>
+    <p class="lede">Find a practical hourly rate based on your income goal, business costs, billable hours, and time off. Adjust the numbers to match your real work week.</p>
+
+    <section class="card" aria-labelledby="calc-title">
+      <h2 id="calc-title">Calculator</h2>
+      <div class="grid">
+        <label>Monthly income goal<input id="income" type="number" min="0" step="any" value="3000"></label>
+        <label>Monthly business expenses<input id="expenses" type="number" min="0" step="any" value="500"></label>
+        <label>Billable hours per week<input id="hours" type="number" min="1" step="any" value="25"></label>
+        <label>Weeks off per year<input id="weeksOff" type="number" min="0" max="52" step="any" value="4"></label>
+        <label>Tax/profit buffer (%)<input id="buffer" type="number" min="0" max="95" step="any" value="20"></label>
+      </div>
+      <p style="margin-top:14px"><button id="calcBtn" type="button">Calculate rate</button></p>
+      <div class="result" aria-live="polite">
+        <div class="small">Suggested hourly rate</div>
+        <div class="big" id="rateOut">-</div>
+        <div class="small" id="detailOut">Enter your numbers and calculate.</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="how-title">
+      <h2 id="how-title">How to use it</h2>
+      <ol>
+        <li>Enter the monthly income you want to take home.</li>
+        <li>Add monthly business expenses like tools, software, or workspace costs.</li>
+        <li>Set realistic billable hours per week. Not every work hour is billable.</li>
+        <li>Add weeks off and a buffer for taxes or profit.</li>
+        <li>Use the suggested rate as a starting point, then adjust for your skill and market.</li>
+      </ol>
+    </section>
+
+    <section class="card cta" aria-labelledby="cta-title">
+      <h2 id="cta-title">Want the full printable/sheet?</h2>
+      <p>Need a complete client and project tracking sheet? See the <a href="../../niche-freelancer-trackers/">Freelancer Trackers pack page</a>.</p>
+    </section>
+
+    <footer>This free tool is for planning only. It does not provide financial, tax, or legal advice.</footer>
+  </main>
+  <script>
+    function val(id){ var n=parseFloat(document.getElementById(id).value); return isFinite(n)?n:0; }
+    function calc(){
+      var income=val('income'), expenses=val('expenses'), hours=val('hours'), weeksOff=val('weeksOff'), buffer=val('buffer');
+      var workingWeeks=Math.max(1, 52 - Math.min(52, Math.max(0, weeksOff)));
+      var billable=Math.max(1, hours) * workingWeeks;
+      var yearlyNeeded=(Math.max(0,income)+Math.max(0,expenses))*12;
+      var bufferPct=Math.min(95, Math.max(0, buffer))/100;
+      var gross= bufferPct>=1 ? yearlyNeeded : yearlyNeeded/(1-bufferPct);
+      var rate=gross/billable;
+      document.getElementById('rateOut').textContent = rate.toFixed(2) + ' per hour';
+      document.getElementById('detailOut').textContent = 'Yearly target: ' + gross.toFixed(2) + ' across ' + billable.toFixed(1) + ' billable hours (' + workingWeeks.toFixed(1) + ' working weeks).';
+    }
+    document.getElementById('calcBtn').addEventListener('click', calc);
+    calc();
+  </script>
+</body>
+</html>
