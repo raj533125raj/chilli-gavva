@@ -78,9 +78,30 @@ def plan_day(db_path=None, products_dir=None, now=None, ctx=None):
     ctx = ctx or context(db_path, products_dir, now)
     day = ctx['day']
     existing = team.jobs(day, db_path)
-    if existing or not allowed(db_path):
+    if not allowed(db_path):
         return existing
     ordered = products(db_path, now)
+    if existing:
+        # CNC-2: a pack listed AFTER today's plan (autolist runs later in the day) gets its launch jobs today
+        # too: only products with no job today are added, within each cube's remaining daily limit.
+        seen = {row['aid'] for row in existing if row['cube'] != 'captain'}
+        cutoff = (_now(now) - dt.timedelta(days=NEW_DAYS)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        late = [p for p in ordered if p['id'] not in seen and (p.get('listed_ts') or '') >= cutoff]
+        if not late:
+            return existing
+        for cube_id in team.ORDER[1:]:
+            spec = runners.RUNNERS.get(cube_id)
+            if spec is None or not team.is_on(cube_id, db_path) or team.load_card(cube_id)['scope'] == 'global':
+                continue
+            count = sum(1 for row in existing if row['cube'] == cube_id)
+            cap = daily_limit(cube_id, db_path, now)
+            for product in late:
+                if count >= cap:
+                    break
+                for job in (spec['wants'](product, ctx) or [])[:1]:
+                    if team.add_job(day, cube_id, product['id'], job, db_path, now):
+                        count += 1
+        return team.jobs(day, db_path)
     planned = {}
     for cube_id in team.ORDER[1:]:
         spec = runners.RUNNERS.get(cube_id)
