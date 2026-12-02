@@ -11,7 +11,7 @@ import selltest_listings
 
 # Six plain words: a buyer, a concrete product, and a truthful use.
 TITLES={
-'sheets':'Families Budget Spreadsheet Organizing Daily Records',
+'sheets':'Families Monthly Budget And Bills Spreadsheet',
 'biz_sheets':'Entrepreneurs Small Business Workbook Organizing Records',
 'adhd_planner':'Adults ADHD Planner Organizing Daily Steps',
 'debt_payoff':'Borrowers Debt Payoff Tracker Organizing Balances',
@@ -52,8 +52,9 @@ def title_choice(pack,kind):
         audience=match.group(1).lower() if match else ''
         name=product_builder.spec_from_folder(str(source))['name'].lower()
         if kind=='sheets' and 'freelanc' in audience:
-            topic=next((word for word in ('Invoice','Income','Client','Project','Expense') if word.lower() in name),'Work')
-            title=f'Freelancers {topic} Spreadsheet Organizing Daily Records';buyer='Freelancers'
+            topic=next((word for word in ('Invoice','Income','Client','Project','Expense') if word.lower() in name),'Project')
+            # CNB-1: buyer + job + format, never the 'Organizing Daily Records' template filler.
+            title=f'Freelancers {topic} Tracking Spreadsheet';buyer='Freelancers'
         elif kind=='notion' and ('student' in audience or 'student' in name):
             title='Students Workspace Templates Organizing Study Records';buyer='Students'
     return title,buyer

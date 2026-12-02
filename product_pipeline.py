@@ -486,6 +486,17 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
         if not product_builder.niche_for_draft(title, payload):
             results.append(_stuck(aid, "niche", "Unsupported product niche", db_path))
             continue
+        # CNB-1: an approved Draft with a template title gets buyer + job + format before the council.
+        import draft_titles
+        fixed, changed, problems = draft_titles.fix_titles(payload, strict=False)
+        if problems:
+            results.append(_stuck(aid, "title", "Template title; buyer + pani + format ledu", db_path))
+            continue
+        if changed:
+            with guardrails.connect(db_path) as conn:
+                if conn.execute("UPDATE approvals SET payload=? WHERE id=? AND status='approved' AND payload=?",
+                                (fixed, aid, payload)).rowcount:
+                    payload = fixed
         if not _reserve(aid, day, db_path):
             continue
         stage = "council"
@@ -505,7 +516,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                         conn.execute("UPDATE product_deliveries SET status='waiting_ai', reason=?, lease_until=0, "
                                      "fails=COALESCE(fails,0)+1 WHERE approval_id=?", (reason[:300], aid))
                         conn.execute("DELETE FROM product_delivery_attempts WHERE day=? AND approval_id=?", (day, aid))
-                    product_builder._record(db_path, aid, "retry", note=product_builder.AI_DOWN)
+                    product_builder._record(db_path, aid, "waiting_ai", note=reason)
                     results.append({"id": aid, "status": "waiting_ai", "reason": reason})
                     continue
             if summary.get("verdict") not in ("PASS", "APPROVED"):

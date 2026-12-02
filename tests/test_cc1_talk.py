@@ -446,7 +446,7 @@ class TalkPluginTests(TalkBase):
         self.add_draft()
         reply = tg_talk.handle("pending drafts entha", self.ctx)
         self.assertEqual(reply["text"], telegram_inbox.handle_command("list", [], self.db))
-        self.assertIn("Families Budget Spreadsheet Organizing Daily Records", reply["text"])
+        self.assertIn("Families Monthly Budget And Bills Spreadsheet", reply["text"])
 
     def test_list_output_changes_with_the_database(self):
         empty = tg_talk.handle("drafts enni unnayi", self.ctx)["text"]
@@ -773,7 +773,7 @@ class EndToEndTests(TalkBase):
         _handled, texts = self.say("em cheyali ippudu?")
         self.assertEqual(len(texts), 1)
         self.assertIn("1 drafts mee approval kosam wait chestunnayi", texts[0])
-        self.assertIn("Families Budget Spreadsheet Organizing Daily Records", texts[0])
+        self.assertIn("Families Monthly Budget And Bills Spreadsheet", texts[0])
 
     def test_ee_roju_em_jarigindi(self):
         _handled, texts = self.say("ee roju em jarigindi")
@@ -783,7 +783,7 @@ class EndToEndTests(TalkBase):
         self.add_draft()
         _handled, texts = self.say("pending drafts entha")
         self.assertEqual(texts[0], telegram_inbox.handle_command("list", [], self.db))
-        self.assertIn("Families Budget Spreadsheet Organizing Daily Records", "\n".join(texts))
+        self.assertIn("Families Monthly Budget And Bills Spreadsheet", "\n".join(texts))
 
     def test_robot_ela_undi(self):
         _handled, texts = self.say("robot ela undi")

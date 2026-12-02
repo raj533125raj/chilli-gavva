@@ -365,7 +365,7 @@ class ReplyTests(Base):
         text = self.say("listed packs")
         self.assertIn("Gumroad lo listed packs (2):", text)
         self.assertIn(f"#{first} — Adults Focus Planner Organizing Daily Tasks", text)
-        self.assertIn(f"#{second} — Families Budget Spreadsheet Organizing Daily Records", text)
+        self.assertIn(f"#{second} — Families Monthly Budget And Bills Spreadsheet", text)
         self.assertIn(LINK, text)
         self.assertIn(LINK2, text)
         self.assertIn("(listed 2026-11-14)", text)

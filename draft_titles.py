@@ -20,18 +20,99 @@ def health_reasons(text):
     return ['medical claim: use non-medical planning language'] if MEDICAL.search(lines) else []
 
 
+def _buyer_words(text):
+    buyer_phrase=re.split(r'(?i)\b(?:who|whose|with|looking|needing|organizing|planning|tracking|recording|managing|chasing|following|sharing|keeping|learning|building|updating|using)\b',field(text,('BUYER',)),maxsplit=1)[0]
+    return tokens(buyer_phrase)-{'the','and','for','to','a','people','anyone','users'}
+
+
+def title_reasons(title, text=''):
+    """The BIG-14 title rules for one title: buyer + concrete job + format, no template filler."""
+    if not title:
+        return ['missing specific buyer title']
+    reasons=[]
+    if FILLER.search(title):reasons.append('template filler in title')
+    if re.search(r'(?i)for remote creators',title) and not re.search(r'(?i)content|social|video|editorial|publishing',title):
+        reasons.append('unrelated remote-creators suffix')
+    # CNB-1: a job word from the BUYER line ('students on a small monthly budget') is not the buyer.
+    buyer_hit = {t for t in tokens(title) & _buyer_words(text) if not JOB.fullmatch(t) and not FORMAT.fullmatch(t)}
+    if not BUYER.search(title) and not buyer_hit:reasons.append('title must name the buyer')
+    if not JOB.search(title):reasons.append('title must name a concrete job')
+    if not FORMAT.search(title):reasons.append('title must name the format')
+    return reasons
+
+
 def validate(text):
     reasons = health_reasons(text)
     titles = [field(text, ('PRODUCT NAME',)), field(text, ('LISTING TITLE',))]
-    buyer_phrase=re.split(r'(?i)\b(?:who|whose|with|looking|needing|organizing|planning|tracking|recording|managing|chasing|following|sharing|keeping|learning|building|updating|using)\b',field(text,('BUYER',)),maxsplit=1)[0]
-    buyer=tokens(buyer_phrase)-{'the','and','for','to','a','people','anyone','users'}
     for title in dict.fromkeys(titles):
-        if not title:
-            reasons.append('missing specific buyer title');continue
-        if FILLER.search(title):reasons.append('template filler in title')
-        if re.search(r'(?i)for remote creators',title) and not re.search(r'(?i)content|social|video|editorial|publishing',title):
-            reasons.append('unrelated remote-creators suffix')
-        if not BUYER.search(title) and not (tokens(title) & buyer):reasons.append('title must name the buyer')
-        if not JOB.search(title):reasons.append('title must name a concrete job')
-        if not FORMAT.search(title):reasons.append('title must name the format')
+        reasons += title_reasons(title, text)
     return list(dict.fromkeys(reasons))
+
+
+# ---- CNB-1: rewrite a template title before the council, or drop the Draft ----------------------------
+TITLE_REASONS = {'missing specific buyer title', 'template filler in title', 'unrelated remote-creators suffix',
+                 'title must name the buyer', 'title must name a concrete job', 'title must name the format'}
+_FORMAT_WORDS = (('xlsx', 'Spreadsheet'), ('excel', 'Spreadsheet'), ('google sheets', 'Spreadsheet'), ('csv', 'Spreadsheet'),
+                 ('docx', 'Word Template'), ('word', 'Word Template'), ('notion', 'Workspace Template'),
+                 ('markdown', 'Workspace Template'), ('pdf', 'Printable PDF'))
+_WEAK_JOBS = {'daily', 'weekly', 'time', 'task', 'tasks', 'business', 'freelance', 'freelancer', 'freelancers'}
+
+
+def _title_case(word):
+    return word[:1].upper() + word[1:].lower()
+
+
+def compose_title(text, title=''):
+    """Buyer + one or two concrete jobs + format from the Draft's own fields; None when they are missing."""
+    base = re.sub(r'(?i)organizing daily records', ' ', str(title or ''))
+    base = re.sub(r'(?i)\bwork (spreadsheet)\b', r'\1', base)     # keep the format word, drop the filler
+    base = re.sub(r'(?i)for remote creators', ' ', base)
+    buyer_match = BUYER.search(base) or BUYER.search(field(text, ('BUYER',)))
+    if not buyer_match:
+        return None
+    buyer = _title_case(buyer_match.group(0))
+    if not buyer.endswith('s'):
+        buyer += 's'
+    pool = ' '.join([base, field(text, ("WHAT'S INSIDE", 'WHATS INSIDE')), field(text, ('BUYER',))])
+    jobs = []
+    for match in JOB.finditer(pool):
+        word = match.group(0).lower()
+        if word in _WEAK_JOBS or BUYER.fullmatch(word) or any(word[:5] == j.lower()[:5] for j in jobs):
+            continue
+        jobs.append(_title_case(word))
+        if len(jobs) == 2:
+            break
+    if not jobs:
+        return None
+    fmt = next((m.group(0) for m in FORMAT.finditer(base) if m.group(0).lower() not in ('pack', 'kit')), '')
+    if not fmt:
+        declared = (field(text, ('FILE FORMAT', 'FORMAT')) + ' ' + base).lower()
+        fmt = next((word for key, word in _FORMAT_WORDS if key in declared), '')
+    if not fmt:
+        return None
+    candidate = f"{buyer} {' & '.join(jobs)} {_title_case(fmt) if fmt.islower() else fmt}"
+    candidate = re.sub(r'\s+', ' ', candidate).strip()
+    return None if title_reasons(candidate, text) else candidate
+
+
+TEMPLATE_REASONS = {'template filler in title', 'unrelated remote-creators suffix'}
+
+
+def fix_titles(text, strict=True):
+    """(text, changed, problems): template titles rewritten to buyer + job + format; problems -> drop the Draft.
+
+    strict: every BIG-14 title rule triggers a rewrite (Drafts on their way to the council). Not strict: only
+    the template signature (filler words, unrelated suffix) does (the approved build queue)."""
+    out, changed, problems = str(text or ''), False, []
+    trigger = TITLE_REASONS if strict else TEMPLATE_REASONS
+    for label in ('PRODUCT NAME', 'LISTING TITLE'):
+        title = field(out, (label,))
+        if (not title and not strict) or not (set(title_reasons(title, out)) & trigger):
+            continue
+        new = compose_title(out, title)
+        if not new:
+            problems.append(f'{label.lower()}: ' + '; '.join(title_reasons(title, out)))
+            continue
+        out = re.sub(r'(?im)^(\s*(?:\*\*)?' + label + r'\s*:\s*).+$', lambda m: m.group(1) + new, out, count=1)
+        changed = True
+    return out, changed, problems

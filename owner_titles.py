@@ -31,14 +31,21 @@ def owner_title(product):
     clean = re.sub(r'\s*\((?:v\d+[^)]*|rewritten)\)','',clean,flags=re.I)
     clean = ' '.join(clean.split()).strip(' -')
     if internal and is_product:
+        import draft_titles
         import product_builder
-        kind = product_builder.draft_format(raw,str(info.get('payload') or ''))
+        payload=str(info.get('payload') or '')
+        # CNB-1: the Draft's own specific title (buyer + job + format) before any per-format template title.
+        specific=next((t for t in (draft_titles.field(payload,('PRODUCT NAME',)),draft_titles.field(payload,('LISTING TITLE',)),clean)
+                       if t and not draft_titles.title_reasons(t,payload)),None)
+        kind = product_builder.draft_format(raw,payload)
         if 'adhd' in raw.lower():kind='adhd_planner'
-        if kind:
+        if specific:
+            clean = specific
+        elif kind:
             from buyer_check import TITLES
             clean = TITLES.get(kind,clean)
             if kind=='sheets' and 'freelanc' in raw.lower():
-                clean='Freelancers Work Spreadsheet Organizing Daily Records'
+                clean='Freelancers Project Tracking Spreadsheet'
     import secret_guard
     from listing_fields import MONEY_PATTERNS
     clean=secret_guard.scrub_text(clean)

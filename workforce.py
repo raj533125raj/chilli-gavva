@@ -548,6 +548,22 @@ def step_review(task, ctx):
 
     draft_text = (approval.get("payload") or "") if approval else ""
 
+    # CNB-1: BIG-14 title rules BEFORE the council. Drafts written before the rules (live #128-#130, #139:
+    # "Families Budget Spreadsheet Organizing Daily Records") went straight to the council. A template title
+    # is rewritten to buyer + job + format from the Draft's own fields, or the Draft is dropped.
+    import draft_titles
+    if approval and approval.get("status", "pending") == "pending":
+        fixed, changed, problems = draft_titles.fix_titles(draft_text, strict=False)
+        if problems:
+            reason = "Template title: buyer + pani + format ledu; Draft drop chesamu"
+            guardrails.decide(approval_id, False, ctx["db_path"], reason=reason)
+            return {"score": 0, "checker": "dropped", "issues": problems, "retries": retries, "next": []}
+        if changed:
+            with guardrails.connect(ctx["db_path"]) as conn:
+                if conn.execute("UPDATE approvals SET payload=? WHERE id=? AND status='pending' AND payload=?",
+                                (fixed, approval_id, draft_text)).rowcount:
+                    draft_text = fixed
+
     # Product Council pipeline: debate and refine draft before checker scoring
     council_res = product_council.run_council(approval_id, draft_text, clean_topic(topic), ctx=ctx, db_path=ctx["db_path"])
     if council_res and council_res.get("draft_text"):

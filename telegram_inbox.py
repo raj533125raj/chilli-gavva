@@ -2687,7 +2687,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
                 if (cmd == "help" and message_text.strip().lower().split("@")[0] not in ("/help", "help", "/start")) or \
                    cmd not in ("status", "packs", "pack", "marketing", "list", "view", "approve", "reject",
                                "pipeline", "pause", "resume", "buttontest", "autofix_drill", "today", "posted", "ab", "week", "help", "start",
-                               "errors",
+                               "errors", "aftersale",   # CNB-1: Kilo KLE built-in; tg_menu's fallback answered it
                                "doctor"):   # /doctor is built in: without it tg_menu's "ardam kaaledu" fallback answered
                     plugin_handled, plugin_res = call_plugins(message_text, token, owner_chat_id, db_path=db_path)
                     if plugin_handled:

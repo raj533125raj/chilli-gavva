@@ -227,7 +227,7 @@ class BuiltInBehaviourTests(Inbox):
     def test_list_shows_drafts_with_buttons(self):
         aid = self.add_draft()
         self.say("/list")
-        self.assertIn("Families Budget Spreadsheet Organizing Daily Records", self.sent[0]["text"])
+        self.assertIn("Families Monthly Budget And Bills Spreadsheet", self.sent[0]["text"])
         cards = [item for item in self.sent if item.get("buttons")]
         self.assertEqual(len(cards), 1)
         self.assertEqual(cards[0]["buttons"], telegram_inbox.draft_buttons(aid))
@@ -744,7 +744,7 @@ class RegressionTests(Inbox):
         _handled, texts = self.say("list drafts")
         self.assertIn("Next: /list", texts[0])
         _handled, texts = self.say("/list")
-        self.assertIn("Families Budget Spreadsheet Organizing Daily Records", texts[0])
+        self.assertIn("Families Monthly Budget And Bills Spreadsheet", texts[0])
         _handled, texts = self.say("pause all")
         self.assertIn("Next: /pause", texts[0])
         self.assertFalse(guardrails.is_paused(self.db))
