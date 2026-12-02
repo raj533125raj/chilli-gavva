@@ -137,6 +137,11 @@ def count(ctx):
     """The analytics cube's daily job: refresh Pinterest clicks, then summarise today and the last 7 days."""
     db, now = ctx.get('db_path'), ctx.get('now')
     refreshed = pinterest_clicks(db, now, env=ctx.get('env'), client=ctx.get('pinterest_client'))
+    try:   # CND-2: per listed pack views (when Gumroad gives them) and sales, for the Sunday price advice
+        from marketing import pack_numbers
+        pack_numbers.refresh(db, now, ctx.get('gumroad_client'))
+    except Exception:
+        pass
     day = dt.date.fromisoformat(auto.local_day(now))
     week = table(db, (day - dt.timedelta(days=6)).isoformat(), day.isoformat())
     known = {c: v for c, v in week.items() if v['sales'] or v['visits']}

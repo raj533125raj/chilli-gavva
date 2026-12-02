@@ -186,6 +186,14 @@ def card(kind, db_path=None, now=None, event_limit=None):
         import optional_steps
         optional=optional_steps.summary(db_path,now)
         if optional:lines[-1]+='; '+optional
+        if kind=='evening':
+            # CND-2: Sunday keep/change price advice per listed pack (words only, never an amount).
+            try:
+                from marketing import pack_numbers
+                price=pack_numbers.sunday_line(db_path,now)
+            except Exception:
+                price=''
+            if price:lines[-1]+='; '+price
     elif summary:lines.append(summary)
     if kind=='evening':
         try:
