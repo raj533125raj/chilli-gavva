@@ -66,7 +66,8 @@ class ListingProfileTests(unittest.TestCase):
             def check_token(self):
                 return True
 
-        def choices(db_path=None, products_dir=None, now=None):
+        def choices(db_path=None, products_dir=None, now=None, *options):
+            # This branch's choices() also takes an options dict (limit/smallest).
             seen.append((pack / listing_profile.PROFILE).is_file())
             return []
         with mock.patch.object(gumroad_autolist, 'choices', choices), \
