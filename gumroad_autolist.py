@@ -137,10 +137,20 @@ def choices(db_path=None, products_dir=None, now=None, selection=None):
     return ready
 
 
+def _ensure_profiles(products_dir=None, db_path=None):
+    # Lead fix push127: nothing wrote the private price profile, so no pack could ever be listed.
+    try:
+        import listing_profile
+        return listing_profile.ensure(products_dir, db_path)
+    except (OSError, ValueError):
+        return []
+
+
 def probe(db_path=None, products_dir=None, now=None, client=None, send=None):
     client = client or Client(configured_token())
     # A new probe never arms automatic publishing. Owner must explicitly turn it on.
     put('enabled', False, db_path)
+    _ensure_profiles(products_dir, db_path)
     product_id = None
     ok = False
     keys = []
@@ -270,6 +280,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         report(reason+'\nNext: Gumroad setup tarvata probe run cheyandi.',send)
         return []
     client = client or Client(configured_token())
+    _ensure_profiles(products_dir, db_path)
     day = local_day(now)
     results, niches = [], set()
     while enabled(db_path):
@@ -519,10 +530,12 @@ def maybe_start(db_path=None, products_dir=None, now=None, client=None, send=Non
                 return (now-stamp).total_seconds()<86400
             except (ValueError,TypeError):
                 return False
-        if prior and not prior.get('at'):
+        # Lead fix push127: packs just got their private profile -> probe again now (do not wait 24 h).
+        fresh_profiles=bool(_ensure_profiles(products_dir, db_path))
+        if prior and not prior.get('at') and not fresh_profiles:
             prior=dict(prior,at=now.isoformat());put('probe',prior,db_path)
             return False
-        if prior and recent(prior.get('at')) or recent(get('automatic_probe_at',None,db_path)):
+        if not fresh_profiles and (prior and recent(prior.get('at')) or recent(get('automatic_probe_at',None,db_path))):
             return False
         put('automatic_probe_at',now.isoformat(),db_path)
         messages=[]
