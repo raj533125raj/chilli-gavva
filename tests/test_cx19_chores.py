@@ -98,3 +98,13 @@ class ChoreTests(unittest.TestCase):
         chores.run(self.db, self.sunday, self.env, self.probes)
         with chores.connect(self.db) as conn:
             self.assertEqual(conn.execute('SELECT COUNT(*) FROM chores_notices').fetchone()[0], 2)
+
+    def test_authentication_stays_in_its_step_and_later_collection_uses_only_saved_facts(self):
+        facts = chores.record_configuration(self.db, self.env, self.sunday, gumroad_check=lambda: True)
+        self.assertTrue(facts['gumroad'])
+        with patch.object(chores, 'gumroad_live_probe', side_effect=AssertionError('credential scope widened')):
+            data = chores.collect(self.db, self.sunday, {}, {'backup': lambda: None})
+        self.assertEqual(data['gumroad'], 'OK')
+        self.assertEqual(data['pinterest'], 'configured')
+        self.assertEqual(data['youtube'], 'configured')
+        self.assertIsNone(chores.gumroad_record(self.db, self.sunday + dt.timedelta(days=2)))

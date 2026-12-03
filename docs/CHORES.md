@@ -2,8 +2,11 @@
 
 The save-stage status-card runner collects one health record per owner day.
 The workflow supplies non-secret configured/not-configured flags; the collector
-never inventories or reads credential values. Existing authenticated clients
-perform the Gumroad read-only user probe and Worker Telegram token check. No
+never inventories or reads credential values. The existing credential-bearing
+autolist step performs the Gumroad read-only user probe and records only its
+boolean configuration/probe facts. Later save-stage collection reads those
+facts rather than receiving publishing credentials. The Worker provides its
+Telegram token check. No
 draft is created, listing changed, bot message sent, or Worker deployed by a probe.
 
 Cloudflare edit status comes from the existing deployment result. Pinterest and

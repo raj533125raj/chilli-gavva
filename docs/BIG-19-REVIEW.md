@@ -30,3 +30,8 @@ an active webhook. `telegram_inbox.py` is outside BIG-19's ownership list.
 No webhook was enabled, no queued command was consumed, and no deployment was
 performed. See [the owner guide](INSTANT-TENGLISH.md) for the actual timing and
 optional Cloudflare permission step.
+
+The board's owner-choice event is durable, contains actionable pack IDs, and is
+deduplicated. Its unowned `message_diet.py` renderer currently includes custom
+event categories in morning as well as evening cards. An evening-only category
+needs that renderer's ownership scope; no timing guarantee is claimed here.

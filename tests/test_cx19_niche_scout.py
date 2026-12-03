@@ -94,3 +94,11 @@ class ScoutTests(unittest.TestCase):
         text = scout.owner_text(proposal())
         self.assertEqual(len(text.splitlines()), 5)
         self.assertEqual(text.count('Next:'), 1)
+
+    def test_absent_metrics_remain_unknown_instead_of_claiming_zero_views_or_sales(self):
+        guardrails.request_approval('public_draft', '[Freelancer Trackers Agent] project tracker',
+                                    json.dumps({'buyer': 'freelance illustrators'}), db_path=self.db)
+        with patch('keyword_bank.build_keyword_bank', return_value={'keywords': [{'keyword': 'client milestones'}]}):
+            candidates = scout.local_candidates(self.db, self.products, self.sunday)
+        self.assertTrue(candidates)
+        self.assertIn('unknown views, unknown sales', candidates[0]['why'])

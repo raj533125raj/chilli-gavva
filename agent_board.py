@@ -69,7 +69,8 @@ def answer(item, actor, text, db_path=None, now=None, state='working', task_id=N
         row = conn.execute('SELECT owner,round,state FROM agent_board_threads WHERE item=?', (item,)).fetchone()
         if not row or actor not in (row[0], 'Orchestrator'):
             raise ValueError('Only the item owner or Orchestrator can answer')
-        if row[2] in ('resolved', 'decided', 'needs_owner'):
+        if row[2] in ('resolved', 'decided') or (row[2] == 'needs_owner' and
+                not (actor == 'Orchestrator' and state in ('resolved', 'decided'))):
             return False
         conn.execute("INSERT INTO agent_board_posts(item,round,author,kind,text,ts) VALUES(?,?,?,'answer',?,?)",
                      (item, row[1], actor, secret_guard.scrub_text(str(text))[:500], utc(now).isoformat()))
@@ -95,7 +96,7 @@ def run(db_path=None, now=None, take_actions=True):
         with connect(db_path) as conn:
             conn.execute('UPDATE agent_board_events SET seen=1 WHERE source=?', (source,))
     with connect(db_path) as conn:
-        threads = conn.execute("SELECT item,aid,owner,round,state,task_id FROM agent_board_threads WHERE state IN ('open','awaiting_owner','working','exhausted')").fetchall()
+        threads = conn.execute("SELECT item,aid,owner,round,state,task_id FROM agent_board_threads WHERE state IN ('open','awaiting_owner','working','exhausted','needs_owner')").fetchall()
     for item, aid, owner, number, state, task_id in threads:
         approval = guardrails.get_approval(aid, db_path)
         with connect(db_path) as conn:
@@ -107,6 +108,8 @@ def run(db_path=None, now=None, take_actions=True):
             continue
         if approval and (approval['status'] == 'rejected' or (owner == 'writer' and approval['status'] == 'approved')):
             answer(item, 'Orchestrator', 'Existing owner decision retained', db_path, now, 'decided')
+            continue
+        if state == 'needs_owner':
             continue
         if state == 'exhausted':
             if approval and approval['status'] == 'pending':
@@ -132,11 +135,14 @@ def run(db_path=None, now=None, take_actions=True):
                 conn.execute("INSERT INTO product_deliveries(approval_id,status,force_fallback,reason) VALUES(?,'needs_fix',1,'Agent board requests deterministic spec') ON CONFLICT(approval_id) DO UPDATE SET force_fallback=1 WHERE status NOT IN ('ready','prepared')", (aid,))
             answer(item, owner, 'Requested deterministic spec through the existing guarded builder', db_path, now)
     with connect(db_path) as conn:
-        new = conn.execute("SELECT item FROM agent_board_threads WHERE state='needs_owner' AND notified=0").fetchall()
+        new = conn.execute("SELECT item,aid FROM agent_board_threads WHERE state='needs_owner' AND notified=0").fetchall()
     if new:
         import message_diet
-        message_diet.enqueue('Agent board: konni Packs ki owner choice kavali. Next: /more lo chudandi.',
-                             db_path, now, group='Agent board: owner choice kavali')
-        with connect(db_path) as conn:
-            conn.executemany('UPDATE agent_board_threads SET notified=1 WHERE item=?', new)
+        ids = ', '.join('#' + str(row[1]) for row in new[:3])
+        accepted = message_diet.enqueue('Agent board: Pack ' + ids + ' ki owner choice kavali.\nNext: /view '
+                                       + str(new[0][1]) + ' pampandi; Pack chudandi.',
+                                       db_path, now, group='Agent board: owner choice kavali')
+        if accepted:
+            with connect(db_path) as conn:
+                conn.executemany('UPDATE agent_board_threads SET notified=1 WHERE item=?', [(row[0],) for row in new[:3]])
     return counts(db_path)

@@ -30,6 +30,7 @@ def connect(db_path=None):
     conn = guardrails.connect(db_path)
     conn.execute('CREATE TABLE IF NOT EXISTS chores_checks(day TEXT PRIMARY KEY,data TEXT NOT NULL)')
     conn.execute('CREATE TABLE IF NOT EXISTS chores_notices(identity TEXT PRIMARY KEY)')
+    conn.execute('CREATE TABLE IF NOT EXISTS chores_configuration(service TEXT PRIMARY KEY,configured INTEGER,health TEXT,at TEXT)')
     conn.commit()
     return conn
 
@@ -46,11 +47,50 @@ def expiration(headers):
         return None
 
 
-def gumroad_probe():
+def gumroad_live_probe():
     import gumroad_api
     import gumroad_autolist
     gumroad_api.Client(gumroad_autolist.configured_token()).check_token()
     return True
+
+
+def record_configuration(db_path=None, env=None, now=None, gumroad_check=None):
+    """Run only in the existing credential-bearing autolist step; save facts only."""
+    now = utc(now)
+    rows = []
+    for service in ('gumroad', 'pinterest', 'youtube'):
+        present = configured(service, env)
+        health = 'configured' if present else 'not configured'
+        if service == 'gumroad' and present:
+            try:
+                health = 'OK' if (gumroad_check or gumroad_live_probe)() is True else 'check failed'
+            except Exception:
+                health = 'check failed'
+        rows.append((service, int(present), health, now.isoformat()))
+    with connect(db_path) as conn:
+        conn.executemany('INSERT INTO chores_configuration VALUES(?,?,?,?) ON CONFLICT(service) DO UPDATE SET '
+                         'configured=excluded.configured,health=excluded.health,at=excluded.at', rows)
+    return {row[0]: bool(row[1]) for row in rows}
+
+
+def gumroad_record(db_path=None, now=None):
+    import optional_steps
+    now = utc(now)
+    with connect(db_path) as conn:
+        row = conn.execute("SELECT health,at FROM chores_configuration WHERE service='gumroad'").fetchone()
+    if row:
+        health, stamp = row
+        ok = True if health == 'OK' else False if health == 'check failed' else None
+    else:
+        record = optional_steps.value(db_path, 'gumroad_settings', 'probe')
+        if not isinstance(record, dict) or type(record.get('ok')) is not bool:
+            return None
+        ok, stamp = record['ok'], record.get('at')
+    try:
+        age = now - utc(dt.datetime.fromisoformat(str(stamp).replace('Z', '+00:00')))
+        return ok if dt.timedelta(0) <= age <= dt.timedelta(days=1) else None
+    except (ValueError, TypeError, OverflowError):
+        return None
 
 
 def telegram_probe():
@@ -79,9 +119,14 @@ def collect(db_path=None, now=None, env=None, probes=None):
     env = os.environ if env is None else env
     now = utc(now); probes = probes or {}
     result = {name: 'configured' if configured(name, env) else 'not configured' for name in NAMES}
+    with connect(db_path) as conn:
+        saved = {r[0]: r[1] for r in conn.execute('SELECT service,configured FROM chores_configuration')}
+    for service in ('gumroad', 'pinterest', 'youtube'):
+        if 'CHORES_' + service.upper() + '_CONFIGURED' not in frozenset(env):
+            result[service] = ('configured' if saved[service] == 1 else 'not configured') if service in saved else 'unknown'
     # Existing clients perform authentication; no secret value is inventoried,
     # inspected, put into this record, or included in exception text.
-    for name, default in (('gumroad', gumroad_probe), ('telegram', telegram_probe)):
+    for name, default in (('gumroad', lambda: gumroad_record(db_path, now)), ('telegram', telegram_probe)):
         if result[name] == 'not configured':
             continue
         try:

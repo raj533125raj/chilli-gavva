@@ -17,7 +17,7 @@ class BoardTests(unittest.TestCase):
 
     def question(self, number, stage='draft'):
         return board.post(self.aid, 'council' if stage == 'draft' else 'builder',
-                          'private spec pages need a buyer job', 'fixture:' + str(number), self.db, stage, self.now)
+                          'private spec pages need a buyer job', 'fixture:' + str(self.aid) + ':' + str(number), self.db, stage, self.now)
 
     def exhaust(self, stage='draft'):
         item = stage + ':' + str(self.aid)
@@ -66,6 +66,34 @@ class BoardTests(unittest.TestCase):
         with board.connect(self.db) as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM message_events WHERE category='Agent board: owner choice kavali'").fetchone()[0], 1)
         self.assertEqual(board.counts(self.db)['needs_owner'], 1)
+        with board.connect(self.db) as conn:
+            text = conn.execute("SELECT text FROM message_events WHERE category='Agent board: owner choice kavali'").fetchone()[0]
+        self.assertIn('/view ' + str(self.aid), text)
+        self.assertIn('#' + str(self.aid), text)
+
+    def test_escalated_pack_closes_when_real_delivery_is_repaired(self):
+        import product_pipeline
+        guardrails.decide(self.aid, True, self.db)
+        self.exhaust('pack')
+        board.run(self.db, self.now, take_actions=False)
+        self.assertEqual(board.counts(self.db)['needs_owner'], 1)
+        with product_pipeline.connect(self.db) as conn:
+            conn.execute("INSERT INTO product_deliveries(approval_id,status) VALUES(?,'prepared')", (self.aid,))
+        board.run(self.db, self.now, take_actions=False)
+        self.assertEqual(board.counts(self.db)['needs_owner'], 0)
+
+    def test_bulk_owner_choices_only_mark_identified_items_as_notified(self):
+        for number in range(4):
+            if number:
+                self.aid = guardrails.request_approval('public_draft', 'Pack draft', 'Pack brief', db_path=self.db)
+            guardrails.decide(self.aid, True, self.db)
+            self.exhaust('pack')
+        board.run(self.db, self.now, take_actions=False)
+        with board.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT SUM(notified) FROM agent_board_threads').fetchone()[0], 3)
+        board.run(self.db, self.now, take_actions=False)
+        with board.connect(self.db) as conn:
+            self.assertEqual(conn.execute('SELECT SUM(notified) FROM agent_board_threads').fetchone()[0], 4)
 
     def test_writer_routes_real_rewrite_and_builder_requests_existing_guarded_fallback(self):
         self.question(1)

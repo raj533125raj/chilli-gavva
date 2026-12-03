@@ -64,7 +64,7 @@ def local_candidates(db_path=None, products_dir=None, now=None):
         if not rows:
             rows = [(*r, '') for r in query(conn, "SELECT id,title,payload FROM approvals WHERE kind='public_draft'")]
         metrics = query(conn, 'SELECT aid,MAX(views),SUM(sales) FROM pack_numbers GROUP BY aid')
-        numbers = {r[0]: (r[1] or 0, r[2] or 0) for r in metrics}
+        numbers = {r[0]: (r[1], r[2]) for r in metrics}
         rejects = dict(query(conn, "SELECT approval_id,COUNT(*) FROM council_debates WHERE verdict IN ('RETRY','REJECT') GROUP BY approval_id"))
     bank = keyword_bank.build_keyword_bank(Path(products_dir or ROOT / 'exported_content/products'))
     terms = [r['keyword'] for r in bank.get('keywords', []) if 4 <= len(r.get('keyword', '')) <= 65][:30]
@@ -83,18 +83,19 @@ def local_candidates(db_path=None, products_dir=None, now=None):
             spec = {}
         spec = spec if isinstance(spec, dict) else {}
         buyer = spec.get('buyer') or profile['buyer']
-        views, sales = numbers.get(aid, (0, 0))
+        views, sales = numbers.get(aid, (None, None))
         rejected = rejects.get(aid, 0)
         seasonal = season.in_season(title, now.date())
         for term in terms:
             if term.casefold() in str(payload).casefold():
                 continue  # propose an adjacent job, rather than duplicate the existing pack
             proposal = clean(dict(buyer=str(buyer)[:100], job='organize ' + term + ' with a reusable workflow',
-                format=kind, why=f'Own niche: {views} views, {sales} sales, {rejected} council objections; '
+                format=kind, why=f'Own niche: {views if views is not None else "unknown"} views, '
+                f'{sales if sales is not None else "unknown"} sales, {rejected} council objections; '
                 + ('season relevant' if seasonal else 'keyword bank gap'),
                 first_product_idea=term.title() + ' ' + kind.replace('_', ' ') + ' for ' + str(buyer)[:90]))
             if proposal:
-                score = sales * 20 + min(views, 1000) / 100 - rejected * 2 + int(seasonal) * 3 + int(delivery in ('ready', 'prepared'))
+                score = (sales or 0) * 20 + min(views or 0, 1000) / 100 - rejected * 2 + int(seasonal) * 3 + int(delivery in ('ready', 'prepared'))
                 candidates.append((score, proposal))
     return [p for _, p in sorted(candidates, key=lambda row: (-row[0], identity(row[1])))][:30]
 
