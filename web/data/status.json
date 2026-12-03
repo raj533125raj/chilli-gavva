@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-03T23:35:05Z",
+ "generated_at": "2026-12-03T23:38:46Z",
  "llm": {
   "calls_today": 68,
   "cap": 500
@@ -352,35 +352,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-03T23:35:05Z"
+   "checked_at": "2026-12-03T23:38:46Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-03T23:35:05Z"
+   "checked_at": "2026-12-03T23:38:46Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-03T23:35:05Z"
+   "checked_at": "2026-12-03T23:38:46Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-03T23:35:05Z"
+   "checked_at": "2026-12-03T23:38:46Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-03T23:35:05Z"
+   "checked_at": "2026-12-03T23:38:46Z"
   }
  ],
  "minutes": {
@@ -2393,10 +2393,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-03T23:35:05Z",
-  "last_run_end": "2026-12-03T23:35:05Z",
+  "last_run_start": "2026-12-03T23:38:46Z",
+  "last_run_end": "2026-12-03T23:38:46Z",
   "runner": "github-actions",
-  "run_id": "47228048619"
+  "run_id": "47228816647"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
