@@ -1,0 +1,111 @@
+--- a/tests/test_cxfa_migration.py
++++ b/tests/test_cxfa_migration.py
+@@ -11,26 +11,44 @@
+ 
+ 
+ class Migration(StateStore):
+-    def test_three_dual_saves_then_release_and_one_notice(self):
++    def saved_pair(self, send=None):
++        def git(*args):
++            return subprocess.check_output(['git', *args], cwd=self.root)
++        if not (self.root / '.git').exists():
++            git('init', '-q'); git('config', 'user.name', 'Test')
++            git('config', 'user.email', 'name@example.com')
++        pointer = store.prepare_save(self.root, self.client, send)
++        (self.root / 'agent_data.db.enc').write_bytes(b'paired fixture database')
++        git('add', '-f', store.POINTER, 'agent_data.db.enc', 'products.tar.gz.enc.parts')
++        git('commit', '-qm', 'fixture paired save')
++        return pointer
++
++    def test_six_dual_saves_then_release_and_one_notice(self):
+         sent = []
+         send = lambda text: sent.append(text) or True
+-        for n in range(1, 6):
+-            pointer = store.prepare_save(self.root,self.client,send)
++        for n in range(1, 9):
++            pointer = self.saved_pair(send)
+             self.assertEqual(pointer['successful_saves'], n)
+-            self.assertEqual(pointer['dual'], n <= 3)
+-        self.assertEqual(sent,['Products storage marindi ✅'])
+-        self.assertTrue((self.root/'products.tar.gz.enc.parts/SHA256').exists())
+-    def test_outage_after_migration_restages_parts_without_advancing_count(self):
+-        for _ in range(4): store.prepare_save(self.root,self.client)
++            self.assertEqual(pointer['dual'], n <= 6)
++        self.assertEqual(sent, ['Products storage marindi ✅'])
++        self.assertTrue((self.root / 'products.tar.gz.enc.parts/SHA256').exists())
++
++    def test_outage_after_migration_resets_consecutive_dual_saves(self):
++        for _ in range(7): self.saved_pair()
+         self.api.outage = True; self.archive.write_bytes(b'changed during API outage')
+-        pointer = store.prepare_save(self.root,self.client)
+-        self.assertEqual(pointer['mode'],'parts');self.assertTrue(pointer['dual'])
+-        self.assertEqual(pointer['successful_saves'],4)
++        pointer = self.saved_pair()
++        self.assertEqual(pointer['mode'], 'parts'); self.assertTrue(pointer['dual'])
++        self.assertEqual(pointer['successful_saves'], 0)
+         self.archive.unlink()
+-        self.assertEqual(store.restore_archive(self.root,None),'parts')
++        self.assertEqual(store.restore_archive(self.root, None), 'parts')
+         self.api.outage = False
+-        pointer = store.prepare_save(self.root,self.client)
+-        self.assertEqual(pointer['mode'],'release');self.assertFalse(pointer['dual'])
++        for n in range(1, 7):
++            pointer = self.saved_pair()
++            self.assertEqual(pointer['successful_saves'], n)
++            self.assertTrue(pointer['dual'])
++        pointer = self.saved_pair()
++        self.assertEqual(pointer['mode'], 'release'); self.assertFalse(pointer['dual'])
++
+     def test_size_alarm_once_and_failed_notification_retries(self):
+         sent=[]
+         descriptor=store.publish_archive(self.archive,self.client)
+@@ -66,7 +84,7 @@
+         self.assertLess(save.index('state_store.py prepare-save'),save.index('db_crypt.py encrypt'))
+         self.assertLess(save.index('db_crypt.py encrypt'),save.index('git commit'))
+         self.assertLess(save.index('push_state.sh'),save.index('state_store.py prune'))
+-        self.assertIn('git rm -r -q --cached --ignore-unmatch',save)
++        self.assertNotIn('git rm -r -q --cached --ignore-unmatch',save)
+         self.assertIn('products.version',save)
+         self.assertIn('state_store.py needs-parts',save)
+         self.assertNotIn('git add products.tar.gz.enc\n',save)
+--- a/tests/test_cxfa0_merge.py
++++ b/tests/test_cxfa0_merge.py
+@@ -15,7 +15,7 @@
+         self.assertLess(text.index('- name: Run tests first'), text.index('- name: Unpack private products'))
+         for line in text.splitlines():
+             if 'db_crypt.py pack-products' in line:
+-                self.assertIn('product_parts.py split', line)
++                self.assertNotIn('product_parts.py split', line)
+         self.assertIn('last_green.py" select',text)
+         self.assertIn('--outcome',text)
+         self.assertIn('products.tar.gz.enc.parts',last_green.STATE)
+@@ -23,5 +23,6 @@
+         self.assertIn('write_bytes(target, source.read_bytes())',Path(last_green.__file__).read_text())
+         self.assertIn('state_store.py verify-local && python3 scripts/db_crypt.py unpack-products', text)
+         save = text.split('- name: Save state')[1].split('- name: Update')[0]
++        self.assertIn('state_store.py prepare-save', save)
+         self.assertIn('products.tar.gz.enc.parts', save)
+         self.assertNotIn('git add products.tar.gz.enc\n', save)
+--- a/tests/test_workflow_scripts_run.py
++++ b/tests/test_workflow_scripts_run.py
+@@ -34,7 +34,7 @@
+             'scripts/pages_preflight.py': [([], 0)],
+             'scripts/db_crypt.py': [(['pack-products'], 0), (['encrypt'], 0),
+                                     (['decrypt'], 0), (['unpack-products'], 0)],
+-            'scripts/product_parts.py': [(['split'], 0), (['join'], 0)],
++            'status_card.py': [([], 0)],
+             'state_store.py': [(['prepare-save'], 0), (['restore'], 0),
+                                (['verify-local'], 0), (['needs-parts'], 0), (['prune'], 0)],
+             'run_failure.py': [(['run', 'export', '--', sys.executable, 'export_status.py'], 0),
+--- a/tests/test_agent_workflow_db.py
++++ b/tests/test_agent_workflow_db.py
+@@ -48,7 +48,8 @@
+         self.assertIn("products.tar.gz.enc.parts", loop)
+         self.assertNotIn("products.tar.gz.enc", loop)
+         self.assertIn("products.tar.gz.enc.parts", state)
+-        self.assertIn("python3 scripts/product_parts.py split", pack_step)
++        self.assertNotIn("python3 scripts/product_parts.py split", pack_step)
++        self.assertIn("python3 state_store.py prepare-save", save)
+         self.assertNotIn("exported_content", loop)
+         self.assertNotIn("exported_content", state)
+ 
