@@ -431,7 +431,8 @@ jobs:
         timeout-minutes: 2
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
-        run: python3 run_failure.py run pack -- bash -e -o pipefail -c 'python3 scripts/db_crypt.py pack-products && python3 scripts/product_parts.py split'
+        # prepare-save alone splits parts, after deciding whether dual writes remain.
+        run: python3 run_failure.py run pack -- python3 scripts/db_crypt.py pack-products
 
       - name: Gumroad autolist and free traffic
         id: autolist
@@ -463,7 +464,7 @@ jobs:
           fi
           action_rc=$?
           python3 export_status.py
-          python3 scripts/db_crypt.py pack-products && python3 scripts/product_parts.py split
+          python3 scripts/db_crypt.py pack-products
           pack_rc=$?
           python3 secret_guard.py --save
           guard_rc=$?
@@ -544,9 +545,7 @@ jobs:
             if [ "$p" = "products.tar.gz.enc.parts" ]; then
               if python3 state_store.py needs-parts; then
                 git add -f -- "$p"
-              else
-                git rm -r -q --cached --ignore-unmatch -- "$p"
-              fi
+              fi # Release-only saves retain the last committed parts for paired rollback.
             elif [ -e "$p" ]; then git add "$p"; fi
           done
           if git diff --cached --quiet; then

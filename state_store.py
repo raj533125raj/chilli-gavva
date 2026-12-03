@@ -19,6 +19,7 @@ ARCHIVE = 'products.tar.gz.enc'
 POINTER = 'products.version'
 TAG = 'robot-state'
 CHUNK = 1024 * 1024
+DUAL_SAVES = 6
 
 
 class StoreError(Exception):
@@ -297,6 +298,34 @@ def restore_archive(root=ROOT, client=None, previous=None):
                     continue
                 install_previous(root, old, database, candidate)
                 return 'previous paired snapshot'
+    if pointer and not pointer.get('dual', True) and pointer.get('last_parts'):
+        # Retained parts belong to an older DB. Restore the exact committed pair,
+        # never silently combine yesterday's products with today's database.
+        reference = validate(pointer['last_parts'])
+        revision = reference.get('revision', '')
+        if not re.fullmatch('[a-f0-9]{40}', revision):
+            raise StoreError('Invalid retained parts revision')
+        from tools.last_green import ensure_revision
+        if not ensure_revision(root, revision):
+            raise StoreError('Retained parts revision unavailable')
+        try:
+            old = validate(json.loads(subprocess.check_output(['git', 'show', revision + ':' + POINTER], cwd=root)))
+            database = subprocess.check_output(['git', 'show', revision + ':agent_data.db.enc'], cwd=root)
+        except (OSError, ValueError, subprocess.CalledProcessError):
+            raise StoreError('Retained parts pair unavailable') from None
+        if any(old[key] != reference[key] for key in ('asset', 'sha256', 'size')):
+            raise StoreError('Retained parts pointer mismatch')
+        from scripts import product_parts
+        candidate = root / (ARCHIVE + '.last-parts')
+        try:
+            if not product_parts.join(str(candidate), str(root / product_parts.PARTS_DIR)):
+                raise StoreError('Retained parts unavailable')
+            if candidate.stat().st_size != old['size'] or sha256(candidate) != old['sha256']:
+                raise StoreError('Retained parts checksum mismatch')
+            install_previous(root, old, database, candidate)
+        finally:
+            candidate.unlink(missing_ok=True)
+        return 'last parts paired snapshot'
     from scripts import product_parts
     if product_parts.join(str(archive), str(root / product_parts.PARTS_DIR)):
         if pointer and (sha256(archive) != pointer.get('sha256') or archive.stat().st_size != pointer.get('size')):
@@ -315,25 +344,39 @@ def prepare_save(root=ROOT, client=None, send=None):
     root = Path(root)
     path = root / POINTER
     old = json.loads(path.read_text()) if path.exists() else {}
-    count = max(0, int(old.get('successful_saves', 0)))
+    raw_count = old.get('successful_saves', 0)
+    count = raw_count if type(raw_count) is int and raw_count >= 0 else 0
     from scripts import product_parts
     failure = None
     try:
         if client is None:
             raise StoreError('Products storage credentials unavailable')
         pointer = publish_archive(root / ARCHIVE, client)
-        pointer.update(mode='release', successful_saves=count + 1, dual=count < 3)
+        pointer.update(mode='release', successful_saves=count + 1, dual=count < DUAL_SAVES)
     except (StoreError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         code = re.search(r'HTTP ([1-5][0-9]{2})', str(exc)) if isinstance(exc, StoreError) else None
         failure = 'HTTP ' + code.group(1) if code else ('credentials unavailable' if client is None else 'upload unavailable')
         # A failed upload cannot leave a pointer to an absent asset. Resume parts
         # even after migration, so a temporary Release outage never loses work.
-        product_parts.split(str(root / ARCHIVE), str(root / product_parts.PARTS_DIR))
         digest = sha256(root / ARCHIVE)
         pointer = dict(asset='products-' + digest[:16] + '.tar.gz.enc', sha256=digest,
                        size=(root / ARCHIVE).stat().st_size, mode='parts',
-                       successful_saves=count, dual=True)
+                       successful_saves=0, dual=True)
     pointer['previous'] = snapshot_references(root, old, pointer['asset'])
+    pointer['last_parts'] = old.get('last_parts')
+    if not pointer['dual'] and old.get('dual', True):
+        try:
+            revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root,
+                                               stderr=subprocess.DEVNULL).decode().strip()
+            committed = validate(json.loads(subprocess.check_output(
+                ['git', 'show', 'HEAD:' + POINTER], cwd=root, stderr=subprocess.DEVNULL)))
+            subprocess.check_output(['git', 'cat-file', '-e', 'HEAD:agent_data.db.enc'],
+                                    cwd=root, stderr=subprocess.DEVNULL)
+            pointer['last_parts'] = {key: committed[key] for key in ('asset', 'sha256', 'size')}
+            pointer['last_parts']['revision'] = revision
+        except (OSError, ValueError, StoreError, subprocess.CalledProcessError):
+            # Do not retire dual writes without a committed paired rollback.
+            pointer['dual'] = True
     pointer['release_ok'] = failure is None
     pointer['release_error'] = failure
     pointer['migration_notified'] = bool(old.get('migration_notified'))
@@ -386,8 +429,8 @@ def main(argv=None):
             print(health_line())
             return 0
         if args.action == 'needs-parts':
-            pointer = json.loads((ROOT / POINTER).read_text())
-            return 0 if pointer.get('dual') or pointer.get('mode') == 'parts' else 1
+            pointer = json.loads((ROOT / POINTER).read_text()) if (ROOT / POINTER).exists() else {}
+            return 0 if pointer.get('dual', True) or pointer.get('mode') == 'parts' else 1
         if args.action == 'verify-local':
             verify_local()
         else:

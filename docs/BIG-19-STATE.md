@@ -21,3 +21,16 @@ The existing `/health` renderer is in `runtime_health.py`, outside the BIG-19
 ownership list. This change supplies `state_store.health_line()` for the owned
 status-card/Worker integration; it does not silently modify the other renderer.
 No production asset was uploaded and no production state was changed locally.
+
+Migration now requires six consecutive dual uploads. A failure resets that
+streak. The seventh successful save can omit parts only when the preceding
+committed pointer and encrypted database exist. It retains that exact revision
+in `last_parts`; Release-only saves leave the committed parts in place. All
+splitting happens inside `prepare-save`, so an early pack step cannot overwrite
+the retained rollback snapshot at the transition. An unavailable Release can
+restore the retained parts together with their matching database and pointer.
+
+Earlier migration tests specify three uploads and deleting tracked parts. Those
+expectations conflict with BIG-19. They are outside this job's allowed test-file
+list and have been left unchanged; final verification must report that conflict
+explicitly until the lead updates or authorizes updating them.
