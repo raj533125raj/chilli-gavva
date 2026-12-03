@@ -504,6 +504,7 @@ jobs:
           # Only to encrypt the database and to compare it with the committed copy. Never printed.
           DB_KEY: ${{ secrets.DB_KEY }}
         run: |
+          python3 status_card.py
           python3 run_failure.py run save -- bash -e -o pipefail <<'ROBOT_STEP'
           # An outage is safe to save; a failed private-pack or exact-value guard is not.
           if [ "${{ steps.autolist.outputs.safe }}" != "true" ]; then
