@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "7220bb01d9a1";
+const CODE_HASH = "317cb52e2f51";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -117,12 +117,46 @@ export async function newestOwnerUpdate(env, fetchFn, now = Date.now()) {
   let newest = null;
   for (const u of data.result || []) {
     if (updateChat(u) === String(env.TELEGRAM_CHAT_ID)) {
+      try { await answerNicheCards(env, u, fetchFn); } catch { /* Normal inbox remains available. */ }
       try { await answerFromCard(env, u, fetchFn, now); } catch { /* Cache trouble cannot block the inbox path. */ }
       if (u.callback_query) await answerPendingButton(env, u.callback_query, fetchFn, now);
       if (Number.isInteger(u.update_id) && (newest === null || u.update_id > newest)) newest = u.update_id;
     }
   }
   return newest;
+}
+
+function validNicheCards(card, now) {
+  return card && card.version === 1 && Object.keys(card).sort().join(",") === "last_run,proposals,version"
+    && typeof card.last_run === "string" && card.last_run.length <= 32
+    && Number.isFinite(Date.parse(card.last_run)) && Date.parse(card.last_run) <= now + MINUTE
+    && Array.isArray(card.proposals) && card.proposals.length <= 3
+    && card.proposals.every(p => p && Object.keys(p).sort().join(",") === "id,text"
+      && Number.isSafeInteger(p.id) && p.id > 0 && p.id <= 1000000000
+      && typeof p.text === "string" && p.text.length <= 900 && p.text.split("\n").length <= 5
+      && (p.text.match(/Next:/g) || []).length === 1);
+}
+
+export async function answerNicheCards(env, update, fetchFn) {
+  if (!env.TELEGRAM_BOT_TOKEN || updateChat(update) !== String(env.TELEGRAM_CHAT_ID)
+      || !Number.isInteger(update.update_id) || typeof update.message?.text !== "string"
+      || !/^\/list(?:@\w+)?\s*$/i.test(update.message.text.trim())) return false;
+  const cards = await getJson(env, "niche-cards");
+  if (!validNicheCards(cards, Date.now())) return false;
+  for (const proposal of cards.proposals) {
+    const key = `niche-update:${update.update_id}:${proposal.id}`;
+    if (await env.STATE.get(key)) continue;
+    await env.STATE.put(key, "reserved", { expirationTtl: 604800 });
+    try {
+      await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method:"POST", headers:{"Content-Type":"application/json"}, signal:AbortSignal.timeout(1800),
+        body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:proposal.text,
+          reply_markup:{inline_keyboard:[[{text:"Approve",callback_data:`a:${proposal.id}`},
+            {text:"Reject",callback_data:`r:${proposal.id}`}]]}}),
+      });
+    } catch { /* Existing /approve ID and /reject ID remain the recovery path. */ }
+  }
+  return cards.proposals.length > 0;
 }
 
 const CARD_HEALTH = new Set(["Robot record ledu", "Robot pani chestondi", "Robot malli try chestondi"]);
@@ -336,6 +370,14 @@ export async function handle(request, env, now, fetchFn = fetch) {
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
   const s = settings(env);
   const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+
+  if (url.pathname === "/niche-cards" && request.method === "POST") {
+    if (!validNicheCards(body, now)) return json({error:"invalid owner cards"},400);
+    const previous=await getJson(env,"niche-cards");
+    if (Date.parse(previous.last_run)>Date.parse(body.last_run)) return json({error:"older owner cards"},409);
+    await env.STATE.put("niche-cards",JSON.stringify(body));
+    return json({ok:true});
+  }
 
   if (url.pathname === "/status-card" && request.method === "POST") {
     const card = validateCard(body, now);

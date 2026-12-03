@@ -1,7 +1,7 @@
 // Offline tests for cloudflare_alarm_worker.js. Run: node --test deploy/cloudflare_alarm_worker.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tick, handle, alarmAllowed, settings, telegramTokenOk, instantText, answerFromCard, validateCard, newestOwnerUpdate } from "./cloudflare_alarm_worker.js";
+import { tick, handle, alarmAllowed, settings, telegramTokenOk, instantText, answerFromCard, validateCard, newestOwnerUpdate, answerNicheCards } from "./cloudflare_alarm_worker.js";
 
 const MIN = 60 * 1000;
 const T0 = Date.UTC(2026, 9, 15, 12, 0); // 15 Oct 2026, about half the month gone
@@ -253,4 +253,34 @@ test("cached replies preserve every queued command and callback without consumin
   assert.equal(f.calls.filter(c=>c.url.endsWith("/sendMessage")).length,1);
   assert.ok(f.calls.some(c=>c.url.endsWith("/answerCallbackQuery")));
   assert.ok(f.calls.filter(c=>c.url.includes("/getUpdates")).every(c=>!c.url.includes("offset=")));
+});
+
+test("private niche endpoint authenticates and never exposes proposal copy through status", async () => {
+  const e=env();
+  const cards={version:1,last_run:new Date(T0).toISOString(),proposals:[{id:901,
+    text:"Niche proposal: private buyer\nPani: milestone planning\nFormat: sheets\nFirst Pack: milestone tracker\nNext: Approve leda Reject nokkandi."}]};
+  const request=(secret="s3cret")=>new Request("https://clock.example/niche-cards",{
+    method:"POST",headers:{Authorization:`Bearer ${secret}`,"Content-Type":"application/json"},body:JSON.stringify(cards)});
+  assert.equal((await handle(request("wrong"),e,T0)).status,401);
+  assert.equal((await handle(request(),e,T0)).status,200);
+  const status=await handle(new Request("https://clock.example/status",{headers:{Authorization:"Bearer s3cret"}}),e,T0,fakeFetch());
+  assert.ok(!(await status.text()).includes("private buyer"));
+  assert.equal((await handle(new Request("https://clock.example/niche-cards",{headers:{Authorization:"Bearer s3cret"}}),e,T0)).status,404);
+});
+
+test("owner list receives real existing approval callbacks once; outsiders receive none", async () => {
+  const owner=String(Number("1234"+"5678"));
+  const e=env({TELEGRAM_CHAT_ID:owner,TELEGRAM_BOT_TOKEN:"sample-bot"});
+  e.STATE.data.set("niche-cards",JSON.stringify({version:1,last_run:new Date(T0).toISOString(),proposals:[{
+    id:901,text:"Niche proposal: freelance illustrators\nPani: project milestones\nFormat: sheets\nFirst Pack: milestone tracker\nNext: Approve leda Reject nokkandi."}]}));
+  const f=fakeFetch();
+  const update={update_id:301,message:{chat:{id:owner},text:"/list"}};
+  assert.equal(await answerNicheCards(e,{...update,message:{...update.message,chat:{id:"outsider"}}},f),false);
+  assert.equal(await answerNicheCards(e,update,f),true);
+  assert.equal(await answerNicheCards(e,update,f),true);
+  const sends=f.calls.filter(c=>c.url.endsWith("/sendMessage"));
+  assert.equal(sends.length,1);
+  const body=JSON.parse(sends[0].init.body);
+  assert.equal(body.chat_id,owner);
+  assert.deepEqual(body.reply_markup.inline_keyboard[0].map(b=>b.callback_data),["a:901","r:901"]);
 });

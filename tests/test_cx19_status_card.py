@@ -71,6 +71,11 @@ class StatusCardTests(unittest.TestCase):
         self.assertFalse(self.card()['autolist'])
         self.assertEqual(self.card()['waiting'], [])
 
+    def test_explicit_owner_off_overrides_an_older_enabled_flag(self):
+        with sqlite3.connect(self.db) as conn:
+            conn.execute("INSERT INTO gumroad_settings VALUES('owner_off','true')")
+        self.assertFalse(self.card()['autolist'])
+
 
 class IntegratedRunTests(unittest.TestCase):
     def test_real_status_runner_invokes_board_scout_chores_and_optional_card_upload(self):

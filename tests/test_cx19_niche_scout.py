@@ -61,6 +61,7 @@ class ScoutTests(unittest.TestCase):
         self.run_scout(brainstorm=lambda p: [proposal(1), proposal(2)])
         with scout.connect(self.db) as conn:
             ids = [r[0] for r in conn.execute('SELECT approval_id FROM niche_scout_proposals ORDER BY approval_id')]
+        self.assertEqual({p['id'] for p in scout.pending_cards(self.db)}, set(ids))
         owner = int('1234' '5678')
         updates = [{'update_id': n + 1, 'callback_query': {'id': 'fixture-' + str(n),
                     'message': {'chat': {'id': owner}}, 'data': ('a:' if n == 0 else 'r:') + str(aid)}} for n, aid in enumerate(ids)]
@@ -70,6 +71,7 @@ class ScoutTests(unittest.TestCase):
         self.assertEqual(guardrails.get_approval(ids[0], self.db)['status'], 'approved')
         self.assertEqual(guardrails.get_approval(ids[1], self.db)['status'], 'rejected')
         self.assertEqual(scout.activate(self.db, self.sunday), 1)
+        self.assertEqual(scout.pending_cards(self.db), [])
 
     def test_local_metrics_rejects_keyword_gap_and_season_produce_real_evidence(self):
         aid = guardrails.request_approval('public_draft', '[Freelancer Trackers Agent] annual project tracker',

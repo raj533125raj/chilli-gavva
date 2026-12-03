@@ -7,8 +7,12 @@ queue state, the existing keyword bank and the fixed seasonal calendar. Missing
 evidence remains missing. No site is scraped. The optional AI request contains
 only a fixed generic brief, never local records, titles, metrics or buyer data.
 
-Proposals use the existing owner approval queue and its Approve/Reject buttons
-in `/list`. They are proposals rather than product drafts, so the draft
+Proposals use the existing owner approval queue. After the optional Worker
+redeploy, `/list` also sends up to three private proposal cards with Approve and
+Reject buttons. These use the existing inbox's `a:ID` and `r:ID` callbacks.
+The private cards use a separate authenticated endpoint and never enter the
+public-safe status payload. An older Worker still supports the existing
+`/approve ID` and `/reject ID` text commands. They are proposals rather than product drafts, so the draft
 auto-approval path does not approve them. On the next cycle, an approved
 proposal seeds its first product idea into the existing matching format's niche
 topic pool. The normal rotation consumes it through `niche_topics.fresh_tasks`;

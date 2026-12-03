@@ -53,14 +53,15 @@ def snapshot(db_path=None, now=None, root=ROOT, health_path=None):
         if not query(conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='product_deliveries'"):
             waiting = [(r[0], '') for r in query(conn, "SELECT status FROM approvals WHERE kind='public_draft' "
                        "AND status IN ('pending','approved') ORDER BY ts,id LIMIT 3")]
-        settings = dict(query(conn, "SELECT key,value FROM gumroad_settings WHERE key IN ('enabled','probe')"))
+        settings = dict(query(conn, "SELECT key,value FROM gumroad_settings WHERE key IN ('enabled','probe','owner_off')"))
         board_open = query(conn, "SELECT COUNT(*) FROM agent_board_threads WHERE state IN ('open','awaiting_owner','working','exhausted')")
         board_questions = query(conn, "SELECT COUNT(*) FROM agent_board_posts WHERE kind='question'")
         board_owner = query(conn, "SELECT COUNT(*) FROM agent_board_threads WHERE state='needs_owner'")
         try:
             enabled = json.loads(settings.get('enabled', 'false')) is True
             probe = json.loads(settings.get('probe', '{}'))
-            enabled = enabled and isinstance(probe, dict) and probe.get('ok') is True
+            enabled = (enabled and isinstance(probe, dict) and probe.get('ok') is True
+                       and json.loads(settings.get('owner_off', 'false')) is not True)
         except (ValueError, TypeError):
             enabled = False
     finally:
@@ -119,7 +120,12 @@ def run(db_path=None, now=None, path=None, call=None):
         identity = hashlib.sha256(str(db_path or ROOT).encode()).hexdigest()[:12]
         path = Path(os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()) / ('robot-status-card-' + identity + '.json')
     write(card, path)
-    return dict(card=card, published=publish(card, call))
+    published = publish(card, call)
+    # Proposal copy is private owner content; it never enters the status card.
+    import always_on
+    (call or always_on.call)('/niche-cards', dict(version=1, last_run=card['last_run'],
+                                               proposals=niche_scout.pending_cards(db_path)))
+    return dict(card=card, published=published)
 
 
 def main():

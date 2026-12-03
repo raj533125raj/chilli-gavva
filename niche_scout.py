@@ -107,6 +107,19 @@ def owner_text(proposal):
                       'Next: /list lo Approve leda Reject nokkandi.'])
 
 
+def pending_cards(db_path=None):
+    """Private owner cards, separate from the public-safe status payload."""
+    with connect(db_path) as conn:
+        rows = conn.execute("SELECT p.approval_id,p.data FROM niche_scout_proposals p JOIN approvals a "
+                            "ON a.id=p.approval_id WHERE a.status='pending' ORDER BY p.approval_id DESC LIMIT 3").fetchall()
+    cards = []
+    for aid, raw in rows:
+        proposal = clean(json.loads(raw))
+        if proposal:
+            cards.append(dict(id=aid, text=owner_text(proposal)))
+    return cards
+
+
 def activate(db_path=None, now=None):
     import niche_topics
     now = utc(now)
