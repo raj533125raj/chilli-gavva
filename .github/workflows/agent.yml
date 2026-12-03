@@ -559,6 +559,9 @@ jobs:
           # Prune only after the pointer has reached main; cleanup outages are harmless.
           python3 state_store.py prune || true
           ROBOT_STEP
+          # run_failure intentionally suppresses successful child output. Print
+          # the fixed storage result outside it, including safe fallback reasons.
+          python3 state_store.py health
 
       - name: Record independent save result
         if: always() && steps.gate.outputs.run == 'true'

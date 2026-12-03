@@ -69,14 +69,17 @@ class GitHub:
 
     def request(self, method, url, data=None, binary=False, size=None):
         headers = {'Authorization': 'Bearer ' + self.token,
-                   'Accept': 'application/octet-stream' if binary else 'application/vnd.github+json',
+                   # Uploads contain binary bytes but return JSON metadata. Only
+                   # a download negotiates an octet-stream response.
+                   'Accept': 'application/octet-stream' if binary and method == 'GET' else 'application/vnd.github+json',
                    'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'chilli-state-store'}
         if data is not None:
             headers['Content-Type'] = 'application/octet-stream' if binary else 'application/json'
             if size is not None:
                 headers['Content-Length'] = str(size)
         try:
-            return self.transport(urllib.request.Request(url, data=data, headers=headers, method=method), timeout=45)
+            return self.transport(urllib.request.Request(url, data=data, headers=headers, method=method),
+                                  timeout=120 if binary and method == 'POST' else 45)
         except (OSError, urllib.error.URLError) as exc:
             # Never render a request, URL query, response body or token.
             code = getattr(exc, 'code', None)
@@ -126,6 +129,11 @@ def publish_archive(archive, client):
     release = client.release(create=True)
     assets = client.assets(release['id'])
     existing = next((a for a in assets if a['name'] == pointer['asset']), None)
+    if existing is not None and existing.get('state') == 'starter':
+        # GitHub can leave a starter after an upstream upload error. It blocks
+        # every subsequent POST with 422 until explicitly removed.
+        client.json('DELETE', '/releases/assets/' + str(int(existing['id'])))
+        existing = None
     if existing is not None:
         # A failed/partial upload must never be accepted just because its name exists.
         if (existing.get('state') != 'uploaded' or existing.get('size') != pointer['size'] or
@@ -309,12 +317,15 @@ def prepare_save(root=ROOT, client=None, send=None):
     old = json.loads(path.read_text()) if path.exists() else {}
     count = max(0, int(old.get('successful_saves', 0)))
     from scripts import product_parts
+    failure = None
     try:
         if client is None:
             raise StoreError('Products storage credentials unavailable')
         pointer = publish_archive(root / ARCHIVE, client)
         pointer.update(mode='release', successful_saves=count + 1, dual=count < 3)
-    except (StoreError, OSError, ValueError, KeyError, TypeError, AttributeError):
+    except (StoreError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        code = re.search(r'HTTP ([1-5][0-9]{2})', str(exc)) if isinstance(exc, StoreError) else None
+        failure = 'HTTP ' + code.group(1) if code else ('credentials unavailable' if client is None else 'upload unavailable')
         # A failed upload cannot leave a pointer to an absent asset. Resume parts
         # even after migration, so a temporary Release outage never loses work.
         product_parts.split(str(root / ARCHIVE), str(root / product_parts.PARTS_DIR))
@@ -323,6 +334,8 @@ def prepare_save(root=ROOT, client=None, send=None):
                        size=(root / ARCHIVE).stat().st_size, mode='parts',
                        successful_saves=count, dual=True)
     pointer['previous'] = snapshot_references(root, old, pointer['asset'])
+    pointer['release_ok'] = failure is None
+    pointer['release_error'] = failure
     pointer['migration_notified'] = bool(old.get('migration_notified'))
     pointer['size_notified'] = bool(old.get('size_notified'))
     if pointer['dual']:
@@ -333,6 +346,20 @@ def prepare_save(root=ROOT, client=None, send=None):
         pointer['size_notified'] = bool(send('Products backup size ekkuva; old Packs archive check cheyandi.'))
     atomic(path, (json.dumps(pointer, sort_keys=True) + '\n').encode())
     return pointer
+
+
+def health_line(root=ROOT):
+    """Fixed public-safe wording; never expose API messages or pointer contents."""
+    try:
+        pointer = json.loads((Path(root) / POINTER).read_text())
+        count = max(0, int(pointer.get('successful_saves', 0)))
+        if pointer.get('release_ok') is True:
+            return 'Products: Release OK; ' + ('dual ' if pointer.get('dual') else 'release ') + str(count)
+        error = pointer.get('release_error')
+        error = error if error in ('credentials unavailable', 'upload unavailable') or re.fullmatch(r'HTTP [1-5][0-9]{2}', str(error)) else 'not confirmed'
+        return 'Products: Release ' + error + '; parts backup'
+    except (OSError, ValueError, TypeError):
+        return 'Products: storage record ledu'
 
 
 def verify_local(root=ROOT):
@@ -352,9 +379,12 @@ def verify_local(root=ROOT):
 def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('restore', 'prepare-save', 'prune', 'verify-local', 'needs-parts'))
+    parser.add_argument('action', choices=('restore', 'prepare-save', 'prune', 'verify-local', 'needs-parts', 'health'))
     args = parser.parse_args(argv)
     try:
+        if args.action == 'health':
+            print(health_line())
+            return 0
         if args.action == 'needs-parts':
             pointer = json.loads((ROOT / POINTER).read_text())
             return 0 if pointer.get('dual') or pointer.get('mode') == 'parts' else 1
@@ -370,7 +400,7 @@ def main(argv=None):
             elif args.action == 'prepare-save':
                 import notify
                 pointer = prepare_save(client=client, send=notify.send)
-                print('Products save mode: ' + pointer['mode'])
+                print(health_line())
             elif client is not None:
                 pointer = json.loads((ROOT / POINTER).read_text())
                 if pointer.get('mode') == 'release':
