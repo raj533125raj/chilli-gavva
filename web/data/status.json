@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-03T01:50:33Z",
+ "generated_at": "2026-12-03T02:19:21Z",
  "llm": {
   "calls_today": 47,
   "cap": 500
@@ -352,35 +352,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-03T01:50:33Z"
+   "checked_at": "2026-12-03T02:19:21Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-03T01:50:33Z"
+   "checked_at": "2026-12-03T02:19:21Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-03T01:50:33Z"
+   "checked_at": "2026-12-03T02:19:21Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-03T01:50:33Z"
+   "checked_at": "2026-12-03T02:19:21Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-03T01:50:33Z"
+   "checked_at": "2026-12-03T02:19:21Z"
   }
  ],
  "minutes": {
@@ -849,6 +849,18 @@
    "agent": "Unknown agent",
    "kind": "error",
    "label": "Recovery check",
+   "at": "2026-12-03T02:17:24Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-03T02:17:24Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
    "at": "2026-12-03T01:49:15Z"
   },
   {
@@ -1132,18 +1144,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-03T00:19:56Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-03T00:19:54Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-03T00:19:50Z"
   }
  ],
  "activity_events": [
@@ -2393,10 +2393,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-03T01:50:33Z",
-  "last_run_end": "2026-12-03T01:50:33Z",
+  "last_run_start": "2026-12-03T02:19:21Z",
+  "last_run_end": "2026-12-03T02:19:21Z",
   "runner": "github-actions",
-  "run_id": "47014402556"
+  "run_id": "47018440917"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
