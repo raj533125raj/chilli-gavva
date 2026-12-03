@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "a62e2fa958bb";
+const CODE_HASH = "4a6f2ccea05d";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -117,11 +117,65 @@ export async function newestOwnerUpdate(env, fetchFn, now = Date.now()) {
   let newest = null;
   for (const u of data.result || []) {
     if (updateChat(u) === String(env.TELEGRAM_CHAT_ID)) {
+      try { await answerFromCard(env, u, fetchFn, now); } catch { /* Cache trouble cannot block the inbox path. */ }
       if (u.callback_query) await answerPendingButton(env, u.callback_query, fetchFn, now);
       if (Number.isInteger(u.update_id) && (newest === null || u.update_id > newest)) newest = u.update_id;
     }
   }
   return newest;
+}
+
+const CARD_HEALTH = new Set(["Robot record ledu", "Robot pani chestondi", "Robot malli try chestondi"]);
+const CARD_WAITING = new Set(["Draft approval kosam", "Pack fix kosam", "Pack build kosam"]);
+const CARD_KEYS = ["version", "listed", "built_today", "listed_today", "health", "storage", "last_run", "waiting", "autolist"];
+
+export function validateCard(card, now = Date.now()) {
+  if (!card || typeof card !== "object" || Array.isArray(card)
+      || Object.keys(card).some(k => !CARD_KEYS.includes(k))
+      || JSON.stringify(card).length > 2048 || card.version !== 1) return null;
+  for (const key of ["listed", "built_today", "listed_today"]) {
+    if (!Number.isSafeInteger(card[key]) || card[key] < 0 || card[key] > 10000000) return null;
+  }
+  if (!CARD_HEALTH.has(card.health) || typeof card.autolist !== "boolean"
+      || !Array.isArray(card.waiting) || card.waiting.length > 3 || card.waiting.some(w => !CARD_WAITING.has(w))) return null;
+  if (typeof card.storage !== "string" || !/^Products: (?:storage record ledu|Release OK; (?:dual|release) \d+|Release (?:HTTP [1-5]\d\d|credentials unavailable|upload unavailable|not confirmed); parts backup)$/.test(card.storage)) return null;
+  if (typeof card.last_run !== "string" || card.last_run.length > 32 || !/T/.test(card.last_run)) return null;
+  const stamp = Date.parse(card.last_run);
+  if (!Number.isFinite(stamp) || stamp > now + MINUTE) return null;
+  return card;
+}
+
+export function instantText(text, card, now = Date.now()) {
+  if (typeof text !== "string" || !validateCard(card, now)) return null;
+  const command = text.trim().toLowerCase().replace(/^\/(\w+)@\w+(?=\s|$)/, "/$1");
+  if (!["/status", "/autolist status", "/today", "/listed", "/help", "/health"].includes(command)) return null;
+  const time = new Date(Date.parse(card.last_run) + 330 * MINUTE).toISOString().slice(11, 16);
+  const stamp = `(last run ${time})` + (now - Date.parse(card.last_run) > 1440 * MINUTE ? " · paata card" : "");
+  if (command === "/help") return `Help ${stamp}\n/status · /today · /listed\n/autolist status · /health\nNext: Kavalsina command pampandi.`;
+  if (command === "/health") return `Health ${stamp}\n${card.health}\n${card.storage}\nNext: /logs tho vivaram chudandi.`;
+  if (command === "/listed") return `Listed ${card.listed} ${stamp}\nEe roju listed ${card.listed_today}\nNext: Pack links kosam /packs pampandi.`;
+  if (command === "/autolist status") return `Autolist ${card.autolist ? "ON" : "OFF"} ${stamp}\n${card.health}\nNext: /autolist tho vivaram chudandi.`;
+  return `${command === "/today" ? "Ee roju" : "Status"} ${stamp}\nListed ${card.listed} · Built ${card.built_today} · Ee roju listed ${card.listed_today} · Auto ${card.autolist ? "ON" : "OFF"}\n${card.health}\nWaiting: ${card.waiting.join(" · ") || "ledu"}\nNext: /packs tho Packs chudandi.`;
+}
+
+export async function answerFromCard(env, update, fetchFn, now = Date.now()) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID
+      || updateChat(update) !== String(env.TELEGRAM_CHAT_ID) || !Number.isInteger(update.update_id)
+      || !update.message || typeof update.message.text !== "string") return false;
+  const text = instantText(update.message.text, await getJson(env, "status-card"), now);
+  if (!text) return false;
+  const key = `instant-update:${update.update_id}`;
+  if (await env.STATE.get(key)) return true;
+  // Reserve before sending. An ambiguous transport cannot send another copy
+  // next minute; the unchanged Telegram queue remains the recovery path.
+  await env.STATE.put(key, "reserved", { expirationTtl: 604800 });
+  try {
+    const response = await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(1800), body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
+    });
+    return response.ok && (await response.json()).ok === true;
+  } catch { return false; }
 }
 
 // "yes" when Telegram accepts the token saved in this Worker, "no" when it is rejected (for example an
@@ -279,6 +333,15 @@ export async function handle(request, env, now, fetchFn = fetch) {
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
   const s = settings(env);
   const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+
+  if (url.pathname === "/status-card" && request.method === "POST") {
+    const card = validateCard(body, now);
+    if (!card) return json({ error: "invalid status card" }, 400);
+    const previous = await getJson(env, "status-card");
+    if (Date.parse(previous.last_run) > Date.parse(card.last_run)) return json({ error: "older status card" }, 409);
+    await env.STATE.put("status-card", JSON.stringify(card));
+    return json({ ok: true });
+  }
 
   if (url.pathname === "/button-result" && request.method === "POST") {
     const id = body.query_id;

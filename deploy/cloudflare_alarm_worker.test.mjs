@@ -1,7 +1,7 @@
 // Offline tests for cloudflare_alarm_worker.js. Run: node --test deploy/cloudflare_alarm_worker.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tick, handle, alarmAllowed, settings, telegramTokenOk } from "./cloudflare_alarm_worker.js";
+import { tick, handle, alarmAllowed, settings, telegramTokenOk, instantText, answerFromCard, validateCard, newestOwnerUpdate } from "./cloudflare_alarm_worker.js";
 
 const MIN = 60 * 1000;
 const T0 = Date.UTC(2026, 9, 15, 12, 0); // 15 Oct 2026, about half the month gone
@@ -191,4 +191,66 @@ test("02:00 IST dispatches separate full tests once per night", async () => {
   assert.deepEqual(JSON.parse(full[0].init.body), { ref: 'main', inputs: {} });
   await tick(e, at + 24 * 60 * MIN, f);
   assert.equal(f.calls.filter(c => c.url.includes('nightly-tests.yml')).length, 2);
+});
+
+const card = () => ({version:1, listed:4, built_today:2, listed_today:1,
+  health:"Robot pani chestondi", storage:"Products: Release OK; dual 4",
+  last_run:new Date(T0).toISOString(), waiting:["Pack build kosam"], autolist:true});
+
+test("status card endpoint uses existing secret and rejects private or stale data", async () => {
+  const e = env();
+  const request = (data, secret = "s3cret") => new Request("https://clock.example/status-card", {
+    method:"POST", headers:{Authorization:`Bearer ${secret}`, "Content-Type":"application/json"}, body:JSON.stringify(data)});
+  assert.equal((await handle(request(card(), "wrong"),e,T0)).status,401);
+  assert.equal((await handle(request({...card(), token:"private"}),e,T0)).status,400);
+  assert.equal((await handle(request({...card(), waiting:["private title"]}),e,T0)).status,400);
+  assert.equal((await handle(request(card()),e,T0)).status,200);
+  const older = {...card(),last_run:new Date(T0-1000).toISOString()};
+  assert.equal((await handle(request(older),e,T0)).status,409);
+  assert.deepEqual(JSON.parse(e.STATE.data.get("status-card")),card());
+});
+
+test("all cached commands render short Tenglish with one Next and IST run time", () => {
+  for (const command of ["/status","/autolist status","/today","/listed","/help","/health","/status@sample_bot"]) {
+    const started = performance.now();
+    const text = instantText(command,card(),T0);
+    assert.ok(performance.now()-started < 2000);
+    assert.match(text,/\(last run 17:30\)/);
+    assert.ok(text.split("\n").length <= 5);
+    assert.equal((text.match(/Next:/g)||[]).length,1);
+  }
+  assert.equal(instantText("/autolist off",card(),T0),null);
+  assert.equal(instantText("/listed 3 remove",card(),T0),null);
+  assert.equal(instantText("/status",{...card(),autolist:"true"},T0),null);
+  assert.equal(validateCard({...card(),health:"private diagnostic"},T0),null);
+  assert.match(instantText("/today",card(),T0+1500*MIN),/paata card/);
+});
+
+test("cached answers are owner only and repeated peeks send one response", async () => {
+  const owner = String(Number("1234"+"5678"));
+  const e = env({TELEGRAM_CHAT_ID:owner,TELEGRAM_BOT_TOKEN:"sample-bot"});
+  e.STATE.data.set("status-card",JSON.stringify(card()));
+  const f = fakeFetch();
+  const update = {update_id:901,message:{chat:{id:owner},text:"/status"}};
+  assert.equal(await answerFromCard(e,{...update,message:{...update.message,chat:{id:"outsider"}}},f,T0),false);
+  assert.equal(await answerFromCard(e,update,f,T0),true);
+  assert.equal(await answerFromCard(e,update,f,T0),true);
+  const sends=f.calls.filter(c=>c.url.endsWith("/sendMessage"));
+  assert.equal(sends.length,1);
+  assert.equal(JSON.parse(sends[0].init.body).chat_id,owner);
+  assert.ok(sends[0].init.signal instanceof AbortSignal);
+});
+
+test("cached replies preserve every queued command and callback without consuming updates", async () => {
+  const owner=String(Number("1234"+"5678"));
+  const e=env({TELEGRAM_CHAT_ID:owner,TELEGRAM_BOT_TOKEN:"sample-bot"});
+  e.STATE.data.set("status-card",JSON.stringify(card()));
+  const updates=[{update_id:100,message:{chat:{id:owner},text:"/today"}},
+    {update_id:101,message:{chat:{id:owner},text:"build my Pack"}},
+    {update_id:102,callback_query:{id:"sample-query",message:{chat:{id:owner}},data:"a:1"}}];
+  const f=fakeFetch(updates);
+  assert.equal(await newestOwnerUpdate(e,f,T0),102);
+  assert.equal(f.calls.filter(c=>c.url.endsWith("/sendMessage")).length,1);
+  assert.ok(f.calls.some(c=>c.url.endsWith("/answerCallbackQuery")));
+  assert.ok(f.calls.filter(c=>c.url.includes("/getUpdates")).every(c=>!c.url.includes("offset=")));
 });
