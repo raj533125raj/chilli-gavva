@@ -54,6 +54,9 @@ def snapshot(db_path=None, now=None, root=ROOT, health_path=None):
             waiting = [(r[0], '') for r in query(conn, "SELECT status FROM approvals WHERE kind='public_draft' "
                        "AND status IN ('pending','approved') ORDER BY ts,id LIMIT 3")]
         settings = dict(query(conn, "SELECT key,value FROM gumroad_settings WHERE key IN ('enabled','probe')"))
+        board_open = query(conn, "SELECT COUNT(*) FROM agent_board_threads WHERE state IN ('open','awaiting_owner','working','exhausted')")
+        board_questions = query(conn, "SELECT COUNT(*) FROM agent_board_posts WHERE kind='question'")
+        board_owner = query(conn, "SELECT COUNT(*) FROM agent_board_threads WHERE state='needs_owner'")
         try:
             enabled = json.loads(settings.get('enabled', 'false')) is True
             probe = json.loads(settings.get('probe', '{}'))
@@ -80,7 +83,10 @@ def snapshot(db_path=None, now=None, root=ROOT, health_path=None):
     card = dict(version=1, listed=len(listed), built_today=sum(owner_day(r[0]) == today for r in built),
                 listed_today=sum(owner_day(r[0]) == today for r in listed), health=health,
                 storage=state_store.health_line(root), last_run=now.isoformat(timespec='seconds'),
-                waiting=labels[:3], autolist=enabled)
+                waiting=labels[:3], autolist=enabled,
+                agent_counts=dict(open=board_open[0][0] if board_open else 0,
+                                  questions=board_questions[0][0] if board_questions else 0,
+                                  needs_owner=board_owner[0][0] if board_owner else 0))
     if len(json.dumps(card).encode()) > MAX_BYTES:
         raise ValueError('Status card exceeded its public contract')
     return card
@@ -102,6 +108,8 @@ def publish(card, call=None):
 
 
 def run(db_path=None, now=None, path=None, call=None):
+    import agent_board
+    agent_board.run(db_path=db_path, now=now)
     import niche_scout
     niche_scout.run(db_path=db_path, now=now)
     card = snapshot(db_path, now)

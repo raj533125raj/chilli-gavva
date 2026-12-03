@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "4a6f2ccea05d";
+const CODE_HASH = "7220bb01d9a1";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -127,7 +127,7 @@ export async function newestOwnerUpdate(env, fetchFn, now = Date.now()) {
 
 const CARD_HEALTH = new Set(["Robot record ledu", "Robot pani chestondi", "Robot malli try chestondi"]);
 const CARD_WAITING = new Set(["Draft approval kosam", "Pack fix kosam", "Pack build kosam"]);
-const CARD_KEYS = ["version", "listed", "built_today", "listed_today", "health", "storage", "last_run", "waiting", "autolist"];
+const CARD_KEYS = ["version", "listed", "built_today", "listed_today", "health", "storage", "last_run", "waiting", "autolist", "agent_counts"];
 
 export function validateCard(card, now = Date.now()) {
   if (!card || typeof card !== "object" || Array.isArray(card)
@@ -136,6 +136,9 @@ export function validateCard(card, now = Date.now()) {
   for (const key of ["listed", "built_today", "listed_today"]) {
     if (!Number.isSafeInteger(card[key]) || card[key] < 0 || card[key] > 10000000) return null;
   }
+  if (card.agent_counts !== undefined && (!card.agent_counts || typeof card.agent_counts !== "object"
+      || Object.keys(card.agent_counts).sort().join(",") !== "needs_owner,open,questions"
+      || Object.values(card.agent_counts).some(n => !Number.isSafeInteger(n) || n < 0 || n > 10000000))) return null;
   if (!CARD_HEALTH.has(card.health) || typeof card.autolist !== "boolean"
       || !Array.isArray(card.waiting) || card.waiting.length > 3 || card.waiting.some(w => !CARD_WAITING.has(w))) return null;
   if (typeof card.storage !== "string" || !/^Products: (?:storage record ledu|Release OK; (?:dual|release) \d+|Release (?:HTTP [1-5]\d\d|credentials unavailable|upload unavailable|not confirmed); parts backup)$/.test(card.storage)) return null;
@@ -155,7 +158,7 @@ export function instantText(text, card, now = Date.now()) {
   if (command === "/health") return `Health ${stamp}\n${card.health}\n${card.storage}\nNext: /logs tho vivaram chudandi.`;
   if (command === "/listed") return `Listed ${card.listed} ${stamp}\nEe roju listed ${card.listed_today}\nNext: Pack links kosam /packs pampandi.`;
   if (command === "/autolist status") return `Autolist ${card.autolist ? "ON" : "OFF"} ${stamp}\n${card.health}\nNext: /autolist tho vivaram chudandi.`;
-  return `${command === "/today" ? "Ee roju" : "Status"} ${stamp}\nListed ${card.listed} · Built ${card.built_today} · Ee roju listed ${card.listed_today} · Auto ${card.autolist ? "ON" : "OFF"}\n${card.health}\nWaiting: ${card.waiting.join(" · ") || "ledu"}\nNext: /packs tho Packs chudandi.`;
+  return `${command === "/today" ? "Ee roju" : "Status"} ${stamp}\nListed ${card.listed} · Built ${card.built_today} · Ee roju listed ${card.listed_today} · Auto ${card.autolist ? "ON" : "OFF"}\n${card.health} · Agent questions ${card.agent_counts?.open || 0}\nWaiting: ${card.waiting.join(" · ") || "ledu"}\nNext: /packs tho Packs chudandi.`;
 }
 
 export async function answerFromCard(env, update, fetchFn, now = Date.now()) {
