@@ -102,6 +102,8 @@ def publish(card, call=None):
 
 
 def run(db_path=None, now=None, path=None, call=None):
+    import niche_scout
+    niche_scout.run(db_path=db_path, now=now)
     card = snapshot(db_path, now)
     if path is None:
         identity = hashlib.sha256(str(db_path or ROOT).encode()).hexdigest()[:12]
