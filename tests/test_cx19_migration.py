@@ -96,3 +96,16 @@ class MigrationTests(unittest.TestCase):
         for name in ('Pack private products', 'Gumroad autolist and free traffic'):
             self.assertNotIn('product_parts.py split', steps[name]['run'])
         self.assertIn('state_store.py prepare-save', save)
+
+    def test_production_card_queue_acceptance_marks_switch_once_without_direct_delivery(self):
+        import guardrails
+        for n in range(1, 7): self.save(n)
+        notices = str(self.root / 'notices.db')
+        sender = lambda text: store.queue_notice(text, notices)
+        self.archive.write_bytes(b'encrypted release-only snapshot')
+        pointer = store.prepare_save(self.root, self.client, sender)
+        self.assertTrue(pointer['migration_notified'])
+        store.prepare_save(self.root, self.client, sender)
+        with guardrails.connect(notices) as conn:
+            rows = conn.execute("SELECT text FROM message_events WHERE category='Products storage marindi'").fetchall()
+        self.assertEqual(rows, [('Products storage marindi ✅',)])

@@ -423,6 +423,13 @@ def authentication_headers(client=None):
         return {'github-authentication-token-expiration': value} if isinstance(value, str) else {}
 
 
+def queue_notice(text, db_path=None):
+    """A durable card enqueue is acceptance; it need not send immediately."""
+    import message_diet
+    group = 'Products storage marindi' if text == 'Products storage marindi ✅' else 'Products backup check'
+    return message_diet.enqueue(text, db_path=db_path, group=group)
+
+
 def verify_local(root=ROOT):
     root = Path(root)
     archive = root / ARCHIVE
@@ -456,8 +463,7 @@ def main(argv=None):
             if args.action == 'restore':
                 print('Products snapshot: ' + restore_archive(client=client))
             elif args.action == 'prepare-save':
-                import notify
-                pointer = prepare_save(client=client, send=notify.send)
+                pointer = prepare_save(client=client, send=queue_notice)
                 print(health_line())
             elif client is not None:
                 pointer = json.loads((ROOT / POINTER).read_text())

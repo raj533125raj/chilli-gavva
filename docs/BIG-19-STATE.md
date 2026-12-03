@@ -44,3 +44,9 @@ and completed three after-save robot cycles. Twelve real buyer packs were
 present. The test took 275.434 seconds; only its Release HTTP transport was
 replaced with an official-API-shaped encrypted local fixture. Other Python
 network connections were refused. No GitHub push was performed.
+
+Production switch notices use durable card-queue acceptance. The ordinary
+notification sender returns false when a message is queued rather than sent;
+using that return value would retry the migration note on later days. The
+storage CLI now records acceptance after a real outbox insert, with no direct
+Telegram delivery and no duplicate note on subsequent Release-only saves.
