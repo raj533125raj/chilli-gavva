@@ -57,15 +57,24 @@ parent = os.environ.get('RUNNER_TEMP') or ('/private/tmp' if sys.platform == 'da
 work = Path(parent) / 'chilli-ci-parity'
 if '--workspace' in arguments:
     work = Path(arguments[arguments.index('--workspace') + 1])
+for argument in arguments:
+    if argument.startswith('--workspace='):
+        work = Path(argument.split('=', 1)[1])
 work = work.resolve()
 # One parity invocation per source, including invocations with another workspace.
 lock_path = Path(tempfile.gettempdir()) / 'chilli-ci-parity.lock'
-with lock_path.open('a') as lock:
+with lock_path.open('a+') as lock:
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         print('CI PARITY: FAIL — another parity workspace is active', file=sys.stderr)
         sys.exit(1)
+    lock.seek(0)
+    previous = lock.read().strip()
+    if previous and Path(previous).resolve() != work and (Path(previous) / 'source.json').exists():
+        print('CI PARITY: FAIL — reuse the retained workspace: ' + previous, file=sys.stderr)
+        sys.exit(1)
+    lock.seek(0); lock.truncate(); lock.write(str(work)); lock.flush()
     if prepare_only:
         try:
             print(shallow_checkout(work))

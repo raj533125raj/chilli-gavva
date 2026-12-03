@@ -1,9 +1,12 @@
 """Exercise the actual parity entry point with unreachable large history."""
 import json
+import contextlib
+import io
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -61,3 +64,23 @@ class DiskTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'unowned'):
                 entry_namespace()['shallow_checkout'](temp)
             self.assertEqual(owner.read_text(), 'keep')
+
+    def test_actual_entry_cleans_only_pass_and_keeps_evidence(self):
+        from tools import ci_parity
+        source = SCRIPT.read_text().split("<<'PY'\n", 1)[1].rsplit('\nPY', 1)[0]
+        for status in (0, 1):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as temp:
+                work = Path(temp).resolve() / 'work'; work.mkdir()
+                (work / 'source.json').write_text(json.dumps(str(ci_parity.ROOT)))
+                (work / 'focused.log').write_text('Ran 1 test OK')
+                with patch.object(ci_parity, 'main', return_value=status), \
+                        patch.object(ci_parity, 'sync_checkout', ci_parity.sync_checkout), \
+                        patch('tempfile.gettempdir', return_value=temp), \
+                        patch.object(sys, 'argv', ['entry', '--workspace=' + str(work)]), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaises(SystemExit) as stopped:
+                        exec(source, {'__name__': 'parity_cli'})
+                self.assertEqual(stopped.exception.code, status)
+                self.assertEqual(work.exists(), bool(status))
+                if not status:
+                    self.assertEqual((work.with_name('work-evidence') / 'focused.log').read_text(), 'Ran 1 test OK')

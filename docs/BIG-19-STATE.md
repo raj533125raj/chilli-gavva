@@ -34,3 +34,13 @@ Earlier migration tests specify three uploads and deleting tracked parts. Those
 expectations conflict with BIG-19. They are outside this job's allowed test-file
 list and have been left unchanged; final verification must report that conflict
 explicitly until the lead updates or authorizes updating them.
+
+The opt-in `tests.test_cx19_workflow` rehearsal passed three actual save blocks
+from `agent.yml` against a local bare origin. Five prior dual uploads were
+actually prepared and committed to the fixture. The next three workflow saves
+recorded counts six (dual), seven (Release), and eight (Release). It then
+restored the Release asset, restored the exact sixth-save parts/database pair,
+and completed three after-save robot cycles. Twelve real buyer packs were
+present. The test took 275.434 seconds; only its Release HTTP transport was
+replaced with an official-API-shaped encrypted local fixture. Other Python
+network connections were refused. No GitHub push was performed.
