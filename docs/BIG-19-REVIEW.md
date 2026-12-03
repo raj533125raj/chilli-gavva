@@ -35,3 +35,12 @@ The board's owner-choice event is durable, contains actionable pack IDs, and is
 deduplicated. Its unowned `message_diet.py` renderer currently includes custom
 event categories in morning as well as evening cards. An evening-only category
 needs that renderer's ownership scope; no timing guarantee is claimed here.
+
+The [evening-card review patch](BIG-19-EVENING-CARD.patch) proposes that renderer
+change without applying it. Morning cards neither show nor consume the board
+event; evening cards keep the existing delivery budget. Tests execute the
+proposed renderer in memory with a temporary database and a recording sender.
+Weekday and Sunday morning/evening delivery, duplicate prevention, and loading
+the already-applied proposal passed: 18 tests in 1.817 seconds, including the
+three required guards. `git apply --check` passes. CXQC-1 remains unfinished
+until the renderer change is authorised, applied and verified in production.

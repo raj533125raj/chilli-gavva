@@ -1,0 +1,30 @@
+--- a/message_diet.py
++++ b/message_diet.py
+@@ -11,6 +11,7 @@
+ 
+ DELIVERING = contextvars.ContextVar('budgeted_delivery', default=False)
+ DATABASE = contextvars.ContextVar('notification_database', default=None)
++EVENING_ONLY = 'Agent board: owner choice kavali'
+ 
+ 
+ def short_notice(text):
+@@ -178,7 +179,7 @@
+         lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi{reason} — robot sari chestondi"
+     names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
+              'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
+-    summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6))
++    summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6) and (k!=EVENING_ONLY or kind=='evening'))
+     if notification_hours.local_now(now).weekday()==6:
+         import robot_health
+         health=robot_health.snapshot(db_path,now)
+@@ -237,8 +238,8 @@
+     sent=dispatch(card(kind,db_path,now,limit), send, db_path, now, kind)
+     if sent:
+         with connect(db_path) as conn:
+-            conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?)',
+-                         (limit,'optional','proposal',local.weekday()==6))
++            conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?) AND (category!=? OR ?)',
++                         (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,kind=='evening'))
+     return sent
+ 
+ 
