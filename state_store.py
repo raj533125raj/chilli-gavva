@@ -405,6 +405,24 @@ def health_line(root=ROOT):
         return 'Products: storage record ledu'
 
 
+def configured_client():
+    """Keep credential access inside the existing authenticated transport."""
+    try:
+        return GitHub(os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GITHUB_TOKEN'))
+    except StoreError:
+        return None
+
+
+def authentication_headers(client=None):
+    """Return only optional expiry metadata from a read-only repository probe."""
+    client = client or configured_client()
+    if client is None:
+        return {}
+    with client.request('GET', client.base) as response:
+        value = response.headers.get('GitHub-Authentication-Token-Expiration')
+        return {'github-authentication-token-expiration': value} if isinstance(value, str) else {}
+
+
 def verify_local(root=ROOT):
     root = Path(root)
     archive = root / ARCHIVE
@@ -434,10 +452,7 @@ def main(argv=None):
         if args.action == 'verify-local':
             verify_local()
         else:
-            try:
-                client = GitHub(os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GITHUB_TOKEN'))
-            except StoreError:
-                client = None
+            client = configured_client()
             if args.action == 'restore':
                 print('Products snapshot: ' + restore_archive(client=client))
             elif args.action == 'prepare-save':

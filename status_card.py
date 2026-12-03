@@ -108,6 +108,8 @@ def publish(card, call=None):
 
 
 def run(db_path=None, now=None, path=None, call=None):
+    import chores
+    chores.run(db_path=db_path, now=now)
     import agent_board
     agent_board.run(db_path=db_path, now=now)
     import niche_scout

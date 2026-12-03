@@ -70,3 +70,25 @@ class StatusCardTests(unittest.TestCase):
             conn.execute("UPDATE gumroad_settings SET value='{}' WHERE key='probe'")
         self.assertFalse(self.card()['autolist'])
         self.assertEqual(self.card()['waiting'], [])
+
+
+class IntegratedRunTests(unittest.TestCase):
+    def test_real_status_runner_invokes_board_scout_chores_and_optional_card_upload(self):
+        import guardrails
+        import product_council
+        with tempfile.TemporaryDirectory() as temp:
+            db = str(Path(temp) / 'integrated.db')
+            aid = guardrails.request_approval('public_draft', 'Specific buyer draft', 'Private product brief', db_path=db)
+            product_council.log_debate(aid, 1, 'council_summary', 'NEEDS YOU', 'buyer too broad', db_path=db)
+            now = dt.datetime(2026, 12, 6, 7, tzinfo=dt.timezone.utc)
+            calls = []
+            with patch.dict('os.environ', {}, clear=True), patch('guardrails.can_call_llm', return_value=False):
+                result = status_card.run(db, now, Path(temp) / 'card.json', lambda *args: calls.append(args) or {'ok': True})
+            self.assertTrue(result['published'])
+            self.assertEqual(result['card']['agent_counts']['questions'], 1)
+            self.assertNotIn('Private product brief', json.dumps(result['card']))
+            self.assertEqual(calls[0][0], '/status-card')
+            with guardrails.connect(db) as conn:
+                self.assertEqual(conn.execute('SELECT COUNT(*) FROM chores_checks').fetchone()[0], 1)
+                self.assertEqual(conn.execute('SELECT COUNT(*) FROM niche_scout_weeks').fetchone()[0], 1)
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM tasks WHERE kind='rewrite'").fetchone()[0], 1)
