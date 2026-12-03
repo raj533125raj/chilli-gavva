@@ -31,6 +31,7 @@ def connect(db_path=None):
 
 
 def clean(proposal):
+    import keyword_bank
     import secret_guard
     import workforce
     if not isinstance(proposal, dict) or set(proposal) != set(FIELDS) or proposal.get('format') not in FORMATS:
@@ -41,7 +42,8 @@ def clean(proposal):
         if not isinstance(value, str) or not value.strip() or len(value) > 220 or '\n' in value:
             return None
         value = value.strip()
-        if secret_guard.scan_text(value, env_secrets=[]) or workforce.off_limits(value) or re.search(r'https?://|@|\bNext:', value, re.I):
+        if (secret_guard.scan_text(value, env_secrets=[]) or workforce.off_limits(value)
+                or keyword_bank.contains_brand_or_money(value) or re.search(r'https?://|@|\bNext:', value, re.I)):
             return None
         result[key] = value
     if len(result['buyer'].split()) < 2 or len(result['job'].split()) < 3:

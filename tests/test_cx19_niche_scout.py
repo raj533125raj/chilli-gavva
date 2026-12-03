@@ -91,6 +91,7 @@ class ScoutTests(unittest.TestCase):
         bad = proposal(); bad['format'] = 'physical-course'
         self.assertEqual(self.run_scout(brainstorm=lambda p: [bad, {'buyer': 'unknown'}])['proposed'], 0)
         self.assertIsNone(scout.clean({**proposal(), 'why': 'Visit https://example.com/private'}))
+        self.assertIsNone(scout.clean({**proposal(), 'why': 'Suggested price ' + chr(36) + str(9)}))
         text = scout.owner_text(proposal())
         self.assertEqual(len(text.splitlines()), 5)
         self.assertEqual(text.count('Next:'), 1)
