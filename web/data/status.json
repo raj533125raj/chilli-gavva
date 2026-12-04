@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-04T01:39:57Z",
+ "generated_at": "2026-12-04T02:10:36Z",
  "llm": {
   "calls_today": 29,
   "cap": 500
@@ -346,35 +346,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-04T01:39:57Z"
+   "checked_at": "2026-12-04T02:10:36Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-04T01:39:57Z"
+   "checked_at": "2026-12-04T02:10:36Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-04T01:39:57Z"
+   "checked_at": "2026-12-04T02:10:36Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-04T01:39:57Z"
+   "checked_at": "2026-12-04T02:10:36Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-04T01:39:57Z"
+   "checked_at": "2026-12-04T02:10:36Z"
   }
  ],
  "minutes": {
@@ -645,11 +645,11 @@
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 480
+   "count": 477
   },
   {
    "reason": "Target audience unclear",
-   "count": 254
+   "count": 251
   },
   {
    "reason": "Formatting or rubric issue",
@@ -657,11 +657,11 @@
   },
   {
    "reason": "Risky or prohibited claim",
-   "count": 152
+   "count": 147
   },
   {
    "reason": "Unclear value over free template",
-   "count": 35
+   "count": 34
   }
  ],
  "report": {
@@ -839,6 +839,12 @@
   }
  ],
  "loop_events": [
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-04T02:08:39Z"
+  },
   {
    "agent": "Unknown agent",
    "kind": "error",
@@ -1132,12 +1138,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-04T00:10:46Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-04T00:10:45Z"
   }
  ],
  "activity_events": [
@@ -2387,10 +2387,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-04T01:39:57Z",
-  "last_run_end": "2026-12-04T01:39:57Z",
+  "last_run_start": "2026-12-04T02:10:36Z",
+  "last_run_end": "2026-12-04T02:10:36Z",
   "runner": "github-actions",
-  "run_id": "47245101501"
+  "run_id": "47249198283"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
