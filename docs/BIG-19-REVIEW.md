@@ -43,4 +43,4 @@ proposed renderer in memory with a temporary database and a recording sender.
 Weekday and Sunday morning/evening delivery, duplicate prevention, and loading
 the already-applied proposal passed: 18 tests in 1.817 seconds, including the
 three required guards. `git apply --check` passes. CXQC-1 remains unfinished
-until the renderer change is authorised, applied and verified in production.
+until the renderer change is authorised, applied and verified in full parity.

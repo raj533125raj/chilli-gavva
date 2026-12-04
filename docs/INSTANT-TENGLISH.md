@@ -14,6 +14,11 @@ can still take up to a minute**. This does not prove a two-second end-to-end
 reply. Adding a webhook would block the existing Python polling inbox and
 requires changes outside BIG-19's file ownership. No webhook is installed here.
 
+The existing Mac heartbeat and monthly hard-cap checks also gate the door-bell
+peek. While either prevents a peek, the Worker does not send a cached reply;
+the normal Mac or next eligible robot run remains the command handler. The
+one-minute estimate applies only while the door bell is eligible to poll.
+
 The Worker only answers the configured owner chat. It does not consume updates:
 all messages and buttons still follow the existing run path, and a later run
 may also send its detailed reply. Repeated peeks reserve one cached response
