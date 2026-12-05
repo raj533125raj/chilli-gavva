@@ -1,4 +1,4 @@
-1. Work is saved locally on robot-cx19; nothing was pushed to GitHub.
+1. BIG-19 is unfinished; work is saved locally on robot-cx19 and nothing was pushed.
 2. Parity uses one shallow workspace and refuses to start below 15 GB free.
 3. Release saves report their real result, including fallback failures.
 4. After six successful dual saves, new saves keep the last paired parts backup for rollback.

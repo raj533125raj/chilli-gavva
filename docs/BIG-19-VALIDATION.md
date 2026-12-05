@@ -13,6 +13,32 @@ The latest Python 3.11/Pillow-only full unit phase reported:
 Total tests run: 9980 | Failures: 6 | Errors: 0 | Skipped: 20 | Time: 1749.39s
 ```
 
+The complete `--github-like` parity invocation then finished every remaining
+phase:
+
+| Phase | Actual result |
+| --- | --- |
+| UTC 19:45, 01:15, 07:00 and Sunday 06:30 | Each: 2,607 tests, zero failures, zero errors, seven skipped; OK. |
+| Planted runner state and fixture database | Unchanged after all unit/clock tests. |
+| Buyer packs | Twelve valid ZIPs and listings retained. |
+| After-save | Three robot cycles OK. |
+| Selling | PASS, including encrypted restore and a five-line evening card. |
+| Live selling day | Normal and test-timeout fallback scenarios PASS; no stale replay messages. |
+| Workflow | Normal, timeout and Sunday variants PASS; three cycles each. |
+
+The invocation ended `CI PARITY: FAIL` because of the six unit assertions
+below. Its workspace was retained for review. The later rehearsal passes do
+not turn that full-suite result into a pass. Rehearsals use offline fixture
+transports and a local bare Git origin, with no production publishing.
+
+After parity finished, the opt-in migration workflow test was rerun with all
+three guards in the same checkout: `Ran 15 tests in 266.101s`, `OK`. Five
+dual saves were genuinely prepared and committed before the three workflow
+saves. Those saves recorded six (dual), seven and eight (Release). The test
+then restored Release data, restored the exact sixth-save parts/database pair,
+and completed three more after-save robot cycles. Only the Release HTTP
+transport was replaced with the encrypted local API fixture.
+
 The six failing assertions are in these unmodified files:
 
 | File | Conflict with BIG-19 |
@@ -28,6 +54,12 @@ that rollback snapshot before the save decision. These old assertions have
 not been bypassed. The [legacy-test proposal](BIG-19-LEGACY-TESTS.patch) is
 review material and has not been applied. The earlier three credential-boundary
 failures were fixed in the owned workflow code and are absent from this run.
+
+The legacy proposal was rechecked against that runtime after the rehearsals:
+`Ran 39 tests in 12.877s`, `OK`. Its proposed test source was executed in
+memory; no original test file was edited. Both review patches pass
+`git apply --check`. This validates review material, while the unmodified full
+suite still has the six failures stated above.
 
 The [evening-card proposal](BIG-19-EVENING-CARD.patch) also remains unapplied.
 Its tests run the proposed renderer in memory against a temporary database.
