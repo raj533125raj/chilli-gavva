@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Hours Planner | Chilli Gavva</title>
+  <meta name="description" content="Free study hours planner. Calculate how many hours to study each day or week to reach your target before an exam or deadline.">
+  <style>
+    :root{--bg:#f7f8ff;--card:#fff;--text:#1f2933;--muted:#52606d;--accent:#5b4acb;--border:#dfe3f0;--soft:#efedff}
+    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+    main{max-width:760px;margin:0 auto;padding:24px 16px 48px} .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin:16px 0}
+    h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2;margin:.2rem 0} h2{font-size:1.15rem;margin:0 0 .75rem} p,li,label{color:var(--muted)}
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    label{display:block;font-weight:600;color:var(--text)} input{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font:inherit}
+    button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
+    .result{background:var(--soft);border-radius:12px;padding:16px;margin-top:14px} .big{font-size:1.8rem;font-weight:800;color:var(--accent);margin:4px 0}
+    .cta{background:#fff8e8;border:1px solid #f0dfb8} a{color:var(--accent)} footer{font-size:.88rem;color:var(--muted);margin-top:24px}
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="../../">Chilli Gavva</a> / Free Tools</p>
+    <h1>Study Hours Planner</h1>
+    <p>Plan how many hours you need to study each day or week to reach your target before a test or deadline.</p>
+
+    <section class="card" aria-labelledby="calc-title">
+      <h2 id="calc-title">Calculator</h2>
+      <div class="grid">
+        <label>Total hours needed<input id="total" type="number" min="0" step="any" value="40"></label>
+        <label>Hours already completed<input id="done" type="number" min="0" step="any" value="10"></label>
+        <label>Days until deadline<input id="days" type="number" min="1" step="1" value="20"></label>
+        <label>Study days per week<input id="daysPerWeek" type="number" min="1" max="7" step="1" value="5"></label>
+      </div>
+      <p style="margin-top:14px"><button id="calcBtn" type="button">Plan study hours</button></p>
+      <div class="result" aria-live="polite">
+        <div>Hours per study day</div>
+        <div class="big" id="perDay">-</div>
+        <div id="detail" style="color:#52606d">Enter values and calculate.</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="how-title">
+      <h2 id="how-title">How to use it</h2>
+      <ol>
+        <li>Enter the total study hours you think you need.</li>
+        <li>Subtract progress by entering hours you already completed.</li>
+        <li>Set the days until your exam or deadline.</li>
+        <li>Choose how many days per week you can realistically study.</li>
+        <li>Use the result to build a realistic routine, and include breaks and review time.</li>
+      </ol>
+    </section>
+
+    <section class="card cta" aria-labelledby="cta-title">
+      <h2 id="cta-title">Want the full printable/sheet?</h2>
+      <p>Need a complete study planner with schedules and trackers? See the <a href="../../niche-planners-2027/">Study &amp; Planner pack page</a>.</p>
+    </section>
+
+    <footer>This free tool is for planning only. Adjust the schedule to fit your energy, classes, and rest.</footer>
+  </main>
+  <script>
+    function calc(){
+      var total=Math.max(0, parseFloat(document.getElementById('total').value)||0);
+      var done=Math.max(0, parseFloat(document.getElementById('done').value)||0);
+      var days=Math.max(1, parseFloat(document.getElementById('days').value)||1);
+      var dpw=Math.min(7, Math.max(1, parseFloat(document.getElementById('daysPerWeek').value)||5));
+      var remaining=Math.max(0, total-done);
+      var weeks=days/7;
+      var studyDays=Math.max(1, weeks*dpw);
+      // also cap by actual days if studyDays exceeds days
+      studyDays=Math.min(days, studyDays);
+      var perDay = remaining / studyDays;
+      var perWeek = perDay * dpw;
+      document.getElementById('perDay').textContent = perDay.toFixed(2) + ' hrs/day';
+      document.getElementById('detail').textContent = remaining.toFixed(2) + ' hours remaining over ' + studyDays.toFixed(1) + ' study days (' + perWeek.toFixed(2) + ' hrs/week).';
+    }
+    document.getElementById('calcBtn').addEventListener('click', calc);
+    calc();
+  </script>
+</body>
+</html>

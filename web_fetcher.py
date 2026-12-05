@@ -90,6 +90,11 @@ def fetch_text(url: str, max_bytes: int = 200_000) -> tuple[str, str | None]:
     except Exception as e:
         return "", secret_guard.scrub_text(f"Parse error: {e}")
 
+    try:
+        import prompt_guard
+        text = prompt_guard.sanitize_untrusted_text(text, source=f"web_fetch:{url}")
+    except Exception:
+        pass
     return text, None
 
 

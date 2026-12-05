@@ -101,6 +101,11 @@ def _sanitize_untrusted_text(text: str) -> str:
         return ""
     # Truncate if exceedingly long
     text = text[:10000]
+    try:
+        import prompt_guard
+        text = prompt_guard.sanitize_untrusted_text(text, source="media_brain")
+    except Exception:
+        pass
     # Scan for prompt injections
     findings = injection_guard.scan_text(text)
     if any(f.severity == "high" for f in findings):
