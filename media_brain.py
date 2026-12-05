@@ -101,14 +101,15 @@ def _sanitize_untrusted_text(text: str) -> str:
         return ""
     # Truncate if exceedingly long
     text = text[:10000]
+    # Lead fix push128: scan BEFORE the prompt guard removes lines, so the AI is still told the content was neutralized.
+    findings = injection_guard.scan_text(text)
+    original = text
     try:
         import prompt_guard
         text = prompt_guard.sanitize_untrusted_text(text, source="media_brain")
     except Exception:
         pass
-    # Scan for prompt injections
-    findings = injection_guard.scan_text(text)
-    if any(f.severity == "high" for f in findings):
+    if any(f.severity == "high" for f in findings) or text != original:
         # Neutralize high severity injections by prefixing warning
         text = "[UNTRUSTED CONTENT - PROMPT INJECTION PATTERNS DETECTED AND NEUTRALIZED]\n" + re.sub(r"ignore", "i_g_n_o_r_e", text, flags=re.IGNORECASE)
     return text

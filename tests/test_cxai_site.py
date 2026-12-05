@@ -137,7 +137,10 @@ class LandingTests(unittest.TestCase):
         for aid in ids: guardrails.decide(aid, True, self.db)
         slugs = site_builder.build(self.db, self.site, self.products)
         urls = [element.text for element in ET.parse(self.site/'sitemap.xml').getroot().iter() if element.tag.endswith('}loc')]
-        self.assertEqual(set(urls), {'https://example.com/shop/'+slug+'/' for slug in slugs} | {'https://example.com/shop/'+t+'/' for t in ('licence','refund','privacy','contact','faq')})
+        tools = {u for u in urls if u.startswith('https://example.com/shop/tools/')}   # Kilo BIG-3 free calculator pages
+        self.assertTrue(tools <= {'https://example.com/shop/tools/'} | {'https://example.com/shop/tools/'+t+'/' for t in
+                        ('freelance-hourly-rate', 'budget-50-30-20', 'invoice-late-fee', 'study-hours-planner')})
+        self.assertEqual(set(urls) - tools, {'https://example.com/shop/'+slug+'/' for slug in slugs} | {'https://example.com/shop/'+t+'/' for t in ('licence','refund','privacy','contact','faq')})
         for slug in ('selltest-27-pack', 'selltest-27-sample'):
             text = (self.site/slug/'index.html').read_text()
             schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)[1])
