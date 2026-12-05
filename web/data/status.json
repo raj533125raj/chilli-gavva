@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T18:12:10Z",
+ "generated_at": "2026-12-05T18:46:09Z",
  "llm": {
   "calls_today": 28,
   "cap": 500
@@ -352,35 +352,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-05T18:12:10Z"
+   "checked_at": "2026-12-05T18:46:09Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-05T18:12:10Z"
+   "checked_at": "2026-12-05T18:46:09Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-05T18:12:10Z"
+   "checked_at": "2026-12-05T18:46:09Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-05T18:12:10Z"
+   "checked_at": "2026-12-05T18:46:09Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-05T18:12:10Z"
+   "checked_at": "2026-12-05T18:46:09Z"
   }
  ],
  "minutes": {
@@ -849,6 +849,12 @@
    "agent": "Unknown agent",
    "kind": "error",
    "label": "Recovery check",
+   "at": "2026-12-05T18:40:32Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
    "at": "2026-12-05T02:10:26Z"
   },
   {
@@ -1138,12 +1144,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-05T00:12:50Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-05T00:12:49Z"
   }
  ],
  "activity_events": [
@@ -2393,10 +2393,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-05T18:12:10Z",
-  "last_run_end": "2026-12-05T18:12:10Z",
+  "last_run_start": "2026-12-05T18:46:09Z",
+  "last_run_end": "2026-12-05T18:46:09Z",
   "runner": "github-actions",
-  "run_id": "47552062997"
+  "run_id": "47555052964"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2421,20 +2421,14 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-05",
-  "summary": "7 tasks completed; 2 approvals reviewed; 0 products built.",
-  "items_done": [
-   "Review completed",
-   "Review completed",
-   "Draft completed",
-   "Draft completed",
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Approval reviewed"
-  ]
+  "date_ist": "2026-12-06",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
- "sunday_letter": null,
+ "sunday_letter": {
+  "date_ist": "2026-12-06",
+  "summary": "36 tasks completed; 39 approvals reviewed; 4 products built."
+ },
  "cubes": [
   {
    "id": "executive",
