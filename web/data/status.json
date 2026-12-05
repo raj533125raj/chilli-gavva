@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T20:42:22Z",
+ "generated_at": "2026-12-05T21:12:27Z",
  "llm": {
   "calls_today": 39,
   "cap": 500
@@ -205,12 +205,6 @@
  ],
  "pending_approvals": [
   {
-   "id": 154,
-   "ts": "2026-12-04T20:40:45.518130",
-   "kind": "public_draft",
-   "title": "Draft #154"
-  },
-  {
    "id": 155,
    "ts": "2026-12-05T20:11:05.255784",
    "kind": "public_draft",
@@ -354,35 +348,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-05T20:42:22Z"
+   "checked_at": "2026-12-05T21:12:27Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-05T20:42:22Z"
+   "checked_at": "2026-12-05T21:12:27Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-05T20:42:22Z"
+   "checked_at": "2026-12-05T21:12:27Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-05T20:42:22Z"
+   "checked_at": "2026-12-05T21:12:27Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-05T20:42:22Z"
+   "checked_at": "2026-12-05T21:12:27Z"
   }
  ],
  "minutes": {
@@ -661,7 +655,7 @@
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 230
+   "count": 232
   },
   {
    "reason": "Risky or prohibited claim",
@@ -674,7 +668,7 @@
  ],
  "report": {
   "drafts_made": 1,
-  "drafts_waiting": 2,
+  "drafts_waiting": 1,
   "drafts_approved": 0,
   "products_built": 0,
   "errors": 2
@@ -2395,10 +2389,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-05T20:42:22Z",
-  "last_run_end": "2026-12-05T20:42:22Z",
+  "last_run_start": "2026-12-05T21:12:27Z",
+  "last_run_end": "2026-12-05T21:12:27Z",
   "runner": "github-actions",
-  "run_id": "47566731447"
+  "run_id": "47569594007"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2424,7 +2418,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-06",
-  "summary": "5 tasks completed; 1 approvals reviewed; 0 products built.",
+  "summary": "5 tasks completed; 2 approvals reviewed; 0 products built.",
   "items_done": [
    "Review completed",
    "Draft completed",
@@ -2436,7 +2430,7 @@
  },
  "sunday_letter": {
   "date_ist": "2026-12-06",
-  "summary": "41 tasks completed; 40 approvals reviewed; 4 products built."
+  "summary": "41 tasks completed; 41 approvals reviewed; 4 products built."
  },
  "cubes": [
   {
