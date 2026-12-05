@@ -6,8 +6,13 @@ import tempfile
 import os
 import subprocess
 
+import re
+
 import secret_guard
 from atomic_state import writer, write_bytes
+
+
+DIGEST_COLUMNS = {'hash', 'digest', 'sha256', 'text_hash'}
 
 
 def _identifier(name):
@@ -27,14 +32,24 @@ def sanitize_database(path):
                 fields = []
                 values = []
                 for column, value in zip(columns, row[1:]):
+                    # Lead fix push128: our own computed digests (message ledgers, receipts) are not stored text; scrubbing
+                    # them broke dedupe and crashed Save state on UNIQUE(day,hash) (workflow rehearsal, 5 Dec).
+                    if column.lower() in DIGEST_COLUMNS and isinstance(value, str) and re.fullmatch('[0-9a-f]{40,64}', value):
+                        continue
                     if isinstance(value, str):
                         clean = secret_guard.scrub_stored_text(value)
                         if clean != value:
                             fields.append(_identifier(column) + ' = ?')
                             values.append(clean)
                 if fields:
-                    conn.execute(f"UPDATE {_identifier(table)} SET {', '.join(fields)} WHERE rowid = ?",
-                                 values + [row[0]])
+                    try:
+                        conn.execute(f"UPDATE {_identifier(table)} SET {', '.join(fields)} WHERE rowid = ?",
+                                     values + [row[0]])
+                    except sqlite3.IntegrityError:
+                        # Lead fix push128: a scrubbed value may equal an already-scrubbed row (UNIQUE key). Keep the row
+                        # as it is; never let one ledger row stop Save state. (No values are logged.)
+                        print(f"sanitize: kept 1 row in {table} (scrubbed copy already exists).")
+                        continue
                     changed += 1
     if changed:
         # Remove old secret-bearing text from SQLite's freed pages, too.
