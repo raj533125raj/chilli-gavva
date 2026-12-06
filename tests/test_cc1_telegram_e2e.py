@@ -430,7 +430,7 @@ class GreetingAndUnknownTests(Inbox):
         self.assertEqual(handled, 1)
         self.assertEqual(len(texts), 1)
         self.assertIn("AI ippudu", texts[0])
-        self.assertEqual(texts[0].count("•"), 3)
+        self.assertEqual(texts[0].count("•"), 2)
         self.assertLessEqual(len(texts[0].splitlines()),15)
         self.assertTrue(texts[0].splitlines()[-1].startswith('Next:'))
 

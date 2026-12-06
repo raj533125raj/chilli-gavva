@@ -76,6 +76,10 @@ HELP = ("🌶️ Chilli Gavva approvals\n"
         "Next: /list pampandi; waiting Draft enchukondi.")
 
 
+# The exported help value follows the same five-line contract as its transport.
+from owner_words import card as _spoken_card
+HELP = _spoken_card(HELP)
+
 def owner_card(next_step):
     """Keep core owner cards readable using the same renderer as plugins."""
     import functools
@@ -83,7 +87,8 @@ def owner_card(next_step):
         @functools.wraps(function)
         def render(*args, **kwargs):
             from tg_menu import owner_reply_pages
-            return "\n\n".join(owner_reply_pages(function(*args, **kwargs), next_step))
+            from owner_words import card
+            return card("\n\n".join(owner_reply_pages(function(*args, **kwargs), next_step)))
         return render
     return decorate
 

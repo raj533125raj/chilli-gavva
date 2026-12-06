@@ -48,7 +48,8 @@ class AgentWorkflowDbTests(unittest.TestCase):
         self.assertIn("products.tar.gz.enc.parts", loop)
         self.assertNotIn("products.tar.gz.enc", loop)
         self.assertIn("products.tar.gz.enc.parts", state)
-        self.assertIn("python3 scripts/product_parts.py split", pack_step)
+        self.assertNotIn("python3 scripts/product_parts.py split", pack_step)
+        self.assertIn("python3 state_store.py prepare-save", save)
         self.assertNotIn("exported_content", loop)
         self.assertNotIn("exported_content", state)
 

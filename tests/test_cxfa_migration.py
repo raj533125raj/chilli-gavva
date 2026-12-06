@@ -11,26 +11,44 @@ from tests.test_cxfa_state_store import StateStore
 
 
 class Migration(StateStore):
-    def test_three_dual_saves_then_release_and_one_notice(self):
+    def saved_pair(self, send=None):
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=self.root)
+        if not (self.root / '.git').exists():
+            git('init', '-q'); git('config', 'user.name', 'Test')
+            git('config', 'user.email', 'name@example.com')
+        pointer = store.prepare_save(self.root, self.client, send)
+        (self.root / 'agent_data.db.enc').write_bytes(b'paired fixture database')
+        git('add', '-f', store.POINTER, 'agent_data.db.enc', 'products.tar.gz.enc.parts')
+        git('commit', '-qm', 'fixture paired save')
+        return pointer
+
+    def test_six_dual_saves_then_release_and_one_notice(self):
         sent = []
         send = lambda text: sent.append(text) or True
-        for n in range(1, 6):
-            pointer = store.prepare_save(self.root,self.client,send)
+        for n in range(1, 9):
+            pointer = self.saved_pair(send)
             self.assertEqual(pointer['successful_saves'], n)
-            self.assertEqual(pointer['dual'], n <= 3)
-        self.assertEqual(sent,['Products storage marindi ✅'])
-        self.assertTrue((self.root/'products.tar.gz.enc.parts/SHA256').exists())
-    def test_outage_after_migration_restages_parts_without_advancing_count(self):
-        for _ in range(4): store.prepare_save(self.root,self.client)
+            self.assertEqual(pointer['dual'], n <= 6)
+        self.assertEqual(sent, ['Products storage marindi ✅'])
+        self.assertTrue((self.root / 'products.tar.gz.enc.parts/SHA256').exists())
+
+    def test_outage_after_migration_resets_consecutive_dual_saves(self):
+        for _ in range(7): self.saved_pair()
         self.api.outage = True; self.archive.write_bytes(b'changed during API outage')
-        pointer = store.prepare_save(self.root,self.client)
-        self.assertEqual(pointer['mode'],'parts');self.assertTrue(pointer['dual'])
-        self.assertEqual(pointer['successful_saves'],4)
+        pointer = self.saved_pair()
+        self.assertEqual(pointer['mode'], 'parts'); self.assertTrue(pointer['dual'])
+        self.assertEqual(pointer['successful_saves'], 0)
         self.archive.unlink()
-        self.assertEqual(store.restore_archive(self.root,None),'parts')
+        self.assertEqual(store.restore_archive(self.root, None), 'parts')
         self.api.outage = False
-        pointer = store.prepare_save(self.root,self.client)
-        self.assertEqual(pointer['mode'],'release');self.assertFalse(pointer['dual'])
+        for n in range(1, 7):
+            pointer = self.saved_pair()
+            self.assertEqual(pointer['successful_saves'], n)
+            self.assertTrue(pointer['dual'])
+        pointer = self.saved_pair()
+        self.assertEqual(pointer['mode'], 'release'); self.assertFalse(pointer['dual'])
+
     def test_size_alarm_once_and_failed_notification_retries(self):
         sent=[]
         descriptor=store.publish_archive(self.archive,self.client)
@@ -66,7 +84,7 @@ class Wiring(unittest.TestCase):
         self.assertLess(save.index('state_store.py prepare-save'),save.index('db_crypt.py encrypt'))
         self.assertLess(save.index('db_crypt.py encrypt'),save.index('git commit'))
         self.assertLess(save.index('push_state.sh'),save.index('state_store.py prune'))
-        self.assertIn('git rm -r -q --cached --ignore-unmatch',save)
+        self.assertNotIn('git rm -r -q --cached --ignore-unmatch',save)
         self.assertIn('products.version',save)
         self.assertIn('state_store.py needs-parts',save)
         self.assertNotIn('git add products.tar.gz.enc\n',save)

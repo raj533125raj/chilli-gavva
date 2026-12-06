@@ -18,19 +18,20 @@ def clean(text):
     text = BANNED.sub(lambda match: REPLACEMENTS[match[0].lower()], str(text))
     text = re.sub(r'(Next:\s*/[\w]+(?:\s+[^;\n]+)?)\s+pampandi;\s*([^\n]+?)\s+chudandi\.',
                   r'\1 — \2 chudochu.', text, flags=re.I)
-    rows, seen, next_seen = [], set(), False
+    rows, seen, steps = [], set(), []
     for line in text.splitlines():
         key = ' '.join(line.lower().split())
         if key and key in seen:
             continue
         if line.lstrip().startswith('Next:'):
-            if next_seen:
-                continue
-            next_seen = True
+            step=line.split('Next:',1)[1].strip()
+            if step and step not in steps:
+                steps.append(step)
+            continue
         if key:
             seen.add(key)
         rows.append(line)
-    return '\n'.join(rows)
+    return '\n'.join(rows+(['Next: '+'; '.join(steps)] if steps else []))
 
 
 def card(text, max_lines=5):

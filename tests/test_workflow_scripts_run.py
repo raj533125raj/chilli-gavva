@@ -34,7 +34,7 @@ class WorkflowScriptTests(unittest.TestCase):
             'scripts/pages_preflight.py': [([], 0)],
             'scripts/db_crypt.py': [(['pack-products'], 0), (['encrypt'], 0),
                                     (['decrypt'], 0), (['unpack-products'], 0)],
-            'scripts/product_parts.py': [(['split'], 0), (['join'], 0)],
+            'status_card.py': [([], 0)],
             'state_store.py': [(['prepare-save'], 0), (['restore'], 0),
                                (['verify-local'], 0), (['needs-parts'], 0), (['prune'], 0)],
             'run_failure.py': [(['run', 'export', '--', sys.executable, 'export_status.py'], 0),

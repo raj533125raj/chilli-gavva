@@ -556,7 +556,8 @@ class TalkPluginTests(TalkBase):
     def test_next_step_with_nothing_waiting(self):
         reply = tg_talk.handle("next enti", self.ctx)
         self.assertIn("drafts levu", reply["text"])
-        self.assertIn(telegram_inbox.handle_command("today", [], self.db), reply["text"])
+        for line in telegram_inbox.handle_command("today", [], self.db).splitlines():
+            self.assertIn(line, reply["text"])
 
     def test_low_confidence_sends_two_button_keyboard(self):
         reply = tg_talk.handle("pack 3", self.ctx)

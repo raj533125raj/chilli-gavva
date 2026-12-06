@@ -284,3 +284,12 @@ test("owner list receives real existing approval callbacks once; outsiders recei
   assert.equal(body.chat_id,owner);
   assert.deepEqual(body.reply_markup.inline_keyboard[0].map(b=>b.callback_data),["a:901","r:901"]);
 });
+
+
+test("owner message edits ring the door bell; outsider edits stay silent", async () => {
+  const e = env({ TELEGRAM_BOT_TOKEN: "tg", TELEGRAM_CHAT_ID: "42" });
+  await e.STATE.put("clock", JSON.stringify({ lastDispatch: T0 - 5 * MIN }));
+  const edit = (id, chat) => ({ update_id:id, edited_message:{message_id:7,edit_date:100,chat:{id:chat},text:"Promises enti"} });
+  assert.equal((await tick(e,T0,fakeFetch([edit(21,99)]))).action,"idle");
+  assert.equal((await tick(e,T0+MIN,fakeFetch([edit(22,42)]))).action,"doorbell");
+});

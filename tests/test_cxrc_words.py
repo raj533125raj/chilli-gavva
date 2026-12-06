@@ -82,7 +82,7 @@ class OwnerWords(unittest.TestCase):
         self.assertEqual(owner_words.clean('Udaharanalu: vivaralu prakaram sambandhinchina'),
                          'ila: details batti gurinchi')
         self.assertEqual(owner_words.clean('Sare.\nSare.\nNext: /status\nNext: /doctor'),
-                         'Sare.\nNext: /status')
+                         'Sare.\nNext: /status; /doctor')
 
     def test_full_registry_talk_pages_keep_every_example_in_five_lines(self):
         import tg_talk
@@ -100,3 +100,14 @@ class OwnerWords(unittest.TestCase):
             for page in pages:
                 self.assertLessEqual(len(page.splitlines()),5)
                 self.assertIsNone(owner_words.BANNED.search(page))
+
+    def test_actual_core_cards_and_exported_help_obey_line_limit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db=str(Path(temp)/'db')
+            for command in ('help','status','list','today','pipeline'):
+                with self.subTest(command=command):
+                    text=inbox.handle_command(command,[],db)
+                    self.assertLessEqual(len(text.splitlines()),5)
+                    self.assertLessEqual(text.count('Next:'),1)
+                    self.assertIsNone(owner_words.BANNED.search(text))
+            self.assertEqual(inbox.handle_command('help',[],db),inbox.HELP)
