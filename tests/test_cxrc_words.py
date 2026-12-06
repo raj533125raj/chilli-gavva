@@ -111,3 +111,9 @@ class OwnerWords(unittest.TestCase):
                     self.assertLessEqual(text.count('Next:'),1)
                     self.assertIsNone(owner_words.BANNED.search(text))
             self.assertEqual(inbox.handle_command('help',[],db),inbox.HELP)
+
+    def test_inline_actions_are_all_retained_with_one_marker_and_repeated_sentences_removed(self):
+        text=owner_words.clean('Mana Pack ready ga undi. Mana Pack ready ga undi.\nNext: /status Next: /doctor')
+        self.assertEqual(text.count('Mana Pack ready ga undi.'),1)
+        self.assertEqual(text.count('Next:'),1)
+        self.assertIn('/status; /doctor',text)

@@ -69,7 +69,7 @@ class UpdateDeliveryTests(unittest.TestCase):
         self.assertEqual(len(sent), 2)
         acknowledgements = [p for method, p in queue.calls if method == "getUpdates" and p.get("limit") == 1]
         self.assertEqual([p["offset"] for p in acknowledgements], [11, 12])
-        self.assertTrue(all(p["allowed_updates"] == ["message", "callback_query"] for p in acknowledgements))
+        self.assertTrue(all(p["allowed_updates"] == ["message", "edited_message", "callback_query"] for p in acknowledgements))
 
     def test_crash_after_first_ack_never_replies_again_but_keeps_later_updates(self):
         queue = Queue([message(20), message(21)])

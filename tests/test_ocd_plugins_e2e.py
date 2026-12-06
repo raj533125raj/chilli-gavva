@@ -671,7 +671,7 @@ class TestPluginBehaviour(PluginMixin, unittest.TestCase):
     def test_talk_examples(self):
         self.rec.clear()
         result = self.call_plugin(PLUGIN_MAP["tg_talk"], "/talk")
-        self.assertIn("Udaharanalu", result["text"])
+        self.assertIn("ila:", result["text"])
 
 
 if __name__ == "__main__":

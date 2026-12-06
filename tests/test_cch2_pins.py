@@ -212,11 +212,11 @@ class CheckerTests(unittest.TestCase):
                      "Pin 5: teriche Pin image file pettandi."):
             self.assertIn(want, problems)
         self.assertTrue(any("text colour too weak" in p for p in problems), problems)
-        self.assertEqual(self.broken(lambda d, f: d["pins"].pop()), ["5 Pins tayaru chesi vivaralu save cheyandi."])
+        self.assertEqual(self.broken(lambda d, f: d["pins"].pop()), ["5 Pins tayaru chesi details save cheyandi."])
 
     def test_missing_json(self):
         with tempfile.TemporaryDirectory() as empty:
-            self.assertEqual(pin_ready.check_pins(empty), ["Pin vivaralu missing leda broken; pins.json malli save cheyandi."])
+            self.assertEqual(pin_ready.check_pins(empty), ["Pin details missing leda broken; pins.json malli save cheyandi."])
 
 
 @unittest.skipUnless(HAS_PIL, "Pins need Pillow")

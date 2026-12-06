@@ -189,6 +189,8 @@ def gumroad_fields(pack_dir: Path) -> str:
         if line.startswith("Note: Strict rule"):
             continue
         wanted.append(line)
+    # Put the copyable title on the first short phone page, retaining all kit metadata.
+    wanted = [line for line in wanted if line.startswith("Title:")] + [line for line in wanted if not line.startswith("Title:")]
     text = "\n".join(wanted).rstrip()
     if "Price: owner decides" not in text:
         text += "\n\n--- FIELD: PRICING ---\nPrice: owner decides"

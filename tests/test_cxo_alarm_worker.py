@@ -44,7 +44,7 @@ assert.equal(dispatchCalls().length,1);
 assert.equal(JSON.parse(dispatchCalls()[0].options.body).inputs.reason,'doorbell');
 assert.equal(puts.find(p=>p.key==='answered-button:owner-press').options.expirationTtl,86400);
 assert.equal(new URL(calls[0].url).searchParams.has('offset'),false);
-assert.deepEqual(JSON.parse(new URL(calls[0].url).searchParams.get('allowed_updates')),['message','callback_query']);
+assert.deepEqual(JSON.parse(new URL(calls[0].url).searchParams.get('allowed_updates')),['message','edited_message','callback_query']);
 await worker.tick(env,now+60000,fetchFn);
 assert.equal(ackCalls().length,1); assert.equal(dispatchCalls().length,1);
 """)

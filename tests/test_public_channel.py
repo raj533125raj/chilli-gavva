@@ -121,6 +121,7 @@ class RealListingChannel(ReadyPacksFixture):
         auto.put('public_channel','@buyer_packs',self.db)
         auto.put('probe',{'ok':True},self.db);auto.put('enabled',True,self.db)
         client=Mock()
+        client.list_products.return_value=[]
         client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'url':'https://gumroad.com/l/'+kw['permalink']}
         with patch('notify._telegram_configured',return_value=(True,'fixture','owner')), patch.object(
                 telegram_inbox,'send_photo',return_value=True) as photos:

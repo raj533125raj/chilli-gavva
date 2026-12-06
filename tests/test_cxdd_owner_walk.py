@@ -22,6 +22,7 @@ class OwnerWalk(ReadyPacksFixture):
         self.assertFalse(auto.probe(self.db,self.products,self.ctx['now'],gumroad_api.Client(''),send))
         self.assertIn('token ledu',messages[-1]);self.assertFalse(auto.enabled(self.db))
         client=Mock()
+        client.list_products.return_value=[]
         client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'short_url':'https://gumroad.com/l/'+kw['permalink'],'published':False}
         client.get_product.side_effect=lambda pid:{'id':pid,'published':False}
         self.assertTrue(auto.probe(self.db,self.products,self.ctx['now'],client,send))
