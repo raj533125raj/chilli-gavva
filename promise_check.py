@@ -33,12 +33,24 @@ def record_build_cycle(db_path=None, now=None):
 def button_received(update_id, db_path=None, now=None):
     with guardrails.connect(db_path) as conn:
         conn.execute('CREATE TABLE IF NOT EXISTS button_receipts (update_id INTEGER PRIMARY KEY, received_ts TEXT, answered_ts TEXT)')
+        if 'failed_ts' not in {row[1] for row in conn.execute('PRAGMA table_info(button_receipts)')}:
+            conn.execute('ALTER TABLE button_receipts ADD COLUMN failed_ts TEXT')
         conn.execute('INSERT OR IGNORE INTO button_receipts(update_id,received_ts) VALUES(?,?)', (update_id,utc(now).isoformat()))
 
 
 def button_answered(update_id, db_path=None, now=None):
     with guardrails.connect(db_path) as conn:
         return bool(conn.execute('UPDATE button_receipts SET answered_ts=? WHERE update_id=? AND answered_ts IS NULL',(utc(now).isoformat(),update_id)).rowcount)
+
+
+def button_failed(update_id, db_path=None, now=None):
+    """Only a real transport failure is a failed promise, not a pending receipt."""
+    with guardrails.connect(db_path) as conn:
+        columns = {row[1] for row in conn.execute('PRAGMA table_info(button_receipts)')}
+        if 'failed_ts' not in columns:
+            return False
+        return bool(conn.execute('UPDATE button_receipts SET failed_ts=? WHERE update_id=? AND answered_ts IS NULL',
+                                 (utc(now).isoformat(),update_id)).rowcount)
 
 
 def check(db_path=None, products_dir=None, now=None):
@@ -90,9 +102,12 @@ def check(db_path=None, products_dir=None, now=None):
             if old: waiting.append(aid)
         if waiting:
             problems.append(('decision',f'Promise decision: {len(waiting)} Drafts 24h daatina waiting lo unnayi; owner/checker decision ledu. Fix: /autoapprove status; /view {waiting[0]}'))
-        unanswered=rows(conn,'SELECT update_id FROM button_receipts WHERE answered_ts IS NULL')
+        columns = {row[1] for row in conn.execute('PRAGMA table_info(button_receipts)')}
+        unanswered=(rows(conn,'SELECT update_id,received_ts FROM button_receipts WHERE answered_ts IS NULL AND failed_ts IS NOT NULL')
+                    if 'failed_ts' in columns else [])
         if unanswered:
-            problems.append(('button',f'Promise button: {len(unanswered)} received presses ki result delivery confirm kaaledu. Fix: /buttontest; /list'))
+            stamp = utc(unanswered[-1][1]).astimezone(dt.timezone(dt.timedelta(hours=5,minutes=30))).strftime('%d %b %H:%M IST')
+            problems.append(('button',f'Promise button: {len(unanswered)} real press replies pampadam fail ayyindi; press {stamp}. /buttontest tho malli check cheyochu.'))
         run=selltest.active(db_path)
         if selltest.running(run,now):
             today=post_planner.owner_today(now).isoformat()

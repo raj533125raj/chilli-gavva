@@ -346,8 +346,15 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
                     button_timing.record(query_id, update_id, db_path)
                 except Exception:
                     pass  # Reply delivery succeeded even if the clock is unavailable.
+        if not ok and _BUTTON_RECEIPT.get():
+            update_id, db_path, _, _ = _BUTTON_RECEIPT.get()
+            import promise_check
+            promise_check.button_failed(update_id, db_path)
         return ok
     except Exception:
+        if _BUTTON_RECEIPT.get():
+            import promise_check
+            promise_check.button_failed(_BUTTON_RECEIPT.get()[0], _BUTTON_RECEIPT.get()[1])
         diagnostics.record("sendMessage", kind="unexpected")
         return False
 
@@ -2033,7 +2040,7 @@ def handle_command(cmd, ids, db_path=None):
 
 
 _CALLBACK = re.compile(r"^(a|r|v):(\d{1,9})$|^y:(\d{1,9}):(.{1,30})$|^(t):ping$")
-BUTTON_TEST_OK = "✅ Button presses reach the bot. Nothing was changed."
+BUTTON_TEST_OK = "✅ Test button press robot ki vachindi. Edi marchaledu."
 BUTTONTEST_PENDING = "buttontest_sent_at"
 BUTTONTEST_PRESSED = "buttontest_pressed_at"
 
@@ -2292,7 +2299,8 @@ def buttontest_report(token, chat_id, info, stats, db_path=None, now=None):
         else:
             lines.append("Press chesina buttons raakapothe: vere program (Mac / app) ee bot token vaadutondemo chudandi.")
     lines.append("Fallback eppudu pani chestundi: /approve N leda /reject N.")
-    text = "\n".join(lines)
+    from owner_words import card
+    text = card("\n".join(lines))
     if send_text(token, chat_id, text):
         set_state(BUTTONTEST_PENDING, "", db_path)
     return text
@@ -2722,7 +2730,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
                         if isinstance(plugin_res, dict) and plugin_res.get("text"):
                             _send_text_kw(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
 
-                if not plugin_handled:
+                if not plugin_handled and cmd != "buttontest":
                     reply = handle_command(cmd, ids, db_path) + burst_note
                     send_text(token, owner_chat_id, reply)
             if cmd == "list":       # fresh buttons for every waiting draft (up to 10)

@@ -39,6 +39,7 @@ class PromiseTests(unittest.TestCase):
         approved=self.draft();built=self.draft();self.draft('pending')
         product_builder._record(self.db,built,'built','2-missing')
         promise_check.button_received(4,self.db,NOW)
+        promise_check.button_failed(4,self.db,NOW)
         with selltest._connect(self.db) as conn:
             conn.execute('INSERT INTO sell_test VALUES(1,?)',('2026-11-24',))
             conn.execute('INSERT INTO sell_test_packs VALUES(1,?,?,?,?,?)',(built,'Budget Sheet','2-missing','sheets',90))
