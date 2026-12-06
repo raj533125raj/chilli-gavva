@@ -74,7 +74,7 @@ def door_bell_line(reply):
         return 'Door bell: unknown'
     from deploy_worker import source_version
     line = ('Door bell: latest ✅' if reply.get('code_hash') == source_version()
-            else 'Door bell: old ⚠️ (auto update next run)')
+            else 'Door bell: old ⚠️; update inka kaaledu')
     if reply.get('telegram_token_ok') == 'no':
         line += '; Worker does NOT accept Telegram token — lead check kavali'
     return line

@@ -54,4 +54,6 @@ class ButtonTruth(unittest.TestCase):
         self.assertEqual(text.count('Door bell:'),1)
         self.assertIn('old',text)
         self.assertNotIn('Scripts:Edit',text)
+        self.assertNotIn('auto update next run',text)
+        self.assertIn('update inka kaaledu',text)
         self.assertLessEqual(len(text.splitlines()),5)

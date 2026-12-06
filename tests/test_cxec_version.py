@@ -21,7 +21,7 @@ assert.equal(calls.length,0);
         self.assertEqual(d.versioned_source(d.versioned_source(source)),d.versioned_source(source))
     def test_report_compares_actual_worker_hash(self):
         self.assertEqual(daily_report.door_bell_line({'code_hash':d.source_version()}),'Door bell: latest ✅')
-        self.assertEqual(daily_report.door_bell_line({'code_hash':'old'}),'Door bell: old ⚠️ (auto update next run)')
+        self.assertEqual(daily_report.door_bell_line({'code_hash':'old'}),'Door bell: old ⚠️; update inka kaaledu')
     @unittest.skipUnless(yaml is not None or RUBY,'YAML parser required')
     def test_deploy_is_after_save_with_local_credentials_and_outage_tolerance(self):
         tree=parse_workflow();steps=tree['jobs']['cycle']['steps']
