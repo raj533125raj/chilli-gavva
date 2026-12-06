@@ -17,14 +17,14 @@
      if notification_hours.local_now(now).weekday()==6:
          import robot_health
          health=robot_health.snapshot(db_path,now)
-@@ -241,8 +242,8 @@
-     sent=dispatch(card(kind,db_path,now,limit), send, db_path, now, kind)
-     if sent:
-         with connect(db_path) as conn:
--            conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?)',
--                         (limit,'optional','proposal',local.weekday()==6))
-+            conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?) AND (category!=? OR ?)',
-+                         (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,kind=='evening'))
-     return sent
- 
- 
+@@ -247,8 +248,8 @@
+             if kind=='evening':
+                 gumroad_retitle.mark_reported(rendered,db_path)
+             with connect(db_path) as conn:
+-                conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?)',
+-                             (limit,'optional','proposal',local.weekday()==6))
++                conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?) AND (category!=? OR ?)',
++                             (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,kind=='evening'))
+         return sent
+     finally:
+         gumroad_retitle.RENDERED.reset(token)

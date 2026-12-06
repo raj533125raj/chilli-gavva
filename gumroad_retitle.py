@@ -1,5 +1,6 @@
 """Copy-only repair of live robot listings, under the owner's autolist switch."""
 import html
+import contextvars
 import re
 from pathlib import Path
 import sqlite3
@@ -8,6 +9,8 @@ import guardrails
 import gumroad_autolist as auto
 from gumroad_api import APIError
 import title_tournament
+
+RENDERED = contextvars.ContextVar("retitle_report_rows", default=None)
 
 
 def live_products(client):
@@ -21,6 +24,8 @@ def connect(db_path=None):
     conn=guardrails.connect(db_path)
     conn.execute('CREATE TABLE IF NOT EXISTS listing_retitles(product_id TEXT PRIMARY KEY, aid INTEGER, day TEXT, '
                  'old_title TEXT, new_title TEXT, description TEXT, url TEXT, state TEXT)')
+    if 'reported' not in {row[1] for row in conn.execute('PRAGMA table_info(listing_retitles)')}:
+        conn.execute('ALTER TABLE listing_retitles ADD COLUMN reported INTEGER NOT NULL DEFAULT 0')
     return conn
 
 
@@ -89,7 +94,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     break
                 if conn.execute('SELECT 1 FROM listing_retitles WHERE product_id=?',(str(product['id']),)).fetchone():
                     continue
-                conn.execute('INSERT INTO listing_retitles VALUES(?,?,?,?,?,?,?,?)',
+                conn.execute('INSERT INTO listing_retitles(product_id,aid,day,old_title,new_title,description,url,state) VALUES(?,?,?,?,?,?,?,?)',
                              (str(product['id']),aid,day,product['name'],title,description,url,'reserved'))
             if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
                 break
@@ -110,15 +115,23 @@ def run(db_path=None, products_dir=None, now=None, client=None):
 
 
 def evening_line(db_path=None,now=None):
+    """Confirmed changes remain pending until an evening card really delivers them."""
     path=Path(db_path or guardrails.DB_PATH)
     if not path.is_file():
         return ''
-    try:
-        with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as conn:
-            count=conn.execute("SELECT COUNT(*) FROM listing_retitles WHERE day=? AND state='done'",(auto.local_day(now),)).fetchone()[0]
-    except sqlite3.Error:
-        return ''
-    return f'{count} listings ki kotha title' if count else ''
+    with connect(db_path) as conn:
+        rows=conn.execute("SELECT product_id FROM listing_retitles WHERE state='done' AND reported=0").fetchall()
+    rendered=RENDERED.get()
+    if rendered is not None:
+        rendered.update(row[0] for row in rows)
+    return f'{len(rows)} listings ki kotha title' if rows else ''
+
+
+def mark_reported(product_ids,db_path=None):
+    if not product_ids:
+        return
+    with connect(db_path) as conn:
+        conn.executemany("UPDATE listing_retitles SET reported=1 WHERE product_id=? AND state='done'",[(pid,) for pid in product_ids])
 
 
 def title_tokens(title):

@@ -75,6 +75,31 @@ class LiveCopy(unittest.TestCase):
         self.assertEqual(retitle.run(self.db,self.products,NOW,self.client),[])
         self.client.update_product.assert_not_called()
 
+    def test_late_retitle_waits_for_next_evening_and_only_delivered_rows_clear(self):
+        import message_diet
+        evening=NOW.replace(hour=14,minute=0)
+        with patch('product_builder.PRODUCTS_DIR',str(self.products)):
+            self.assertTrue(message_diet.scheduled(lambda text:True,self.db,evening))
+            self.assertEqual(len(retitle.run(self.db,self.products,evening+dt.timedelta(hours=1),self.client)),3)
+            self.assertFalse(message_diet.scheduled(lambda text:True,self.db,evening+dt.timedelta(hours=2)))
+            self.assertIn('3 listings',retitle.evening_line(self.db,evening+dt.timedelta(days=1)))
+            sent=[]
+            def deliver(text):
+                sent.append(text)
+                # Work completed during delivery belongs to the next card.
+                self.assertEqual(len(retitle.run(self.db,self.products,evening+dt.timedelta(days=1),self.client)),2)
+                return True
+            self.assertTrue(message_diet.scheduled(deliver,self.db,evening+dt.timedelta(days=1)))
+            self.assertIn('3 listings ki kotha title',sent[0])
+            self.assertEqual(retitle.evening_line(self.db,evening+dt.timedelta(days=1)),'2 listings ki kotha title')
+
+    def test_failed_evening_delivery_preserves_pending_retitle_report(self):
+        import message_diet
+        retitle.run(self.db,self.products,NOW,self.client)
+        with patch('product_builder.PRODUCTS_DIR',str(self.products)):
+            self.assertFalse(message_diet.scheduled(lambda text:False,self.db,NOW.replace(hour=14)))
+        self.assertEqual(retitle.evening_line(self.db,NOW+dt.timedelta(days=1)),'3 listings ki kotha title')
+
     def test_native_api_updates_only_name_description_and_reads_all_pages(self):
         def response(data):return io.BytesIO(json.dumps(data).encode())
         opener=Mock(side_effect=[response(dict(success=True,product=dict(id='p/12'))),
