@@ -99,6 +99,78 @@ def local_answer(text, now):
     return None
 
 
+# These are questions, never permission to list, approve, publish or change state.
+TOPICS = {
+    'promise': r'\bpromises?\b', 'doctor': r'\bdoctor\b',
+    'autolist': r'\bautolist\b', 'selltest': r'\bsell[ -]?test\b',
+    'draft': r'\bdrafts?\b', 'pack': r'\bpacks?\b',
+    'council': r'\bcouncil\b', 'sample': r'\bsamples?\b',
+    'doorbell': r'\bdoor ?bell\b', 'listed': r'\blisted|listings\b',
+    'sales': r'\bsales\b', 'status': r'\b(status|robot ela|robot em)\b',
+    'outputs': r'\b(outputs?|tables?|emojis?|better ui|simple ga)\b',
+    'edit': r'\b(edit|edited|marchina|marchaledhu)\b',
+    'pin': r'\bpins?\b', 'store': r'\bstore\b',
+    'approval': r'\bapproval\b', 'needsfix': r'\b(needs? fix|build fail)\b',
+    'ai': r'\b(ai|providers?|gemini|groq)\b', 'next': r'\b(em cheyali|next step)\b',
+}
+
+
+def question_topic(text):
+    value = str(text).strip().lower()
+    if value.startswith('/'):
+        return None
+    question = re.search(r'\b(enti|em|entha|enni|ela|enduku|what|why|how|explain|meaning|cheppu|chudu|chesa)\b|\?', value)
+    if not question:
+        return None
+    return next((topic for topic, pattern in TOPICS.items() if re.search(pattern, value)), None)
+
+
+def rule_answer(text, ctx):
+    """Read live counts where needed; glossary explanations remain available offline."""
+    topic = question_topic(text)
+    if topic is None:
+        return None
+    explanations = {
+        'promise': 'Promise build ante meeru approve chesina Draft ni Pack files ga tayaru chesi pampalsina pani.\nFiles nijamga vachaya ani kuda robot check chestundi.\n/doctor promises lo aagina pani chudochu.',
+        'doctor': 'Doctor mana robot lo ekkada problem undo check chestundi.\n/doctor tho ippati problem chudochu.',
+        'autolist': 'Autolist on unte checks pass ayina Packs ni robot Gumroad lo list chestundi.\n/autolist status tho on aa off aa chudochu.\nAapadaniki /autolist off; listing venakki teeyadaniki /unlist N.',
+        'selltest': 'Sell test ante mana listed Pack ki views, clicks, sales ela unnayo chudadam.\nTeliyani counts ni robot oohinchi cheppadu.\n/selltest lo record ayina results chudochu.',
+        'council': 'Council mana Pack ni buyer la chusi em improve cheyalo cheppe team.\nChecks pass ayyaka matrame listing munduku velthundi.',
+        'sample': 'Sample ante buyer mundu chuse chinna free preview.\nMotham Pack files kaavu; /sample lo chudochu.',
+        'doorbell': 'Door bell ante Telegram input vachinappudu robot ni piliche Worker.\nAdi Pack build cheyadu; /health lo version chudochu.',
+        'outputs': 'Mana robot replies ni chinna lines lo, counts pakkana simple emoji tho chupistanu.\nPack, listed, problem okko line lo unte easy ga chudochu.\n/status lo ippati counts chudochu.',
+        'edit': 'Mee last input marcharu; aa kottha input meeda answer kavali ani ardham ayyindi.\n/talk lo mee prashna cheppochu.\n/status lo robot run chudochu.',
+        'pin': 'Pin ante mana Pack link tho Pinterest kosam ready chesina image, copy.\n/pins N tho aa Pack Pins chudochu.',
+        'store': 'Store ante mee Gumroad products page, mana catalog.\nListed Packs akkada buyer ki kanipistayi.',
+        'approval': 'Approval ante meeru Draft ki ichina OK.\nQuestion adigithe approval ani teesukonu; /list lo decide cheyochu.',
+        'needsfix': 'Needs fix ante Pack build leda buyer check lo problem undi.\nFix ayye varaku listing aagutundi; /doctor lo reason chudochu.',
+        'ai': 'AI answer raakapoina mana robot counts, Promise meaning cheppagalanu.\n/health lo okko provider reason chudochu.',
+        'next': 'Mundu approval kosam aagina Drafts unte /list lo decide cheyochu.\n/health lo robot ekkada aagindo chudochu.',
+    }
+    if topic in explanations:
+        return explanations[topic]
+    import daily_report
+    facts = daily_report.owner_numbers(ctx.get('db_path'), ctx.get('products_dir'), ctx.get('now'))
+    if topic == 'sales':
+        import guardrails
+        import sqlite3
+        with guardrails.connect(ctx.get('db_path')) as conn:
+            try:
+                count = conn.execute('SELECT SUM(count) FROM sales').fetchone()[0]
+            except sqlite3.Error:
+                count = None
+        return ('Mana sales count inka record kaaledu.' if count is None else f'Mana recorded sales: {int(count)} unnayi.') + '\n/sales lo saved records chudochu.'
+    if topic == 'draft':
+        return f"Mee approval kosam {facts['drafts']} Drafts unnayi.\n/list lo decide cheyochu."
+    if topic == 'pack':
+        return f"Mana ready Packs: {facts['ready_packs']} unnayi.\nPack ante buyer ki iche files, preview, listing copy.\n/packs lo files chudochu."
+    if topic == 'listed':
+        return f"Mana saved Gumroad listings: {facts['listed']} unnayi.\n/listed lo links chudochu."
+    return (f"Mana robot: {facts['ready_packs']} Packs ready ga unnayi.\n"
+            f"Listed {facts['listed']}; mee approval kosam {facts['drafts']} Drafts unnayi.\n"
+            f"Fix kavalsina Packs: {facts['needs_fix']} unnayi.\n/health lo run chudochu.")
+
+
 def action_hint(text):
     """Suggest action commands; the exact owner-authorized autolist phrase has its own gate."""
     if str(text).strip().startswith('/'):
@@ -107,6 +179,8 @@ def action_hint(text):
         return None  # tg_autolist enforces the owner's switch, probe, and all sell gates.
     if re.fullmatch(r'(?:auto[ -]?approve|autoapprove)\s+status',str(text).strip(),re.I):
         return None  # Reading settings cannot approve a draft or change a policy.
+    if question_topic(text):
+        return None
     import talk_intents
     found = talk_intents.detect(text)
     if found and found['command'].split()[0] in ('sellcard','/posted'):
@@ -189,7 +263,7 @@ def answer(text, ctx):
         return {'text': 'Ee text lo unsafe instructions unnayi. Simple prashna adagandi.\nNext: /talk'}
     now = ctx.get('now') or dt.datetime.now(dt.timezone.utc)
     if now.tzinfo is None:now=now.replace(tzinfo=dt.timezone.utc)
-    local = local_answer(text, now)
+    local = rule_answer(text, ctx) or local_answer(text, now)
     if local is not None:
         memory(ctx, text, local)
         return {'text': local}
@@ -211,10 +285,8 @@ def answer(text, ctx):
         clean = short_answer(result)
         memory(ctx, text, clean)
         return {'text': clean}
-    from tg_menu import find_suggestions
-    suggestions = find_suggestions(text)
-    reply = ('AI ippudu answer ivvalekapoyindi. Malli adagandi.\n' +
-             '\n'.join(f'• {cmd} — {help_te}' for _,cmd,help_te in suggestions) +
-             '\nNext: /menu pampandi; pani enchukondi.')
+    reply = ('AI ippudu answer ivvalekapoyindi; ardham kaaledu.\n'
+             '• /status — mana robot ippudu ela undi\n'
+             '• /doctor — problem ekkada undi')
     memory(ctx,text,reply)
     return {'text':reply}

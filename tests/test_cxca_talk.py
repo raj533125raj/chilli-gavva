@@ -27,7 +27,7 @@ class Talk(unittest.TestCase):
     def test_down(self):
         with patch('llm_router.chat',return_value=None):
             reply=owner_talk.answer('something unknown',self.ctx)['text']
-            self.assertIn('AI ippudu',reply);self.assertEqual(reply.count('•'),3)
+            self.assertIn('AI ippudu',reply);self.assertEqual(reply.count('•'),2)
     def test_stranger(self):
         with patch('llm_router.chat',side_effect=AssertionError('stranger')):
             self.assertIsNone(owner_talk.answer('question',dict(self.ctx,chat_id='other')))
