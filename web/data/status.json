@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-06T15:32:02Z",
+ "generated_at": "2026-12-06T15:38:14Z",
  "llm": {
-  "calls_today": 33,
+  "calls_today": 45,
   "cap": 500
  },
  "agents": [
@@ -354,42 +354,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save unknown; last failed unknown (unknown); fallbacks today 0; test minutes 41.978; messages today 1",
+ "robot_health": "Save 2026-12-06T15:33:42Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.167; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-120b",
-   "state": "up",
-   "reason": "Latest request succeeded",
-   "checked_at": "2026-12-06T15:32:02Z"
+   "model": "openai/gpt-oss-20b",
+   "state": "down",
+   "reason": "Provider request rate exceeded",
+   "checked_at": "2026-12-06T15:38:14Z"
   },
   {
    "provider": "Gemini",
-   "model": "gemini-3.8-flash",
+   "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-06T15:32:02Z"
+   "checked_at": "2026-12-06T15:38:14Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-06T15:32:02Z"
+   "checked_at": "2026-12-06T15:38:14Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-06T15:32:02Z"
+   "checked_at": "2026-12-06T15:38:14Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-06T15:32:02Z"
+   "checked_at": "2026-12-06T15:38:14Z"
   }
  ],
  "minutes": {
@@ -792,63 +792,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 33,
+   "calls_used_today": 45,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2402,15 +2402,15 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-06T15:32:02Z",
-  "last_run_end": "2026-12-06T15:32:02Z",
+  "last_run_start": "2026-12-06T15:38:14Z",
+  "last_run_end": "2026-12-06T15:38:14Z",
   "runner": "github-actions",
-  "run_id": "47662695488"
+  "run_id": "47665743795"
  },
  "changelog": [
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2810,8 +2810,8 @@
   "total": 0
  },
  "marketing_kits_count": {
-  "total": 23,
-  "draft": 23,
+  "total": 36,
+  "draft": 36,
   "approved": 0
  }
 }
