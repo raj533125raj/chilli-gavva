@@ -8,7 +8,7 @@
  
  
  def short_notice(text):
-@@ -178,7 +179,7 @@
+@@ -179,7 +180,7 @@
          lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi{reason} — robot sari chestondi"
      names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
               'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
@@ -17,7 +17,7 @@
      if notification_hours.local_now(now).weekday()==6:
          import robot_health
          health=robot_health.snapshot(db_path,now)
-@@ -237,8 +238,8 @@
+@@ -241,8 +242,8 @@
      sent=dispatch(card(kind,db_path,now,limit), send, db_path, now, kind)
      if sent:
          with connect(db_path) as conn:

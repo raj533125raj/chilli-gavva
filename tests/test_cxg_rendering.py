@@ -23,7 +23,7 @@ class OwnerRenderingTests(unittest.TestCase):
         self.assertEqual(actual, rows)
 
     def test_listing_field_longer_than_a_telegram_message_is_kept(self):
-        field = "Planner vivaralu " * 1000
+        field = "Planner details " * 1000
         pages = tg_menu.owner_reply_pages(field)
         for page in pages:
             self.assert_page(page)

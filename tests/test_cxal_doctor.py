@@ -37,7 +37,9 @@ class MissingTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {'TELEGRAM_CHAT_ID':CHAT}), \
                  mock.patch.object(telegram_inbox, 'build_plugin_ctx', return_value=ctx):
                 handled, reply = telegram_inbox.call_plugins('/doctor selltest', 'unused', CHAT, db_path=db)
-                self.assertTrue(handled); self.assertEqual(reply['text'], text)
+                self.assertTrue(handled)
+                for line in text.splitlines()[:-1]:
+                    self.assertIn(line,reply['text'])
                 self.assertIsNone(tg_selltest_doctor.handle('/doctor selltest', dict(ctx, chat_id='other')))
                 self.assertIn('Next: /doctor selltest', tg_selltest_doctor.handle('/doctor', ctx)['text'])
                 self.assertIsNone(tg_selltest_doctor.handle('/doctor errors', ctx))

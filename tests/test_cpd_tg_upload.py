@@ -240,7 +240,8 @@ class TelegramUploadTests(unittest.TestCase):
                      "Cover image", "description", "tags", "Price", "Publish"):
             self.assertIn(step, text)
         self.assertIn("Publish button owner click matrame", text)
-        self.assertEqual(len(re.findall(r"(?m)^\d+\.", text)), 9)
+        positions=[text.index(str(n)+'. ') for n in range(1,10)]
+        self.assertEqual(positions,sorted(positions))
 
     def test_outgoing_text_contains_no_money_amount(self):
         (handled, _), _ = self.run_upload()

@@ -220,7 +220,7 @@ def _scrub_outgoing(text: str) -> str:
         cut_suffix = "\n\n...(cut, message length limit)"
         scrubbed = scrubbed[:MAX_MESSAGE - len(cut_suffix)] + cut_suffix
     from owner_words import clean
-    scrubbed = clean(scrubbed)
+    scrubbed = clean(scrubbed, dedupe=False)
     return scrubbed
 
 

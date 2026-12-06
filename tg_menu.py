@@ -32,7 +32,7 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     from listing_fields import MONEY_PATTERNS
 
     from owner_words import clean as spoken
-    clean = spoken(secret_guard.scrub_text(text))
+    clean = spoken(secret_guard.scrub_text(text), dedupe=False)
     if not allow_money:
         for pattern in MONEY_PATTERNS:
             clean = pattern.sub("[amount]", clean)
@@ -67,6 +67,8 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     # Long copied listing fields stay complete; each emitted message has room
     # for its final action and stays below Telegram's character limit.
     step = " ".join(step.split())
+    if re.fullmatch(r"Next: /[a-z][a-z0-9_]*(?: \d+)?", step):
+        step += " lo chudochu."
     if len(step) > 600:
         lines.extend(textwrap.wrap(step[6:], width=500, break_long_words=True))
         step = "Next: " + next_step
@@ -92,7 +94,7 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
             page.append(piece)
     if page or not pages:
         pages.append("\n".join(page + [step]))
-    return [spoken(page) for page in pages]
+    return [spoken(page, dedupe=False) for page in pages]
 
 
 def owner_flow_next(text, ctx):

@@ -46,7 +46,7 @@ class PhoneDay(unittest.TestCase):
             steps = [('/storekit','/sell 56'),('/sell 56','/upload 56'),('/upload 56','/listed 56'),
                      ('/listed 56 https://example.gumroad.com/l/resume','/listnext'),
                      ('/selltest start','/today'),('/today','/post today'),('/post today','/posted 1'),
-                     ('/posted 1','/selltest stats 56'),('/selltest stats 56 views 120 sales 1','/doctor selltest'),
+                     ('/posted 1','/selltest list'),('/selltest stats 56 views 120 sales 1','/doctor selltest'),
                      ('/doctor selltest','/doctor promises'),('/doctor promises','/today')]
             with patch.dict(os.environ,{'TELEGRAM_CHAT_ID':chat}), \
                     patch.object(inbox,'build_plugin_ctx',return_value=ctx), \
@@ -62,7 +62,7 @@ class PhoneDay(unittest.TestCase):
                         for text in texts+captions:
                             self.assertLessEqual(len(text.splitlines()),15,text)
                             self.assertTrue(text.splitlines()[-1].startswith('Next:'),text)
-                            self.assertRegex(text,r'cheyandi|pampandi|chudandi|chesanu|chesam|kavali')
+                            self.assertRegex(text,r'cheyandi|pampandi|chudandi|chudochu|chesanu|chesam|kavali|chestondi|pettandi|pampanu')
                         self.assertIn(expected,texts[-1].splitlines()[-1],texts[-1])
                 handled, reply = inbox.call_plugins('2+2','unused',chat,db_path=db,now=now)
                 self.assertTrue(handled)

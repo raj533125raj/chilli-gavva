@@ -13,22 +13,23 @@ REPLACEMENTS = {
 BANNED = re.compile(r'\b(' + '|'.join(REPLACEMENTS) + r')\b', re.I)
 
 
-def clean(text):
+def clean(text, dedupe=True):
     """Keep commands and facts; remove repeated sentences and fixed paired endings."""
     text = BANNED.sub(lambda match: REPLACEMENTS[match[0].lower()], str(text))
     text = re.sub(r'(Next:\s*/[\w]+(?:\s+[^;\n]+)?)\s+pampandi;\s*([^\n]+?)\s+chudandi\.',
                   r'\1 — \2 chudochu.', text, flags=re.I)
     rows, seen, steps = [], set(), []
     for line in text.splitlines():
-        pieces=line.split('Next:')
+        pieces=re.split(r"(?<!['\"\w])Next:",line)
         line=pieces[0]
         for step in pieces[1:]:
             step=step.strip()
             if step and step.casefold() not in {s.casefold() for s in steps}:
                 steps.append(step)
-        line=re.sub(r'(\b[^.!?\n]+[.!?])(?:\s+\1)+',r'\1',line,flags=re.I)
+        if dedupe:
+            line=re.sub(r'(\b[^.!?\n]+[.!?])(?:\s+\1)+',r'\1',line,flags=re.I)
         key = ' '.join(line.lower().split())
-        if key and key in seen:
+        if dedupe and key and key in seen:
             continue
         if key:
             seen.add(key)

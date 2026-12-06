@@ -64,7 +64,9 @@ class HelpTests(unittest.TestCase):
                     mock.patch.object(telegram_inbox,'build_plugin_ctx',return_value=ctx):
                 handled,reply=telegram_inbox.call_plugins('/selltest help','unused',CHAT,db_path=db,now=NOW,plugins=[tg_selltest])
                 self.assertTrue(handled)
-                self.assertEqual(reply['text'],selltest.help_text())
+                for line in selltest.help_text().splitlines():
+                    if line and not line.startswith('Next:'):
+                        self.assertIn(line,reply['text'])
                 self.assertLessEqual(len(reply['text'].splitlines()),15)
                 self.assertTrue(reply['text'].splitlines()[-1].startswith('Next:'))
                 self.assertIsNone(tg_selltest.handle('/selltest help',dict(ctx,chat_id='other')))

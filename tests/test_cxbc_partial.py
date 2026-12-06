@@ -89,7 +89,8 @@ class PartialTest(unittest.TestCase):
         import promise_check
         stats = next(text for key,text in promise_check.check(self.db,self.root,last) if key=='stats')
         self.assertIn('1 Packs',stats)
-        self.assertIn('/selltest stats 4',stats)
+        self.assertIn('/selltest list',stats)
+        self.assertNotIn('<views>',stats)
         self.packs = choices(5)
         swap = selltest.swap(4,5,self.db,now=last)
         pack = next(p for p in swap['packs'] if p['id']==5)
