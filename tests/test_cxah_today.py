@@ -22,7 +22,8 @@ class TodayTests(unittest.TestCase):
         text = selltest_today.checklist(self.db, self.products, NOW)
         self.assertEqual(len(text.splitlines()), 10)
         self.assertIn('/upload 1 →', text); self.assertIn('/listed 8 <link>', text)
-        self.assertLess(text.index('/listed 1'), text.index('/selltest stats 1'))
+        self.assertLess(text.index('/listed 1'), text.index('/selltest list'))
+        self.assertNotIn('<views>',text)
         self.assertTrue(text.splitlines()[-1].startswith('Next:'))
         self.assertEqual(selltest_today.checklist(self.db, self.products, NOW+dt.timedelta(days=14)), '')
 
@@ -77,7 +78,12 @@ class TodayTests(unittest.TestCase):
             self.assertIn(f'day {offset+1}/14', text)
             self.assertLessEqual(len(text.splitlines()), 10)
         with mock.patch.object(selltest_today, 'checklist', return_value=text) as checklist:
-            self.assertEqual(inbox.handle_command('today', [], self.db), text)
+            rendered=inbox.handle_command('today', [], self.db)
+            for aid in range(1,9):
+                self.assertIn('✅ /listed '+str(aid),rendered)
+            self.assertIn('day 14/14',rendered)
+            self.assertIn('✅ stats',rendered)
+            self.assertNotIn('<views>',rendered)
             checklist.assert_called_once_with(self.db)
 
     def test_stopped_and_missing_asset_slots_are_not_owner_posting_instructions(self):

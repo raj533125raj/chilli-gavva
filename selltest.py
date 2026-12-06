@@ -153,7 +153,7 @@ def start_listed(aid, db_path=None, products_dir=None, now=None):
         conn.execute('INSERT INTO sell_test_listing_starts VALUES(?,?)', (aid, day))
     # CNF-1: no Gumroad stats sync here. start_listed runs INSIDE the autolist loop; a sales-API hiccup there
     # (gumroad_sales.watch on 401) switched autolist OFF after the first listing. Stats sync in their own step.
-    return 'Ee Pack sell test Day 1 start chesanu; Gumroad numbers auto sync chestanu. Kavali ante /selltest stats N views <views> sales <sales> override ivvandi.'
+    return 'Ee Pack sell test Day 1 start chesanu; Gumroad numbers auto sync chestanu. /selltest list lo results chudochu.'
 
 
 def swap(old_id, new_id, db_path=None, products_dir=None, now=None):

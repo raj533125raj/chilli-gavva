@@ -31,7 +31,7 @@ def at(hour, minute=0):
     return DAY + dt.timedelta(hours=hour, minutes=minute)
 
 
-def run(workdir):
+def run(workdir, live20=False):
     import doctor
     import gumroad_autolist as auto
     import gumroad_sales
@@ -43,6 +43,18 @@ def run(workdir):
     db = str(Path(workdir) / 'agent_data.db')
     import guardrails
     guardrails.connect(db).close()
+    if live20:
+        import deploy_worker
+        import llm_provider_state
+        import tg_listed
+        auto.put('probe',{'ok':True},db);auto.put('enabled',True,db)
+        with tg_listed._connect(db) as conn:
+            for aid in range(1,11):
+                conn.execute('INSERT INTO listed_packs VALUES(?,?,?)',(aid,f'https://example.gumroad.com/l/p{aid}',DAY.isoformat()))
+        with deploy_worker.connect(db) as conn:
+            deploy_worker.put(conn,'status','permission_needed')
+        llm_provider_state.observe('Groq','openai/gpt-oss-20b',False,'rate_limit',path=db)
+        llm_provider_state.observe('Gemini','gemini-3.8-flash',False,'quota',path=db)
     sent = []        # every Telegram call: (kind, text)
     clock = {'now': at(0)}
 
@@ -58,10 +70,14 @@ def run(workdir):
     def say(text):
         return notify.send(text, db_path=db, now=clock['now'])
 
-    patches = [mock.patch.object(notify, '_telegram_configured', return_value=(True, 'fixture', 'owner')),
+    patches = [mock.patch('product_builder.PRODUCTS_DIR',str(Path(workdir)/'products')),
+               mock.patch.object(notify, '_telegram_configured', return_value=(True, 'fixture', 'owner')),
                mock.patch.object(notify, '_post', side_effect=fake_post),
                mock.patch.object(telegram_inbox, '_call', side_effect=fake_call),
                mock.patch('notification_hours.quiet', return_value=False)]
+    if live20:
+        patches += [mock.patch.dict(os.environ,{'GROQ_API_KEY':'fixture-groq','GEMINI_API_KEY':'fixture-gemini','GUMROAD_ACCESS_TOKEN':'fixture-token','CF_API_TOKEN':'fixture-cf','CF_ACCOUNT_ID':'fixture-account'}),
+                    mock.patch('daily_report._clock_status',return_value={})]
     for p in patches:
         p.start()
     try:
@@ -96,19 +112,31 @@ def run(workdir):
             (14, 0, 'auto', lambda: message_diet.scheduled(lambda text: say(text) or True, db, clock['now'])),
             (15, 0, 'auto', lambda: say(gumroad_sales.sale_notice('Tutors Lesson Payment Log'))),
         ]
+        if live20:
+            steps += [(4,20,'auto',lambda: say('Cloudflare token ki Workers Scripts:Edit permission kavali')),
+                      (4,25,'auto',lambda: trend.send_telegram_digest([
+                          {'id':18,'title':'NSA macOS heresy','score':18,'why':'Weak','url':'https://example.com/weak'}],db))]
+            steps.sort(key=lambda row:(row[0],row[1]))
         for hour, minute, kind, step in steps:
             clock['now'] = at(hour, minute)
             clock['reply'] = kind == 'reply'
             with mock.patch('notification_hours.local_now',
                             side_effect=lambda now=None: (now or clock['now']).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))):
                 step()
+        extra={}
+        if live20:
+            import daily_report
+            import tg_listed
+            extra={'daily_report':daily_report.daily_text(db,at(14),status_fn=lambda:{},products_dir=Path(workdir)/'products'),
+                   'sunday_card':message_diet.card('evening',db,at(14)+dt.timedelta(days=4)),
+                   'listed':len(tg_listed.listed_ids(db))}
         message_diet.DATABASE.reset(token)
     finally:
         for p in patches:
             p.stop()
     automatic = [text for kind, method, text in sent if kind == 'auto' and method.startswith('send')]
     replies = [text for kind, method, text in sent if kind == 'reply']
-    return {'automatic': automatic, 'replies': replies, 'card_waiting': message_diet.details(db, at(15))}
+    return {'automatic': automatic, 'replies': replies, 'card_waiting': message_diet.details(db, at(15)), **extra}
 
 
 def main():

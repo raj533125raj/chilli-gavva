@@ -43,7 +43,7 @@ class OptionalSetup(unittest.TestCase):
             now=SUNDAY+dt.timedelta(days=offset)
             self.assertEqual(deploy_worker.deploy(self.db,source,env,client,sent.append,now),'permission_needed')
         self.assertEqual(sent,[])
-        self.assertTrue(any('Workers edit' in line for line in optional_steps.lines(self.db,SUNDAY,env)))
+        self.assertTrue(any('Workers Scripts:Edit' in line for line in optional_steps.lines(self.db,SUNDAY,env)))
         self.assertEqual(optional_steps.lines(self.db,SUNDAY+dt.timedelta(days=1),env),[])
 
 

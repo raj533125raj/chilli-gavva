@@ -124,7 +124,7 @@ def owner_flow_next(text, ctx):
             return f"/posted {valid[0][0]} pampandi; meere post chesaka mark cheyandi."
         if cmd=='posted' and aid and 1<=int(aid)<=len(rows):
             pack = str(rows[int(aid)-1].get('pack_id','')).split('-')[0]
-            if pack.isdigit(): return f'/selltest stats {pack} views <views> sales <sales> pampandi; mee totals ivvandi.'
+            if pack.isdigit(): return '/selltest list lo auto sync ayina results chudochu.'
     if cmd=='selltest' and len(words)>1 and words[1].lower()=='stats': return '/doctor selltest pampandi; missing steps chudandi.'
     if cmd=='doctor' and len(words)>1:
         return '/doctor promises pampandi; robot pani check cheyandi.' if words[1].lower()=='selltest' else '/today pampandi; ee roju pani chudandi.'

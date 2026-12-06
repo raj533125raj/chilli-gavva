@@ -44,7 +44,7 @@ def checklist(db_path=None, products_dir=None, now=None):
         if aid in measured:
             tasks.append('✅ stats')
         else:
-            tasks.append(f'/selltest list (Gumroad auto; override: /selltest stats {aid} views <views> sales <sales>)')
+            tasks.append('/selltest list lo API sync ayina results chudochu; teliyani counts ni robot malli check chestondi')
         lines.append(f"Pack #{aid}: day {selltest.day_number(run,now,pack)}/14 | " + ' → '.join(tasks or ['Ee roju pani poorthi.']))
     lines.append('Next: /post today pampandi; ready Posts techukondi; missing upload/link steps paina chudandi.')
     return '\n'.join(lines)

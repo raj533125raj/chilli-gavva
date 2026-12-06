@@ -710,7 +710,7 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
         import trend
         conn=trend.connect(ctx.get('db_path'))
         try:
-            rows=conn.execute('SELECT id,title,url,score,why FROM trend_items ORDER BY day DESC,score DESC,id DESC LIMIT 10').fetchall()
+            rows=conn.execute('SELECT id,title,url,score,why FROM trend_items WHERE score>=60 ORDER BY day DESC,score DESC,id DESC LIMIT 10').fetchall()
         finally:
             conn.close()
         lines=['Trends — full saved details:']

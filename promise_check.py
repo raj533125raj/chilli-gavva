@@ -117,7 +117,7 @@ def check(db_path=None, products_dir=None, now=None):
             unknown=[r['id'] for r in stats if r['day']==today and r.get('views_unknown')]
             if missing or unknown:
                 ids = missing or unknown
-                problems.append(('stats',f'Promise stats: ee Sell test day lo {len(ids)} Packs Gumroad numbers inka ready kaaledu (API down/unknown). Fix: /selltest list chudandi; kavali ante /selltest stats {ids[0]} views <views> sales <sales> override ivvandi.'))
+                problems.append(('stats',f'Promise stats: ee Sell test day lo {len(ids)} Packs Gumroad numbers inka ready kaaledu (API down/unknown). Robot API sync malli try chestondi; /selltest list lo saved counts chudochu.'))
     finally:
         conn.close()
     return problems

@@ -31,7 +31,7 @@ def rules(db_path=None, products_dir=None, now=None):
         entries = [r for r in rows if r['id'] == pack['id'] and start <= r['day'] <= end]
         views = sum(r['views'] for r in entries); sales = sum(r['sales'] for r in entries)
         if not entries:
-            action, task = 'unknown', f"Numbers levu; Gumroad sync inka ledu. /selltest list chudandi; kavali ante /selltest stats {pack['id']} views <views> sales <sales> override ivvandi."
+            action, task = 'unknown', 'Numbers inka teliyaledu; robot Gumroad sync malli try chestondi. /selltest list lo saved results chudochu.'
         elif sales > 0 and views > 0:
             action, task = 'winner', 'Ade niche / format / style Drafts ki preference; traffic konasaginchandi.'
         elif views == 0:

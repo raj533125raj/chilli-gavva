@@ -26,7 +26,7 @@ def lines(db_path=None,now=None,env=None):
     env=os.environ if env is None else env
     result=[]
     if value(db_path,'worker_deploy_state','status')=='permission_needed' or not env.get('CF_API_TOKEN'):
-        result.append('Optional: Door bell update — Cloudflare Workers edit setup')
+        result.append('Optional: Door bell update — Cloudflare Workers Scripts:Edit permission')
     if not env.get('OPENROUTER_API_KEY'):result.append('Optional: OpenRouter setup')
     if not env.get('FREELLMAPI_KEY'):result.append('Optional: FreeLLMAPI setup')
     if value(db_path,'gumroad_settings','optional:pinterest') is not True and not env.get('PINTEREST_ACCESS_TOKEN'):
