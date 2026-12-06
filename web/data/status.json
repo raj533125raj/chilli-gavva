@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06T00:48:04Z",
+ "generated_at": "2026-12-06T01:17:40Z",
  "llm": {
   "calls_today": 33,
   "cap": 500
@@ -346,35 +346,35 @@
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-06T00:48:04Z"
+   "checked_at": "2026-12-06T01:17:40Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-06T00:48:04Z"
+   "checked_at": "2026-12-06T01:17:40Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-06T00:48:04Z"
+   "checked_at": "2026-12-06T01:17:40Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-06T00:48:04Z"
+   "checked_at": "2026-12-06T01:17:40Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-06T00:48:04Z"
+   "checked_at": "2026-12-06T01:17:40Z"
   }
  ],
  "minutes": {
@@ -843,6 +843,12 @@
    "agent": "Unknown agent",
    "kind": "error",
    "label": "Recovery check",
+   "at": "2026-12-06T01:15:36Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
    "at": "2026-12-06T00:47:13Z"
   },
   {
@@ -1132,12 +1138,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-06T00:11:45Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-06T00:11:43Z"
   }
  ],
  "activity_events": [
@@ -2387,10 +2387,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-06T00:48:04Z",
-  "last_run_end": "2026-12-06T00:48:04Z",
+  "last_run_start": "2026-12-06T01:17:40Z",
+  "last_run_end": "2026-12-06T01:17:40Z",
   "runner": "github-actions",
-  "run_id": "47589414647"
+  "run_id": "47592088803"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
