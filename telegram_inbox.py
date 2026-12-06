@@ -936,7 +936,7 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
         reply = owner_talk.answer(text, ctx)
         if reply is not None:
             from tg_menu import owner_reply_pages
-            reply["text"] = owner_reply_pages(reply["text"])[0]
+            reply["text"] = "\n".join(owner_reply_pages(reply["text"])[0].splitlines()[:5])
             return True, reply
     if fallback is not None:
         return True, fallback

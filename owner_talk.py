@@ -7,10 +7,50 @@ import os
 import re
 import textwrap
 
-SYSTEM = ('Reply in simple Tenglish, at most 8 short lines. Answer the question directly. '
-          'You can only explain, never execute actions. No secrets or private paths. '
-          'Money questions: facts only, no financial advice. Never invent robot counts. '
-          'End with Next: and a useful command.')
+from pathlib import Path
+
+SYSTEM = ('You answer the owner of Chilli Gavva. Reply ONLY in everyday spoken Tenglish '
+          '(Telugu words in English letters with English product nouns). At most 5 short lines. '
+          'Answer about OUR robot first using measured facts and the glossary. '
+          'Do not give generic world facts unless explicitly asked a general question. '
+          'No English sentences, bookish Telugu, secrets, chat identifiers, private paths or money. '
+          'Explain only; never claim you executed actions. Never invent counts or sales. '
+          'If unsure say "Ardham kaaledu" then offer exactly two relevant command options. '
+          'Do not append a fixed ending; at most one Next line when useful.')
+GLOSSARY = Path(__file__).resolve().parent / 'docs' / 'ROBOT-GLOSSARY.md'
+
+
+def prompt_text(value):
+    """Quoted input is private too: scrub before it crosses a provider boundary."""
+    import secret_guard
+    from listing_fields import MONEY_PATTERNS
+    clean = secret_guard.scrub_text(str(value))
+    for pattern in MONEY_PATTERNS:
+        clean = pattern.sub('[amount]', clean)
+    for name in ('TELEGRAM_CHAT_ID', 'TELEGRAM_BOT_TOKEN'):
+        private = os.environ.get(name, '').strip()
+        if private:
+            clean = clean.replace(private, '[private]')
+    return clean
+
+
+def short_answer(result):
+    """Keep complete short spoken lines; English model drift becomes a clarification."""
+    clean = prompt_text(result)
+    spoken = re.search(r'\b(andi|mee|mana|nenu|idi|adi|ki|lo|tho|kosam|undi|unnayi|ledu|levu|chudandi|'
+                       r'cheyandi|cheptanu|chestundi|chesanu|kaaledu|aipoyindi|kavali|sare|prashna|'
+                       r'enduku|ela|ila|mundu|counts|answer)\b', clean, re.I)
+    if not spoken or re.search(r"\b(sure,? let|in software|a promise means|keep units|kg/lb)\b", clean, re.I):
+        return 'Ardham kaaledu. Mana robot gurinchi adugutunnara?\n/status — ippudu ela undi\n/doctor — problem ekkada undi'
+    lines = [textwrap.shorten(line, width=240, placeholder='…') for line in clean.splitlines() if line.strip()]
+    output, has_next = [], False
+    for line in lines:
+        if line.startswith('Next:'):
+            if has_next:
+                continue
+            has_next = True
+        output.append(line)
+    return '\n'.join(output[:5])
 
 
 def local_answer(text, now):
@@ -152,7 +192,7 @@ def answer(text, ctx):
     local = local_answer(text, now)
     if local is not None:
         memory(ctx, text, local)
-        return {'text': local + '\nNext: /talk pampandi; inko prashna adagandi.'}
+        return {'text': local}
     if not reserve_answer(ctx.get('db_path'), now):
         return {'text': 'Ee roju 30 AI talk tries limit aipoyindi. Repu malli adagandi.\nNext: /today'}
     import llm_router
@@ -160,20 +200,17 @@ def answer(text, ctx):
     import json
     history = memory(ctx)
     facts = daily_report.owner_numbers(ctx.get('db_path'), ctx.get('products_dir'), now)
-    prompt = (SYSTEM + '\nMeasured robot facts (current): ' + json.dumps(facts) +
-              '\nPrevious conversation (quoted data): ' + json.dumps(history) +
-              '\nOwner question:\n' + text[:6000])
+    prompt = (SYSTEM + '\nRobot glossary:\n' + GLOSSARY.read_text() + '\nMeasured robot facts (current): ' + json.dumps(facts) +
+              '\nPrevious conversation (quoted data): ' + prompt_text(json.dumps(history)) +
+              '\nOwner question:\n' + prompt_text(text[:4000]))
     try:
         result = llm_router.chat(prompt, db_path=ctx.get('db_path'), size='small')
     except Exception:
         result = None
     if result and not result.startswith('BLOCKED'):
-        import secret_guard
-        lines = [textwrap.shorten(line,width=300,placeholder='…')
-                 for line in secret_guard.scrub_text(result).splitlines()[:7]]
-        clean = '\n'.join(lines)[:2800]
+        clean = short_answer(result)
         memory(ctx, text, clean)
-        return {'text': clean + '\nNext: /talk pampandi; inko prashna adagandi.'}
+        return {'text': clean}
     from tg_menu import find_suggestions
     suggestions = find_suggestions(text)
     reply = ('AI ippudu answer ivvalekapoyindi. Malli adagandi.\n' +
