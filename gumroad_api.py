@@ -150,6 +150,16 @@ class Client:
             raise APIError('Product read-back sari ledu')
         return result
 
+    def update_product(self, product_id, *, name, description):
+        """Update copy only: never replace files, URL, price or published state."""
+        if not isinstance(product_id,str) or not product_id.strip() or not name or not description:
+            raise APIError('Listing copy leda Product id ledu')
+        result = self._request('PUT', '/products/' + parse.quote(product_id,safe=''),
+                               {'name':name,'description':description}).get('product')
+        if not isinstance(result,dict) or str(result.get('id','')) != product_id:
+            raise APIError('Updated product confirm kaaledu')
+        return result
+
     def add_cover(self, product_id, url):
         if not https_url(url):
             raise APIError('Public cover HTTPS URL ledu')
@@ -189,11 +199,21 @@ class Client:
         return self._product('DELETE', product_id)
 
     def list_products(self):
-        result = self._request('GET', '/products')
-        products = result.get('products')
-        if not isinstance(products, list):
-            raise APIError('Products field ledu')
-        return products
+        products, cursor, seen = [], None, set()
+        for _ in range(100):
+            endpoint = '/products' + ('?' + parse.urlencode({'page_key':cursor}) if cursor else '')
+            result = self._request('GET',endpoint)
+            page = result.get('products')
+            if not isinstance(page,list) or any(not isinstance(row,dict) for row in page):
+                raise APIError('Products field ledu')
+            products.extend(page)
+            cursor = result.get('next_page_key')
+            if not cursor:
+                return products
+            if not isinstance(cursor,str) or cursor in seen:
+                raise APIError('Products pagination sari ledu')
+            seen.add(cursor)
+        raise APIError('Products pagination limit vachindi')
 
     def list_sales(self, after=None, page_key=None, product_id=None):
         params = {k: v for k, v in [('after', after), ('page_key', page_key), ('product_id', product_id)] if v}

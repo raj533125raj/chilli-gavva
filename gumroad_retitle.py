@@ -1,0 +1,121 @@
+"""Copy-only repair of live robot listings, under the owner's autolist switch."""
+import html
+import re
+from pathlib import Path
+import sqlite3
+
+import guardrails
+import gumroad_autolist as auto
+from gumroad_api import APIError
+import title_tournament
+
+
+def live_products(client):
+    products = client.list_products()
+    if not isinstance(products,list) or any(not isinstance(row,dict) for row in products):
+        raise APIError('Live listings chadavaledu; listing aagindi')
+    return [p for p in products if p.get('published') in (True,'true') and not p.get('deleted')]
+
+
+def connect(db_path=None):
+    conn=guardrails.connect(db_path)
+    conn.execute('CREATE TABLE IF NOT EXISTS listing_retitles(product_id TEXT PRIMARY KEY, aid INTEGER, day TEXT, '
+                 'old_title TEXT, new_title TEXT, description TEXT, url TEXT, state TEXT)')
+    return conn
+
+
+def needs_retitle(product, live):
+    name=str(product.get('name') or '')
+    return bool(re.search(r'(?i)organizing daily records|organizing job applications|\bwork spreadsheet\b',name)
+                or sum(str(p.get('name','')).casefold()==name.casefold() for p in live)>1)
+
+
+def matching_aid(product, db_path):
+    import tg_listed
+    url=product.get('short_url') or product.get('url')
+    for aid,row in auto.records(db_path).items():
+        if row['state']=='listed' and str(row['product_id'])==str(product.get('id')):
+            return aid
+    with tg_listed._connect(db_path) as conn:
+        row=conn.execute('SELECT approval_id FROM listed_packs WHERE store_url=?',(url,)).fetchone()
+    return row[0] if row else None
+
+
+def run(db_path=None, products_dir=None, now=None, client=None):
+    if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
+        return []
+    if client is None and not auto.configured_token():
+        return []
+    client=client or auto.Client(auto.configured_token())
+    try:
+        live=live_products(client)
+    except APIError:
+        return []
+    products=auto.selltest.products_root(products_dir)
+    day=auto.local_day(now)
+    changed=[]
+    with connect(db_path) as conn:
+        pending=conn.execute("SELECT product_id,new_title,description,url FROM listing_retitles WHERE state='reserved'").fetchall()
+        for pid,title,description,url in pending:
+            remote=next((p for p in live if str(p.get('id'))==pid),{})
+            if remote.get('name')==title and remote.get('description')==description and (remote.get('short_url') or remote.get('url'))==url:
+                conn.execute("UPDATE listing_retitles SET state='done' WHERE product_id=?",(pid,))
+            else:
+                # A previous write may have succeeded. Do not spend another slot or issue it twice.
+                return changed
+    for product in live:
+        if not needs_retitle(product,live):
+            continue
+        aid=matching_aid(product,db_path)
+        if aid is None:
+            continue  # No checked local buyer files: changing promises would be unsafe.
+        paths=sorted((products/'upload').glob(f'{aid}-*'))
+        if len(paths)!=1:
+            continue
+        try:
+            pack=auto.listing_builder.build(paths[0],db_path,products)
+            excluded=[p.get('name','') for p in live]
+            result=title_tournament.run(pack.pack,pack.kind,aid,pack.name,db_path,now=now,excluded_titles=excluded)
+            title=result.get('A')
+            if not title:
+                continue
+            description='<p>'+html.escape(title)+'</p>\n'+pack.description
+            url=product.get('short_url') or product.get('url')
+            if not url:
+                continue
+            with connect(db_path) as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                if conn.execute('SELECT COUNT(*) FROM listing_retitles WHERE day=?',(day,)).fetchone()[0]>=3:
+                    break
+                if conn.execute('SELECT 1 FROM listing_retitles WHERE product_id=?',(str(product['id']),)).fetchone():
+                    continue
+                conn.execute('INSERT INTO listing_retitles VALUES(?,?,?,?,?,?,?,?)',
+                             (str(product['id']),aid,day,product['name'],title,description,url,'reserved'))
+            if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
+                break
+            # Official update endpoint; copy fields only. Neither delete nor enable is called.
+            client.update_product(str(product['id']),name=title,description=description)
+            actual=client.get_product(str(product['id']))
+            if actual.get('name')!=title or actual.get('description')!=description or (actual.get('short_url') or actual.get('url'))!=url or actual.get('published') not in (True,'true'):
+                break
+            with connect(db_path) as conn:
+                conn.execute("UPDATE listing_retitles SET state='done' WHERE product_id=?",(str(product['id']),))
+            with auto.connect(db_path) as conn:
+                conn.execute('UPDATE gumroad_attempts SET title=? WHERE aid=?',(title,aid))
+            product.update(name=title,description=description)
+            changed.append(aid)
+        except (APIError,OSError,ValueError,KeyError,sqlite3.Error):
+            continue
+    return changed
+
+
+def evening_line(db_path=None,now=None):
+    path=Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return ''
+    try:
+        with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as conn:
+            count=conn.execute("SELECT COUNT(*) FROM listing_retitles WHERE day=? AND state='done'",(auto.local_day(now),)).fetchone()[0]
+    except sqlite3.Error:
+        return ''
+    return f'{count} listings ki kotha title' if count else ''

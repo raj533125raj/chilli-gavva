@@ -287,6 +287,9 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         return []
     client = client or Client(configured_token())
     _ensure_profiles(products_dir, db_path)
+    if only_id is None:
+        import gumroad_retitle
+        gumroad_retitle.run(db_path,products_dir,now,client)
     day = local_day(now)
     results, niches = [], set()
     while enabled(db_path):

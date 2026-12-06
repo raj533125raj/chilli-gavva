@@ -153,7 +153,7 @@ def score(title, pack, kind, buyer, terms):
     return max(1, points), [f"terms: {', '.join(hits[:5])}" if hits else "no bank terms"]
 
 
-def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None):
+def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, excluded_titles=()):
     """Score 5 candidates; return {'A', 'B', 'scores': [{title, points, reasons}]} and log it privately.
     A is None when no candidate passes (the caller keeps its own checked title)."""
     import buyer_check
@@ -167,6 +167,8 @@ def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None):
 
     def scored(title):
         points, reasons = score(title, pack, kind, buyer, terms)
+        if title.casefold() in {str(t).casefold() for t in excluded_titles}:
+            points, reasons = 0, reasons + ['already live title']
         return {"title": title, "points": points, "reasons": reasons}
     # The 5 candidates: every AI idea (up to 3) + the strongest rule titles (the current title always stays in).
     rule_rows = [scored(t) for t in rules]

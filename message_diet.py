@@ -201,6 +201,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
             if season_line:lines[-1]+='; '+season_line
     elif summary:lines.append(summary)
     if kind=='evening':
+        import gumroad_retitle
+        retitled=gumroad_retitle.evening_line(db_path,now)
+        if retitled:lines[2]+='; '+retitled
         try:
             from marketing import captain
             marketing=captain.card_line(db_path,now)
