@@ -280,7 +280,7 @@ def handle_build(ids: List[int], ctx: Dict[str, Any]) -> Dict[str, Any]:
     _send_file("document", folder / "bundle.zip", "bundle.zip — Gumroad 'Content' lo upload cheyandi", ctx, send_problems)
     text = upload_steps(folder, members)
     if send_problems:
-        text += "\n\nGamaninchandi:\n" + "\n".join(f"- {problem}" for problem in send_problems)
+        text += "\n\nOka vishayam:\n" + "\n".join(f"- {problem}" for problem in send_problems)
     ctx["send_text"](clean(text))
     return {"handled": True}
 
