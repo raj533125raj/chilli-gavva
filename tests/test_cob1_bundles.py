@@ -34,6 +34,7 @@ class Bundles(ReadyPacksFixture):
             tg_listed.set_listed(aid, f'https://gumroad.com/l/pack{aid}', self.db, self.ctx['now'])
         auto.put('probe', {'ok': True}, self.db); auto.put('enabled', True, self.db)
         self.client = Mock()
+        self.client.list_products.return_value = []
         self.client.create_product.side_effect = lambda **kw: {'id': kw['permalink'], 'url': 'https://gumroad.com/l/'+kw['permalink']}
 
     def test_bundle_built_from_real_packs_with_links_cover_contents(self):

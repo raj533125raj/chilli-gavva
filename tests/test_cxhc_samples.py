@@ -20,6 +20,7 @@ class FreeSamples(ReadyPacksFixture):
         tg_listed.set_listed(51,'https://gumroad.com/l/paid',self.db,self.ctx['now'])
         auto.put('probe',{'ok':True},self.db);auto.put('enabled',True,self.db)
         self.client=Mock()
+        self.client.list_products.return_value=[]
         self.client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'url':'https://gumroad.com/l/'+kw['permalink']}
 
     def test_real_sample_three_pages_link_zero_price_shared_cap_and_no_repeat(self):

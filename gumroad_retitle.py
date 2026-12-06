@@ -119,3 +119,23 @@ def evening_line(db_path=None,now=None):
     except sqlite3.Error:
         return ''
     return f'{count} listings ki kotha title' if count else ''
+
+
+def title_tokens(title):
+    value=re.sub(r'(?i)organizing daily records|organizing job applications','',str(title))
+    return set(re.findall(r'[a-z0-9]+',value.casefold()))
+
+
+def title_overlap(left,right):
+    a,b=title_tokens(left),title_tokens(right)
+    return len(a & b)/max(len(a),len(b)) if a and b else 0
+
+
+def require_unique(title,client,db_path=None,exclude_product=None,exclude_aid=None):
+    """Fail closed if the live catalog cannot be checked before a publish."""
+    titles=[p.get('name','') for p in live_products(client) if str(p.get('id'))!=str(exclude_product)]
+    # Include this run's confirmed listings while the remote catalog catches up.
+    titles += [row['title'] for aid,row in auto.records(db_path).items()
+               if row['state']=='listed' and aid!=exclude_aid and row['product_id']!=exclude_product]
+    if any(title_overlap(title,other)>=0.8 for other in titles):
+        raise APIError('Title vere live listing laga undi; kotha specific title kavali')

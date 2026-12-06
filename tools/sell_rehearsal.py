@@ -46,6 +46,7 @@ class OfflineAPI:
             elif path=='/v2/files/presign':
                 result.update(upload_id='upload',key='key',parts=[{'part_number':1,'presigned_url':'https://storage.example.com/zip'}])
             elif path=='/v2/files/complete':result['file_url']='https://files.example.com/zip'
+            elif path=='/v2/products' and method=='GET':result['products']=list(self.products.values())
             elif path=='/v2/products' and method=='POST':
                 require(payload['published']=='false','Create must remain unpublished')
                 pid='product-'+str(len(self.calls))

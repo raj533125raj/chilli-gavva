@@ -19,11 +19,11 @@ class Run(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
         self.products=Path(temp.name);self.db=str(self.products/'robot.db');self.messages=[]
-        self.client=Mock();self.client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'short_url':'https://gumroad.com/l/'+kw['permalink']}
+        self.client=Mock();self.client.list_products.return_value=[];self.client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'short_url':'https://gumroad.com/l/'+kw['permalink']}
         self.packs=[]
         for aid,kind in ((1,'sheets'),(2,'sheets'),(3,'resume')):
             pack=self.products/f'{aid}-pack';pack.mkdir();(pack/'product.zip').write_bytes(b'content')
-            self.packs.append(Listing(aid,pack,'Families Budget Spreadsheet Records','<p>Checked files</p>',int('1'+'00'),'usd',('budget',),pack/'product.zip',pack/'cover.png',kind,'Real files'))
+            self.packs.append(Listing(aid,pack,{1:'Families Budget Spreadsheet',2:'Families Bill Payment Workbook',3:'Applicants Resume Application Template'}[aid],'<p>Checked files</p>',int('1'+'00'),'usd',('budget',),pack/'product.zip',pack/'cover.png',kind,'Real files'))
             with guardrails.connect(self.db) as conn:
                 conn.execute("INSERT INTO approvals(id,kind,title,payload,status) VALUES(?,'public_draft',?,'{}','approved')",(aid,'Pack'))
         self.enterContext(patch.object(auto,'choices',side_effect=lambda *a:self.packs))
@@ -102,7 +102,7 @@ class RealRun(ReadyPacksFixture):
         for pack in (self.products/'upload').iterdir():
             (pack/PROFILE).write_text(json.dumps({'price_cents':int('3'+'00')}))
         auto.put('probe',{'ok':True},self.db);auto.put('enabled',True,self.db)
-        client=Mock();client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'url':'https://gumroad.com/l/'+kw['permalink']}
+        client=Mock();client.list_products.return_value=[];client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'url':'https://gumroad.com/l/'+kw['permalink']}
         def enable(pid):
             aid=int(pid.split('-')[-1]);pack=next((self.products/'upload').glob(f'{aid}-*'))
             result=json.loads((pack/'buyer-review/check.json').read_text())

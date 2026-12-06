@@ -291,17 +291,27 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         import gumroad_retitle
         gumroad_retitle.run(db_path,products_dir,now,client)
     day = local_day(now)
-    results, niches = [], set()
+    results, niches, blocked_titles = [], set(), set()
     while enabled(db_path):
         with connect(db_path) as conn:
             if conn.execute("SELECT COUNT(*) FROM gumroad_daily WHERE day=?",(day,)).fetchone()[0]>=2:break
-        packs = available(db_path,products_dir,now)
+        packs = [p for p in available(db_path,products_dir,now) if p.aid not in blocked_titles]
         packs.sort(key=lambda p: (p.kind in niches,))
         if only_id is not None:
             packs = [p for p in packs if p.aid == only_id]
         if not packs:
             break
         pack = packs[0]
+        import gumroad_retitle
+        try:
+            gumroad_retitle.require_unique(pack.name,client,db_path,exclude_aid=pack.aid)
+        except APIError as exc:
+            if 'specific title' not in exc.reason:
+                break
+            blocked_titles.add(pack.aid)
+            put(f'retitle_needed_{pack.aid}',True,db_path)
+            continue
+        put(f'retitle_needed_{pack.aid}',False,db_path)
         with connect(db_path) as conn:
             conn.execute('BEGIN IMMEDIATE')
             # Persist a reservation before network calls; a crash can never reuse it.
@@ -355,6 +365,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             final_buyer_check(pack,url,db_path,products_dir)
             if not enabled(db_path) or not guardrails.automation_allowed(db_path):
                 raise APIError('Autolist OFF leda robot pause ayyindi')
+            gumroad_retitle.require_unique(pack.name,client,db_path,exclude_product=product_id,exclude_aid=pack.aid)
             client.enable(product_id)
             saved = (gumroad_samples.save_link(pack,url,db_path) if pack.sample_parent else
                      gumroad_bundles.save_link(pack,url,db_path) if pack.bundle_members else
