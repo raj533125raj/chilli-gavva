@@ -1508,7 +1508,7 @@ COMMANDS = [
             "gruhapravesam", "event plan", "wedding plan",
         ],
         "help_en": "Details and features for Event & Wedding Planner printable packs.",
-        "help_te": "Event & Wedding Planner printable pack vivaralu chudandi.",
+        "help_te": "Event & Wedding Planner printable pack details chudandi.",
     }
 ]
 

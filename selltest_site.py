@@ -248,7 +248,7 @@ def validate_base(url):
             parts.query or parts.fragment or parts.port or not re.fullmatch(r'[a-zA-Z0-9.-]+', parts.netloc) or
             not re.fullmatch(r'(?:/[a-zA-Z0-9_.-]+)*/?', parts.path) or '..' in parts.path or
             '.' not in parts.hostname or parts.hostname.endswith(('.local', '.invalid'))):
-        raise ValueError('Public https Site URL kavali; query leda login vivaralu undakudadhu.')
+        raise ValueError('Public https Site URL kavali; query leda login details undakudadhu.')
     public_check(url)
     return url.rstrip('/')
 

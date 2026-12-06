@@ -214,6 +214,8 @@ def _scrub_outgoing(text: str) -> str:
     if len(scrubbed) > MAX_MESSAGE:
         cut_suffix = "\n\n...(cut, message length limit)"
         scrubbed = scrubbed[:MAX_MESSAGE - len(cut_suffix)] + cut_suffix
+    from owner_words import clean
+    scrubbed = clean(scrubbed)
     return scrubbed
 
 
@@ -2042,7 +2044,7 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
         handled, result = call_plugins('/more',token,owner_chat_id,db_path=db_path)
         if isinstance(result,dict) and result.get('text'):
             send_text(token,owner_chat_id,result['text'],keyboard=result.get('keyboard'))
-        return 'Vivaram pampanu.\nNext: /more chudandi.' if handled else None
+        return 'details pampanu.\nNext: /more chudandi.' if handled else None
     if data and (data.startswith("cb:cube:") or data.startswith("cube:")):
         import cubes
         reply = cubes.handle_telegram_callback(data, db_path)
@@ -2328,7 +2330,7 @@ def _link_belongs_to_command(message_text):
 
 def _send_owner_media(token, chat_id, text, buttons=None):
     from tg_menu import owner_reply_pages
-    pages = owner_reply_pages('Media vachindi; ee vivaralu chudandi.\n'+text,
+    pages = owner_reply_pages('Media vachindi; ee details chudandi.\n'+text,
                               '/today pampandi; ee roju pani chudandi.')
     for i,page in enumerate(pages):
         send_text(token,chat_id,page,buttons if i==len(pages)-1 else None)
@@ -3030,7 +3032,7 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
     import message_diet
     import daily_report
     daily = message_diet.scheduled(lambda text: send_text(token, chat_id, text,
-        buttons=[[("Vivaram", "cb:diet:more")]]), db_path, daily_report._now())
+        buttons=[[("details", "cb:diet:more")]]), db_path, daily_report._now())
     print(f"Telegram inbox: {commands} command(s) handled, {alerts} new draft(s) announced"
           + (", daily report sent." if daily else ".")
           + (" morning post plan sent." if morning_sent else "")

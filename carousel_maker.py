@@ -1097,7 +1097,7 @@ def check_ready_carousel(folder: Path) -> List[str]:
     try:
         data = _json.loads((folder / READY_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return ["Carousel vivaralu missing leda broken; malli save cheyandi."]
+        return ["Carousel details missing leda broken; malli save cheyandi."]
     slides = data.get("slides") if isinstance(data, dict) else None
     count = len(slides) if isinstance(slides, list) else 0
     if not READY_MIN_SLIDES <= count <= READY_MAX_SLIDES:
@@ -1108,7 +1108,7 @@ def check_ready_carousel(folder: Path) -> List[str]:
     for i, slide in enumerate(slides, 1):
         label = f"Slide {i}"
         if not isinstance(slide, dict):
-            problems.append(f"{label}: Slide vivaralu saricheyandi.")
+            problems.append(f"{label}: Slide details saricheyandi.")
             continue
         path = folder / str(slide.get("file") or "")
         try:
@@ -1139,7 +1139,7 @@ def check_ready_carousel(folder: Path) -> List[str]:
                     detail = problem.split(": ",1)[-1].split(" ('",1)[0]
                     problems.append(f"{label}: {detail}; font, contrast mariyu margins saricheyandi.")
             except (ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError):
-                problems.append(f"{label}: Image text layout vivaralu saricheyandi.")
+                problems.append(f"{label}: Image text layout details saricheyandi.")
         if i == 1 and not any(isinstance(block,dict) and block.get("role") in ("title","hook")
                               and str(block.get("text") or "").strip() for block in layout):
             problems.append("Slide 1: buyer ni aape Hook ni Image meeda rayandi.")
@@ -1169,7 +1169,7 @@ def check_ready_carousel(folder: Path) -> List[str]:
     if len(alt_lines) != count or alt_lines != expected:
         problems.append("alt.txt lo prathi Slide ki ade Alt text okka line lo save cheyandi.")
     if secret_guard.scan_text(_json.dumps(data,ensure_ascii=False)):
-        problems.append("Carousel lo private vivaralu teesesi malli check cheyandi.")
+        problems.append("Carousel lo private details teesesi malli check cheyandi.")
     return list(dict.fromkeys(problems))
 
 

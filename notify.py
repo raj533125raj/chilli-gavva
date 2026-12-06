@@ -56,6 +56,8 @@ def _scrub_outgoing(text: str) -> str:
     if len(scrubbed) > 3500:
         cut_suffix = "\n\n...(cut, message length limit)"
         scrubbed = scrubbed[:3500 - len(cut_suffix)] + cut_suffix
+    from owner_words import clean
+    scrubbed = clean(scrubbed)
     return scrubbed
 
 

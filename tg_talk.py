@@ -295,7 +295,7 @@ EXAMPLES = ["ee roju ammadaniki em cheyali", "ee roju em jarigindi", "pending dr
 
 def examples_text() -> str:
     """/talk: example sentences with the command each one runs (worked out live by talk_intents)."""
-    lines = ["Slash lekunda mamulu ga type cheyandi. Udaharanalu:"]
+    lines = ["Slash lekunda mamulu ga type cheyandi. ila:"]
     for phrase in EXAMPLES:
         found = talk_intents.detect(phrase)
         target = {"daily": "ee roju report", "next": "ippudu cheyalsina pani", "sellcard": "ee roju sell card"}.get(

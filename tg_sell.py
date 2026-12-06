@@ -431,7 +431,7 @@ def list_text(evaluations: List[Dict[str, Any]]) -> Tuple[str, List[int]]:
                      f"({evaluation['status']}, {evaluation.get('score', 0)}/100)")
     if waiting:
         lines += ["", f"Inko {waiting} packs ki fixes kavali: /ready"]
-    lines += ["", "Pack number tho pampandi, udaharanaki: /sell " + str(ready[0][0])]
+    lines += ["", "Pack number tho pampandi, ila: /sell " + str(ready[0][0])]
     return clean("\n".join(lines)), [number for number, _ in ready]
 
 
@@ -573,7 +573,7 @@ def handle_sell(pack_id: int, ctx: Dict[str, Any]) -> Dict[str, Any]:
     summary = [f"Pack #{pack_id}: {sent_files} product files, {sent_images} images pampanu. "
                "Paina checklist follow ayyi meere Publish cheyandi."]
     if problems:
-        summary += ["", "Gamaninchandi:"] + [f"- {problem}" for problem in problems]
+        summary += ["", "Oka vishayam:"] + [f"- {problem}" for problem in problems]
     _send(ctx, clean("\n".join(summary)))
     return {"handled": True}
 

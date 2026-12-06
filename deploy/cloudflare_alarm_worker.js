@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "622b04f19250";
+const CODE_HASH = "2620c51ea5ed";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -189,9 +189,9 @@ export function instantText(text, card, now = Date.now()) {
   const time = new Date(Date.parse(card.last_run) + 330 * MINUTE).toISOString().slice(11, 16);
   const stamp = `(last run ${time})` + (now - Date.parse(card.last_run) > 1440 * MINUTE ? " · paata card" : "");
   if (command === "/help") return `Help ${stamp}\n/status · /today · /listed\n/autolist status · /health\nNext: Kavalsina command pampandi.`;
-  if (command === "/health") return `Health ${stamp}\n${card.health}\n${card.storage}\nNext: /logs tho vivaram chudandi.`;
+  if (command === "/health") return `Health ${stamp}\n${card.health}\n${card.storage}\nNext: /logs tho details chudandi.`;
   if (command === "/listed") return `Listed ${card.listed} ${stamp}\nEe roju listed ${card.listed_today}\nNext: Pack links kosam /packs pampandi.`;
-  if (command === "/autolist status") return `Autolist ${card.autolist ? "ON" : "OFF"} ${stamp}\n${card.health}\nNext: /autolist tho vivaram chudandi.`;
+  if (command === "/autolist status") return `Autolist ${card.autolist ? "ON" : "OFF"} ${stamp}\n${card.health}\nNext: /autolist tho details chudandi.`;
   return `${command === "/today" ? "Ee roju" : "Status"} ${stamp}\nListed ${card.listed} · Built ${card.built_today} · Ee roju listed ${card.listed_today} · Auto ${card.autolist ? "ON" : "OFF"}\n${card.health} · Agent questions ${card.agent_counts?.open || 0}\nWaiting: ${card.waiting.join(" · ") || "ledu"}\nNext: /packs tho Packs chudandi.`;
 }
 

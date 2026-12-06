@@ -36,7 +36,8 @@ def prompt_text(value):
 
 def short_answer(result):
     """Keep complete short spoken lines; English model drift becomes a clarification."""
-    clean = prompt_text(result)
+    from owner_words import clean as spoken_words
+    clean = spoken_words(prompt_text(result))
     spoken = re.search(r'\b(andi|mee|mana|nenu|idi|adi|ki|lo|tho|kosam|undi|unnayi|ledu|levu|chudandi|'
                        r'cheyandi|cheptanu|chestundi|chesanu|kaaledu|aipoyindi|kavali|sare|prashna|'
                        r'enduku|ela|ila|mundu|counts|answer)\b', clean, re.I)

@@ -1,7 +1,7 @@
 """Owner-requested detail for the two scheduled cards."""
 COMMANDS = [{'cmd':'/more','words':['more','vivaram'],
              'help_en':'Show today’s stored robot updates.',
-             'help_te':'Ee roju updates vivaram chudandi.'}]
+             'help_te':'Ee roju updates details chudandi.'}]
 
 from tg_menu import owner_reply
 

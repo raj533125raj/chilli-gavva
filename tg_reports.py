@@ -31,7 +31,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 COMMANDS = [
     {"cmd":"/trends","words":["trends","trend vivaralu"],
-     "help_en":"Show detailed saved trends", "help_te":"Saved trends full vivaralu chudandi."},
+     "help_en":"Show detailed saved trends", "help_te":"Saved trends full details chudandi."},
     {
         "cmd": "/ops",
         "words": ["ops", "ops report", "operations report", "ops vivaralu"],
@@ -84,7 +84,7 @@ COMMANDS = [
         "cmd": "/versions",
         "words": ["versions", "pack version", "changelog", "version vivaralu"],
         "help_en": "Show latest semantic version and file changes for pack N.",
-        "help_te": "Pack N latest version mariyu file changes vivaralu chupisthundi.",
+        "help_te": "Pack N latest version mariyu file changes details chupisthundi.",
     },
     {
         "cmd": "/ideas",
@@ -96,7 +96,7 @@ COMMANDS = [
         "cmd": "/boards",
         "words": ["boards", "pinterest boards", "board plan", "boards summary"],
         "help_en": "Show Pinterest board plan summary, board names, and pin counts.",
-        "help_te": "Pinterest board plan vivaralu, perulu mariyu pin counts chupisthundi.",
+        "help_te": "Pinterest board plan details, perulu mariyu pin counts chupisthundi.",
     },
 ]
 
@@ -713,7 +713,7 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
             rows=conn.execute('SELECT id,title,url,score,why FROM trend_items ORDER BY day DESC,score DESC,id DESC LIMIT 10').fetchall()
         finally:
             conn.close()
-        lines=['Trends — full saved vivaralu:']
+        lines=['Trends — full saved details:']
         for aid,title,url,score,why in rows:
             lines.extend([f'#{aid} {title} | Score: {score}/100',str(why or ''),str(url or '')])
         if not rows:lines.append('Saved trends inka levu; next research cycle lo chustanu.')

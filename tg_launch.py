@@ -250,7 +250,7 @@ def handle_plan(pack_id: int, ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 def handle_day(pack_id: int, day: int, ctx: Dict[str, Any]) -> Dict[str, Any]:
     if not 1 <= day <= launch_plan.DAYS:
-        return {"text": f"Day 1 nundi {launch_plan.DAYS} varaku matrame. Udaharanaki: /launch {pack_id} day 1"}
+        return {"text": f"Day 1 nundi {launch_plan.DAYS} varaku matrame. ila: /launch {pack_id} day 1"}
     plan = plan_for(pack_id, ctx)
     if plan is None:
         return {"text": f"Pack #{pack_id} ready upload pack dorakaledu. Packs kosam /launch pampandi."}

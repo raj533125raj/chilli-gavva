@@ -31,7 +31,8 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     import secret_guard
     from listing_fields import MONEY_PATTERNS
 
-    clean = secret_guard.scrub_text(text)
+    from owner_words import clean as spoken
+    clean = spoken(secret_guard.scrub_text(text))
     if not allow_money:
         for pattern in MONEY_PATTERNS:
             clean = pattern.sub("[amount]", clean)
@@ -40,8 +41,8 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     clean = re.sub(r"(?<![\w:/])(?:~?/|[A-Za-z]:\\)(?:[^\s/\\]+[/\\])+[^\s,;)`]*",
                    "file vivaralu", clean)
     translations = {
-        "None": "vivaralu levu", "True": "avunu", "False": "kaadu",
-        "dict": "vivaralu", "traceback": "problem vivaralu",
+        "None": "details levu", "True": "avunu", "False": "kaadu",
+        "dict": "details", "traceback": "problem details",
         "send_document": "File pampadam", "download_file": "File techukovadam",
         "ctx": "setup", "not checked yet": "inka check cheyaledu",
         "counts only": "counts chudandi", "nothing auto-published": "Owner decide chestaru",
@@ -72,8 +73,8 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     # Short cards stay one message. Pair neighbouring short rows rather than
     # separating the card heading from its status, links or final action.
     # Large tables still paginate instead of becoming an unreadable wall.
-    if 14 < len(lines) <= 42 and len("\n".join(lines + [step])) <= limit:
-        while len(lines) > 14:
+    if 4 < len(lines) <= 42 and len("\n".join(lines + [step])) <= limit:
+        while len(lines) > 4:
             candidates = [(len(lines[i]) + len(lines[i + 1]), i)
                           for i in range(1, len(lines) - 1)
                           if len(lines[i]) + len(lines[i + 1]) < 500]
@@ -85,13 +86,13 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     for line in lines:
         for piece in textwrap.wrap(line, width=min(900, limit - len(step) - 1),
                                    break_long_words=True, break_on_hyphens=False) or [line]:
-            if len(page) >= 14 or len("\n".join(page + [piece, step])) > limit:
+            if len(page) >= 4 or len("\n".join(page + [piece, step])) > limit:
                 pages.append("\n".join(page + [step]))
                 page = []
             page.append(piece)
     if page or not pages:
         pages.append("\n".join(page + [step]))
-    return pages
+    return [spoken(page) for page in pages]
 
 
 def owner_flow_next(text, ctx):
@@ -167,7 +168,7 @@ def owner_reply(handler):
                     break
         if handler.__module__ == "tg_posts" and command in ("/today", "/tomorrow", "/week"):
             command = "/post"
-        next_step = f"{command} pampandi; vivaralu chudandi."
+        next_step = f"{command} lo chudochu."
         actions = {
             "/assets": "Photo attach chesi 'idi logo' leda 'idi icon' caption ivvandi.",
             "/asset": "/assets pampandi; kavalsina Asset number enchukondi.",
@@ -182,7 +183,7 @@ def owner_reply(handler):
             "/settings": "Setting marchadaniki 'quiet off' leda 'morning 9' pampandi.",
             "/office": "Office change cheppandi; venakki velladaniki 'office change undo' pampandi.",
             "/launch": "/launch <Pack number> pampandi; ee roju pani chudandi.",
-            "/talk": "Mee pani mamulu matallo cheppandi; udaharanaki 'pending drafts entha'.",
+            "/talk": "Mee pani mamulu matallo cheppandi; ila 'pending drafts entha'.",
             "/reportpdf": "PDF open chesi ee vaaram counts chudandi.",
             "/kit": "/kit <Pack number> gumroad pampandi; Store fields techukondi.",
             "/seokit": "/seokit <Pack number> pampandi; keywords chudandi.",
@@ -248,7 +249,7 @@ COMMANDS = [
         "words": ["help", "sahayam", "ela cheyali"],
         "category": "Settings",
         "help_en": "Show help for a command: /help <command>",
-        "help_te": "Command gurinchi vivarana: /help <command>",
+        "help_te": "Command gurinchi help: /help <command>",
     },
 ]
 
@@ -424,7 +425,7 @@ def format_grouped_menu(compact=False):
         if cmd_lines:
             lines.append(f"*{cat}*: " + " · ".join(cmd_lines[:4] if compact else cmd_lines))
 
-    lines.append("Tip: Edhaina command vivarana kosam `/help <command>` type cheyandi.")
+    lines.append("Tip: Edhaina command help kosam `/help <command>` type cheyandi.")
     return "\n".join(lines).strip()
 
 

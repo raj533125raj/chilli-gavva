@@ -657,7 +657,7 @@ def check_ready_pin(pin: Dict[str, Any], image_path: Path | str,
     from urllib.parse import urlsplit
     import secret_guard
     if not isinstance(pin, dict):
-        return [f"{label}: Pin vivaralu sariga save cheyandi."]
+        return [f"{label}: Pin details sariga save cheyandi."]
     problems = []
     for field,limit in (("title",100),("description",500),("alt",500),("board",100)):
         value = pin.get(field)
@@ -683,7 +683,7 @@ def check_ready_pin(pin: Dict[str, Any], image_path: Path | str,
     if not valid:
         problems.append(f"{label}: nijamaina Store link pettandi; [STORE LINK] ni marchandi.")
     if secret_guard.scan_text(json.dumps(pin,ensure_ascii=False)):
-        problems.append(f"{label}: private vivaralu teesesi Pin malli check cheyandi.")
+        problems.append(f"{label}: private details teesesi Pin malli check cheyandi.")
     try:
         from PIL import Image
     except ImportError:
@@ -704,7 +704,7 @@ def check_ready_pin(pin: Dict[str, Any], image_path: Path | str,
                 detail=problem.split(": ",1)[-1].split(" ('",1)[0]
                 problems.append(f"{label}: {detail}; Image text font, contrast mariyu margins saricheyandi.")
         except (TypeError,ValueError,KeyError,AttributeError,IndexError,OverflowError):
-            problems.append(f"{label}: Image text layout vivaralu saricheyandi.")
+            problems.append(f"{label}: Image text layout details saricheyandi.")
     return list(dict.fromkeys(problems))
 
 
@@ -714,16 +714,16 @@ def check_pins(folder: Path | str) -> List[str]:
     try:
         data = json.loads((folder / META_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return ["Pin vivaralu missing leda broken; pins.json malli save cheyandi."]
+        return ["Pin details missing leda broken; pins.json malli save cheyandi."]
     pins = data.get("pins") if isinstance(data, dict) else None
     count=data.get("pin_count",PIN_COUNT) if isinstance(data,dict) else PIN_COUNT
     if count not in (5,11) or not isinstance(pins, list) or len(pins) != count:
-        return [f"{count} Pins tayaru chesi vivaralu save cheyandi."]
+        return [f"{count} Pins tayaru chesi details save cheyandi."]
     problems = []
     for i, pin in enumerate(pins, 1):
         label = f"Pin {i}"
         if not isinstance(pin, dict):
-            problems.append(f"{label}: Pin vivaralu saricheyandi.")
+            problems.append(f"{label}: Pin details saricheyandi.")
             continue
         path = folder / str(pin.get("file") or "")
         try:

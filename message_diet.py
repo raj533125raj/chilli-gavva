@@ -19,13 +19,14 @@ def short_notice(text):
     for i in range(0,len(pieces),2):
         pieces[i] = re.sub(r'\b[\w.-]+\.(?:py|yml|yaml|json|sqlite|db)\b', 'Robot check', pieces[i])
         pieces[i] = re.sub(r'\b\w+_\w+\b|\b[A-Za-z]+Error\b', 'Robot check', pieces[i])
-    text = ''.join(pieces)
+    from owner_words import clean
+    text = clean(''.join(pieces))
     lines, action = [], None
     for line in text.splitlines():
         before, marker, after = line.partition('Next:')
         if before.strip(): lines.append(before.strip())
         if marker and action is None: action = after.split('Next:',1)[0].strip()
-    next_line = 'Next: ' + (action or '/more pampandi; vivaram chudandi.')[:300]
+    next_line = 'Next: ' + (action or '/more pampandi; details chudandi.')[:300]
     body = '\n'.join(lines[:4])[:3500-len(next_line)-1].rstrip()
     return '\n'.join(([body] if body else []) + [next_line])
 
@@ -222,7 +223,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         if action:
             if len(lines)>=4:lines[-1]+='; '+action
             else:lines.append(action)
-    lines.append('Next: /more pampandi; vivaram chudandi.')
+    lines.append('Next: /more pampandi; details chudandi.')
     return '\n'.join(lines)
 
 
@@ -253,4 +254,4 @@ def details(db_path=None, now=None):
         parts.append(robot_health.card(db_path,now))
         import optional_steps
         parts.extend(optional_steps.lines(db_path,now))
-    return '\n\n'.join(parts) or 'Ee roju extra vivaram ledu.\nNext: /status chudandi.'
+    return '\n\n'.join(parts) or 'Ee roju extra details ledu.\nNext: /status chudandi.'

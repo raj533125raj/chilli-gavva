@@ -349,4 +349,4 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
         return {"text": "Ila pampandi (pack number, tarvata okka Gumroad link):\n" + EXAMPLE
                         + "\nListed packs chudadaniki: /listed"}
     except Exception as error:
-        return {"text": "/listed lo Store link vivaralu chadavaledu.\nNext: /doctor tho problem chudandi."}
+        return {"text": "/listed lo Store link details chadavaledu.\nNext: /doctor tho problem chudandi."}

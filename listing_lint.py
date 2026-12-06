@@ -325,7 +325,7 @@ def quality_checks(text, pack_folder=None, main_keyword=None):
         ("description", 300 <= len(description) <= 3000, "Description 300-3000 characters lo buyer ki upayogam cheppandi."),
         ("what you get", bool(items), "What you get kinda nijamaina files ni bullet list ga rayandi."),
         ("format", bool(re.search(r"\b" + formats + r"\b", body, re.I)),
-         "Files format, udaharanaki PDF, Description lo rayandi."),
+         "Files format, ila PDF, Description lo rayandi."),
         ("page count/size", bool(re.search(r"\b\d+\s*(?:[A-Za-z]+\s+){0,3}(?:pages?|sheets?|slides?|MB|KB)\b|\bA[345]\b|\b(?:US\s+)?Letter\b|\d+\s*[x×]\s*\d+", body, re.I)
                                 or re.search(r"\b\d+\b", fields["size"])),
          "Page count leda size (A4 / Letter) Description lo rayandi."),
@@ -342,7 +342,7 @@ def quality_checks(text, pack_folder=None, main_keyword=None):
         ("tag length", all(len(tag) <= TAG_MAX_LEN for tag in tags), "Prathi Tag 20 characters lopala pettandi."),
         ("brands", not brand.search("\n".join((title, body, ", ".join(tags)))), "Brand names teesesi product pani gurinchi rayandi."),
         ("money", _check_money(text) is None, "Public text lo amounts teeseyandi; price owner decide chestaru."),
-        ("secrets", not secret_guard.scan_text(text), "Private vivaralu teesesi listing malli check cheyandi."),
+        ("secrets", not secret_guard.scan_text(text), "Private details teesesi listing malli check cheyandi."),
     ]
     if pack_folder is not None:
         rules += [("cover", bool(cover), "Pack lo cover.png leda cover image pettandi."),

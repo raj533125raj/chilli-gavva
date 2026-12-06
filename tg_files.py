@@ -719,7 +719,7 @@ def _missing_pack_reply(action: str, ctx: Dict[str, Any]) -> Dict[str, Any]:
     except Exception:
         packs = []
 
-    lines = [f"Pack number cheppandi. Ye pack? Udaharanaki: {example}."]
+    lines = [f"Pack number cheppandi. Ye pack? ila: {example}."]
     if packs:
         lines += ["", "Last 5 ready packs:"]
         for number, title, _path in packs[-5:]:
