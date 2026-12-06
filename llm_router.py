@@ -44,6 +44,7 @@ import urllib.error
 import urllib.request
 import contextvars
 import functools
+from pathlib import Path
 import hashlib
 import email.utils
 from contextlib import nullcontext
@@ -93,6 +94,8 @@ _TASK_KINDS = {"general", "small", "large", "research", "draft", "review", "code
 _DEADLINE = contextvars.ContextVar('llm_chat_deadline', default=None)
 _CHAT_FAILURES = contextvars.ContextVar('llm_chat_failures', default=None)
 _CHAT_VISITS = contextvars.ContextVar('llm_chat_visits', default=None)
+_PROVIDER_DEADLINE = contextvars.ContextVar('llm_provider_deadline', default=None)
+_RECOVERY_FALLBACK = contextvars.ContextVar('llm_recovery_fallback', default=False)
 _ROUTER_DB = contextvars.ContextVar("llm_router_db", default=None)
 _TASK = contextvars.ContextVar("llm_router_task", default="general")
 _RETRY_AFTER = contextvars.ContextVar("llm_retry_after", default=5.0)
@@ -255,20 +258,41 @@ def _failure_kind(exc, description=""):
     return "provider_error"
 
 
+def quota_reset(provider, now=None):
+    """Vendor day boundaries, not the robot's local budget day."""
+    from zoneinfo import ZoneInfo
+    now = now or _now()
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=datetime.timezone.utc)
+    zone = ZoneInfo('America/Los_Angeles') if provider == 'Gemini' else datetime.timezone.utc
+    local = now.astimezone(zone)
+    return (local + datetime.timedelta(days=1)).replace(hour=0,minute=0,second=0,microsecond=0).astimezone(datetime.timezone.utc)
+
+
 def _reset_seconds(headers):
     """Retry-After seconds/date or a reset epoch; absent reset uses bounded rest."""
     now = _now().replace(tzinfo=datetime.timezone.utc).timestamp()
     raw = headers.get("Retry-After") or headers.get("retry-after")
     try:
+        waits = []
         if raw is not None:
             try:
-                return max(0, float(raw))
+                waits.append(max(0, float(raw)))
             except ValueError:
-                return max(0, email.utils.parsedate_to_datetime(raw).timestamp() - now)
+                waits.append(max(0, email.utils.parsedate_to_datetime(raw).timestamp() - now))
+        for unit in ('requests','tokens'):
+            remaining = headers.get('x-ratelimit-remaining-'+unit)
+            reset_duration = headers.get('x-ratelimit-reset-'+unit)
+            if str(remaining) == '0' and reset_duration:
+                pieces = re.findall(r'(\d+(?:\.\d+)?)(ms|s|m|h)',reset_duration)
+                if pieces:
+                    waits.append(sum(float(n)*{'ms':.001,'s':1,'m':60,'h':3600}[u] for n,u in pieces))
+        if waits:
+            return max(waits)
         reset = headers.get("x-ratelimit-reset") or headers.get("X-RateLimit-Reset")
         if reset:
             return max(0, float(reset) - now)
-    except (ValueError, TypeError, OverflowError):
+    except (ValueError, TypeError, OverflowError, AttributeError):
         pass
     return COOLDOWN_MINUTES * 60
 
@@ -287,11 +311,13 @@ def _request_json(req, provider, model, timeout, parse):
     job_deadline = _JOB_DEADLINE.get()
     if job_deadline is not None and time.monotonic() >= job_deadline:
         return None, None
-    if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=False):
+    if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=False, recovery=_RECOVERY_FALLBACK.get()):
         return None, None
     if in_cooldown(provider, _ROUTER_DB.get()):
         return None, None
     deadline = _DEADLINE.get()
+    if deadline is not None and _PROVIDER_DEADLINE.get() is not None:
+        deadline = min(deadline,_PROVIDER_DEADLINE.get())
     if deadline is not None:
         remaining = deadline - time.monotonic()
         visits = _CHAT_VISITS.get()
@@ -321,7 +347,7 @@ def _request_json(req, provider, model, timeout, parse):
         if remaining < 0.1:
             return None, None
         timeout = min(timeout, remaining)
-    if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=True):
+    if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=True, recovery=_RECOVERY_FALLBACK.get()):
         return None, None
     try:
         _ATTEMPTS.set(_ATTEMPTS.get() + 1)
@@ -342,6 +368,8 @@ def _request_json(req, provider, model, timeout, parse):
         _PROCESS_OUTCOMES["failed"] += 1
         description = _describe(exc)
         kind = _failure_kind(exc, description)
+        if getattr(exc,'_safe_retry_seconds',None) is not None:
+            _RETRY_AFTER.set(exc._safe_retry_seconds)
         _LAST_FAILURE_KIND.set(kind)
         if _CHAT_FAILURES.get() is not None and kind in ('timeout', 'network'):
             _CHAT_FAILURES.get().add(provider)
@@ -351,9 +379,9 @@ def _request_json(req, provider, model, timeout, parse):
         provider_state.observe(provider, model, False, kind, _TASK.get(), _state_path())
         if getattr(exc, "code", None) == 429 and kind in ("rate_limit", "quota"):
             set_cooldown(provider, minutes=_RETRY_AFTER.get() / 60, db_path=_ROUTER_DB.get())
-        if provider == "Cloudflare" and kind == "quota":
-            now = _now()
-            midnight = (now + datetime.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        if provider in ('Cloudflare','Gemini') and kind == "quota":
+            now = _now().replace(tzinfo=datetime.timezone.utc)
+            midnight = quota_reset(provider,now)
             set_cooldown(provider, minutes=(midnight - now).total_seconds() / 60,
                          db_path=_ROUTER_DB.get())
         _log_fail(provider, model, description)
@@ -378,6 +406,19 @@ def _error_detail(exc) -> str:
         if isinstance(err, dict) and err.get("errors"):
             err = err["errors"][0]
         err = err.get("error", err) if isinstance(err, dict) else {}
+        # Inspect only known quota metadata; persist a fixed category, never server text.
+        if isinstance(err,dict):
+            for detail in err.get('details',[]) if isinstance(err.get('details'),list) else []:
+                if not isinstance(detail,dict):
+                    continue
+                delay = detail.get('retryDelay')
+                if isinstance(delay,str) and re.fullmatch(r'\d+(?:\.\d+)?s',delay):
+                    exc._safe_retry_seconds = min(float(delay[:-1]),86400)
+                for violation in detail.get('violations',[]) if isinstance(detail.get('violations'),list) else []:
+                    if isinstance(violation,dict) and re.search(r'(?i)per.?day',str(violation.get('quotaId',''))+' '+str(violation.get('quotaMetric',''))):
+                        return 'daily_limit_exceeded'
+            if re.search(r'(?i)\b(?:TPD|RPD)\b|(?:tokens|requests) per day',str(err.get('message',''))):
+                return 'daily_limit_exceeded'
         values = [err.get(k) for k in ("code", "status", "type")] if isinstance(err, dict) else []
         known = {"invalid_api_key", "invalid_request_error", "NOT_FOUND", "UNAVAILABLE", "RESOURCE_EXHAUSTED",
                  "PERMISSION_DENIED", "UNAUTHENTICATED", "INVALID_ARGUMENT", "model_not_found",
@@ -794,6 +835,7 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
         configured = {s["provider"] for s in provider_status() if s["configured"]}
     except Exception:
         configured = set()
+    remaining_providers = {name for name,_ in order if name in configured and not in_cooldown(name,db_path)}
     for name, fn_name in order:
         if time.monotonic() >= _DEADLINE.get():
             break
@@ -802,6 +844,10 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
         fn = _mod_globals[fn_name]
         _RATE_LIMITED.discard(name)
         before_attempts = _ATTEMPTS.get()
+        slice_seconds = max(0, (_DEADLINE.get()-time.monotonic())/max(1,len(remaining_providers)))
+        provider_deadline = _PROVIDER_DEADLINE.set(time.monotonic()+slice_seconds)
+        recovery = _RECOVERY_FALLBACK.set(name == 'Cloudflare')
+        remaining_providers.discard(name)
         try:
             if name in ("Groq", "Cloudflare"):
                 result = fn(prompt, size=resolved)
@@ -813,6 +859,9 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
             # Transport errors are normally handled per model. An unexpected
             # provider exception must not expose its message or stop fallback.
             result = None
+        finally:
+            _PROVIDER_DEADLINE.reset(provider_deadline)
+            _RECOVERY_FALLBACK.reset(recovery)
         if name in configured and _ATTEMPTS.get() > before_attempts:
             log_provider(name, bool(result), db_path)
         if result:
@@ -1051,22 +1100,55 @@ _FAILURE_TE = {
 }
 
 
+def cooldown_until(name,db_path=None):
+    path = _state_path(db_path)
+    until = _MEM_COOLDOWN.get((path,name))
+    conn = None
+    try:
+        if isinstance(path,sqlite3.Connection):
+            conn = path
+        elif path and Path(path).is_file():
+            conn = sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)
+        if conn is not None:
+            row = conn.execute('SELECT until FROM llm_cooldown WHERE provider=?',(name,)).fetchone()
+            if row:
+                stored = datetime.datetime.fromisoformat(row[0])
+                until = max(until,stored) if until else stored
+    except (sqlite3.Error,ValueError,TypeError):
+        pass
+    finally:
+        if conn is not None and conn is not path:
+            conn.close()
+    return until if until and until>_now() else None
+
+
 def provider_reason_lines(db_path=None):
     """One safe actionable line per helper, including unconfigured helpers."""
-    configured = {r["provider"]: r["configured"] for r in provider_status(db_path)}
+    statuses = provider_status(db_path)
+    configured = {r["provider"]: r["configured"] for r in statuses}
+    capped = {r["provider"] for r in statuses if r["models"] and all(m["capped"] for m in r["models"])}
     configured["GitHubModels"] = github_models_enabled()
     snapshots = provider_state.snapshots(_state_path(db_path))
     lines = []
     for name, secret in _PROVIDER_SECRETS.items():
         observed = [state for p, _, state in snapshots if p == name and state.get("observed_at")]
         latest = max(observed, key=lambda s: (s["observed_at"], s.get("observed_seq", 0))) if observed else None
-        if name == "Cloudflare" and provider_state.cloudflare_long_failure(_state_path(db_path)):
+        if name in capped and configured.get(name):
+            reason = 'Robot daily AI limit aipoyindi — repu 05:30 IST ki malli try chestondi'
+        elif name == "Cloudflare" and provider_state.cloudflare_long_failure(_state_path(db_path)):
             reason = "weekly check — AI rest lo undi; vere AI vadutondi"
         elif name != "GitHubModels" and not configured.get(name):
             reason = "key ledu — owner: GitHub secret " + secret
         elif latest and not latest.get("last_ok"):
             reason = _FAILURE_TE.get(latest.get("last_kind"), "AI fail — next run retry chestondi")
             reason = reason.format(secret=secret)
+            if latest.get('last_kind') in ('quota','rate_limit'):
+                until = cooldown_until(name,db_path)
+                if until:
+                    ist = until.replace(tzinfo=datetime.timezone.utc).astimezone(datetime.timezone(datetime.timedelta(hours=5,minutes=30)))
+                    reason += ' — '+ist.strftime('%d %b %H:%M IST')+' ki malli try chestondi'
+            if latest.get('last_kind') == 'authentication':
+                reason = 'key refused (401/403); GitHub Settings → Secrets and variables → Actions → '+secret+' ni provider kottha key tho replace cheyandi'
         elif name == "GitHubModels" and not github_models_enabled():
             reason = "OFF — owner: repo variable GITHUB_MODELS=on pettandi (health OK ayyaka)"
         elif not configured.get(name):

@@ -275,9 +275,21 @@ def cloudflare_long_failure(path=None, now=None):
         if conn is not None:conn.close()
 
 
-def weekly_probe_allowed(provider,path=None,claim=False,now=None):
+def weekly_probe_allowed(provider,path=None,claim=False,now=None,recovery=False):
     if provider!='Cloudflare' or not cloudflare_long_failure(path,now):return True
     now=time.time() if now is None else now
+    if recovery:
+        # Other providers did not answer. Permit one bounded recovery attempt per UTC day.
+        try:
+            with _connection(path) as conn:
+                conn.execute('CREATE TABLE IF NOT EXISTS llm_recovery_probes(day TEXT PRIMARY KEY)')
+                day=datetime.datetime.fromtimestamp(now,datetime.timezone.utc).date().isoformat()
+                if conn.execute('SELECT 1 FROM llm_recovery_probes WHERE day=?',(day,)).fetchone():return False
+                if claim:
+                    conn.execute('INSERT INTO llm_recovery_probes VALUES(?)',(day,))
+                    conn.execute('DELETE FROM llm_recovery_probes WHERE day<?',((datetime.date.fromisoformat(day)-datetime.timedelta(days=8)).isoformat(),))
+                return True
+        except (sqlite3.Error,ValueError,TypeError):return False
     try:
         with _connection(path) as conn:
             conn.execute('CREATE TABLE IF NOT EXISTS llm_weekly_probes(provider TEXT PRIMARY KEY,next_at REAL)')
