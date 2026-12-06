@@ -72,3 +72,14 @@ class OwnerTalk(unittest.TestCase):
             handled, reply = inbox.call_plugins('Promises enti','unused',self.chat,db_path=self.ctx['db_path'])
         self.assertTrue(handled)
         self.assertIn('Pack files',reply['text'])
+
+    def test_english_nouns_do_not_count_as_spoken_tenglish(self):
+        for model_reply in ('Here is the answer. You can organize the robot using a table.',
+                            'Counts are ready. They can be shown in a table.'):
+            with self.subTest(model_reply=model_reply), patch('llm_router.chat',return_value=model_reply):
+                text=owner_talk.answer('naa custom question enti',self.ctx)['text']
+            self.assertIn('Ardham kaaledu',text)
+            self.assertIn('/status',text)
+            self.assertIn('/doctor',text)
+            self.assertNotIn('Here is',text)
+            self.assertNotIn('Counts are ready',text)

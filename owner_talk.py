@@ -40,7 +40,7 @@ def short_answer(result):
     clean = spoken_words(prompt_text(result))
     spoken = re.search(r'\b(andi|mee|mana|nenu|idi|adi|ki|lo|tho|kosam|undi|unnayi|ledu|levu|chudandi|'
                        r'cheyandi|cheptanu|chestundi|chesanu|kaaledu|aipoyindi|kavali|sare|prashna|'
-                       r'enduku|ela|ila|mundu|counts|answer)\b', clean, re.I)
+                       r'enduku|ela|ila|mundu)\b', clean, re.I)
     if not spoken or re.search(r"\b(sure,? let|in software|a promise means|keep units|kg/lb)\b", clean, re.I):
         return 'Ardham kaaledu. Mana robot gurinchi adugutunnara?\n/status — ippudu ela undi\n/doctor — problem ekkada undi'
     lines = [textwrap.shorten(line, width=240, placeholder='…') for line in clean.splitlines() if line.strip()]
