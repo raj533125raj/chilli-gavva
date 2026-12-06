@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06T18:20:23Z",
+ "generated_at": "2026-12-06T18:50:33Z",
  "llm": {
   "calls_today": 45,
   "cap": 500
@@ -232,14 +232,14 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 3,
-   "pinterest": 2,
-   "short_video": 2,
+   "site_seo": 6,
+   "pinterest": 3,
+   "short_video": 4,
    "free_sample_funnel": 3,
    "community_drafts": 3,
-   "email_followers": 1,
+   "email_followers": 2,
    "affiliate": 1,
-   "analytics": 1
+   "analytics": 2
   },
   "channels": {}
  },
@@ -354,42 +354,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-06T18:02:05Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.314; messages today 1",
+ "robot_health": "Save 2026-12-06T18:21:38Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.195; messages today 2",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-06T18:20:23Z"
+   "checked_at": "2026-12-06T18:50:33Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-06T18:20:23Z"
+   "checked_at": "2026-12-06T18:50:33Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-06T18:20:23Z"
+   "checked_at": "2026-12-06T18:50:33Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-06T18:20:23Z"
+   "checked_at": "2026-12-06T18:50:33Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-06T18:20:23Z"
+   "checked_at": "2026-12-06T18:50:33Z"
   }
  ],
  "minutes": {
@@ -2402,10 +2402,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-06T18:20:23Z",
-  "last_run_end": "2026-12-06T18:20:23Z",
+  "last_run_start": "2026-12-06T18:50:33Z",
+  "last_run_end": "2026-12-06T18:50:33Z",
   "runner": "github-actions",
-  "run_id": "47684064953"
+  "run_id": "47687155697"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2424,28 +2424,17 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-06",
-  "summary": "5 tasks completed; 2 approvals reviewed; 15 products built.",
-  "items_done": [
-   "Review completed",
-   "Draft completed",
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Approval reviewed",
-   "Product built"
-  ]
+  "date_ist": "2026-12-07",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
- "sunday_letter": {
-  "date_ist": "2026-12-06",
-  "summary": "41 tasks completed; 41 approvals reviewed; 19 products built."
- },
+ "sunday_letter": null,
  "cubes": [
   {
    "id": "executive",
