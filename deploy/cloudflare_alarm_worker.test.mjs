@@ -154,7 +154,7 @@ test("door bell also rings for a button press from the owner chat, and asks for 
   const owner = fakeFetch([press(10, 42)]);
   assert.equal((await tick(e, T0 + MIN, owner)).action, "doorbell");
   const peek = decodeURIComponent(owner.calls.find((c) => c.url.includes("getUpdates")).url);
-  assert.ok(peek.includes('allowed_updates=["message","callback_query"]'));
+  assert.ok(peek.includes('allowed_updates=["message","edited_message","callback_query"]'));
   assert.ok(!peek.includes("offset"));
 });
 

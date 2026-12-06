@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "317cb52e2f51";
+const CODE_HASH = "622b04f19250";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -75,7 +75,7 @@ export function runInProgress(runs, now, s) {
 }
 
 // ---- outside calls -----------------------------------------------------------------------
-export const ALLOWED_UPDATES = ["message", "callback_query"]; // text messages AND button presses
+export const ALLOWED_UPDATES = ["message", "edited_message", "callback_query"]; // text messages AND button presses
 
 export function updateChat(u) {
   const m = u.message || (u.callback_query && u.callback_query.message) || null;

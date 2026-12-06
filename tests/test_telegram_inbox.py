@@ -363,7 +363,7 @@ class LogLineTests(InboxBase):
         seen = {}
         with mock.patch.object(ti, "_call", side_effect=lambda t, m, p: seen.update(p) or {"ok": True, "result": []}):
             ti.fetch_updates("tok", 5)
-        self.assertEqual(seen["allowed_updates"], ["message", "callback_query"])
+        self.assertEqual(seen["allowed_updates"], ["message", "edited_message", "callback_query"])
 
     def test_subscription_note_warns(self):
         cases = [({"url": "", "allowed_updates": ["message"]}, "WARNING button presses are not delivered"),

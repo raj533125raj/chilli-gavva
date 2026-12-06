@@ -479,7 +479,7 @@ def reason_buttons(approval_id):
     return [items[:3], items[3:]]
 
 
-ALLOWED_UPDATES = ["message", "callback_query"]   # text messages AND button presses
+ALLOWED_UPDATES = ["message", "edited_message", "callback_query"]   # text messages AND button presses
 LAST_FETCH_ERROR = None   # short reason when Telegram could not be read (never contains the token)
 
 
@@ -2334,6 +2334,26 @@ def _send_owner_media(token, chat_id, text, buttons=None):
         send_text(token,chat_id,page,buttons if i==len(pages)-1 else None)
 
 
+def claim_owner_edit(message, db_path=None):
+    """Deduplicate owner edits across runs without keeping their private text."""
+    mid, stamp = message.get('message_id'), message.get('edit_date')
+    if type(mid) is not int or type(stamp) is not int or stamp <= 0:
+        return False
+    with guardrails.connect(db_path) as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        row = conn.execute("SELECT value FROM control WHERE key='telegram_owner_edits'").fetchone()
+        try:
+            seen = json.loads(row[0]) if row else {}
+        except (ValueError, TypeError):
+            seen = {}
+        if seen.get(str(mid), 0) >= stamp:
+            return False
+        seen[str(mid)] = stamp
+        seen = dict(sorted(seen.items(), key=lambda item:item[1])[-256:])
+        conn.execute("INSERT OR REPLACE INTO control(key,value) VALUES('telegram_owner_edits',?)", (json.dumps(seen),))
+    return True
+
+
 def process_updates(token, owner_chat_id, db_path=None, stats=None):
     """Handle new commands and button presses from the owner chat. Returns number handled.
 
@@ -2388,12 +2408,13 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
         u_id = upd["update_id"]
         if next_offset is not None and u_id < next_offset:
             continue
-        msg_candidate = upd.get("message")
+        msg_candidate = upd.get("edited_message") or upd.get("message")
         if not msg_candidate or "text" not in msg_candidate:
             continue
         if str((msg_candidate.get("chat") or {}).get("id", "")) != str(owner_chat_id):
             continue
-        m_k = _message_key(msg_candidate.get("text", ""))
+        m_k = (("edit", msg_candidate.get("message_id"), msg_candidate.get("edit_date"))
+               if "edited_message" in upd else _message_key(msg_candidate.get("text", "")))
         key_counts[m_k] = key_counts.get(m_k, 0) + 1
 
     seen_message_keys = set()
@@ -2451,7 +2472,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
                 if send_text(token, owner_chat_id, UNKNOWN_BUTTON_TEXT):
                     promise_check.button_answered(update_id, db_path)
             continue
-        msg = upd.get("message")
+        msg = upd.get("edited_message") or upd.get("message")
         if not msg:
             stats["other"] += 1
             continue
@@ -2466,6 +2487,10 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
         if chat_id != str(owner_chat_id):
             stats["skipped"]["not owner chat"] += 1
             continue  # ignore everyone except the owner
+
+        if "edited_message" in upd and not claim_owner_edit(msg, db_path):
+            stats["skipped"]["duplicate edit"] = stats["skipped"].get("duplicate edit", 0) + 1
+            continue
 
         import media_brain
         caption = msg.get("caption", "")
@@ -2502,7 +2527,8 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
             continue
 
         message_text = msg.get("text", "")
-        m_key = _message_key(message_text)
+        m_key = (("edit", msg.get("message_id"), msg.get("edit_date"))
+                 if "edited_message" in upd else _message_key(message_text))
         is_duplicate = m_key in seen_message_keys
         seen_message_keys.add(m_key)
         total_k_count = key_counts.get(m_key, 1)
