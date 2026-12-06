@@ -19,8 +19,12 @@ def clean(text, dedupe=True):
     text = re.sub(r'(Next:\s*/[\w]+(?:\s+[^;\n]+)?)\s+pampandi;\s*([^\n]+?)\s+chudandi\.',
                   r'\1 — \2 chudochu.', text, flags=re.I)
     rows, seen, steps = [], set(), []
+    markers = len(re.findall(r"(?<!['\"\w])Next:",text))
     for line in text.splitlines():
         pieces=re.split(r"(?<!['\"\w])Next:",line)
+        # A single inline action is already unambiguous; preserve its existing callback copy.
+        if markers == 1 and len(pieces) == 2 and pieces[0].strip():
+            pieces=[line]
         line=pieces[0]
         for step in pieces[1:]:
             step=step.strip()
