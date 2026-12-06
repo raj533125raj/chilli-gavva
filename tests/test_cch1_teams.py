@@ -178,9 +178,15 @@ class TelegramTests(Base):
             self.addCleanup(patch.stop)
 
     def call(self, text):
+        start = len(self.texts)
         handled, reply = self.inbox.call_plugins(text, "test-token", CHAT, db_path=self.db, now=NOW)
         self.assertTrue(handled, text)
-        return (reply or {}).get("text") or (self.texts[-1] if self.texts else "")
+        pages = self.texts[start:]
+        if (reply or {}).get("text"):
+            pages.append(reply["text"])
+        for page in pages:
+            self.assertLessEqual(len(page.splitlines()),5)
+        return "\n".join(pages)
 
     def test_slash_teams_shows_every_team(self):
         self.ready_pack(9001, "9001-focus")
