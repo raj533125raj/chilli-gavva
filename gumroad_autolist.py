@@ -411,12 +411,16 @@ def refresh_pages(db_path=None, products_dir=None, send=None):
 def status(db_path=None, products_dir=None, now=None):
     switch = get('enabled',False,db_path)
     proof = get('probe',{},db_path)
-    packs = available(db_path,products_dir,now)
+    try:
+        packs = available(db_path,products_dir,now)
+    except Exception:  # lead fix push128: one bad pack must never crash the owner's /autolist status (1 Dec 13:00)
+        packs = None
     pending = next((row for row in records(db_path).values() if row['state'] in ('working','uncertain')),None)
     lines = ['Autolist: '+('ON' if switch else 'OFF'),
              'Probe: '+str(proof.get('reason') or 'inka run cheyaledu'),
              f'Robot list chesindi: {listed_today(db_path,now)} (ee roju, max 2)',
-             'Next Pack: '+(f'#{packs[0].aid} {packs[0].name}' if packs else 'SELLABLE private profile tho kotha Pack ledu')]
+             'Next Pack: '+('check ayyaledu; robot next run lo malli chustundi' if packs is None else
+                            f'#{packs[0].aid} {packs[0].name}' if packs else 'SELLABLE private profile tho kotha Pack ledu')]
     if pending:
         lines.append(f"Pack #{pending['aid']}: result confirm kaaledu; Store draft chudandi.")
     lines.append('Next: '+('/autolist off' if switch else '/autolist on' if proof.get('ok') else

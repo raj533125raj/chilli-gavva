@@ -122,6 +122,11 @@ def build(db_path=None, site_dir=None, products_dir=None):
     elif index.exists() and not google_verification.meta(db_path):
         index.unlink()
     selltest_site.sitemap(site_dir, db_path)
+    try:
+        import free_tools, selltest_site as _st
+        free_tools.build(site_dir, _st.base_url(db_path))
+    except Exception:
+        pass
     return built + landing + listed
 
 

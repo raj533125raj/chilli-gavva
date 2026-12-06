@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>50/30/20 Budget Calculator | Chilli Gavva</title>
+  <meta name="description" content="Free 50/30/20 budget calculator. Split monthly take-home income into needs, wants, and savings or debt goals.">
+  <style>
+    :root{--bg:#f7fafc;--card:#fff;--text:#1f2933;--muted:#52606d;--accent:#2457c5;--border:#d9e2ec;--soft:#edf3ff}
+    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
+    main{max-width:760px;margin:0 auto;padding:24px 16px 48px} .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin:16px 0}
+    h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2;margin:.2rem 0} h2{font-size:1.15rem;margin:0 0 .75rem} p,li,label{color:var(--muted)}
+    label{display:block;font-weight:600;color:var(--text)} input{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font:inherit}
+    button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
+    .result{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:14px}
+    .box{background:var(--soft);border-radius:12px;padding:14px} .amt{font-size:1.5rem;font-weight:800;color:var(--accent)} .cta{background:#fff8e8;border:1px solid #f0dfb8}
+    a{color:var(--accent)} footer{font-size:.88rem;color:var(--muted);margin-top:24px}
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="../../">Chilli Gavva</a> / Free Tools</p>
+    <h1>50/30/20 Budget Calculator</h1>
+    <p>Split your monthly take-home income into needs, wants, and savings or debt goals using the 50/30/20 rule.</p>
+
+    <section class="card" aria-labelledby="calc-title">
+      <h2 id="calc-title">Calculator</h2>
+      <label>Monthly take-home income<input id="income" type="number" min="0" step="any" value="2500"></label>
+      <p style="margin-top:14px"><button id="calcBtn" type="button">Calculate split</button></p>
+      <div class="result" aria-live="polite">
+        <div class="box"><div>Needs (50%)</div><div class="amt" id="needs">-</div></div>
+        <div class="box"><div>Wants (30%)</div><div class="amt" id="wants">-</div></div>
+        <div class="box"><div>Savings/Debt (20%)</div><div class="amt" id="savings">-</div></div>
+      </div>
+      <p class="small" id="detail" style="color:#52606d;margin-top:12px"></p>
+    </section>
+
+    <section class="card" aria-labelledby="how-title">
+      <h2 id="how-title">How to use it</h2>
+      <ol>
+        <li>Enter your monthly take-home income after taxes.</li>
+        <li>Use 50% for needs: rent, utilities, groceries, transport, minimum payments.</li>
+        <li>Use 30% for wants: dining out, hobbies, subscriptions, fun spending.</li>
+        <li>Use 20% for savings, emergency fund, or extra debt payments.</li>
+        <li>If your needs are higher, adjust the percentages to fit your situation.</li>
+      </ol>
+    </section>
+
+    <section class="card cta" aria-labelledby="cta-title">
+      <h2 id="cta-title">Want the full printable/sheet?</h2>
+      <p>Need a complete monthly budget sheet? See the <a href="../../niche-budget-sheets/">Budget Sheets pack page</a>.</p>
+    </section>
+
+    <footer>This free tool is for planning only. It does not provide financial advice.</footer>
+  </main>
+  <script>
+    function calc(){
+      var income=parseFloat(document.getElementById('income').value); if(!isFinite(income)||income<0) income=0;
+      document.getElementById('needs').textContent=(income*0.50).toFixed(2);
+      document.getElementById('wants').textContent=(income*0.30).toFixed(2);
+      document.getElementById('savings').textContent=(income*0.20).toFixed(2);
+      document.getElementById('detail').textContent='Based on monthly take-home income: '+income.toFixed(2);
+    }
+    document.getElementById('calcBtn').addEventListener('click', calc);
+    calc();
+  </script>
+</body>
+</html>
