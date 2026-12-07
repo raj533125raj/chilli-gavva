@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "6d4b59ad97d3";
+const CODE_HASH = "56065a7a46fd";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -198,11 +198,12 @@ export function instantText(text, card, now = Date.now()) {
 export async function answerFromCard(env, update, fetchFn, now = Date.now()) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID
       || updateChat(update) !== String(env.TELEGRAM_CHAT_ID) || !Number.isInteger(update.update_id)
-      || !update.message || typeof update.message.text !== "string") return false;
-  const text = instantText(update.message.text, await getJson(env, "status-card"), now);
+      || !(update.message || update.edited_message) || typeof (update.message || update.edited_message).text !== "string") return false;
+  const text = instantText((update.message || update.edited_message).text, await getJson(env, "status-card"), now);
   if (!text) return false;
   const key = `instant-update:${update.update_id}`;
-  if (await env.STATE.get(key)) return true;
+  const previous = await env.STATE.get(key);
+  if (previous) return previous === "sent";
   // Reserve before sending. An ambiguous transport cannot send another copy
   // next minute; the unchanged Telegram queue remains the recovery path.
   await env.STATE.put(key, "reserved", { expirationTtl: 604800 });
@@ -211,7 +212,9 @@ export async function answerFromCard(env, update, fetchFn, now = Date.now()) {
       method: "POST", headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(1800), body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
     });
-    return response.ok && (await response.json()).ok === true;
+    const sent = response.ok && (await response.json()).ok === true;
+    if (sent) await env.STATE.put(key, "sent", { expirationTtl: 604800 });
+    return sent;
   } catch { return false; }
 }
 
@@ -319,7 +322,12 @@ export async function tick(env, now, fetchFn = fetch) {
 
 
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && used < s.hardCap) {
-    const newest = await newestOwnerUpdate(env, fetchFn, now).catch(() => null);
+    const webhook = (await env.STATE.get("telegram-webhook-enabled")) === "true";
+    if (webhook && (await queuedUpdates(env)).length) {
+      await wakeQueued(env,now,fetchFn);
+      return {action:"webhook-wait"};
+    }
+    const newest = webhook ? null : await newestOwnerUpdate(env, fetchFn, now).catch(() => null);
     if (newest !== null && newest > (clock.lastUpdateId ?? -1)) {
       if (!(await dispatch(env, s, "doorbell", fetchFn, now))) return { action: "doorbell-failed" };
       await env.STATE.put("clock", JSON.stringify({ ...clock, lastUpdateId: newest, lastDispatch: now }));
@@ -349,6 +357,65 @@ export async function tick(env, now, fetchFn = fetch) {
   return { action: "alarm" };
 }
 
+// ---- opt-in Telegram webhook: individual keys prevent concurrent queue overwrites --------
+const QUEUE_PREFIX = "telegram-queued:";
+const queueKey = id => QUEUE_PREFIX + String(id).padStart(16, "0");
+const ackKey = id => "telegram-acked:" + String(id);
+
+export async function webhookSecret(env) {
+  if (!env.WORKER_SECRET) return "";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("telegram-webhook:" + env.WORKER_SECRET));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");
+}
+
+export async function queuedUpdates(env) {
+  const page = await env.STATE.list({prefix:QUEUE_PREFIX,limit:100});
+  const rows = [];
+  for (const key of page.keys) {
+    const row = await getJson(env,key.name);
+    const id = row.update?.update_id;
+    if (Number.isSafeInteger(id) && !(await env.STATE.get(ackKey(id)))) {
+      row.instant_answered = (await env.STATE.get(`instant-update:${id}`)) === "sent";
+      rows.push(row);
+    }
+  }
+  return rows.sort((a,b) => a.update.update_id - b.update.update_id);
+}
+
+async function wakeQueued(env, now, fetchFn) {
+  const s = settings(env), runs = await getJson(env,"runs"), clock = await getJson(env,"clock");
+  if (macAlive(await env.STATE.get("mac"),now,s) || runInProgress(runs,now,s)
+      || monthMinutes(runs,now) >= s.hardCap || now - (clock.lastDispatch || 0) < MINUTE) return;
+  if (await dispatch(env,s,"doorbell",fetchFn,now)) {
+    await env.STATE.put("clock",JSON.stringify({...clock,lastDispatch:now}));
+  }
+}
+
+async function receiveWebhook(request,env,now,fetchFn,ctx) {
+  if ((await env.STATE.get("telegram-webhook-enabled")) !== "true") return json({error:"webhook off"},503);
+  const want = await webhookSecret(env), got = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+  if (!want || want.length !== got.length) return json({error:"unauthorized"},401);
+  let diff=0; for(let i=0;i<want.length;i++) diff |= want.charCodeAt(i)^got.charCodeAt(i);
+  if(diff) return json({error:"unauthorized"},401);
+  // Bound input before parsing or storing private owner text.
+  if(Number(request.headers.get("Content-Length")) > 65536) return json({error:"too large"},413);
+  const raw = await request.text();
+  if(new TextEncoder().encode(raw).length > 65536) return json({error:"too large"},413);
+  let update; try { update=JSON.parse(raw); } catch {return json({error:"invalid update"},400);}
+  if(!update || typeof update!=="object" || Array.isArray(update) || !Number.isSafeInteger(update.update_id) || update.update_id<0) return json({error:"invalid update"},400);
+  if(updateChat(update)!==String(env.TELEGRAM_CHAT_ID)) return json({ok:true});
+  if(await env.STATE.get(ackKey(update.update_id))) return json({ok:true});
+  try {
+    // No expiry: accepted commands survive delayed runs and budget pauses until acknowledged.
+    await env.STATE.put(queueKey(update.update_id),JSON.stringify({update}));
+  } catch {return json({error:"queue unavailable"},503);}
+  try {await answerFromCard(env,update,fetchFn,now);} catch { /* Python will answer if cache failed. */ }
+  if(update.callback_query) await answerPendingButton(env,update.callback_query,fetchFn,now);
+  const wake=wakeQueued(env,now,fetchFn).catch(()=>{});
+  if(ctx) ctx.waitUntil(wake); else await wake;
+  return json({ok:true});
+}
+
 // ---- HTTP endpoints (all need "Authorization: Bearer <WORKER_SECRET>") ------------------
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -363,13 +430,41 @@ export function authorized(request, env) {
   return diff === 0;
 }
 
-export async function handle(request, env, now, fetchFn = fetch) {
+export async function handle(request, env, now, fetchFn = fetch, ctx = null) {
   const url = new URL(request.url);
   if (url.pathname === "/") return new Response("Chilli Gavva clock is running.\n");
   if (url.pathname === "/version") return new Response(CODE_HASH + "\n", {headers: {"Content-Type": "text/plain"}});
+  if (url.pathname === "/telegram-webhook" && request.method === "POST") return receiveWebhook(request,env,now,fetchFn,ctx);
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
   const s = settings(env);
   const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+
+  if (url.pathname === "/telegram-mode" && request.method === "GET") {
+    return json({ok:true,enabled:(await env.STATE.get("telegram-webhook-enabled")) === "true"});
+  }
+  if (url.pathname === "/telegram-mode" && request.method === "POST") {
+    if(typeof body.enabled !== "boolean" || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return json({error:"invalid mode"},400);
+    const enabled=body.enabled;
+    const method=enabled ? "setWebhook" : "deleteWebhook";
+    const payload=enabled ? {url:url.origin+"/telegram-webhook",secret_token:await webhookSecret(env),
+      allowed_updates:ALLOWED_UPDATES,max_connections:1,drop_pending_updates:false} : {drop_pending_updates:false};
+    try {
+      const response=await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`,{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      if(!response.ok || (await response.json()).ok!==true) return json({error:"Telegram mode unchanged"},502);
+      await env.STATE.put("telegram-webhook-enabled",String(enabled));
+      return json({ok:true,enabled});
+    } catch { return json({error:"Telegram mode unconfirmed"},502); }
+  }
+  if (url.pathname === "/telegram-updates" && request.method === "GET") return json({ok:true,updates:await queuedUpdates(env)});
+  if (url.pathname === "/telegram-ack" && request.method === "POST") {
+    if(!Array.isArray(body.ids) || body.ids.length>100 || body.ids.some(id=>!Number.isSafeInteger(id)||id<0)) return json({error:"invalid ids"},400);
+    for(const id of body.ids) {
+      await env.STATE.put(ackKey(id),"1",{expirationTtl:2592000});
+      await env.STATE.delete(queueKey(id));
+    }
+    return json({ok:true});
+  }
 
   if (url.pathname === "/niche-cards" && request.method === "POST") {
     if (!validNicheCards(body, now)) return json({error:"invalid owner cards"},400);
@@ -454,7 +549,7 @@ export default {
       .then((r) => console.log(JSON.stringify(r)))
       .catch(() => console.log("Clock tick could not finish; next tick will retry.")));
   },
-  async fetch(request, env) {
-    return handle(request, env, Date.now());
+  async fetch(request, env, ctx) {
+    return handle(request, env, Date.now(), fetch, ctx);
   },
 };

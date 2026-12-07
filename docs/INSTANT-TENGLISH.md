@@ -1,27 +1,31 @@
-# Fast cached owner replies
+# Instant replies groundwork
 
-Worker ki latest small card pampisthundi. `/status`, `/today`, `/listed`,
-`/autolist status`, `/help`, `/health` ki card nunchi reply vasthundi.
-Prathi reply lo `(last run HH:MM)` IST time untundi; old card ani kuda chepthundi.
+Owner cheyalsina oka step: existing Cloudflare API token ki **Workers Scripts:Edit** permission ivvandi. Token ikkada paste cheyakandi. Existing token ni Cloudflare > My Profile > API Tokens > Edit token lo marchandi; GitHub secret CF_API_TOKEN existing official deployment path lo untundi. Door bell ki kotha token, Telegram token, KV namespace create cheyalsina pani ledu.
 
-Owner step: optional redeploy ki Cloudflare token lo **Workers Scripts:Edit**
-permission kavali. Permission lekapothe ippati setup alage nadusthundi.
-Extra secret, webhook, public chat, leda owner switch change avasaram ledu.
+Updated code lead deploy chesaka operator check:
 
-The current door bell polls Telegram once per minute. The cached response has
-a 1.8-second send timeout after the Worker receives the command, but **pickup
-can still take up to a minute**. This does not prove a two-second end-to-end
-reply. Adding a webhook would block the existing Python polling inbox and
-requires changes outside BIG-19's file ownership. No webhook is installed here.
+```
+python3.11 tools/instant_setup_check.py
+```
 
-The existing Mac heartbeat and monthly hard-cap checks also gate the door-bell
-peek. While either prevents a peek, the Worker does not send a cached reply;
-the normal Mac or next eligible robot run remains the command handler. The
-one-minute estimate applies only while the door bell is eligible to poll.
+Ee command GET-only: Worker version, Telegram access, private queue route check chestundi. Secrets print cheyadu. Webhook mode default OFF. Ready ayyaka explicit ga enable cheyadaniki:
 
-The Worker only answers the configured owner chat. It does not consume updates:
-all messages and buttons still follow the existing run path, and a later run
-may also send its detailed reply. Repeated peeks reserve one cached response
-per update. A missing or invalid card leaves the normal inbox path untouched.
-Cards contain allowlisted counts, fixed health/waiting phrases and a run time;
-they contain no draft text, product titles, store links or credential values.
+```
+python3.11 tools/instant_setup_check.py --enable
+```
+
+This authenticated operator command is an optional mode choice, not another owner credential step. It refuses enable until the exact Worker version, queue and Telegram access pass. The existing official deploy_worker.py preserves the Worker bindings and cron; it does not silently enable webhooks. There was no local live deployment or enable action.
+
+Enable ayyaka Telegram sends updates straight to /telegram-webhook. A separate derived Telegram secret header authenticates it. Owner chat updates first go into individual private KV queue keys, without an expiry. /status, /today, /listed and /autolist status use the last saved status card; replies show its time. /help and /health use the same safe cache. Edits and callbacks stay available to the real Python inbox. No approval, autolist change or other action is executed from cached text. Queue endpoints require the existing Worker bearer secret; public status never contains queued text.
+
+Python recognizes only the configured Worker webhook URL. Unknown webhooks still stop polling. In webhook mode Python reads the private queue rather than Telegram getUpdates, then runs the existing owner-only command/plugin handlers. Explicit processed update IDs are stored in the private database. The next run acknowledges previously stored receipts, so a failed database save leaves the remote update available. A late-visible lower ID is not discarded by the Telegram polling offset. Only a confirmed cached send suppresses the matching read-only Python reply; an unsuccessful cached send reaches Python normally.
+
+Webhook registration uses max_connections=1 and drop_pending_updates=false. Failed queue writes return an error so Telegram retries. Disabling uses deleteWebhook without dropping updates; accepted Worker entries are retained and Python drains them alongside normal polling. To disable:
+
+```
+python3.11 tools/instant_setup_check.py --disable
+```
+
+The existing Mac-heartbeat, run-in-progress and monthly budget checks still control GitHub wakeups. Cache replies do not require a new GitHub run. Cron avoids Telegram polling while webhook mode is enabled and continues the normal alarm schedule. The new code is groundwork: no guaranteed two-second action completion is claimed. Cloudflare KV has eventual visibility, so queued commands can wait for another run; external message sends and crashes cannot provide a universal exactly-once guarantee. Status replies use saved facts, not live recomputation.
+
+References: [Telegram setWebhook](https://core.telegram.org/bots/api#setwebhook), [Cloudflare KV list and visibility](https://developers.cloudflare.com/kv/api/list-keys/). No owner secrets were needed for Node and Python tests.

@@ -1,0 +1,56 @@
+"""Read the private Worker Telegram queue; acknowledge only prior saved receipts."""
+import json
+import re
+import always_on
+
+CACHED = {'/status','/today','/listed','/autolist status','/help','/health'}
+RECEIPTS = 'worker_update_receipts'
+
+
+def receipts(db_path=None):
+    import telegram_inbox as inbox
+    raw = inbox.get_state(RECEIPTS,'[]',db_path)
+    try:
+        values = json.loads(raw) if isinstance(raw,str) else raw
+        return [v for v in values if type(v) is int] if isinstance(values,list) else []
+    except (ValueError,TypeError):
+        return []
+
+
+def save_receipts(values, db_path=None):
+    import telegram_inbox as inbox
+    inbox.set_state(RECEIPTS,json.dumps(values[-5000:]),db_path)
+
+
+def expected_url():
+    url, secret = always_on.settings()
+    return url + '/telegram-webhook' if url and secret else ''
+
+
+def fetch(db_path=None, required=False, call=None):
+    import telegram_inbox as inbox
+    call = call or always_on.call
+    reply = call('/telegram-updates')
+    if not isinstance(reply,dict) or reply.get('ok') is not True or not isinstance(reply.get('updates'),list):
+        if required:
+            raise RuntimeError('Worker Telegram queue could not be read; updates retained.')
+        return []
+    rows = reply['updates']
+    if len(rows)>100 or any(not isinstance(r,dict) or not isinstance(r.get('update'),dict)
+                            or type(r['update'].get('update_id')) is not int for r in rows):
+        raise RuntimeError('Worker Telegram queue response invalid; updates retained.')
+    saved = receipts(db_path)
+    confirmed = [r['update']['update_id'] for r in rows if r['update']['update_id'] in saved]
+    if confirmed:
+        ack = call('/telegram-ack',dict(ids=confirmed))
+        if not isinstance(ack,dict) or ack.get('ok') is not True:
+            # Processing receipts still dedupe while acknowledgment is retried next run.
+            pass
+    return [r for r in rows if r['update']['update_id'] not in saved]
+
+
+def was_answered(row):
+    update = row['update']
+    message = update.get('message') or update.get('edited_message') or {}
+    command = re.sub(r'^/(\w+)@\w+(?=\s|$)',r'/\1',str(message.get('text') or '').strip().lower())
+    return row.get('instant_answered') is True and command in CACHED

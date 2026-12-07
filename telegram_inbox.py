@@ -2264,6 +2264,7 @@ def check_bot_identity(me, db_path=None):
     changed = bool(saved) and saved != str(bot_id)
     if changed:
         set_state("update_offset", "", db_path)
+        set_state("worker_update_receipts", "[]", db_path)
         print("Telegram: the bot changed, so the old update offset was cleared.")
     if saved != str(bot_id):
         set_state("bot_id", str(bot_id), db_path)
@@ -2369,17 +2370,35 @@ def claim_owner_edit(message, db_path=None):
     return True
 
 
-def process_updates(token, owner_chat_id, db_path=None, stats=None):
+def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updates=None, _worker_update=None):
     """Handle new commands and button presses from the owner chat. Returns number handled.
 
     stats (optional dict from new_stats()) is filled with counts only: never ids, tokens or text.
     """
     import auto_approve
+    if worker_updates is not None:
+        import webhook_inbox
+        stats = stats if stats is not None else new_stats()
+        saved = webhook_inbox.receipts(db_path)
+        handled = 0
+        for row in worker_updates:
+            update = row['update']
+            uid = update.get('update_id')
+            if type(uid) is not int or uid in saved:
+                continue
+            # Cached replies can suppress only their read-only command, never an action.
+            if not webhook_inbox.was_answered(row):
+                handled += process_updates(token,owner_chat_id,db_path,stats,_worker_update=update)
+            saved.append(uid)
+            webhook_inbox.save_receipts(saved,db_path)
+        stats['received'] = len(worker_updates)
+        stats['handled'] = handled
+        return handled
     global LAST_FETCH_ERROR
     stats = stats if stats is not None else new_stats()
-    offset = get_state("update_offset", None, db_path)
+    offset = get_state("update_offset", None, db_path) if _worker_update is None else None
     LAST_FETCH_ERROR = None
-    updates = fetch_updates(token, offset)
+    updates = fetch_updates(token, offset) if _worker_update is None else [_worker_update]
     stats["received"] = len(updates)
     if LAST_FETCH_ERROR:
         raise RuntimeError("Telegram updates could not be read; inbox stopped before replies.")
@@ -2438,9 +2457,10 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None):
         update_id = upd["update_id"]
         if next_offset is not None and update_id < next_offset:
             continue
-        acknowledge_update(token, update_id)
+        if _worker_update is None:
+            acknowledge_update(token, update_id)
+            set_state("update_offset", update_id + 1, db_path)
         next_offset = update_id + 1
-        set_state("update_offset", next_offset, db_path)
         cb = upd.get("callback_query")
         if cb:
             stats["button"] += 1
@@ -2945,7 +2965,9 @@ def _run(db_path=None, recovery=False, stats=None):
     webhook_result = _call(token, "getWebhookInfo", {})
     info = webhook_result.get("result") if isinstance(webhook_result, dict) else None
     diagnostics.webhook(info)
-    if isinstance(info, dict) and info.get("url"):
+    import webhook_inbox
+    worker_webhook = bool(isinstance(info,dict) and info.get("url") and info["url"] == webhook_inbox.expected_url())
+    if isinstance(info, dict) and info.get("url") and not worker_webhook:
         try:   # a waiting /buttontest still gets its answer: the webhook is exactly why buttons are lost
             buttontest_report(token, chat_id, info, stats if stats is not None else new_stats(), db_path)
         except Exception as exc:
@@ -2958,7 +2980,12 @@ def _run(db_path=None, recovery=False, stats=None):
     if secret_problems and not recovery:   # one message a day (same-error rule), never the values
         send_alert(token, chat_id, diagnostics.secret_problems_text(secret_problems), db_path=db_path)
     stats = stats if stats is not None else new_stats()
-    commands = process_updates(token, chat_id, db_path, stats)
+    queued = webhook_inbox.fetch(db_path,required=worker_webhook)
+    commands = process_updates(token,chat_id,db_path,stats,worker_updates=queued) if queued else 0
+    if not worker_webhook:
+        commands += process_updates(token, chat_id, db_path, stats)
+        stats['received'] += len(queued)
+    stats['handled'] = commands
     try:
         buttontest_report(token, chat_id, info, stats, db_path)
     except Exception as exc:
