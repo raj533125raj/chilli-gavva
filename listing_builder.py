@@ -137,6 +137,10 @@ def build(pack, db_path=None, products_dir=None):
     if best and not title_safety.title_issues(best) and not keyword_bank.contains_brand_or_money(best) \
             and not re.search(r'[™®©]', best):
         title = best
+    import title_truth   # CSB-1: never list a title that names another product (live #57 / #32)
+    wrong = title_truth.truth_reasons(title, pack)
+    if wrong:
+        raise ValueError('Title pack lo unna files tho match kaaledu: ' + '; '.join(wrong))
     info = dict(store_kits.parse_listing_file(Path(result['listing'])), title=title)
     copy = store_kits.gumroad_copy(pack, info)
     description = listing_fields.buyer_description(fields['description'], staged)

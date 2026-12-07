@@ -84,7 +84,9 @@ def rule_candidates(pack, kind, base_title=""):
     jobs = [m.group(0).title() for m in draft_titles.JOB.finditer(f"{staged} {base_title}")
             if m.group(0).lower() not in keyword.lower() and not draft_titles.BUYER.fullmatch(m.group(0))]
     job = jobs[0] if jobs else ""
-    found = [base_title, staged,
+    import title_truth   # CSB-1: titles from the pack's real core noun come first
+    truthful = title_truth.candidates(pack, fmt, buyer)
+    found = [base_title] + truthful + [staged,
              f"{buyer} {keyword} Template",
              f"{buyer} {keyword} {fmt}" if fmt.split()[-1].lower() not in keyword.lower() else "",
              f"{buyer} {keyword}",
@@ -135,7 +137,15 @@ def score(title, pack, kind, buyer, terms):
     if _MEDICAL.search(title):
         reasons.append("medical word")
     reasons += draft_titles.title_reasons(title, f"BUYER: {buyer}")
-    if not buyer_check.short_title(title, kind, buyer):
+    import title_truth
+    truth = title_truth.truth_reasons(title, pack)
+    reasons += truth
+    if title_truth.core_nouns(pack):
+        # CSB-1: the real core noun replaces the store type's keyword (a 'resume' type pack of social media
+        # templates must not need the word Resume); still buyer + product in at most 6 words.
+        if len(re.findall(r"[\w'-]+", title)) > 6 or buyer.casefold() not in title.casefold():
+            reasons.append("buyer check: buyer + product in 6 words")
+    elif not buyer_check.short_title(title, kind, buyer):
         reasons.append("buyer check: buyer + product in 6 words")
     if reasons:
         return 0, list(dict.fromkeys(reasons))
@@ -158,9 +168,13 @@ def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, exclud
     A is None when no candidate passes (the caller keeps its own checked title)."""
     import buyer_check
     import selltest_listings
+    import title_truth
     pack = Path(pack)
     staged, buyer = buyer_check.title_choice(pack, kind)
     keyword = selltest_listings.PROFILES.get(kind, ("Digital Pack",))[0]
+    cores = title_truth.core_nouns(pack)
+    if cores:   # CSB-1: the buyer and the product come from the pack's real files, not the store type
+        buyer, keyword = title_truth.buyer_for(pack, buyer), cores[0]
     rules = rule_candidates(pack, kind, base_title or staged)
     ideas = [t for t in dict.fromkeys(ai_candidates(llm, kind, base_title or staged, buyer, keyword)) if t not in rules]
     terms = bank_terms(pack, kind)

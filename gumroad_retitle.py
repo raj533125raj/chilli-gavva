@@ -35,6 +35,15 @@ def needs_retitle(product, live):
                 or sum(str(p.get('name','')).casefold()==name.casefold() for p in live)>1)
 
 
+def title_mismatch(product, pack):
+    """Reasons the live title does not tell what the pack's real files are ([] when it does)."""
+    import title_truth
+    try:
+        return title_truth.truth_reasons(str(product.get('name') or ''), pack)
+    except (OSError, ValueError):
+        return []
+
+
 def matching_aid(product, db_path):
     import tg_listed
     url=product.get('short_url') or product.get('url')
@@ -69,13 +78,15 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 # A previous write may have succeeded. Do not spend another slot or issue it twice.
                 return changed
     for product in live:
-        if not needs_retitle(product,live):
-            continue
         aid=matching_aid(product,db_path)
         if aid is None:
             continue  # No checked local buyer files: changing promises would be unsafe.
         paths=sorted((products/'upload').glob(f'{aid}-*'))
         if len(paths)!=1:
+            continue
+        # CSB-1: also a live title that does not name the pack's real contents (#57 'Applicants Resume Bundle
+        # Pack' for social media templates, #32 'Families Budget Spreadsheet Template' for a subscription tracker).
+        if not needs_retitle(product,live) and not title_mismatch(product,paths[0]):
             continue
         try:
             pack=auto.listing_builder.build(paths[0],db_path,products)
