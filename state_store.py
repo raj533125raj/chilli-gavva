@@ -20,6 +20,7 @@ POINTER = 'products.version'
 TAG = 'robot-state'
 CHUNK = 1024 * 1024
 DUAL_SAVES = 6
+MAX_ASSET_SIZE = 2 * 1024 ** 3
 
 
 class StoreError(Exception):
@@ -127,6 +128,8 @@ def publish_archive(archive, client):
     pointer = {'sha256': sha256(archive), 'size': archive.stat().st_size}
     pointer['asset'] = 'products-' + pointer['sha256'][:16] + '.tar.gz.enc'
     validate(pointer)
+    if pointer['size'] >= MAX_ASSET_SIZE:
+        raise StoreError('Products asset exceeds 2 GB limit')
     release = client.release(create=True)
     assets = client.assets(release['id'])
     existing = next((a for a in assets if a['name'] == pointer['asset']), None)
@@ -355,7 +358,8 @@ def prepare_save(root=ROOT, client=None, send=None):
         pointer.update(mode='release', successful_saves=count + 1, dual=count < DUAL_SAVES)
     except (StoreError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         code = re.search(r'HTTP ([1-5][0-9]{2})', str(exc)) if isinstance(exc, StoreError) else None
-        failure = 'HTTP ' + code.group(1) if code else ('credentials unavailable' if client is None else 'upload unavailable')
+        failure = ('HTTP ' + code.group(1) if code else 'asset size limit' if isinstance(exc, StoreError) and '2 GB limit' in str(exc)
+                   else 'credentials unavailable' if client is None else 'upload unavailable')
         # A failed upload cannot leave a pointer to an absent asset. Resume parts
         # even after migration, so a temporary Release outage never loses work.
         digest = sha256(root / ARCHIVE)
@@ -403,6 +407,29 @@ def health_line(root=ROOT):
         return 'Products: Release ' + error + '; parts backup'
     except (OSError, ValueError, TypeError):
         return 'Products: storage record ledu'
+
+
+def storage_line(root=ROOT):
+    """Owner health wording; the existing public Products schema remains compatible."""
+    try:
+        pointer = json.loads((Path(root) / POINTER).read_text())
+        if pointer.get('release_ok') is True and pointer.get('mode') == 'release':
+            count = pointer.get('successful_saves')
+            progress = f'; dual saves {count}/{DUAL_SAVES}' if pointer.get('dual') and type(count) is int else ''
+            return 'Storage: release ✅' + progress
+        error = pointer.get('release_error')
+        reasons = {'credentials unavailable': 'Release access ledu',
+                   'upload unavailable': 'Release upload confirm kaaledu',
+                   'asset size limit': 'archive 2 GB limit daatindi',
+                   'HTTP 403': 'Release write access ledu (403)',
+                   'HTTP 401': 'Release access sari ledu (401)',
+                   'HTTP 422': 'Release asset incomplete (422)'}
+        reason = reasons.get(error, 'Release confirm kaaledu')
+        if not pointer.get('release_ok') and 'release_ok' not in pointer:
+            reason = 'paata save code; update pending'
+        return 'Storage: parts (' + reason + ')'
+    except (OSError, ValueError, TypeError):
+        return 'Storage: parts (save record ledu)'
 
 
 def configured_client():
