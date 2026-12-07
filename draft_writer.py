@@ -37,6 +37,8 @@ _STOP = {"for", "and", "the", "a", "an", "with", "to", "of", "on", "in", "sold",
          "google", "sheets", "printable", "notion", "template", "who", "that", "by", "their", "your", "5"}
 
 
+MIN_MATCH = 2
+
 # ---- proven specs -------------------------------------------------------------------------------------
 # Contents are written in the shapes product_builder parses (fallback_spec), so a Pack built from a rules
 # Draft has exactly these tabs / pages / databases even when the AI is down at build time too.
@@ -135,8 +137,22 @@ PROVEN = [
             "Bills (Columns: Bill, Due Date, Amount, Status)",
             "Spending Log (Columns: Date, Item, Category, Amount)"],
            [("Families", "families who plan monthly bills together"),
+            ("Adults", "adults setting a fresh monthly money plan"),
             ("Students", "students on a small monthly budget")],
            ["monthly budget", "budget spreadsheet", "bill tracker", "google sheets budget", "family budget"]),
+    _sheet("Yearly Expense And Receipt Tracker", ("expense", "expenses", "receipt", "receipts", "tax", "yearly", "category"),
+           "Receipts and bills from a whole year are hard to sort when tax time comes.",
+           ["Expenses (Columns: Date, Item, Category, Amount, Receipt Kept)",
+            "Category Totals (Columns: Category, Total Amount, Notes)",
+            "Monthly Totals (Columns: Month, Expenses Total, Notes)",
+            "Documents Checklist (Columns: Document, Status, Notes)"],
+           [("Freelancers", "freelancers getting a year of receipts in order"),
+            ("Families", "families sorting household bills and receipts by category")],
+           ["expense tracker", "receipt tracker", "yearly expenses", "budget spreadsheet", "google sheets"],
+           how=["Make a copy of the workbook in Google Sheets or open it in Excel.",
+                "Log each expense with its category and note whether you kept the receipt.",
+                "Check the Category Totals and Monthly Totals tabs.",
+                "Tick off documents on the checklist; this is a record-keeping tool, not tax advice."]),
     _planner("planner", "Energy Based Daily", ("energy", "level", "levels", "adhd", "neurodivergent", "daily"),
              "Busy days are hard to plan when every task looks equally urgent.",
              ["Energy Check-In (Sections: Energy Level Today, Tasks For High Energy, Tasks For Low Energy)",
@@ -187,6 +203,15 @@ PROVEN = [
              [("Students", "university students tracking 2027 exams and deadlines"),
               ("Parents", "parents tracking 2027 school dates for their children")],
              ["2027 planner", "student planner", "monthly planner", "2027 calendar", "dated planner"],
+             extra_inside=["12 monthly calendar pages, January to December 2027"]),
+    _planner("dated_planner", "2027 Goals And Monthly Routine", ("goal", "goals", "routines", "routine", "new-year", "restarting", "adults"),
+             "New routines fade quickly when goals are not checked month by month.",
+             ["Year Goals (Sections: Three Main Goals, Why They Matter, First Steps)",
+              "Monthly Goals (Sections: Goals This Month, Routine To Keep, Notes)",
+              "Monthly Review (Sections: What Worked, What To Change, Next Month Focus)"],
+             [("Adults", "adults restarting their routines in January 2027"),
+              ("Students", "students setting study goals for 2027")],
+             ["2027 planner", "goal planner", "monthly planner", "new year planner", "dated planner"],
              extra_inside=["12 monthly calendar pages, January to December 2027"]),
     _notion("Semester And Assignment", ("semester", "courses", "assignments", "grade", "university", "student", "students"),
             "Courses, assignments and exam dates are hard to follow when they live in separate files.",
@@ -353,7 +378,7 @@ def candidates(topic, fid):
         if spec["kind"] not in base:
             continue
         score = len(words & spec["keys"])
-        if score:
+        if score >= MIN_MATCH:   # one shared word ("students") is not the same product
             scored.append((-score, index, spec))
     return [spec for _, _, spec in sorted(scored, key=lambda row: row[:2])]
 

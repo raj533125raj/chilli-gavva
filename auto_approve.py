@@ -71,6 +71,15 @@ def waiting_rule_proposals(db_path=None) -> int:
         return 0   # table not made yet on a fresh database
 
 
+CHECKER_WAIT_HOURS = 72   # CSA-2: a Draft checked while the AI was down waits for a real re-check this long
+
+
+def checker_unavailable(review) -> bool:
+    """True when the last review ran while every AI was down ("CHECKER: unavailable (checklist only)")."""
+    match = _CHECKER_VERDICT.search(review or "")
+    return bool(match and match.group(1).upper() == "UNAVAILABLE")
+
+
 def checker_blocks(review) -> bool:
     """True when the checker gave a verdict that the product builder will refuse (REVISE / REJECT / UNAVAILABLE).
 
@@ -508,6 +517,13 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
                     broken_checker = has_broken_checker_signal(db_path)
                 if broken_checker:
                     entry["why"] = "checker_signal"
+                elif checker_unavailable(current.get("review")):
+                    # CSA-2: not the buyer details; the AI checker was down. workforce re-checks it when the
+                    # AI is back. Live 6 Dec: such Drafts were rejected as "Buyer details inka ready kaaledu".
+                    if hours >= CHECKER_WAIT_HOURS:
+                        entry["action"], entry["why"] = "reject", "checker_problem"
+                    else:
+                        entry["why"] = "checker_wait"
                 elif checker_blocks(current.get("review")):
                     entry["why"] = "checker_revise"
                 else:
@@ -638,6 +654,7 @@ WHY_TEXT = {
     "proposal": "proposal: meere decide cheyali (auto-approve cheyadu)",
     "proposal_timeout": "owner time ayipoyindi; next run lo proposal reject avutundi",
     "checker_problem": "quality score nammakanga ledu; 24h tarvata reject chestundi",
+    "checker_wait": "AI checker down undi; AI vachaka malli check chestamu ({left_wait}h varaku)",
 }
 KIND_LABEL = {"scout_idea": "Scout idea", "trend_proposal": "Trend", "code_patch": "Code patch",
               "tool_draft": "Tool", "media_task": "Media"}
@@ -654,6 +671,7 @@ def waiting_report(db_path=None, now=None) -> Dict:
     for entry in _plan(db_path, now, settings):
         entry["why_text"] = WHY_TEXT[entry["why"]].format(
             left=max(1, AUTO_APPROVE_HOURS - entry["hours"]), limit=settings.get("daily_limit"),
+            left_wait=max(1, CHECKER_WAIT_HOURS - entry["hours"]),
             match=entry.get("match"), score=entry.get("score"), threshold=settings.get("threshold"))
         out["drafts" if entry["product"] else "proposals"].append(entry)
     return out

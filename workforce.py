@@ -646,6 +646,8 @@ def step_review(task, ctx):
             }})
 
     guardrails.set_review(approval_id, review, ctx["db_path"])
+    if fallback:   # CSA-2: the AI re-check waits RECHECK_GAP_HOURS from this review
+        _mark_recheck(approval_id, ctx["db_path"])
 
     version_id = payload.get("version_id")
     if version_id and retries == 0:
@@ -910,6 +912,58 @@ def get_daily_pipeline_plan(db_path=None):
     }
 
 
+RECHECK_GAP_HOURS = 3
+
+
+def _mark_recheck(approval_id, db_path=None, now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    try:
+        with connect(db_path) as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS review_rechecks (approval_id INTEGER PRIMARY KEY, ts TEXT)")
+            conn.execute("INSERT OR REPLACE INTO review_rechecks (approval_id, ts) VALUES (?, ?)",
+                         (approval_id, now.isoformat()))
+    except sqlite3.Error:
+        pass
+
+
+def requeue_unavailable_reviews(db_path=None, now=None):
+    """CSA-2: a waiting Draft whose review ran while every AI was down gets one new review per 3 hours.
+
+    auto_approve keeps such a Draft waiting (up to 72h) instead of rejecting it as 'Buyer details inka ready
+    kaaledu'; this queues the real AI re-check. Returns the approval ids queued."""
+    import auto_approve
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    now = now if now.tzinfo else now.replace(tzinfo=datetime.timezone.utc)
+    queued = []
+    conn = connect(db_path)
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS review_rechecks (approval_id INTEGER PRIMARY KEY, ts TEXT)")
+        rows = conn.execute("SELECT id, title, review FROM approvals WHERE status='pending' AND kind='public_draft'").fetchall()
+        busy = {json.loads(p or "{}").get("approval_id") for (p,) in conn.execute(
+            "SELECT payload FROM tasks WHERE kind='review' AND status IN ('queued','running')")}
+        for aid, title, review in rows:
+            if not auto_approve.checker_unavailable(review) or aid in busy:
+                continue
+            last = conn.execute("SELECT ts FROM review_rechecks WHERE approval_id=?", (aid,)).fetchone()
+            if last:
+                try:
+                    when = datetime.datetime.fromisoformat(last[0])
+                    when = when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
+                    if now - when < datetime.timedelta(hours=RECHECK_GAP_HOURS):
+                        continue
+                except ValueError:
+                    pass
+            topic = re.sub(r"^\s*Draft:\s*", "", title or "")
+            topic = re.sub(r"\s*\(v[^)]*\)\s*(?:\(rewritten\))?\s*$", "", topic)
+            conn.execute("INSERT OR REPLACE INTO review_rechecks (approval_id, ts) VALUES (?, ?)", (aid, now.isoformat()))
+            conn.commit()
+            enqueue("review", {"approval_id": aid, "topic": topic, "recheck": True}, db_path=db_path)
+            queued.append(aid)
+    finally:
+        conn.close()
+    return queued
+
+
 def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX_RUN_TIME_SECONDS):
     """Run queued tasks safely up to max_tasks or max_time_seconds budget (stops picking new tasks after ~8 mins)."""
     start_time = time.time()
@@ -926,6 +980,10 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
            "custom_llm": llm is not None}
     recover_stuck(db_path)
     sync_human_decisions(db_path)
+    try:
+        requeue_unavailable_reviews(db_path)
+    except Exception:
+        pass   # a re-check is a nice-to-have; it must never stop the run
     try:
         import doctor
         doctor.run_doctor_checks(db_path=db_path)

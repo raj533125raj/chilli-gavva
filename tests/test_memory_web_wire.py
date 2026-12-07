@@ -146,9 +146,12 @@ class TestStepResearch(unittest.TestCase):
         with self.assertRaises(self._workforce.AIUnavailable):
             self._run(llm=lambda p: None, topic="Family Budget")
         # CC-BIG-6 CSA-1: a topic a proven spec covers goes to the rules writer with NO research text.
-        result, _ = self._run(llm=lambda p: None)
+        proven = "[Budget Sheets Agent] Google Sheets irregular-income monthly budget for freelancers"
+        result, _ = self._run(llm=lambda p: None, topic=proven)
         self.assertEqual((result["text"], result["mode"]), ("", "rules"))
-        self.assertEqual(result["next"][0]["payload"], {"topic": TOPIC, "research": "", "ai_down": True})
+        self.assertEqual(result["next"][0]["payload"], {"topic": proven, "research": "", "ai_down": True})
+        with self.assertRaises(self._workforce.AIUnavailable):   # one shared word is not a proven spec
+            self._run(llm=lambda p: None)
 
     def test_memory_exception_does_not_crash(self):
         def broken(tag, db_path=None): raise RuntimeError("broken")
