@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T01:19:40Z",
+ "generated_at": "2026-12-07T01:48:53Z",
  "llm": {
   "calls_today": 24,
   "cap": 500
@@ -354,42 +354,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-07T00:50:08Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.267; messages today 2",
+ "robot_health": "Save 2026-12-07T01:20:54Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.193; messages today 2",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-07T01:19:40Z"
+   "checked_at": "2026-12-07T01:48:53Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-07T01:19:40Z"
+   "checked_at": "2026-12-07T01:48:53Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-07T01:19:40Z"
+   "checked_at": "2026-12-07T01:48:53Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-07T01:19:40Z"
+   "checked_at": "2026-12-07T01:48:53Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-07T01:19:40Z"
+   "checked_at": "2026-12-07T01:48:53Z"
   }
  ],
  "minutes": {
@@ -597,12 +597,15 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": false,
+   "has_image": true,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": []
+    "reasons": [
+     "Promises 'charts / progress bars' (listing.md): no charts in the files",
+     "Promises 'charts / progress bars' (README.md): no charts in the files"
+    ]
    },
    "store_url": null
   },
@@ -2388,10 +2391,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-07T01:19:40Z",
-  "last_run_end": "2026-12-07T01:19:40Z",
+  "last_run_start": "2026-12-07T01:48:53Z",
+  "last_run_end": "2026-12-07T01:48:53Z",
   "runner": "github-actions",
-  "run_id": "47727784684"
+  "run_id": "47731027689"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
