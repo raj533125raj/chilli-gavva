@@ -204,6 +204,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
         import gumroad_retitle
         retitled=gumroad_retitle.evening_line(db_path,now)
         if retitled:lines[2]+='; '+retitled
+        import listing_repairs
+        shop=listing_repairs.evening_line(db_path,now)
+        if shop:lines[2]+='; '+shop
         try:
             from marketing import captain
             marketing=captain.card_line(db_path,now)

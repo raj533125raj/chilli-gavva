@@ -67,6 +67,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         return []
     products=auto.selltest.products_root(products_dir)
     day=auto.local_day(now)
+    with __import__('listing_repairs').connect(db_path) as conn:
+        pass
     changed=[]
     with connect(db_path) as conn:
         pending=conn.execute("SELECT product_id,new_title,description,url FROM listing_retitles WHERE state='reserved'").fetchall()
@@ -101,7 +103,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 continue
             with connect(db_path) as conn:
                 conn.execute('BEGIN IMMEDIATE')
-                if conn.execute('SELECT COUNT(*) FROM listing_retitles WHERE day=?',(day,)).fetchone()[0]>=3:
+                if len(__import__('listing_repairs').used_products(conn,day))>=3:
                     break
                 if conn.execute('SELECT 1 FROM listing_retitles WHERE product_id=?',(str(product['id']),)).fetchone():
                     continue

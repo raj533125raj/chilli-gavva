@@ -290,6 +290,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
     if only_id is None:
         import gumroad_retitle
         gumroad_retitle.run(db_path,products_dir,now,client)
+        import listing_repairs
+        listing_repairs.run(db_path,products_dir,now,client)
     day = local_day(now)
     results, niches, blocked_titles = [], set(), set()
     while enabled(db_path):

@@ -35,7 +35,7 @@ class Client:
         self._open = opener or request.build_opener(NoRedirect()).open
         self._sleep, self.timeout = sleep, timeout
 
-    def _request(self, method, endpoint, data=None, *, raw=False):
+    def _request(self, method, endpoint, data=None, *, raw=False, unwrapped=False, retry=True):
         if not raw and not self._token:
             raise APIError('token ledu: GitHub secret GUMROAD_ACCESS_TOKEN pettandi')
         url = endpoint if raw else BASE + endpoint
@@ -58,13 +58,13 @@ class Client:
                             raise APIError('Upload ETag ledu')
                         return etag
                     result = json.loads(response.read())
-                if not isinstance(result, dict) or result.get('success') is not True:
+                if not isinstance(result, dict) or (not unwrapped and result.get('success') is not True):
                     raise APIError('API success confirm kaaledu')
                 return result
             except error.HTTPError as exc:
                 status = exc.code
                 exc.close()
-                if (status == 429 or 500 <= status <= 599) and attempt < 3:
+                if retry and (status == 429 or 500 <= status <= 599) and attempt < 3:
                     self._sleep(2 ** attempt)
                     continue
                 reason = {401: 'token sari ledu (401)', 403: 'scope ledu (403)',
@@ -159,6 +159,47 @@ class Client:
         if not isinstance(result,dict) or str(result.get('id','')) != product_id:
             raise APIError('Updated product confirm kaaledu')
         return result
+
+    def update_listing(self, product_id, **fields):
+        allowed = {'name', 'description', 'tags', 'taxonomy_id', 'category'}
+        if not product_id or not fields or set(fields) - allowed or ('category' in fields and 'taxonomy_id' in fields):
+            raise APIError('Listing fields sari levu')
+        if 'tags' in fields and (not isinstance(fields['tags'], list) or not 1 <= len(fields['tags']) <= 10):
+            raise APIError('Useful tags kavali')
+        product = self._request('PUT', '/products/' + parse.quote(product_id, safe=''), fields).get('product')
+        if not isinstance(product, dict) or str(product.get('id')) != product_id:
+            raise APIError('Updated listing confirm kaaledu')
+        return product
+
+    def upload_image(self, product_id, path, *, thumbnail=False):
+        import base64
+        import hashlib
+        from PIL import Image
+        path = Path(path)
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size < 5 * 1024 * 1024:
+            raise APIError('Image file sari ledu')
+        with Image.open(path) as image:
+            content_type = Image.MIME.get(image.format)
+            if content_type not in ('image/png', 'image/jpeg', 'image/gif') or (thumbnail and (image.width != image.height or image.width < 600)):
+                raise APIError('Image format leda dimensions sari levu')
+            image.verify()
+        data = path.read_bytes()
+        start = self._request('POST', '/direct_uploads', {'blob': {
+            'filename': path.name, 'byte_size': len(data), 'content_type': content_type,
+            'checksum': base64.b64encode(hashlib.md5(data).digest()).decode()}}, unwrapped=True, retry=False)
+        upload, signed_id = start.get('direct_upload', {}), start.get('signed_id')
+        url, headers = upload.get('url'), upload.get('headers')
+        if not signed_id or not https_url(url) or not isinstance(headers, dict) or any(k.lower() in ('authorization','cookie','host') for k in headers):
+            raise APIError('Image upload fields sari levu')
+        try:
+            # Exact signed headers, no Bearer token, redirects forbidden, no ambiguous retries.
+            with self._open(request.Request(url, data=data, headers=headers, method='PUT'), timeout=self.timeout):
+                pass
+        except (OSError, error.URLError, ValueError):
+            raise APIError('Image upload fail ayindi') from None
+        suffix = '/thumbnail' if thumbnail else '/covers'
+        return self._request('POST', '/products/' + parse.quote(product_id, safe='') + suffix,
+                             {'signed_blob_id': signed_id}, retry=False)
 
     def add_cover(self, product_id, url):
         if not https_url(url):
