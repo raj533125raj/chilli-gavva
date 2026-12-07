@@ -244,19 +244,22 @@ def scheduled(send, db_path=None, now=None):
     kind = 'morning' if minute < 1170 else 'evening'
     with connect(db_path) as conn:
         limit=conn.execute('SELECT COALESCE(MAX(rowid),0) FROM message_events').fetchone()[0]
-    import gumroad_retitle, traffic_switches
+    import gumroad_retitle, traffic_switches, listing_repairs
+    shop_rendered=set(); shop_token=listing_repairs.RENDERED.set(shop_rendered)
     rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
     try:
         sent=traffic_switches.delivered(dispatch(card(kind,db_path,now,limit), send, db_path, now, kind),db_path)
         if sent:
             if kind=='evening':
                 gumroad_retitle.mark_reported(rendered,db_path)
+                listing_repairs.mark_reported(shop_rendered,db_path)
             with connect(db_path) as conn:
                 conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?)',
                              (limit,'optional','proposal',local.weekday()==6))
         return sent
     finally:
         gumroad_retitle.RENDERED.reset(token)
+        listing_repairs.RENDERED.reset(shop_token)
         traffic_switches.RENDERED.reset(traffic_token)
 
 

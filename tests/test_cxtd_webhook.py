@@ -85,3 +85,9 @@ class Queue(unittest.TestCase):
                 inbox._run(self.db,recovery=True)
         fetch.assert_called_once_with(self.db,required=True)
         self.assertEqual(process.call_args.kwargs['worker_updates'],rows)
+
+    def test_bad_optional_worker_url_never_blocks_normal_inbox(self):
+        def bad(*args):raise ValueError('private configuration')
+        self.assertEqual(bridge.fetch(self.db,False,bad),[])
+        with self.assertRaisesRegex(RuntimeError,'queue could not be read'):
+            bridge.fetch(self.db,True,bad)

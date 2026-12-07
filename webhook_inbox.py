@@ -30,7 +30,10 @@ def expected_url():
 def fetch(db_path=None, required=False, call=None):
     import telegram_inbox as inbox
     call = call or always_on.call
-    reply = call('/telegram-updates')
+    try:
+        reply = call('/telegram-updates')
+    except (OSError,ValueError,TypeError):
+        reply = None
     if not isinstance(reply,dict) or reply.get('ok') is not True or not isinstance(reply.get('updates'),list):
         if required:
             raise RuntimeError('Worker Telegram queue could not be read; updates retained.')
@@ -42,7 +45,10 @@ def fetch(db_path=None, required=False, call=None):
     saved = receipts(db_path)
     confirmed = [r['update']['update_id'] for r in rows if r['update']['update_id'] in saved]
     if confirmed:
-        ack = call('/telegram-ack',dict(ids=confirmed))
+        try:
+            ack = call('/telegram-ack',dict(ids=confirmed))
+        except (OSError,ValueError,TypeError):
+            ack = None
         if not isinstance(ack,dict) or ack.get('ok') is not True:
             # Processing receipts still dedupe while acknowledgment is retried next run.
             pass

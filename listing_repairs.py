@@ -1,4 +1,5 @@
 """Durable, at-most-three-product maintenance through the guarded Gumroad client."""
+import contextvars
 import hashlib
 import html
 import json
@@ -10,11 +11,15 @@ import gumroad_autolist as auto
 from gumroad_api import APIError
 import listing_audit as audit
 
+RENDERED = contextvars.ContextVar("shop_report_rows", default=None)
+
 
 def connect(db_path=None):
     conn = guardrails.connect(db_path)
     conn.execute('CREATE TABLE IF NOT EXISTS listing_repairs '
                  '(key TEXT PRIMARY KEY, product_id TEXT, day TEXT, state TEXT, expected TEXT)')
+    if 'reported' not in {row[1] for row in conn.execute('PRAGMA table_info(listing_repairs)')}:
+        conn.execute('ALTER TABLE listing_repairs ADD COLUMN reported INTEGER NOT NULL DEFAULT 0')
     return conn
 
 
@@ -165,7 +170,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                         break
                     if conn.execute('SELECT 1 FROM listing_repairs WHERE key=?', (key,)).fetchone():
                         continue
-                    conn.execute('INSERT INTO listing_repairs VALUES(?,?,?,?,?)',
+                    conn.execute('INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
                                  (key,str(product['id']),auto.local_day(now),'reserved',json.dumps(expected)))
                 def check_switch():
                     if not allowed(db_path):
@@ -203,8 +208,31 @@ def run(db_path=None, products_dir=None, now=None, client=None):
 
 def evening_line(db_path=None, now=None):
     facts = auto.get('shop_check', {}, db_path)
-    if facts.get('day') != auto.local_day(now):
+    day = auto.local_day(now)
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
         return ''
     with connect(db_path) as conn:
-        fixed = conn.execute("SELECT COUNT(DISTINCT product_id) FROM listing_repairs WHERE state='done' AND day=?", (auto.local_day(now),)).fetchone()[0]
-    return f"Shop check: {facts['ready']}/{facts['total']} ready, {fixed} ee roju sari chesanu"
+        rows = conn.execute("SELECT key,day FROM listing_repairs WHERE state='done' AND reported=0").fetchall()
+        fixed = conn.execute("SELECT COUNT(DISTINCT product_id) FROM listing_repairs WHERE state='done' AND day=?", (day,)).fetchone()[0]
+        pending = conn.execute("SELECT COUNT(*) FROM listing_repairs WHERE state='reserved'").fetchone()[0]
+    if facts.get('day') != day and not rows and not pending:
+        return ''
+    rendered = RENDERED.get()
+    if rendered is not None:
+        rendered.update(key for key,stamp in rows)
+    line = (f"Shop check: {facts['ready']}/{facts['total']} ready, {fixed} ee roju sari chesanu"
+            if facts.get('day') == day else 'Shop check: paata check' + (f'; {fixed} ee roju sari chesanu' if fixed else ''))
+    older = len({key for key,stamp in rows if stamp != day})
+    if older:
+        line += f'; {older} paata updates sari ayyayi'
+    if pending:
+        line += f'; {pending} update confirm kaaledu'
+    return line
+
+
+def mark_reported(keys, db_path=None):
+    if not keys:
+        return
+    with connect(db_path) as conn:
+        conn.executemany("UPDATE listing_repairs SET reported=1 WHERE key=? AND state='done'", [(key,) for key in keys])

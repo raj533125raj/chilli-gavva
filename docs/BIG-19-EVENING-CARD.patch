@@ -17,9 +17,9 @@
      if notification_hours.local_now(now).weekday()==6:
          import robot_health
          health=robot_health.snapshot(db_path,now)
-@@ -247,8 +248,8 @@
-             if kind=='evening':
+@@ -254,8 +255,8 @@
                  gumroad_retitle.mark_reported(rendered,db_path)
+                 listing_repairs.mark_reported(shop_rendered,db_path)
              with connect(db_path) as conn:
 -                conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?)',
 -                             (limit,'optional','proposal',local.weekday()==6))

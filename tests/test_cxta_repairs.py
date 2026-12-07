@@ -84,7 +84,7 @@ class Repairs(unittest.TestCase):
         repairs.run(self.db,self.root,NOW,self.client)
         self.assertEqual(self.client.update_listing.call_count,count)
         self.assertEqual(self.client.upload_image.call_count,1)
-        self.assertEqual(repairs.evening_line(self.db,NOW),'Shop check: 0/12 ready, 0 ee roju sari chesanu')
+        self.assertEqual(repairs.evening_line(self.db,NOW),'Shop check: 0/12 ready, 0 ee roju sari chesanu; 1 update confirm kaaledu')
 
     def test_switch_off_after_metadata_stops_images(self):
         self.client.update_listing.side_effect=lambda *a,**k:auto.put('owner_off',True,self.db)
@@ -141,3 +141,26 @@ class Repairs(unittest.TestCase):
         with patch('listing_builder.build',side_effect=AssertionError('Healthy pack must not be rebuilt')):
             self.assertEqual(repairs.run(self.db,self.root,NOW,self.client),[])
         self.client.update_listing.assert_not_called()
+
+    def test_late_repairs_and_failed_send_wait_for_next_real_evening(self):
+        import message_diet
+        evening=NOW.replace(hour=14,minute=0)
+        with patch('product_builder.PRODUCTS_DIR',str(self.root)):
+            self.assertTrue(message_diet.scheduled(lambda text:True,self.db,evening))
+            repairs.run(self.db,self.root,evening+dt.timedelta(hours=1),self.client)
+            self.assertFalse(message_diet.scheduled(lambda text:True,self.db,evening+dt.timedelta(hours=2)))
+            next_day=evening+dt.timedelta(days=1)
+            self.assertIn('3 paata updates',repairs.evening_line(self.db,next_day))
+            self.assertTrue(message_diet.scheduled(lambda text:True,self.db,next_day.replace(hour=3)))
+            self.assertFalse(message_diet.scheduled(lambda text:False,self.db,next_day))
+            self.assertIn('3 paata updates',repairs.evening_line(self.db,next_day))
+            delivery_day=next_day+dt.timedelta(days=1)
+            sent=[]
+            def deliver(text):
+                sent.append(text)
+                repairs.run(self.db,self.root,delivery_day,self.client)
+                return True
+            self.assertTrue(message_diet.scheduled(deliver,self.db,delivery_day))
+            self.assertIn('3 paata updates',sent[0])
+            with repairs.connect(self.db) as conn:
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM listing_repairs WHERE state='done' AND reported=0").fetchone()[0],3)
