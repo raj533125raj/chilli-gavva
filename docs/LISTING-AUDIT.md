@@ -1,0 +1,7 @@
+# Buyer readiness check
+
+Run `python3.11 listing_audit.py --db /absolute/path/to/robot.db --products /absolute/path/to/products` on the configured robot. This command only performs GET requests against the official Gumroad API. It reads each published product's details and returns its score, individual checks and three largest gaps. It never prints prices or descriptions. An absent credential exits with code 2; do not copy owner secrets to this checkout.
+
+Cover, validated square thumbnail, at least three additional image covers, six description sections, useful tags (maximum ten), a configured price, a linked free sample and a title verified against the local buyer files together score 100. Missing local files leave title truth unverified and prevent a ready result. Video covers and duplicate images do not count as preview images. A zero minimum is a configured price for free samples.
+
+The current transport contract is documented in [Gumroad's official source](https://github.com/antiwork/gumroad/blob/main/app/javascript/components/ApiDocumentation/Endpoints/Products.tsx): GET product details returns covers and tags; product updates replace the complete tags array. Image attachments use the separate cover and thumbnail endpoints. No live read was possible in the BIG-21 development checkout because no Gumroad credential was configured; twelve-product fixtures are test evidence only.
