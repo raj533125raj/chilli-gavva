@@ -341,7 +341,13 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 file_url = client.upload_file(pack.zip_path)
                 put(f'upload_digest_{pack.aid}',digest.hex(),db_path)
                 uncertain = True
-                product = client.create_product(**pack.create_args(file_url))
+                create_fields = pack.create_args(file_url)
+                if not create_fields.get('taxonomy_id'):
+                    try:
+                        create_fields.update(listing_discovery.creation_fields(pack,client,selltest.products_root(products_dir)))
+                    except (APIError,AttributeError,TypeError,ValueError):
+                        pass  # Existing quality/publish gates still apply during a catalog outage.
+                product = client.create_product(**create_fields)
                 product_id = product.get('id')
                 if not isinstance(product_id,str) or not product_id:
                     raise APIError('Product id ledu; Store drafts owner chudandi')

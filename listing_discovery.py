@@ -41,8 +41,22 @@ def category_fields(product, pack, rows):
     return {'taxonomy_id': selected['id']}
 
 
-def fields(product, pack, client):
-    result = category_fields(product, pack, categories(client))
+def creation_fields(pack, client, products_dir=None):
+    """Give new listings, including free previews, an official category at creation."""
+    from types import SimpleNamespace
+    folder = pack.pack
+    if pack.sample_parent:
+        from pathlib import Path
+        matches = list((Path(products_dir)/'upload').glob(f'{pack.sample_parent}-*'))
+        if len(matches) != 1:
+            return {}
+        folder = matches[0]
+    subject = SimpleNamespace(pack=folder,taxonomy_id=pack.taxonomy_id)
+    return category_fields({},subject,categories(client))
+
+
+def fields(product, pack, client, rows=None):
+    result = category_fields(product, pack, categories(client) if rows is None else rows)
     # Checked pack tags already reflect its actual buyer files; retain useful existing tags too.
     tags = audit.clean_tags(list(pack.tags) + list(product.get('tags') or []))
     if tags and tags != product.get('tags'):

@@ -36,7 +36,7 @@ class Repairs(unittest.TestCase):
             with zipfile.ZipFile(pack/'product.zip','w') as z:
                 z.writestr('README.md','# Subscription Tracker for Parents\n')
                 z.writestr('subscription-tracker.xlsx','buyer workbook')
-            for name in ['cover.png']+[f'preview_{i}.png' for i in range(1,4)]:
+            for name in ['cover.png']+[f'preview-{i}.png' for i in range(1,4)]:
                 Image.new('RGB',(1280,720),'white').save(pack/name)
             self.packs[pack] = SimpleNamespace(aid=n,pack=pack,name=p['name'],tags=tuple(product()['tags']),description=product()['description'])
             with auto.connect(self.db) as conn:
@@ -96,8 +96,9 @@ class Repairs(unittest.TestCase):
         with gumroad_retitle.connect(self.db) as conn:
             for i in range(9,12):
                 conn.execute('INSERT INTO listing_retitles(product_id,day,state) VALUES(?,?,?)',(f'p{i}',auto.local_day(NOW),'done'))
-        self.assertEqual(repairs.run(self.db,self.root,NOW,self.client),[])
-        self.client.update_listing.assert_not_called()
+        self.assertEqual(repairs.run(self.db,self.root,NOW,self.client),['p9','p10','p11'])
+        with repairs.connect(self.db) as conn:
+            self.assertEqual(repairs.used_products(conn,auto.local_day(NOW)),{'p9','p10','p11'})
 
     def test_actual_guarded_autolist_runs_maintenance(self):
         with patch('gumroad_retitle.run'),patch('gumroad_autolist._ensure_profiles'),patch('gumroad_autolist.available',return_value=[]),patch('listing_repairs.run',return_value=[]) as run:
@@ -133,3 +134,10 @@ class Repairs(unittest.TestCase):
         with self.assertRaises(gumroad_api.APIError):
             gumroad_api.Client('unused-test-token',opener=open_request).upload_image('p1',image)
         self.assertEqual(len(calls),3)
+
+    def test_healthy_listing_avoids_expensive_pack_gates(self):
+        for pid in self.remote:
+            self.remote[pid].update(product(int(pid[1:])),taxonomy_id=41,category='business/spreadsheets')
+        with patch('listing_builder.build',side_effect=AssertionError('Healthy pack must not be rebuilt')):
+            self.assertEqual(repairs.run(self.db,self.root,NOW,self.client),[])
+        self.client.update_listing.assert_not_called()

@@ -62,3 +62,10 @@ class Discovery(unittest.TestCase):
         line=discovery.sunday_line(self.db,NOW+dt.timedelta(days=6))
         self.assertEqual(line.count('Gumroad > Settings > Profile'),1)
         self.assertIn('Bio, Sections',line)
+
+    def test_new_sample_uses_real_parent_subject_for_category(self):
+        import shutil
+        parent=self.root/'upload/7-parent';parent.mkdir(parents=True)
+        shutil.copy2(self.root/'product.zip',parent/'product.zip')
+        sample=SimpleNamespace(pack=self.root/'sample',taxonomy_id='',sample_parent=7)
+        self.assertEqual(discovery.creation_fields(sample,self.client,self.root),{'taxonomy_id':42})

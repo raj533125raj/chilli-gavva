@@ -41,8 +41,8 @@ def sample_url(aid, db_path):
 def image_paths(pack):
     """Use the checked kit's actual cover and previews; never fabricate preview pages."""
     from PIL import Image
-    names = ['cover.png', 'preview_1.png', 'preview_2.png', 'preview_3.png']
-    paths = [Path(pack)/n for n in names]
+    folder = Path(pack)
+    paths = [folder/'cover.png'] + [next((folder/name for name in (f'preview-{i}.png',f'preview_{i}.png') if (folder/name).is_file()), folder/f'preview-{i}.png') for i in range(1,4)]
     for p in paths:
         if p.is_symlink() or not p.is_file():
             raise ValueError('Real preview image missing')
@@ -51,7 +51,7 @@ def image_paths(pack):
     return paths
 
 
-def repair_plan(product, pack, db_path, client=None):
+def repair_plan(product, pack, db_path, client=None, catalog=None):
     checks = audit.audit_product(product, pack.pack)['checks']
     fields, images = {}, []
     if not checks['title']:
@@ -75,13 +75,34 @@ def repair_plan(product, pack, db_path, client=None):
     if not checks['thumbnail']:
         # Derive the thumbnail from the verified real cover; keep it outside buyer files.
         thumb = Path(pack.pack)/'cover.png'
-    if client is not None:
+    if client is not None and catalog is not None:
         import listing_discovery
         try:
-            fields.update(listing_discovery.fields(product, pack, client))
+            fields.update(listing_discovery.fields(product, pack, client, rows=catalog))
         except (APIError, AttributeError, TypeError, ValueError):
             pass  # Catalog outage leaves the category gap for the next guarded run.
     return fields, images, thumb
+
+
+def repairable(product, folder, db_path, catalog=None):
+    """Cheap evidence first; re-run full gates only for a change we can actually make."""
+    checks = audit.audit_product(product,folder)['checks']
+    if any(not ok for key,ok in checks.items() if key not in ('sample','price')):
+        return True
+    if catalog is not None:
+        from types import SimpleNamespace
+        import listing_discovery
+        try:
+            profile = json.loads((folder/auto.listing_builder.PROFILE).read_text())
+        except (OSError,ValueError):
+            profile = {}
+        profile = profile if isinstance(profile,dict) else {}
+        subject = SimpleNamespace(pack=folder,taxonomy_id=profile.get('taxonomy_id',''))
+        if listing_discovery.category_fields(product,subject,catalog):
+            return True
+    aid = int(folder.name.split('-',1)[0])
+    return (not checks['sample'] and bool(sample_url(aid,db_path))
+            or not product.get('taxonomy_id') or not product.get('category'))
 
 
 def invariant(product):
@@ -109,6 +130,11 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
                 else:
                     return []
+        import listing_discovery
+        try:
+            catalog = listing_discovery.categories(client)
+        except (APIError,AttributeError,TypeError,ValueError):
+            catalog = None
         changed = []
         for product in details:
             if product.get('published') not in (True, 'true') or product.get('deleted'):
@@ -117,8 +143,14 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             if folder is None:
                 continue
             try:
+                with connect(db_path) as conn:
+                    used = used_products(conn,auto.local_day(now))
+                if str(product['id']) not in used and len(used)>=3:
+                    continue
+                if not repairable(product,folder,db_path,catalog):
+                    continue
                 pack = auto.listing_builder.build(folder, db_path, products_dir)
-                fields, images, thumb = repair_plan(product, pack, db_path, client)
+                fields, images, thumb = repair_plan(product, pack, db_path, client, catalog)
                 if not fields and not images and thumb is None:
                     continue
                 if fields.get('name'):

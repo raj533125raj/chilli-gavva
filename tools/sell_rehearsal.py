@@ -34,15 +34,26 @@ class OfflineAPI:
     def open(self,request,timeout=30):
         url=urlsplit(request.full_url);method=request.get_method();path=url.path
         self.calls.append((method,url.hostname,path))
-        payload=json.loads(request.data) if request.data and method!='PUT' else {}
+        payload=json.loads(request.data) if request.data and url.hostname!='storage.example.com' else {}
         result={'success':True}
         if url.hostname=='storage.example.com':
             require(request.get_header('Authorization') is None,'Storage got private API credentials')
-            require(request.data.startswith(b'PK'),'Upload is not the real buyer ZIP')
-            self.uploads.append(bytes(request.data))
+            if path=='/zip':
+                require(request.data.startswith(b'PK'),'Upload is not the real buyer ZIP')
+                self.uploads.append(bytes(request.data))
+            else:
+                from PIL import Image
+                with Image.open(io.BytesIO(request.data)) as image:image.verify()
         elif url.hostname=='api.gumroad.com':
             require(request.get_header('Authorization')=='Bearer fixture-gumroad','Gumroad token missing')
             if path=='/v2/user':result['user']={'id':'owner'}
+            elif path=='/v2/categories':
+                result['categories']=[dict(id=41,path='business/spreadsheets'),dict(id=42,path='design/social-media/templates'),
+                                      dict(id=43,path='career/resume'),dict(id=44,path='productivity/planners')]
+            elif path=='/v2/direct_uploads':
+                require(payload['blob']['byte_size']>0,'Image bytes missing')
+                result.update(signed_id='fixture-image-'+str(len(self.calls)),
+                              direct_upload=dict(url='https://storage.example.com/image',headers={'Content-Type':payload['blob']['content_type']}))
             elif path=='/v2/files/presign':
                 result.update(upload_id='upload',key='key',parts=[{'part_number':1,'presigned_url':'https://storage.example.com/zip'}])
             elif path=='/v2/files/complete':result['file_url']='https://files.example.com/zip'
@@ -56,7 +67,22 @@ class OfflineAPI:
             elif path.startswith('/v2/products/'):
                 pid=path.split('/')[3]
                 require(pid in self.products,'Unknown product')
-                if path.endswith('/enable'):self.products[pid]['published']=True
+                if path.endswith('/covers') and method=='POST':
+                    require(payload.get('signed_blob_id'),'Image attachment missing')
+                    covers=self.products[pid].setdefault('covers',[])
+                    covers.append(dict(id='cover-'+str(len(covers)),url='https://public-files.gumroad.com/'+pid+'/'+str(len(covers))+'.png',type='image'))
+                    result['covers']=covers
+                elif path.endswith('/thumbnail') and method=='POST':
+                    require(payload.get('signed_blob_id'),'Thumbnail attachment missing')
+                    self.products[pid]['thumbnail_url']='https://public-files.gumroad.com/'+pid+'/thumbnail.png'
+                    result['thumbnail']=dict(url=self.products[pid]['thumbnail_url'])
+                elif method=='PUT' and path=='/v2/products/'+pid:
+                    require(set(payload)<={'name','description','tags','taxonomy_id'},'Maintenance changed protected fields')
+                    self.products[pid].update(payload)
+                    categories={41:'business/spreadsheets',42:'design/social-media/templates',43:'career/resume',44:'productivity/planners'}
+                    if 'taxonomy_id' in payload:self.products[pid]['category']=categories[payload['taxonomy_id']]
+                    result['product']=self.products[pid]
+                elif path.endswith('/enable'):self.products[pid]['published']=True
                 elif path.endswith('/disable'):self.products[pid]['published']=False
                 elif method=='DELETE':self.deleted.append(pid);del self.products[pid]
                 elif method=='GET':result['product']=self.products[pid]
