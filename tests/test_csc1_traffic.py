@@ -33,6 +33,7 @@ class FakeGitHub:
     """The two GitHub Actions endpoints the publish path uses: list publish.yml runs, start publish.yml."""
 
     def __init__(self):
+        # A run starts after the owner's request even when CI shifts the wall clock (clock-sensitive parity).
         self.runs, self.requests = [], []
 
     def __call__(self, request, timeout=None):
@@ -47,7 +48,7 @@ class FakeGitHub:
             assert body == {'ref': 'main', 'inputs': {'publish_approved': True}}, body
             self.runs.insert(0, {'id': len(self.runs) + 1, 'head_sha': 'main-head', 'status': 'queued',
                                  'conclusion': None,
-                                 'created_at': stamp(dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=1))})
+                                 'created_at': stamp(max(dt.datetime.now(dt.timezone.utc), MORNING) + dt.timedelta(seconds=1))})
             out = io.BytesIO(b'')
             out.status = 204
             return out
