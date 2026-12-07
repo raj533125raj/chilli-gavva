@@ -231,6 +231,7 @@ def dispatch(db_path=None,env=None,opener=None,send=None):
     try:
         with opener(urllib.request.Request(base+'/runs?per_page=10',headers=headers),timeout=15) as response:
             runs=json.load(response).get('workflow_runs',[])
+        site_seo.record_runs(runs,db_path)   # CSC-1: /site auto status shows how the last publish ended
         if sha and any(r.get('head_sha')==sha and (r.get('status')!='completed' or r.get('conclusion')=='success') for r in runs):
             return False
         if site_seo.pending_request(db_path,runs) is None:
@@ -238,8 +239,10 @@ def dispatch(db_path=None,env=None,opener=None,send=None):
         body=json.dumps({'ref':'main','inputs':{'publish_approved':True}}).encode()
         with opener(urllib.request.Request(base+'/dispatches',data=body,headers=headers,method='POST'),timeout=15) as response:
             if response.status != 204:raise ValueError('dispatch result')
+        site_seo.record_result('started',db_path=db_path)
         return True
     except (OSError,ValueError,urllib.error.URLError):
+        site_seo.record_result('failed','GitHub Pages request kaaledu',db_path)
         auto.report('Listed Pack Pages request kaaledu; Pages setup/Actions permissions check cheyandi.\nNext: /autolist status',send)
         return False
 

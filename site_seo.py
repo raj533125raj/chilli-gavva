@@ -97,10 +97,51 @@ def pending_request(db_path=None, runs=()):
     return row
 
 
+RESULT_KEY = 'site_publish_result'
+_RESULT_WORDS = {'started': 'start ayyindi (Pages deploy jarugutondi)', 'live': 'LIVE ✅',
+                 'failed': 'FAIL ❌', 'running': 'jarugutondi'}
+
+
+def record_result(state, detail='', db_path=None, now=None, run_ts=''):
+    """The last website publish result: started -> running -> live / failed (from the publish.yml runs)."""
+    row = {'state': state, 'detail': str(detail)[:80], 'ts': run_ts or _stamp(now), 'day': auto.local_day(now)}
+    auto.put(RESULT_KEY, row, db_path)
+    return row
+
+
+def record_runs(runs, db_path=None):
+    """Update the result from the GitHub publish.yml runs started after the last request (newest first)."""
+    last = auto.get(RESULT_KEY, None, db_path)
+    if not isinstance(last, dict) or last.get('state') not in ('started', 'running'):
+        return last
+    mine = [r for r in runs or () if str(r.get('created_at') or '') >= str(last.get('ts') or '')]
+    if not mine:
+        return last
+    run = max(mine, key=lambda r: str(r.get('created_at') or ''))
+    if run.get('status') != 'completed':
+        state, detail = 'running', ''
+    elif run.get('conclusion') == 'success':
+        state, detail = 'live', ''
+    else:
+        state, detail = 'failed', f"publish.yml {run.get('conclusion') or 'failed'}"
+    row = dict(last, state=state, detail=detail)
+    auto.put(RESULT_KEY, row, db_path)
+    return row
+
+
+def result_line(db_path=None):
+    row = auto.get(RESULT_KEY, None, db_path)
+    if not isinstance(row, dict):
+        return 'Last publish: inka ledu'
+    words = _RESULT_WORDS.get(row.get('state'), str(row.get('state')))
+    return f"Last publish: {row.get('day', '')} {words}" + (f" ({row['detail']})" if row.get('detail') else '')
+
+
 def status_text(db_path=None):
     import selltest_site
     row = auto.get(REQUEST_KEY, None, db_path)
-    last = (f"Last publish request: {row['day']} ({row['reason']})" if isinstance(row, dict) else 'Publish request inka ledu')
+    last = (f"Last request: {row['day']} ({row['reason']}); " if isinstance(row, dict) else 'Publish request inka ledu; ') \
+        + result_line(db_path)
     return ('Site auto: ' + ('ON ✅ kotha listing / roju marpu unte robot publish chestundi' if auto_on(db_path)
                              else 'OFF (pages private ga ready; publish cheyadu)') + '\n'
             + last + '\nSite: ' + selltest_site.base_url(db_path) + '/\n'

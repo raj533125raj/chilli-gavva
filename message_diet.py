@@ -226,6 +226,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         if action:
             if len(lines)>=4:lines[-1]+='; '+action
             else:lines.append(action)
+        import traffic_switches; traffic_switches.add_to(lines,db_path,now)  # CSC-1: switches still OFF, every 3 days
     lines.append('Next: /more pampandi; details chudandi.')
     return '\n'.join(lines)
 
@@ -238,11 +239,10 @@ def scheduled(send, db_path=None, now=None):
     kind = 'morning' if minute < 1170 else 'evening'
     with connect(db_path) as conn:
         limit=conn.execute('SELECT COALESCE(MAX(rowid),0) FROM message_events').fetchone()[0]
-    import gumroad_retitle
-    rendered=set()
-    token=gumroad_retitle.RENDERED.set(rendered)
+    import gumroad_retitle, traffic_switches
+    rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
     try:
-        sent=dispatch(card(kind,db_path,now,limit), send, db_path, now, kind)
+        sent=traffic_switches.delivered(dispatch(card(kind,db_path,now,limit), send, db_path, now, kind),db_path)
         if sent:
             if kind=='evening':
                 gumroad_retitle.mark_reported(rendered,db_path)
@@ -252,6 +252,7 @@ def scheduled(send, db_path=None, now=None):
         return sent
     finally:
         gumroad_retitle.RENDERED.reset(token)
+        traffic_switches.RENDERED.reset(traffic_token)
 
 
 def details(db_path=None, now=None):
