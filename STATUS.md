@@ -1,6 +1,19 @@
 # STATUS (read this first)
 
-Last updated: 2026-12-03 (CC-BIG-4, branch robot-cc20).
+Last updated: 2026-12-07 (CC-BIG-6, branch robot-cc22).
+
+CC-BIG-6 (better drafts, true titles, traffic switches, useful proposals): every Draft names a buyer, an exact
+WHAT'S INSIDE list (3+ parts), the job and a format the builder can make (draft_writer.py; never an app,
+physical product or course; never a title already used by a draft, pack or live listing). When the AI is down,
+a rules writer composes drafts from proven pack specs, and "CHECKER: unavailable" reviews are re-checked every
+3h (rejected only after 72h as "checker problem"). `python3 tools/csa2_rehearsal.py`: 7 days, approve rate 1.0,
+0 "format cannot make", 0 generic titles. Titles (title_truth.py): every tournament/retitle candidate must name
+the pack's core noun from its real files and never another product type (#57, #32); the retitle job also fixes
+live titles that do not match the contents (max 3/day, URL kept). Morning card: one "Traffic OFF: ..." line at
+most every 3 days, listing only the free switches still off (/site auto on, /channel @name, Pinterest token);
+/site auto status shows the last publish result (LIVE / FAIL / running). Self-improvement proposals reach the
+owner only when they name ONE concrete change (file/rule, before -> after, expected effect); others stay
+internal and duplicates are grouped. Full GitHub-like CI parity: PASS (10104 tests).
 
 CC-BIG-4 (better products + more ways to sell them): the digital planner is now a real hyperlinked tablet
 PDF (builder_digital_planner.py): 4 editions (dated 2027 / undated x light / dark), every page has 16 tab
