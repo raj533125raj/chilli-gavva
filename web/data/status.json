@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-07T20:15:45Z",
+ "generated_at": "2026-12-07T20:47:05Z",
  "llm": {
   "calls_today": 35,
   "cap": 500
@@ -205,12 +205,6 @@
  ],
  "pending_approvals": [
   {
-   "id": 157,
-   "ts": "2026-12-06T20:16:59.423344",
-   "kind": "public_draft",
-   "title": "Draft #157"
-  },
-  {
    "id": 158,
    "ts": "2026-12-07T00:16:19.108348",
    "kind": "public_draft",
@@ -221,14 +215,7 @@
   "running": false,
   "age_seconds": null
  },
- "handoffs": [
-  {
-   "from_agent": "Draft Worker",
-   "to_agent": "Content Manager",
-   "item": "draft #157",
-   "at": "2026-12-06T20:16:59Z"
-  }
- ],
+ "handoffs": [],
  "marketing": {
   "days": 7,
   "jobs_done": {
@@ -348,48 +335,48 @@
    {
     "name": "Research Worker",
     "team": "Research Department",
-    "activity": "idle"
+    "activity": "off_duty"
    }
   ],
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-07T19:44:42Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.201; messages today 2",
+ "robot_health": "Save 2026-12-07T20:16:41Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.238; messages today 2",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-07T20:15:45Z"
+   "checked_at": "2026-12-07T20:47:05Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-07T20:15:45Z"
+   "checked_at": "2026-12-07T20:47:05Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-07T20:15:45Z"
+   "checked_at": "2026-12-07T20:47:05Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-07T20:15:45Z"
+   "checked_at": "2026-12-07T20:47:05Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-07T20:15:45Z"
+   "checked_at": "2026-12-07T20:47:05Z"
   }
  ],
  "minutes": {
@@ -597,15 +584,12 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": true,
+   "has_image": false,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": [
-     "Promises 'charts / progress bars' (listing.md): no charts in the files",
-     "Promises 'charts / progress bars' (README.md): no charts in the files"
-    ]
+    "reasons": []
    },
    "store_url": null
   },
@@ -653,7 +637,7 @@
   },
   {
    "reason": "Target audience unclear",
-   "count": 253
+   "count": 255
   },
   {
    "reason": "Formatting or rubric issue",
@@ -665,12 +649,12 @@
   },
   {
    "reason": "Unclear value over free template",
-   "count": 37
+   "count": 38
   }
  ],
  "report": {
   "drafts_made": 1,
-  "drafts_waiting": 2,
+  "drafts_waiting": 1,
   "drafts_approved": 0,
   "products_built": 14,
   "errors": 3
@@ -2391,10 +2375,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-07T20:15:45Z",
-  "last_run_end": "2026-12-07T20:15:45Z",
+  "last_run_start": "2026-12-07T20:47:05Z",
+  "last_run_end": "2026-12-07T20:47:05Z",
   "runner": "github-actions",
-  "run_id": "47908157731"
+  "run_id": "47914016522"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2420,11 +2404,12 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-08",
-  "summary": "3 tasks completed; 0 approvals reviewed; 0 products built.",
+  "summary": "3 tasks completed; 1 approvals reviewed; 0 products built.",
   "items_done": [
    "Research completed",
    "Research completed",
-   "Research completed"
+   "Research completed",
+   "Approval reviewed"
   ]
  },
  "sunday_letter": null,
