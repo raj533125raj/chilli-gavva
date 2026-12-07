@@ -455,6 +455,13 @@ def step_research(task, ctx):
 
     text = _ask(ctx, prompt, size="small")
     if not text:
+        # CSA-1: no research notes are invented. When a proven pack spec can write this topic, the draft step
+        # still runs (its rules writer needs no AI); otherwise the task waits for the AI as before.
+        import draft_writer
+        fid = draft_writer.plan_format(topic)
+        if fid and draft_writer.candidates(topic, fid):
+            return {"text": "", "mode": "rules", "summary": "AI down: research skip; proven spec nunchi Draft",
+                    "next": [{"kind": "draft", "payload": {"topic": topic, "research": "", "ai_down": True}}]}
         raise AIUnavailable("research: no answer from any AI model")
     return {"text": text, "mode": "llm",
             "next": [{"kind": "draft", "payload": {"topic": topic, "research": text[:1500]}}]}
@@ -484,6 +491,12 @@ def step_draft(task, ctx):
     if blocked:
         return {"summary": f"skipped: off-limits topic ({blocked})", "next": []}
     product = clean_topic(topic)
+    # CSA-1: the format is chosen BEFORE writing; an app / physical / course idea is never written.
+    import draft_writer
+    if draft_writer.UNBUILDABLE.search(topic):
+        return {"summary": "skipped: Format the builder cannot make (app/physical/course)", "next": []}
+    fid = draft_writer.plan_format(topic)   # None: the topic names no format; the Draft must name a buildable one
+    taken = draft_writer.taken_titles(ctx["db_path"], ctx.get("products_dir"))
     version_id, template = improver.pick_for_trial("draft", ctx["rng"], ctx["db_path"])
 
     # Inject approved content patterns from memory
@@ -502,18 +515,37 @@ def step_draft(task, ctx):
     draft_prompt = (template.format(topic=product) + DRAFT_FORMAT + "\n" + draft_quality.RULES
                     + "\n" + draft_titles.RULES + "\n\nResearch notes:\n" + task["payload"].get("research", ""))
     draft_prompt += council_learning.prompt(product, db_path=ctx.get("db_path"))
+    draft_prompt += draft_writer.prompt_block(fid, taken)
     if rules_block:
         draft_prompt += "\n" + rules_block
     if mem_block:
         draft_prompt = mem_block + "\n\n" + draft_prompt
-    text = _ask(ctx, draft_prompt, size="large")
-    if not text:  # never save a placeholder draft: the task goes back in the queue instead
-        raise AIUnavailable("draft: no answer from any AI model")
     import draft_uniqueness
-    text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"),
-                                 lambda value: draft_uniqueness.validate(value, ctx["db_path"], ctx.get("products_dir"))
-                                 + draft_titles.validate(value))
+
+    def checks(value):
+        value = with_format_line(topic, value)
+        return (draft_uniqueness.validate(value, ctx["db_path"], ctx.get("products_dir"))
+                + draft_titles.validate(value) + draft_writer.completeness_reasons(value, topic, taken))
+
+    text = None if task["payload"].get("ai_down") else _ask(ctx, draft_prompt, size="large")
     mode = "llm"
+    failed = None
+    if text:
+        try:
+            text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"), checks)
+        except draft_quality.DraftRejected as exc:
+            text, failed = None, exc
+    if not text:
+        # CSA-1: AI down, or the AI Draft still fails after its one rewrite: the rules writer writes from a
+        # proven pack spec. Nothing is written when no proven spec gives a new, unique, complete Draft.
+        text, why = draft_writer.write_rules_draft(topic, ctx["db_path"], ctx.get("products_dir"))
+        if not text:
+            if failed is not None:
+                raise failed
+            if task["payload"].get("ai_down"):
+                return {"summary": f"skipped: {why}", "next": []}
+            raise AIUnavailable("draft: no answer from any AI model")
+        mode = "rules"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
     import product_builder

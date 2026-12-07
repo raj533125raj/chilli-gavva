@@ -37,9 +37,14 @@ class Backlog(unittest.TestCase):
         # CXCB-2: proposals never claim that product drafts are paused.
         self.assertFalse(auto_approve.queue_digest(self.db,NOW)['new_drafts_paused'])
     def test_ai_failure_is_explicit_and_allowed_niche_reaches_writer(self):
-        ctx={'db_path':self.db,'llm':lambda prompt:None,'rng':random.Random(7)}
+        ctx={'db_path':self.db,'llm':lambda prompt:None,'rng':random.Random(7),'products_dir':self.products}
+        # CC-BIG-6 CSA-1 (owner rule 7 Dec): AI down -> the rules writer drafts from a proven pack spec.
+        down=workforce.step_draft({'payload':{'topic':'[Budget Sheets Agent] Family Budget Sheet'}},ctx)
+        self.assertEqual(down['mode'],'rules')
+        self.assertIn('FORMAT: sheets',guardrails.get_approval(down['approval_id'],self.db)['payload'])
+        # No proven spec for the topic: still an explicit AI failure, never a placeholder.
         with self.assertRaises(workforce.AIUnavailable):
-            workforce.step_draft({'payload':{'topic':'[Budget Sheets Agent] Family Budget Sheet'}},ctx)
+            workforce.step_draft({'payload':{'topic':'Family Budget'}},ctx)
         self.assertIn('off-limits',workforce.step_draft({'payload':{'topic':'fish recipe'}},ctx)['summary'])
         ctx['llm']=lambda prompt:BUDGET
         result=workforce.step_draft({'payload':{'topic':'[Budget Sheets Agent] Family Budget Sheet'}},ctx)

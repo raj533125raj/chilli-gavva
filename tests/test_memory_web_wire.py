@@ -142,9 +142,13 @@ class TestStepResearch(unittest.TestCase):
                 self.assertIn("off-limits", result["summary"])
 
     def test_no_fallback_text_when_llm_fails(self):
-        # No placeholder research: the task goes back in the queue instead (see run_once)
+        # No placeholder research: without a proven pack spec the task goes back in the queue (see run_once)
         with self.assertRaises(self._workforce.AIUnavailable):
-            self._run(llm=lambda p: None)
+            self._run(llm=lambda p: None, topic="Family Budget")
+        # CC-BIG-6 CSA-1: a topic a proven spec covers goes to the rules writer with NO research text.
+        result, _ = self._run(llm=lambda p: None)
+        self.assertEqual((result["text"], result["mode"]), ("", "rules"))
+        self.assertEqual(result["next"][0]["payload"], {"topic": TOPIC, "research": "", "ai_down": True})
 
     def test_memory_exception_does_not_crash(self):
         def broken(tag, db_path=None): raise RuntimeError("broken")

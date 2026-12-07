@@ -332,11 +332,13 @@ def fallback_spec(niche, draft):
         # CNA-1: the tabs the approved draft names (Tab 1 X (Columns: ...)); the generic log only if none.
         spec["sheets"] = _draft_sheets(draft) or [dict(_SHEET_EXAMPLE)]
     elif kind in ("planner", "dated_planner"):
-        spec["pages"] = [{"title": "Daily Plan", "subtitle": "Simple daily planning page",
+        # CSA-1: the pages the approved draft names ("Page 1 Name (Sections: a, b, c)"); the daily page if none.
+        named_pages = _draft_pages(draft)
+        spec["pages"] = named_pages or [{"title": "Daily Plan", "subtitle": "Simple daily planning page",
                           "sections": [{"heading": "Top priorities", "type": "lines", "count": 3},
                                        {"heading": "Tasks", "type": "checklist", "items": ["Task 1", "Task 2", "Task 3"]},
                                        {"heading": "Notes", "type": "notes", "count": 5}]}]
-        spec["daily_page"] = True
+        spec["daily_page"] = not named_pages
         if kind == "dated_planner":
             spec["calendar"] = "jan-dec"
             spec["year"] = PLANNER_YEAR
@@ -369,6 +371,26 @@ _TAB_RX = re.compile(r"Tab\s*\d+\s*[:.-]?\s*([^()\n,]{2,40}?)\s*\((?:Columns?|Co
 _TAB_RECORD_RX = re.compile(r"([A-Z][^.:\n]{2,40}?) tab: record ([^.\n]+)\.")
 _MONEY_WORDS = re.compile(r"(?i)\b(amount|planned|actual|difference|budget|cost|price|paid|balance|total|fee|spent|income)\b")
 _DATE_WORDS = re.compile(r"(?i)\b(date|due|deadline|month|day)\b")
+
+
+_PAGE_RX = re.compile(r"Page\s*\d+\s*[:.-]?\s*([^()\n,]{2,40}?)\s*\((?:Sections?)\s*:\s*([^)]+)\)", re.I)
+
+
+def _draft_pages(draft):
+    """CSA-1: planner pages named by the approved draft itself, each with its named sections."""
+    pages = []
+    for match in list(_PAGE_RX.finditer(draft or ""))[:12]:
+        sections = []
+        for heading in [_clean(h, 60) for h in match.group(2).split(",") if _clean(h, 60)][:6]:
+            low = heading.lower()
+            kind = "checklist" if "checklist" in low else "notes" if low == "notes" else "lines"
+            section = {"heading": heading, "type": kind, "count": 5 if kind == "notes" else 4}
+            if kind == "checklist":
+                section["items"] = ["", "", "", "", ""]
+            sections.append(section)
+        if sections:
+            pages.append({"title": _clean(match.group(1), 60), "subtitle": "", "sections": sections})
+    return pages
 
 
 def _draft_sheets(draft):
