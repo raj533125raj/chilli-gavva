@@ -239,6 +239,12 @@ class Client:
     def delete(self, product_id):
         return self._product('DELETE', product_id)
 
+    def list_categories(self):
+        rows = self._request('GET', '/categories').get('categories')
+        if not isinstance(rows, list):
+            raise APIError('Categories field ledu')
+        return rows
+
     def list_products(self):
         products, cursor, seen = [], None, set()
         for _ in range(100):

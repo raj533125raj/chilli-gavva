@@ -51,7 +51,7 @@ def image_paths(pack):
     return paths
 
 
-def repair_plan(product, pack, db_path):
+def repair_plan(product, pack, db_path, client=None):
     checks = audit.audit_product(product, pack.pack)['checks']
     fields, images = {}, []
     if not checks['title']:
@@ -75,6 +75,12 @@ def repair_plan(product, pack, db_path):
     if not checks['thumbnail']:
         # Derive the thumbnail from the verified real cover; keep it outside buyer files.
         thumb = Path(pack.pack)/'cover.png'
+    if client is not None:
+        import listing_discovery
+        try:
+            fields.update(listing_discovery.fields(product, pack, client))
+        except (APIError, AttributeError, TypeError, ValueError):
+            pass  # Catalog outage leaves the category gap for the next guarded run.
     return fields, images, thumb
 
 
@@ -112,7 +118,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 continue
             try:
                 pack = auto.listing_builder.build(folder, db_path, products_dir)
-                fields, images, thumb = repair_plan(product, pack, db_path)
+                fields, images, thumb = repair_plan(product, pack, db_path, client)
                 if not fields and not images and thumb is None:
                     continue
                 if fields.get('name'):

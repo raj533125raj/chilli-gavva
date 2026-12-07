@@ -278,6 +278,8 @@ def final_buyer_check(pack, url, db_path=None, products_dir=None):
 def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_id=None):
     import tg_listed
     flush_notices(db_path,send)
+    import listing_discovery
+    listing_discovery.weekly_check(db_path,now,client)
     if not enabled(db_path) or not guardrails.automation_allowed(db_path):
         return []
     if client is None and not configured_token():
