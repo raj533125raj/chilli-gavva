@@ -3073,6 +3073,12 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
             promise_check.send_daily(lambda text: message_diet.enqueue(text, db_path), db_path)
         except Exception as exc:
             print(f"Promise check failed: {type(exc).__name__}")
+    try:
+        # CUC-1: at most one of the owner's own memes to the owner's meme channel per run (limits inside).
+        import meme_channel
+        meme_channel.run(lambda target, path, text: send_photo(token, target, path, caption=text), db_path)
+    except Exception as exc:
+        print(f"Meme channel skipped: {type(exc).__name__}")
     import message_diet
     import daily_report
     daily = message_diet.scheduled(lambda text: send_text(token, chat_id, text,
