@@ -27,6 +27,11 @@ def handle(text,ctx):
     try:
         if args == ['help']:
             return {'text':selltest.help_text()}
+        elif args[:1] == ['auto'] and args[1:] in ([], ['status'], ['on'], ['off']):
+            import selltest_auto  # CUD-1: day 7 / day 14 decisions act by themselves unless switched off
+            if args[1:] in (['on'], ['off']):
+                selltest_auto.set_on(args[1] == 'on', db)
+            return {'text':selltest_auto.status_text(db,now)}
         elif args == ['learn']:
             import selltest_learning
             return {'text':selltest_learning.text(db,products,now)}

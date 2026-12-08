@@ -207,7 +207,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         retitled=gumroad_retitle.evening_line(db_path,now)
         if retitled:lines[2]+='; '+retitled
         import listing_repairs
-        shop=listing_repairs.evening_line(db_path,now)
+        shop='; '.join(x for x in (listing_repairs.evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now)) if x)  # CUD-1 day 7/14
         if shop:lines[2]+='; '+shop
         try:
             from marketing import captain
@@ -245,7 +245,7 @@ def scheduled(send, db_path=None, now=None):
     with connect(db_path) as conn:
         limit=conn.execute('SELECT COALESCE(MAX(rowid),0) FROM message_events').fetchone()[0]
     import gumroad_retitle, traffic_switches, listing_repairs
-    shop_rendered=set(); shop_token=listing_repairs.RENDERED.set(shop_rendered)
+    shop_rendered=set(); shop_token=listing_repairs.RENDERED.set(shop_rendered); import selltest_auto; decided=set(); decided_token=selltest_auto.RENDERED.set(decided)
     rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
     try:
         sent=traffic_switches.delivered(dispatch(card(kind,db_path,now,limit), send, db_path, now, kind),db_path)
@@ -260,6 +260,9 @@ def scheduled(send, db_path=None, now=None):
     finally:
         gumroad_retitle.RENDERED.reset(token)
         listing_repairs.RENDERED.reset(shop_token)
+        selltest_auto.RENDERED.reset(decided_token)
+        if kind=='evening' and locals().get('sent'):
+            selltest_auto.mark_reported(decided,db_path)   # CUD-1: only after the evening card was delivered
         traffic_switches.RENDERED.reset(traffic_token)
 
 
