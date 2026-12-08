@@ -312,6 +312,10 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
       - list of rows of button texts e.g. [["✅ 91", "❌ 91"], ...] -> ReplyKeyboardMarkup with resize_keyboard=True
       - "remove" or {"remove_keyboard": True} -> ReplyKeyboardRemove
     """
+    import voice_notes
+    heard = voice_notes.take_heard()          # CUB-1: the first reply to a voice note says what was heard
+    if heard:
+        text = heard + "\n" + str(text or "")
     text = _scrub_outgoing(text)
     if not text:
         diagnostics.record("sendMessage", kind="empty_text")
@@ -2543,9 +2547,9 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             continue
 
         if "voice" in msg or "audio" in msg:
-            audio_item = msg.get("voice") or msg.get("audio")
-            reply_text, buttons, _ = media_brain.process_audio(token, audio_item, caption=caption, db_path=db_path)
-            _send_owner_media(token, owner_chat_id, reply_text, buttons)
+            # CUB-1: a voice note is handled exactly like the same typed message ("Nenu vinnadi: ..." first).
+            import voice_notes
+            voice_notes.handle(token, owner_chat_id, upd, msg, db_path=db_path, stats=stats)
             handled += 1
             continue
 

@@ -22,7 +22,7 @@ from pathlib import Path
 from tg_menu import owner_reply
 
 COMMANDS = [
-    {"cmd": "/pictures", "words": ["pictures", "photos", "pack photos", "bommalu"],
+    {"cmd": "/pictures", "words": ["pictures", "photos", "pictures listed", "bommalu"],
      "help_en": "Pictures of pack N (cover + real pages); /pictures listed = live products",
      "help_te": "Pack N photos (cover + real pages) pampistundi; /pictures listed = live products"},
 ]
