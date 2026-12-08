@@ -205,6 +205,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
             import paper_desk   # CUH-1: virtual paper desk week (percent only)
             paper=paper_desk.sunday_line(db_path,now)
             if paper:lines[-1]+='; '+paper
+            import doctor_recipes   # CUJ-1: which Doctor recipes really worked this week
+            recipes=doctor_recipes.weekly_line(db_path,now)
+            if recipes:lines[-1]+='; '+recipes
     elif summary:lines.append(summary)
     if kind=='evening':
         import gumroad_retitle

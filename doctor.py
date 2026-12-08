@@ -423,6 +423,12 @@ def diagnose_and_remedy(agent: str, step: str, error: Exception | str,
 
     # Non-code errors: apply safe remedy
     remedy_desc, status = apply_remedy(category, facts, db_path=db_path)
+    try:
+        # CUJ-1: 1-2 recipes from doctor_recipes/ for this error class; only their safe automatic part runs.
+        import doctor_recipes
+        doctor_recipes.apply(dict(facts, task_handled=True), db_path)
+    except Exception:
+        pass
     case_id = record_case(facts, category, diagnosis, remedy_desc, status,
                           actions_count=actions_today + 1, db_path=db_path)
 
