@@ -1,0 +1,53 @@
+"""Telegram plugin: tg_reviews.py — buyer feedback themes -> improvement tasks (CUK-1). Logic: review_miner.py.
+
+  /reviews [status]          open improvement tasks (one per pack + theme)
+  /reviews done N            task N is fixed
+  /reviews on | off          the miner on/off
+  /question N <buyer text>   keep a buyer question for pack N (it becomes a theme / task)
+"""
+from __future__ import annotations
+
+import os
+import re
+
+from tg_menu import owner_reply
+
+COMMANDS = [
+    {"cmd": "/reviews", "words": ["reviews status", "buyer reviews"],
+     "help_en": "Buyer feedback themes and improvement tasks: /reviews | done N | on | off",
+     "help_te": "Buyer feedback themes + improvement tasks: /reviews | done N | on | off"},
+    {"cmd": "/question", "words": [], "help_en": "Save a buyer question: /question N <text>",
+     "help_te": "Buyer question save: /question N <buyer maata>"},
+]
+_REVIEWS = re.compile(r"^\s*(?:/reviews(?:@\w+)?|reviews|buyer\s+reviews)(?:\s+(status|on|off|done\s+\d+))?\s*$", re.IGNORECASE)
+_QUESTION = re.compile(r"^\s*/question(?:@\w+)?(?:\s+#?(\d+)\s+(.+))?\s*$", re.IGNORECASE | re.DOTALL)
+
+
+@owner_reply
+def handle(text, ctx):
+    raw = str(text or "")
+    rm, qm = _REVIEWS.match(raw), _QUESTION.match(raw)
+    if not rm and not qm:
+        return None
+    owner = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if owner and str(ctx.get("chat_id", "")) != owner:
+        return None
+    import review_miner
+    db = ctx.get("db_path")
+    if qm:
+        if not qm.group(1):
+            return {"text": "Buyer question ela pampali: /question N <buyer maata>.\nNext: /reviews"}
+        aid = int(qm.group(1))
+        review_miner.add_item("owner_question", aid, qm.group(2), db_path=db, now=ctx.get("now"))
+        review_miner.mine(db, ctx.get("now"))
+        themes = review_miner.themes_of(qm.group(2))
+        return {"text": f"Pack #{aid} buyer question save chesanu" + (f" (theme: {', '.join(themes)})." if themes else ".")
+                        + "\nNext: /reviews lo tasks chudandi."}
+    action = " ".join((rm.group(1) or "status").lower().split())
+    if action in ("on", "off"):
+        review_miner.set_on(action == "on", db)
+    elif action.startswith("done"):
+        n = int(action.split()[1])
+        if not review_miner.close_task(n, db):
+            return {"text": f"Task #{n} open lo ledu.\nNext: /reviews"}
+    return {"text": review_miner.status_text(db)}

@@ -3092,6 +3092,12 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
             paper_desk.run_day(db_path)
         except Exception as exc:
             print(f"Paper desk skipped: {type(exc).__name__}")
+        try:
+            # CUK-1: once a day, our own reviews + buyer questions -> themes -> improvement tasks.
+            import review_miner
+            review_miner.daily(db_path)
+        except Exception as exc:
+            print(f"Review miner skipped: {type(exc).__name__}")
     import message_diet
     import daily_report
     daily = message_diet.scheduled(lambda text: send_text(token, chat_id, text,
