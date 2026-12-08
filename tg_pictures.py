@@ -1,0 +1,274 @@
+"""Telegram plugin: tg_pictures.py — pictures of the real products for the OWNER (CUA-1).
+
+  /pictures N        4-6 pictures of pack N in one album: the cover + real pages of the product,
+                     rendered from the pack's own PDF / sheet / document (mockups.product_pages).
+  /pictures listed   one album per live (listed) product, at most 3 albums a day; the next call
+                     continues where the last one stopped.
+
+Owner chat only. Pictures are drawn into a temporary folder outside the repo and removed after
+sending. Never an invented page: a short product sends fewer pictures. Needs Pillow (and poppler's
+pdftoppm for PDF pages); without them the owner hears one honest line.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import tempfile
+import zipfile
+from pathlib import Path
+
+from tg_menu import owner_reply
+
+COMMANDS = [
+    {"cmd": "/pictures", "words": ["pictures", "photos", "pack photos", "bommalu"],
+     "help_en": "Pictures of pack N (cover + real pages); /pictures listed = live products",
+     "help_te": "Pack N photos (cover + real pages) pampistundi; /pictures listed = live products"},
+]
+
+MAX_PAGES = 5            # cover + 5 pages = 6 pictures at most
+MAX_ALBUMS_PER_DAY = 3
+PAGE_HEIGHT = 1100
+DAY_KEY = "pictures_albums_day"
+CURSOR_KEY = "pictures_listed_cursor"
+
+_RE = re.compile(r"^\s*/?(?:pictures|photos|bommalu)(?:@\w+)?(?:\s+(.*))?$", re.IGNORECASE)
+_RE_TE = re.compile(r"^\s*(?:pack\s+)?(\d+)\s+(?:pictures|photos|bommalu)(?:\s+(?:pampu|chupinchu))?\s*$",
+                    re.IGNORECASE)
+
+
+def parse(text):
+    """('one', N) / ('listed', None) / ('help', None) or None when the text is not for this plugin."""
+    raw = str(text or "").strip()
+    m = _RE_TE.match(raw)
+    if m:
+        return "one", int(m.group(1))
+    m = _RE.match(raw)
+    if not m:
+        return None
+    arg = (m.group(1) or "").strip().lower()
+    if not arg:
+        return "help", None
+    if arg in ("listed", "live", "all listed"):
+        return "listed", None
+    num = re.match(r"^#?(\d+)(?:\s+(?:pampu|chupinchu))?$", arg)
+    if num:
+        return "one", int(num.group(1))
+    return ("help", None) if raw.startswith("/") else None
+
+
+def _products_dir(ctx):
+    import product_builder
+    return Path(ctx.get("products_dir") or os.environ.get("CHILLI_PRODUCTS_DIR") or product_builder.PRODUCTS_DIR)
+
+
+def _is_product_folder(path):
+    return path.is_dir() and ((path / "build-format.json").is_file() or (path / "listing.md").is_file())
+
+
+def find_product(aid, ctx, tmp):
+    """The folder holding pack aid's real files: the built product folder, or the upload pack's
+    product.zip unpacked into tmp. None when the pack has no files."""
+    base = _products_dir(ctx)
+    if not base.is_dir():
+        return None
+    pattern = re.compile(rf"^{int(aid)}(?:-.*)?$")
+    for folder in sorted(base.iterdir()):
+        if folder.name != "upload" and pattern.match(folder.name) and _is_product_folder(folder):
+            return folder
+    upload = base / "upload"
+    for folder in (sorted(upload.iterdir()) if upload.is_dir() else []):
+        archive = folder / "product.zip"
+        if pattern.match(folder.name) and archive.is_file():
+            out = Path(tmp) / f"pack-{int(aid)}"
+            with zipfile.ZipFile(archive) as z:
+                for member in z.infolist():
+                    target = (out / member.filename).resolve()
+                    if out.resolve() not in target.parents and target != out.resolve():
+                        continue        # never write outside the temporary folder
+                    z.extract(member, out)
+            inner = [p for p in out.iterdir() if p.is_dir()] if out.is_dir() else []
+            if len(inner) == 1 and not any(p.is_file() for p in out.iterdir()):
+                out = inner[0]
+            return out
+    return None
+
+
+def ready():
+    try:
+        import mockups
+        return mockups.available()
+    except Exception:
+        return False
+
+
+def _pdf_pages(folder, facts, max_pages):
+    """Real PDF pages: the content pages first (as on the listing images), then the other pages
+    (the PDF's own cover, How-to, continued pages) in page order, until max_pages."""
+    import mockups
+    import truth_check
+    pdf = facts["pdf_path"]
+    total = len(truth_check._pdf_pages(pdf))
+    content = [p["number"] for p in mockups.product_pages(str(folder), facts) if p.get("number")]
+    order = content + [n for n in range(1, total + 1) if n not in content]
+    return [(lambda h, n=n: mockups.render_pdf_page(pdf, n, h)) for n in order[:max_pages]]
+
+
+def render(folder, out_dir, max_pages=MAX_PAGES):
+    """[png path]: the cover first, then up to max_pages real pages of the product."""
+    import hashlib
+    import mockups
+    import truth_check
+    info = mockups.product_info(str(folder))
+    out = []
+    cover = Path(folder) / "cover.png"
+    cover_path = os.path.join(out_dir, "0-cover.png")
+    if cover.is_file():
+        shutil.copyfile(cover, cover_path)
+    else:
+        mockups.cover_image(info).save(cover_path)
+    out.append(cover_path)
+    if info["kind"] == "pdf":
+        pictures = _pdf_pages(folder, truth_check.image_facts(str(folder)), max_pages)
+    else:
+        pictures = [page["picture"] for page in info["pages"][:max_pages]]
+    seen = set()
+    for i, picture in enumerate(pictures, 1):
+        path = os.path.join(out_dir, f"{i}-page.png")
+        picture(PAGE_HEIGHT).save(path)
+        seen.add(hashlib.sha256(Path(path).read_bytes()).hexdigest())
+        out.append(path)
+    # A product with few pages (one sheet, one document): its listing previews show the same real
+    # pages with their headings; add the different ones so the owner sees at least 4 pictures.
+    for preview in sorted(Path(folder).glob("preview-*.png")):
+        if len(out) >= 4:
+            break
+        digest = hashlib.sha256(preview.read_bytes()).hexdigest()
+        if digest not in seen:
+            seen.add(digest)
+            path = os.path.join(out_dir, f"{len(out)}-{preview.name}")
+            shutil.copyfile(preview, path)
+            out.append(path)
+    return out, info
+
+
+def _albums_today(ctx):
+    today = ctx["now"].date().isoformat()
+    raw = ctx["state_get"](DAY_KEY, None)
+    try:
+        saved = raw if isinstance(raw, dict) else json.loads(raw or "{}")
+    except (TypeError, ValueError):
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
+    return today, (int(saved.get("n", 0)) if saved.get("day") == today else 0)
+
+
+def _count_album(ctx):
+    today, n = _albums_today(ctx)
+    ctx["state_set"](DAY_KEY, json.dumps({"day": today, "n": n + 1}))
+
+
+def send_album(aid, ctx):
+    """(ok, line) — renders and sends pack aid's album to the owner chat."""
+    tmp = tempfile.mkdtemp(prefix="chilli-pictures-")
+    try:
+        folder = find_product(aid, ctx, tmp)
+        if folder is None:
+            return False, f"Pack #{aid} files dorakaledu."
+        try:
+            paths, info = render(folder, tmp)
+        except Exception as exc:
+            return False, f"Pack #{aid} pages draw cheyyalekapoyanu ({type(exc).__name__})."
+        if len(paths) < 2:
+            return False, f"Pack #{aid} lo chupinchadaniki real pages levu."
+        name = str(info.get("name") or "")[:60]
+        ctx["send_media_group"](paths, caption=f"Pack #{aid}: {name} — cover + {len(paths) - 1} real pages")
+        return True, f"Pack #{aid}: {len(paths)} pictures"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _owner_chat(ctx):
+    owner = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    return not owner or str(ctx.get("chat_id", "")) == owner
+
+
+def handle_one(aid, ctx):
+    if not ready():
+        return {"text": "Pictures ki Pillow / pdftoppm ee machine lo levu; cloud run lo try cheyandi.\n"
+                        f"Next: /files {aid} tho files chudandi."}
+    _, n = _albums_today(ctx)
+    if n >= MAX_ALBUMS_PER_DAY:
+        return {"text": f"Ee roju {MAX_ALBUMS_PER_DAY} albums pampanu (limit). Repu malli adagandi.\n"
+                        f"Next: /files {aid} tho files chudandi."}
+    ok, line = send_album(aid, ctx)
+    if ok:
+        _count_album(ctx)
+        return {"text": f"{line} pampanu.\nNext: /pack {aid} lo details chudandi."}
+    return {"text": f"{line}\nNext: /ready tho ready packs chudandi."}
+
+
+def handle_listed(ctx):
+    import tg_listed
+    ids = tg_listed.listed_ids(ctx.get("db_path"))
+    if not ids:
+        return {"text": "Inka listed products levu.\nNext: /pictures N tho oka pack photos chudandi."}
+    if not ready():
+        return {"text": "Pictures ki Pillow / pdftoppm ee machine lo levu; cloud run lo try cheyandi.\n"
+                        "Next: /listed tho live products chudandi."}
+    _, used = _albums_today(ctx)
+    room = MAX_ALBUMS_PER_DAY - used
+    if room <= 0:
+        return {"text": f"Ee roju {MAX_ALBUMS_PER_DAY} albums pampanu (limit). Repu migilinavi pampistanu.\n"
+                        "Next: repu /pictures listed pampandi."}
+    cursor = int(ctx["state_get"](CURSOR_KEY, 0) or 0)
+    after = [i for i in ids if i > cursor] + [i for i in ids if i <= cursor]
+    sent, missed, last = [], [], cursor
+    for aid in after:
+        if len(sent) >= room:
+            break
+        ok, line = send_album(aid, ctx)
+        last = aid
+        if ok:
+            _count_album(ctx)
+            sent.append(aid)
+        else:
+            missed.append(aid)
+        if len(sent) + len(missed) >= len(ids):
+            break
+    ctx["state_set"](CURSOR_KEY, last)
+    lines = [f"Live products photos: {len(sent)} albums pampanu" + (f" (#{', #'.join(map(str, sent))})" if sent else "") + "."]
+    if missed:
+        lines.append(f"Files dorakanivi: #{', #'.join(map(str, missed))}.")
+    left = len(ids) - len(sent) - len(missed)
+    lines.append(f"Inka {left} products migilayi; " + ("repu /pictures listed pampandi." if left > 0 else "anni ayyayi."))
+    lines.append("Next: /listed tho live links chudandi.")
+    return {"text": "\n".join(lines)}
+
+
+@owner_reply
+def handle(text, ctx):
+    parsed = parse(text)
+    if parsed is None:
+        return None
+    if not _owner_chat(ctx):
+        return {"text": "Pictures owner chat lo matrame."}
+    kind, aid = parsed
+    if kind == "help":
+        return {"text": "/pictures N = pack N cover + real pages photos.\n/pictures listed = live products photos "
+                        f"(roju max {MAX_ALBUMS_PER_DAY} albums).\nNext: /ready tho pack number chudandi."}
+    if kind == "listed":
+        return handle_listed(ctx)
+    return handle_one(aid, ctx)
+
+
+def weekly_line(db_path=None):
+    """Sunday card part: points the owner to the live products' pictures (empty when nothing is live)."""
+    try:
+        import tg_listed
+        n = len(tg_listed.listed_ids(db_path))
+    except Exception:
+        return ""
+    return f"Photos: /pictures listed ({n} live)" if n else ""

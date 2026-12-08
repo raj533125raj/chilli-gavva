@@ -200,7 +200,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
             season_line=season.line(now)
             if season_line:lines[-1]+='; '+season_line
             import listing_discovery
-            lines[-1]+='; '+listing_discovery.sunday_line(db_path,now)
+            lines[-1]+='; '+listing_discovery.sunday_line(db_path,now)+(lambda p:'; '+p if p else '')(__import__('tg_pictures').weekly_line(db_path))  # CUA-1 photos
     elif summary:lines.append(summary)
     if kind=='evening':
         import gumroad_retitle
