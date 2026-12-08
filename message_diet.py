@@ -11,6 +11,7 @@ import notification_hours
 
 DELIVERING = contextvars.ContextVar('budgeted_delivery', default=False)
 DATABASE = contextvars.ContextVar('notification_database', default=None)
+EVENING_ONLY = 'Agent board: owner choice kavali'
 
 
 def short_notice(text):
@@ -179,7 +180,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi{reason} — robot sari chestondi"
     names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
              'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
-    summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6))
+    summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6) and (k!=EVENING_ONLY or kind=='evening'))
     if notification_hours.local_now(now).weekday()==6:
         import robot_health
         health=robot_health.snapshot(db_path,now)
@@ -254,8 +255,8 @@ def scheduled(send, db_path=None, now=None):
                 gumroad_retitle.mark_reported(rendered,db_path)
                 listing_repairs.mark_reported(shop_rendered,db_path)
             with connect(db_path) as conn:
-                conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?)',
-                             (limit,'optional','proposal',local.weekday()==6))
+                conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?) AND (category!=? OR ?)',
+                             (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,kind=='evening'))
         return sent
     finally:
         gumroad_retitle.RENDERED.reset(token)
