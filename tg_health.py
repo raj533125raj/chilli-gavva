@@ -77,6 +77,15 @@ def handle_health(text: str, ctx: Dict[str, Any]) -> Dict[str, Any]:
 
     import runtime_health
     card = runtime_health.card(db_path,now_dt)
+    try:
+        import stage_gate   # CUE-1: pass rate of every pipeline stage (idea -> list), last 7 days
+        stages = stage_gate.health_line(db_path, now_dt)
+    except Exception:
+        stages = ''
+    if stages:
+        rows = card.splitlines()
+        at = next((i for i, row in enumerate(rows) if row.startswith('Next:')), len(rows))
+        card = '\n'.join(rows[:at] + [stages] + rows[at:])
 
     import llm_router
     configured = {row['provider'] for row in llm_router.provider_status(db_path) if row['configured']}

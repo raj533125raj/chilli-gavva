@@ -275,6 +275,14 @@ def final_buyer_check(pack, url, db_path=None, products_dir=None):
         raise APIError('Buyer check full pass kaaledu; /buyercheck chudandi')
 
 
+def _gate(aid, ok, reason, db_path):
+    """CUE-1: the list stage's checker result (final buyer check + store read-back) for /health pass rates."""
+    try:
+        __import__('stage_gate').record(aid,'list',ok,reason,db_path)
+    except sqlite3.Error:
+        pass
+
+
 def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_id=None):
     import tg_listed
     flush_notices(db_path,send)
@@ -393,6 +401,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(day,pack.aid))
                 notice(conn,f'listed:{pack.aid}:{day}',listing_notice(pack.aid,pack.name,url))
             results.append(pack.aid);niches.add(pack.kind)
+            _gate(pack.aid,True,'',db_path)
             try:
                 __import__('public_channel').enqueue(pack,url,product_id,db_path,products_dir)
             except (ValueError,OSError,sqlite3.Error):
@@ -413,6 +422,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                     safe = 'Draft disable confirm kaaledu; Store owner chudandi'
             with connect(db_path) as conn:
                 conn.execute('UPDATE gumroad_attempts SET state=? WHERE aid=?',(state,pack.aid))
+            _gate(pack.aid,False,safe,db_path)
             if state == 'uncertain' or isinstance(exc,APIError) and exc.status in (401,403,404):
                 put('enabled',False,db_path)
                 put('probe',{'ok':False,'reason':safe},db_path)

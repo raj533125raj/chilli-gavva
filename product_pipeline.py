@@ -123,9 +123,14 @@ def _reserve(aid, day, db_path):
         conn.close()
 
 
-def _stuck(aid, stage, reason, db_path, folder=""):
-    """Store safe, concrete diagnostics for /doctor without exposing model text."""
+def _stuck(aid, stage, reason, db_path, folder="", gate=True):
+    """Store safe, concrete diagnostics for /doctor without exposing model text.
+
+    CUE-1: the failure is also the stage gate's checker FAIL; the MAX_TRIES-th fail at one stage parks
+    the Draft with this reason (weekly retry on Sunday), so it never blocks the queue."""
     import doctor
+    import stage_gate
+    gate_state = stage_gate.record(aid, stage, False, reason, db_path) if gate else None
     reason = f"Product #{aid}: {stage}: {reason}"
     with connect(db_path) as conn:
         old = conn.execute("SELECT reason FROM product_deliveries WHERE approval_id=?", (aid,)).fetchone()
@@ -135,12 +140,16 @@ def _stuck(aid, stage, reason, db_path, folder=""):
                      "reason=excluded.reason, folder=excluded.folder, lease_until=0, "
                      "fails=COALESCE(product_deliveries.fails,0)+1", (aid, reason, folder))
     product_builder._record(db_path, aid, "needs_fix" if folder else "retry", folder, reason)
+    if gate_state == "parked":
+        with connect(db_path) as conn:
+            conn.execute("UPDATE product_deliveries SET status=?, reason=?, lease_until=0 WHERE approval_id=?",
+                         (PARKED, f"Parked: {stage_gate.MAX_TRIES} tries failed; {reason}"[:300], aid))
     if not old or old[0] != reason:
         facts = doctor.collect_facts("Product Builder", f"product_{aid}_{stage}", reason, db_path=db_path)
         doctor.record_case(facts, "product_pipeline", reason,
                            "Approval retained; retry on a later daily slot or ask owner to review",
                            "needs_owner", db_path=db_path)
-    return {"id": aid, "status": "retry", "reason": reason, "folder": folder}
+    return {"id": aid, "status": PARKED if gate_state == "parked" else "retry", "reason": reason, "folder": folder}
 
 
 def _inventory(folder):
@@ -359,6 +368,16 @@ def rotate_queue(items, delivered=()):
     return result
 
 
+def _park_gate(aid, db_path=None):
+    import stage_gate
+    where = stage_gate.parked(aid, db_path)
+    if not where:
+        return
+    with connect(db_path) as conn:
+        conn.execute("UPDATE product_deliveries SET status=?, reason=?, lease_until=0 WHERE approval_id=?",
+                     (PARKED, f"Parked: {where[0]} {stage_gate.MAX_TRIES} sarlu fail; {where[1]}"[:300], aid))
+
+
 def pending(db_path=None, out_dir=None, include_parked=False):
     conn = connect(db_path)
     skip = "('ready','prepared')" if include_parked else "('ready','prepared','parked')"
@@ -459,6 +478,9 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
             break
         if product_builder.is_held(aid, db_path):
             continue
+        import stage_gate
+        if weekly_retry and stage_gate.parked(aid, db_path):
+            stage_gate.unpark(aid, db_path)      # CUE-1: Sunday: one more try for a gate-parked Draft
         # BINNY-V4A: Feasibility check before build. If no builder can make the idea,
         # mark the draft 'needs_owner' with a Tenglish reason (never build a fake product).
         # CCG-2: checked BEFORE a daily slot is reserved (no AI, no files), so a draft that is not a
@@ -486,6 +508,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
         if not product_builder.niche_for_draft(title, payload):
             results.append(_stuck(aid, "niche", "Unsupported product niche", db_path))
             continue
+        stage_gate.record(aid, "idea", True, db_path=db_path)
         # CNB-1: an approved Draft with a template title gets buyer + job + format before the council.
         import draft_titles
         fixed, changed, problems = draft_titles.fix_titles(payload, strict=False)
@@ -522,6 +545,9 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
             if summary.get("verdict") not in ("PASS", "APPROVED"):
                 waiting = summary.get("status") != "rejected"
                 status = "waiting_ai" if waiting else "council_rejected"
+                if not waiting:
+                    import stage_gate
+                    stage_gate.record(aid, "draft", False, "council rejected", db_path)   # pass-rate only
                 reason = ("AI kosam waiting; next run retry chestondi" if waiting else
                           product_council.buyer_reason(summary.get("reason")))
                 with connect(db_path) as conn:
@@ -558,6 +584,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
             if not checker.review_passes(review) or any(n.startswith("risky") for n in workforce.review_text(payload)[1]):
                 results.append(_stuck(aid, stage, "Checker did not pass the approved draft", db_path))
                 continue
+            stage_gate.record(aid, "draft", True, db_path=db_path)
             stage = "build"
             # Do not start a spec request when the free call allowance is exhausted.
             existing = next((build["folder"] for build in product_builder.builds(db_path)
@@ -589,15 +616,35 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                 product_builder._record(db_path, aid, "retry", note=product_builder.AI_DOWN)
                 results.append({"id": aid, "status": "waiting_ai", "reason": result["reason"]})
                 continue
+            stage_gate.record(aid, "spec", True, db_path=db_path)     # a spec was made (AI or rules)
             if result["status"] != "ready":
                 reason = ("; ".join(result.get("reasons", [])[:2])
                           or result.get("reason") or "Launch pack did not pass truth checks")
+                if result.get("folder"):
+                    stage_gate.record(aid, "build", True, db_path=db_path)   # files built; the truth check failed
+                stage_gate.record(aid, "truth" if result.get("folder") else "build", False, reason, db_path)
                 results.append(_stuck(aid, "truth_or_build", reason,
-                                      db_path, result.get("folder", "")))
+                                      db_path, result.get("folder", ""), gate=False))
+                if stage_gate.parked(aid, db_path):
+                    _park_gate(aid, db_path)
+                    results[-1]["status"] = PARKED
                 continue
+            stage_gate.record(aid, "build", True, db_path=db_path)
+            stage_gate.record(aid, "truth", True, db_path=db_path)
             folder = result["folder"]
             stage = "upload"
-            prepare_upload(folder, out_dir)
+            # CUE-1 kit stage: maker prepare_upload, checker = its own checks (upload_pack, store_kits raise on
+            # a bad kit); one fix = a clean rebuild of the kit; the third fail in total parks the Draft.
+            _kit, kit_state, kit_why = stage_gate.gate(
+                aid, "kit", lambda: prepare_upload(folder, out_dir) or True, lambda made: (bool(made), []),
+                fixer=lambda _prev, _why: prepare_upload(folder, out_dir) or True, db_path=db_path)
+            if _kit is None:
+                results.append(_stuck(aid, stage, "Upload kit: " + ("; ".join(kit_why) or "failed"),
+                                      db_path, folder, gate=False))
+                if kit_state == "parked":
+                    _park_gate(aid, db_path)
+                    results[-1]["status"] = PARKED
+                continue
             names, digest = _inventory(os.path.join(out_dir, folder))
             with connect(db_path) as conn:
                 conn.execute("UPDATE product_deliveries SET status='prepared', reason='', fails=0, force_fallback=0, folder=?, files=?, digest=?, lease_until=0 WHERE approval_id=?",
