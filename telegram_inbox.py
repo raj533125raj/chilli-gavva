@@ -3079,6 +3079,13 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
         meme_channel.run(lambda target, path, text: send_photo(token, target, path, caption=text), db_path)
     except Exception as exc:
         print(f"Meme channel skipped: {type(exc).__name__}")
+    if os.environ.get("CHILLI_TEST") != "1":
+        try:
+            # CUF-1: once a week, release notes of the tools we use -> max 3 ideas for the owner (no installs).
+            import rd_scout
+            rd_scout.weekly(lambda text: send_text(token, chat_id, text), db_path)
+        except Exception as exc:
+            print(f"R&D scout skipped: {type(exc).__name__}")
     import message_diet
     import daily_report
     daily = message_diet.scheduled(lambda text: send_text(token, chat_id, text,
