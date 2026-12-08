@@ -418,7 +418,7 @@ def format_grouped_menu(compact=False):
             groups[cat] = []
         cmd = item.get("cmd", "")
         help_te = item.get("help_te") or item.get("help_en") or ""
-        groups[cat].append(cmd if compact else f"{cmd} — {_short_help(help_te, 28)}")
+        groups[cat].append(cmd if compact else f"{cmd} — {_short_help(help_te, 25)}")  # CUI-1: 41 plugins fit one page
 
     lines = ["📋 *Chilli Gavva Menu* (Mee robot commands):"]
     order = GROUP_ORDER + [cat for cat in groups if cat not in GROUP_ORDER]
