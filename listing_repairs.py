@@ -109,7 +109,8 @@ def truth_plan(product, folder, live=()):
     peers = [p for p in live if str(p.get('id')) != str(product.get('id'))]
     old_name = str(product.get('name') or '')
     old_description = str(product.get('description') or '')
-    reasons = listing_truth.check(old_name, old_description, facts, peers)
+    facts['delivered'] = file_facts.delivered(product)   # CTI-1: what the buyer really downloads
+    reasons = listing_truth.check(old_name, old_description, facts, peers, facts['delivered'])
     if not reasons:
         return {}, []
     fields = {}

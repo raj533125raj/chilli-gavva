@@ -1683,7 +1683,8 @@ def _buyer_listing(spec, facts, files):
         details = list(dict.fromkeys(details + variant_notes))
     steps = [plain(step) for step in spec.get("instructions", [])]
     if not steps:
-        steps = ["Download and extract the archive, then open the included files. Read the guide before using them."]
+        # CTI-1: true for product.zip and for separate files alike.
+        steps = ["Open the included files (if you downloaded product.zip, unzip it first). Read the guide before using them."]
     spec["instructions"] = steps
     description = plain(_delivery_text(listing["description"], spec, facts))
     evidence = " Files included: " + "; ".join(details[:6]) + ". "
