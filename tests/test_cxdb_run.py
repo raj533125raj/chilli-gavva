@@ -29,6 +29,7 @@ class Run(unittest.TestCase):
         self.enterContext(patch.object(auto,'choices',side_effect=lambda *a:self.packs))
         self.enterContext(patch.object(auto.listing_builder,'build',side_effect=lambda path,*a:next(p for p in self.packs if p.pack==path)))
         self.final=self.enterContext(patch.object(auto,'final_buyer_check'))
+        self.enterContext(patch.object(auto,'truth_hold',return_value=[]))   # CTH-1 gate: own tests in test_cth; fake zips here
         self.start=self.enterContext(patch.object(selltest,'start_listed'))
         auto.put('probe',{'ok':True},self.db);auto.put('enabled',True,self.db)
     def run_auto(self,now=NOW,**kwargs):

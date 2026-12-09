@@ -275,6 +275,20 @@ def final_buyer_check(pack, url, db_path=None, products_dir=None):
         raise APIError('Buyer check full pass kaaledu; /buyercheck chudandi')
 
 
+def truth_hold(pack, live, db_path=None, now=None):
+    """CTH-1: hold a new listing / free sample whose text fails the truth gate. Returns the reasons."""
+    import listing_truth
+    reasons = listing_truth.gate(pack.name, pack.description, pack.pack if (pack.pack/'product.zip').is_file()
+                                 else pack.zip_path, live, sample=bool(pack.sample_parent))
+    key = f'truth_hold_{pack.aid}'
+    if reasons:
+        put(key, {'day': local_day(now), 'title': pack.name, 'reasons': reasons[:6]}, db_path)
+        _gate(pack.aid, False, 'listing truth: ' + reasons[0], db_path)
+    elif get(key, None, db_path):
+        put(key, None, db_path)
+    return reasons
+
+
 def _gate(aid, ok, reason, db_path):
     """CUE-1: the list stage's checker result (final buyer check + store read-back) for /health pass rates."""
     try:
@@ -328,6 +342,13 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             break
         pack = packs[0]
         import gumroad_retitle
+        try:   # CTH-1: TB + TC + TD before every new listing and free sample; fail = held, reason in /why N
+            held = truth_hold(pack,gumroad_retitle.live_products(client),db_path,now)
+        except APIError:
+            break
+        if held:
+            blocked_titles.add(pack.aid)
+            continue
         try:
             gumroad_retitle.require_unique(pack.name,client,db_path,exclude_aid=pack.aid)
         except APIError as exc:

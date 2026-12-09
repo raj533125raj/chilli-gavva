@@ -713,7 +713,7 @@ def gumroad_pack_files(pack_dir: Path) -> List[Dict[str, Any]]:
         for path in sorted(pack_dir.iterdir()):
             low = path.name.lower()
             if (not path.is_file() or path.is_symlink() or low.startswith(".") or low in GUMROAD_OWNER_FILES
-                    or low == "product.zip" or low.startswith(("cover", "preview"))):
+                    or low == "product.zip" or low.startswith(("cover", "preview", "thumbnail", "pin-", "pin_"))):
                 continue
             if path.suffix.lower() not in {".pdf", ".xlsx", ".xls", ".csv", ".docx", ".doc", ".png", ".jpg",
                                            ".jpeg", ".webp", ".html", ".htm", ".md", ".txt", ".ics", ".zip"}:
