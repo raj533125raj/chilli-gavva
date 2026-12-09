@@ -34,7 +34,12 @@ def compatibility(archive, names, linked=False):
     return result
 
 
-def make(pack, copy, description):
+def make(pack, copy, description, removed=None):
+    """CTC-1/2: every section is built from the real files (file_facts); the draft text keeps only the
+    sentences whose claims match a file fact or store_policy.json (removed ones go to `removed`)."""
+    import claim_check
+    import file_facts
+    facts=file_facts.read(pack)
     with zipfile.ZipFile(pack/'product.zip') as archive:
         names=sorted(n for n in archive.namelist() if not n.endswith('/'))
         if not names or archive.testzip():raise ValueError('Buyer ZIP invalid')
@@ -46,11 +51,21 @@ def make(pack, copy, description):
     reasons=draft_quality.validate(description,metadata=False)
     if UNSUPPORTED.search(description):reasons.append('unsupported promotional claim')
     if reasons:raise ValueError('; '.join(reasons))
+    description,dropped=claim_check.check(description,facts)
+    if removed is not None:removed.extend(dropped)
     steps=store_kits.gumroad_how_to_use(store_kits.gumroad_pack_files(pack),linked=linked)
     use=' '.join(step for step in steps if not step.startswith(('Download','Unzip','Keep the original')))
-    contents='\n'.join('- '+n for n in names)
-    blocks=[description, 'WHAT YOU GET\n'+contents,
-            'WHO IT IS FOR\n'+'\n'.join('- '+line for line in copy['who_for']),
+    helper={'readme':'how-to steps','license':'license terms (personal use)','licence':'license terms (personal use)'}
+    def line(name):
+        base=__import__('pathlib').Path(name).name
+        kind=next((v for k,v in helper.items() if base.lower().startswith(k)),None)
+        return base+': '+kind if kind else file_facts.file_line(base,facts)
+    contents='\n'.join('- '+line(n) for n in names)
+    who=file_facts.sections(facts)['who_for'][:1]
+    who+=[w for w in copy.get('who_for',[]) if not claim_check.claims(w,facts,claim_check.load_policy())]
+    opening=file_facts.opening(facts)
+    blocks=[opening+('\n\n'+description if description.strip() else ''), 'WHAT YOU GET\n'+contents,
+            'WHO IT IS FOR\n'+'\n'.join('- '+line for line in dict.fromkeys(who)),
             'HOW IT WORKS\n1. Download product.zip from your receipt and unzip it.\n2. '+use+
             '\n3. Save your working copy; keep the original download as a backup.',
             'FORMAT + COMPATIBILITY\n'+'\n'.join(compatible),

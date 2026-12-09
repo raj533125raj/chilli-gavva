@@ -1,0 +1,384 @@
+"""CTC-1: one "file facts" reader — what the buyer really downloads — and listing sections built only from it.
+
+read(pack)        facts from <pack>/product.zip (or a .zip path): every buyer file, its format, xlsx sheet names,
+                  docx / pdf page counts, PDF paper size, the README / LICENSE, plus the pack's own product name
+                  and buyer line (title_truth). Nothing is guessed: an unknown count stays None.
+sections(facts)   the description sections (What you get / Who it is for / How it works / Formats / FAQ), each
+                  line built from those facts only.
+description(...)  the sections joined as plain text, opening with a sentence that names THIS pack's own files
+                  (so two packs never open with the same sentence).
+"""
+import re
+import zipfile
+from pathlib import Path
+
+DELIVERY_ZIP = "product.zip"
+FORMAT_NAMES = {
+    "xlsx": "Excel workbook (.xlsx)", "xls": "Excel workbook (.xls)", "csv": "CSV file", "docx": "Word document (.docx)",
+    "pdf": "PDF", "png": "PNG image", "jpg": "JPG image", "jpeg": "JPG image", "md": "Markdown text",
+    "txt": "plain text", "html": "HTML page", "ics": "calendar file (.ics)", "zip": "ZIP archive", "pptx": "slides (.pptx)",
+}
+COMPAT = {
+    "xlsx": "Excel workbook: opens in Microsoft Excel or LibreOffice; you can import a copy into Google Sheets "
+            "(check the formulas after import).",
+    "csv": "CSV: import into any spreadsheet app.",
+    "docx": "Word document: opens in Microsoft Word or LibreOffice; you can upload a copy to Google Docs.",
+    "pdf": "PDF: open in any PDF reader, or print it.",
+    "png": "PNG: open with any image viewer.",
+    "jpg": "JPG: open with any image viewer.",
+    "md": "Markdown: open in any text editor.",
+    "html": "HTML: open locally in a web browser.",
+    "ics": "ICS: import into a calendar app.",
+    "pptx": "Slides: open in PowerPoint, Keynote or LibreOffice.",
+}
+_HELPER = re.compile(r"(?i)^(?:readme|license|licence|how[-_ ]?to[-_ ]?import|instructions)\b")
+_PAPER = {"A4": (595.28, 841.89), "Letter": (612.0, 792.0)}
+
+
+def _sheet_names(data):
+    with zipfile.ZipFile(_bytes_io(data)) as book:
+        xml = book.read("xl/workbook.xml").decode("utf-8", "ignore")
+    import html
+    return [html.unescape(n) for n in re.findall(r'<sheet\b[^>]*\bname="([^"]+)"', xml)]
+
+
+def _bytes_io(data):
+    import io
+    return io.BytesIO(data)
+
+
+def _docx_pages(data):
+    """Page count the editor saved in docProps/app.xml; None when the file does not say."""
+    try:
+        with zipfile.ZipFile(_bytes_io(data)) as doc:
+            app = doc.read("docProps/app.xml").decode("utf-8", "ignore")
+    except (KeyError, zipfile.BadZipFile):
+        return None
+    match = re.search(r"<Pages>(\d+)</Pages>", app)
+    return int(match.group(1)) if match else None
+
+
+def _docx_headings(data, limit=8):
+    try:
+        with zipfile.ZipFile(_bytes_io(data)) as doc:
+            body = doc.read("word/document.xml").decode("utf-8", "ignore")
+    except (KeyError, zipfile.BadZipFile):
+        return []
+    out = []
+    for para in re.findall(r"<w:p\b.*?</w:p>", body, re.S):
+        if re.search(r'<w:pStyle w:val="(?:Heading\d|Title)"', para):
+            text = "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", para)).strip()
+            if text:
+                out.append(text)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _pdf_facts(data):
+    pages = len(re.findall(rb"/Type\s*/Page\b", data))
+    sizes = set()
+    for w, h in re.findall(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", data):
+        dims = sorted((float(w), float(h)))
+        for label, ref in _PAPER.items():
+            if all(abs(a - b) < 2 for a, b in zip(dims, sorted(ref))):
+                sizes.add(label)
+    return pages or None, sorted(sizes)
+
+
+def _base_stem(name):
+    """File stem without a trailing paper size: habit-tracker-A4.pdf and habit-tracker-Letter.pdf are one thing."""
+    stem = Path(name).stem
+    if Path(name).suffix.lower() == ".pdf":
+        stem = re.sub(r"(?i)[-_ ](?:a4|a5|us[-_ ]?letter|letter)$", "", stem)
+    return stem
+
+
+def _topic_words(name):
+    stem = re.sub(r"[-_.]+", " ", _base_stem(name)).lower()
+    return re.sub(r"\b(?:v\d+|final|copy)\b", " ", stem).split()
+
+
+def _a(word):
+    return "an" if str(word)[:1].lower() in "aeiou" else "a"
+
+
+def read(pack):
+    """Facts about the buyer download. pack = a pack folder holding product.zip, or the .zip itself."""
+    pack = Path(pack)
+    zpath = pack if pack.suffix.lower() == ".zip" else pack / DELIVERY_ZIP
+    if zpath.is_symlink() or not zpath.is_file():
+        raise ValueError("product.zip ledu")
+    facts = {"delivery": zpath.name, "files": [], "buyer_files": [], "formats": [], "sheets": {}, "sheet_count": 0,
+             "pages": {}, "pdf_sizes": [], "headings": {}, "nested": {}, "has_readme": False, "has_license": False,
+             "license_personal": False, "topic": "", "product_name": "", "buyer": ""}
+    with zipfile.ZipFile(zpath) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("product.zip damaged")
+        for info in archive.infolist():
+            name = info.filename
+            base = Path(name).name
+            if info.is_dir() or not base or base.startswith(".") or "__MACOSX" in name:
+                continue
+            if Path(name).is_absolute() or ".." in Path(name).parts:
+                raise ValueError("unsafe path in product.zip")
+            ext = Path(base).suffix.lower().lstrip(".")
+            facts["files"].append(base)
+            low = base.lower()
+            if low.startswith("readme"):
+                facts["has_readme"] = True
+            if low.startswith(("license", "licence")):
+                facts["has_license"] = True
+                text = archive.read(info).decode("utf-8", "ignore")
+                facts["license_personal"] = bool(re.search(r"(?i)personal[- ]use", text))
+            if _HELPER.match(base) and ext in ("md", "txt"):
+                continue
+            facts["buyer_files"].append(base)
+            if ext and ext not in facts["formats"]:
+                facts["formats"].append(ext)
+            data = archive.read(info) if ext in ("xlsx", "docx", "pdf", "zip") else b""
+            try:
+                if ext == "xlsx":
+                    facts["sheets"][base] = _sheet_names(data)
+                elif ext == "docx":
+                    facts["pages"][base] = _docx_pages(data)
+                    facts["headings"][base] = _docx_headings(data)
+                elif ext == "pdf":
+                    count, sizes = _pdf_facts(data)
+                    facts["pages"][base] = count
+                    facts["pdf_sizes"] = sorted(set(facts["pdf_sizes"]) | set(sizes))
+                elif ext == "zip":
+                    with zipfile.ZipFile(_bytes_io(data)) as inner:
+                        facts["nested"][base] = sorted(Path(n).name for n in inner.namelist() if not n.endswith("/"))
+            except (KeyError, zipfile.BadZipFile, ValueError):
+                pass
+    facts["formats"].sort()
+    facts["sheet_count"] = sum(len(v) for v in facts["sheets"].values())
+    words = []
+    for name in facts["buyer_files"]:
+        words += [w for w in _topic_words(name) if w not in words]
+    facts["topic"] = " ".join(words)
+    if pack.is_dir():
+        try:
+            import title_truth
+            facts["product_name"] = title_truth.product_name(pack)
+            facts["buyer"] = buyer_words(facts["product_name"], title_truth.buyer_line(pack)) \
+                or title_truth.buyer_for(pack)
+        except (OSError, ValueError, ImportError):
+            pass
+    return facts
+
+
+def buyer_words(product_name, buyer_line=""):
+    """The pack's own buyer words: "... for Pet Owners" in the product name, else a short **Buyer:** line."""
+    match = re.search(r"\bfor\s+([A-Za-z][A-Za-z '&-]{2,40})$", str(product_name or "").strip())
+    if match and len(match.group(1).split()) <= 4:
+        return match.group(1).strip()
+    line = re.split(r"[.;(]", str(buyer_line or ""))[0].strip()
+    return line if line and len(line.split()) <= 4 else ""
+
+
+def delivered(product):
+    """CTI-1: what the buyer REALLY downloads, from the store's own file list (official API product['files']):
+    {'mode': 'zip', 'names': ['product.zip']} | {'mode': 'files', 'names': [...]} | None when unknown."""
+    names = [str(f.get("name") or "") for f in (product or {}).get("files") or [] if isinstance(f, dict)]
+    names = [n for n in names if n]
+    if not names:
+        return None
+    if len(names) == 1 and names[0].lower().endswith(".zip"):
+        return {"mode": "zip", "names": names}
+    return {"mode": "files", "names": names}
+
+
+def delivery_problems(text, delivery):
+    """Download wording that does not match what the buyer gets ([] = it matches)."""
+    if not delivery:
+        return []
+    low = str(text or "").lower()
+    out = []
+    said = re.sub(r"\b(?:nothing|no need|not need|don't need|do not need)\s+to\s+unzip\b", "", low)
+    if delivery["mode"] == "files" and re.search(r"\bunzip\b|\bproduct\.zip\b|\bextract the archive\b", said):
+        out.append("download text says zip, buyer gets separate files")
+    if delivery["mode"] == "zip":
+        name = delivery["names"][0].lower()
+        for other in re.findall(r"\b([\w-]+\.zip)\b", low):
+            if other != name:
+                out.append(f"download text names {other}, buyer gets {delivery['names'][0]}")
+                break
+    if re.search(r"\bsheets link\b|\blink provided after purchase\b", low):
+        out.append("download text promises a link, buyer gets files")
+    return out
+
+
+def evidence_text(facts):
+    """Every real word the files offer: file names, sheet names, docx headings, product name."""
+    parts = list(facts.get("files", [])) + [facts.get("topic", ""), facts.get("product_name", "")]
+    sheets = facts.get("sheets") or {}
+    for names in (sheets.values() if isinstance(sheets, dict) else [sheets]):
+        parts += list(names)
+    for heads in (facts.get("headings") or {}).values():
+        parts += heads
+    for names in (facts.get("nested") or {}).values():
+        parts += names
+    return re.sub(r"[-_.]+", " ", " ".join(str(p) for p in parts if p)).lower()
+
+
+def _join(items):
+    items = [str(i) for i in items if i]
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def file_line(name, facts):
+    ext = Path(name).suffix.lower().lstrip(".")
+    kind = FORMAT_NAMES.get(ext, ext.upper() + " file")
+    sheets = facts.get("sheets", {}).get(name)
+    if sheets:
+        return f"{name}: {kind} with {len(sheets)} tab{'s' if len(sheets) != 1 else ''} ({_join(sheets)})"
+    pages = facts.get("pages", {}).get(name)
+    if pages:
+        size = f", {_join(facts['pdf_sizes'])}" if ext == "pdf" and facts.get("pdf_sizes") else ""
+        return f"{name}: {kind}, {pages} page{'s' if pages != 1 else ''}{size}"
+    nested = facts.get("nested", {}).get(name)
+    if nested:
+        return f"{name}: {kind} with {len(nested)} files inside"
+    return f"{name}: {kind}"
+
+
+def thing_name(facts):
+    """Plain words for what the pack is, from its own file names ("subscription cost monitor")."""
+    main = [n for n in facts.get("buyer_files", []) if Path(n).suffix.lower() in (".xlsx", ".pdf", ".docx", ".csv", ".zip")]
+    if not main:
+        return facts.get("topic", "") or "files"
+    stems = list(dict.fromkeys(" ".join(_topic_words(n)) for n in main))
+    if len(stems) == 1:
+        return stems[0]
+    # A kit: common prefix of the file names + each part ("resume", "cover letter", "job tracker").
+    first = stems[0].split()
+    prefix = []
+    for i, word in enumerate(first):
+        if all(len(s.split()) > i and s.split()[i] == word for s in stems):
+            prefix.append(word)
+        else:
+            break
+    parts = [" ".join(s.split()[len(prefix):]) or s for s in stems]
+    return _join(dict.fromkeys(parts)) or stems[0]
+
+
+def core_evidence(facts):
+    """What the files ARE, without a shared file-name prefix ("social-media-optimizer-resume.docx" -> "resume"):
+    the parts after the prefix, sheet names and nested file names."""
+    words = [thing_name(facts)]
+    sheets = facts.get("sheets") or {}
+    for names in (sheets.values() if isinstance(sheets, dict) else [sheets]):
+        words += list(names)
+    for names in (facts.get("nested") or {}).values():
+        words += names
+    return re.sub(r"[-_.]+", " ", " ".join(words)).lower()
+
+
+_QUALIFIER_DROP = {"for", "and", "with", "the", "a", "an", "pack", "kit", "bundle", "toolkit", "template", "templates",
+                   "set", "pro", "plus", "ultimate", "complete", "optimizer", "printable", "digital", "editable",
+                   "simple", "best", "new", "sheets", "sheet", "google", "excel", "notion", "pdf", "spreadsheet"}
+
+
+def qualifier(facts):
+    """Style words from the pack's own product name that tell two same-layout kits apart ("Remote",
+    "Skill Showcase Visual"). Topic words the files do not support ("Social Media") are never used."""
+    import title_truth
+    name = re.split(r"\s+(?:for|–|—|-)\s+|[,:(|]", facts.get("product_name") or "", maxsplit=1)[0]
+    have = set(re.findall(r"[a-z]+", thing_name(facts).lower()))
+    core = core_evidence(facts)
+    bad = set()
+    for kind, rx in title_truth.PRODUCT_TYPES.items():
+        if re.search(rx, name.lower()) and not re.search(rx, core):
+            bad.update(re.findall(r"[a-z]+", kind))
+            bad.update(re.findall(r"[a-z]+", " ".join(re.findall(rx, name.lower()))))
+    words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]*", name)
+             if w.lower() not in _QUALIFIER_DROP and w.lower() not in bad]
+    if not [w for w in words if w.lower() not in have]:
+        return ""
+    return " ".join(w[:1].upper() + w[1:] for w in words[:4])
+
+
+def opening(facts):
+    """A first sentence only THIS pack can have: it names its own files and tabs."""
+    name = thing_name(facts)
+    main = [n for n in facts.get("buyer_files", []) if Path(n).suffix.lower() not in (".md", ".txt")]
+    distinct = list(dict.fromkeys(_base_stem(n).lower() for n in main))
+    sheets = [s for s in sum(facts.get("sheets", {}).values(), []) if s.lower() not in ("instructions", "read me")]
+    if len(distinct) > 1:
+        kinds = {}
+        for n in main:
+            ext = Path(n).suffix.lower().lstrip(".")
+            kinds[ext] = kinds.get(ext, 0) + 1
+        label = {"docx": ("Word document", "Word documents"), "xlsx": ("Excel workbook", "Excel workbooks"),
+                 "pdf": ("PDF", "PDFs"), "csv": ("CSV file", "CSV files"), "png": ("PNG image", "PNG images")}
+        parts = [f"{k} {label.get(e, (e.upper() + ' file', e.upper() + ' files'))[k != 1]}" for e, k in kinds.items()]
+        tail = f", with tabs for {_join(sheets[:3])}" if sheets else ""
+        style = qualifier(facts)
+        if style:
+            return f"The {style} set: {_a(name)} {name} in {_join(parts)}{tail}."
+        return f"{_a(name).capitalize()} {name} set: {_join(parts)}{tail}."
+    if sheets:
+        return (f"{_a(name).capitalize()} {name} spreadsheet with {facts['sheet_count']} tabs, "
+                f"including {_join(sheets[:3])}.")
+    pages = [p for p in facts.get("pages", {}).values() if p]
+    if pages:
+        sizes = f", in {_join(facts['pdf_sizes'])} size" if facts.get("pdf_sizes") else ""
+        fmt = " PDF" if "pdf" in facts.get("formats", []) else ""
+        return f"{_a(name).capitalize()} {name}{fmt} with {max(pages)} pages{sizes}."
+    formats = _join(FORMAT_NAMES.get(f, f) for f in facts.get("formats", []) if f not in ("md", "txt"))
+    return f"{_a(name).capitalize()} {name} ({formats})."
+
+
+def sections(facts, buyer="", job=""):
+    """Every section line comes from the facts (buyer / job only when the pack's own words give them)."""
+    buyer = buyer or facts.get("buyer") or ""
+    what = [file_line(n, facts) for n in facts.get("buyer_files", [])]
+    if facts.get("has_readme"):
+        what.append("README with the how-to steps")
+    if facts.get("has_license"):
+        what.append("LICENSE file (personal use)" if facts.get("license_personal") else "LICENSE file")
+    thing = thing_name(facts)
+    who = [f"{buyer} who want a ready {thing}." if buyer else f"Anyone who wants a ready {thing}."]
+    if job:
+        who.append(f"For {job}.")
+    delivery = facts.get("delivered") or {"mode": "zip", "names": [facts.get("delivery", DELIVERY_ZIP)]}
+    if delivery["mode"] == "files":
+        steps = ["Download the files from your receipt; they are separate files, there is nothing to unzip."]
+        got = "as separate files: " + _join(delivery["names"][:8])
+    else:
+        steps = [f"Download {delivery['names'][0]} from your receipt and unzip it."]
+        got = "in one download: " + delivery["names"][0]
+    formats = facts.get("formats", [])
+    if "xlsx" in formats or "csv" in formats:
+        steps.append("Open the spreadsheet, read the Instructions tab if there is one, and replace the sample rows.")
+    if "docx" in formats:
+        steps.append("Open the Word documents and replace the placeholder text with your own.")
+    if "pdf" in formats:
+        steps.append("Open the PDF on screen or print the pages you need"
+                     + (f" ({_join(facts['pdf_sizes'])})." if facts.get("pdf_sizes") else "."))
+    steps.append("Save your own copy and keep the original download as a backup.")
+    compat = [COMPAT[f] for f in formats if f in COMPAT]
+    faq = [("What exactly do I get?", "The files listed under What you get, " + got + ".")]
+    if compat:
+        faq.append(("Which apps open the files?", " ".join(compat)))
+    if facts.get("has_license"):
+        faq.append(("Can I resell or share it?", "No. Personal use only; see the LICENSE file."
+                    if facts.get("license_personal") else "See the LICENSE file in the download."))
+    return {"opening": opening(facts), "what_you_get": what, "who_for": who, "how_it_works": steps,
+            "formats": compat, "faq": faq}
+
+
+def description(facts, buyer="", job=""):
+    parts = sections(facts, buyer, job)
+    blocks = [parts["opening"],
+              "WHAT YOU GET\n" + "\n".join("- " + line for line in parts["what_you_get"]),
+              "WHO IT IS FOR\n" + "\n".join("- " + line for line in parts["who_for"]),
+              "HOW IT WORKS\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(parts["how_it_works"], 1))]
+    if parts["formats"]:
+        blocks.append("FORMATS\n" + "\n".join("- " + line for line in parts["formats"]))
+    blocks.append("FAQ\n" + "\n\n".join(f"Q: {q}\nA: {a}" for q, a in parts["faq"]))
+    return "\n\n".join(blocks)

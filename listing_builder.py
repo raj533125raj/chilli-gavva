@@ -145,7 +145,11 @@ def build(pack, db_path=None, products_dir=None):
     copy = store_kits.gumroad_copy(pack, info)
     description = listing_fields.buyer_description(fields['description'], staged)
     import listing_description
-    description = listing_description.make(pack,copy,description)
+    removed = []
+    description = listing_description.make(pack,copy,description,removed)
+    if removed and db_path:
+        import claim_check   # CTC-2: every removed claim is logged privately
+        claim_check.record(db_path, f'pack-{aid}', removed)
     description = title_safety.sanitize_claim_text(description)
     import listing_lint   # CTB-2: a garbled sentence is never listed ("on and download", "Docs,,")
     garbled = listing_lint.garble_issues(title + '\n' + description)

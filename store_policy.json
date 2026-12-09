@@ -1,0 +1,9 @@
+{
+  "_note": "CTC-2: the ONLY service promises a listing may make. A refund, support or community promise is allowed only when the owner sets it here (true) after checking it is real. Nothing else is promised.",
+  "personal_use_license": true,
+  "instant_download": true,
+  "refund_promise": false,
+  "email_support": false,
+  "community": false,
+  "updates": false
+}

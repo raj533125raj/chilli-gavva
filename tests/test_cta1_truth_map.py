@@ -116,7 +116,6 @@ class Problem6PublicCount(unittest.TestCase):
 # Mark the gaps that later paths close. A path removes a name from this list when it fixes it.
 GAPS = [
     (Problem2TitlesThatLie, "test_selltest_profile_keyword_is_not_family_budget_for_every_sheet"),
-    (Problem3ClaimsNotInFiles, "test_seven_templates_with_two_files"),
     (Problem4PageVsFiles, "test_social_media_page_for_resume_files"),
     (Problem5SameOpening, "test_same_first_sentence_on_two_listings"),
     (Problem6PublicCount, "test_public_page_count_compared_with_api"),
