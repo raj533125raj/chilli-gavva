@@ -78,8 +78,9 @@ class TitleTruth(unittest.TestCase):
                 live_row = next(r for r in result["scores"] if r["title"] == live)
                 self.assertEqual(live_row["points"], 0)
                 self.assertTrue(any("another product type" in r or "what is inside" in r for r in live_row["reasons"]))
+        # CTD-1: the true title uses the pack's own buyer words ("... for Busy Parents")
         self.assertEqual(title_tournament.run(self.packs[32], "sheets", 32, PACKS[32][5], self.db, now=NOW)["A"],
-                         "Parents Subscription Tracker Spreadsheet")
+                         "Subscription Tracker Spreadsheet for Busy Parents")
 
 
 class RetitleMismatch(unittest.TestCase):

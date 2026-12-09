@@ -302,6 +302,10 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         gumroad_retitle.run(db_path,products_dir,now,client)
         import listing_repairs
         listing_repairs.run(db_path,products_dir,now,client)
+        try:   # CTG-1: read-only, once a day: API live list vs the public profile page
+            __import__('public_store').run(db_path,client,now)
+        except (APIError,OSError,ValueError,sqlite3.Error):
+            pass
         import selltest_auto
         try:
             selltest_auto.run(db_path,products_dir,now,client)   # CUD-1: day 7 / day 14 Keep, Change, Drop

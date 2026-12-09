@@ -1,10 +1,13 @@
-"""CC-BIG-9 owner commands for listing truth: /fixes (last 5 truth repairs, before -> after)."""
+"""CC-BIG-9 owner commands for listing truth: /fixes (last 5 truth repairs, before -> after) and /hidden
+(live products the public store page does not show, with the likely reason)."""
 from tg_menu import owner_reply
 
 # "/why N" (CTH-1 hold reason) is answered by handle() below; it is not a menu line (menu page <= 3800 chars).
 COMMANDS = [
     {'cmd': '/fixes', 'words': ['fixes', 'listing fixes'],
      'help_en': 'Last listing text fixes', 'help_te': 'Fixes, /why N'},
+    {'cmd': '/hidden', 'words': ['hidden', 'hidden products'],
+     'help_en': 'Products hidden on the public page', 'help_te': 'Hidden'},
 ]
 
 
@@ -54,4 +57,7 @@ def handle(text, ctx):
         return {'text': why_text(int(match.group(1)), ctx.get('db_path'))}
     if word in {'/why', 'why'}:
         return {'text': 'Pack number tho pampandi: /why 31 (listing enduku aagindo chupistundi).\nNext: /ready'}
+    if word in {'/hidden', 'hidden', 'hidden products'}:
+        import public_store
+        return {'text': public_store.hidden_text(ctx.get('db_path'))}
     return None

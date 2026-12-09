@@ -114,12 +114,10 @@ class Problem6PublicCount(unittest.TestCase):
 
 
 # Mark the gaps that later paths close. A path removes a name from this list when it fixes it.
-GAPS = [
-    (Problem6PublicCount, "test_public_page_count_compared_with_api"),
-]
+# All six problems are closed by CC-BIG-9 (TB, TC, TD, TF, TG); the list stays for any future gap.
+GAPS = []
 for _cls, _name in GAPS:
     setattr(_cls, _name, unittest.expectedFailure(getattr(_cls, _name)))
-del _cls, _name
 
 
 if __name__ == "__main__":
