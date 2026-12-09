@@ -147,6 +147,10 @@ def activate(db_path=None, now=None):
 def run(db_path=None, products_dir=None, now=None, brainstorm=None):
     now = utc(now)
     activated = activate(db_path, now)
+    try:   # CTJ-1: research niches that scored >= 25/35 (niche_scores.py) join their agent's pool once
+        __import__('niche_scores').seed(db_path, now)
+    except (ImportError, sqlite3.Error, ValueError):
+        pass
     if now.astimezone(IST).weekday() != 6:
         return dict(proposed=0, activated=activated)
     week = now.astimezone(IST).date().isoformat()
