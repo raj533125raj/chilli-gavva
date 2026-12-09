@@ -307,6 +307,10 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             selltest_auto.run(db_path,products_dir,now,client)   # CUD-1: day 7 / day 14 Keep, Change, Drop
         except (APIError,OSError,ValueError,sqlite3.Error):
             pass
+        try:   # CVD-1: owner-approved covers / previews only (max 3 a day, same product link)
+            __import__('design_review').apply_approved(db_path,client,now)
+        except (APIError,OSError,ValueError,sqlite3.Error):
+            pass
     day = local_day(now)
     results, niches, blocked_titles = [], set(), set()
     while enabled(db_path):

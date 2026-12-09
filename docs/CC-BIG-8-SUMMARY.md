@@ -1,0 +1,10 @@
+1. CC-BIG-8 finished locally on branch robot-cc24 (main merged first, then 8 task commits). Nothing was pushed.
+2. Design score: every ready or live pack gets a 0-100 design score and its top 3 problems each day; the evening card shows the average and the worst pack.
+3. Shared design fixes: readable text colours, no tiny labels, footers on every inside page, a finished cover for kids and small business packs, and a ruled Notes area instead of half-blank pages.
+4. New pictures (drawn by our own code): premium covers in 3 styles (cover 1280x720, thumbnail 600x600, Pinterest 1000x1500), plus 5 selling previews. The "example" page is clearly marked.
+5. Owner sees first: /pics N shows BEFORE and AFTER with Approve / Reject buttons. Gumroad changes only after Approve: covers and thumbnail only, at most 3 a day, same link.
+6. Each live pack gets one honest extra page (How to use, or a Quick start checklist) at the end of its own A4 and Letter PDFs, inside the same zip. Page counts and the contents list are updated and the Truth Check runs again.
+7. Shop front: the site home now shows "Start here: free samples", then Bundles, then Budget / Planners / Freelancer / Job search. A Gumroad profile plan file is written, and on Sundays there is one line with the exact clicks.
+8. Pins: 3 vertical pin designs (A/B/C) per approved live pack. They are posted only when the Pinterest token and board exist, through the existing guarded path (5 a day).
+9. Owner steps: use /pics N to approve or reject new designs. After an approve, delete the OLD covers by hand on Gumroad (the API can only add covers, not delete them). When the evening card says "Kotha page", send /files N and replace the product file on Gumroad. Set up the profile sections from the Sunday line.
+10. Tests: full GitHub-like CI parity PASS (4 clocks x 2718 tests, sell day and workflow rehearsals). Fixed on the way: a Truth Check bug that lost compressed pages. BLOCKED paths: none. Two older macOS-only path tests (v1b_files 22, w2c_kits 29) also fail on the old code; they pass in CI. Lead: review, then push robot-cc24 and merge to main.

@@ -89,6 +89,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
             selltest_site.safe_path(root,'index.html').write_text(page)
             for name in model['images']:
                 source=selltest_site.safe_path(model['image_root'],name)
+                if name=='cover.png':   # CVF-1: the premium cover only after the owner approved it (/pics)
+                    source=__import__('shop_front').cover_source(model['pack_id'],model['image_root'],db_path)
                 if selltest_site.landing_page.HAS_PILLOW:
                     with selltest_site.landing_page.Image.open(source) as image:image.verify()
                 shutil.copyfile(source,selltest_site.safe_path(root,name))
@@ -145,6 +147,10 @@ def build(db_path=None, site_dir=None, products_dir=None):
     except Exception:
         pass
     public_catalog.render(site, models, db_path, extra_urls)
+    try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand
+        __import__('shop_front').write_plan(models, products/'shop-front', db_path)
+    except (OSError, ValueError):
+        pass
     return built
 
 

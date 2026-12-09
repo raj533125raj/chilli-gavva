@@ -2958,6 +2958,33 @@ def _build_all(args):
         print("Product Builder: no new approved niche drafts.")
     for r in results:
         print(f"Product Builder: draft #{r['id']} -> {r['status']} {r.get('folder') or r.get('reason') or ''}")
+    if os.environ.get("CHILLI_TEST") != "1":
+        try:   # CVA-1: once a day, a design score for every ready / live pack (read-only, evening line)
+            import design_check
+            scored = design_check.daily(args.db)
+            if scored is not None:
+                print(f"Design check: {len(scored)} packs scored")
+        except Exception as exc:
+            print(f"Design check skipped: {type(exc).__name__}")
+        try:   # CVD-1: new designs for live packs, shown to the owner first (/pics); nothing goes live here
+            import design_review
+            ready = design_review.prepare(args.db)
+            if ready:
+                print(f"Design review: {len(ready)} packs have new designs for the owner")
+        except Exception as exc:
+            print(f"Design review skipped: {type(exc).__name__}")
+        try:   # CVE-1: one useful page per live pack (local files, max 3 a day; Gumroad file stays until /files)
+            import pack_upgrade
+            for aid, state, note in pack_upgrade.upgrade_live(args.db):
+                print(f"Pack upgrade: #{aid} {state} ({note})")
+        except Exception as exc:
+            print(f"Pack upgrade skipped: {type(exc).__name__}")
+        try:   # CVG-1: A/B/C Pins for owner-approved new designs (ready files; posting = pinterest_api only)
+            import pin_designs
+            for aid, ok in pin_designs.prepare(args.db):
+                print(f"Pin designs: #{aid} {'ready' if ok else 'check failed'}")
+        except Exception as exc:
+            print(f"Pin designs skipped: {type(exc).__name__}")
 
 
 if __name__ == "__main__":

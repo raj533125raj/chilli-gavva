@@ -25,6 +25,9 @@ COMMANDS = [
     {"cmd": "/pictures", "words": ["pictures", "photos", "pictures listed", "bommalu"],
      "help_en": "Pictures of pack N (cover + real pages); /pictures listed = live products",
      "help_te": "Pack N photos (cover + real pages) pampistundi; /pictures listed = live products"},
+    {"cmd": "/pics", "words": ["pics", "kotha designs", "pics approve", "pics reject"],
+     "help_en": "New designs of live pack N: before / after + Approve or Reject (CVD-1)",
+     "help_te": "Kotha designs: before / after chusi Approve / Reject"},
 ]
 
 MAX_PAGES = 5            # cover + 5 pages = 6 pictures at most
@@ -248,8 +251,83 @@ def handle_listed(ctx):
     return {"text": "\n".join(lines)}
 
 
+# ---- CVD-1: /pics N — the owner sees new designs (before / after) and approves them first ----------------
+_PICS = re.compile(r"^\s*/?pics(?:@\w+)?(?:\s+(.*))?$", re.IGNORECASE)
+_DECIDE = re.compile(r"^\s*(?:[^\w/]+\s*)?/?pics\s+(approve|reject)\s+#?(\d+)\s*$", re.IGNORECASE)
+
+
+def parse_pics(text):
+    """('list', None, None) / ('show', N, 'both'|'before'|'after') / ('approve'|'reject', N, None) or None."""
+    raw = str(text or "").strip()
+    m = _DECIDE.match(raw)
+    if m:
+        return m.group(1).lower(), int(m.group(2)), None
+    if re.fullmatch(r"(?:show\s+)?kotha\s+designs?\??", raw, re.IGNORECASE):
+        return "list", None, None
+    m = _PICS.match(raw)
+    if not m:
+        return None
+    arg = (m.group(1) or "").strip().lower()
+    if not arg or arg in ("approve", "reject"):      # no pack number: the list, each with its own buttons
+        return "list", None, None
+    m = re.match(r"^#?(\d+)(?:\s+(before|after))?$", arg)
+    if m:
+        return "show", int(m.group(1)), m.group(2) or "both"
+    return ("list", None, None) if raw.startswith("/") else None
+
+
+def _send_pictures(ctx, paths, caption):
+    if len(paths) >= 2:
+        ctx["send_media_group"](paths[:10], caption=caption)
+    elif paths:
+        ctx["send_photo"](paths[0], caption=caption)
+
+
+def handle_pics(kind, aid, which, ctx):
+    import design_review
+    db = ctx.get("db_path")
+    if kind == "list":
+        items = design_review.pending(db)
+        if not items:
+            return {"text": "Ippudu kotha designs levu; robot roju live packs ki kotha designs tayaru chestundi.\n"
+                            "Next: /pictures listed tho live products photos chudandi."}
+        ids = ", ".join(f"#{i['aid']}" for i in items)
+        return {"text": f"{len(items)} kotha designs ready: {ids}.\nNext: /pics {items[0]['aid']} pampandi."}
+    item = design_review.review(aid, db)
+    if kind in ("approve", "reject"):
+        state = design_review.decide(aid, kind == "approve", db, ctx.get("now"))
+        if state == "approved":
+            return {"text": f"Pack #{aid} kotha designs Approve ayyayi. Gumroad lo cover + previews matrame marustayi "
+                            f"(roju max {design_review.MAX_APPLY_PER_DAY}, link same).\n"
+                            "Next: repu evening card lo result chudandi."}
+        if state == "rejected":
+            return {"text": f"Pack #{aid} kotha designs Reject chesanu; Gumroad lo emi maradu.\n"
+                            "Next: /pics tho migilina designs chudandi."}
+        if state == "changed":
+            return {"text": f"Pack #{aid} designs marayi; mundu kotha pictures chudandi.\nNext: /pics {aid} pampandi."}
+        return {"text": f"Pack #{aid} ki waiting design ledu.\nNext: /pics tho list chudandi."}
+    if not item:
+        return {"text": f"Pack #{aid} ki kotha designs inka levu.\nNext: /pics tho list chudandi."}
+    before = design_review.before_images(item["folder"])
+    after = design_review.after_images(item["folder"])
+    if which in ("both", "before"):
+        _send_pictures(ctx, before, f"Pack #{aid} BEFORE: ippudu Gumroad lo unna cover + previews")
+    if which in ("both", "after"):
+        _send_pictures(ctx, after, f"Pack #{aid} AFTER: kotha cover + 5 previews + thumbnail (real pages, true facts)")
+    if item["state"] != "pending":
+        return {"text": f"Pack #{aid} designs already {item['state']}.\nNext: /pics tho list chudandi."}
+    ctx["send_text"](f"Pack #{aid}: kotha designs Gumroad lo pettala?\nNext: Approve leda Reject nokkandi.",
+                     keyboard=[[f"/pics approve {aid}", f"/pics reject {aid}"]])  # slash: an action is always a command
+    return {"handled": True}
+
+
 @owner_reply
 def handle(text, ctx):
+    pics = parse_pics(text)
+    if pics is not None:
+        if not _owner_chat(ctx):
+            return {"text": "Designs owner chat lo matrame."}
+        return handle_pics(*pics, ctx)
     parsed = parse(text)
     if parsed is None:
         return None

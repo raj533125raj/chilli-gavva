@@ -143,6 +143,83 @@ def _c(color, stroke=False):
     return f"{r:.3f} {g:.3f} {b:.3f} {'RG' if stroke else 'rg'}"
 
 
+MIN_CONTRAST = 4.5        # WCAG AA for normal text (CVA-2: every word on a page must be readable)
+MIN_CONTRAST_LARGE = 3.0  # text of 14pt and up
+
+
+def _lum(rgb):
+    def lin(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def contrast(a, b):
+    la, lb = sorted((_lum(_rgb(a)), _lum(_rgb(b))), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def readable(color, under, size=11):
+    """The text colour, moved toward black (or white on a dark fill) in small steps, keeping its hue,
+    until it reaches WCAG AA against the colour under it. A colour that already passes is unchanged."""
+    need = MIN_CONTRAST_LARGE if size >= 14 else MIN_CONTRAST
+    rgb = tuple(float(c) for c in _rgb(color))
+    if contrast(rgb, under) >= need:
+        return color
+    target = 0.0 if _lum(_rgb(under)) > 0.18 else 1.0
+    for step in range(1, 21):
+        t = step / 20
+        moved = tuple(c + (target - c) * t for c in rgb)
+        if contrast(moved, under) >= need:
+            return tuple(round(c, 3) for c in moved)
+    return (target, target, target)
+
+
+NOTES_GAP = 0.18          # share of the page height left blank before a Notes area is added
+NOTES_BOTTOM = 64         # pt: the Notes lines stop above the footer
+_LOW_TEXT = re.compile(r"Tf [\d.-]+ ([\d.-]+) Td")
+_LOW_PATH = re.compile(r"[\d.-]+ ([\d.-]+) (?:m|l)\b")
+_LOW_RECT = re.compile(r"[\d.-]+ ([\d.-]+) [\d.-]+ ([\d.-]+) re\b")
+
+
+def lowest_point(ops):
+    """The lowest y (above the footer zone, y > 50) that the page's text, lines and boxes reach."""
+    ys = _drawn_ys(ops)
+    return min(ys) if ys else None
+
+
+def _drawn_ys(ops):
+    ys = []
+    for op in ops:
+        ys += [float(v) for v in _LOW_TEXT.findall(op)] + [float(v) for v in _LOW_PATH.findall(op)]
+        for y, h in _LOW_RECT.findall(op):
+            if abs(float(h)) < 700:                 # a full-page background is not content
+                ys += [float(y), float(y) + float(h)]
+    return sorted(y for y in ys if y > 50)
+
+
+def blank_gap(ops, page_h):
+    """(top, bottom) of the tallest stretch of the page with nothing drawn across it, between the top
+    content and the footer zone; None when the page has no content."""
+    ys = _drawn_ys(ops)
+    if not ys:
+        return None
+    best = (ys[0], NOTES_BOTTOM - 20)                   # under the lowest drawing
+    for lower, upper in zip(ys, ys[1:]):
+        if upper - lower > best[0] - best[1]:
+            best = (upper, lower)
+    return best
+
+
+MIN_LABEL = 7.0           # pt: day numbers and weekday letters are never printed smaller (CVA-2)
+
+
+def label_size(s, size):
+    """Short labels (day numbers, weekday letters: 3 characters or fewer) are at least MIN_LABEL pt so a
+    printed mini calendar stays readable; longer text keeps the size its layout fitted."""
+    return MIN_LABEL if size < MIN_LABEL and len(str(s).strip()) <= 3 else size
+
+
 class Pdf:
     """A tiny PDF writer: text, lines, boxes, filled and rounded shapes. The footer with 'Page X of N'
     is added to every page when the file is saved (only then is N known)."""
@@ -154,14 +231,40 @@ class Pdf:
         self.footer = footer
         self.style_key = style if style in STYLES else None
         self.style = STYLES.get(style) if isinstance(style, str) else style
+        self._fills = []          # per page: [(x0, y0, x1, y1, colour)] in paint order
+        self._current = None      # the page being finished in save() (notes / footer), else the last page
+        self.footer_from = 1      # first page that gets the footer (a framed cover page can skip it)
+        self.auto_notes = True    # CVA-2: a page left more than NOTES_GAP blank gets a ruled Notes area
 
     def new_page(self):
         self.pages.append([])
+        self._fills.append([])
         if self.style and self.style.get("page"):
             self.fill(0, 0, self.w, self.h, self.style["page"])
 
+    def _note_fill(self, x, y, w, h, color):
+        while len(self._fills) < len(self.pages):
+            self._fills.append([])
+        if self.pages and color:
+            self._fills[len(self.pages) - 1].append((min(x, x + w), min(y, y + h), max(x, x + w), max(y, y + h),
+                                                     _rgb(color)))
+
+    def under(self, x, y):
+        """The colour painted under the point (x, y) on the current page (white paper when nothing is)."""
+        colour = (1.0, 1.0, 1.0)
+        index = self._current if getattr(self, "_current", None) is not None else len(self.pages) - 1
+        fills = self._fills[index] if 0 <= index < len(self._fills) else []
+        for x0, y0, x1, y1, c in fills:
+            if x0 - 1 <= x <= x1 + 1 and y0 - 1 <= y <= y1 + 1:
+                colour = c
+        return colour
+
     def text(self, x, y, s, size=11, bold=False, color=None, spacing=0):
+        size = label_size(s, size)
         ops = self.pages[-1]
+        # faded day numbers of the next / last month in a calendar are inactive on purpose: kept as drawn
+        if not re.fullmatch(r"\d{1,2}", str(s).strip()):
+            color = readable(color or (0.0, 0.0, 0.0), self.under(x, y), size) if color else color
         if color:
             ops.append(_c(color))
         if spacing:
@@ -173,9 +276,11 @@ class Pdf:
             ops.append("0 g")
 
     def text_right(self, x_right, y, s, size=11, bold=False, color=None, spacing=0):
+        size = label_size(s, size)
         self.text(x_right - text_width(s, size, bold, spacing) + spacing, y, s, size, bold, color, spacing)
 
     def text_center(self, x_mid, y, s, size=11, bold=False, color=None, spacing=0):
+        size = label_size(s, size)
         self.text(x_mid - (text_width(s, size, bold, spacing) - spacing) / 2, y, s, size, bold, color, spacing)
 
     def line(self, x1, y1, x2, y2, gray=0.7, color=None, width=0.6):
@@ -191,6 +296,7 @@ class Pdf:
         self.pages[-1].append(f"{stroke} {width:g} w {x:.1f} {y:.1f} {w:.1f} {h:.1f} re S 0 G")
 
     def fill(self, x, y, w, h, color):
+        self._note_fill(x, y, w, h, color)
         self.pages[-1].append(f"{_c(color)} {x:.1f} {y:.1f} {w:.1f} {h:.1f} re f 0 g")
 
     def _paint(self, path, fill, stroke, width):
@@ -200,6 +306,8 @@ class Pdf:
 
     def round_rect(self, x, y, w, h, r, fill=None, stroke=None, width=0.8):
         r = max(0.0, min(r, w / 2, h / 2))
+        if fill:
+            self._note_fill(x, y, w, h, fill)
         k = 0.5523 * r
         p = (f"{x + r:.1f} {y:.1f} m {x + w - r:.1f} {y:.1f} l "
              f"{x + w - r + k:.1f} {y:.1f} {x + w:.1f} {y + r - k:.1f} {x + w:.1f} {y + r:.1f} c "
@@ -223,12 +331,43 @@ class Pdf:
         for i, line in enumerate(lines[:2] if len(lines) <= 2 else lines):
             self.text(MARGIN, FOOTER_Y + 4 * (len(lines) - 1) - 8 * i, line, size, color=st["muted"])
 
+    def _add_notes(self):
+        """CVA-2: buyers see half-blank pages as 'unfinished'. A page (not the cover) whose drawing ends
+        more than NOTES_GAP of the page height above the footer gets a quiet ruled Notes area there: real
+        writing space, nothing invented. Pages with pictures are left as they are."""
+        for number, ops in enumerate(self.pages, 1):
+            if number < 2 or not any(" Tj ET" in op for op in ops) or any(op.endswith(" Do") for op in ops):
+                continue
+            texts = sum(" Tj ET" in op for op in ops)
+            shapes = sum(bool(re.search(r" (?:l|re|h) [SfB]\b", op)) for op in ops)
+            if texts <= 4 and shapes < 8:
+                continue                        # an almost empty page stays visible to the Truth Checker
+            gap = blank_gap(ops, self.h)
+            if gap is None or gap[0] - gap[1] < NOTES_GAP * self.h:
+                continue
+            st = self.style or STYLES["A"]
+            saved, self.pages = self.pages, [ops]
+            self._current = number - 1          # colours under the text: this page's own fills
+            try:
+                top, bottom = gap[0] - 30, max(NOTES_BOTTOM, gap[1] + 26)
+                self.text(MARGIN, top, "Notes", 9, bold=True, color=st.get("muted", (0.35, 0.35, 0.35)))
+                y = top - 22
+                while y >= bottom:
+                    self.line(MARGIN, y, self.w - MARGIN, y, color=st.get("line", (0.8, 0.8, 0.8)), width=0.5)
+                    y -= 22
+            finally:
+                self.pages, self._current = saved, None
+
     def save(self, path, title="", meta=None, outlines=None):
+        if self.auto_notes:
+            self._add_notes()
         if self.footer:
             for i, ops in enumerate(self.pages, 1):
-                saved, self.pages = self.pages, [ops]
+                if i < self.footer_from:
+                    continue
+                saved, self.pages, self._current = self.pages, [ops], i - 1
                 self._draw_footer(i, len(saved))
-                self.pages = saved
+                self.pages, self._current = saved, None
         objs = [None, None,
                 "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
                 "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
@@ -310,6 +449,41 @@ class Pdf:
                 f"startxref\n{xref}\n%%EOF\n").encode()
         with open(path, "wb") as f:
             f.write(bytes(out))
+
+
+def simple_cover(pdf, title, subtitle, inside, colors, owner_label="This pack belongs to"):
+    """CVA-2: one shared cover page for the simple printable packs: the title and subtitle sit INSIDE the
+    colour band (never half on, half off), then the real list of what is inside and a name line, so the
+    first page looks finished. `inside` lists the pack's own sections; `colors` has soft/ink/accent/
+    muted/line."""
+    w, h = pdf.w, pdf.h
+    room = w - 2 * MARGIN - 48
+    lines, size = fit_text(title, 30, room, bold=True, max_lines=3, min_size=18)
+    band_h = 44 + len(lines) * size * 1.25 + (34 if subtitle else 6)
+    band_y = h - 60 - band_h
+    pdf.fill(MARGIN, band_y, w - 2 * MARGIN, band_h, colors["soft"])
+    pdf.fill(MARGIN, band_y, 6, band_h, colors["accent"])
+    y = h - 60 - 30 - size * 0.75
+    for line in lines:
+        pdf.text_center(w / 2, y, line, size, bold=True, color=colors["ink"])
+        y -= size * 1.25
+    if subtitle:
+        pdf.text_center(w / 2, y - 6, subtitle, 15, color=colors["accent"])
+    y = band_y - 48
+    if inside:
+        pdf.text(MARGIN, y, "WHAT'S INSIDE", 10, bold=True, color=colors["accent"], spacing=1.0)
+        y -= 26
+        for item in inside[:12]:
+            pdf.circle(MARGIN + 4, y + 3.5, 2.2, fill=colors["accent"])
+            pdf.text(MARGIN + 16, y, item, 12, color=colors["ink"])
+            pdf.line(MARGIN + 16, y - 8, w - MARGIN, y - 8, color=colors["line"], width=0.4)
+            y -= 26
+    # the name block sits at the foot of the page, in a soft panel, so the cover never ends half-way
+    box_y, box_h = 76, 96
+    pdf.fill(MARGIN, box_y, w - 2 * MARGIN, box_h, colors["soft"])
+    pdf.fill(MARGIN, box_y, 6, box_h, colors["accent"])
+    pdf.text(MARGIN + 22, box_y + box_h - 28, owner_label.upper(), 10, bold=True, color=colors["accent"], spacing=1.0)
+    pdf.line(MARGIN + 22, box_y + 26, w - MARGIN - 22, box_y + 26, color=colors["muted"], width=0.8)
 
 
 def pdf_style(path):

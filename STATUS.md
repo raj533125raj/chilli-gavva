@@ -1,6 +1,17 @@
 # STATUS (read this first)
 
-Last updated: 2026-12-07 (CC-BIG-6, branch robot-cc22).
+Last updated: 2026-12-09 (CC-BIG-8, branch robot-cc24).
+
+CC-BIG-8 (products and shop that look worth buying): design_check.py scores every ready/live pack 0-100
+(top 3 problems, evening line). pdf_design now keeps text readable on its fill, labels >= 7pt, auto Notes on
+half-blank content pages, footer_from, simple_cover. premium_covers.py (3 styles, true fact chip, cover/thumb/
+pin from one drawing) + sell_previews.py (5 previews, example page marked) write into <pack>/premium only.
+design_review.py + /pics N: owner sees before|after and approves; only then covers/thumbnail go to Gumroad
+(max 3/day, URL kept; old covers must be deleted by hand). pack_upgrade.py appends one How to use / Quick start
+page to live packs' A4 + Letter PDFs (same zip, truth-checked; owner swaps the file via /files N).
+shop_front.py: site home = free samples > bundles > Budget/Planners/Freelancer/Job search; premium cover on the
+site only after approval; GUMROAD_PROFILE_PLAN.md + one Sunday line. pin_designs.py: 3 A/B/C pins per approved
+pack, posted only inside pinterest_api.run. truth_check reads compressed streams by /Length. CI parity: PASS.
 
 CC-BIG-6 (better drafts, true titles, traffic switches, useful proposals): every Draft names a buyer, an exact
 WHAT'S INSIDE list (3+ parts), the job and a format the builder can make (draft_writer.py; never an app,

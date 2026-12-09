@@ -52,7 +52,12 @@ def _content_streams(data):
     """The page content streams of a PDF (latin-1 text). COA-1: a FlateDecode stream is inflated and an
     embedded font file (its dictionary has /Length1) is not a page. Plain streams are read as before."""
     out = []
-    for head, body in re.findall(r"(<<[^\n]*>>)\s*stream\r?\n(.*?)\r?\nendstream", data, re.S):
+    for m in re.finditer(r"(<<[^\n]*>>)\s*stream\r?\n(.*?)\r?\nendstream", data, re.S):
+        head, body = m.group(1), m.group(2)
+        size = re.search(r"/Length (\d+)(?! \d+ R)", head)
+        if size and m.start(2) + int(size.group(1)) <= len(data):
+            # CVA-2: the exact byte count; a compressed stream may itself end in "\r" (was cut off -> page lost)
+            body = data[m.start(2):m.start(2) + int(size.group(1))]
         if "/Length1" in head:
             continue
         if "/FlateDecode" in head:
