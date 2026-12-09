@@ -100,4 +100,8 @@ def sunday_line(db_path=None, now=None):
     checked = auto.get('discover_check',{},db_path)
     state = (f"Discover {checked['ready']}/{checked['total']} check ayyayi" if checked.get('week') == week(now)
              else 'Discover check kaaledu')
-    return state + '; Store kosam Gumroad > Settings > Profile > Bio, Sections check cheyandi.'
+    try:   # CVF-1: the exact clicks when the profile plan changed (site home groups); else the plain check
+        shop = __import__('shop_front').sunday_line(db_path, now)
+    except Exception:
+        shop = ''
+    return state + '; ' + (shop + '.' if shop else 'Store kosam Gumroad > Settings > Profile > Bio, Sections check cheyandi.')

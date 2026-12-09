@@ -90,7 +90,8 @@ def render(site, models, db_path=None, extra_urls=()):
     guides = [m for m in models if m.get('blog')]
     guide_html = ('<h2>How-to guides</h2><ul>' + ''.join('<li><a href="' + e(m['blog']) + '">How to use ' + e(m['title'])
                   + '</a></li>' for m in guides) + '</ul>') if guides else ''
-    body = '<p>Useful templates and printable packs. Explore the actual previews and choose your download.</p>' + nav + cards(models) + guide_html
+    import shop_front   # CVF-1: free samples first, then bundles, then Budget / Planners / Freelancer / Job search
+    body = shop_front.home_body(models, cards, db_path) + ('<h2>By format</h2>' + nav if groups else '') + guide_html
     selltest_site.safe_path(site, 'index.html').write_text(catalog_page(
         'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
         models[0]['url'] + 'cover.png' if models else '', extra=verification, base=base, db_path=db_path))

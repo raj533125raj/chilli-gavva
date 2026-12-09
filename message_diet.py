@@ -259,7 +259,7 @@ def scheduled(send, db_path=None, now=None):
         if sent:
             if kind=='evening':
                 gumroad_retitle.mark_reported(rendered,db_path)
-                listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path)  # CVD-1, CVE-1
+                listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1
             with connect(db_path) as conn:
                 conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?) AND (category!=? OR ?)',
                              (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,kind=='evening'))
