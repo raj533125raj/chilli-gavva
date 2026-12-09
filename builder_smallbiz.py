@@ -162,16 +162,9 @@ def _lined_box(pdf: Any, x: float, y: float, w: float, h: float, title: str = ""
 
 
 def _cover(pdf: Any, norm: Dict[str, Any]) -> None:
-    pdf.fill(pdf_design.MARGIN, pdf.h - 150, pdf.w - 2 * pdf_design.MARGIN, 85, _COLORS["soft"])
-    lines, size = pdf_design.fit_text(norm["title"], 28, pdf.w - 2 * pdf_design.MARGIN - 40,
-                                      bold=True, max_lines=3, min_size=18)
-    y = pdf.h - 165
-    for line in lines:
-        pdf.text_center(pdf.w / 2, y, line, size, bold=True, color=_COLORS["ink"])
-        y -= size * 1.25
-    pdf.text_center(pdf.w / 2, y - 12, norm["business"], 15, color=_COLORS["accent"])
-    pdf.text_center(pdf.w / 2, 170, "Order form · Customer list · Inventory · Suppliers · Weekly and monthly review", 9,
-                    color=_COLORS["muted"])
+    # CVA-2: the shared simple cover (title inside its band + what is inside + name line)
+    inside = "Order form · Customer list · Inventory · Suppliers · Weekly and monthly review".split(" · ")
+    pdf_design.simple_cover(pdf, norm["title"], norm["business"], inside, _COLORS)
 
 
 def _start(pdf: Any, norm: Dict[str, Any]) -> None:

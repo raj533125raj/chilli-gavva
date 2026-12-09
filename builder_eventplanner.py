@@ -320,7 +320,11 @@ class EventPlannerPdfBuilder:
                                 bg_soft=_hex_rgb(tok.get("surface_soft", tok["bg"])), line=_hex_rgb(tok["line"]),
                                 text_dark=_hex_rgb(tok["ink"]), text_muted=_hex_rgb(tok["muted"]))
             style = self.theme["slug"]
-        self.pdf = pdf_design.Pdf(self.page_size_name, style=style)
+        # CVA-2: every inside page gets the shared footer (title, paper size, Page X of N); the framed
+        # cover page keeps its frame clear
+        self.pdf = pdf_design.Pdf(self.page_size_name, style=style,
+                                  footer=f"{self.spec['title']} · {self.page_size_name} · for personal use")
+        self.pdf.footer_from = 2
         self.w, self.h = self.pdf.w, self.pdf.h
         self.margin = 42.0
         self.content_w = self.w - 2 * self.margin

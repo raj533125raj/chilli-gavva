@@ -160,7 +160,7 @@ def make(source,destination,title,link='',content_count=3):
         pages,provenance=content_pages(source)
         pages,provenance=pages[:content_count],provenance[:content_count]
     if len({size for size,ops in pages})!=1:raise ValueError('Sample preview sizes differ')
-    pdf=pdf_design.Pdf('A4');pdf.w,pdf.h=pages[0][0];pdf.pages=[list(ops) for size,ops in pages]
+    pdf=pdf_design.Pdf('A4');pdf.w,pdf.h=pages[0][0];pdf.pages=[list(ops) for size,ops in pages];pdf.auto_notes=False  # copied pages are already finished (CVA-2)
     pdf.new_page()
     pdf.fill(0,pdf.h-105,pdf.w,105,'#264b49')
     pdf.text(42,pdf.h-65,'FREE SAMPLE - FULL VERSION',22,bold=True,color='#ffffff')

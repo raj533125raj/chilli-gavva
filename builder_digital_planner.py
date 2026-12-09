@@ -73,7 +73,7 @@ THEMES = {
         "paper": "#fbfcfd", "ink": "#1f2933", "muted": "#5f6b73", "accent": "#4f6d7a",
         "soft": "#edf3f6", "line": "#cfd8dc", "tab": "#dce8ee", "tab_active": "#4f6d7a",
         "tab_ink": "#1f2933", "tab_active_ink": "#ffffff", "head": "#4f6d7a", "head_ink": "#ffffff",
-        "head_muted": "#e3edf1", "button": "#6c8a97", "out": "#f1f3f4",
+        "head_muted": "#e3edf1", "button": "#3f5a66", "out": "#f1f3f4",
     },
     "dark": {
         "paper": "#1b1f24", "ink": "#e7ecef", "muted": "#a3afb7", "accent": "#8fb5c5",

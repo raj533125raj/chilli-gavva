@@ -162,16 +162,9 @@ def _table(pdf: Any, title: str, subtitle: str, headers: List[str], rows: int = 
 
 
 def _cover(pdf: Any, norm: Dict[str, Any]) -> None:
-    pdf.fill(pdf_design.MARGIN, pdf.h - 150, pdf.w - 2 * pdf_design.MARGIN, 90, _COLORS["soft"])
-    lines, size = pdf_design.fit_text(norm["title"], 30, pdf.w - 2 * pdf_design.MARGIN - 40,
-                                      bold=True, max_lines=3, min_size=18)
-    y = pdf.h - 170
-    for line in lines:
-        pdf.text_center(pdf.w / 2, y, line, size, bold=True, color=_COLORS["ink"])
-        y -= size * 1.25
-    pdf.text_center(pdf.w / 2, y - 10, norm["child_name"], 16, color=_COLORS["accent"])
-    pdf.text_center(pdf.w / 2, 170, "Chores · Reward chart · Reading · Routines · Homework · Screen time", 9,
-                    color=_COLORS["muted"])
+    # CVA-2: the shared simple cover (title inside its band + what is inside + name line)
+    inside = "Chores · Reward chart · Reading · Routines · Homework · Screen time".split(" · ")
+    pdf_design.simple_cover(pdf, norm["title"], norm["child_name"], inside, _COLORS)
 
 
 def _routine_cards(pdf: Any, title: str) -> None:
