@@ -54,9 +54,32 @@ def make(pack,kind=None,db_path=False):
         if tag and len(tag)<=20 and tag.casefold() not in {t.casefold() for t in tags}:tags.append(tag)
     tags=tags[:10]
     if len(tags)<3:raise ValueError('At least three real search tags are required')
-    description=store_kits.trim_to_word_boundary(problem+' '+info['description'].strip(),3000)
+    # CTD-1/2 + CTC-2: title and first sentence from the real files; claims the files do not back removed.
+    import claim_check
+    import file_facts
+    import listing_truth
+    try:
+        facts=file_facts.read(pack)
+    except (OSError,ValueError,KeyError,zipfile.BadZipFile):
+        facts=None
+    body=info['description'].strip()
+    titles=None
+    if facts:
+        body=claim_check.check(body,facts)[0]
+        true=listing_truth.true_title(facts)
+        if true:
+            problem=file_facts.opening(facts)
+            keyword=' '.join(true.split()[:2]).rstrip(',:')
+            def fit(title,benefit):
+                longer=title+' - '+benefit
+                return longer if len(title)<40 and len(longer)<=80 else title
+            others=[t for t in listing_truth.candidates(facts) if t!=true and len(t)<=70
+                    and not listing_truth.wrong_words(t,facts) and t.lower().startswith(keyword.lower())]
+            titles=(fit(true,a),fit(others[0],b) if others else (true+' - '+b if len(true)+len(b)+3<=80 else fit(true,a)))
+    description=store_kits.trim_to_word_boundary(problem+' '+body,3000)
     fields=listing_fields.parse_fields(info['raw'])
-    result={'A':keyword+' - '+a,'B':keyword+' - '+b,'description':description,
+    result={'A':titles[0] if titles else keyword+' - '+a,'B':titles[1] if titles else keyword+' - '+b,
+            'description':description,'opening':problem,
             'files':files,'tags':tags,'keyword':keyword,'format':kind,
             'details':{label:fields[key] for key,label in (('how_to_use','How to use'),('license','License'),('format','File format'),('size','File size')) if fields[key]}}
     text='\n'.join((result['A'],result['B'],description,', '.join(tags),'\n'.join(files)))
@@ -70,7 +93,8 @@ def make(pack,kind=None,db_path=False):
     if db_path is not False and number:
         import title_tournament
         logged=title_tournament.get(int(number[1]),db_path)
-        if logged and logged['A'] and logged['B']:
+        if logged and logged['A'] and logged['B'] and not (facts and (listing_truth.wrong_words(logged['A'],facts)
+                                                                        or listing_truth.wrong_words(logged['B'],facts))):
             # Same sell-test shape as the profile titles: winning title + ' - ' + its buyer benefit (40-80 chars).
             trial=dict(result,A=logged['A']+' - '+a,B=logged['B']+' - '+b)
             if not sell_ready.check_money_text(trial['A']+'\n'+trial['B']) and not any(

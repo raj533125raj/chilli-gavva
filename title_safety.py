@@ -60,6 +60,8 @@ COMPAT_BEFORE_RX = re.compile(_COMPAT_LEAD + r"(?:" + _LIST_ITEM + r"\s*(?:,|/|,
 PRODUCT_NOUNS = (r"templates?|planners?|trackers?|spreadsheets?|sheets?|workbooks?|dashboards?|kits?|bundles?|"
                  r"packs?|resumes?|journals?|calendars?|organi[sz]ers?|systems?|toolkits?|budgets?|logs?|"
                  r"checklists?|stickers?|printables?|worksheets?|notebooks?|covers?|designs?")
+_FILE_FORMAT_AFTER = {"excel": r"workbooks?|files?|format", "microsoft excel": r"workbooks?|files?|format",
+                      "word": r"documents?|files?|format", "microsoft word": r"documents?|files?|format"}
 _PRODUCT_AFTER_RX = re.compile(r"^\s+(?:[A-Za-z-]+\s+){0,2}(?:" + PRODUCT_NOUNS + r")\b", re.I)
 _STORE_ALT = "|".join(re.escape(b) for b in sorted(STORE_BRANDS, key=len, reverse=True))
 _STORE_PHRASE_RX = re.compile(
@@ -80,6 +82,9 @@ def brand_role(text, m):
         return "store"
     before = text[max(0, m.start() - 120):m.start()]
     before = re.split(r"[.!?:;\n]\s", before)[-1]
+    if _FILE_FORMAT_AFTER.get(brand) and re.match(r"\s+(?:" + _FILE_FORMAT_AFTER[brand] + r")\b",
+                                                  text[m.end():m.end() + 20], re.I):
+        return "compat"      # "the Excel workbook" / "Word document" names the file format, not our product
     if _PRODUCT_AFTER_RX.match(text[m.end():m.end() + 40]):
         # "for Notion users" / "Templates for LinkedIn profiles" describe the buyer's app, not our name.
         if re.search(r"\b(?:for|in|with|into|on)\s+$", before, re.I) and not re.search(r"^\s+(?:" + PRODUCT_NOUNS + r")\b", text[m.end():m.end() + 30], re.I):
@@ -100,7 +105,7 @@ def tidy(text):
     out = re.sub(r"(?:\s*,){2,}", ",", out)
     out = re.sub(r"\b(for|in|on|with|from|into|via|and|or)\s*,\s*", r"\1 ", out, flags=re.I)
     out = re.sub(r",\s*(and|or)\s*([.;:!?]|$)", r"\2", out, flags=re.I | re.M)
-    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    out = re.sub(r"[ \t]+([,.;:!?])(?=\s|$)", r"\1", out)     # never ".xlsx" / ".pdf" extensions
     out = re.sub(r",(?=[.;:!?])", "", out)
     out = re.sub(r"[ \t]{2,}", " ", out)
     return out.strip()

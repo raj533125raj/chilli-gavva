@@ -31,7 +31,9 @@ class Builder(ReadyPacksFixture):
         result = builder.build(self.pack,self.db,self.products)
         self.assertTrue(result.zip_path.is_file());self.assertTrue(result.cover_path.is_file())
         self.assertEqual(result.aid,51);self.assertLessEqual(len(result.tags),5)
-        self.assertIn('Scattered records',result.description)
+        self.assertTrue(result.description.startswith('<p>A budget sheet spreadsheet with 2 tabs'))  # CTD-2: opening from the files
+        self.assertEqual(result.description.count('A budget sheet spreadsheet with 2 tabs'),1)
+        self.assertIn('Open the .xlsx file',result.description)
         self.assertIn('<p>',result.description)
         self.assertNotIn('Draft:',result.name)
         self.assertFalse(result.create_args('https://files.example.com/pack')['published'])

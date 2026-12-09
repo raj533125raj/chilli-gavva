@@ -41,7 +41,28 @@ TITLES={kind:title.replace(' For Organizing ',' Organizing ').replace(' For Reco
         for kind,title in TITLES.items()}
 
 
+def _facts(pack):
+    """CTD-1: the real buyer files' facts, or None when product.zip cannot be read."""
+    import file_facts
+    try:
+        return file_facts.read(pack)
+    except (OSError,ValueError,KeyError,zipfile.BadZipFile):
+        return None
+
+
 def title_choice(pack,kind):
+    """CTD-1: buyer + job + format from the real files (file_facts); the old fixed per-kind title
+    ('Families Budget ...', 'Applicants Resume Bundle ...') only when the files cannot be read."""
+    import listing_truth
+    facts=_facts(pack)
+    if facts:
+        title=listing_truth.true_title(facts)
+        if title:
+            return title,facts.get('buyer') or ''
+    return _fixed_title_choice(pack,kind)
+
+
+def _fixed_title_choice(pack,kind):
     """Keep real Freelancer/Student topics when the broad format profile differs."""
     import product_builder
     source=sell_ready.truth_source(Path(pack))
@@ -61,12 +82,22 @@ def title_choice(pack,kind):
 
 
 def problem_choice(pack,kind):
+    """CTD-2: the first sentence names THIS pack's own files (file_facts.opening), so no two listings open
+    with the same line; the old shared per-kind line only when the files cannot be read."""
+    import file_facts
+    facts=_facts(pack)
+    if facts:
+        return file_facts.opening(facts)
     if kind=='notion' and title_choice(pack,kind)[1]=='Students':
         return 'Student notes and study plans are hard to follow when they live in separate files.'
     return selltest_listings.PROFILES[kind][3]
 
 
-def short_title(title,kind,buyer=None):
+def short_title(title,kind,buyer=None,pack=None):
+    facts=_facts(pack) if pack is not None else None
+    if facts:
+        import listing_truth   # CTD-1: <= 70 chars, no buyer / type word the files do not back
+        return bool(title) and not listing_truth.wrong_words(title,facts)
     words=re.findall(r"[\w'-]+",title)
     buyer=buyer or TITLES[kind].split()[0]
     terms={selltest_listings.PROFILES[kind][0].split()[0].lower()}
@@ -110,7 +141,7 @@ def evaluate(pack,kind,listing=None,first_image=None,expected_image=None,sample=
             with zipfile.ZipFile(Path(sample)/'product.zip') as archive:
                 sample_ok=sample_ok and paid_url in archive.read('README.txt').decode().splitlines() and paid_url.encode() in archive.read('sample.pdf')
         except (OSError,ValueError,zipfile.BadZipFile,KeyError):pass
-    checks=[('title',short_title(fields['title'],kind,title_choice(pack,kind)[1]),'Title lo buyer + product 6 words lopala pettandi.'),
+    checks=[('title',short_title(fields['title'],kind,title_choice(pack,kind)[1],pack),'Title lo buyer + product 6 words lopala pettandi.'),
             ('inside',bool(first_image and expected_image and Path(first_image).is_file() and Path(first_image).read_bytes()==expected_image),'First gallery image lo real inside page pettandi.'),
             ('problem',fields['description'].startswith(problem_choice(pack,kind)),'Description first line buyer problem tho start cheyandi.'),
             ('files',bool(files) and declared==files,'What you get lo actual ZIP file names maatrame pettandi.'),
@@ -132,7 +163,11 @@ def prepare(pack,kind,aid,db_path=None,products_dir=None,*,paid_url=None):
     image,page=inside_image(pack)
     buffer=io.BytesIO();image.save(buffer,'PNG');image_bytes=buffer.getvalue()
     copy['B'],buyer=title_choice(pack,kind)
-    original_problem=selltest_listings.PROFILES[kind][3]
+    facts=_facts(pack)
+    if facts and len(copy['B'])<40:   # lint wants 40+, truth allows <= 70: lengthen only with proven file facts
+        import listing_truth
+        copy['B']=listing_truth.fit_title(copy['B'],facts)
+    original_problem=copy.get('opening') or selltest_listings.PROFILES[kind][3]
     if copy['description'].startswith(original_problem):
         copy['description']=problem_choice(pack,kind)+copy['description'][len(original_problem):]
     # Use the optimized B as the main staged title. This never changes the live
@@ -143,7 +178,7 @@ def prepare(pack,kind,aid,db_path=None,products_dir=None,*,paid_url=None):
     import listing_lint
     failures=[name for name,level,_ in listing_lint.quality_checks(listing,pack,copy['keyword']) if level=='FAIL']
     if failures:raise ValueError('Improved listing gate: '+', '.join(failures))
-    if not short_title(copy['B'],kind,buyer):raise ValueError('Buyer title rule failed')
+    if not short_title(copy['B'],kind,buyer,pack):raise ValueError('Buyer title rule failed')
     products=Path(products_dir) if products_dir else pack.parent.parent
     sample=products/'samples'/pack.name
     paid=paid_url if paid_url is not None else next((row['url'] for row in tg_listed.all_listed(db_path) if row['id']==aid),None)
