@@ -2958,6 +2958,14 @@ def _build_all(args):
         print("Product Builder: no new approved niche drafts.")
     for r in results:
         print(f"Product Builder: draft #{r['id']} -> {r['status']} {r.get('folder') or r.get('reason') or ''}")
+    if os.environ.get("CHILLI_TEST") != "1":
+        try:   # CVA-1: once a day, a design score for every ready / live pack (read-only, evening line)
+            import design_check
+            scored = design_check.daily(args.db)
+            if scored is not None:
+                print(f"Design check: {len(scored)} packs scored")
+        except Exception as exc:
+            print(f"Design check skipped: {type(exc).__name__}")
 
 
 if __name__ == "__main__":
