@@ -2966,6 +2966,13 @@ def _build_all(args):
                 print(f"Design check: {len(scored)} packs scored")
         except Exception as exc:
             print(f"Design check skipped: {type(exc).__name__}")
+        try:   # CVD-1: new designs for live packs, shown to the owner first (/pics); nothing goes live here
+            import design_review
+            ready = design_review.prepare(args.db)
+            if ready:
+                print(f"Design review: {len(ready)} packs have new designs for the owner")
+        except Exception as exc:
+            print(f"Design review skipped: {type(exc).__name__}")
 
 
 if __name__ == "__main__":
