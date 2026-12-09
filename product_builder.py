@@ -2973,6 +2973,12 @@ def _build_all(args):
                 print(f"Design review: {len(ready)} packs have new designs for the owner")
         except Exception as exc:
             print(f"Design review skipped: {type(exc).__name__}")
+        try:   # CVE-1: one useful page per live pack (local files, max 3 a day; Gumroad file stays until /files)
+            import pack_upgrade
+            for aid, state, note in pack_upgrade.upgrade_live(args.db):
+                print(f"Pack upgrade: #{aid} {state} ({note})")
+        except Exception as exc:
+            print(f"Pack upgrade skipped: {type(exc).__name__}")
 
 
 if __name__ == "__main__":
