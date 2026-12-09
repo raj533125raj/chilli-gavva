@@ -10,6 +10,8 @@ brand names are hard failures, never suggestions.
 """
 import argparse
 import re
+
+import title_safety
 import sys
 from pathlib import Path
 
@@ -302,7 +304,7 @@ GARBLE_PATTERNS = (
     ("dangling 'does not'", re.compile(
         r"\b(?:does|do|did|will|can|should|would|must)\s+not\s+(?:interviews|results|income|jobs|placements|savings|"
         r"outcomes|earnings|profits|grades|approvals)\b|\b(?:does|do)\s+not\s+\w+s\s+or\s+\w+s\b", re.I)),
-    ("repeated word", re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.I)),
+    ("repeated word", re.compile(r"\b([A-Za-z]{2,})\s+\1\b(?![.\w-]*\.[A-Za-z]{2,4}\b)", re.I)),   # not "CONTENTS CONTENTS.txt"
     ("empty brackets", re.compile(r"\(\s*\)|\[\s*\]|\{\s*\}")),
     ("broken grammar", re.compile(
         r"\b(?:summaries|charts|tabs|sheets|files|templates|lines|pages)\s+(?:shows|updates|provides|gives|makes|includes|helps)\b",
@@ -391,6 +393,8 @@ def quality_checks(text, pack_folder=None, main_keyword=None):
         ("tag length", all(len(tag) <= TAG_MAX_LEN for tag in tags), "Prathi Tag 20 characters lopala pettandi."),
         ("brands", not brand.search("\n".join((title, ", ".join(tags)))) and not misused_brands(body),
          "Brand names teesesi product pani gurinchi rayandi."),
+        ("condition words", not title_safety.condition_words("\n".join((title, body))),
+         "ADHD lanti condition words promise ga vaadakandi; neutral ga rayandi (focus planner, for adults)."),
         ("clean text", not garble_issues("\n".join((title, body))),
          "Virigina vaakyalu (',,', 'on and', repeat words) sari cheyandi."),
         ("money", _check_money(text) is None, "Public text lo amounts teeseyandi; price owner decide chestaru."),

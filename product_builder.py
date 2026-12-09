@@ -1108,7 +1108,9 @@ _DEFAULT_TRACKER = {"name": "Job Applications", "columns": [
 
 
 def _slug(text, maxlen=40):
-    return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")[:maxlen].strip("-") or "product"
+    import title_safety   # lead ADD-ON: buyer file names never carry a condition word ("adhd-student-planner")
+    text = title_safety.CONDITION_RX.sub(" ", title_safety.neutral_condition(str(text)))
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:maxlen].strip("-") or "product"
 
 
 def _sheet_name(text):

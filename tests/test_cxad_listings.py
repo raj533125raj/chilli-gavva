@@ -33,7 +33,7 @@ class EveryFormatCopyTests(unittest.TestCase):
                         self.assertTrue(title.startswith(copy['keyword']))
                         self.assertTrue(40<=len(title)<=80)
                         self.assertNotRegex(title,r'(?i)chilli|gavva|gumroad|notion|excel|canva|goodnotes')
-                    self.assertTrue(copy['description'].startswith(listings.PROFILES[kind][3]))
+                    self.assertTrue(copy['description'].startswith(copy['opening']))   # CTD-2: opening from the real files
                     with zipfile.ZipFile(pack/'product.zip') as archive:
                         self.assertEqual(copy['files'],sorted(n for n in archive.namelist() if not n.endswith('/')))
                     self.assertTrue(3<=len(copy['tags'])<=10)

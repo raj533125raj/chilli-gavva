@@ -62,6 +62,16 @@ def title_choice(pack,kind):
     return _fixed_title_choice(pack,kind)
 
 
+def staged_title(pack,kind):
+    """title_choice, lengthened to the 40+ characters the listing lint wants with proven file facts only."""
+    title,buyer=title_choice(pack,kind)
+    facts=_facts(pack)
+    if facts and len(title)<40:
+        import listing_truth
+        title=listing_truth.fit_title(title,facts)
+    return title,buyer
+
+
 def _fixed_title_choice(pack,kind):
     """Keep real Freelancer/Student topics when the broad format profile differs."""
     import product_builder
@@ -162,11 +172,7 @@ def prepare(pack,kind,aid,db_path=None,products_dir=None,*,paid_url=None):
     copy=selltest_listings.make(pack,kind)
     image,page=inside_image(pack)
     buffer=io.BytesIO();image.save(buffer,'PNG');image_bytes=buffer.getvalue()
-    copy['B'],buyer=title_choice(pack,kind)
-    facts=_facts(pack)
-    if facts and len(copy['B'])<40:   # lint wants 40+, truth allows <= 70: lengthen only with proven file facts
-        import listing_truth
-        copy['B']=listing_truth.fit_title(copy['B'],facts)
+    copy['B'],buyer=staged_title(pack,kind)
     original_problem=copy.get('opening') or selltest_listings.PROFILES[kind][3]
     if copy['description'].startswith(original_problem):
         copy['description']=problem_choice(pack,kind)+copy['description'][len(original_problem):]

@@ -184,6 +184,8 @@ def title_issues(title):
         issues.append("medical/health claim")
     if HYPE_RX.search(text):
         issues.append("hype/guaranteed claim")
+    if condition_words(text):
+        issues.append("condition word as a promise (neutral wording only)")
     return issues
 
 
@@ -202,6 +204,7 @@ def rewrite_title(title):
             return ""
         return BRAND_WORDS.get(m.group(1).lower(), "")
     text = BRAND_RX.sub(repl, text)
+    text = neutral_condition(text)
     text = MEDICAL_RX.sub("", text)
     text = HYPE_RX.sub("", text)
     text = tidy(re.sub(r"\s{2,}", " ", text)).strip(" -:|,")
@@ -217,6 +220,76 @@ def sanitize_title(title):
     if remaining or len(rewritten) < 8:
         return "", issues + remaining
     return rewritten, issues
+
+
+# Lead ADD-ON (9 Dec): a condition word used as a promise or target ("designed specifically for ADHD learners",
+# "ADHD Planner", file "adhd-student-planner.pdf") reads as a medical claim. Neutral wording only; an honest
+# negation ("not a treatment for ADHD") stays.
+CONDITION = (r"adhd|add/adhd|autism|autistic|asperger'?s?|dyslexi[ac]|dyspraxi[ac]|ocd|ptsd|bipolar|"
+             r"neurodivergent|neurodiverse|executive dysfunction")
+_COND = r"(?:" + CONDITION + r")(?:\s*(?:and|or|/|,|&)\s*(?:" + CONDITION + r"))*"
+CONDITION_RX = re.compile(r"\b" + _COND + r"\b", re.I)
+_COND_FRIENDLY = re.compile(r"\b" + _COND + r"[- ](?:friendly|focused|brains?|minds?)\b", re.I)
+_COND_BEFORE_FOCUS = re.compile(r"\b" + _COND + r"[- ]+(?=focus\b)", re.I)
+_COND_BEFORE_NOUN = re.compile(r"\b" + _COND + r"[- ]+(?=(?:" + PRODUCT_NOUNS + r"|printables?|daily|weekly|routine)\b)", re.I)
+_COND_TRAILING = re.compile(r"[ \t]+(?:for|with)[ \t]+(?:people[ \t]+with[ \t]+)?" + _COND + r"\b(?=[ \t]*(?:[.,;:!?)\n|-]|$))", re.I)
+_COND_PEOPLE = re.compile(r"\b(?:people|adults|students|learners|kids|children|teens)[ \t]+with[ \t]+" + _COND + r"\b", re.I)
+_COND_BEFORE_WORD = re.compile(r"\b" + _COND + r"[- ]+(?=[A-Za-z])", re.I)
+
+
+def _cond_negated(text, start):
+    """'not a treatment for ADHD', 'no ADHD claims': a negation earlier in the same sentence keeps the words."""
+    return bool(re.search(r"\b(?:not|no|never|without|nor|cannot|isn't|doesn't|don't|n't)\b[^.!?\n]{0,40}$",
+                          text[max(0, start - 60):start], re.I))
+
+
+def neutral_condition(text):
+    """'ADHD Planner' -> 'Focus Planner', 'for ADHD adults' -> 'for adults', 'ADHD-friendly' -> 'simple',
+    'daily planner for ADHD' -> 'daily planner'. Negated uses stay; tidy() closes the gaps."""
+    src = str(text or "")
+    out = src
+
+    def at_start(pos):
+        return not out[:pos].strip() or bool(re.search(r"[.!?\n]\s*$", out[:pos]))
+
+    def sub(rx, make):
+        nonlocal out
+        out = rx.sub(lambda m: m.group(0) if _cond_negated(out, m.start() + CONDITION_RX.search(m.group(0)).start())
+                     else make(m), out)
+
+    def word(w, m):
+        title_case = at_start(m.start()) or (m.group(0)[:1].isupper() and m.group(0)[1:2].isupper()
+                                             and bool(re.search(r"\b[A-Z][a-z]+\b", out[m.end():m.end() + 20])))
+        return w.capitalize() if title_case else w
+
+    sub(_COND_FRIENDLY, lambda m: word("simple", m))
+    sub(_COND_PEOPLE, lambda m: m.group(0).split()[0])
+    sub(_COND_TRAILING, lambda m: "")
+    sub(_COND_BEFORE_FOCUS, lambda m: "")
+    sub(_COND_BEFORE_NOUN, lambda m: word("focus", m) + " ")
+    sub(_COND_BEFORE_WORD, lambda m: "")
+    if out == src:
+        return out
+    out = re.sub(r"\b([Aa])n ((?:simple|focus|Simple|Focus)\b)", r"\1 \2", out)
+    if src[:1].isupper():
+        out = re.sub(r"^(\s*)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out)
+    return tidy(out)
+
+
+_FILE_NAME_TAIL = re.compile(r"[\w-]*\.(?:pdf|xlsx|xls|docx|csv|md|txt|zip|png|jpe?g)\b", re.I)
+
+
+def condition_words(text, files=False):
+    """Condition words still used as a promise / target (not negated). A file name ('adhd-planner.pdf') is
+    reported only with files=True (the new-listing gate asks for a rename)."""
+    text = str(text or "")
+    found = []
+    for m in CONDITION_RX.finditer(text):
+        in_file = bool(_FILE_NAME_TAIL.match(text, m.end())) or bool(re.match(r"[\w-]*\.\w{2,4}\b", text[m.end():]))
+        if _cond_negated(text, m.start()) or (in_file and not files):
+            continue
+        found.append(m.group(0))
+    return found
 
 
 def _drop_unless_negated(rx, text):
@@ -238,6 +311,7 @@ def sanitize_claim_text(text, *, evidence=None):
     out = re.sub(r"\*([^*\n]+)\*", r"\1", out)
     out = re.sub(r"`([^`]+)`", r"\1", out)
     out = clean_brand_text(out) if "\n" not in out else "\n".join(clean_brand_text(line) for line in out.split("\n"))
+    out = "\n".join(neutral_condition(line) for line in out.split("\n"))
     out = _drop_unless_negated(MEDICAL_RX, out)
     out = _drop_unless_negated(HYPE_RX, out)
     evidence_text = re.sub(r"[^a-z0-9]+", "", " ".join(str(x).lower() for x in (evidence or [])))

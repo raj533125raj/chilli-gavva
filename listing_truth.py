@@ -147,11 +147,11 @@ def fit_title(title, facts, low=40):
     if not title or len(title) >= low:
         return title
     sizes = facts.get("pdf_sizes") or []
-    pages = sorted(set((facts.get("pages") or {}).values()))
+    pages = sorted({p for p in (facts.get("pages") or {}).values() if isinstance(p, int)})
     extras = []
     if len(sizes) >= 2:
         extras.append(" in " + " and ".join(sizes[:2]) + " Sizes")
-    if facts.get("sheet_count", 0) >= 2:
+    if (facts.get("sheet_count") or 0) >= 2:
         extras.append(f" with {facts['sheet_count']} Tabs")
     if len(pages) == 1 and pages[0] >= 2:
         extras.append(f", {pages[0]} Pages")
@@ -210,22 +210,55 @@ def topic_mismatch(text, facts):
     return out
 
 
-def check(title, description, facts, others=(), delivery=None):
+def check(title, description, facts, others=(), delivery=None, title_facts=None):
     """All TB / TC / TD / TF (+ TI download wording) problems of one listing (reasons, [] = clean)."""
     import claim_check
     import listing_lint
     text = _plain(description)
     reasons = [f"garbled: {g}" for g in listing_lint.garble_issues(title + "\n" + text)]
     reasons += [f"claim: {r}" for _s, r in claim_check.check(text, facts)[1]]
-    reasons += wrong_words(title, facts)
+    reasons += wrong_words(title, title_facts or facts)   # a free sample's title names its paid pack
     reasons += [f"page talks about {t}, files are not" for t in topic_mismatch(text, facts)]
     reasons += file_facts.delivery_problems(text, delivery)
+    import title_safety   # lead ADD-ON: condition words as a promise; near-copy products
+    reasons += [f"condition word as a promise: {w}" for w in dict.fromkeys(
+        title_safety.condition_words(title + "\n" + text))]
+    peer_texts = [_plain(o.get("description")) for o in others]
+    common = template_words([text] + peer_texts)
+    for peer in peer_texts:
+        if near_copy(text, peer, common):
+            reasons.append("near-copy of another listing")
+            break
     for other in others:
         if other.get("name") and (str(other["name"]).casefold() == title.casefold() or title_overlap(title, other["name"]) >= 0.8):
             reasons.append("same title as another listing")
         if first_sentence(other.get("description")) and first_sentence(other.get("description")) == first_sentence(description):
             reasons.append("same first sentence as another listing")
     return list(dict.fromkeys(reasons))
+
+
+def near_copy(left, right, common=frozenset(), limit=0.93):
+    """Near-copy products: their DISTINCTIVE words (template words shared by most listings removed) overlap
+    >= 93% (four different resume kits of one shape reach 0.89), at least 8 distinctive words each."""
+    a, b = _tokens(left) - common, _tokens(right) - common
+    return min(len(a), len(b)) >= 8 and len(a & b) / max(len(a), len(b)) >= limit
+
+
+def template_words(texts):
+    """Words found in at least half of the shop's listings (shared section headings, FAQ, license lines)."""
+    sets = [_tokens(t) for t in texts if t]
+    if len(sets) < 3:
+        return frozenset()
+    from collections import Counter
+    counts = Counter(w for s in sets for w in s)
+    return frozenset(w for w, n in counts.items() if n * 2 >= len(sets))
+
+
+def file_name_problems(facts):
+    """Buyer file names with a condition word ('adhd-student-planner.pdf'): rename before listing."""
+    import title_safety
+    return [f"file name uses a condition word: {n}" for n in facts.get("buyer_files", [])
+            if title_safety.condition_words(re.sub(r"[-_]+", " ", n), files=True)]
 
 
 def gate(name, description, pack_or_zip, live=(), exclude_id=None, sample=False):
@@ -238,13 +271,34 @@ def gate(name, description, pack_or_zip, live=(), exclude_id=None, sample=False)
     if target.is_dir() and not (target / file_facts.DELIVERY_ZIP).is_file():
         zips = sorted(target.glob("*.zip"))
         target = zips[0] if len(zips) == 1 else target
+    import zipfile
     try:
         facts = file_facts.read(target)
-    except (OSError, ValueError, KeyError) as error:
-        return [f"buyer files chadavaledu: {error}"]
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
+        return [f"buyer files chadavaledu: {error}"]   # cannot prove the text: hold
     text = str(description or "")
     if sample:
         text = re.sub(r"(?is)<p>\s*Full version:.*?</p>", "", text)
     others = [r for r in live if str(r.get("id")) != str(exclude_id or "")]
-    return check(str(name or ""), text, facts, others)
+    title_facts = _paid_pack_facts(target) if sample else None
+    return check(str(name or ""), text, facts, others, title_facts=title_facts) + file_name_problems(facts)
+
+
+def _paid_pack_facts(sample_dir):
+    """The paid pack's facts for a free sample (sample.json full_pack_id -> products/upload/<id>-*)."""
+    import json
+    from pathlib import Path
+    folder = Path(sample_dir) if Path(sample_dir).is_dir() else Path(sample_dir).parent
+    try:
+        aid = int(json.loads((folder / "sample.json").read_text()).get("full_pack_id"))
+    except (OSError, ValueError, TypeError):
+        return None
+    for root in (folder.parent.parent / "upload", folder.parent):
+        for pack in sorted(root.glob(f"{aid}-*")) if root.is_dir() else ():
+            if pack != folder and (pack / file_facts.DELIVERY_ZIP).is_file():
+                try:
+                    return file_facts.read(pack)
+                except (OSError, ValueError, KeyError):
+                    return None
+    return None
 

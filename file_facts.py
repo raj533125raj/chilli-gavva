@@ -95,7 +95,9 @@ def _base_stem(name):
 
 
 def _topic_words(name):
+    import title_safety   # lead ADD-ON: a condition word in a file name is never a topic word
     stem = re.sub(r"[-_.]+", " ", _base_stem(name)).lower()
+    stem = title_safety.CONDITION_RX.sub(" ", stem)
     return re.sub(r"\b(?:v\d+|final|copy)\b", " ", stem).split()
 
 
@@ -161,9 +163,10 @@ def read(pack):
     if pack.is_dir():
         try:
             import title_truth
-            facts["product_name"] = title_truth.product_name(pack)
-            facts["buyer"] = buyer_words(facts["product_name"], title_truth.buyer_line(pack)) \
-                or title_truth.buyer_for(pack)
+            import title_safety
+            facts["product_name"] = title_safety.neutral_condition(title_truth.product_name(pack))
+            facts["buyer"] = title_safety.neutral_condition(
+                buyer_words(facts["product_name"], title_truth.buyer_line(pack)) or title_truth.buyer_for(pack))
         except (OSError, ValueError, ImportError):
             pass
     return facts
@@ -295,8 +298,10 @@ def qualifier(facts):
         if re.search(rx, name.lower()) and not re.search(rx, core):
             bad.update(re.findall(r"[a-z]+", kind))
             bad.update(re.findall(r"[a-z]+", " ".join(re.findall(rx, name.lower()))))
+    import title_safety   # a product noun ("Tracker", "Kit") is never a style word
+    nouns = re.compile(r"^(?:" + title_safety.PRODUCT_NOUNS + r")$", re.I)
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'-]*", name)
-             if w.lower() not in _QUALIFIER_DROP and w.lower() not in bad]
+             if w.lower() not in _QUALIFIER_DROP and w.lower() not in bad and not nouns.match(w)]
     if not [w for w in words if w.lower() not in have]:
         return ""
     return " ".join(w[:1].upper() + w[1:] for w in words[:4])

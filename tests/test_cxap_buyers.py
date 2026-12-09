@@ -36,7 +36,9 @@ class AllFormatBuyerTests(unittest.TestCase):
                     self.assertEqual(row['after']['top_fixes'],['Free sample lo current paid Pack link pettandi: /listed N <link>; /upload N sample.'])
                     self.assertTrue(all(ok for key,ok in row['after']['checks'].items() if key!='sample'))
                     fields=__import__('listing_fields').parse_fields(Path(row['listing']).read_text())
-                    self.assertEqual(len(fields['title'].split()),6)
+                    # CTD-1: true titles from the files replace the fixed six-word titles (<= 80 chars, buyer rule)
+                    self.assertLessEqual(len(fields['title']),80)
+                    self.assertTrue(buyer.short_title(fields['title'],kind,None,pack))
                     import listing_lint
                     self.assertEqual([name for name,level,_ in listing_lint.quality_checks(Path(row['listing']).read_text(),pack,fields['main_keyword']) if level=='FAIL'],[])
                     with zipfile.ZipFile(pack/'product.zip') as archive:
@@ -58,8 +60,10 @@ class AllFormatBuyerTests(unittest.TestCase):
                 pack=upload_pack.make(products/folder,products/'upload')
                 row=buyer.prepare(pack,kind,aid,db,products)
                 title=__import__('listing_fields').parse_fields(Path(row['listing']).read_text())['title']
-                self.assertIn('Invoice' if kind=='sheets' else 'Study',title)
-                self.assertTrue(title.startswith(audience.title()))
+                # CTD-1: the buyer stays; the topic comes from the files (the sheets spec holds a budget sheet,
+                # not invoices, so "Invoice" may not be claimed)
+                self.assertIn(audience.title().rstrip('s'),title)
+                self.assertNotIn('Invoice',title)
                 self.assertTrue(row['after']['checks']['title'])
 
     def test_current_sample_link_and_real_loader(self):

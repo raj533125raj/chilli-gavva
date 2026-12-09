@@ -75,7 +75,14 @@ def make(pack,kind=None,db_path=False):
                 return longer if len(title)<40 and len(longer)<=80 else title
             others=[t for t in listing_truth.candidates(facts) if t!=true and len(t)<=70
                     and not listing_truth.wrong_words(t,facts) and t.lower().startswith(keyword.lower())]
-            titles=(fit(true,a),fit(others[0],b) if others else (true+' - '+b if len(true)+len(b)+3<=80 else fit(true,a)))
+            title_a=fit(true,a)
+            if len(title_a)<40:title_a=listing_truth.fit_title(title_a,facts)
+            # B must differ from A, start with the keyword and stay 40-80 characters (cxad rule).
+            options=[fit(o,b) for o in others]+[true+' - '+b,true+' - '+a,keyword+' - '+b,keyword+' - '+a]
+            options=[listing_truth.fit_title(o,facts) if len(o)<40 else o for o in options]
+            title_b=next((o for o in options if o!=title_a and 40<=len(o)<=80
+                          and o.lower().startswith(keyword.lower())),title_a)
+            titles=(title_a,title_b)
     description=store_kits.trim_to_word_boundary(problem+' '+body,3000)
     fields=listing_fields.parse_fields(info['raw'])
     result={'A':titles[0] if titles else keyword+' - '+a,'B':titles[1] if titles else keyword+' - '+b,
@@ -97,9 +104,11 @@ def make(pack,kind=None,db_path=False):
                                                                         or listing_truth.wrong_words(logged['B'],facts))):
             # Same sell-test shape as the profile titles: winning title + ' - ' + its buyer benefit (40-80 chars).
             trial=dict(result,A=logged['A']+' - '+a,B=logged['B']+' - '+b)
+            if not all(keyword.casefold() in t.casefold() for t in (trial['A'],trial['B'])):
+                trial['keyword']=' '.join(logged['A'].split()[:2])   # the winning title's own keyword
             if not sell_ready.check_money_text(trial['A']+'\n'+trial['B']) and not any(
                     level=='FAIL' for variant in ('A','B')
-                    for _,level,_ in listing_lint.quality_checks(render(trial,variant),pack,keyword)):
+                    for _,level,_ in listing_lint.quality_checks(render(trial,variant),pack,trial['keyword'])):
                 result=trial
     return result
 

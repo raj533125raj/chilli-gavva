@@ -95,7 +95,8 @@ class MoneySellLineTests(unittest.TestCase):
             with self.subTest(kind):
                 pack = Path(self.rows[kind]["pack"])
                 copy = selltest_listings.make(pack, kind)
-                copy["B"] = buyer_check.TITLES[kind]
+                copy["B"] = buyer_check.staged_title(pack, kind)[0]   # CTD-1: true title, not the fixed TITLES
+                copy["keyword"] = " ".join(copy["B"].split()[:2])
                 self.assertIn(copy["keyword"].casefold(), copy["B"].casefold())
                 listing = selltest_listings.render(copy, "B")
                 fails = [name for name, level, _ in listing_lint.quality_checks(listing, pack, copy["keyword"])

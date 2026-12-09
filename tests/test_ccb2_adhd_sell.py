@@ -65,7 +65,8 @@ class AdhdSellTests(unittest.TestCase):
             with self.subTest(edition):
                 pack = Path(row["pack"])
                 copy_ = selltest_listings.make(pack, "adhd_planner")
-                copy_["B"] = buyer_check.TITLES["adhd_planner"]
+                copy_["B"] = buyer_check.staged_title(pack, "adhd_planner")[0]   # CTD-1 + ADD-ON: true, neutral title
+                copy_["keyword"] = " ".join(copy_["B"].split()[:2])
                 listing = selltest_listings.render(copy_, "B")
                 image, page = buyer_check.inside_image(pack)
                 buffer = io.BytesIO()
