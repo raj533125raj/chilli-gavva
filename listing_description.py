@@ -11,7 +11,7 @@ def compatibility(archive, names, linked=False):
     exts={__import__('pathlib').Path(name).suffix.lower() for name in names}
     result=[]
     if '.xlsx' in exts:
-        result.append('XLSX workbook: Microsoft Excel, or import a copy into Google Sheets and check the layout and formulas after import.')
+        result.append('XLSX workbook: opens in Microsoft Excel, or import a copy into Google Sheets and check the layout and formulas after import.')
     if '.pdf' in exts:
         sizes=set()
         for name in names:

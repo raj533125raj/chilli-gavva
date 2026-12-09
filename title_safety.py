@@ -14,9 +14,11 @@ BRAND_WORDS = {
     "canva": "design app",
     "goodnotes": "note app",
     "excel": "spreadsheet",
+    "microsoft excel": "spreadsheet",
     "google sheets": "spreadsheet",
-    "microsoft word": "document editor",
-    "word": "document editor",
+    "google docs": "online document",
+    "microsoft word": "word processor",
+    "word": "word processor",
     "cricut": "cutting machine",
     "disney": "cartoon",
     "etsy": "marketplace",
@@ -28,15 +30,114 @@ BRAND_WORDS = {
     "photoshop": "image editor",
     "illustrator": "vector editor",
 }
+# CTB-1: store names are where the buyer already is; they are never a compatibility line.
+STORE_BRANDS = {"gumroad", "payhip", "etsy", "amazon", "shopify", "kofi", "ko-fi", "topmate", "instamojo"}
+# Apps and platforms a buyer may honestly use the files in (kept in "works in X" lines).
+APP_BRANDS = ("microsoft excel", "microsoft word", "google sheets", "google docs", "google slides", "excel", "word",
+              "notion", "canva", "goodnotes", "notability", "libreoffice", "numbers", "keynote", "powerpoint",
+              "linkedin", "facebook", "instagram", "pinterest", "tiktok", "youtube", "twitter", "procreate",
+              "photoshop", "illustrator", "cricut", "google drive", "ipad", "apple", "microsoft", "google",
+              "disney", "chatgpt", "openai")
 
 BRAND_PATTERNS = sorted(BRAND_WORDS, key=len, reverse=True)
+_ALL_BRANDS = sorted(set(BRAND_PATTERNS) | set(STORE_BRANDS) | set(APP_BRANDS), key=len, reverse=True)
 BRAND_RX = re.compile(r"\b(" + "|".join(re.escape(b) for b in BRAND_PATTERNS) + r")\b", re.I)
+ANY_BRAND_RX = re.compile(r"\b(" + "|".join(re.escape(b) for b in _ALL_BRANDS) + r")\b", re.I)
 ALLOWED_CONTEXT_RX = re.compile(
     r"(?:\b(?:for|works in|works with|compatible with|use in|use with|made for|designed for|import into)|"
     r"\bsupport links, e\.g\.)\s+"
     r"(?P<brand>" + "|".join(re.escape(b) for b in BRAND_PATTERNS) + r")\b",
     re.I,
 )
+# A compatibility phrase, then a short list ("Works in PDF, Google Docs, Canva, and Excel").
+_COMPAT_LEAD = (r"(?:\b(?:works?|opens?|runs?|use|used|edit|edits|editable|import|imports|imported|open|print|"
+                r"share|post|upload|save|export|compatible|made|designed|built|for|in|into|on|with|via|using)"
+                r"(?:\s+(?:it|them|the\s+\w+|a\s+copy|each\s+file|your\s+\w+|also|easily|directly|well))?"
+                r"\s+(?:in|into|with|for|on|to|via|using)?\s*|\bsupport links, e\.g\.\s+|\be\.g\.\s+|\bsuch as\s+|\blike\s+)")
+_LIST_ITEM = r"(?:[\w.()+-]+(?:\s+[\w.()+-]+){0,3})"
+COMPAT_BEFORE_RX = re.compile(_COMPAT_LEAD + r"(?:" + _LIST_ITEM + r"\s*(?:,|/|,?\s+(?:and|or))\s*){0,6}$", re.I)
+# Words that make a brand OUR product name ("Excel Budget Template", "the GoodNotes planner").
+PRODUCT_NOUNS = (r"templates?|planners?|trackers?|spreadsheets?|sheets?|workbooks?|dashboards?|kits?|bundles?|"
+                 r"packs?|resumes?|journals?|calendars?|organi[sz]ers?|systems?|toolkits?|budgets?|logs?|"
+                 r"checklists?|stickers?|printables?|worksheets?|notebooks?|covers?|designs?")
+_PRODUCT_AFTER_RX = re.compile(r"^\s+(?:[A-Za-z-]+\s+){0,2}(?:" + PRODUCT_NOUNS + r")\b", re.I)
+_STORE_ALT = "|".join(re.escape(b) for b in sorted(STORE_BRANDS, key=len, reverse=True))
+_STORE_PHRASE_RX = re.compile(
+    r"\s*\b(?:on|from|via|through|at|in)\s+(?:the\s+)?(?:" + _STORE_ALT + r")"
+    r"(?:\s*(?:,|,?\s+and|,?\s+or|/)\s*(?:" + _STORE_ALT + r"))*"
+    r"\b(?!\s+(?:receipt|library|account|page|profile|store|shop|product|email|download)s?\b)", re.I)
+
+
+def _is_brand_match(m):
+    """'Word' is a brand only with a capital W (never 'a 500-word bio')."""
+    return m.group(1).lower() != "word" or m.group(1) == "Word"
+
+
+def brand_role(text, m):
+    """'compat' (honest 'works in X' line), 'store' (store name), 'product' (OUR product name) or 'other'."""
+    brand = m.group(1).lower()
+    if brand in STORE_BRANDS:
+        return "store"
+    before = text[max(0, m.start() - 120):m.start()]
+    before = re.split(r"[.!?:;\n]\s", before)[-1]
+    if _PRODUCT_AFTER_RX.match(text[m.end():m.end() + 40]):
+        # "for Notion users" / "Templates for LinkedIn profiles" describe the buyer's app, not our name.
+        if re.search(r"\b(?:for|in|with|into|on)\s+$", before, re.I) and not re.search(r"^\s+(?:" + PRODUCT_NOUNS + r")\b", text[m.end():m.end() + 30], re.I):
+            return "compat"
+        if re.search(r"\b(?:for|works in|works with|compatible with|import into|open in|opens in|use in|use with)\s+$", before, re.I):
+            return "compat"
+        return "product"
+    if COMPAT_BEFORE_RX.search(before):
+        return "compat"
+    return "other"
+
+
+def tidy(text):
+    """Close the gaps a removal can leave: ', ,', 'for ,', '( )', double spaces, a dangling 'and'."""
+    out = str(text or "")
+    out = re.sub(r"\(\s*\)|\[\s*\]", "", out)
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    out = re.sub(r"(?:\s*,){2,}", ",", out)
+    out = re.sub(r"\b(for|in|on|with|from|into|via|and|or)\s*,\s*", r"\1 ", out, flags=re.I)
+    out = re.sub(r",\s*(and|or)\s*([.;:!?]|$)", r"\2", out, flags=re.I | re.M)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
+    out = re.sub(r",(?=[.;:!?])", "", out)
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    return out.strip()
+
+
+def clean_brand_text(text):
+    """CTB-1: buyer text keeps honest compatibility lines ("Works in Microsoft Word", "Open in Google Sheets");
+    a brand is removed only where it is OUR product name, a store name becomes nothing (the buyer is already
+    in the store), and a removal never leaves an empty slot."""
+    out = _STORE_PHRASE_RX.sub(lambda m: "", str(text or ""))
+    pieces, last = [], 0
+    for m in ANY_BRAND_RX.finditer(out):
+        if not _is_brand_match(m):
+            continue
+        role = brand_role(out, m)
+        if role in ("compat", "other"):
+            continue
+        brand = m.group(1).lower()
+        if role == "store":
+            nxt = out[m.end():m.end() + 12]
+            repl = "" if re.match(r"\s+(?:receipt|library|account|page|profile|store|shop|product|email|download)", nxt, re.I) else "the store"
+        else:
+            repl = ""
+        pieces.append(out[last:m.start()])
+        pieces.append(repl)
+        last = m.end()
+    pieces.append(out[last:])
+    out = "".join(pieces)
+    out = re.sub(r"\b(the|your|a|an)\s+the store\b", r"\1 store", out, flags=re.I)
+    return tidy(out)
+
+
+def _negated(text, start):
+    """'does not guarantee', 'is not medical advice', 'no cure': an honest negation, never cut."""
+    return bool(re.search(r"\b(?:not|no|never|nor|without|cannot|can't|won't|doesn't|isn't|don't|n't)\s+(?:[\w-]+\s+){0,2}$",
+                          text[max(0, start - 40):start], re.I))
+
 
 MEDICAL_RX = re.compile(
     r"\b(?:cure|treat|treatment|therapy|therapist|diagnos\w*|medical advice|heal\w*|disease|illness|symptom\w*|"
@@ -72,7 +173,7 @@ def title_issues(title):
     issues = []
     text = str(title or "")
     for m in BRAND_RX.finditer(text):
-        if not _is_allowed_brand(m, text):
+        if _is_brand_match(m) and not _is_allowed_brand(m, text):
             issues.append(f"brand name used as product name: {m.group(1)}")
     if MEDICAL_RX.search(text):
         issues.append("medical/health claim")
@@ -83,17 +184,22 @@ def title_issues(title):
 
 def rewrite_title(title):
     text = str(title or "")
-    # Remove disallowed brand uses outside "for X" contexts.
+    # Remove disallowed brand uses outside "for X" contexts. A brand naming our product is dropped
+    # ("Notion Budget Planner" -> "Budget Planner"); any other use gets a plain word.
     spans = _allowed_brand_spans(text)
     def repl(m):
+        if not _is_brand_match(m):
+            return m.group(0)
         for start, end in spans:
             if m.start() >= start and m.end() <= end:
                 return m.group(0)
+        if _PRODUCT_AFTER_RX.match(text[m.end():m.end() + 40]):
+            return ""
         return BRAND_WORDS.get(m.group(1).lower(), "")
     text = BRAND_RX.sub(repl, text)
     text = MEDICAL_RX.sub("", text)
     text = HYPE_RX.sub("", text)
-    text = re.sub(r"\s{2,}", " ", text).strip(" -:|,")
+    text = tidy(re.sub(r"\s{2,}", " ", text)).strip(" -:|,")
     return text
 
 
@@ -108,32 +214,38 @@ def sanitize_title(title):
     return rewritten, issues
 
 
+def _drop_unless_negated(rx, text):
+    return rx.sub(lambda m: m.group(0) if _negated(text, m.start()) else "", text)
+
+
+def _sentences(text):
+    return re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", text)
+
+
 def sanitize_claim_text(text, *, evidence=None):
-    """Remove markdown noise and unsupported claims from listing text."""
+    """Remove markdown noise and unsupported claims from listing text.
+
+    CTB-1: honest compatibility lines stay, a brand goes only where it is our product name, an honest
+    negation ("does not guarantee interviews") is never cut, and an unproven claim takes its whole sentence
+    with it instead of leaving a broken one ("line chart summaries" -> "line summaries")."""
     out = str(text or "")
     out = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", out)
     out = re.sub(r"\*([^*\n]+)\*", r"\1", out)
     out = re.sub(r"`([^`]+)`", r"\1", out)
-    # Strip brand-as-product-name mentions except allowed context.
-    spans = _allowed_brand_spans(out)
-    def repl(m):
-        for start, end in spans:
-            if m.start() >= start and m.end() <= end:
-                return m.group(0)
-        return BRAND_WORDS.get(m.group(1).lower(), "")
-    out = BRAND_RX.sub(repl, out)
-    out = MEDICAL_RX.sub("", out)
-    out = HYPE_RX.sub("", out)
-    evidence_text = " ".join(str(x).lower() for x in (evidence or []))
+    out = clean_brand_text(out) if "\n" not in out else "\n".join(clean_brand_text(line) for line in out.split("\n"))
+    out = _drop_unless_negated(MEDICAL_RX, out)
+    out = _drop_unless_negated(HYPE_RX, out)
+    evidence_text = re.sub(r"[^a-z0-9]+", "", " ".join(str(x).lower() for x in (evidence or [])))
     if evidence:
-        def claim_repl(m):
-            claim = m.group(0).lower()
-            # keep claim only if an evidence token appears
-            token = re.sub(r"[^a-z0-9]+", "", claim)
-            if token and token in re.sub(r"[^a-z0-9]+", "", evidence_text):
-                return m.group(0)
-            return ""
-        out = UNPROVEN_RX.sub(claim_repl, out)
-    out = re.sub(r"\s{2,}", " ", out)
-    out = re.sub(r"\s+([,.;:])", r"\1", out)
+        def proven(claim):
+            token = re.sub(r"[^a-z0-9]+", "", claim.lower())
+            return bool(token) and token in evidence_text
+        kept_lines = []
+        for line in out.split("\n"):
+            kept = [sentence for sentence in _sentences(line)
+                    if all(proven(m.group(0)) for m in UNPROVEN_RX.finditer(sentence))]
+            kept_lines.append(" ".join(kept))
+        out = "\n".join(kept_lines)
+    out = "\n".join(tidy(line) for line in out.split("\n"))
+    out = re.sub(r"\n{3,}", "\n\n", out)
     return out.strip()

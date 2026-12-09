@@ -1642,12 +1642,23 @@ def _buyer_listing(spec, facts, files):
     listing = spec["listing"]
     _check_money(str(listing), "approved listing")
 
-    def plain(value):
-        value = re.sub(r"\bExcel\b", "spreadsheet", str(value), flags=re.I)
-        value = re.sub(r"\bNotion\b", "workspace", value, flags=re.I)
-        return re.sub(r"\s+", " ", BRAND_CHECK.sub("", value)).strip()
+    import title_safety
 
-    title = plain(_delivery_text(listing["title"], spec, facts))
+    def plain(value):
+        # CTB-1: keep honest "works in X" lines; drop a brand only where it names OUR product and never
+        # leave an empty slot (the old BRAND_CHECK.sub("") made "on Gumroad and" -> "on and").
+        return re.sub(r"\s+", " ", title_safety.clean_brand_text(str(value))).strip()
+
+    def plain_short(value):
+        # Titles and tags stay brand-free (store rule): a "for X" phrase goes whole, a product-name brand goes.
+        value = re.sub(r"\s*\b(?:for|in|with)\s+(?:" + BRAND_CHECK.pattern[2:-2] + r")\b(?:\s+users?)?", "",
+                       str(value), flags=re.I)
+        value = title_safety.clean_brand_text(value)
+        value = re.sub(r"\bExcel\b", "spreadsheet", value, flags=re.I)
+        value = re.sub(r"\bNotion\b", "workspace", value, flags=re.I)
+        return re.sub(r"\s+", " ", title_safety.tidy(BRAND_CHECK.sub("", value))).strip(" -,")
+
+    title = plain_short(_delivery_text(listing["title"], spec, facts))
     if len(title) < 40:
         title += " - Digital Files and Personal Use Guide"
     if len(title) > 80:
@@ -1655,7 +1666,7 @@ def _buyer_listing(spec, facts, files):
     listing["title"] = title
     # Put the product topic first; all remaining tags come from the approved spec.
     topic = " ".join(title.split()[:2])[:20].strip()
-    tags = [topic] + [plain(_delivery_text(tag, spec, facts)) for tag in listing.get("tags", [])]
+    tags = [topic] + [plain_short(_delivery_text(tag, spec, facts)) for tag in listing.get("tags", [])]
     tags += ["digital files", "personal use", "download guide"]
     listing["tags"] = list(dict.fromkeys(tag.casefold() for tag in tags if 0 < len(tag) <= 20))[:10]
     details = [plain(line.split(" — ", 1)[-1].replace("`", "")) for line in facts.get("contents", [])]

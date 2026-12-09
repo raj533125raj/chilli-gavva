@@ -286,6 +286,55 @@ def lint_folder(pack_folder, name=None):
     return results, ok
 
 
+def misused_brands(text):
+    """CTB-1: brands in buyer text that are a store name or OUR product name. Honest compatibility lines
+    ("Works in Microsoft Word", "Open in Google Sheets") are allowed."""
+    import title_safety
+    text = str(text or "")
+    return sorted({m.group(1) for m in title_safety.ANY_BRAND_RX.finditer(text)
+                   if title_safety._is_brand_match(m) and title_safety.brand_role(text, m) in ("store", "product")})
+
+
+# CTB-2: the broken sentences a buyer saw on the live store (9 Dec) and their general patterns.
+GARBLE_PATTERNS = (
+    ("double comma", re.compile(r",\s*,")),
+    ("empty slot", re.compile(r"\b(?:on|for|in|from|with|into|via|at|to)\s*(?:,|\s(?:and|or)\b|\.(?=\s|$))", re.I)),
+    ("dangling 'does not'", re.compile(
+        r"\b(?:does|do|did|will|can|should|would|must)\s+not\s+(?:interviews|results|income|jobs|placements|savings|"
+        r"outcomes|earnings|profits|grades|approvals)\b|\b(?:does|do)\s+not\s+\w+s\s+or\s+\w+s\b", re.I)),
+    ("repeated word", re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.I)),
+    ("empty brackets", re.compile(r"\(\s*\)|\[\s*\]|\{\s*\}")),
+    ("broken grammar", re.compile(
+        r"\b(?:summaries|charts|tabs|sheets|files|templates|lines|pages)\s+(?:shows|updates|provides|gives|makes|includes|helps)\b",
+        re.I)),
+    ("space before comma", re.compile(r"\s,(?=\s|\w)")),
+    ("leading comma", re.compile(r"(?:^|[.:]\s+),", re.M)),
+)
+_REPEAT_OK = {"that", "had", "very", "bye", "no", "ha", "is"}
+# "log in and", "and so on.", "fill in or": a preposition that belongs to the verb before it is not a gap.
+_PHRASAL = {"log", "logs", "sign", "signs", "check", "checks", "plug", "fill", "fills", "turn", "type", "add", "adds",
+            "print", "zoom", "write", "come", "go", "carry", "hold", "opt", "so", "later", "build", "built", "drop",
+            "move", "keep", "keeps", "read", "set", "click", "tap", "switch", "log-in", "on", "lean", "hang", "pass",
+            "stay", "join", "logged", "signed", "checked", "filled", "turned", "typed", "added", "printed"}
+
+
+def garble_issues(text):
+    """Names of the garbling problems in a buyer text ([] when it reads clean)."""
+    text = str(text or "")
+    found = []
+    for name, rx in GARBLE_PATTERNS:
+        for m in rx.finditer(text):
+            if name == "repeated word" and m.group(1).lower() in _REPEAT_OK:
+                continue
+            if name == "empty slot":
+                before = re.findall(r"[A-Za-z']+", text[max(0, m.start() - 20):m.start()])
+                if before and before[-1].lower() in _PHRASAL:
+                    continue
+            found.append(f"{name}: {text[max(0, m.start() - 20):m.end() + 20].strip()}")
+            break
+    return found
+
+
 def quality_checks(text, pack_folder=None, main_keyword=None):
     """Gumroad quality gate, with fixed Tenglish guidance that never quotes private input.
 
@@ -340,7 +389,10 @@ def quality_checks(text, pack_folder=None, main_keyword=None):
         ("tags", 3 <= len(tags) <= 10, "3-10 Tag words enchukondi."),
         ("tag duplicates", len({" ".join(tag.casefold().split()) for tag in tags}) == len(tags), "Repeat ayina Tags teeseyandi."),
         ("tag length", all(len(tag) <= TAG_MAX_LEN for tag in tags), "Prathi Tag 20 characters lopala pettandi."),
-        ("brands", not brand.search("\n".join((title, body, ", ".join(tags)))), "Brand names teesesi product pani gurinchi rayandi."),
+        ("brands", not brand.search("\n".join((title, ", ".join(tags)))) and not misused_brands(body),
+         "Brand names teesesi product pani gurinchi rayandi."),
+        ("clean text", not garble_issues("\n".join((title, body))),
+         "Virigina vaakyalu (',,', 'on and', repeat words) sari cheyandi."),
         ("money", _check_money(text) is None, "Public text lo amounts teeseyandi; price owner decide chestaru."),
         ("secrets", not secret_guard.scan_text(text), "Private details teesesi listing malli check cheyandi."),
     ]

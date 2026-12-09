@@ -115,11 +115,6 @@ class Problem6PublicCount(unittest.TestCase):
 
 # Mark the gaps that later paths close. A path removes a name from this list when it fixes it.
 GAPS = [
-    (Problem1Garbled, "test_purchase_on_gumroad_never_becomes_on_and"),
-    (Problem1Garbled, "test_brand_list_never_leaves_empty_commas"),
-    (Problem1Garbled, "test_honest_word_line_is_not_document_editor"),
-    (Problem1Garbled, "test_negated_guarantee_is_not_cut"),
-    (Problem1Garbled, "test_lint_catches_garbled_sentences"),
     (Problem2TitlesThatLie, "test_selltest_profile_keyword_is_not_family_budget_for_every_sheet"),
     (Problem3ClaimsNotInFiles, "test_seven_templates_with_two_files"),
     (Problem4PageVsFiles, "test_social_media_page_for_resume_files"),

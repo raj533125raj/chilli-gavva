@@ -147,6 +147,10 @@ def build(pack, db_path=None, products_dir=None):
     import listing_description
     description = listing_description.make(pack,copy,description)
     description = title_safety.sanitize_claim_text(description)
+    import listing_lint   # CTB-2: a garbled sentence is never listed ("on and download", "Docs,,")
+    garbled = listing_lint.garble_issues(title + '\n' + description)
+    if garbled:
+        raise ValueError('Listing text virigindi: ' + '; '.join(garbled[:2]))
     if sell_ready.check_money_text(title + '\n' + description):
         raise ValueError('Public copy lo amounts vaddu')
     description_html = '\n'.join('<p>' + html.escape(block).replace('\n','<br>') + '</p>'
