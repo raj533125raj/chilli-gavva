@@ -380,5 +380,9 @@ def description(facts, buyer="", job=""):
               "HOW IT WORKS\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(parts["how_it_works"], 1))]
     if parts["formats"]:
         blocks.append("FORMATS\n" + "\n".join("- " + line for line in parts["formats"]))
+    import claim_check   # the license line comes from the store policy (personal use), plus the file if present
+    if claim_check.load_policy().get("personal_use_license"):
+        blocks.append("LICENSE\nPersonal use only. Do not resell or share the files."
+                      + (" See the LICENSE file in the download." if facts.get("has_license") else ""))
     blocks.append("FAQ\n" + "\n\n".join(f"Q: {q}\nA: {a}" for q, a in parts["faq"]))
     return "\n\n".join(blocks)

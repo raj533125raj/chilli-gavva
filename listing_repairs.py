@@ -3,6 +3,7 @@ import contextvars
 import hashlib
 import html
 import json
+import re
 from pathlib import Path
 import sqlite3
 
@@ -89,6 +90,97 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
     return fields, images, thumb
 
 
+def _html(text):
+    return '\n'.join('<p>' + html.escape(block).replace('\n', '<br>') + '</p>'
+                     for block in str(text).split('\n\n') if block.strip())
+
+
+def truth_plan(product, folder, live=()):
+    """CTE-1: when the live text fails TB/TC/TD/TF (garbled, a claim the files do not back, a wrong or
+    duplicate title, a page about another topic), rebuild title + description from the real files.
+    Returns (fields, reasons); ({}, []) when the live listing already tells the truth or facts are unreadable."""
+    import file_facts
+    import listing_truth
+    import zipfile
+    try:
+        facts = file_facts.read(folder)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return {}, []
+    peers = [p for p in live if str(p.get('id')) != str(product.get('id'))]
+    old_name = str(product.get('name') or '')
+    old_description = str(product.get('description') or '')
+    reasons = listing_truth.check(old_name, old_description, facts, peers)
+    if not reasons:
+        return {}, []
+    fields = {}
+    taken = [p.get('name', '') for p in peers]
+    if (listing_truth.wrong_words(old_name, facts) or any('title' in r for r in reasons)
+            or listing_truth.topic_mismatch(old_name, facts)):
+        title = listing_truth.true_title(facts, taken)
+        if title and title != old_name:
+            fields['name'] = title
+    text = file_facts.description(facts)
+    sample = [a for a in __import__('re').findall(r'<a\s[^>]*>[^<]*</a>', old_description) if 'sample' in a.lower()]
+    description = _html(text) + ''.join('\n<p>' + a + '</p>' for a in sample[:1])
+    if description != old_description:
+        fields['description'] = description
+    return fields, reasons
+
+
+def save_fix(product, fields, reasons, db_path=None, now=None):
+    """CTE-2: before/after text of a confirmed truth repair, kept in the private DB only."""
+    import listing_truth
+    with connect(db_path) as conn:
+        conn.execute('CREATE TABLE IF NOT EXISTS listing_truth_fixes(id INTEGER PRIMARY KEY, product_id TEXT, day TEXT, '
+                     'old_title TEXT, new_title TEXT, old_text TEXT, new_text TEXT, reasons TEXT, reported INTEGER DEFAULT 0)')
+        conn.execute('INSERT INTO listing_truth_fixes(product_id,day,old_title,new_title,old_text,new_text,reasons) '
+                     'VALUES(?,?,?,?,?,?,?)',
+                     (str(product.get('id')), auto.local_day(now), str(product.get('name') or ''),
+                      str(fields.get('name') or product.get('name') or ''),
+                      listing_truth._plain(product.get('description'))[:4000],
+                      listing_truth._plain(fields.get('description') or product.get('description'))[:4000],
+                      json.dumps(reasons[:10])))
+
+
+def already_ours(product, db_path=None):
+    """True while the live title and text are still exactly what the robot's last truth fix wrote: a reason that
+    remains then (e.g. two packs with the same files) cannot be fixed from the files, so never rewrite in a loop."""
+    import listing_truth
+    with connect(db_path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_truth_fixes'").fetchone():
+            return False
+        row = conn.execute('SELECT new_title,new_text FROM listing_truth_fixes WHERE product_id=? ORDER BY id DESC '
+                           'LIMIT 1', (str(product.get('id')),)).fetchone()
+    return bool(row) and row[0] == str(product.get('name') or '') and \
+        row[1] == listing_truth._plain(product.get('description'))[:4000]
+
+
+def last_fixes(db_path=None, limit=5):
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return []
+    with connect(db_path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_truth_fixes'").fetchone():
+            return []
+        rows = conn.execute('SELECT product_id,day,old_title,new_title,old_text,new_text,reasons FROM listing_truth_fixes '
+                            'ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
+    keys = ('product_id', 'day', 'old_title', 'new_title', 'old_text', 'new_text', 'reasons')
+    return [dict(zip(keys, row), reasons=json.loads(row[6] or '[]')) for row in rows]
+
+
+def truth_evening_line(db_path=None, now=None):
+    """One evening part: 'N listings sari chesanu' for today's confirmed truth repairs ('' when none)."""
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return ''
+    with connect(db_path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_truth_fixes'").fetchone():
+            return ''
+        n = conn.execute('SELECT COUNT(DISTINCT product_id) FROM listing_truth_fixes WHERE day=?',
+                         (auto.local_day(now),)).fetchone()[0]
+    return f'{n} listings sari chesanu (/fixes)' if n else ''
+
+
 def repairable(product, folder, db_path, catalog=None):
     """Cheap evidence first; re-run full gates only for a change we can actually make."""
     checks = audit.audit_product(product,folder)['checks']
@@ -152,14 +244,35 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     used = used_products(conn,auto.local_day(now))
                 if str(product['id']) not in used and len(used)>=3:
                     continue
-                if not repairable(product,folder,db_path,catalog):
+                truth_fields, reasons = truth_plan(product, folder, details)
+                ours = already_ours(product, db_path)
+                if ours:
+                    truth_fields, reasons = {}, []    # never rewrite our own fix in a loop
+                needs_pack = repairable(product,folder,db_path,catalog)
+                if not truth_fields and not needs_pack:
                     continue
-                pack = auto.listing_builder.build(folder, db_path, products_dir)
-                fields, images, thumb = repair_plan(product, pack, db_path, client, catalog)
+                pack = None   # CTE-1: the text fix needs only the real files, not the full listing build
+                if needs_pack:
+                    try:
+                        pack = auto.listing_builder.build(folder, db_path, products_dir)
+                    except ValueError:
+                        if not truth_fields:
+                            continue
+                fields, images, thumb = repair_plan(product, pack, db_path, client, catalog) if pack else ({}, [], None)
+                if ours:   # the truth text stays; the old repair may still add pictures, tags or a category
+                    fields.pop('name', None); fields.pop('description', None)
+                sample = re.findall(r'<a\s[^>]*>[^<]*</a>', str(fields.get('description') or ''))
+                sample = [a for a in sample if 'sample' in a.lower()]
+                fields.update(truth_fields)
+                if sample and 'description' in truth_fields and not any(
+                        'sample' in a.lower() for a in re.findall(r'<a\s[^>]*>[^<]*</a>', truth_fields['description'])):
+                    fields['description'] = truth_fields['description'] = \
+                        truth_fields['description'] + '\n<p>' + sample[0] + '</p>'   # keep the sample link
                 if not fields and not images and thumb is None:
                     continue
                 if fields.get('name'):
-                    gumroad_retitle.require_unique(fields['name'], client, db_path, exclude_product=product['id'], exclude_aid=pack.aid)
+                    gumroad_retitle.require_unique(fields['name'], client, db_path, exclude_product=product['id'],
+                                                    exclude_aid=pack.aid if pack else int(folder.name.split('-', 1)[0]))
                 expected = dict(before=invariant(product), fields=fields,
                                 covers=len(audit.image_urls(product))+len(images), thumbnail=bool(thumb))
                 key = str(product['id']) + ':' + hashlib.sha256(json.dumps(expected,sort_keys=True).encode()).hexdigest()
@@ -194,6 +307,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     break
                 with connect(db_path) as conn:
                     conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
+                if truth_fields:
+                    save_fix(product, {k: actual.get(k) for k in truth_fields}, reasons, db_path, now)
                 changed.append(str(product['id']))
                 product.update(actual)
             except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):

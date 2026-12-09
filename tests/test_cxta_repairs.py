@@ -62,7 +62,11 @@ class Repairs(unittest.TestCase):
         self.assertEqual(repairs.evening_line(self.db,NOW),'Shop check: 3/12 ready, 3 ee roju sari chesanu')
         for pid,p in self.remote.items():
             self.assertEqual(repairs.invariant(p),repairs.invariant(before[pid]))
-            self.assertIn('Original owner copy',p['description'])
+            if pid in ('p1','p2','p3'):   # CTE-1: duplicate live text is rebuilt from the real files, sample link kept
+                self.assertTrue(p['description'].startswith('<p>A subscription tracker'))
+                self.assertIn('l/sample',p['description'])
+            else:
+                self.assertIn('Original owner copy',p['description'])
         self.assertEqual(len(repairs.run(self.db,self.root,NOW+dt.timedelta(days=1),self.client)),3)
         for fields in self.client.update_listing.call_args_list:
             self.assertLessEqual(set(fields.kwargs),{'name','description','tags'})
@@ -139,8 +143,11 @@ class Repairs(unittest.TestCase):
         for pid in self.remote:
             self.remote[pid].update(product(int(pid[1:])),taxonomy_id=41,category='business/spreadsheets')
         with patch('listing_builder.build',side_effect=AssertionError('Healthy pack must not be rebuilt')):
-            self.assertEqual(repairs.run(self.db,self.root,NOW,self.client),[])
-        self.client.update_listing.assert_not_called()
+            repairs.run(self.db,self.root,NOW,self.client)
+        # CTE-1: 12 listings with one identical text still get the truth text fix (files only, no pack build)
+        for call in self.client.update_listing.call_args_list:
+            self.assertLessEqual(set(call.kwargs),{'name','description'})
+        self.client.upload_image.assert_not_called()
 
     def test_late_repairs_and_failed_send_wait_for_next_real_evening(self):
         import message_diet
