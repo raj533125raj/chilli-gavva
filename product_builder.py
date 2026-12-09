@@ -2979,6 +2979,12 @@ def _build_all(args):
                 print(f"Pack upgrade: #{aid} {state} ({note})")
         except Exception as exc:
             print(f"Pack upgrade skipped: {type(exc).__name__}")
+        try:   # CVG-1: A/B/C Pins for owner-approved new designs (ready files; posting = pinterest_api only)
+            import pin_designs
+            for aid, ok in pin_designs.prepare(args.db):
+                print(f"Pin designs: #{aid} {'ready' if ok else 'check failed'}")
+        except Exception as exc:
+            print(f"Pin designs skipped: {type(exc).__name__}")
 
 
 if __name__ == "__main__":

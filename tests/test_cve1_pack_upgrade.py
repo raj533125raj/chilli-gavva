@@ -31,7 +31,9 @@ def setUpModule():
 
 
 def tearDownModule():
+    global _BUILT
     shutil.rmtree(_ROOT, ignore_errors=True)
+    _BUILT = {}                  # the cached pack lived in _ROOT
 
 
 def build(niche, number):

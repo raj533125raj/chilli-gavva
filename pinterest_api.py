@@ -207,4 +207,10 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
                 conn.execute('UPDATE pinterest_posts SET state=? WHERE asset_key=?',('failed' if exc.status else 'uncertain',key))
             auto.report(exc.reason+'\nNext: Pinterest setup check chesi repu try cheyandi.',send)
             break
+    try:   # CVG-1: the owner-approved A/B/C design Pins, same guards, same tables, same 5-a-day cap
+        import pin_designs
+        posted+=pin_designs.post_ready(db_path,client,now)
+        auto.flush_notices(db_path,send)
+    except (ImportError,OSError,ValueError):
+        pass
     return posted
