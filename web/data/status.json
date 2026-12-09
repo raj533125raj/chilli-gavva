@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T16:40:16Z",
+ "generated_at": "2026-12-09T17:42:48Z",
  "llm": {
   "calls_today": 14,
   "cap": 500
@@ -347,42 +347,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-09T16:09:43Z; last failed unknown (unknown); fallbacks today 0; test minutes 0.311; messages today 4",
+ "robot_health": "Save 2026-12-09T16:41:45Z; last failed unknown (unknown); fallbacks today 0; test minutes 33.787; messages today 4",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-09T16:40:16Z"
+   "checked_at": "2026-12-09T17:42:48Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-09T16:40:16Z"
+   "checked_at": "2026-12-09T17:42:48Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-09T16:40:16Z"
+   "checked_at": "2026-12-09T17:42:48Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-09T16:40:16Z"
+   "checked_at": "2026-12-09T17:42:48Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-09T16:40:16Z"
+   "checked_at": "2026-12-09T17:42:48Z"
   }
  ],
  "minutes": {
@@ -590,12 +590,15 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": false,
+   "has_image": true,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": []
+    "reasons": [
+     "Promises 'charts / progress bars' (listing.md): no charts in the files",
+     "Promises 'charts / progress bars' (README.md): no charts in the files"
+    ]
    },
    "store_url": null
   },
@@ -2381,12 +2384,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-09T16:40:16Z",
-  "last_run_end": "2026-12-09T16:40:16Z",
+  "last_run_start": "2026-12-09T17:42:48Z",
+  "last_run_end": "2026-12-09T17:42:48Z",
   "runner": "github-actions",
-  "run_id": "48350651544"
+  "run_id": "48356945995"
  },
  "changelog": [
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2405,8 +2409,7 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]"
+  "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-12-09",
