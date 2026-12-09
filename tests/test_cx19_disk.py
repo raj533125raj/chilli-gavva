@@ -22,6 +22,9 @@ def entry_namespace():
     return namespace
 
 
+PLENTY = type('Usage', (), {'free': 100 * 1024 ** 3})()   # lead fix push129: never depend on the real machine's free disk
+
+
 class DiskTests(unittest.TestCase):
     def test_shallow_copy_excludes_deleted_big_history_and_overlays_code(self):
         from tools import ci_parity
@@ -39,7 +42,8 @@ class DiskTests(unittest.TestCase):
             original_git = ci_parity.git
             def source_git(*args, cwd=None):
                 return original_git(*args, cwd=cwd or root)
-            with patch.object(ci_parity, 'ROOT', root), patch.object(ci_parity, 'git', source_git):
+            with patch.object(ci_parity, 'ROOT', root), patch.object(ci_parity, 'git', source_git), \
+                    patch('shutil.disk_usage', return_value=PLENTY):
                 repo = entry_namespace()['shallow_checkout'](work)
                 self.assertEqual((repo / 'code.py').read_text(), 'working overlay')
                 self.assertEqual(subprocess.check_output(['git', 'rev-list', '--count', 'HEAD'], cwd=repo).strip(), b'1')
@@ -61,7 +65,7 @@ class DiskTests(unittest.TestCase):
     def test_unowned_workspace_is_never_deleted(self):
         with tempfile.TemporaryDirectory() as temp:
             owner = Path(temp) / 'keep.txt'; owner.write_text('keep')
-            with self.assertRaisesRegex(ValueError, 'unowned'):
+            with patch('shutil.disk_usage', return_value=PLENTY), self.assertRaisesRegex(ValueError, 'unowned'):
                 entry_namespace()['shallow_checkout'](temp)
             self.assertEqual(owner.read_text(), 'keep')
 
