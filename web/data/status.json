@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T23:08:22Z",
+ "generated_at": "2026-12-10T23:38:47Z",
  "llm": {
   "calls_today": 38,
   "cap": 500
@@ -354,42 +354,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-10T22:41:01Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 1; test minutes 0.209; messages today 2",
+ "robot_health": "Save 2026-12-10T23:09:26Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 1; test minutes 0.206; messages today 2",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-10T23:08:22Z"
+   "checked_at": "2026-12-10T23:38:47Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-10T23:08:22Z"
+   "checked_at": "2026-12-10T23:38:47Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-10T23:08:22Z"
+   "checked_at": "2026-12-10T23:38:47Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-10T23:08:22Z"
+   "checked_at": "2026-12-10T23:38:47Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-10T23:08:22Z"
+   "checked_at": "2026-12-10T23:38:47Z"
   }
  ],
  "minutes": {
@@ -2388,10 +2388,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-10T23:08:22Z",
-  "last_run_end": "2026-12-10T23:08:22Z",
+  "last_run_start": "2026-12-10T23:38:47Z",
+  "last_run_end": "2026-12-10T23:38:47Z",
   "runner": "github-actions",
-  "run_id": "48668709377"
+  "run_id": "48673598767"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
