@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T06:38:58Z",
+ "generated_at": "2026-12-11T07:08:52Z",
  "llm": {
   "calls_today": 3,
   "cap": 500
@@ -354,42 +354,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-11T06:09:26Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 1; test minutes 0.213; messages today 3",
+ "robot_health": "Save 2026-12-11T06:40:03Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 1; test minutes 0.21; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-11T06:38:58Z"
+   "checked_at": "2026-12-11T07:08:52Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-11T06:38:58Z"
+   "checked_at": "2026-12-11T07:08:52Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-11T06:38:58Z"
+   "checked_at": "2026-12-11T07:08:52Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-11T06:38:58Z"
+   "checked_at": "2026-12-11T07:08:52Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-11T06:38:58Z"
+   "checked_at": "2026-12-11T07:08:52Z"
   }
  ],
  "minutes": {
@@ -2388,10 +2388,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-11T06:38:58Z",
-  "last_run_end": "2026-12-11T06:38:58Z",
+  "last_run_start": "2026-12-11T07:08:52Z",
+  "last_run_end": "2026-12-11T07:08:52Z",
   "runner": "github-actions",
-  "run_id": "48729321134"
+  "run_id": "48733267501"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
