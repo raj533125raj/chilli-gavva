@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T10:38:35Z",
+ "generated_at": "2026-12-11T11:08:17Z",
  "llm": {
   "calls_today": 3,
   "cap": 500
@@ -354,42 +354,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-11T10:20:38Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 1; test minutes 0.209; messages today 3",
+ "robot_health": "Save 2026-12-11T10:39:38Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 1; test minutes 0.203; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-11T10:38:35Z"
+   "checked_at": "2026-12-11T11:08:17Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-11T10:38:35Z"
+   "checked_at": "2026-12-11T11:08:17Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-11T10:38:35Z"
+   "checked_at": "2026-12-11T11:08:17Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-11T10:38:35Z"
+   "checked_at": "2026-12-11T11:08:17Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-11T10:38:35Z"
+   "checked_at": "2026-12-11T11:08:17Z"
   }
  ],
  "minutes": {
@@ -594,15 +594,12 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": true,
+   "has_image": false,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": [
-     "Promises 'charts / progress bars' (listing.md): no charts in the files",
-     "Promises 'charts / progress bars' (README.md): no charts in the files"
-    ]
+    "reasons": []
    },
    "store_url": null
   },
@@ -2388,10 +2385,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-11T10:38:35Z",
-  "last_run_end": "2026-12-11T10:38:35Z",
+  "last_run_start": "2026-12-11T11:08:17Z",
+  "last_run_end": "2026-12-11T11:08:17Z",
   "runner": "github-actions",
-  "run_id": "48764862317"
+  "run_id": "48769533717"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
