@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-12T19:11:22Z",
+ "generated_at": "2026-12-12T20:06:25Z",
  "llm": {
-  "calls_today": 4,
+  "calls_today": 5,
   "cap": 500
  },
  "agents": [
@@ -227,6 +227,24 @@
    "ts": "2026-12-12T00:06:41.066307",
    "kind": "public_draft",
    "title": "Draft #172"
+  },
+  {
+   "id": 173,
+   "ts": "2026-12-12T19:12:40.761908+00:00",
+   "kind": "niche_proposal",
+   "title": "Draft #173"
+  },
+  {
+   "id": 174,
+   "ts": "2026-12-12T19:12:40.761908+00:00",
+   "kind": "niche_proposal",
+   "title": "Draft #174"
+  },
+  {
+   "id": 175,
+   "ts": "2026-12-12T19:12:40.761908+00:00",
+   "kind": "niche_proposal",
+   "title": "Draft #175"
   }
  ],
  "worker": {
@@ -250,11 +268,13 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 18,
-   "pinterest": 3,
-   "short_video": 12,
-   "email_followers": 6,
-   "analytics": 6
+   "site_seo": 21,
+   "pinterest": 4,
+   "short_video": 14,
+   "email_followers": 7,
+   "analytics": 7,
+   "community_drafts": 3,
+   "affiliate": 1
   },
   "channels": {}
  },
@@ -369,42 +389,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-12T17:01:48Z; last failed tests (Failed tests: test_cc1_telegram_e2e.BuiltInBehaviourTests.test_status_is_the_real_status); fallbacks today 0; test minutes 0.199; messages today 0",
+ "robot_health": "Save 2026-12-12T19:14:33Z; last failed tests (setup problem: required file or tool); fallbacks today 1; test minutes 42.778; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-12T19:11:22Z"
+   "checked_at": "2026-12-12T20:06:25Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-12T19:11:22Z"
+   "checked_at": "2026-12-12T20:06:25Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-12T19:11:22Z"
+   "checked_at": "2026-12-12T20:06:25Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-12T19:11:22Z"
+   "checked_at": "2026-12-12T20:06:25Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-12T19:11:22Z"
+   "checked_at": "2026-12-12T20:06:25Z"
   }
  ],
  "minutes": {
@@ -678,8 +698,8 @@
   }
  ],
  "report": {
-  "drafts_made": 2,
-  "drafts_waiting": 4,
+  "drafts_made": 5,
+  "drafts_waiting": 7,
   "drafts_approved": 0,
   "products_built": 14,
   "errors": 0
@@ -790,63 +810,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 4,
+   "calls_used_today": 5,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2400,17 +2420,17 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-12T19:11:22Z",
-  "last_run_end": "2026-12-12T19:11:22Z",
+  "last_run_start": "2026-12-12T20:06:25Z",
+  "last_run_end": "2026-12-12T20:06:25Z",
   "runner": "github-actions",
-  "run_id": "49006781092"
+  "run_id": "49013277498"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
