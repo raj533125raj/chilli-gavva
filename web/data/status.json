@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T17:00:40Z",
+ "generated_at": "2026-12-12T19:11:22Z",
  "llm": {
   "calls_today": 4,
   "cap": 500
@@ -250,14 +250,11 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 21,
-   "pinterest": 5,
-   "short_video": 14,
-   "free_sample_funnel": 3,
-   "community_drafts": 3,
-   "email_followers": 7,
-   "affiliate": 1,
-   "analytics": 7
+   "site_seo": 18,
+   "pinterest": 3,
+   "short_video": 12,
+   "email_followers": 6,
+   "analytics": 6
   },
   "channels": {}
  },
@@ -372,42 +369,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-12T16:40:53Z; last failed tests (Failed tests: test_cc1_telegram_e2e.BuiltInBehaviourTests.test_status_is_the_real_status); fallbacks today 2; test minutes 0.199; messages today 4",
+ "robot_health": "Save 2026-12-12T17:01:48Z; last failed tests (Failed tests: test_cc1_telegram_e2e.BuiltInBehaviourTests.test_status_is_the_real_status); fallbacks today 0; test minutes 0.199; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-12T17:00:40Z"
+   "checked_at": "2026-12-12T19:11:22Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-12T17:00:40Z"
+   "checked_at": "2026-12-12T19:11:22Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-12T17:00:40Z"
+   "checked_at": "2026-12-12T19:11:22Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-12T17:00:40Z"
+   "checked_at": "2026-12-12T19:11:22Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-12T17:00:40Z"
+   "checked_at": "2026-12-12T19:11:22Z"
   }
  ],
  "minutes": {
@@ -612,15 +609,12 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": true,
+   "has_image": false,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": [
-     "Promises 'charts / progress bars' (listing.md): no charts in the files",
-     "Promises 'charts / progress bars' (README.md): no charts in the files"
-    ]
+    "reasons": []
    },
    "store_url": null
   },
@@ -858,6 +852,12 @@
   }
  ],
  "loop_events": [
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-12T18:59:06Z"
+  },
   {
    "agent": "Draft Worker",
    "kind": "error",
@@ -1151,12 +1151,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-07T00:19:51Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-07T00:19:49Z"
   }
  ],
  "activity_events": [
@@ -2406,14 +2400,15 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-12T17:00:40Z",
-  "last_run_end": "2026-12-12T17:00:40Z",
+  "last_run_start": "2026-12-12T19:11:22Z",
+  "last_run_end": "2026-12-12T19:11:22Z",
   "runner": "github-actions",
-  "run_id": "49000575400"
+  "run_id": "49006781092"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2430,26 +2425,17 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]"
+  "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-12",
-  "summary": "8 tasks completed; 2 approvals reviewed; 14 products built.",
-  "items_done": [
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Draft completed",
-   "Draft completed",
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Approval reviewed",
-   "Product built"
-  ]
+  "date_ist": "2026-12-13",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
- "sunday_letter": null,
+ "sunday_letter": {
+  "date_ist": "2026-12-13",
+  "summary": "28 tasks completed; 10 approvals reviewed; 20 products built."
+ },
  "cubes": [
   {
    "id": "executive",
