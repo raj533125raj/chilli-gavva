@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T18:16:00Z",
+ "generated_at": "2026-12-13T18:47:39Z",
  "llm": {
   "calls_today": 15,
   "cap": 500
@@ -237,11 +237,11 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 21,
-   "pinterest": 4,
+   "site_seo": 19,
    "short_video": 14,
    "email_followers": 7,
    "analytics": 7,
+   "pinterest": 4,
    "community_drafts": 3,
    "affiliate": 1
   },
@@ -358,42 +358,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-13T17:46:43Z; last failed tests (setup problem: required file or tool); fallbacks today 1; test minutes 0.211; messages today 2",
+ "robot_health": "Save 2026-12-13T18:17:06Z; last failed tests (setup problem: required file or tool); fallbacks today 0; test minutes 0.211; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-13T18:16:00Z"
+   "checked_at": "2026-12-13T18:47:39Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-13T18:16:00Z"
+   "checked_at": "2026-12-13T18:47:39Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-13T18:16:00Z"
+   "checked_at": "2026-12-13T18:47:39Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-13T18:16:00Z"
+   "checked_at": "2026-12-13T18:47:39Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-13T18:16:00Z"
+   "checked_at": "2026-12-13T18:47:39Z"
   }
  ],
  "minutes": {
@@ -622,15 +622,12 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": true,
+   "has_image": false,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": [
-     "Promises 'charts / progress bars' (listing.md): no charts in the files",
-     "Promises 'charts / progress bars' (README.md): no charts in the files"
-    ]
+    "reasons": []
    },
    "store_url": null
   },
@@ -2392,10 +2389,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-13T18:16:00Z",
-  "last_run_end": "2026-12-13T18:16:00Z",
+  "last_run_start": "2026-12-13T18:47:39Z",
+  "last_run_end": "2026-12-13T18:47:39Z",
   "runner": "github-actions",
-  "run_id": "49145048057"
+  "run_id": "49148233175"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2420,20 +2417,11 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-13",
-  "summary": "3 tasks completed; 4 approvals reviewed; 17 products built.",
-  "items_done": [
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Approval reviewed",
-   "Product built"
-  ]
+  "date_ist": "2026-12-14",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
- "sunday_letter": {
-  "date_ist": "2026-12-13",
-  "summary": "31 tasks completed; 14 approvals reviewed; 21 products built."
- },
+ "sunday_letter": null,
  "cubes": [
   {
    "id": "executive",
