@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T00:12:36Z",
+ "generated_at": "2026-12-13T00:35:22Z",
  "llm": {
   "calls_today": 7,
   "cap": 500
@@ -205,18 +205,6 @@
  ],
  "pending_approvals": [
   {
-   "id": 171,
-   "ts": "2026-12-12T00:06:41.059363",
-   "kind": "public_draft",
-   "title": "Draft #171"
-  },
-  {
-   "id": 172,
-   "ts": "2026-12-12T00:06:41.066307",
-   "kind": "public_draft",
-   "title": "Draft #172"
-  },
-  {
    "id": 173,
    "ts": "2026-12-12T19:12:40.761908+00:00",
    "kind": "niche_proposal",
@@ -370,42 +358,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-12T23:38:09Z; last failed tests (setup problem: required file or tool); fallbacks today 1; test minutes 0.331; messages today 0",
+ "robot_health": "Save 2026-12-13T00:14:21Z; last failed tests (setup problem: required file or tool); fallbacks today 1; test minutes 0.18; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-13T00:12:36Z"
+   "checked_at": "2026-12-13T00:35:22Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-13T00:12:36Z"
+   "checked_at": "2026-12-13T00:35:22Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-13T00:12:36Z"
+   "checked_at": "2026-12-13T00:35:22Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-13T00:12:36Z"
+   "checked_at": "2026-12-13T00:35:22Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-13T00:12:36Z"
+   "checked_at": "2026-12-13T00:35:22Z"
   }
  ],
  "minutes": {
@@ -413,6 +401,30 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 172,
+   "short_title": "Fitness Beginner Weekly Planner for Job Seekers",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
+  {
+   "id": 171,
+   "short_title": "Telugu Wedding Planner Notion Template for Job Seekers",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 170,
    "short_title": "Freelance Project Proposal Builder: in",
@@ -630,30 +642,6 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 38,
-   "short_title": "Google Sheets boutique inventory cost",
-   "has_image": false,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
-  {
-   "id": 37,
-   "short_title": "Google Sheets musician equipment budge",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
@@ -680,8 +668,8 @@
  ],
  "report": {
   "drafts_made": 1,
-  "drafts_waiting": 6,
-  "drafts_approved": 0,
+  "drafts_waiting": 4,
+  "drafts_approved": 2,
   "products_built": 17,
   "errors": 0
  },
@@ -2401,10 +2389,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-13T00:12:36Z",
-  "last_run_end": "2026-12-13T00:12:36Z",
+  "last_run_start": "2026-12-13T00:35:22Z",
+  "last_run_end": "2026-12-13T00:35:22Z",
   "runner": "github-actions",
-  "run_id": "49043294832"
+  "run_id": "49046065630"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2430,7 +2418,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-13",
-  "summary": "3 tasks completed; 2 approvals reviewed; 17 products built.",
+  "summary": "3 tasks completed; 4 approvals reviewed; 17 products built.",
   "items_done": [
    "Research completed",
    "Research completed",
@@ -2441,7 +2429,7 @@
  },
  "sunday_letter": {
   "date_ist": "2026-12-13",
-  "summary": "31 tasks completed; 12 approvals reviewed; 21 products built."
+  "summary": "31 tasks completed; 14 approvals reviewed; 21 products built."
  },
  "cubes": [
   {
