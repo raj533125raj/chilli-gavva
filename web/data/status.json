@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-13T00:35:22Z",
+ "generated_at": "2026-12-13T01:07:00Z",
  "llm": {
-  "calls_today": 7,
+  "calls_today": 15,
   "cap": 500
  },
  "agents": [
@@ -358,42 +358,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-13T00:14:21Z; last failed tests (setup problem: required file or tool); fallbacks today 1; test minutes 0.18; messages today 0",
+ "robot_health": "Save 2026-12-13T00:36:33Z; last failed tests (setup problem: required file or tool); fallbacks today 1; test minutes 0.184; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-13T00:35:22Z"
+   "checked_at": "2026-12-13T01:07:00Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-13T00:35:22Z"
+   "checked_at": "2026-12-13T01:07:00Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-13T00:35:22Z"
+   "checked_at": "2026-12-13T01:07:00Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-13T00:35:22Z"
+   "checked_at": "2026-12-13T01:07:00Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-13T00:35:22Z"
+   "checked_at": "2026-12-13T01:07:00Z"
   }
  ],
  "minutes": {
@@ -401,30 +401,6 @@
   "limit": null
  },
  "products": [
-  {
-   "id": 172,
-   "short_title": "Fitness Beginner Weekly Planner for Job Seekers",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
-  {
-   "id": 171,
-   "short_title": "Telugu Wedding Planner Notion Template for Job Seekers",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
   {
    "id": 170,
    "short_title": "Freelance Project Proposal Builder: in",
@@ -642,20 +618,44 @@
     "reasons": []
    },
    "store_url": null
+  },
+  {
+   "id": 38,
+   "short_title": "Google Sheets boutique inventory cost",
+   "has_image": false,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
+  {
+   "id": 37,
+   "short_title": "Google Sheets musician equipment budge",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 485
+   "count": 497
   },
   {
    "reason": "Target audience unclear",
-   "count": 261
+   "count": 266
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 238
+   "count": 241
   },
   {
    "reason": "Risky or prohibited claim",
@@ -669,7 +669,7 @@
  "report": {
   "drafts_made": 1,
   "drafts_waiting": 4,
-  "drafts_approved": 2,
+  "drafts_approved": 0,
   "products_built": 17,
   "errors": 0
  },
@@ -779,63 +779,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 7,
+   "calls_used_today": 15,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2389,10 +2389,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-13T00:35:22Z",
-  "last_run_end": "2026-12-13T00:35:22Z",
+  "last_run_start": "2026-12-13T01:07:00Z",
+  "last_run_end": "2026-12-13T01:07:00Z",
   "runner": "github-actions",
-  "run_id": "49046065630"
+  "run_id": "49048778386"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2783,8 +2783,8 @@
  "office_requests": [],
  "scout_ideas_count": {
   "total": 96,
-  "pending": 3,
-  "approved": 65
+  "pending": 1,
+  "approved": 67
  },
  "trend_items_count": {
   "total": 380,
