@@ -300,7 +300,7 @@ def _preview(path: Path, design: Dict[str, Any], spec: Dict[str, Any]) -> None:
 def _readme(design: Dict[str, Any], csv_names: List[str]) -> str:
     tabs = [t["name"] for t in design["tabs"]]
     lines = [design["title"], "=" * min(72, max(20, len(design["title"]))), "", "WHAT YOU GET",
-             f"- One Excel workbook ({design['format']}.xlsx) with {len(tabs)} tabs: " + ", ".join(tabs),
+             f"- Two print-ready copies of the Excel workbook ({design['format']}.xlsx and {design['format']}-letter.xlsx), each with {len(tabs)} tabs: " + ", ".join(tabs),
              f"- {design['format']}-csv-tabs.zip: a CSV copy of every tab (" + ", ".join(csv_names) + ")",
              "- Cover and three preview images", ""]
     lines += ["WHAT THE FORMULAS DO"] + [f"- {item}" for item in design["features"]] + [""]
@@ -378,16 +378,22 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
         (temp_dir / "LICENSE.txt").write_text(_license(design["title"]), encoding="utf-8")
         names = [workbook, letter_workbook, csv_zip] + csv_names + ["cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
                                           "README.txt", "LICENSE.txt"]
-        if design.get('printable'):
+        if design.get('printable', True):
             import pdf_design
+            metrics = {
+                'job_application': ['Applications', 'Interviews', 'Offers', 'Follow-ups due'],
+                'debt_payoff': ['Starting balance', 'Recorded payments', 'Balance left', 'Progress notes'],
+                'family_budget': ['Income', 'Bills', 'Variable spending', 'Savings', 'Left'],
+                'freelance_set_aside': ['Income', 'Expenses', 'Net', 'Your chosen set-aside'],
+            }.get(design['format'], ['Income or added', 'Spending or paid', 'Remaining', 'Review notes'])
             guide = {'name': design['title'], 'niche': 'Budget Sheets Agent',
                      'listing': {'title': design['title'], 'buyer': 'people keeping their own records'},
                      'instructions': ['Keep your original file and save a personal copy.',
                                       'Read Start Here, then enter your own records in the blue cells.',
-                                      'Review totals and the dashboard. The examples do not enter your main totals.'],
-                     'pages': [{'title': 'Record and review', 'sections': [
-                         {'heading': 'Records to enter', 'type': 'lines', 'count': 12},
-                         {'heading': 'Totals to check', 'type': 'lines', 'count': 8}]},
+                                      'Copy your totals onto the printable dashboard by hand. The workbook dashboard calculates; the PDF is a writing sheet.'],
+                     'pages': [{'title': 'Monthly Dashboard', 'subtitle': 'Handwritten review of your own recorded totals',
+                                'sections': [{'heading': 'Month and year', 'type': 'lines', 'count': 2}] +
+                                            [{'heading': metric, 'type': 'lines', 'count': 3} for metric in metrics]},
                          {'title': 'Review notes', 'sections': [{'heading': 'My next review', 'type': 'lines', 'count': 24}]}]}
             for size in ('A4', 'Letter'):
                 name = design['format'] + '-' + size + '.pdf'

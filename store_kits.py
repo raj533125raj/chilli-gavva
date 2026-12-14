@@ -626,6 +626,21 @@ GUMROAD_TYPES: Dict[str, Dict[str, Any]] = {
         "audience": ["People paying down several debts one at a time", "Anyone choosing a snowball or avalanche payoff order"],
         "tags": ["debt payoff tracker", "debt snowball", "debt avalanche", "debt tracker", "budget spreadsheet", "spreadsheet template", "loan tracker", "debt free plan"],
     },
+    'family_budget': {
+        'label': 'family monthly budget records',
+        'audience': ['Families recording income, bills and spending', 'Households reviewing savings goals and annual totals'],
+        'tags': ['family budget', 'household budget', 'monthly records', 'income tracker', 'bill tracker', 'savings goals', 'budget spreadsheet', 'annual review'],
+    },
+    'freelance_set_aside': {
+        'label': 'freelance income and set-aside records',
+        'audience': ['Freelancers recording income and expenses by quarter', 'People recording their own chosen set-aside percentage'],
+        'tags': ['freelance records', 'income tracker', 'expense tracker', 'quarterly summary', 'set aside', 'spreadsheet template', 'freelancer tracker', 'record keeping'],
+    },
+    'job_application': {
+        'label': 'job application records',
+        'audience': ['People recording job applications and interview notes', 'Job seekers tracking stages and follow-up dates'],
+        'tags': ['job application tracker', 'application records', 'job search tracker', 'follow up tracker', 'interview notes', 'status tracker', 'weekly counts', 'spreadsheet template'],
+    },
     "couples_budget": {
         "label": "couples shared budget",
         "audience": ["Couples sharing bills and household costs", "Partners who want a fair split and one settle-up line"],
@@ -665,7 +680,8 @@ _TYPE_NEEDS = {
     "digital_planner": {_PDF_EXT},
     "adhd_planner": {_PDF_EXT},
     "biz_sheets": _SHEET_EXTS,
-    **{kind: _SHEET_EXTS for kind in ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds")},
+    **{kind: _SHEET_EXTS for kind in ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds",
+                                    'family_budget', 'freelance_set_aside', 'job_application')},
     "sheets": _SHEET_EXTS | {".csv"},
     "notion": {".md", ".csv", ".zip"},
     "resume": _DOC_EXTS | {_PDF_EXT},

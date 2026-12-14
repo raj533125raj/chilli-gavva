@@ -140,6 +140,10 @@ def builtin_specs() -> Dict[str, tuple]:
 
 
 CUSTOM_SPECS = {
+    # X23: real fixtures for the newly registered record-keeping builders.
+    'family_budget': _custom('family_budget', 'Family Monthly Budget Spreadsheet', 'family-budget'),
+    'freelance_set_aside': _custom('freelance_set_aside', 'Freelance Income and Set-Aside Tracker', 'freelance-set-aside'),
+    'job_application': _custom('job_application', 'Job Application Tracker', 'job-application'),
     "digital_planner": _custom("digital_planner", "Tablet PDF Planner with Month Tabs", "digital-planner", year=2027, instructions=["Open the PDF in a PDF app that supports links, e.g. GoodNotes, and tap a tab to jump. digital_planner.pdf is dated 2027; the undated PDFs have no dates."]),
     "biz_sheets": _custom("biz_sheets", "Small Business Order and Profit Workbook", "business-workbook"),
     "adhd_planner": _custom("adhd_planner", "Energy-Based Daily Planner Printable", "energy-planner", edition="energy"),
