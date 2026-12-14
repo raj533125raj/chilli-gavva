@@ -426,6 +426,12 @@ class Book:
         if name in ('YEAR', 'MONTH', 'DAY'):
             day = self.epoch + dt.timedelta(days=int(number(args[0])))
             return getattr(day, name.lower())
+        if name == 'WEEKDAY':
+            day = self.epoch + dt.timedelta(days=int(number(args[0])))
+            mode = int(args[1]) if len(args) > 1 else 1
+            if mode == 2: return day.isoweekday()
+            if mode == 1: return day.isoweekday() % 7 + 1
+            raise Unsupported('WEEKDAY return type')
         if name == 'EDATE':
             day = self.epoch + dt.timedelta(days=int(number(args[0])))
             m = day.year * 12 + day.month - 1 + int(number(args[1]))

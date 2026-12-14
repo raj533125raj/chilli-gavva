@@ -115,6 +115,7 @@ def _write_table(wb: Workbook, tab: Dict[str, Any]):
     if planned is not None and actual is not None:
         sheet.setdefault('conditions', []).append((f'{_col(actual)}2:{_col(actual)}{last_row(tab)}',
                                                   f'AND(ISNUMBER({_col(actual)}2),{_col(actual)}2>{_col(planned)}2)'))
+    sheet.setdefault('conditions', []).extend(tab.get('conditions', []))
     rows = [[c["name"] for c in tab["columns"]]] + [["" for _ in tab["columns"]] for _ in range(tab["rows"])]
     return rows
 
@@ -151,7 +152,7 @@ def _write_form(wb: Workbook, tab: Dict[str, Any]):
             csv_row.append("")
         elif kind == "row":
             if len(line) > 3:
-                Workbook.put(sheet, r, 0, None, S_BOLD, line[3])
+                Workbook.put(sheet, r, 0, None, line[4] if len(line) > 4 else S_BOLD, line[3])
             else:
                 Workbook.put(sheet, r, 0, label, S_BOLD if label else 0)
             for i, (vkind, formula) in enumerate(line[2], 1):
