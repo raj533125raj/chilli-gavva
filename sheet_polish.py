@@ -49,6 +49,7 @@ class Workbook(BaseWorkbook):
         if paper not in ('A4', 'Letter'):
             raise ValueError('paper must be A4 or Letter')
         self.title, self.paper = str(title), paper
+        self.names = {}
 
     @staticmethod
     def input(sheet, row, col, style=0, value=None):
@@ -84,6 +85,16 @@ class Workbook(BaseWorkbook):
             rule = ET.SubElement(cf, Q + 'cfRule', type='expression', dxfId='0', priority=str(index))
             ET.SubElement(rule, Q + 'formula').text = formula.lstrip('=')
             xml.insert(index, cf); index += 1
+        if sheet.get('formula_validations'):
+            validation = xml.find(Q + 'dataValidations')
+            if validation is None:
+                validation = ET.Element(Q + 'dataValidations')
+                margins = xml.find(Q + 'pageMargins')
+                xml.insert(list(xml).index(margins), validation)
+            for sqref, source in sheet['formula_validations']:
+                item = ET.SubElement(validation, Q + 'dataValidation', type='list', allowBlank='1', showErrorMessage='1', sqref=sqref)
+                ET.SubElement(item, Q + 'formula1').text = source
+            validation.set('count', str(len(validation)))
         ET.SubElement(xml, Q + 'pageSetup', paperSize='9' if self.paper == 'A4' else '1',
                       orientation='landscape' if len(sheet.get('widths', [])) > 5 else 'portrait',
                       fitToWidth='1', fitToHeight='0', blackAndWhite='1')
@@ -99,7 +110,12 @@ class Workbook(BaseWorkbook):
             files = {name: archive.read(name) for name in archive.namelist()}
         files['xl/styles.xml'] = styles()
         workbook = ET.fromstring(files['xl/workbook.xml'])
+        for element, sheet in zip(workbook.find(Q + 'sheets'), self.sheets):
+            if sheet.get('hidden'):
+                element.set('state', 'hidden')
         defined = ET.Element(Q + 'definedNames')
+        for name, formula in self.names.items():
+            ET.SubElement(defined, Q + 'definedName', name=name).text = formula
         for i, sheet in enumerate(self.sheets):
             title = "'" + sheet['name'].replace("'", "''") + "'!$1:$1"
             ET.SubElement(defined, Q + 'definedName', name='_xlnm.Print_Titles', localSheetId=str(i)).text = title

@@ -153,7 +153,7 @@ class Parser:
             node = self.expression()
             self.take(')')
         elif kind in ('TRUE', 'FALSE'):
-            node = ('literal', kind == 'TRUE')
+            node = ('boolean', kind == 'TRUE')
             if self.tokens[self.pos][0] == '(':
                 self.take('('); self.take(')')
         elif self.tokens[self.pos][0] == '(':
@@ -166,9 +166,9 @@ class Parser:
                         break
                     self.take(',')
             self.take(')')
-            node = ('call', kind, args)
+            node = ('call', kind, tuple(args))
         else:
-            raise Unsupported('Unknown name: ' + kind)
+            node = ('name', kind)
         while True:
             op = self.tokens[self.pos][0]
             if op == '%':
@@ -222,11 +222,13 @@ class Book:
     def __init__(self, path, today=None):
         self.cells, self.sheets, self.styles = {}, {}, []
         self.today = today or dt.date.today()
-        self.cache, self.active, self.overrides, self.trees = {}, set(), {}, {}
+        self.cache, self.active, self.overrides, self.trees, self.expression_cache = {}, set(), {}, {}, {}
         with zipfile.ZipFile(path) as archive:
             if sum(i.file_size for i in archive.infolist()) > 64 * 1024 * 1024:
                 raise ValueError('Workbook exceeds audit size limit')
             workbook = ET.fromstring(archive.read('xl/workbook.xml'))
+            self.names = {n.get('name').upper(): n.text for n in workbook.findall(NS + 'definedNames/' + NS + 'definedName')
+                          if n.get('localSheetId') is None}
             self.epoch = dt.date(1904, 1, 1) if workbook.find(NS + 'workbookPr') is not None and workbook.find(NS + 'workbookPr').get('date1904') in ('1', 'true') else EPOCH
             rels = {r.get('Id'): r.get('Target') for r in ET.fromstring(archive.read('xl/_rels/workbook.xml.rels'))}
             strings = []
@@ -263,7 +265,7 @@ class Book:
                         self.cells[name, ref]['formula'] = '__UNSUPPORTED_SHARED_ARRAY__'
 
     def reset(self, overrides=None):
-        self.cache, self.active, self.overrides = {}, set(), overrides or {}
+        self.cache, self.active, self.overrides, self.expression_cache = {}, set(), overrides or {}, {}
 
     def cell(self, sheet, ref):
         key = sheet, ref
@@ -295,9 +297,19 @@ class Book:
             self.active.remove(key)
 
     def evaluate(self, node, sheet):
+        key = sheet, node
+        if key not in self.expression_cache:
+            self.expression_cache[key] = self._evaluate(node, sheet)
+        return self.expression_cache[key]
+
+    def _evaluate(self, node, sheet):
         kind = node[0]
-        if kind == 'literal':
+        if kind in ('literal', 'boolean'):
             return node[1]
+        if kind == 'name':
+            if node[1] not in self.names:
+                raise Unsupported('Unknown name: ' + node[1])
+            return self.evaluate(Parser(self.names[node[1]]).parse(), sheet)
         if kind == 'error':
             raise FormulaError(node[1])
         if kind == 'ref':
@@ -340,7 +352,7 @@ class Book:
         args = [self.evaluate(n, sheet) for n in nodes]
         flat = list(flatten(args))
         nums = [n for n in flat if isinstance(n, (int, float)) and not isinstance(n, bool)]
-        if name == 'N': return vector(lambda x: x if isinstance(x, (int, float)) else 0, args[0])
+        if name == 'N': return vector(lambda x: int(x) if isinstance(x, bool) else x if isinstance(x, (int, float)) else 0, args[0])
         if name == 'ISNUMBER': return vector(lambda x: isinstance(x, (int, float)) and not isinstance(x, bool), args[0])
         if name == 'SUM': return sum(nums)
         if name == 'COUNT': return len(nums)
@@ -495,11 +507,16 @@ def check_workbook(path, today=None):
                     problems.append(f'{sheet}!{ref}: hard-coded total needs a formula')
                 if guide or row < 2:
                     continue
+                header_cell = book.cells.get((sheet, column(c) + '1'), {})
+                if data['style'] >= 18 and header_cell.get('style') == 1 and row > 4:
+                    seed[sheet, ref] = None
+                    continue
                 if c == 2 and data['style'] >= 18 and re.fullmatch(r'year', str(left), re.I):
                     seed[sheet, ref] = 2027
                 elif date:
                     seed[sheet, ref] = (dt.date(2027, 1, 8) - book.epoch).days
-                elif isinstance(value, (int, float)) or data['style'] % 9 in (2, 7, 8):
+                elif (isinstance(value, (int, float)) or data['style'] % 9 in (2, 7, 8)
+                      or data['style'] >= 18 and re.search(r'amount|balance|payment|rate|income|budget|spent|cost|saved|goal|added|taken|target|due day', str(header), re.I)):
                     seed[sheet, ref] = 11
                     numeric_inputs.append((sheet, ref))
                 elif data['style'] % 9 not in (1, 5, 6) and len(str(value or '')) < 80:

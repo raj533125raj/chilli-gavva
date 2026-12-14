@@ -35,9 +35,10 @@ TEXT, MONEY, DATE, NUMBER = "text", "money", "date", "number"
 _STYLE = {TEXT: 0, MONEY: S_MONEY, DATE: S_DATE, NUMBER: 0}
 
 
-def col(name: str, kind: str = TEXT, width: int = 16, formula=None, options=None) -> Dict[str, Any]:
+def col(name: str, kind: str = TEXT, width: int = 16, formula=None, options=None, validation=None) -> Dict[str, Any]:
     """One table column. formula(row) -> Excel formula text for a calculated (grey) column."""
-    return {"name": name, "kind": kind, "width": width, "formula": formula, "options": list(options or [])}
+    return {"name": name, "kind": kind, "width": width, "formula": formula, "options": list(options or []),
+            'validation': validation}
 
 
 def table_tab(name: str, columns: List[Dict[str, Any]], rows: int, note: str = "") -> Dict[str, Any]:
@@ -104,6 +105,10 @@ def _write_table(wb: Workbook, tab: Dict[str, Any]):
     for i, c in enumerate(tab["columns"]):
         if c["options"] and not c["formula"]:
             sheet["validations"].append((f"{_col(i)}2:{_col(i)}{last_row(tab)}", c["options"]))
+        if c.get('validation') and not c['formula']:
+            name = re.sub(r'[^A-Za-z0-9_]', '_', tab['name']) + f'_{i}_options'
+            wb.names[name] = c['validation']
+            sheet.setdefault('formula_validations', []).append((f'{_col(i)}2:{_col(i)}{last_row(tab)}', name))
     headings = [c['name'].lower() for c in tab['columns']]
     planned = next((i for i, name in enumerate(headings) if name in ('budget', 'planned', 'budget amount')), None)
     actual = next((i for i, name in enumerate(headings) if name in ('actual', 'spent', 'actual amount')), None)
@@ -119,6 +124,8 @@ def _write_form(wb: Workbook, tab: Dict[str, Any]):
     sheet = wb.add_sheet(tab["name"], widths=tab["widths"], freeze=True)
     if tab.get('chart'):
         sheet['chart'] = tab['chart']
+    if tab.get('hidden'):
+        sheet['hidden'] = True
     rows = []
     for r, line in enumerate(tab["lines"], 1):
         label, kind = line[0], line[1]
@@ -134,13 +141,17 @@ def _write_form(wb: Workbook, tab: Dict[str, Any]):
             Workbook.put(sheet, r, 0, label, S_WRAP)
         elif kind == "input":
             Workbook.put(sheet, r, 0, label, S_BOLD)
-            Workbook.input(sheet, r, 1)
+            input_kind = line[3] if len(line) > 3 else TEXT
+            Workbook.input(sheet, r, 1, _STYLE.get(input_kind, 0))
             options = line[2] if len(line) > 2 else None
             if options:
                 sheet["validations"].append((f"B{r}", options))
             csv_row.append("")
         elif kind == "row":
-            Workbook.put(sheet, r, 0, label, S_BOLD if label else 0)
+            if len(line) > 3:
+                Workbook.put(sheet, r, 0, None, S_BOLD, line[3])
+            else:
+                Workbook.put(sheet, r, 0, label, S_BOLD if label else 0)
             for i, (vkind, formula) in enumerate(line[2], 1):
                 if formula:
                     Workbook.put(sheet, r, i, None, S_TOTAL_MONEY if vkind == MONEY else _STYLE.get(vkind, 0),
