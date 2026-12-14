@@ -137,6 +137,79 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         DELIVERING.reset(marker)
 
 
+def sunday_extras(db_path=None, now=None, kind='evening'):
+    """B11-E-1: the Sunday-only parts that used to make the Sunday card ~25 lines; shown by /more sunday."""
+    parts=[]
+    import optional_steps
+    optional=optional_steps.summary(db_path,now)
+    if optional:parts.append(optional)
+    if kind!='evening':
+        return parts
+    try:   # CND-2: Sunday keep/change price advice per listed pack (words only, never an amount)
+        from marketing import pack_numbers
+        price=pack_numbers.sunday_line(db_path,now)
+    except Exception:
+        price=''
+    if price:parts.append(price)
+    import season   # COC-1: "Season: new-year planners (next 4 weeks)"
+    season_line=season.line(now)
+    if season_line:parts.append(season_line)
+    import listing_discovery
+    parts.append(listing_discovery.sunday_line(db_path,now))
+    pictures=__import__('tg_pictures').weekly_line(db_path)   # CUA-1 photos
+    if pictures:parts.append(pictures)
+    import paper_desk   # CUH-1: virtual paper desk week (percent only)
+    paper=paper_desk.sunday_line(db_path,now)
+    if paper:parts.append(paper)
+    import doctor_recipes   # CUJ-1: which Doctor recipes really worked this week
+    recipes=doctor_recipes.weekly_line(db_path,now)
+    if recipes:parts.append(recipes)
+    return [x for x in parts if x]
+
+
+def sunday_details(db_path=None, now=None):
+    parts=sunday_extras(db_path,now,'evening')
+    if not parts:
+        return 'Ee Sunday extras levu.\nNext: /more'
+    return 'Sunday extras:\n'+'\n'.join('- '+x for x in parts)+'\nNext: /more'
+
+
+LINE_MAX = 160   # B11-E-1: about two phone rows per card line
+
+
+def _overflow_connect(db_path=None):
+    conn=guardrails.connect(db_path or DATABASE.get())
+    conn.execute('CREATE TABLE IF NOT EXISTS card_overflow(day TEXT, kind TEXT, text TEXT, PRIMARY KEY(day,kind,text))')
+    return conn
+
+
+def fit(lines, kind, db_path=None, now=None):
+    """B11-E-1: title + at most 3 body lines (the Next line makes 5), each <= LINE_MAX characters; repeating
+    reminders once a week; whatever does not fit is saved for /more (never dropped)."""
+    import card_reminders
+    out,overflow=[lines[0]],[]
+    for line in lines[1:]:
+        parts=card_reminders.filter_parts([p for p in line.split('; ') if p.strip()],db_path,now,kind)
+        kept=[]
+        for part in parts:
+            if not kept or len('; '.join(kept+[part]))<=LINE_MAX:kept.append(part)
+            else:overflow.append(part)
+        if kept:
+            if len(out)<4:out.append('; '.join(kept))
+            else:overflow.extend(kept)
+    if overflow:
+        with _overflow_connect(db_path) as conn:
+            conn.executemany('INSERT OR IGNORE INTO card_overflow(day,kind,text) VALUES(?,?,?)',
+                             [(day(now),kind,part) for part in overflow])
+        out[-1]+=f'; +{len(overflow)} /more'
+    return out
+
+
+def overflow_lines(db_path=None, now=None):
+    with _overflow_connect(db_path) as conn:
+        return [row[0] for row in conn.execute('SELECT text FROM card_overflow WHERE day=? ORDER BY rowid',(day(now),))]
+
+
 def card(kind, db_path=None, now=None, event_limit=None):
     """Short scheduled summary from real saved facts, with one owner action."""
     import daily_report
@@ -190,29 +263,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
         import robot_health
         health=robot_health.snapshot(db_path,now)
         lines.append((summary+'; ' if summary else '')+f"Sunday: Robot health {health['score']}/100; Proposals {facts['rule_proposals']}")
-        import optional_steps
-        optional=optional_steps.summary(db_path,now)
-        if optional:lines[-1]+='; '+optional
-        if kind=='evening':
-            # CND-2: Sunday keep/change price advice per listed pack (words only, never an amount).
-            try:
-                from marketing import pack_numbers
-                price=pack_numbers.sunday_line(db_path,now)
-            except Exception:
-                price=''
-            if price:lines[-1]+='; '+price
-            # COC-1: "Season: new-year planners (next 4 weeks)" from the fixed season calendar
-            import season
-            season_line=season.line(now)
-            if season_line:lines[-1]+='; '+season_line
-            import listing_discovery
-            lines[-1]+='; '+listing_discovery.sunday_line(db_path,now)+(lambda p:'; '+p if p else '')(__import__('tg_pictures').weekly_line(db_path))  # CUA-1 photos
-            import paper_desk   # CUH-1: virtual paper desk week (percent only)
-            paper=paper_desk.sunday_line(db_path,now)
-            if paper:lines[-1]+='; '+paper
-            import doctor_recipes   # CUJ-1: which Doctor recipes really worked this week
-            recipes=doctor_recipes.weekly_line(db_path,now)
-            if recipes:lines[-1]+='; '+recipes
+        # B11-E-1: Sunday extras (Optional setups, Price, Season, Discover, Gumroad profile, photos, paper desk,
+        # recipes) live in /more sunday; the card only points there.
+        if sunday_extras(db_path,now,kind):lines[-1]+='; Sunday extras: /more sunday'
     elif summary:lines.append(summary)
     if kind=='evening':
         import gumroad_retitle
@@ -245,6 +298,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
             if len(lines)>=4:lines[-1]+='; '+action
             else:lines.append(action)
         import traffic_switches; traffic_switches.add_to(lines,db_path,now)  # CSC-1: switches still OFF, every 3 days
+    lines=fit(lines,kind,db_path,now)
     lines.append('Next: /more pampandi; details chudandi.')
     return '\n'.join(lines)
 
@@ -265,9 +319,11 @@ def scheduled(send, db_path=None, now=None):
             pass
     shop_rendered=set(); shop_token=listing_repairs.RENDERED.set(shop_rendered); import selltest_auto; decided=set(); decided_token=selltest_auto.RENDERED.set(decided)
     rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
+    import card_reminders; reminded=set(); reminder_token=card_reminders.RENDERED.set(reminded)
     try:
         sent=traffic_switches.delivered(dispatch(card(kind,db_path,now,limit), send, db_path, now, kind),db_path)
         if sent:
+            card_reminders.mark_delivered(reminded,db_path)   # B11-E-1: the week starts only when it was sent
             if kind=='evening':
                 gumroad_retitle.mark_reported(rendered,db_path)
                 listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1
@@ -282,6 +338,7 @@ def scheduled(send, db_path=None, now=None):
         if kind=='evening' and locals().get('sent'):
             selltest_auto.mark_reported(decided,db_path)   # CUD-1: only after the evening card was delivered
         traffic_switches.RENDERED.reset(traffic_token)
+        card_reminders.RENDERED.reset(reminder_token)
 
 
 def details(db_path=None, now=None):
@@ -293,6 +350,8 @@ def details(db_path=None, now=None):
     import card_quiet   # B11-A-1: lines moved off the card because they did not change for 3+ days
     quiet=card_quiet.more_text(db_path,now)
     if quiet:parts.append(quiet)
+    extra=overflow_lines(db_path,now)   # B11-E-1: parts that did not fit on today's cards
+    if extra:parts.append('Card lo pattanivi:\n'+'\n'.join('- '+x for x in extra))
     if sunday:
         import robot_health
         parts.append(robot_health.card(db_path,now))

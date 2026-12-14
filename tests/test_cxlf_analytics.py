@@ -116,7 +116,8 @@ class Numbers(unittest.TestCase):
         self.assertEqual(line, 'Best channel: Pinterest (12 visits, 1 sale)')
         import message_diet
         card = message_diet.card('evening', self.db, SUNDAY)
-        self.assertIn('Best channel: Pinterest (12 visits, 1 sale)', card)
+        # B11-E-1: a part that does not fit the short card line is kept for /more, never dropped
+        self.assertIn('Best channel: Pinterest (12 visits, 1 sale)', card + message_diet.details(self.db, SUNDAY))
         self.assertLessEqual(len(card.splitlines()), 5)
 
     def test_zero_visits_for_14_days_means_fewer_jobs(self):

@@ -12,7 +12,7 @@ import os
 
 import gumroad_autolist as auto
 
-EVERY_DAYS = 3
+EVERY_DAYS = 7   # B11-E-1: a repeating reminder at most once a week
 SHOWN_KEY = "traffic_line_shown"
 RENDERED = contextvars.ContextVar("traffic_line_rendered", default=None)
 

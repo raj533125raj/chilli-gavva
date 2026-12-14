@@ -7,7 +7,11 @@ from tg_menu import owner_reply
 
 @owner_reply
 def handle(text, ctx):
-    if str(text).strip().lower().split('@')[0] not in ('/more','more','vivaram'):
+    word=' '.join(str(text).strip().lower().split('@')[0].split())
+    if word in ('/more sunday','more sunday'):   # B11-E-1: the Sunday extras that left the card
+        import message_diet
+        return {'text':message_diet.sunday_details(ctx.get('db_path'),ctx.get('now'))}
+    if word not in ('/more','more','vivaram'):
         return None
     import message_diet
     result={'text':message_diet.details(ctx.get('db_path'),ctx.get('now'))}

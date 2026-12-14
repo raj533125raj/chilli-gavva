@@ -26,7 +26,9 @@ class OptionalSetup(unittest.TestCase):
                 now=SUNDAY+dt.timedelta(days=offset)
                 text=message_diet.card('evening',self.db,now)
                 self.assertLessEqual(len(text.splitlines()),5)
-                self.assertEqual('Optional:' in text,offset==0)
+                self.assertNotIn('Optional:',text)   # B11-E-1: Sunday extras live in /more sunday
+                self.assertEqual('/more sunday' in text,offset==0)
+                self.assertEqual('Optional:' in message_diet.sunday_details(self.db,now),offset==0)
                 self.assertEqual('Optional:' in message_diet.details(self.db,now),offset==0)
 
     def test_working_optional_steps_do_not_create_missing_setup_lines(self):

@@ -92,10 +92,10 @@ class TrafficLine(unittest.TestCase):
         self.assertLessEqual(len(first.splitlines()), 5)
         self.assertTrue(first.splitlines()[-1].startswith('Next:'))
         self.assertEqual(sum('Traffic OFF' in line for line in first.splitlines()), 1)
-        for days in (1, 2):
+        for days in (1, 2, 3, 6):   # B11-E-1: a repeating reminder at most once a week
             self.assertNotIn('Traffic OFF', self.card_text(MORNING + dt.timedelta(days=days)))
         site_seo.set_auto(True, self.db)
-        third = self.card_text(MORNING + dt.timedelta(days=3))
+        third = self.card_text(MORNING + dt.timedelta(days=7))
         self.assertIn('Traffic OFF: /channel @name', third)
         self.assertNotIn('/site auto on', third)
 
