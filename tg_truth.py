@@ -58,6 +58,13 @@ def handle(text, ctx):
     if word in {'/why', 'why'}:
         return {'text': 'Pack number tho pampandi: /why 31 (listing enduku aagindo chupistundi).\nNext: /ready'}
     if word in {'/hidden', 'hidden', 'hidden products'}:
-        import public_store
-        return {'text': public_store.hidden_text(ctx.get('db_path'))}
+        import hidden_actions   # CUG-1: two owner buttons per hidden product
+        return hidden_actions.list_reply(ctx.get('db_path'))
+    match = re.fullmatch(r'(store lo chupinchu|hidden unlist)\s+(\d{1,2})', word)
+    if match:   # CUG-1: nothing changes without the owner's button
+        import hidden_actions
+        n = int(match.group(2))
+        if match.group(1) == 'hidden unlist':
+            return {'text': hidden_actions.unlist(n, ctx.get('db_path'), ctx.get('products_dir'))}
+        return {'text': hidden_actions.show(n, ctx.get('db_path'))}
     return None

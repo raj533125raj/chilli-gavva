@@ -124,6 +124,10 @@ def run(db_path=None, client=None, now=None, fetch=None):
             except (APIError, KeyError):
                 pass
         result = dict(compare(rows, page, details), day=day)
+        try:   # CUG-1: aid, design + truth scores and the near-copy advice for /hidden (read-only)
+            __import__('hidden_actions').decorate(result, rows, db_path)
+        except (ImportError, KeyError, TypeError, ValueError):
+            pass
     except (APIError, OSError, ValueError) as error:
         result = dict(day=day, error=type(error).__name__)
     auto.put(STATE_KEY, result, db_path)
