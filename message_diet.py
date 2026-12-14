@@ -214,7 +214,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         retitled=gumroad_retitle.evening_line(db_path,now)
         if retitled:lines[2]+='; '+retitled
         import listing_repairs
-        shop='; '.join(x for x in (listing_repairs.evening_line(db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page
+        shop='; '.join(x for x in (listing_repairs.evening_line(db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page
         if shop:lines[2]+='; '+shop
         try:
             from marketing import captain

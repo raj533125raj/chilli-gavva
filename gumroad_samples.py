@@ -70,7 +70,10 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
     completed={row['niche'] for row in rows(db_path) if row['aid'] in attempts and not (
         attempts[row['aid']]['state']=='failed' and attempts[row['aid']]['tries']<2 and attempts[row['aid']]['day']<auto.local_day(now))}
     parents={}
-    for parent in auto.choices(db_path,products_dir,now,{'include':listed,'exclude_kinds':completed}):
+    import sample_tab   # CUE-1: the parents the Cowork J-1 specs chose go first in their niche
+    ordered=sorted(auto.choices(db_path,products_dir,now,{'include':listed,'exclude_kinds':completed}),
+                   key=lambda p:not sample_tab.tab_for((tg_listed.get_listed(p.aid,db_path) or {}).get('url')))
+    for parent in ordered:
         if parent.aid not in listed or parent.price<=0:continue
         if older_than_today:
             receipt=tg_listed.get_listed(parent.aid,db_path)
@@ -156,3 +159,14 @@ def metrics(db_path, since=None):
 def report(db_path, since=None):
     return '\n'.join(niche.replace('_',' ')+': Free downloads '+str(values['free_downloads'])+
                      ', paid sales '+str(values['paid_sales']) for niche,values in sorted(metrics(db_path,since).items()))
+
+
+def evening_line(db_path=None, now=None):
+    """CUE-2: one evening line when free samples went live today through the guarded autolist ('' otherwise)."""
+    import gumroad_autolist as auto
+    day=auto.local_day(now)
+    attempts=auto.records(db_path)
+    live=[r for r in rows(db_path) if (attempts.get(r['aid']) or {}).get('state')=='listed'
+          and (attempts.get(r['aid']) or {}).get('day')==day]
+    if not live:return ''
+    return f'Free sample live: {len(live)} (free, /unlist N tho teeyochu)'

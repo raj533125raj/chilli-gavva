@@ -56,7 +56,8 @@ def validate(folder):
     quality=listing_lint.quality_report(folder)
     if not quality['ok']:raise ValueError('Sample listing gate: '+'; '.join(quality['top_fixes']))
     with zipfile.ZipFile(folder/'product.zip') as archive:
-        if set(archive.namelist())!={'sample.pdf','README.txt','LICENSE.txt'} or archive.testzip():raise ValueError('Sample ZIP refused')
+        names=set(archive.namelist())-{'sample.xlsx'}   # CUE-1: the optional one-tab workbook
+        if names!={'sample.pdf','README.txt','LICENSE.txt'} or archive.testzip():raise ValueError('Sample ZIP refused')
     for name in FILES:
         if not (folder/name).is_file() or (folder/name).stat().st_size>45*1024*1024:raise ValueError('Sample file missing or too large')
     for name in FILES[1:-1]:
@@ -86,7 +87,9 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
     import selltest_listings
     full_copy=selltest_listings.make(upload,pack['format'],db_path)
     full_title=full_copy[selltest.title_variant(aid,db_path)]
-    fingerprint=hashlib.sha256(('sample-copy-v3'+str(compact)+full_title+link).encode())
+    import sample_tab   # CUE-1: one real tab from the paid workbook (Cowork J-1 spec parents only)
+    tab=sample_tab.tab_for(link) if compact else ''
+    fingerprint=hashlib.sha256(('sample-copy-v3'+str(compact)+full_title+link+('|tab-v1:'+tab if tab else '')).encode())
     for path in sorted(source.iterdir()):
         if path.is_file() and not path.is_symlink() and path.suffix.lower() in ('.pdf','.xlsx','.docx','.html'):
             fingerprint.update(path.name.encode());fingerprint.update(path.read_bytes())
@@ -109,8 +112,13 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
         count=2 if compact else 3
         (stage/'README.txt').write_text('FREE SAMPLE\n'+pack['title']+'\n'+str(count)+' real content previews and a full-version page.\nOriginal PDF page numbering is preserved where present.\nFull version: '+full_title+'\n'+link+'\nPersonal use only.\n')
         (stage/'LICENSE.txt').write_text('Personal use only. Do not resell or redistribute.\n')
+        tab_file=sample_tab.build(source,tab,stage/sample_tab.FILE,full_title,link) if tab else None
+        if tab_file:
+            with open(stage/'README.txt','a') as readme:
+                readme.write(sample_tab.FILE+': the real '+tab+' tab from the full version, with blank Example rows.\n')
         with zipfile.ZipFile(stage/'product.zip','w',zipfile.ZIP_DEFLATED) as archive:
-            for filename in ('sample.pdf','README.txt','LICENSE.txt'):archive.write(stage/filename,filename)
+            for filename in ('sample.pdf','README.txt','LICENSE.txt')+((sample_tab.FILE,) if tab_file else ()):
+                archive.write(stage/filename,filename)
         for i in range(1,4):_preview(stage/'sample.pdf',i,stage/f'preview-{i}.png',pack['title'])
         with Image.open(stage/'preview-1.png') as image:
             cover=image.convert('RGB');draw=ImageDraw.Draw(cover)
@@ -125,10 +133,12 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
                      'PDF page count: 4. Download size '+str(max(1,(stage/'product.zip').stat().st_size//1024))+' KB.')
         if compact:
             description=description.replace('three real content pages','two real content pages').replace('four-page PDF','three-page PDF').replace('three product content previews','two product content previews').replace('PDF page count: 4','PDF page count: 3')
+        if tab_file:
+            description+=' It also has '+sample_tab.FILE+': the real '+tab+' tab from the full version with blank Example rows to fill in.'
         description+=' Get the full pack, '+full_title+', from the same shop for the complete files.'
         description+=(' Open the Full version page in sample.pdf for the full-pack link.' if link else
                       ' Look for that full-pack title in this shop; this sample contains previews only.')
-        listing='Title: '+title+'\n\nDescription:\n'+description+'\n\nWhat you get:\n- sample.pdf\n- README.txt\n- LICENSE.txt\n\nHow to use:\nDownload, unzip and open the PDF.\n\nLicense:\nPersonal use only.\n\nTags: free sample, pdf preview, sample pages, digital download\n'
+        listing='Title: '+title+'\n\nDescription:\n'+description+'\n\nWhat you get:\n- sample.pdf\n'+('- '+sample_tab.FILE+'\n' if tab_file else '')+'- README.txt\n- LICENSE.txt\n\nHow to use:\nDownload, unzip and open the PDF.\n\nLicense:\nPersonal use only.\n\nTags: free sample, pdf preview, sample pages, digital download\n'
         (stage/'listing.txt').write_text(listing)
         (stage/'sample.json').write_text(json.dumps({'free_sample':True,'full_pack_id':aid,'full_pack_title':full_title,'source_digest':digest,'source_pages':provenance},indent=2))
         validate(stage)
