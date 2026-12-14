@@ -364,6 +364,23 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
         (temp_dir / "LICENSE.txt").write_text(_license(design["title"]), encoding="utf-8")
         names = [workbook, letter_workbook, csv_zip] + csv_names + ["cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
                                           "README.txt", "LICENSE.txt"]
+        if design.get('printable'):
+            import pdf_design
+            guide = {'name': design['title'], 'niche': 'Budget Sheets Agent',
+                     'listing': {'title': design['title'], 'buyer': 'people keeping their own records'},
+                     'instructions': ['Keep your original file and save a personal copy.',
+                                      'Read Start Here, then enter your own records in the blue cells.',
+                                      'Review totals and the dashboard. The examples do not enter your main totals.'],
+                     'pages': [{'title': 'Record and review', 'sections': [
+                         {'heading': 'Records to enter', 'type': 'lines', 'count': 12},
+                         {'heading': 'Totals to check', 'type': 'lines', 'count': 8}]},
+                         {'title': 'Review notes', 'sections': [{'heading': 'My next review', 'type': 'lines', 'count': 24}]}]}
+            for size in ('A4', 'Letter'):
+                name = design['format'] + '-' + size + '.pdf'
+                pdf_design.build_planner_pdf(temp_dir / name, guide, size)
+                names.append(name)
+            with (temp_dir / 'README.txt').open('a', encoding='utf-8') as handle:
+                handle.write('\nPrintable record and review companion included in A4 and US Letter.\n')
         manifest = {"format": design["format"], "title": design["title"],
                     "tabs": [t["name"] for t in design["tabs"]], "csv_tabs": csv_names,
                     "formulas": design["features"], "files": sorted(names + ["manifest.json"])}

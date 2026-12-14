@@ -113,7 +113,7 @@ def niche_of(title):
 # CC-BIG-1 CCC-1: a niche agent's generic kind is upgraded to a dedicated builder when the draft is clearly
 # about that product (top niches: money sheets and ADHD planners). Only the same file type: a spreadsheet
 # draft never becomes a PDF, a planner draft never becomes a spreadsheet.
-SPECIFIC_FORMATS = {"sheets": ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds"),
+SPECIFIC_FORMATS = {"sheets": ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds", "family_budget"),
                     "planner": ("adhd_planner",),
                     # COA-2: a 2027 planner draft about a hyperlinked tablet planner gets the linked PDF builder
                     "dated_planner": ("digital_planner",)}
@@ -149,7 +149,7 @@ def draft_format(title, payload=""):
     if niche:
         kind = NICHES[niche]["kind"]
         if named and named.group(1) in SPECIFIC_FORMATS.get(kind, ()) + (kind,):
-            return named.group(1)
+            return (specific_format(kind, text) or kind) if named.group(1) == kind else named.group(1)
         return specific_format(kind, text) or kind
     if named and format_registry.get_format_info(named.group(1)):
         return named.group(1)
