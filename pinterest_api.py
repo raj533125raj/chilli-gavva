@@ -147,6 +147,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
         if row.get('channel')!='pinterest' or row.get('status')!='todo' or row.get('ready') is not True:continue
         aid=str(row.get('pack_id','')).split('-')[0]
         if not aid.isdigit() or int(aid) not in listed:continue
+        if __import__('pin_designs')._hidden(int(aid),db_path):continue   # CUH-1: hidden products are held
         clean,_=tg_listed.validate_url(row.get('link'))
         import gumroad_samples
         lead=gumroad_samples.lead_link(int(aid),db_path)

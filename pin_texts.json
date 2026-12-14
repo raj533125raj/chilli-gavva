@@ -1,0 +1,217 @@
+{
+ "pack-12": {
+  "descriptions": [
+   "List each debt with its balance and rate, then log each payment in one spreadsheet. The summary tab shows what is left on each debt. Record-keeping only.",
+   "Put every card and loan in one simple sheet. Enter the minimum payment, log what you paid, and check the balances each month. Not financial advice.",
+   "Choose a payment order in the Settings tab. Snowball pays the smallest balance first; avalanche pays the highest rate first. The sheet keeps the numbers in one place.",
+   "A payment log for debts: date, debt name, amount and note. Check it weekly to see your progress. No payoff date is promised; the numbers come from what you enter.",
+   "Three steps: enter your debts, log each payment, check the summary. An Excel file you can keep on your own computer. Personal use."
+  ],
+  "titles": [
+   "Debt Payoff Tracker Spreadsheet with Payment Log",
+   "Track Several Debts in One Spreadsheet",
+   "Snowball or Avalanche Debt Tracker for Excel and Sheets",
+   "Debt Payment Log Template for Personal Use",
+   "Simple Debt Balance Tracker: List, Log and Review"
+  ]
+ },
+ "pack-13": {
+  "descriptions": [
+   "Log each invoice with its issue date, due date and amount. Mark it paid when the client pays. The Overdue Invoices tab lists unpaid invoices past their due date.",
+   "A plain spreadsheet for freelance invoices. It shows the total billed, received and still owed. Record-keeping only; it does not send invoices.",
+   "Keep one list of every client invoice. Update the status when a payment arrives, and check the overdue list each week.",
+   "The Client Summary tab shows each client's invoices in one place. Useful when you work with several clients at once.",
+   "Three steps: save your copy, enter each invoice, update the status when paid. Works in Excel; import to Google Sheets if you prefer."
+  ],
+  "titles": [
+   "Freelance Invoice Tracker Spreadsheet with Overdue List",
+   "Invoice Log for Freelancers: Dates, Amounts and Status",
+   "Client Summary Spreadsheet for Freelance Invoices",
+   "Simple Invoice Tracker for Small Service Businesses"
+  ]
+ },
+ "pack-15": {
+  "descriptions": [
+   "Add each product with its SKU, quantity and reorder level. Record each order. The Dashboard shows the stock count and items below the reorder level.",
+   "A spreadsheet to track stock for a small shop. Keep your supplier contacts on their own tab so restocking is easy to find.",
+   "Log each order with its product code and status. Simple enough for one person to run from a laptop.",
+   "Track your suppliers, lead times and what you order from each one. Record-keeping only.",
+   "The Low-Stock Alerts tab lists items below their reorder level. The Dashboard shows the same at a glance."
+  ],
+  "titles": [
+   "Inventory and Order Tracker Spreadsheet for Small Shops",
+   "Track Stock Levels and Reorder Points in One Sheet",
+   "Simple Order Log for Makers and Small Sellers",
+   "Supplier List and Stock Tracker Spreadsheet",
+   "Low-Stock Alert Spreadsheet for Small Online Shops"
+  ]
+ },
+ "pack-16": {
+  "descriptions": [
+   "Plan your courses, list the books you need and track what you spend. One simple sheet for the whole term.",
+   "Textbooks cost more than most students expect. Log each book, its price and its status in this tracker.",
+   "A semester planner for college students. Enter your courses and start dates, then add the books for each class.",
+   "Compare planned spending with actual spending on books and supplies. Works in Excel or Google Sheets after import.",
+   "Back-to-school budgeting made simple. Add each course and book, then check the totals on the Budget Tracker tab."
+  ],
+  "titles": [
+   "College Textbook Budget Spreadsheet for Students",
+   "Track Textbook Costs for Every Semester in One Sheet",
+   "Student Semester Planner with a Book List and Budget",
+   "Save Money on Textbooks: A Simple Tracker for College Students",
+   "Textbook Expense Template for Back-to-School Budgeting"
+  ]
+ },
+ "pack-17": {
+  "descriptions": [
+   "Plan the tasks your home needs each season. Enter the last date done, and the sheet shows the next due date.",
+   "Log every repair cost in one place and check the monthly overview. A simple home budget template.",
+   "A seasonal maintenance schedule for a condo or a house. Add your tasks, set how often they happen, and track them.",
+   "Keep a calendar of home tasks and a record of what you spent. Works in Excel or Google Sheets after import.",
+   "Small repairs are cheaper when they are planned. This sheet helps you spot what is coming up."
+  ],
+  "titles": [
+   "Home Maintenance Schedule Spreadsheet with Due Dates",
+   "Household Repair Budget Template for Homeowners",
+   "Seasonal Home Maintenance Checklist You Can Track in a Sheet",
+   "Simple Home Repair Expense Tracker for Condos and Houses",
+   "Plan Home Repairs Before They Cost You More"
+  ]
+ },
+ "pack-22": {
+  "descriptions": [
+   "A printable planner for school projects and deadlines. Set your goals, break each assignment into small steps, and finish each week with a short review page.",
+   "Two PDF files, A4 and US Letter, 7 pages each. Print at 100% and use the daily page to pick your top tasks.",
+   "Map each project on the goal page, then use the daily page each morning. The weekly review helps you see what you finished.",
+   "A paper planner for students who want a simple page to fill in. Not an app, no login. Personal use.",
+   "Print the pages you need and keep them on your desk. The planner does not promise results; it is a place to plan your week."
+  ],
+  "titles": [
+   "Printable Student Project Planner PDF with Weekly Review",
+   "Assignment Planner Printable: Goals, Milestones and Daily Pages",
+   "Printable Study Planner for School Projects (A4 and Letter)",
+   "Project Deadline Planner PDF for Students",
+   "Weekly Review Planner Printable for School Assignments"
+  ]
+ },
+ "pack-30": {
+  "descriptions": [
+   "A Word resume and cover letter with placeholders. Replace each one with your own details and keep the single column and standard headings.",
+   "A one-column resume layout with standard headings. Edit it in Word, then save as PDF when you apply.",
+   "Word files for your resume and cover letter, plus an Excel job log to record each application and its date.",
+   "Replace the [placeholder] text with your details, then save. It takes less time than starting from a blank page.",
+   "Log each job you apply for: company, role, date and status. One simple sheet to keep your search organized."
+  ],
+  "titles": [
+   "Single-Column Resume Template for Job Applications",
+   "Simple Resume Template with Placeholders to Replace"
+  ]
+ },
+ "pack-31": {
+  "descriptions": [
+   "A spreadsheet for pet owners. Log supplies, grooming and vet bills, then see the month on the Dashboard tab. Works with Excel or Google Sheets after import.",
+   "Pet costs add up fast. This tracker keeps each expense in one place and shows totals by month. Good for dog, cat or multi-pet homes.",
+   "Set your monthly pet budget, enter each purchase, and check the Dashboard to see where the money goes. Simple tabs, no app to install.",
+   "A monthly pet budget sheet with category totals and a Dashboard. Change the categories to fit your pets. Personal use.",
+   "Three steps: save your copy, set your budget, log each pet expense. The file does the totals for you."
+  ],
+  "titles": [
+   "Pet Expense Tracker Spreadsheet for Dog and Cat Owners",
+   "Track Pet Costs Each Month with This Free-Style Budget Sheet",
+   "Monthly Pet Budget Template: Food, Grooming and Vet Bills",
+   "Simple Pet Expense Spreadsheet with a Monthly Dashboard",
+   "How to Track Your Dog or Cat Spending in One Spreadsheet"
+  ]
+ },
+ "pack-32": {
+  "descriptions": [
+   "List every streaming app, gym and kids' club. The Dashboard shows the total you pay each month.",
+   "Many small monthly charges add up. Log each service, its cost and its renewal date in one sheet.",
+   "A subscription budget template for busy households. Add one row per service and check the total each month.",
+   "The Calendar tab marks renewals that are due within a week, so you can decide before the charge comes.",
+   "Work out your monthly subscription total with this simple spreadsheet. It does the sums for you."
+  ],
+  "titles": [
+   "Subscription Tracker Spreadsheet to Cut Monthly Costs",
+   "How to Track Streaming and App Subscriptions in One Sheet",
+   "Monthly Subscription Budget Template for Families",
+   "Renewal Reminder Spreadsheet: Never Get Surprised by a Charge",
+   "Subscription Cost Calculator for a Simple Monthly Budget"
+  ]
+ },
+ "pack-35": {
+  "descriptions": [
+   "Keep each vendor, quote and payment for an event in one sheet. See what is paid and what is still due.",
+   "Quotes from many vendors are easy to lose. Store the category, price and contact for each one in this sheet.",
+   "A vendor list and payment log for event planners. Enter a payment as it happens and check the totals.",
+   "Built for planners who manage many suppliers. Change the categories to fit each event.",
+   "Plan your event money from the first quote to the last invoice. One spreadsheet does the sums."
+  ],
+  "titles": [
+   "Event Budget Spreadsheet for Planners and Vendor Payments",
+   "Track Every Vendor Quote for a Party or Wedding in One Sheet",
+   "Event Planner Budget Template with a Vendor List",
+   "Simple Payment Log for Event Vendors and Freelance Planners",
+   "How to Keep Event Costs on Budget with One Spreadsheet"
+  ]
+ },
+ "pack-56": {
+  "descriptions": [
+   "A clean one-column resume with standard headings and placeholders, plus a matching cover letter in Word.",
+   "Replace each placeholder with your own details. Save the resume as PDF from Word when you send it.",
+   "A job application sheet for recent graduates: log each application, its date and status in one place.",
+   "No promise of interviews or income. These are tools to help you organize a job search, and you fill in your own details."
+  ],
+  "titles": [
+   "Professional Resume Template with Cover Letter and Tracker",
+   "Clean One-Column Resume with Placeholders to Replace",
+   "Resume Template with Application Log for Recent Graduates",
+   "Job Application Tracker Spreadsheet for Your Resume Search"
+  ]
+ },
+ "pack-58": {
+  "descriptions": [
+   "Build your resume one step at a time with this Word template. Fill in your details and reorder your sections.",
+   "The job tracker shows overdue follow-ups, so you do not miss a chance to move forward. Excel file.",
+   "For career changers and mid-career pros: a resume and cover letter template you can edit in Word.",
+   "Log each application, its date and its status. A simple sheet for a busy job search.",
+   "Resume, cover letter and job tracker in one kit. Personal use only."
+  ],
+  "titles": [
+   "Step-by-Step Resume Builder for Recent Graduates",
+   "Job Application Tracker with a Follow-Up Reminder Flag",
+   "Resume and Cover Letter Templates for Career Changers",
+   "How to Keep Track of Every Job Application in One Sheet",
+   "Simple Resume Builder Kit with a Job Tracker"
+  ]
+ },
+ "pack-89": {
+  "descriptions": [
+   "A clean, single-column resume with room for your skills, experience and portfolio. Editable in Word.",
+   "Pair the resume with the matching cover letter and track every application in the included Excel sheet.",
+   "Show your skills in a simple matrix on the resume. Fill it in with your own details.",
+   "A resume layout that is easy to scan. Change the colours and fonts if you want your own style.",
+   "Resume, cover letter and tracker in one kit. Personal use only."
+  ],
+  "titles": [
+   "Single-Column Resume Template with a Portfolio Section",
+   "Skill Matrix Resume Template for Job Applications",
+   "Clean Resume Layout for Job Seekers Who Want to Stand Out",
+   "Resume Template and Application Tracker in One Kit"
+  ]
+ },
+ "pack-90": {
+  "descriptions": [
+   "A resume and cover letter in Word, ready to edit. Replace the sample text with your own details and export to PDF.",
+   "Start a job application with a clean resume and a matching cover letter. Good for remote roles.",
+   "Track each application and its status in one Excel sheet. Keep your job search organized.",
+   "A simple, editable resume layout. Owner check: ATS claim not yet verified, so do not repeat it until checked.",
+   "Resume, cover letter and job tracker in one pack for job seekers who work remotely."
+  ],
+  "titles": [
+   "Editable Resume and Cover Letter Template for Remote Jobs",
+   "Job Application Tracker Spreadsheet for Job Seekers",
+   "Remote Job Search Kit: Resume, Cover Letter and Tracker"
+  ]
+ }
+}
