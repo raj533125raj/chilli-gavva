@@ -30,10 +30,13 @@ class FirstSaleTests(unittest.TestCase):
 
     def test_free_test_and_manual_note_do_not_take_real_sale_moment(self):
         sales_ledger.record_sale('7', 'Gumroad', db_path=self.db)
-        self.watch([dict(self.sale, id='free', price=0)])
-        self.watch([dict(self.sale, id='test', test=True)])
-        self.assertFalse(any('Modati real sale' in m for m in self.messages))
-        self.watch([self.sale])
+        with mock.patch('aftersale_drafts.on_sale') as callback:
+            self.watch([dict(self.sale, id='free', price=0)])
+            self.watch([dict(self.sale, id='test', test=True)])
+            self.assertFalse(any('Modati real sale' in m for m in self.messages))
+            callback.assert_not_called()
+            self.watch([self.sale])
+            callback.assert_called_once()
         self.assertEqual(sum('Modati real sale' in m for m in self.messages), 1)
         self.assertNotIn('Celebration', sales_ledger.generate_sales_report('week', self.now, self.db))
 

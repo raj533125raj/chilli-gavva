@@ -24,10 +24,13 @@ def counts(db_path=None):
     conn = sqlite3.connect(str(path))
     try:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return []
-        where=' WHERE aid NOT IN (SELECT aid FROM gumroad_samples)' if conn.execute(
+        where=' WHERE g.aid NOT IN (SELECT aid FROM gumroad_samples)' if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='gumroad_samples'").fetchone() else ''
+        attributed = conn.execute("SELECT 1 FROM sqlite_master WHERE name='sale_sources'").fetchone()
+        join = ' LEFT JOIN sale_sources a ON a.sale_id=g.sale_id' if attributed else ''
+        total = 'SUM(g.active*COALESCE(a.real,1))' if attributed else 'SUM(g.active)'
         return [dict(zip(('id','day','sales'),r)) for r in conn.execute(
-            'SELECT aid,day,SUM(active) FROM gumroad_sales'+where+' GROUP BY aid,day')]
+            'SELECT g.aid,g.day,'+total+' FROM gumroad_sales g'+join+where+' GROUP BY g.aid,g.day')]
     finally:conn.close()
 
 
@@ -83,15 +86,19 @@ def watch(db_path=None, now=None, client=None, send=None):
                         conn.execute('UPDATE sales SET count=?,amount=?,currency=? WHERE id=?',
                                      (int(active and row["aid"] not in sample_ids),amount if active else None,currency,old[0]))
                         import sale_sources
-                        sale_sources.record(conn, sid, old[0], sale, site_base)
+                        _source, real = sale_sources.record(conn, sid, old[0], sale, site_base)
+                        conn.execute('UPDATE sales SET count=? WHERE id=?',
+                                     (int(active and real and row['aid'] not in sample_ids), old[0]))
                         continue
                     ledger=conn.execute("INSERT INTO sales(pack_id,store,count,ts,note,amount,currency) VALUES(?,'Gumroad',?,?, '',?,?)",
                                         (str(row['aid']),int(active and row["aid"] not in sample_ids),normalized,amount if active else None,currency)).lastrowid
                     conn.execute('INSERT INTO gumroad_sales VALUES(?,?,?,?,?,?,?)',
                                  (sid,row['aid'],normalized,auto.local_day(stamp),ledger,int(active),0 if active else 1))
                     import sale_sources
-                    sale_sources.record(conn, sid, ledger, sale, site_base)
-                    if active and row["aid"] not in sample_ids:
+                    _source, real = sale_sources.record(conn, sid, ledger, sale, site_base)
+                    conn.execute('UPDATE sales SET count=? WHERE id=?',
+                                 (int(active and real and row['aid'] not in sample_ids), ledger))
+                    if active and real and row["aid"] not in sample_ids:
                         new_sale_callbacks.append((sid, row['aid'], normalized, stamp))
                     if analytics is not None:
                         # CXLF-1: which channel brought this buyer (referrer when Gumroad gives one), private.
@@ -120,8 +127,9 @@ def watch(db_path=None, now=None, client=None, send=None):
     return deliver(db_path,rows,send)
 
 
-def sale_notice(title, sample=False, source='unknown'):
-    return ('Free download vachindi ✅ ' if sample else 'Sale vachindi 🎉 ') + title + (' — source: ' + source if not sample else '') + '\nNext: /selltest list'
+def sale_notice(title, sample=False, source='unknown', download=False):
+    prefix = 'Free download vachindi ✅ ' if sample else 'Download vachindi ✅ ' if download else 'Sale vachindi 🎉 '
+    return prefix + title + (' — source: ' + source if not sample else '') + '\nNext: /selltest list'
 
 
 def first_sale_notice(title, source):
@@ -175,10 +183,11 @@ def deliver(db_path,rows,send):
         try:
             with auto.connect(db_path) as conn:
                 schema(conn)
-                source = conn.execute('SELECT source FROM sale_sources WHERE sale_id=?', (sid,)).fetchone()
-            source = source[0] if source else 'unknown'
+                attribution = conn.execute('SELECT source,real FROM sale_sources WHERE sale_id=?', (sid,)).fetchone()
+            source = attribution[0] if attribution else 'unknown'
             first = aid not in sample_ids and claim_first_sale(sid, db_path)
-            text = first_sale_notice(row['title'], source) if first else sale_notice(row['title'],aid in sample_ids,source)
+            text = first_sale_notice(row['title'], source) if first else sale_notice(
+                row['title'], aid in sample_ids, source, bool(attribution and not attribution[1]))
             sent=send(text)
         except Exception:
             continue

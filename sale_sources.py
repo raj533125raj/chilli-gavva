@@ -58,11 +58,13 @@ def record(conn, sale_id, ledger_id, sale, site_base=''):
         fields = previous
         source = source_of(fields, site_base)
         if source == 'unknown' and old[0] != 'unknown': source = old[0]
-        if type(price) is not int: real = old[2]
+        if (type(price) is not int and sale.get('paid') is not False and not sale.get('test')
+                and not sale.get('is_test') and not sale.get('is_gift_receiver_purchase')):
+            real = old[2]
     conn.execute('INSERT INTO sale_sources(sale_id,ledger_id,source,evidence,real) VALUES(?,?,?,?,?) '
                  'ON CONFLICT(sale_id) DO UPDATE SET source=excluded.source,evidence=excluded.evidence,real=excluded.real',
                  (sale_id, ledger_id, source, json.dumps(fields), real))
-    return source
+    return source, real
 
 
 def counts(db_path=None, now=None, days=7):

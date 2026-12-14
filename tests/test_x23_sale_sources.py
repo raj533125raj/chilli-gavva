@@ -70,8 +70,11 @@ class SaleSourceTests(unittest.TestCase):
         self.assertEqual(sale_sources.counts(self.db, self.now), {'pins': 1})
         self.watch([dict(self.sale, price=0)])
         self.assertEqual(sale_sources.counts(self.db, self.now), {})
+        self.assertEqual(sum(r['sales'] for r in gumroad_sales.counts(self.db)), 0)
+        self.assertEqual(sum(r['count'] for r in sales_ledger.get_sales('all', self.now, self.db)), 0)
         self.watch([dict(self.sale, test=True)])
         self.assertEqual(sale_sources.counts(self.db, self.now), {})
+        self.assertEqual(sum(r['sales'] for r in gumroad_sales.counts(self.db)), 0)
 
     def test_existing_evening_card_and_reachable_weekly_owner_plugin(self):
         import message_diet
