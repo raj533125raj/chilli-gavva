@@ -463,6 +463,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         refresh_pages(db_path, products_dir, send)
     try:
         __import__('public_channel').run(db_path,products_dir,now)
+        __import__('channel_tips').run(db_path,now)   # CUK-1: one tip a day (same channel limits)
     except (ValueError,OSError,sqlite3.Error):
         report('Buyer Channel aagindi; next run check chestondi.\nNext: /channel status',send)
     return results

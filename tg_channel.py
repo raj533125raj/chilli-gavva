@@ -22,7 +22,9 @@ def handle(text,ctx):
         auto.put('public_channel','',db)
         return {'text':'Buyer Channel OFF chesanu; kotha posts aagayi.\nNext: /channel status'}
     if value.lower()=='status':
-        return {'text':'Buyer Channel: '+(public_channel.link(db) or 'OFF')+'\nRojuki max 3 kotha listing/sample posts.\nNext: /channel @name leda /channel off'}
+        import channel_tips   # CUK-1: what is waiting for the channel
+        return {'text':'Buyer Channel: '+(public_channel.link(db) or 'OFF')+'\nRojuki max 3 kotha listing/sample posts.\n'
+                +channel_tips.status_line(db,ctx.get('now'))+'\nNext: /channel @name leda /channel off'}
     if not public_channel.USERNAME.fullmatch(value):
         return {'text':'Public Channel @name ivvandi; bot ni admin cheyandi.\nNext: /channel @name'}
     auto.put('public_channel',value.lower(),db)
