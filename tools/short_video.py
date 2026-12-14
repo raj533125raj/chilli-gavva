@@ -103,8 +103,10 @@ def _card(theme, text, image_path, weight='bold', start=64, minimum=36, color='t
     return frame
 
 
-def frames(pack_dir, out_dir, sample=False):
-    """Draw the frames from the pack's real files. Returns (frame paths, on-screen texts)."""
+def frames(pack_dir, out_dir, sample=False, script=None):
+    """Draw the frames from the pack's real files. Returns (frame paths, on-screen texts).
+    CUI-1: a checked Cowork script (short_scripts.for_link) gives the hook and the on-screen lines; the
+    pictures are always the pack's own cover and rendered pages."""
     import pin_ready
     import reel_frames as rf
     pack_dir, out_dir = Path(pack_dir), Path(out_dir)
@@ -115,14 +117,18 @@ def frames(pack_dir, out_dir, sample=False):
     if not cover.is_file() or not previews:
         raise ValueError('cover.png and preview pages are needed for a video')
     items = pin_ready.buyer_items(listing, 3) or []
+    script = script or {}
+    if script.get('on_screen'):
+        items = list(script['on_screen'])[:3]
     theme = rf.pick_reel_theme(cover)
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob('frame-*.png'):
         old.unlink()
     texts, paths = [], []
 
-    paths.append(_card(theme, title, cover, start=72, minimum=40))
-    texts.append(title)
+    hook = rf.sanitize_text(script.get('hook') or '')
+    paths.append(_card(theme, hook or title, cover, start=72, minimum=40, below=title if hook else None))
+    texts.append(hook or title)
     for index, page in enumerate(previews):
         line = items[index] if index < len(items) else f'Real page {index + 1} of the pack'
         paths.append(_card(theme, line, page, start=60, minimum=34, color='accent'))
@@ -174,16 +180,17 @@ def duration(video, ffmpeg, runner=subprocess.run):
     return int(match[1]) * 3600 + int(match[2]) * 60 + float(match[3])
 
 
-def make(pack_dir, out_dir, sample=False, env=None, runner=subprocess.run):
+def make(pack_dir, out_dir, sample=False, env=None, runner=subprocess.run, script=None):
     """Frames + caption always; the MP4 when ffmpeg exists. Returns a result dict (never a fake video)."""
     out_dir = Path(out_dir)
-    files, texts = frames(pack_dir, out_dir, sample)
+    files, texts = frames(pack_dir, out_dir, sample, script)
     seconds = plan(len(files) - 2)
-    caption = '\n'.join([texts[0], 'What you see: ' + '; '.join(texts[1:-1]), texts[-1],
-                         '#digitaldownload #printable #organization'])
+    script = script or {}
+    caption = '\n'.join([script.get('caption') or texts[0], 'What you see: ' + '; '.join(texts[1:-1]), texts[-1],
+                         ' '.join(script.get('hashtags') or ['#digitaldownload', '#printable', '#organization'])])
     (out_dir / 'caption.txt').write_text(caption + '\n')
     result = {'frames': [str(p) for p in files], 'seconds': seconds, 'total': round(sum(seconds), 2),
-              'end_card': texts[-1], 'video': None, 'reason': ''}
+              'end_card': texts[-1], 'video': None, 'reason': '', 'cowork': bool(script)}
     ffmpeg = ffmpeg_path(env)
     if not ffmpeg:
         result['reason'] = 'ffmpeg ledu: frames + caption ready, video skip'

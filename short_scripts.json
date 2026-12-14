@@ -1,0 +1,271 @@
+{
+ "pack-16": [
+  {
+   "caption": "A simple textbook cost sheet for students. Records only.",
+   "hashtags": [
+    "#textbooks",
+    "#collegetips",
+    "#studentbudget",
+    "#studenttips",
+    "#spreadsheet"
+   ],
+   "hook": "Textbooks cost more than you think. Track them in one sheet.",
+   "on_screen": [
+    "Plan the term",
+    "List each book",
+    "See the total"
+   ]
+  },
+  {
+   "caption": "Track textbook spending before the term starts. Rental status is a column you fill in.",
+   "hashtags": [
+    "#collegelife",
+    "#studentbudget",
+    "#bookspending",
+    "#semesterplanning"
+   ],
+   "hook": "Before the semester starts, do this one step with your book list.",
+   "on_screen": [
+    "List the books",
+    "Add the prices",
+    "Check the budget"
+   ]
+  }
+ ],
+ "pack-17": [
+  {
+   "caption": "",
+   "hashtags": [
+    "#homemaintenance",
+    "#homeowner",
+    "#householdbudget",
+    "#renters",
+    "#spreadsheet"
+   ],
+   "hook": "Home repairs come every season. Plan them in one sheet.",
+   "on_screen": [
+    "List seasonal tasks",
+    "Log each repair",
+    "See the total"
+   ]
+  },
+  {
+   "caption": "Keep track of home repairs and due dates in one spreadsheet. No guarantees, just records.",
+   "hashtags": [
+    "#homeupkeep",
+    "#maintenancechecklist",
+    "#homeowners",
+    "#homeexpenses",
+    "#budgettips"
+   ],
+   "hook": "A simple checklist for home upkeep, once a season.",
+   "on_screen": [
+    "Plan by season",
+    "Track each cost",
+    "Check the calendar"
+   ]
+  }
+ ],
+ "pack-31": [
+  {
+   "caption": "One spreadsheet for dog or cat costs. Log supplies, then check the monthly total. Personal use.",
+   "hashtags": [
+    "#petexpenses",
+    "#pettracker",
+    "#petbudget",
+    "#spreadsheet",
+    "#budgettips"
+   ],
+   "hook": "Pet costs add up fast. Here is one sheet to log them.",
+   "on_screen": [
+    "Log each pet cost",
+    "See the month total",
+    "Save your own copy"
+   ]
+  },
+  {
+   "caption": "",
+   "hashtags": [
+    "#petbudget",
+    "#dogowners",
+    "#catowners",
+    "#expensetracker"
+   ],
+   "hook": "Five minutes to set up a pet budget sheet. Here is how.",
+   "on_screen": [
+    "Set your monthly number",
+    "Add each cost",
+    "Check the Dashboard"
+   ]
+  }
+ ],
+ "pack-32": [
+  {
+   "caption": "A spreadsheet to list recurring services and see the monthly total. Records only.",
+   "hashtags": [
+    "#subscriptions",
+    "#subscriptiontracker",
+    "#moneytips",
+    "#budgetspreadsheet",
+    "#spreadsheet"
+   ],
+   "hook": "Forgotten subscriptions cost money every month. Here is a quick list.",
+   "on_screen": [
+    "List each service",
+    "See the monthly total",
+    "Check renewal dates"
+   ]
+  },
+  {
+   "caption": "Find the subscriptions you forgot and keep them in one sheet. The sheet does not send alerts.",
+   "hashtags": [
+    "#subscriptionfatigue",
+    "#cancelsubscriptions",
+    "#budgettips",
+    "#recurringcharges"
+   ],
+   "hook": "Look at your bank statement for repeating charges. Then add them here.",
+   "on_screen": [
+    "Find repeat charges",
+    "Add each one",
+    "Set a calendar reminder"
+   ]
+  }
+ ],
+ "pack-35": [
+  {
+   "caption": "A vendor list for event planning in one spreadsheet. Records only.",
+   "hashtags": [
+    "#eventplanning",
+    "#eventplanner",
+    "#vendorlist",
+    "#eventbudget",
+    "#spreadsheet"
+   ],
+   "hook": "Planning an event? Start with one vendor list.",
+   "on_screen": [
+    "List each vendor",
+    "Note the quote",
+    "Keep the contact"
+   ]
+  },
+  {
+   "caption": "Keep your event vendors and quotes in one place.",
+   "hashtags": [
+    "#eventorganizer",
+    "#vendors",
+    "#weddingplanning",
+    "#partyplanning",
+    "#spreadsheettips"
+   ],
+   "hook": "Three questions every event vendor list should answer.",
+   "on_screen": [
+    "What is the job?",
+    "What did they quote?",
+    "How do I reach them?"
+   ]
+  }
+ ],
+ "pack-58": [
+  {
+   "caption": "",
+   "hashtags": [
+    "#resumebuilder",
+    "#resumetips",
+    "#jobapplication",
+    "#careeradvice",
+    "#jobsearch"
+   ],
+   "hook": "Five steps to a simple resume. Start with this file.",
+   "on_screen": [
+    "Step 1: headings",
+    "Step 2: your jobs",
+    "Step 3: track it"
+   ]
+  },
+  {
+   "caption": "A simple job log so you know where each application stands.",
+   "hashtags": [
+    "#jobtracker",
+    "#jobsearchtips",
+    "#applicationtracker",
+    "#careerchange",
+    "#spreadsheet"
+   ],
+   "hook": "Apply to a job? Log it first. Here is the one-line habit.",
+   "on_screen": [
+    "Log before you apply",
+    "Set the status",
+    "Set a follow-up date"
+   ]
+  }
+ ],
+ "pack-89": [
+  {
+   "caption": "An editable visual resume template in Word with a job tracker. Personal use.",
+   "hashtags": [
+    "#resumedesign",
+    "#visualresume",
+    "#resumetemplate",
+    "#jobsearchtips",
+    "#careers"
+   ],
+   "hook": "A resume that is easy to scan in 10 seconds. Here is the layout.",
+   "on_screen": [
+    "Scan-friendly layout",
+    "Edit the sections",
+    "Track applications"
+   ]
+  },
+  {
+   "caption": "Skill block layout in Word. Change the words to fit your own experience.",
+   "hashtags": [
+    "#skills",
+    "#resumetips",
+    "#careerchange",
+    "#jobhunt",
+    "#coverletter"
+   ],
+   "hook": "Turn your skills into a short block at the top of your resume.",
+   "on_screen": [
+    "List your skills",
+    "Keep it short",
+    "Match the job"
+   ]
+  }
+ ],
+ "pack-90": [
+  {
+   "caption": "A Word resume and cover letter for remote job applications, plus a job tracker. Personal use.",
+   "hashtags": [
+    "#resumetips",
+    "#remotejobs",
+    "#resumetemplate",
+    "#coverletter",
+    "#jobsearch"
+   ],
+   "hook": "Need a resume for a remote job? Start from this Word file.",
+   "on_screen": [
+    "Replace each placeholder",
+    "Track each application",
+    "Save your copy"
+   ]
+  },
+  {
+   "caption": "Cover letter and job tracker for remote roles. No promise of interviews.",
+   "hashtags": [
+    "#remotework",
+    "#coverletterhelp",
+    "#jobapplications",
+    "#careertips",
+    "#resumehelp"
+   ],
+   "hook": "Write one cover letter, then change only the job name each time.",
+   "on_screen": [
+    "Keep the structure",
+    "Change the details",
+    "Log each application"
+   ]
+  }
+ ]
+}

@@ -195,8 +195,15 @@ def run_video(job, ctx):
                                            client=ctx.get('youtube_client'))
     from tools import short_video
     sample = bool(gumroad_samples.lead_link(int(job['aid']), db))
+    script = None
+    try:   # CUI-1: checked Cowork words (hook, on-screen lines, caption); the pictures stay the real pages
+        import file_facts
+        import short_scripts
+        script = short_scripts.for_link((tg_listed.get_listed(job['aid'], db) or {}).get('url'), file_facts.read(pack))
+    except (OSError, ValueError, KeyError, ImportError):
+        script = None
     result = short_video.make(pack, short_dir(pack, ctx), sample, env=ctx.get('env'), runner=ctx.get('ffmpeg_runner') or
-                              short_video.subprocess.run)
+                              short_video.subprocess.run, script=script)
     if result['video']:
         message_diet.enqueue(f"Short video ready ✅ Pack #{job['aid']} ({result['total']:.0f} s, music ledu)\n"
                              'Instagram Reels / YouTube Shorts lo post cheyochu.\nNext: /team plan', db, now, group='post')
