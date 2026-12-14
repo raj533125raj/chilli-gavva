@@ -5,6 +5,8 @@ import secret_guard
 import gumroad_autolist as auto
 
 KEY = 'google_site_verification'
+BING_KEY = 'bing_site_verification'
+BING_RX = r'[A-Fa-f0-9]{32}'
 
 
 def set_code(code, db_path=None):
@@ -20,6 +22,27 @@ def meta(db_path=None):
     if not isinstance(code, str) or not re.fullmatch(r'[A-Za-z0-9_-]{8,256}', code):
         return ''
     return '<meta name="google-site-verification" content="' + html.escape(code, quote=True) + '">'
+
+
+def set_bing(code, db_path=None):
+    """CUB-2: Bing Webmaster Tools 'HTML Meta Tag' (msvalidate.01) content: 32 hex characters, public, not a secret."""
+    code = str(code).strip().strip('"\'')
+    if not re.fullmatch(BING_RX, code) or secret_guard.scan_text(code):
+        raise ValueError('Bing msvalidate.01 content code (32 letters/numbers) matrame ivvandi')
+    auto.put(BING_KEY, code.upper(), db_path)
+    return code.upper()
+
+
+def bing_meta(db_path=None):
+    code = auto.get(BING_KEY, '', db_path)
+    if not isinstance(code, str) or not re.fullmatch(BING_RX, code):
+        return ''
+    return '<meta name="msvalidate.01" content="' + html.escape(code, quote=True) + '">'
+
+
+def metas(db_path=None):
+    """Every verification meta tag the owner gave (Google + Bing), for the home page head."""
+    return meta(db_path) + bing_meta(db_path)
 
 
 def guide(db_path=None):

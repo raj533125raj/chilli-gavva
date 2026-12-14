@@ -74,7 +74,9 @@ def build(db_path=None, site_dir=None, products_dir=None):
     if robot_pages:
         slugs=listed_site.build(db_path,site_dir,products_dir)
         for child in Path(site_dir).iterdir():
+            # CUB-1: the trust pages (licence, refund, ...) are in the sitemap, so they must stay published.
             if (child.name in slugs or child.name in {'.gitkeep','index.html','sitemap.xml','robots.txt','google-site-verification.html'}
+                    or child.name in __import__('site_trust').PAGES
                     or re.fullmatch('niche-[a-z0-9-]+|sample-[0-9]+|blog|[a-f0-9]{32}[.]txt|google[a-zA-Z0-9]{8,64}[.]html',child.name)):continue
             if child.is_symlink():raise ValueError('Public site symlink refused')
             if child.is_dir():shutil.rmtree(child)
@@ -118,8 +120,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
     except Exception:
         trust = ''
     if all_slugs:
-        index.write_text(PAGE.format(title="Pages", body="<h1>Pages</h1><ul>"+items+"</ul>", trust=trust).replace("</head>",google_verification.meta(db_path)+"</head>"), encoding="utf-8")
-    elif index.exists() and not google_verification.meta(db_path):
+        index.write_text(PAGE.format(title="Pages", body="<h1>Pages</h1><ul>"+items+"</ul>", trust=trust).replace("</head>",google_verification.metas(db_path)+"</head>"), encoding="utf-8")
+    elif index.exists() and not google_verification.metas(db_path):
         index.unlink()
     selltest_site.sitemap(site_dir, db_path)
     try:

@@ -368,6 +368,7 @@ class _Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.title, self.description, self.images, self.links, self.jsonld = '', '', [], [], []
+        self.canonical = ''
         self._in_title = self._in_json = False
 
     def handle_starttag(self, tag, attrs):
@@ -376,6 +377,8 @@ class _Page(HTMLParser):
             self._in_title = True
         elif tag == 'meta' and a.get('name') == 'description':
             self.description = a.get('content') or ''
+        elif tag == 'link' and (a.get('rel') or '').lower() == 'canonical':
+            self.canonical = a.get('href') or ''
         elif tag == 'img':
             self.images.append(a)
         elif tag == 'a' and a.get('href'):
@@ -428,6 +431,12 @@ def check_site(site, base):
             problems.append(rel + ': no doctype')
         if not parser.title.strip() or not parser.description.strip():
             problems.append(rel + ': title/description missing')
+        if rel != 'google-site-verification.html':   # CUB-1: one canonical link to the page's own public URL
+            own = host_base + '/' + (rel[:-len('index.html')] if rel.endswith('index.html') else rel)
+            if not parser.canonical:
+                problems.append(rel + ': canonical missing')
+            elif parser.canonical.rstrip('/') != own.rstrip('/'):
+                problems.append(rel + ': canonical points elsewhere ' + parser.canonical)
         titles.setdefault(parser.title.strip(), []).append(rel)
         descriptions.setdefault(parser.description.strip(), []).append(rel)
         for image in parser.images:
@@ -456,10 +465,40 @@ def check_site(site, base):
                 candidate = candidate / 'index.html'
             if not candidate.is_file():
                 problems.append(rel + ': broken link ' + href)
+    problems += sitemap_problems(site, host_base)
     for kind, seen in (('title', titles), ('description', descriptions)):
         for value, pages in seen.items():
             if value and len(pages) > 1:
                 problems.append('same ' + kind + ' on ' + ', '.join(pages[:3]))
+    return problems
+
+
+def sitemap_problems(site, base):
+    """CUB-1: sitemap.xml lists only published pages (each URL has a real page), every public page is in it,
+    and robots.txt points to it."""
+    site = Path(site)
+    base = base.rstrip('/')
+    if not (site / 'sitemap.xml').is_file():
+        return ['sitemap.xml missing'] if any(site.rglob('index.html')) else []   # an empty site has nothing to list
+    problems = []
+    listed = set()
+    for url in sitemap_urls(site):
+        if not url.startswith(base + '/'):
+            problems.append('sitemap: other host ' + url)
+            continue
+        target = url[len(base) + 1:]
+        listed.add(target)
+        page = site / target / 'index.html' if (target == '' or target.endswith('/')) else site / target
+        if not page.is_file():
+            problems.append('sitemap: not published ' + url)
+    for path in sorted(site.rglob('index.html')):
+        rel = path.parent.relative_to(site).as_posix()
+        rel = '' if rel == '.' else rel + '/'
+        if rel not in listed:
+            problems.append('sitemap: page missing ' + (rel or '/'))
+    robots = site / 'robots.txt'
+    if not robots.is_file() or ('Sitemap: ' + base + '/sitemap.xml') not in robots.read_text():
+        problems.append('robots.txt: no Sitemap line')
     return problems
 
 

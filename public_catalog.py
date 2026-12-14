@@ -83,7 +83,7 @@ def render(site, models, db_path=None, extra_urls=()):
     nav = '<nav>' + ''.join('<a href="' + e(base + '/' + slug + '/') + '">'
                            + e(items[0]['format'].replace('_', ' ').title()) + '</a>' for slug, items in groups.items()) + '</nav>'
     import google_verification
-    verification = google_verification.meta(db_path)
+    verification = google_verification.metas(db_path)   # CUB-2: Google + Bing
     if verification:
         selltest_site.safe_path(site, 'google-site-verification.html').write_text(
             page('Site verification', 'Google site ownership verification.', base + '/google-site-verification.html', '', extra=verification))
