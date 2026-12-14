@@ -339,7 +339,7 @@ def normalize_title(spec: Any, default: str) -> str:
     return title[:90] or default
 
 
-def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
+def build(design: Dict[str, Any], out_dir: Union[str, Path], spec=None) -> List[str]:
     """Write every file for one money-sheet design. Returns the sorted file names."""
     if not HAS_PILLOW:
         raise RuntimeError(f"Pillow is required for {design['format']} preview images")
@@ -372,21 +372,24 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             for name in csv_names:
                 archive.write(temp_dir / name, name)
         _cover(temp_dir / "cover.png", design)
-        for i, spec in enumerate(design["previews"], 1):
-            _preview(temp_dir / f"preview_{i}.png", design, spec)
+        for i, preview in enumerate(design["previews"], 1):
+            _preview(temp_dir / f"preview_{i}.png", design, preview)
         (temp_dir / "README.txt").write_text(_readme(design, csv_names), encoding="utf-8")
         (temp_dir / "LICENSE.txt").write_text(_license(design["title"]), encoding="utf-8")
         names = [workbook, letter_workbook, csv_zip] + csv_names + ["cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
                                           "README.txt", "LICENSE.txt"]
         if design.get('printable', True):
             import pdf_design
+            import pdf_themes
+            pdf_themes.register_themes_in_pdf_design()
+            theme = pdf_themes.get_theme_for_spec(spec or {})
             metrics = {
                 'job_application': ['Applications', 'Interviews', 'Offers', 'Follow-ups due'],
                 'debt_payoff': ['Starting balance', 'Recorded payments', 'Balance left', 'Progress notes'],
                 'family_budget': ['Income', 'Bills', 'Variable spending', 'Savings', 'Left'],
                 'freelance_set_aside': ['Income', 'Expenses', 'Net', 'Your chosen set-aside'],
             }.get(design['format'], ['Income or added', 'Spending or paid', 'Remaining', 'Review notes'])
-            guide = {'name': design['title'], 'niche': 'Budget Sheets Agent',
+            guide = {'name': design['title'], 'niche': 'Budget Sheets Agent', 'style': theme['slug'],
                      'listing': {'title': design['title'], 'buyer': 'people keeping their own records'},
                      'instructions': ['Keep your original file and save a personal copy.',
                                       'Read Start Here, then enter your own records in the blue cells.',

@@ -68,4 +68,4 @@ def design(spec=None):
 
 
 def build(spec, out_dir):
-    return ms.build(design(spec), out_dir)
+    return ms.build(design(spec), out_dir, spec=spec)

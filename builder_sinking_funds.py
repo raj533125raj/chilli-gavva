@@ -97,4 +97,4 @@ def design(spec: Any = None) -> Dict[str, Any]:
 
 
 def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
-    return ms.build(design(spec), out_dir)
+    return ms.build(design(spec), out_dir, spec=spec)
