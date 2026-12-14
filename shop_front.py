@@ -81,10 +81,21 @@ def cover_source(aid, image_root, db_path=None):
     return root / "cover.png"
 
 
-def home_body(models, cards, db_path=None):
-    """The home page body: free samples first, then bundles, then the categories with their cards."""
+def _text(model):
+    return " ".join(str(model.get(k) or "") for k in ("format", "title"))
+
+
+def home_body(models, cards, db_path=None, today=None):
+    """The home page body: season picks (CUJ-1), free samples, bundles, then the categories with their cards."""
     e = lambda value: html.escape(str(value), quote=True)
     parts = ['<p>Printable planners and simple templates. Every product shows its real pages.</p>']
+    import season   # CUJ-1: 4 weeks before a Jan-Mar peak its matching live products go first (order only)
+    picks = [m for m in models if season.peak_of(_text(m), today)]
+    if picks:
+        labels = ", ".join(dict.fromkeys(season.peak_of(_text(m), today)["label"] for m in picks))
+        parts.append('<section id="season-picks"><h2>Season picks: ' + e(labels) + '</h2>'
+                     + cards(season.peak_first(picks, _text, today)) + '</section>')
+    models = season.peak_first(models, _text, today)
     samples = [m for m in models if m.get("sample") and m.get("sample_page")]
     if samples:
         parts.append('<section id="start-here"><h2>Start here: free samples</h2><ul>' + "".join(

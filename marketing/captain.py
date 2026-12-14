@@ -57,6 +57,7 @@ def products(db_path=None, now=None):
     try:   # COC-1: among packs with the same sales, in-season packs (fixed calendar) get the jobs first
         import season
         older.sort(key=lambda p: (-p['sales'], not season.in_season(p.get('title', ''), _now(now))))
+        older = season.peak_first(older, lambda p: p.get('title', ''), _now(now))   # CUJ-1: Jan-Mar peaks first
     except Exception:
         pass
     return fresh + older

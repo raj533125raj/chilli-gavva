@@ -60,6 +60,58 @@ SEASONS = [
 STEADY = {"label": "freelance and ADHD planners", "niches": ["niche_freelancer_trackers", "niche_adhd_planners"]}
 
 
+# CUJ-1: Jan-Mar buyer peaks (Cowork season calendar J-1, checked dates only). A peak's matching LIVE products
+# go to the top of the shop front, the Pin queue and the channel queue from PEAK_LEAD_DAYS (4 weeks) before the
+# peak starts until it ends. Order only: no discounts, no urgency words ("last chance", "ends soon") anywhere.
+PEAK_LEAD_DAYS = 28
+PEAKS = [
+    {"key": "new-year-budget", "label": "new-year budgets", "start": (1, 1), "end": (1, 31),
+     "words": r"budget|subscription|sinking fund|saving|bill"},
+    {"key": "debt", "label": "debt payoff", "start": (1, 1), "end": (1, 31),
+     "words": r"\bdebt|payoff|pay off|\bloan"},
+    {"key": "job-search", "label": "job search", "start": (1, 1), "end": (1, 31),
+     "words": r"resume|cover letter|\bjob|application|interview"},
+    {"key": "freelancer-records", "label": "freelancer records", "start": (1, 25), "end": (4, 15),
+     "words": r"freelanc|invoice|expense|receipt|income|\btax"},
+]
+
+
+def peak_dates(peak, today=None):
+    """(start, end) of the current or next occurrence of a peak."""
+    today = _today(today)
+    for year in (today.year - 1, today.year, today.year + 1):
+        start, end = dt.date(year, *peak["start"]), dt.date(year, *peak["end"])
+        if end >= today:
+            return start, end
+    raise ValueError("peak calendar error")
+
+
+def active_peaks(today=None):
+    """Peaks whose push window (4 weeks before start .. end) contains today, soonest first."""
+    today = _today(today)
+    found = []
+    for peak in PEAKS:
+        start, end = peak_dates(peak, today)
+        if start - dt.timedelta(days=PEAK_LEAD_DAYS) <= today <= end:
+            found.append(peak)
+    return sorted(found, key=lambda p: peak_dates(p, today)[0])
+
+
+def peak_of(text, today=None):
+    """The active peak a product title / format matches, or None."""
+    low = str(text or "").lower().replace("_", " ")
+    return next((p for p in active_peaks(today) if re.search(p["words"], low)), None)
+
+
+def peak_first(items, text_of, today=None):
+    """Stable re-order: items matching an active peak first (soonest peak first), the rest keep their order."""
+    order = {p["key"]: n for n, p in enumerate(active_peaks(today))}
+    def rank(item):
+        peak = peak_of(text_of(item), today)
+        return order[peak["key"]] if peak else len(order)
+    return sorted(items, key=rank)
+
+
 def _today(today=None):
     if today is None:
         return dt.datetime.now(dt.timezone.utc).date()

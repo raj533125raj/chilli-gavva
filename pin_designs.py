@@ -239,7 +239,10 @@ def post_ready(db_path, client, now=None, limit=5):
     with auto.connect(db_path) as conn:
         conn.execute('CREATE TABLE IF NOT EXISTS pinterest_posts (asset_key TEXT PRIMARY KEY, day TEXT, state TEXT, pin_id TEXT)')
         conn.execute('CREATE TABLE IF NOT EXISTS pinterest_daily (day TEXT, asset_key TEXT, PRIMARY KEY(day,asset_key))')
-    for aid, url, folder in _approved(db_path):
+    import season   # CUJ-1: packs matching a Jan-Mar peak get the day's 5 Pin slots first
+    records = auto.records(db_path)
+    packs = season.peak_first(_approved(db_path), lambda item: (records.get(item[0]) or {}).get("title", ""), now)
+    for aid, url, folder in packs:
         if not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):
             break
         if _hidden(aid, db_path):
