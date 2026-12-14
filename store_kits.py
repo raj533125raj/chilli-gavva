@@ -628,13 +628,13 @@ GUMROAD_TYPES: Dict[str, Dict[str, Any]] = {
     },
     'family_budget': {
         'label': 'family monthly budget records',
-        'audience': ['Families recording income, bills and spending', 'Households reviewing savings goals and annual totals'],
-        'tags': ['family budget', 'household budget', 'monthly records', 'income tracker', 'bill tracker', 'savings goals', 'budget spreadsheet', 'annual review'],
+        'audience': ['Families recording money in, bills and spending', 'Households reviewing savings goals and annual totals'],
+        'tags': ['family budget', 'household budget', 'monthly records', 'money in tracker', 'bill tracker', 'savings goals', 'budget spreadsheet', 'annual review'],
     },
     'freelance_set_aside': {
-        'label': 'freelance income and set-aside records',
-        'audience': ['Freelancers recording income and expenses by quarter', 'People recording their own chosen set-aside percentage'],
-        'tags': ['freelance records', 'income tracker', 'expense tracker', 'quarterly summary', 'set aside', 'spreadsheet template', 'freelancer tracker', 'record keeping'],
+        'label': 'freelance money-in and set-aside records',
+        'audience': ['Freelancers recording money in and expenses by quarter', 'People recording their own chosen set-aside percentage'],
+        'tags': ['freelance records', 'money in tracker', 'expense tracker', 'quarterly summary', 'set aside', 'spreadsheet template', 'freelancer tracker', 'record keeping'],
     },
     'job_application': {
         'label': 'job application records',

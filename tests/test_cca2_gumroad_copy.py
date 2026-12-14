@@ -50,6 +50,13 @@ TYPES = {
                  ["art_01_a4.png", "art_02_a4.png", "wall_art_set.pdf", "PRINTING.txt"], "Excel spreadsheet version"),
 }
 TYPES.update({
+    # BIG-23 adds three real workbook formats; run every existing copy rule for them too.
+    **{kind: (title, tags, [f"{kind}.xlsx", f"{kind}-letter.xlsx", f"{kind}-csv-tabs.zip",
+                          f"{kind}-A4.pdf", f"{kind}-Letter.pdf", "README.txt", "LICENSE.txt"], "Word document version")
+       for kind, title, tags in (
+           ("family_budget", "Family Monthly Budget Spreadsheet", "family budget, monthly records, bill tracker"),
+           ("freelance_set_aside", "Freelance Set Aside Spreadsheet", "freelance records, quarterly summary, set aside"),
+           ("job_application", "Job Application Tracker Spreadsheet", "job application tracker, interview notes, status tracker"))},
     # CC-BIG-1: money-sheets family and ADHD planner editions
     **{kind: (title, tags, [f"{kind}.xlsx", f"{kind}-csv-tabs.zip", "README.txt", "LICENSE.txt"], "Printable PDF version")
        for kind, title, tags in (
