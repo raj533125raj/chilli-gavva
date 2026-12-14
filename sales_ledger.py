@@ -639,6 +639,11 @@ def generate_sales_report(
         lines.append("")
         lines.append(f"🎉 Celebration: {p_str} ki modati sale vachindi! Baga build chesam! 🚀")
 
+    if period_clean == 'week':
+        import sale_sources
+        source_line = sale_sources.weekly_line(db_path, ref_now)
+        if source_line:
+            lines.append(source_line)
     return "\n".join(lines)
 
 

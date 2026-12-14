@@ -11,6 +11,8 @@ from gumroad_api import APIError, Client
 def schema(conn):
     import sales_ledger
     sales_ledger.ensure_sales_schema(conn)
+    import sale_sources
+    sale_sources.schema(conn)
     conn.execute('CREATE TABLE IF NOT EXISTS gumroad_sales (sale_id TEXT PRIMARY KEY, aid INTEGER NOT NULL, '
                  'ts TEXT NOT NULL, day TEXT NOT NULL, ledger_id INTEGER NOT NULL, active INTEGER NOT NULL, '
                  'notified INTEGER NOT NULL DEFAULT 0)')
@@ -67,7 +69,8 @@ def watch(db_path=None, now=None, client=None, send=None):
                 normalized=stamp.isoformat()
                 newest=max(newest or normalized,normalized)
                 if pid not in mapping:continue
-                row=mapping[pid];active=not (sale.get('refunded') or sale.get('disputed') or sale.get('chargebacked'))
+                row=mapping[pid];active=not (sale.get('refunded') or (sale.get('disputed') and not sale.get('dispute_won'))
+                                           or sale.get('chargebacked') or sale.get('chargedback'))
                 price=sale.get('price');currency=sale.get('currency')
                 amount=price/100 if type(price) is int and price>=0 else None
                 currency=currency.upper() if isinstance(currency,str) and re.fullmatch('[A-Za-z]{3}',currency) else None
@@ -78,11 +81,15 @@ def watch(db_path=None, now=None, client=None, send=None):
                         conn.execute('UPDATE gumroad_sales SET active=? WHERE sale_id=?',(int(active),sid))
                         conn.execute('UPDATE sales SET count=?,amount=?,currency=? WHERE id=?',
                                      (int(active and row["aid"] not in sample_ids),amount if active else None,currency,old[0]))
+                        import sale_sources
+                        sale_sources.record(conn, sid, old[0], sale, site_base)
                         continue
                     ledger=conn.execute("INSERT INTO sales(pack_id,store,count,ts,note,amount,currency) VALUES(?,'Gumroad',?,?, '',?,?)",
                                         (str(row['aid']),int(active and row["aid"] not in sample_ids),normalized,amount if active else None,currency)).lastrowid
                     conn.execute('INSERT INTO gumroad_sales VALUES(?,?,?,?,?,?,?)',
                                  (sid,row['aid'],normalized,auto.local_day(stamp),ledger,int(active),0 if active else 1))
+                    import sale_sources
+                    sale_sources.record(conn, sid, ledger, sale, site_base)
                     if active and row["aid"] not in sample_ids:
                         try:
                             import aftersale_drafts
@@ -103,14 +110,18 @@ def watch(db_path=None, now=None, client=None, send=None):
         if isinstance(exc,APIError) and exc.status in (401,403,404):
             auto.put('enabled',False,db_path);auto.put('probe',{'ok':False,'reason':reason},db_path)
         send(reason+'\nNext: /autolist status')
+    import sale_sources
+    sale_sources.queue_evening(db_path, now)
     return deliver(db_path,rows,send)
 
 
-def sale_notice(title, sample=False):
-    return ('Free download vachindi ✅ ' if sample else 'Sale vachindi 🎉 ') + title + '\nNext: /selltest list'
+def sale_notice(title, sample=False, source='unknown'):
+    return ('Free download vachindi ✅ ' if sample else 'Sale vachindi 🎉 ') + title + (' — source: ' + source if not sample else '') + '\nNext: /selltest list'
 
 
 def deliver(db_path,rows,send):
+    import sale_sources
+    sale_sources.queue_evening(db_path)
     with auto.connect(db_path) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return 0
         pending=conn.execute('SELECT sale_id,aid FROM gumroad_sales WHERE active=1 AND notified=0 ORDER BY ts,sale_id').fetchall()
@@ -120,7 +131,10 @@ def deliver(db_path,rows,send):
         row=rows.get(aid)
         if not row:continue
         try:
-            sent=send(sale_notice(row['title'],aid in sample_ids))
+            with auto.connect(db_path) as conn:
+                schema(conn)
+                source = conn.execute('SELECT source FROM sale_sources WHERE sale_id=?', (sid,)).fetchone()
+            sent=send(sale_notice(row['title'],aid in sample_ids, source[0] if source else 'unknown'))
         except Exception:
             continue
         if sent is False:continue
