@@ -657,7 +657,7 @@ WHY_TEXT = {
     "checker_wait": "AI checker down undi; AI vachaka malli check chestamu ({left_wait}h varaku)",
 }
 KIND_LABEL = {"scout_idea": "Scout idea", "trend_proposal": "Trend", "code_patch": "Code patch",
-              "tool_draft": "Tool", "media_task": "Media"}
+              "tool_draft": "Tool", "media_task": "Media", "site_article": "Article"}
 
 
 def waiting_report(db_path=None, now=None) -> Dict:

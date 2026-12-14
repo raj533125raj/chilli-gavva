@@ -130,6 +130,13 @@ def build(db_path=None, site_dir=None, products_dir=None):
         dest.mkdir(parents=True,exist_ok=True)
         selltest_site.safe_path(dest,'index.html').write_text(page)
         active_blogs.add(str(model['pack_id']));extra_urls.append(url)
+    articles=[]
+    try:   # CUC-2: owner-approved how-to articles, only with a verified live + visible product
+        import site_articles
+        for slug,url,title in site_articles.build(blog_root,models,base,db_path,products):
+            active_blogs.add(slug);extra_urls.append(url);articles.append((url,title))
+    except (OSError,ValueError,KeyError) as exc:
+        import logging;logging.getLogger('listed_site').warning('articles skipped: %s',type(exc).__name__)
     if blog_root.is_dir():
         if blog_root.is_symlink():raise ValueError('Blog symlink refused')
         for path in blog_root.iterdir():
@@ -146,7 +153,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         extra_urls.extend(site_trust.urls(base))
     except Exception:
         pass
-    public_catalog.render(site, models, db_path, extra_urls)
+    public_catalog.render(site, models, db_path, extra_urls, articles=articles)
     try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand
         __import__('shop_front').write_plan(models, products/'shop-front', db_path)
     except (OSError, ValueError):

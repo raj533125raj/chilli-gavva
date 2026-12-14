@@ -672,6 +672,10 @@ def main(argv=None):
         __import__('site_health').run(args.db)
     except (OSError, ValueError, sqlite3.Error):
         pass
+    try:   # CUC-1: imported how-to articles wait in /list for the owner (max 3 new a day)
+        __import__('site_articles').queue(args.db)
+    except (OSError, ValueError, sqlite3.Error):
+        pass
     return 0
 
 

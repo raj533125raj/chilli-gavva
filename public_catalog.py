@@ -47,7 +47,7 @@ def page(title, description, url, body, image='', kind='website', extra='', base
     return result
 
 
-def render(site, models, db_path=None, extra_urls=()):
+def render(site, models, db_path=None, extra_urls=(), articles=()):
     def catalog_page(*args, **kwargs):
         result=page(*args, **kwargs)
         return result.replace('</main>', __import__('public_channel').html_link(db_path)+'</main>')
@@ -90,6 +90,9 @@ def render(site, models, db_path=None, extra_urls=()):
     guides = [m for m in models if m.get('blog')]
     guide_html = ('<h2>How-to guides</h2><ul>' + ''.join('<li><a href="' + e(m['blog']) + '">How to use ' + e(m['title'])
                   + '</a></li>' for m in guides) + '</ul>') if guides else ''
+    if articles:   # CUC-2: owner-approved how-to articles
+        guide_html += '<h2>Articles</h2><ul>' + ''.join('<li><a href="' + e(url) + '">' + e(title) + '</a></li>'
+                                                        for url, title in articles) + '</ul>'
     import shop_front   # CVF-1: free samples first, then bundles, then Budget / Planners / Freelancer / Job search
     body = shop_front.home_body(models, cards, db_path) + ('<h2>By format</h2>' + nav if groups else '') + guide_html
     selltest_site.safe_path(site, 'index.html').write_text(catalog_page(
