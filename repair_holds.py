@@ -150,7 +150,7 @@ def fixes_block(db_path=None):
     if not items:
         return [], []
     lines = ['Repair hold (robot fix cheyyalekapoyindi):']
-    lines += [f"#{h['aid']} {h['name']}: {h['reason']}" + (f" (since {h['since']})" if h['since'] else '')
+    lines += [f"#{h['aid']} {h['name']} — hold ki karanam: {h['reason']}" + (f" ({h['since']} nunchi)" if h['since'] else '')
               for h in items[:5]]
     if len(items) > 5:
         lines.append(f'+{len(items) - 5} inka; mundu ee 5 chudandi.')

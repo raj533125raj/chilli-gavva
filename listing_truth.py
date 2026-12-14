@@ -344,3 +344,32 @@ def _paid_pack_facts(sample_dir):
                     return None
     return None
 
+
+
+# B11-I-1: the owner sees these reasons in /why and /fixes; say them in spoken Tenglish (the codes stay English).
+SAY = (
+    (r"^buyer word not in the pack: (.+)$", r"Title lo '\1' undi, files lo ledu"),
+    (r"^title says the buyer twice: (.+)$", r"Title lo buyer word rendu sarlu: \1"),
+    (r"^title starts with the buyer word: (.+)$", r"Title buyer word tho start avtundi: \1"),
+    (r"^title does not say what the product is.*$", r"Title lo product enti (tracker, planner ...) ledu"),
+    (r"^shared template first sentence$", r"Modati line anni Packs lo okate (template)"),
+    (r"^same title as another listing$", r"Inko listing ki ide title undi"),
+    (r"^same first sentence as another listing$", r"Inko listing ki ide modati line undi"),
+    (r"^near-copy of another listing$", r"Inko listing ki daadapu copy"),
+    (r"^page talks about (.+), files are not$", r"Page \1 gurinchi cheptondi, files kaadu"),
+    (r"^claim: (.+)$", r"Files lo leni maata: \1"),
+    (r"^garbled: (.+)$", r"Text virigindi: \1"),
+    (r"^title names another product type: (.+)$", r"Title lo vere product type: \1"),
+    (r"^condition word as a promise: (.+)$", r"Promise laaga condition word: \1"),
+    (r"^title longer than (\d+) characters$", r"Title \1 characters kanna podugu"),
+    (r"^buyer files chadavaledu: (.+)$", r"Buyer files chadavaledu: \1"),
+)
+
+
+def say(reason):
+    """One truth reason in owner words (unknown reasons are shown with 'Tappu:' in front)."""
+    text = str(reason or '').strip()
+    for rx, repl in SAY:
+        if re.match(rx, text):
+            return re.sub(rx, repl, text)
+    return 'Tappu: ' + text

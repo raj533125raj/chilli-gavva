@@ -25,7 +25,7 @@ def fixes_text(db_path=None):
     blocks = []
     for row in rows:
         lines = [f"{row['day']} · product {row['product_id']}",
-                 'Tappu: ' + _short('; '.join(row['reasons'][:2]) or 'text', 70)]
+                 _short('; '.join(__import__('listing_truth').say(r) for r in row['reasons'][:2]) or 'Tappu: text', 70)]
         if row['old_title'] != row['new_title']:
             lines.append(f"Title: {_short(row['old_title'], 45)} -> {_short(row['new_title'], 45)}")
         lines.append('Mundu: ' + _short(row['old_text']))
@@ -61,7 +61,8 @@ def why_text(aid, db_path=None):
     if not held:
         return f'Pack #{aid}: listing truth hold ledu.\nNext: /ready {aid}'
     lines = [f"Pack #{aid} listing aagindi ({held.get('day', '')}): text files tho match kaaledu."]
-    lines += ['- ' + _short(r, 80) for r in held.get('reasons', [])[:3]]
+    import listing_truth   # B11-I-1: reasons in spoken Tenglish
+    lines += ['- ' + _short(listing_truth.say(r), 80) for r in held.get('reasons', [])[:3]]
     lines.append('Next: robot files nunchi text malli rastundi; leda /files ' + str(aid) + ' chudandi.')
     return '\n'.join(lines[:5])
 

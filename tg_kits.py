@@ -243,7 +243,7 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
         return {
             "text": (
                 "Pack number cheppandi (e.g. '/kit 3' leda '/kit 3 etsy').\n"
-                "Supported stores: gumroad, payhip, etsy, kofi, topmate, instamojo."
+                "Ee stores ki pani chestundi: gumroad, payhip, etsy, kofi, topmate, instamojo."
             )
         }
 

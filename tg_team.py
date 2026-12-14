@@ -57,7 +57,7 @@ def handle(text, ctx):
                                                              if card['max_limit'] > card['daily_limit'] else '')
                         + f"\n{intro[:300]}\n"
                         f"Output: {card['output_card'][0][:120]}\nNext: /team off {card['id']} leda /team plan"}
-    return {'text': 'Team command: /team, /team plan, /team on <cube>, /team off <cube>.\nNext: /team status'}
+    return {'text': 'Team commands ivi: /team, /team plan, /team on <cube>, /team off <cube>.\nNext: /team status'}
 
 
 def status(db_path=None, now=None):

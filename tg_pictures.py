@@ -403,7 +403,7 @@ def handle(text, ctx):
         return {"text": "Pictures owner chat lo matrame."}
     kind, aid = parsed
     if kind == "help":
-        return {"text": "/pictures N = pack N cover + real pages photos.\n/pictures listed = live products photos "
+        return {"text": "/pictures N = Pack N cover + real pages photos pampistundi.\n/pictures listed = live products photos "
                         f"(roju max {MAX_ALBUMS_PER_DAY} albums).\nNext: /ready tho pack number chudandi."}
     if kind == "listed":
         return handle_listed(ctx)

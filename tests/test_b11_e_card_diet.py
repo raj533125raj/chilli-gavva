@@ -60,7 +60,7 @@ class SevenDays(Base):
         self.assertNotIn("Season:", card)
         self.assertNotIn("Paper desk", card)
         self.assertNotIn("Optional:", card)
-        self.assertIn("Sunday extras: /more sunday", card)
+        self.assertIn("Sunday extras /more sunday lo undi", card)
         self.assertIn("Season: new-year planners", extras)
         self.assertIn("Paper desk: 3 trades", extras)
         self.assertIn("Store kosam Gumroad", extras)

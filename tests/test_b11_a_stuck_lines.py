@@ -104,7 +104,7 @@ class RepairHolds(Base):
 
     def test_fixes_shows_held_packs_with_one_button_each(self):
         reply = call("/fixes", self.db, DAY1)
-        self.assertIn("#12 Musician Gear Budget: Promises '12 pages' but files have 9", reply["text"])
+        self.assertIn("#12 Musician Gear Budget — hold ki karanam: Promises '12 pages' but files have 9", reply["text"])
         self.assertIn("#13", reply["text"])
         self.assertIn(["Malli try 12"], reply["keyboard"])
         self.assertEqual(len(reply["keyboard"]), 3)
