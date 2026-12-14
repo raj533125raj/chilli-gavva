@@ -1,6 +1,19 @@
 # STATUS (read this first)
 
-Last updated: 2026-12-09 (CC-BIG-8, branch robot-cc24).
+Last updated: 2026-12-10 (CC-BIG-9, branch robot-cc25).
+
+CC-BIG-9 (listings that tell the truth): file_facts.py reads each product.zip (files, xlsx tabs, docx/pdf pages,
+sizes, README/LICENSE) and listing sections are built from those facts only; claim_check.py removes (whole
+sentence) and logs any count, format, tab, bonus or refund/support/community promise the files or
+store_policy.json do not back. title_safety/listing_lint: honest "opens in Microsoft Excel" lines stay, no more
+garbled empty slots (garble lint blocks them), condition words (ADHD etc.) never used as a promise (neutral
+wording, neutral buyer file names). listing_truth.py: true titles from buyer + job + format in the files, no
+shared opening sentence, store-wide uniqueness incl. near-copy products, page-vs-files topic mismatch, download
+wording matches what the buyer gets. listing_repairs fixes live listings through the same guarded path (owner
+switch, 3/day, read-back, never loops); /fixes shows before -> after. gumroad_autolist holds a new listing or
+free sample that fails (/why N). public_store.py: once a day, read-only, API list vs the public page ("Public lo
+9/12 kanipistunnayi - /hidden"). niche_scores.py: family budget + focus planner scored 28/35 each with the scout
+scorer and go to their niche agents as normal drafts (docs/NICHE-SCORES-DEC.md).
 
 CC-BIG-8 (products and shop that look worth buying): design_check.py scores every ready/live pack 0-100
 (top 3 problems, evening line). pdf_design now keeps text readable on its fill, labels >= 7pt, auto Notes on
