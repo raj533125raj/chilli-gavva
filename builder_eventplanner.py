@@ -365,12 +365,12 @@ class EventPlannerPdfBuilder:
         """Draws filled table column header row (white names on the primary colour)."""
         fitted = [pdf_design.fit_text(name, 9, max(12, width - 16), True, max_lines=2, min_size=7.5)
                   for name, width in columns]
-        height = max(height, max(len(lines) * (size + 1) + 10 for lines, size in fitted))
+        height = max(height, max(len(lines) * (size * 1.3) + 10 for lines, size in fitted))
         self.pdf.fill(self.margin, y - height, self.content_w, height, self.c_primary)
         curr_x = self.margin
         for (_, col_w), (lines, size) in zip(columns, fitted):
             for index, line in enumerate(lines):
-                self.pdf.text(curr_x + 8, y - height + 6 + (len(lines) - index - 1) * (size + 1), line,
+                self.pdf.text(curr_x + 8, y - height + 6 + (len(lines) - index - 1) * (size * 1.3), line,
                               size=size, bold=True, color=(1.0, 1.0, 1.0))
             curr_x += col_w
             if curr_x < self.w - self.margin:
@@ -384,7 +384,7 @@ class EventPlannerPdfBuilder:
         fitted = [pdf_design.fit_text(cell_texts[index] if cell_texts and index < len(cell_texts) else '',
                                      8.5, max(12, width - 16), max_lines=2, min_size=7.5)
                   for index, (_, width) in enumerate(columns)]
-        height = max(height, max(len(lines) * (size + 1) + 10 for lines, size in fitted))
+        height = max(height, max(len(lines) * (size * 1.3) + 10 for lines, size in fitted))
         if row_bg:
             self.pdf.fill(self.margin, y - height, self.content_w, height, row_bg)
         self.pdf.rect(self.margin, y - height, self.content_w, height, color=self.c_line, width=0.5)
@@ -394,7 +394,7 @@ class EventPlannerPdfBuilder:
             lines, size = fitted[idx]
             for index, line in enumerate(lines):
                 if line:
-                    self.pdf.text(curr_x + 8, y - height + 6 + (len(lines) - index - 1) * (size + 1), line,
+                    self.pdf.text(curr_x + 8, y - height + 6 + (len(lines) - index - 1) * (size * 1.3), line,
                                   size=size, bold=False, color=self.c_dark)
             curr_x += col_w
             if curr_x < self.w - self.margin:
@@ -1017,9 +1017,9 @@ class EventPlannerPdfBuilder:
         columns = [
             ("#", 24),
             ("Recipient Name", 140),
-            ("Mailing Address / Contact", 170),
+            ("Mailing Address / Contact", 154),
             ("Method (Card/Call)", 95),
-            ("Date Sent / Status", self.content_w - (24 + 140 + 170 + 95)),
+            ("Date Sent / Status", self.content_w - (24 + 140 + 154 + 95)),
         ]
 
         y = self._draw_table_header(y, columns, height=20.0)

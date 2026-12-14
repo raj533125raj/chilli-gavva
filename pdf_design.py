@@ -567,7 +567,7 @@ def _header(pdf, title, subtitle="", right=None):
     room = w - 2 * MARGIN - (170 if right else 0)
     lines, size = fit_text(title, 26, room, True, max_lines=2, min_size=18)
     y = h - 30 - size
-    title_ys = [y - i * size * 1.12 for i in range(len(lines))]
+    title_ys = [y - i * size * 1.3 for i in range(len(lines))]
     y = title_ys[-1]
     subs = wrap_text(subtitle, 10.5, room)[:3] if subtitle else []
     sub_ys = [y - 18 - 13 * i for i in range(len(subs))]
@@ -969,7 +969,7 @@ def _cover(pdf, spec, inside, label=None):
     lines, size = fit_text(spec.get("name") or spec["listing"]["title"], 34, room, True, max_lines=3, min_size=24)
     buyer = spec.get("listing", {}).get("buyer") or ""
     buyer_lines = wrap_text(f"Made for {buyer}", 12, room)[:3] if buyer else []
-    box_h = 34 + 22 + len(lines) * size * 1.12 + 8 + 16 * len(buyer_lines) + 22
+    box_h = 34 + 22 + len(lines) * size * 1.3 + 8 + 16 * len(buyer_lines) + 22
     box_top = h - MARGIN
     box_bottom = box_top - box_h
     if st["round"]:
@@ -982,7 +982,7 @@ def _cover(pdf, spec, inside, label=None):
     pdf.text(tx, y, label, 10, False, label_c, 2.4)
     y -= 14
     for line in lines:
-        y -= size * 1.12
+        y -= size * 1.3
         pdf.text(tx, y + size * 0.25, line, size, True, title_c)
     y -= 8
     for line in buyer_lines:

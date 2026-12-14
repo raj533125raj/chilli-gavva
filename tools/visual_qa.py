@@ -37,7 +37,12 @@ def image_metrics(path, height_pt=None):
         histogram = gray.histogram()
         background = max(range(256), key=histogram.__getitem__)
         ink = ImageChops.difference(gray, Image.new('L',gray.size,background)).point(lambda v:255 if v>20 else 0)
-        ratio = sum(ink.histogram()[1:])/(w*h)
+        substantive = ink
+        if height_pt:
+            # Page numbers and the footer rule cannot make an empty buyer page
+            # pass the near-blank check. Preview images have no PDF footer zone.
+            substantive = ink.crop((0, 0, w, max(1, round(h - 50*h/height_pt))))
+        ratio = sum(substantive.histogram()[1:])/(substantive.width*substantive.height)
         bottom = None
         if height_pt:
             sx = w / (height_pt*w/h)
