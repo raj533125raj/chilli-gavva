@@ -495,7 +495,9 @@ def check_workbook(path, today=None):
                     problems.append(f'{sheet}!{ref}: hard-coded total needs a formula')
                 if guide or row < 2:
                     continue
-                if date:
+                if c == 2 and data['style'] >= 18 and re.fullmatch(r'year', str(left), re.I):
+                    seed[sheet, ref] = 2027
+                elif date:
                     seed[sheet, ref] = (dt.date(2027, 1, 8) - book.epoch).days
                 elif isinstance(value, (int, float)) or data['style'] % 9 in (2, 7, 8):
                     seed[sheet, ref] = 11

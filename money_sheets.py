@@ -117,6 +117,8 @@ def _write_table(wb: Workbook, tab: Dict[str, Any]):
 def _write_form(wb: Workbook, tab: Dict[str, Any]):
     # Top row frozen on every tab (deep product QA: every data sheet keeps its header in view).
     sheet = wb.add_sheet(tab["name"], widths=tab["widths"], freeze=True)
+    if tab.get('chart'):
+        sheet['chart'] = tab['chart']
     rows = []
     for r, line in enumerate(tab["lines"], 1):
         label, kind = line[0], line[1]
@@ -328,6 +330,10 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     if not HAS_PILLOW:
         raise RuntimeError(f"Pillow is required for {design['format']} preview images")
     design = copy.deepcopy(design)
+    if not any(t['name'] == 'Dashboard' for t in design['tabs']):
+        dashboard = dashboard_tab(design)
+        if dashboard:
+            design['tabs'].append(dashboard)
     if not any(t['name'] == 'Example' for t in design['tabs']):
         design['tabs'].append(example_tab(design))
     out_path = Path(out_dir).resolve()
@@ -412,6 +418,42 @@ def example_tab(design):
     lines += [('Sample calculation (length of sample text)', 'row', [(NUMBER, '=LEN("Sample")*2')]),
               ('Sample cells are examples only and are excluded from all main totals.', 'text')]
     return form_tab('Example', lines, widths=(60, 24))
+
+
+def dashboard_tab(design):
+    """A real date-filtered dashboard over this pack's transaction input table."""
+    tables = [t for t in design['tabs'] if t['type'] == 'table' and t['rows'] >= 100
+              and any(c['kind'] == DATE for c in t['columns'])
+              and any(c['kind'] == MONEY and not c['formula'] for c in t['columns'])]
+    if not tables:
+        return None
+    source = tables[0]
+    date = rng(source, next(c['name'] for c in source['columns'] if c['kind'] == DATE))
+    amounts = [c['name'] for c in source['columns'] if c['kind'] == MONEY and not c['formula']][:3]
+    lines = [('Dashboard', 'title'), ('', 'blank'), ('Month', 'input', MONTHS), ('Year', 'input'),
+             ('Type a year and choose a month. The chart shows all months in that year.', 'text'),
+             ('All records - ' + source['name'], 'head', ['Total'])]
+    for name in amounts:
+        lines.append((name, 'row', [(MONEY, '=SUM(' + rng(source, name) + ')')]))
+    lines.append(('Selected month - ' + source['name'], 'head', ['Total']))
+    # MATCH must receive cells, not a comma-delimited scalar string. A visible
+    # month table below doubles as the validated chart's category source.
+    selected = len(lines) + 1
+    lines.append((amounts[0], 'row', [(MONEY, '')]))
+    lines.append(('Month', 'head', [amounts[0]]))
+    first = len(lines) + 1
+    last = first + 11
+    month_range = f'$A${first}:$A${last}'
+    start = f'DATE($B$4,MATCH($B$3,{month_range},0),1)'
+    amount = rng(source, amounts[0])
+    formula = f'=IF(OR($B$3="",N($B$4)<=0),"",SUMIFS({amount},{date},">="&{start},{date},"<"&EDATE({start},1)))'
+    lines[selected - 1] = (amounts[0], 'row', [(MONEY, formula)])
+    for m, month in enumerate(MONTHS, 1):
+        lines.append((month, 'row', [(MONEY, f'=IF(N($B$4)<=0,"",' + sum_in_month(amount, date, '$B$4', m) + ')')]))
+    tab = form_tab('Dashboard', lines, widths=(40, 22))
+    tab['chart'] = {'title': source['name'] + ' by month', 'categories': f'Dashboard!$A${first}:$A${last}',
+                    'values': f'Dashboard!$B${first}:$B${last}', 'row': last + 2}
+    return tab
 
 
 def row_of(tab: Dict[str, Any], label: str) -> int:

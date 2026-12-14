@@ -5,6 +5,7 @@ import copy
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
+from xml.sax.saxutils import escape
 
 from product_builder import Workbook as BaseWorkbook, _xlsx_styles, _write_zip, _col
 
@@ -104,7 +105,61 @@ class Workbook(BaseWorkbook):
             ET.SubElement(defined, Q + 'definedName', name='_xlnm.Print_Titles', localSheetId=str(i)).text = title
         workbook.insert(list(workbook).index(workbook.find(Q + 'calcPr')), defined)
         files['xl/workbook.xml'] = ET.tostring(workbook, encoding='unicode')
+        chart_count = 0
+        types = ET.fromstring(files['[Content_Types].xml'])
+        CT = '{http://schemas.openxmlformats.org/package/2006/content-types}'
+        for index, sheet in enumerate(self.sheets, 1):
+            if not sheet.get('chart'):
+                continue
+            chart_count += 1
+            chart = sheet['chart']
+            drawing = chart_count
+            xml = ET.fromstring(files[f'xl/worksheets/sheet{index}.xml'])
+            ET.SubElement(xml, Q + 'drawing', {'{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id': 'rIdChart'})
+            files[f'xl/worksheets/sheet{index}.xml'] = ET.tostring(xml, encoding='unicode')
+            files[f'xl/worksheets/_rels/sheet{index}.xml.rels'] = _relationships(
+                'rIdChart', 'drawing', f'../drawings/drawing{drawing}.xml')
+            files[f'xl/drawings/_rels/drawing{drawing}.xml.rels'] = _relationships(
+                'rIdChart', 'chart', f'../charts/chart{chart_count}.xml')
+            row = int(chart.get('row', 26))
+            files[f'xl/drawings/drawing{drawing}.xml'] = f'''<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+ xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+ xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:twoCellAnchor>
+ <xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+ <xdr:to><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{row + 16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+ <xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Monthly chart"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>
+ <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+ <c:chart r:id="rIdChart"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>'''
+            files[f'xl/charts/chart{chart_count}.xml'] = _chart_xml(chart)
+            for name, kind in [(f'/xl/charts/chart{chart_count}.xml', 'drawingml.chart'),
+                               (f'/xl/drawings/drawing{drawing}.xml', 'drawing')]:
+                mime = 'application/vnd.openxmlformats-officedocument.' + kind + '+xml'
+                ET.SubElement(types, CT + 'Override', PartName=name, ContentType=mime)
+        files['[Content_Types].xml'] = ET.tostring(types, encoding='unicode')
         _write_zip(path, files)
+
+
+def _relationships(identity, kind, target):
+    return ('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            f'<Relationship Id="{identity}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{kind}" '
+            f'Target="{target}"/></Relationships>')
+
+
+def _chart_xml(chart):
+    title = escape(chart['title'])
+    categories, values = escape(chart['categories']), escape(chart['values'])
+    return f'''<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+ <c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>{title}</a:t></a:r></a:p></c:rich></c:tx></c:title>
+ <c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>
+ <c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>{title}</c:v></c:tx>
+ <c:spPr><a:solidFill><a:srgbClr val="40566B"/></a:solidFill></c:spPr>
+ <c:cat><c:strRef><c:f>{categories}</c:f></c:strRef></c:cat>
+ <c:val><c:numRef><c:f>{values}</c:f></c:numRef></c:val></c:ser><c:gapWidth val="100"/><c:axId val="10"/><c:axId val="20"/></c:barChart>
+ <c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="20"/>
+ <c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/></c:catAx>
+ <c:valAx><c:axId val="20"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="l"/><c:majorGridlines/>
+ <c:numFmt formatCode="0.00" sourceLinked="0"/><c:crossAx val="10"/><c:crosses val="autoZero"/></c:valAx>
+ </c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="zero"/></c:chart></c:chartSpace>'''
 
 
 def _column(address):
