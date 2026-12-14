@@ -2973,6 +2973,11 @@ def _build_all(args):
     for r in results:
         print(f"Product Builder: draft #{r['id']} -> {r['status']} {r.get('folder') or r.get('reason') or ''}")
     if os.environ.get("CHILLI_TEST") != "1":
+        try:   # X23: read-only sheet audit; failures join the existing evening card.
+            import sheet_check
+            sheet_check.daily(args.db)
+        except Exception as exc:
+            print(f"Sheet check unavailable: {type(exc).__name__}")
         try:   # CVA-1: once a day, a design score for every ready / live pack (read-only, evening line)
             import design_check
             scored = design_check.daily(args.db)

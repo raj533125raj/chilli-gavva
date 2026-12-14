@@ -119,9 +119,10 @@ class SheetCheckTests(unittest.TestCase):
             with self.subTest(fmt=fmt):
                 folder = Path(self.tmp.name) / fmt
                 importlib.import_module('builder_' + fmt).build({}, folder)
-                result = sc.check_pack(folder)
+                # Import risks are separate from actual calculation correctness.
+                result = sc.check_workbook(folder / (fmt + '.xlsx'))
                 self.assertEqual(result['score'], 100, result)
-                self.assertTrue(any(p['changed'] for p in result['files'][0]['probes']))
+                self.assertTrue(any(p['changed'] for p in result['probes']))
 
     def test_real_discovery_checks_each_pack_then_removes_temp_copy(self):
         self.build('SUM(Entries!B2:B4)')

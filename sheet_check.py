@@ -14,6 +14,7 @@ import math
 from pathlib import Path
 import posixpath
 import re
+import sqlite3
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -595,6 +596,17 @@ def check_workbook(path, today=None):
 
 def check_pack(folder):
     files = [check_workbook(path) for path in sorted(Path(folder).rglob('*.xlsx')) if not path.is_symlink()]
+    import sheet_compatibility
+    for file, path in zip(files, [p for p in sorted(Path(folder).rglob('*.xlsx')) if not p.is_symlink()]):
+        try:
+            risks = sheet_compatibility.check(path)
+        except (ValueError, KeyError, ET.ParseError, zipfile.BadZipFile, OSError):
+            risks = [{'feature': 'unreadable', 'apps': ['Google Sheets', 'Numbers'], 'detail': 'Import safety could not be checked'}]
+        file['compatibility'] = risks
+        if risks:
+            file['score'] = max(0, file['score'] - 10 * len(risks))
+            file['problems'] = (file['problems'] + ['Import safety: ' + r['feature'] + ' (' + ', '.join(r['apps']) + ')' for r in risks])[:3]
+            file['verified'] = False
     problems = [f"{f['file']}: {p}" for f in files for p in f['problems']]
     return {'score': min((f['score'] for f in files), default=None), 'problems': problems[:3], 'files': files}
 
@@ -629,6 +641,48 @@ def check_all(db_path=None, products_dir=None, today=None):
             result.update(id=aid, status='live' if aid in live else 'ready')
             results.append(result)
     return results
+
+
+def daily(db_path=None, products_dir=None, now=None):
+    """Save a private daily audit; only live failures queue an evening-card event.
+
+    Existing message_diet.EVENING_ONLY keeps it out of the morning card and
+    /more retains the exact sheet line. No new message or transport is added.
+    """
+    import guardrails
+    import message_diet
+    now = now or dt.datetime.now(dt.timezone.utc)
+    day = message_diet.day(now)
+    def connect():
+        conn = guardrails.connect(db_path)
+        conn.execute('CREATE TABLE IF NOT EXISTS sheet_audits(day TEXT PRIMARY KEY, results TEXT NOT NULL)')
+        return conn
+    with connect() as conn:
+        if conn.execute('SELECT 1 FROM sheet_audits WHERE day=?', (day,)).fetchone():
+            return None
+    results = check_all(db_path, products_dir)
+    failures = [r for r in results if r['status'] == 'live' and r['score'] is not None and r['score'] < 100]
+    with connect() as conn:
+        conn.execute('INSERT OR IGNORE INTO sheet_audits VALUES(?,?)', (day, json.dumps(results)))
+    if failures:
+        ids = ', '.join('#' + str(r['id']) for r in failures[:3])
+        message_diet.enqueue(f'Sheet check: {len(failures)} live Packs lo problem undi ({ids}).\nNext: /more lo details chudandi.',
+                             db_path, now, group=message_diet.EVENING_ONLY)
+    return results
+
+
+def evening_line(db_path=None, now=None):
+    """Optional renderer handoff: current-day live failures only, no new Next."""
+    import guardrails
+    import message_diet
+    try:
+        with guardrails.connect(db_path) as conn:
+            row = conn.execute('SELECT results FROM sheet_audits WHERE day=?', (message_diet.day(now),)).fetchone()
+        results = json.loads(row[0]) if row else []
+        count = sum(r['status'] == 'live' and r['score'] is not None and r['score'] < 100 for r in results)
+        return f'Sheet check: {count} live Packs lo problem undi' if count else ''
+    except (sqlite3.Error, ValueError, KeyError):
+        return ''
 
 
 def main(argv=None):
