@@ -118,7 +118,7 @@ class DesignTests(unittest.TestCase):
             self.assertIn(b"0.184 0.490 0.471 rg", f.read())                       # Style A teal #2f7d78
         with open(os.path.join(ROOT, "pdf_design.py"), encoding="utf-8") as f:
             source = f.read()
-        self.assertIn("/BaseFont /Helvetica", source)                                # built-in font kept
+        self.assertIn('pdf_fonts.embed', source)  # X23 uses embedded OFL Inter; layout uses its real widths.
 
     def test_rebuild_specs_are_complete(self):
         folder = os.path.join(ROOT, "specs", "rebuild")

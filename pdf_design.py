@@ -3,7 +3,7 @@
   Style A "Clean Accent" (teal)  — the default for every niche.
   Style B "Soft Pastel"          — ADHD Planners niche only.
 
-A plain hand-written PDF with the built-in Helvetica fonts (nothing to install, no font files inside).
+A plain hand-written PDF with embedded OFL Inter fonts (nothing to install).
 Every page:
   * uses the whole page: the last block in each column grows with writing lines down to the footer;
   * has a footer: product name · paper size · for personal use, and "Page X of N";
@@ -15,11 +15,13 @@ import calendar
 from datetime import date, timedelta
 import re
 import unicodedata
+import pdf_fonts
 
 PAGE_SIZES = {"A4": (595.28, 841.89), "Letter": (612.0, 792.0)}
 MARGIN = 42
 BOTTOM = 60            # content never goes below this line; the footer lives under it
-FOOTER_Y = 30
+FOOTER_Y = 38
+MAX_PDF_BYTES = 20 * 1024 * 1024
 PLANNER_YEAR = 2027
 WEEKDAYS_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -70,6 +72,8 @@ _HELVETICA_BOLD = (
     "278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 "
     "556 556 556 556 556 278 278 278 278 611 611 611 611 611 611 611 549 611 611 611 611 611 556 611 556 ")
 _WIDTHS = ([int(n) for n in _HELVETICA.split()], [int(n) for n in _HELVETICA_BOLD.split()])   # chars 32..255
+# Layout and the embedded font must use exactly the same advance widths.
+_WIDTHS = (pdf_fonts.face(False)['widths'], pdf_fonts.face(True)['widths'])
 
 
 def _winansi(s):
@@ -368,9 +372,7 @@ class Pdf:
                 saved, self.pages, self._current = self.pages, [ops], i - 1
                 self._draw_footer(i, len(saved))
                 self.pages, self._current = saved, None
-        objs = [None, None,
-                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
+        objs = [None, None, None, None]
         kids = []
         page_obj_ids = []
         for ops in self.pages:
@@ -383,6 +385,19 @@ class Pdf:
             page_obj_ids.append(page_obj_id)
             kids.append(f"{page_obj_id} 0 R")
         objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
+
+        # Older format builders already draw a contents list on their cover.
+        # Infer real page headings when the builder has not supplied bookmarks.
+        if outlines is None and len(self.pages) > 1:
+            outlines = []
+            for index, ops in enumerate(self.pages):
+                candidates = []
+                for op in ops:
+                    match = re.search(r'BT /F2 ([\d.]+) Tf [\d.-]+ ([\d.-]+) Td \((.*?)\) Tj ET', op)
+                    if match and float(match[1]) >= 14:
+                        candidates.append((float(match[2]), match[3]))
+                heading = max(candidates)[1] if candidates else 'Page ' + str(index + 1)
+                outlines.append((heading.replace('\\(', '(').replace('\\)', ')'), index))
 
         # Outlines (bookmarks)
         outline_items = []
@@ -415,6 +430,50 @@ class Pdf:
         else:
             objs[0] = "<< /Type /Catalog /Pages 2 0 R >>"
 
+        # The cover already has an exact page index. Make each printed Page/Pages
+        # label clickable without inserting pages or changing existing file facts.
+        for page_index, ops in enumerate(self.pages[:2]):
+            links = []
+            for op in ops:
+                match = re.search(r'BT /F[12] ([\d.]+) Tf ([\d.-]+) ([\d.-]+) Td \((Pages? (\d+)(?:-\d+)?)\) Tj', op)
+                if not match:
+                    continue
+                size, x, y = map(float, match.groups()[:3])
+                target = int(match[5]) - 1
+                if 0 <= target < len(page_obj_ids):
+                    width = text_width(match[4], size)
+                    objs.append(f'<< /Type /Annot /Subtype /Link /Rect [{x:g} {y - 2:g} {x + width:g} {y + size:g}] '
+                                f'/Border [0 0 0] /Dest [{page_obj_ids[target]} 0 R /Fit] >>')
+                    links.append(f'{len(objs)} 0 R')
+            # Existing cover lists in the specialized builders contain section
+            # names instead of printed page numbers. Link them to actual headings.
+            if page_index == 0:
+                for op in ops:
+                    match = re.search(r'BT /F[12] ([\d.]+) Tf ([\d.-]+) ([\d.-]+) Td \((.*?)\) Tj ET', op)
+                    if not match:
+                        continue
+                    label = match[4].replace('\\(', '(').replace('\\)', ')')
+                    words = {w.rstrip('s') for w in re.findall(r'[a-z]{4,}', label.lower())} - {'planner', 'page', 'personal', 'pack', 'sample'}
+                    targets = []
+                    for heading, target_page_id in outline_items[1:]:
+                        target_words = {w.rstrip('s') for w in re.findall(r'[a-z]{4,}', heading.lower())}
+                        overlap = len(words & target_words)
+                        if overlap:
+                            targets.append((overlap, target_page_id))
+                    if not targets:
+                        continue
+                    size, x, y = map(float, match.groups()[:3])
+                    target_page_id = max(targets, key=lambda item: (item[0], -item[1]))[1]
+                    objs.append(f'<< /Type /Annot /Subtype /Link /Rect [{x:g} {y - 2:g} {x + text_width(label, size):g} {y + size:g}] '
+                                f'/Border [0 0 0] /Dest [{target_page_id} 0 R /Fit] >>')
+                    links.append(f'{len(objs)} 0 R')
+            if links:
+                page_id = page_obj_ids[page_index]
+                objs[page_id - 1] = objs[page_id - 1][:-2] + f" /Annots [{' '.join(links)}] >>"
+
+        objs[2] = pdf_fonts.embed(objs, False)
+        objs[3] = pdf_fonts.embed(objs, True)
+
         # Document Information dictionary
         meta_dict = meta if isinstance(meta, dict) else {}
         doc_title = meta_dict.get("Title") if meta_dict.get("Title") is not None else title
@@ -431,6 +490,7 @@ class Pdf:
             f"/Author ({_pdf_text(doc_author)})",
             f"/Creator ({_pdf_text(doc_creator)})",
             f"/ChilliStyle ({self.style_key or 'none'})",
+            '/ChilliPrint (X23)',
         ]
         if doc_subject:
             info_entries.append(f"/Subject ({_pdf_text(doc_subject)})")
@@ -447,6 +507,8 @@ class Pdf:
         out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
         out += (f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R /Info {len(objs)} 0 R >>\n"
                 f"startxref\n{xref}\n%%EOF\n").encode()
+        if len(out) > MAX_PDF_BYTES:
+            raise ValueError('Printable PDF exceeds the file size cap')
         with open(path, "wb") as f:
             f.write(bytes(out))
 
