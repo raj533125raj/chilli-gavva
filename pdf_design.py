@@ -363,6 +363,8 @@ class Pdf:
                 self.pages, self._current = saved, None
 
     def save(self, path, title="", meta=None, outlines=None):
+        if self.footer is None:
+            self.footer = f'{title or "Personal records"} · {self.size} · for personal use'
         if self.auto_notes:
             self._add_notes()
         if self.footer:
@@ -1261,7 +1263,7 @@ def _month_page(pdf, year, month, first_weekday=6):
     else:
         band = 104
         pdf.fill(0, h - band, w, band, st["accent"])
-        pdf.text(MARGIN, h - 34, "MONTHLY PLAN", 9.5, False, st["on_accent_soft"], 2.4)
+        pdf.text(MARGIN, h - 42, "MONTHLY PLAN", 9.5, False, st["on_accent_soft"], 2.4)
         pdf.text(MARGIN, h - 74, name, 32, True, st["on_accent"])
         pdf.text_right(w - MARGIN, h - 74, str(year), 28, True, st["on_accent_soft"])
         top = h - band - 24

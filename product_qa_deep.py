@@ -147,7 +147,7 @@ def _read_png_dimensions_and_pixels(path: str) -> Tuple[Optional[Tuple[int, int]
 # PDF Checks
 # ==============================================================================
 
-def _check_pdf(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+def _check_pdf_backend(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     problems = []
     meta: Dict[str, Any] = {"file": filename, "pages": 0, "sizes": [], "skipped": []}
 
@@ -170,6 +170,18 @@ def _check_pdf(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict
         pass
 
     return _check_pdf_pure_python(filepath, filename)
+
+
+def _check_pdf(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    problems, meta = _check_pdf_backend(filepath, filename)
+    # The strict factory contract is independent of optional reader packages.
+    try:
+        import pdf_print_check
+        problems.extend(pdf_print_check.check(filepath))
+    except (OSError, ValueError, KeyError, IndexError) as exc:
+        problems.append({'file': filename, 'page': 0, 'kind': 'print_unverified',
+                         'detail': 'Print contract could not be verified: ' + type(exc).__name__})
+    return problems, meta
 
 
 def _check_pdf_pure_python(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
@@ -964,6 +976,11 @@ def check_folder(folder: str, report_path: Optional[str] = None) -> Dict[str, An
         if lower.endswith(".pdf"):
             if "planner" in lower or "printable" in lower:
                 has_planner_or_printable_pdf = True
+            else:
+                import pdf_print_check
+                with open(fpath, 'rb') as handle:
+                    if pdf_print_check.is_factory_pdf(handle.read()):
+                        has_planner_or_printable_pdf = True
             if "-a4.pdf" in lower or "_a4.pdf" in lower:
                 pdf_sizes_present.add("A4")
             if "-letter.pdf" in lower or "_letter.pdf" in lower or "-us-letter.pdf" in lower or "-usletter.pdf" in lower:
