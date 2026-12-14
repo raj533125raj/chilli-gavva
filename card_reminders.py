@@ -24,6 +24,9 @@ PATTERNS = (
 def key_of(part):
     """The reminder key of one card part ('' = not a repeating reminder)."""
     text = str(part or '').strip()
+    count = re.match(r'^Traffic (\d+)/(\d+) ON', text)
+    if count:   # B11-H-1: a changed count is news (a new key); the same count waits a week
+        return f'traffic_{count.group(1)}_{count.group(2)}'
     for key, rx in PATTERNS:
         if rx.search(text):
             return key

@@ -124,12 +124,11 @@ class Reminders(Base):
                 shown.append("/pins 110" in self.send_card(MON_MORNING + dt.timedelta(days=days)))
         self.assertEqual(shown, [True, False, False, False, False, False, False, True])
 
-    def test_traffic_shown_in_the_morning_is_not_repeated_in_the_evening(self):
-        morning = self.send_card(MON_MORNING)
-        self.assertIn("Traffic OFF", morning)
-        evening = self.send_card(MON_MORNING.replace(hour=14))
-        self.assertNotIn("Traffic OFF", evening)
-
+    def test_traffic_count_never_twice_the_same_day(self):
+        evening = MON_MORNING.replace(hour=14)
+        self.assertNotIn("Traffic", self.send_card(MON_MORNING))
+        self.assertIn("Traffic 0/4 ON — /traffic", self.send_card(evening))
+        self.assertNotIn("Traffic", self.send_card(evening + dt.timedelta(days=1)))
 
 if __name__ == "__main__":
     unittest.main()

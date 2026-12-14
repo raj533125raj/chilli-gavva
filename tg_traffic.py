@@ -1,0 +1,15 @@
+"""CC-BIG-11 H-1: /traffic — the four free traffic switches (website live, channel, Pinterest, Search Console)
+with ✅/❌ and the exact one step for each ❌ (traffic_switches.card_text). Read-only."""
+from tg_menu import owner_reply
+
+# The /menu entry is shared with /site (tg_site) so the one-page /menu stays under its 3800-character limit.
+COMMANDS = []
+
+
+@owner_reply
+def handle(text, ctx):
+    word = ' '.join(str(text or '').strip().lower().split('@')[0].split())
+    if word not in ('/traffic', 'traffic', 'traffic status'):
+        return None
+    import traffic_switches
+    return {'text': traffic_switches.card_text(ctx.get('db_path'))}

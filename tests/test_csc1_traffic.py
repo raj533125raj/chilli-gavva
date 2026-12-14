@@ -85,26 +85,29 @@ class TrafficLine(unittest.TestCase):
         return sent[0] if sent else ''
 
     def test_morning_card_line_at_most_every_three_days_and_card_stays_short(self):
-        first = self.card_text(MORNING)
-        self.assertIn('Traffic OFF: /site auto on (website Google lo kanipistundi)', first)
-        self.assertIn('/channel @name', first)
-        self.assertIn('Pinterest token GitHub Secrets lo', first)
+        # B11-H-1: the long 'Traffic OFF: ...' line left the cards; the EVENING card shows only the count
+        # ('Traffic 0/4 ON — /traffic'), at most once a week, or again when the count changes (B11-E-1).
+        evening = MORNING.replace(hour=14)
+        self.assertNotIn('Traffic', self.card_text(MORNING))
+        first = self.card_text(evening)
+        self.assertIn('Traffic 0/4 ON — /traffic', first)
+        self.assertNotIn('Traffic OFF', first)
         self.assertLessEqual(len(first.splitlines()), 5)
         self.assertTrue(first.splitlines()[-1].startswith('Next:'))
-        self.assertEqual(sum('Traffic OFF' in line for line in first.splitlines()), 1)
-        for days in (1, 2, 3, 6):   # B11-E-1: a repeating reminder at most once a week
-            self.assertNotIn('Traffic OFF', self.card_text(MORNING + dt.timedelta(days=days)))
-        site_seo.set_auto(True, self.db)
-        third = self.card_text(MORNING + dt.timedelta(days=7))
-        self.assertIn('Traffic OFF: /channel @name', third)
-        self.assertNotIn('/site auto on', third)
+        for days in (1, 2):
+            self.assertNotIn('Traffic', self.card_text(evening + dt.timedelta(days=days)))
+        auto.put('public_channel', '@chilligavva_buyers', self.db)          # the count changes: told again
+        self.assertIn('Traffic 1/4 ON — /traffic', self.card_text(evening + dt.timedelta(days=3)))
+        for days in (4, 9):
+            self.assertNotIn('Traffic', self.card_text(evening + dt.timedelta(days=days)))
+        self.assertIn('Traffic 1/4 ON', self.card_text(evening + dt.timedelta(days=10)))   # same count: weekly
 
     def test_line_is_not_used_up_when_the_card_was_not_delivered(self):
+        evening = MORNING.replace(hour=14)
         with patch.dict(os.environ, {'PINTEREST_ACCESS_TOKEN': ''}):
-            message_diet.scheduled(lambda text: False, self.db, MORNING)
-        self.assertEqual(traffic_switches.line.__module__, 'traffic_switches')
-        self.assertIsNone(auto.get(traffic_switches.SHOWN_KEY, None, self.db))   # the wait did not start
-        self.assertIn('Traffic OFF', self.card_text(MORNING + dt.timedelta(days=1)))
+            message_diet.scheduled(lambda text: False, self.db, evening)
+        self.assertEqual(auto.get('card_reminders', {}, self.db), {})   # the week did not start
+        self.assertIn('Traffic 0/4 ON', self.card_text(evening + dt.timedelta(days=1)))
 
 
 class SitePublishEndToEnd(unittest.TestCase):

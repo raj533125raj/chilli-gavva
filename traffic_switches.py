@@ -81,3 +81,63 @@ def delivered(sent, db_path=None):
     if sent:
         mark_shown(RENDERED.get(), db_path)
     return sent
+
+
+# ---- B11-H-1: /traffic — one honest card, 4 switches ✅/❌, the exact one step for each ❌ ----------------------
+CHANNEL_STEP = ('Telegram lo public channel create cheyandi → bot ni Admin ga add cheyandi → '
+                '/channel @mee_channel pampandi (docs/CHANNEL-TENGLISH.md)')
+PINTEREST_STEP = ('GitHub → chilli-gavva → Settings → Secrets and variables → Actions: Secret PINTEREST_ACCESS_TOKEN + '
+                  'Variable PINTEREST_BOARD_ID (docs/PINTEREST-SETUP-TENGLISH.md)')
+GOOGLE_STEP = ('Search Console → Add property → URL prefix → HTML tag content code copy → /google CODE pampandi '
+               '(docs/GOOGLE-SEARCH-TENGLISH.md)')
+
+
+def status(db_path=None, env=None):
+    """[(name, on, detail_or_step)] for the four free traffic switches, read from saved facts only."""
+    import public_channel
+    import site_health
+    import site_seo
+    env = os.environ if env is None else env
+    site = site_health.saved(db_path)
+    url = str(site.get('url') or '').rstrip('/')
+    out = []
+    if site.get('state') == 'live':
+        out.append(('Website', True, 'live ' + url))
+    elif not site_seo.auto_on(db_path):
+        out.append(('Website', False, '/site auto on pampandi (okkasari)'))
+    else:
+        step = site_health.missing_step(db_path) or 'robot repu site check chestundi (/site status)'
+        out.append(('Website', False, step))
+    name = public_channel.username(db_path)
+    out.append(('Channel', bool(name), name if name else CHANNEL_STEP))
+    pin = (bool(str(env.get('PINTEREST_ACCESS_TOKEN', '')).strip() and str(env.get('PINTEREST_BOARD_ID', '')).strip())
+           or auto.get('optional:pinterest', False, db_path) is True)
+    out.append(('Pinterest', pin, 'token + board ready' if pin else PINTEREST_STEP))
+    code = auto.get('google_site_verification', '', db_path) or auto.get('google_site_file', '', db_path)
+    if code and site.get('state') == 'live':
+        out.append(('Search Console', True, 'code site lo undi; Google lo Verify meere okkasari nokkali'))
+    elif code:
+        out.append(('Search Console', False, 'code undi; website live ayyaka Search Console → Verify nokkandi'))
+    else:
+        out.append(('Search Console', False, GOOGLE_STEP))
+    return out
+
+
+def card_text(db_path=None, env=None):
+    rows = status(db_path, env)
+    on = sum(1 for _n, ok, _d in rows if ok)
+    lines = [f"{'✅' if ok else '❌'} {name}: {detail}" for name, ok, detail in rows]   # 4 lines + Next = 5
+    first = next((name for name, ok, _d in rows if not ok), None)
+    lines.append(f'Next: Traffic {on}/{len(rows)} ON; ' + (f'{first} step chesi /traffic malli chudandi.' if first
+                                                          else 'anni ON ✅'))
+    return '\n'.join(lines)
+
+
+def count_line(db_path=None, env=None):
+    """Evening card part: 'Traffic 1/4 ON — /traffic' ('' when all four are ON)."""
+    try:
+        rows = status(db_path, env)
+    except Exception:
+        return ''
+    on = sum(1 for _n, ok, _d in rows if ok)
+    return '' if on == len(rows) else f'Traffic {on}/{len(rows)} ON — /traffic'

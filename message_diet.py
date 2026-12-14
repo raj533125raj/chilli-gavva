@@ -282,6 +282,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
         except ImportError:
             marketing=''
         if marketing:lines[2]+='; '+marketing
+        import traffic_switches   # B11-H-1: 'Traffic 1/4 ON — /traffic' (weekly, or when the count changes)
+        traffic=traffic_switches.count_line(db_path)
+        if traffic:lines[2]+='; '+traffic
         # CNC-1: the READY -> listed flow ("Ready to list: 6 · listed today 2 · total 4") replaces the
         # "Listed n/2" part of the same line: the card stays at most 5 lines.
         import ready_queue
@@ -298,7 +301,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         if action:
             if len(lines)>=4:lines[-1]+='; '+action
             else:lines.append(action)
-        import traffic_switches; traffic_switches.add_to(lines,db_path,now)  # CSC-1: switches still OFF, every 3 days
+        # B11-H-1: the long 'Traffic OFF: ...' morning line is gone; the evening card shows only the count.
     lines=fit(lines,kind,db_path,now)
     try:   # B11-F-1: when something waits for the owner, the ONE Next is /todo (Yes / No buttons)
         import owner_todo

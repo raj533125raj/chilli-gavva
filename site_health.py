@@ -153,6 +153,8 @@ def missing_step(db_path=None):
     if state == 'setup_missing':
         return ('Pages preflight: setup ledu. GitHub → chilli-gavva → Settings → Pages → Source = GitHub Actions '
                 '(okkasari); tarvata robot malli publish chestundi')
+    if state is None and site_seo.auto_on(db_path):   # B11-H-1: never ask for /site auto on when it is ON
+        return 'Site auto ON ✅; robot next run lo publish chestundi, tarvata /site status chudandi'
     if state is None:
         return ('publish-content inka run avvaledu: /site auto on pampandi (leda GitHub → Actions → '
                 'publish-content → Run workflow, publish_approved tick)')
