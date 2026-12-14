@@ -155,8 +155,13 @@ def card(kind, db_path=None, now=None, event_limit=None):
     if kind == 'evening':
         try:
             import product_repair
+            import card_quiet
+            import repair_holds
             repair = product_repair.last_daily_summary(db_path, now)
-            line = product_repair.daily_report_line(repair)
+            ready = int(repair.get('repaired', 0) or 0)
+            # B11-A-1: name the held packs (#N) and point to /fixes; the same words for 3 days -> /more only.
+            held = card_quiet.show('repair_hold', repair_holds.card_line(db_path), db_path, now)
+            line = '; '.join(x for x in ((f'Repair: {ready} packs READY ayyayi' if ready > 0 else ''), held) if x)
             if line:
                 lines[2] += '; ' + line
         except Exception:
@@ -214,7 +219,8 @@ def card(kind, db_path=None, now=None, event_limit=None):
         retitled=gumroad_retitle.evening_line(db_path,now)
         if retitled:lines[2]+='; '+retitled
         import listing_repairs
-        shop='; '.join(x for x in (listing_repairs.evening_line(db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page
+        import card_quiet   # B11-A-3: an unchanged shop line for 3 days moves to /more
+        shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page
         if shop:lines[2]+='; '+shop
         try:
             from marketing import captain
@@ -252,6 +258,11 @@ def scheduled(send, db_path=None, now=None):
     with connect(db_path) as conn:
         limit=conn.execute('SELECT COALESCE(MAX(rowid),0) FROM message_events').fetchone()[0]
     import gumroad_retitle, traffic_switches, listing_repairs
+    if kind=='evening':
+        try:   # B11-A-1: once a day, a held pack whose files now pass the Truth Checker is marked READY
+            import repair_holds; repair_holds.auto_resolve(db_path,None,now)
+        except Exception:
+            pass
     shop_rendered=set(); shop_token=listing_repairs.RENDERED.set(shop_rendered); import selltest_auto; decided=set(); decided_token=selltest_auto.RENDERED.set(decided)
     rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
     try:
@@ -279,6 +290,9 @@ def details(db_path=None, now=None):
                             (day(now),'optional')).fetchall()
     sunday=notification_hours.local_now(now).weekday()==6
     parts=[row[0] for row in reversed(rows) if row[1]!='proposal' or sunday]
+    import card_quiet   # B11-A-1: lines moved off the card because they did not change for 3+ days
+    quiet=card_quiet.more_text(db_path,now)
+    if quiet:parts.append(quiet)
     if sunday:
         import robot_health
         parts.append(robot_health.card(db_path,now))

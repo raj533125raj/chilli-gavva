@@ -219,22 +219,18 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         live = gumroad_retitle.live_products(client)
         details = [client.get_product(str(p['id'])) for p in live]
         # An ambiguous write is never blindly repeated, including after a process restart.
-        with connect(db_path) as conn:
-            pending = conn.execute("SELECT key,product_id,expected FROM listing_repairs WHERE state='reserved'").fetchall()
-            for key, pid, value in pending:
-                expected = json.loads(value)
-                actual = next((p for p in details if str(p['id']) == pid), {})
-                if invariant(actual) == expected['before'] and all(actual.get(k) == v for k,v in expected['fields'].items()) and len(audit.image_urls(actual)) >= expected['covers'] and (not expected['thumbnail'] or actual.get('thumbnail_url')):
-                    conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
-                else:
-                    return []
+        # B11-A-2: reconcile by GET; a write still unknown after 2 days goes to the owner ('owner' state, exact
+        # Gumroad click in /fixes) instead of blocking every repair and the shop check forever.
+        blocked = reconcile(details, db_path, now)
+        if blocked:
+            auto.put('shop_check_error', dict(day=auto.local_day(now), reason='pending'), db_path)
         import listing_discovery
         try:
             catalog = listing_discovery.categories(client)
         except (APIError,AttributeError,TypeError,ValueError):
             catalog = None
         changed = []
-        for product in details:
+        for product in ([] if blocked else details):   # a young unconfirmed write: read-only check today
             if product.get('published') not in (True, 'true') or product.get('deleted'):
                 continue
             folder = audit.local_pack(product, db_path, auto.selltest.products_root(products_dir))
@@ -317,9 +313,124 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         # Snapshot only counts actually read and confirmed. No hardcoded live product count.
         rows = [audit.audit_product(p, audit.local_pack(p, db_path, auto.selltest.products_root(products_dir))) for p in details]
         auto.put('shop_check', dict(total=len(rows),ready=sum(r['ready'] for r in rows),day=auto.local_day(now)), db_path)
+        if not blocked:
+            auto.put('shop_check_error', {}, db_path)
         return changed
-    except (APIError, OSError, ValueError, KeyError, sqlite3.Error):
+    except (APIError, OSError, ValueError, KeyError, sqlite3.Error) as exc:
+        auto.put('shop_check_error', dict(day=auto.local_day(now), reason=type(exc).__name__), db_path)
         return []
+
+
+STUCK_DAYS = 2
+
+
+def _age(day, now=None):
+    import datetime as dt
+    try:
+        return (dt.date.fromisoformat(auto.local_day(now)) - dt.date.fromisoformat(str(day))).days
+    except ValueError:
+        return STUCK_DAYS
+
+
+def _matches(actual, expected):
+    return (invariant(actual) == expected['before'] and all(actual.get(k) == v for k, v in expected['fields'].items())
+            and len(audit.image_urls(actual)) >= expected['covers'] and (not expected['thumbnail'] or actual.get('thumbnail_url')))
+
+
+def reconcile(details, db_path=None, now=None):
+    """GET read-back of every unconfirmed write. Confirmed -> done. Still unknown after STUCK_DAYS days -> 'owner'
+    (shown with the product and the exact Gumroad click; never retried by itself). Returns True while a younger
+    unknown write must still block new writes today."""
+    blocked = False
+    with connect(db_path) as conn:
+        pending = conn.execute("SELECT key,product_id,expected,day FROM listing_repairs WHERE state='reserved'").fetchall()
+        for key, pid, value, day in pending:
+            expected = json.loads(value)
+            actual = next((p for p in details if str(p.get('id')) == pid), {})
+            if actual and _matches(actual, expected):
+                conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
+            elif _age(day, now) >= STUCK_DAYS:
+                conn.execute("UPDATE listing_repairs SET state='owner' WHERE key=?", (key,))
+            else:
+                blocked = True
+    return blocked
+
+
+def _gumroad_name(pid, expected, db_path=None):
+    rows = auto.records(db_path)
+    row = next((r for r in rows.values() if str(r.get('product_id')) == str(pid)), None)
+    return ((row or {}).get('title') or expected.get('fields', {}).get('name') or f'product {pid}')[:50], \
+        (row or {}).get('aid')
+
+
+def stuck(db_path=None, now=None):
+    """Writes still unknown after STUCK_DAYS days: [{n, key, product_id, aid, name, click}] (oldest first)."""
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return []
+    with connect(db_path) as conn:
+        rows = conn.execute("SELECT key,product_id,expected,day,state FROM listing_repairs "
+                            "WHERE state IN ('reserved','owner') ORDER BY day,key").fetchall()
+    out = []
+    for key, pid, value, day, state in rows:
+        if state == 'reserved' and _age(day, now) < STUCK_DAYS:
+            continue
+        try:
+            expected = json.loads(value)
+        except ValueError:
+            expected = {}
+        name, aid = _gumroad_name(pid, expected, db_path)
+        what = [{'name': 'title', 'description': 'description', 'tags': 'tags'}.get(k, k)
+                for k in expected.get('fields', {})]
+        if not what:
+            what.append('cover pictures')
+        click = (f'Gumroad → Products → "{name}" → Edit → ' + (', '.join(what) or 'listing') +
+                 ' chudandi; sari unte "Fix chusanu" nokkandi')
+        out.append(dict(n=len(out) + 1, key=key, product_id=pid, aid=aid, name=name, day=day, click=click))
+    return out
+
+
+def owner_seen(n, db_path=None, now=None):
+    """Owner button 'Fix chusanu N': the owner checked the product on Gumroad; close that unknown write."""
+    items = stuck(db_path, now)
+    item = next((i for i in items if i['n'] == int(n)), None)
+    if item is None:
+        return 'Aa number list lo ledu.\nNext: /fixes'
+    with connect(db_path) as conn:   # the key is freed, so the next guarded run may read and repair it once more
+        conn.execute("UPDATE listing_repairs SET state='owner_ok', key=? WHERE key=?",
+                     (item['key'] + ':owner_ok', item['key']))
+    return f'{item["name"]}: sari, close chesanu. Robot next run lo malli read chesi check chestundi.\nNext: /fixes'
+
+
+def skip_reason(db_path=None, now=None):
+    """Why today's shop check did not run, in owner words."""
+    if get_flag_off(db_path):
+        return 'Autolist OFF (/autolist on)'
+    if not guardrails.automation_allowed(db_path):
+        return 'robot pause lo undi (/resume)'
+    if not auto.configured_token():
+        return 'Gumroad token ledu (GitHub secret GUMROAD_ACCESS_TOKEN)'
+    error = auto.get('shop_check_error', {}, db_path) or {}
+    if error.get('reason') == 'pending':
+        return 'paata update confirm kaaledu'
+    if error:
+        return 'Gumroad read kaaledu; repu malli try'
+    return 'Gumroad run ee roju inka jaragaledu'
+
+
+def get_flag_off(db_path=None):
+    return not auto.enabled(db_path)
+
+
+def _say_once(reason, db_path=None, now=None):
+    """The same 'why' is told on one day only; a new reason is told again."""
+    day = auto.local_day(now)
+    said = auto.get('shop_check_said', {}, db_path) or {}
+    if said.get('reason') == reason and said.get('day') != day:
+        return False
+    if said.get('reason') != reason:
+        auto.put('shop_check_said', dict(reason=reason, day=day), db_path)
+    return True
 
 
 def evening_line(db_path=None, now=None):
@@ -331,20 +442,30 @@ def evening_line(db_path=None, now=None):
     with connect(db_path) as conn:
         rows = conn.execute("SELECT key,day FROM listing_repairs WHERE state='done' AND reported=0").fetchall()
         fixed = conn.execute("SELECT COUNT(DISTINCT product_id) FROM listing_repairs WHERE state='done' AND day=?", (day,)).fetchone()[0]
-        pending = conn.execute("SELECT COUNT(*) FROM listing_repairs WHERE state='reserved'").fetchone()[0]
-    if facts.get('day') != day and not rows and not pending:
-        return ''
+        reserved = conn.execute("SELECT day FROM listing_repairs WHERE state='reserved'").fetchall()
+    pending = sum(1 for (stamp,) in reserved if _age(stamp, now) < STUCK_DAYS)
+    late = len(stuck(db_path, now))
     rendered = RENDERED.get()
     if rendered is not None:
         rendered.update(key for key,stamp in rows)
-    line = (f"Shop check: {facts['ready']}/{facts['total']} ready, {fixed} ee roju sari chesanu"
-            if facts.get('day') == day else 'Shop check: paata check' + (f'; {fixed} ee roju sari chesanu' if fixed else ''))
+    parts = []
+    if facts.get('day') == day:
+        parts.append(f"Shop check: {facts['ready']}/{facts['total']} ready, {fixed} ee roju sari chesanu")
+    elif facts or rows or pending or late:
+        # B11-A-3: never "paata check" every evening; say WHY once, then stay quiet until the reason changes.
+        why = skip_reason(db_path, now)
+        if _say_once(why, db_path, now):
+            parts.append(f'Shop check ee roju jaragaledu: {why}')
+        if fixed:
+            parts.append(f'{fixed} ee roju sari chesanu')
     older = len({key for key,stamp in rows if stamp != day})
     if older:
-        line += f'; {older} paata updates sari ayyayi'
+        parts.append(f'{older} paata updates sari ayyayi')
     if pending:
-        line += f'; {pending} update confirm kaaledu'
-    return line
+        parts.append(f'{pending} update confirm kaaledu')
+    if late:
+        parts.append(f'{late} update 2+ rojulu confirm kaaledu — /fixes lo Gumroad click')
+    return '; '.join(parts)
 
 
 def mark_reported(keys, db_path=None):

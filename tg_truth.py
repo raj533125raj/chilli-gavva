@@ -34,6 +34,26 @@ def fixes_text(db_path=None):
     return '\n\n'.join(blocks) + '\nNext: /listed'
 
 
+def waiting_reply(db_path=None, now=None):
+    """B11-A-1/A-2: /fixes starts with what is stuck: held packs (#N + reason, button 'Malli try N') and Gumroad
+    updates still unknown after 2 days (product + exact click, button 'Fix chusanu N'). Then the last fixes."""
+    import listing_repairs
+    import repair_holds
+    lines, keyboard = repair_holds.fixes_block(db_path)
+    late = listing_repairs.stuck(db_path, now)
+    if late:
+        lines.append('Gumroad update confirm kaaledu (2+ rojulu):')
+        for item in late[:5]:
+            lines.append(f"{item['n']}. {item['click']}")
+            keyboard.append([f"Fix chusanu {item['n']}"])
+    done = fixes_text(db_path)
+    if not lines:
+        return {'text': done}
+    text = '\n'.join(lines) + '\n\n' + done.rsplit('\nNext:', 1)[0]
+    text += '\nNext: button nokkandi (meeru nokkakunda emi maaradu).'
+    return {'text': text, 'keyboard': keyboard}
+
+
 def why_text(aid, db_path=None):
     """/why N: the listing truth gate's hold reasons for Pack N (Tenglish, <= 5 lines)."""
     import gumroad_autolist as auto
@@ -50,8 +70,17 @@ def why_text(aid, db_path=None):
 def handle(text, ctx):
     word = ' '.join(str(text or '').strip().lower().split())
     if word in {'/fixes', 'fixes', 'listing fixes'}:
-        return {'text': fixes_text(ctx.get('db_path'))}
+        return waiting_reply(ctx.get('db_path'), ctx.get('now'))
     import re
+    match = re.fullmatch(r'malli try\s+#?(\d+)', word)
+    if match:   # B11-A-1: one guarded repair round for a held pack
+        import repair_holds
+        return {'text': repair_holds.retry(int(match.group(1)), ctx.get('db_path'), ctx.get('products_dir'),
+                                           ctx.get('now'))}
+    match = re.fullmatch(r'fix chusanu\s+(\d{1,2})', word)
+    if match:   # B11-A-2: the owner checked the product on Gumroad
+        import listing_repairs
+        return {'text': listing_repairs.owner_seen(int(match.group(1)), ctx.get('db_path'), ctx.get('now'))}
     match = re.fullmatch(r'/?why\s+#?(\d+)', word)
     if match:
         return {'text': why_text(int(match.group(1)), ctx.get('db_path'))}
