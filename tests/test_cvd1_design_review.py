@@ -197,7 +197,7 @@ class FlowTests(unittest.TestCase):
             handled, reply = telegram_inbox.call_plugins("/pics 12", "t", SAMPLE_CHAT_ID, db_path=self.db, now=NOW)
             self.assertTrue(handled)
             self.assertEqual([(c.split(":")[0], n) for c, n in sent["albums"]],
-                             [("Pack #12 BEFORE", 2), ("Pack #12 AFTER", 7)])   # live cover + preview; new 7
+                             [("Pack #12 BEFORE | AFTER", 7)])   # B11-G-1: one album, 7 side-by-side pictures
             self.assertEqual(sent["text"][-1][1], [["/pics approve 12", "/pics reject 12"]])
             handled, reply = telegram_inbox.call_plugins("/pics approve 12", "t", SAMPLE_CHAT_ID,
                                                           db_path=self.db, now=NOW)
