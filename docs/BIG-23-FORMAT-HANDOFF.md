@@ -27,3 +27,14 @@ strict forged-file negatives, then ran in 246.978s: `OK`. This is evidence for
 the proposed handoff, not a passing result for the unchanged branch.
 Robot day, planner truth, owner walk, lead sale regression and guards separately
 ran 41 tests in 330.447s: `OK`.
+
+The complete suite also found a nonexistent plural video command claimed in
+Claude's CC-BIG-10 summary. `BIG-23-DOCS-HANDOFF.patch` removes only that
+unsupported claim, without inventing a plugin or changing any command test.
+It is unapplied because the summary belongs to the other worker.
+
+With the additional owned PDF repairs, the exact metadata and docs additions
+were validated together in memory against all four original modules: buyer
+archives, buyer checks, free samples, and public docs. Result: `Ran 13 tests
+in 362.852s`, `OK`. All 27 real formats and strict negatives passed. Both
+handoff patches remain unapplied; this does not mean the source branch passes.

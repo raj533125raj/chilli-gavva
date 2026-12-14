@@ -2646,8 +2646,16 @@ def truth_check_folder(approval_id, folder_name, db_path=None, out_dir=None, not
             print(f"Upload pack refused: {exc}", file=sys.stderr)
     held = is_held(approval_id, db_path)
     if not held:
+        # Rechecking an encrypted delivery must retain its READY receipt. A
+        # truth-only repair still uses the long-standing lowercase note and
+        # must not acquire an encryption/delivery claim from a truth verdict.
+        previous = conn.execute('SELECT status, folder, note FROM product_builds WHERE approval_id=?',
+                                (approval_id,)).fetchone()
+        ready_note = 'ready'
+        if previous and previous[0] == 'built' and previous[1] == folder_name and str(previous[2]).startswith('READY'):
+            ready_note = previous[2]
         conn.execute("UPDATE product_builds SET status = ?, note = ? WHERE approval_id = ?",
-                     (status, ("Truth check READY" if status == "built" else "needs fix: " + "; ".join(result["problems"][:2]))[:300],
+                     (status, (ready_note if status == "built" else "needs fix: " + "; ".join(result["problems"][:2]))[:300],
                       approval_id))
     sent = old[0] if old else None
     if sent != result["verdict"]:

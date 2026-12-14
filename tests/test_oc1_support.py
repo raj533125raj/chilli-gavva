@@ -499,7 +499,10 @@ class ThankYouPdfTests(Base):
         self.assertIn(b"/Type /Pages", self.data)
 
     def test_has_fonts(self):
-        self.assertIn(b"/BaseFont /Helvetica", self.data)
+        # BIG-23 intentionally embeds OFL Inter instead of the old Base-14 font.
+        self.assertIn(b"/BaseFont /Inter-Regular", self.data)
+        self.assertIn(b"/BaseFont /Inter-Bold", self.data)
+        self.assertEqual(self.data.count(b"/FontFile2 "), 2)
 
     def test_has_title_metadata(self):
         self.assertIn(b"/Title (Thank you", self.data)

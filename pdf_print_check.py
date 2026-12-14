@@ -3,6 +3,8 @@ from pathlib import Path
 import re
 import zlib
 
+TABLET_MARGIN = 5 * 72 / 25.4  # screen-content safe inset, also used by the visual audit
+
 
 def is_factory_pdf(data):
     return b'/ChilliPrint (X23)' in data or b'/Producer (Chilli Gavva Product Builder)' in data
@@ -48,8 +50,15 @@ def check(path):
             add('font_not_embedded', 'A font does not resolve to a valid embedded font file')
     if not fonts:
         add('font_not_embedded', 'PDF has no usable embedded font')
+    parsed = truth_check._pdf_pages(path)
+    boxes = re.findall(rb'/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]', data)
+    # The tablet builder shares the factory producer, but its real canvas is
+    # landscape and navigation is an internal tab graph on EVERY page. Validate
+    # that contract as well as fonts/size/content; do not mistake it for paper.
+    tablet = (bool(parsed) and len(boxes) == len(parsed)
+              and all(abs(float(w) - 1194) < 1 and abs(float(h) - 834) < 1 for w, h in boxes))
     if len(pages) > 1:
-        if not any(b'/Type /Outlines' in body for body in objects.values()):
+        if not tablet and not any(b'/Type /Outlines' in body for body in objects.values()):
             add('navigation', 'Multi-page printable has no bookmarks')
         links = [body for body in objects.values() if b'/Subtype /Link' in body]
         if not links:
@@ -58,17 +67,21 @@ def check(path):
             target = re.search(rb'/Dest \[(\d+) 0 R', link)
             if not target or int(target[1]) not in pages:
                 add('navigation', 'Contents link points to a missing page')
-    parsed = truth_check._pdf_pages(path)
-    boxes = re.findall(rb'/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]', data)
+    if tablet:
+        links = truth_check.pdf_link_facts(data)
+        if (links['pages'] != len(parsed) or links['min_links'] < truth_check.LINK_TABS_MIN
+                or links['bad'] or links['external']):
+            add('navigation', 'Tablet pages require valid internal year/month tabs on every page')
     for index, page in enumerate(parsed, 1):
         width, height = map(float, boxes[index - 1]) if index <= len(boxes) else (0, 0)
-        if not any(abs(width - w) < 1 and abs(height - h) < 1 for w, h in pdf_design.PAGE_SIZES.values()):
+        if not tablet and not any(abs(width - w) < 1 and abs(height - h) < 1 for w, h in pdf_design.PAGE_SIZES.values()):
             add('paper_size', 'Printable is neither A4 nor US Letter', index)
-        if not any(t == f'Page {index} of {len(parsed)}' for _, _, _, _, t in page['items']):
+        if not tablet and not any(t == f'Page {index} of {len(parsed)}' for _, _, _, _, t in page['items']):
             add('page_numbers', 'Page number is missing or has the wrong position/total', index)
         for font, size, x, y, text in page['items']:
-            if x < 35.5 or y < 35.5 or y > height - 35.5 or x + pdf_design.text_width(text, size, font == 'F2') > width - 35.5:
-                add('safe_margin', 'Text is outside the half-inch print margin', index)
+            margin = TABLET_MARGIN if tablet else 35.5
+            if x < margin or y < margin or y > height - margin or x + pdf_design.text_width(text, size, font == 'F2') > width - margin:
+                add('safe_margin', 'Text is outside the tablet canvas' if tablet else 'Text is outside the half-inch print margin', index)
                 break
         if index > 1 and (page['low'] is None or page['low'] > height / 2):
             add('blank_half_page', 'The lower half of an inside page has no useful content', index)

@@ -72,8 +72,8 @@ _HELVETICA_BOLD = (
     "278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 "
     "556 556 556 556 556 278 278 278 278 611 611 611 611 611 611 611 549 611 611 611 611 611 556 611 556 ")
 _WIDTHS = ([int(n) for n in _HELVETICA.split()], [int(n) for n in _HELVETICA_BOLD.split()])   # chars 32..255
-# Layout and the embedded font must use exactly the same advance widths.
-_WIDTHS = (pdf_fonts.face(False)['widths'], pdf_fonts.face(True)['widths'])
+# Resolve embedded-face metrics only when drawing. Import-only workflow steps
+# (encryption, state restore) do not need the font asset directory.
 
 
 def _winansi(s):
@@ -96,7 +96,7 @@ def _pdf_text(s):
 
 def text_width(s, size, bold=False, spacing=0.0):
     """Width in points, from the real Helvetica / Helvetica-Bold character widths."""
-    table = _WIDTHS[1 if bold else 0]
+    table = pdf_fonts.face(bold)['widths']
     data = _winansi(s).encode("cp1252")
     return sum(table[b - 32] if b >= 32 else 556 for b in data) * size / 1000.0 + spacing * len(data)
 
@@ -232,6 +232,10 @@ class Pdf:
         self.size = size
         self.w, self.h = PAGE_SIZES[size]
         self.pages = []
+        # Assemblers can supply finished page operators through pages. Keep
+        # those drawings intact; automatic notes/footers belong to pages drawn
+        # by this writer. Retaining the lists also prevents object-id reuse.
+        self._authored_pages = {}
         self.footer = footer
         self.style_key = style if style in STYLES else None
         self.style = STYLES.get(style) if isinstance(style, str) else style
@@ -242,7 +246,9 @@ class Pdf:
 
     def new_page(self):
         self.pages.append([])
-        self._fills.append([])
+        self._authored_pages[id(self.pages[-1])] = self.pages[-1]
+        while len(self._fills) < len(self.pages):
+            self._fills.append([])
         if self.style and self.style.get("page"):
             self.fill(0, 0, self.w, self.h, self.style["page"])
 
@@ -340,6 +346,8 @@ class Pdf:
         more than NOTES_GAP of the page height above the footer gets a quiet ruled Notes area there: real
         writing space, nothing invented. Pages with pictures are left as they are."""
         for number, ops in enumerate(self.pages, 1):
+            if id(ops) not in self._authored_pages:
+                continue
             if number < 2 or not any(" Tj ET" in op for op in ops) or any(op.endswith(" Do") for op in ops):
                 continue
             texts = sum(" Tj ET" in op for op in ops)
@@ -369,7 +377,7 @@ class Pdf:
             self._add_notes()
         if self.footer:
             for i, ops in enumerate(self.pages, 1):
-                if i < self.footer_from:
+                if i < self.footer_from or id(ops) not in self._authored_pages:
                     continue
                 saved, self.pages, self._current = self.pages, [ops], i - 1
                 self._draw_footer(i, len(saved))
@@ -1072,6 +1080,8 @@ def _finish(path, spec, size, body, label=None, week_start=None):
         offset = len(front.pages)
     front_pages_count = len(front.pages)
     front.pages += content.pages
+    front._fills += content._fills
+    front._authored_pages.update(content._authored_pages)
 
     # Bookmarks / outlines: one entry per section/page title the builder already knows
     outlines = []
