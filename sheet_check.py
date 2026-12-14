@@ -345,6 +345,7 @@ class Book:
         if name == 'SUM': return sum(nums)
         if name == 'COUNT': return len(nums)
         if name == 'COUNTA': return sum(x is not None and x != '' for x in flat)
+        if name == 'LEN': return len(str(args[0] or ''))
         if name == 'MAX': return max(nums, default=0)
         if name == 'MIN': return min(nums, default=0)
         if name == 'AND': return all(flat)

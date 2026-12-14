@@ -12,6 +12,7 @@ Pillow is needed only for the images (guarded import; CI installs Pillow).
 from __future__ import annotations
 
 import csv
+import copy
 import json
 import re
 import shutil
@@ -27,7 +28,8 @@ except ImportError:  # pragma: no cover - CI installs Pillow
     Image = ImageDraw = ImageFont = None
     HAS_PILLOW = False
 
-from product_builder import Workbook, _col, S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY
+from product_builder import _col, S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY
+from sheet_polish import Workbook
 
 TEXT, MONEY, DATE, NUMBER = "text", "money", "date", "number"
 _STYLE = {TEXT: 0, MONEY: S_MONEY, DATE: S_DATE, NUMBER: 0}
@@ -97,9 +99,17 @@ def _write_table(wb: Workbook, tab: Dict[str, Any]):
         for i, c in enumerate(tab["columns"]):
             if c["formula"]:
                 Workbook.put(sheet, r, i, None, _STYLE[c["kind"]], c["formula"](r))
+            else:
+                Workbook.input(sheet, r, i, _STYLE[c['kind']])
     for i, c in enumerate(tab["columns"]):
         if c["options"] and not c["formula"]:
             sheet["validations"].append((f"{_col(i)}2:{_col(i)}{last_row(tab)}", c["options"]))
+    headings = [c['name'].lower() for c in tab['columns']]
+    planned = next((i for i, name in enumerate(headings) if name in ('budget', 'planned', 'budget amount')), None)
+    actual = next((i for i, name in enumerate(headings) if name in ('actual', 'spent', 'actual amount')), None)
+    if planned is not None and actual is not None:
+        sheet.setdefault('conditions', []).append((f'{_col(actual)}2:{_col(actual)}{last_row(tab)}',
+                                                  f'AND(ISNUMBER({_col(actual)}2),{_col(actual)}2>{_col(planned)}2)'))
     rows = [[c["name"] for c in tab["columns"]]] + [["" for _ in tab["columns"]] for _ in range(tab["rows"])]
     return rows
 
@@ -122,6 +132,7 @@ def _write_form(wb: Workbook, tab: Dict[str, Any]):
             Workbook.put(sheet, r, 0, label, S_WRAP)
         elif kind == "input":
             Workbook.put(sheet, r, 0, label, S_BOLD)
+            Workbook.input(sheet, r, 1)
             options = line[2] if len(line) > 2 else None
             if options:
                 sheet["validations"].append((f"B{r}", options))
@@ -285,7 +296,10 @@ def _readme(design: Dict[str, Any], csv_names: List[str]) -> str:
               "2. Open it, then choose File > Save as Google Sheets so the formulas keep working.",
               "3. Unzip the csv-tabs ZIP for plain CSV copies of each tab if you only need one table.",
               "", "TIPS",
-              "- Type in the white cells only. Grey cells hold formulas and fill in by themselves.",
+              "- Type in the pale blue unlocked cells. Grey formula cells are locked without a password.",
+              "- Use Review > Unprotect Sheet if you need to change a formula; there is no password.",
+              "- The main workbook prints on A4; the -letter copy prints on US Letter. Both fit to width.",
+              "- Example has clearly marked sample rows; all main input tabs start blank.",
               "- Dates: type them as real dates (for example 2027-01-15) so the monthly totals work.",
               "- Every amount cell starts empty: nothing is pre-filled, you add your own numbers.",
               "- This workbook organises your own numbers. It is not financial, tax or legal advice.",
@@ -313,10 +327,13 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     """Write every file for one money-sheet design. Returns the sorted file names."""
     if not HAS_PILLOW:
         raise RuntimeError(f"Pillow is required for {design['format']} preview images")
+    design = copy.deepcopy(design)
+    if not any(t['name'] == 'Example' for t in design['tabs']):
+        design['tabs'].append(example_tab(design))
     out_path = Path(out_dir).resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix=f"{design['format']}_build_"))
     try:
-        wb = Workbook()
+        wb = Workbook(design['title'])
         csv_names = []
         for tab in design["tabs"]:
             rows = _write_table(wb, tab) if tab["type"] == "table" else _write_form(wb, tab)
@@ -326,6 +343,9 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             csv_names.append(name)
         workbook = f"{design['format']}.xlsx"
         wb.save(str(temp_dir / workbook))
+        letter_workbook = f"{design['format']}-letter.xlsx"
+        wb.paper = 'Letter'
+        wb.save(str(temp_dir / letter_workbook))
         # The buyer download lists .xlsx/.zip files, so the CSV copies also travel as one listed ZIP.
         csv_zip = f"{design['format']}-csv-tabs.zip"
         with zipfile.ZipFile(temp_dir / csv_zip, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -336,7 +356,7 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             _preview(temp_dir / f"preview_{i}.png", design, spec)
         (temp_dir / "README.txt").write_text(_readme(design, csv_names), encoding="utf-8")
         (temp_dir / "LICENSE.txt").write_text(_license(design["title"]), encoding="utf-8")
-        names = [workbook, csv_zip] + csv_names + ["cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
+        names = [workbook, letter_workbook, csv_zip] + csv_names + ["cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
                                           "README.txt", "LICENSE.txt"]
         manifest = {"format": design["format"], "title": design["title"],
                     "tabs": [t["name"] for t in design["tabs"]], "csv_tabs": csv_names,
@@ -353,13 +373,45 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
 
 def start_here(title: str, steps: List[str], extra: Optional[List[str]] = None) -> Dict[str, Any]:
     lines = [(title, "title"), ("", "blank"), ("How to use this workbook", "head")]
-    lines += [(f"{i}. {s}", "text") for i, s in enumerate(steps, 1)]
+    lines += [('1. Save a personal copy. Read the Example tab; its sample rows never enter your totals.', 'text'),
+              ('2. Fill the pale blue input cells on the blank main tabs, using real dates and your own numbers.', 'text'),
+              ('3. Review Summary and check the totals. Use the A4 or Letter copy when printing.', 'text'),
+              ('Tab details', 'head')]
+    lines += [(s, 'text') for s in steps]
     lines += [("", "blank")] + [(e, "text") for e in (extra or [])]
     lines += [("", "blank"),
-              ("White cells: you type. Grey cells: formulas, they fill in by themselves.", "text"),
+              ("Pale blue cells: you type. Grey cells: locked formulas, they fill in by themselves.", "text"),
+              ("No password: Review > Unprotect Sheet lets you adapt formulas. Use the Letter copy for US Letter printing.", "text"),
               ("Nothing is pre-filled: every amount starts empty and is yours to add.", "text"),
               ("This workbook organises your own numbers. It is not financial, tax or legal advice.", "text")]
     return form_tab("Start Here", lines, widths=(100,))
+
+
+def example_tab(design):
+    """A separate, reproducible worked example; no amounts typed into buyer inputs."""
+    source = next((t for t in design['tabs'] if t['type'] == 'table'), None)
+    if source is None:
+        return form_tab('Example', [('Sample only - not your records', 'title'),
+                                    ('Main input tabs start blank. Make a copy before entering your records.', 'text')])
+    lines = [('Sample only - not your records', 'title'),
+             ('These made-up rows demonstrate ' + source['name'] + '. Main input tabs are blank.', 'text'),
+             (' | '.join(c['name'] for c in source['columns']), 'head')]
+    # Form cells start at column B; each sample shows the actual column name and
+    # the corresponding entered type. The example remains isolated from totals.
+    for c in source['columns']:
+        if c['formula']:
+            continue
+        if c['kind'] == DATE:
+            formula = '=DATE(2027,1,8)'
+        elif c['kind'] in (MONEY, NUMBER):
+            formula = '=LEN("Sample")'
+        else:
+            sample = c['options'][0] if c['options'] else 'Sample ' + c['name']
+            formula = '="' + sample.replace('"', '""') + '"'
+        lines.append(('Sample ' + c['name'], 'row', [(c['kind'], formula)]))
+    lines += [('Sample calculation (length of sample text)', 'row', [(NUMBER, '=LEN("Sample")*2')]),
+              ('Sample cells are examples only and are excluded from all main totals.', 'text')]
+    return form_tab('Example', lines, widths=(60, 24))
 
 
 def row_of(tab: Dict[str, Any], label: str) -> int:
