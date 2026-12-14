@@ -2,12 +2,12 @@
 import os
 import re
 
-COMMANDS = [{'cmd': '/youtube', 'category': 'Posts', 'words': ['youtube'],
-             'help_en': '/youtube on|off|status - automatic YouTube Shorts (after one-time setup)',
-             'help_te': '/youtube on - ready videos YouTube Shorts ki robot upload chestundi (rojuki 1)'},
-            {'cmd': '/videos', 'category': 'Posts', 'words': ['videos'],
-             'help_en': '/videos - the last 3 short videos the robot made (upload stays OFF until /youtube on)',
-             'help_te': '/videos - robot chesina chivari 3 short videos'}]
+# CUI-1: /videos (the last 3 short video drafts) shares this menu entry so the one-page /menu stays short.
+COMMANDS = [{'cmd': '/youtube', 'category': 'Posts', 'words': ['youtube', 'videos'],
+             'help_en': '/youtube on|off|status - automatic YouTube Shorts (after one-time setup); '
+                        '/videos - the last 3 short video drafts',
+             'help_te': '/youtube on - ready videos YouTube Shorts ki robot upload chestundi (rojuki 1); '
+                        '/videos - chivari 3 short videos'}]
 _SLASH = re.compile(r'^/youtube(?:@\w+)?(?:\s+(\S+))?\s*$', re.I)
 _VIDEOS = re.compile(r'^/?videos(?:@\w+)?\s*$', re.I)
 
