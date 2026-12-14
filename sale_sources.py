@@ -48,7 +48,10 @@ def record(conn, sale_id, ledger_id, sale, site_base=''):
     if isinstance(params, dict):
         fields['url_params'] = {k: params[k][:256] for k in UTM_FIELDS if isinstance(params.get(k), str)}
     price = sale.get('price')
-    real = int(type(price) is int and price > 0 and sale.get('paid') is not False
+    # Lead fix (push132): a sale with NO price field still counts (amount unknown); only an explicit $0 price or a
+    # test/unpaid/gift flag makes it not a real sale. Otherwise a missing field would silently hide real sales.
+    known_free = type(price) is int and price <= 0
+    real = int(not known_free and (price is None or type(price) is int) and sale.get('paid') is not False
                and not sale.get('test') and not sale.get('is_test') and not sale.get('is_gift_receiver_purchase'))
     old = conn.execute('SELECT source,evidence,real FROM sale_sources WHERE sale_id=?', (sale_id,)).fetchone()
     source = source_of(fields, site_base)
