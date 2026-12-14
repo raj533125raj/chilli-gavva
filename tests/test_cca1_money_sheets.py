@@ -28,7 +28,7 @@ LIVE_TITLES = {
 # Functions that work the same in Excel 2019+/365 and Google Sheets.
 ALLOWED = {"IF", "SUM", "SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "N", "MAX", "MIN", "ROUND", "ROUNDUP", "OR",
            "AND", "NOT", "ISNUMBER", "IFERROR", "NPER", "INDEX", "MATCH", "SUMPRODUCT", "REPT", "DATE", "EDATE",
-           "TEXT", "AVERAGEIF", "SMALL", "COUNT", "TODAY", "YEAR", "MONTH"}
+           "TEXT", "AVERAGEIF", "SMALL", "COUNT", "TODAY", "YEAR", "MONTH", "LEN"}  # X23 isolated worked examples use LEN.
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 

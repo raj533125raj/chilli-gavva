@@ -219,7 +219,7 @@ class TypeScaleAndSpacingGridTests(unittest.TestCase):
         sg = pdf_themes.SPACING_GRID
         self.assertEqual(sg["margin_page"], 42.0)
         self.assertEqual(sg["bottom_safe"], 60.0)
-        self.assertEqual(sg["footer_y"], 30.0)
+        self.assertEqual(sg["footer_y"], 38.0)  # X23 half-inch safe print margin.
         self.assertGreater(sg["margin_page"], 0)
 
 

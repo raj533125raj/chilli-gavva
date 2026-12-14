@@ -11,6 +11,8 @@ from gumroad_api import APIError, Client
 def schema(conn):
     import sales_ledger
     sales_ledger.ensure_sales_schema(conn)
+    import sale_sources
+    sale_sources.schema(conn)
     conn.execute('CREATE TABLE IF NOT EXISTS gumroad_sales (sale_id TEXT PRIMARY KEY, aid INTEGER NOT NULL, '
                  'ts TEXT NOT NULL, day TEXT NOT NULL, ledger_id INTEGER NOT NULL, active INTEGER NOT NULL, '
                  'notified INTEGER NOT NULL DEFAULT 0)')
@@ -22,10 +24,13 @@ def counts(db_path=None):
     conn = sqlite3.connect(str(path))
     try:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return []
-        where=' WHERE aid NOT IN (SELECT aid FROM gumroad_samples)' if conn.execute(
+        where=' WHERE g.aid NOT IN (SELECT aid FROM gumroad_samples)' if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='gumroad_samples'").fetchone() else ''
+        attributed = conn.execute("SELECT 1 FROM sqlite_master WHERE name='sale_sources'").fetchone()
+        join = ' LEFT JOIN sale_sources a ON a.sale_id=g.sale_id' if attributed else ''
+        total = 'SUM(g.active*COALESCE(a.real,1))' if attributed else 'SUM(g.active)'
         return [dict(zip(('id','day','sales'),r)) for r in conn.execute(
-            'SELECT aid,day,SUM(active) FROM gumroad_sales'+where+' GROUP BY aid,day')]
+            'SELECT g.aid,g.day,'+total+' FROM gumroad_sales g'+join+where+' GROUP BY g.aid,g.day')]
     finally:conn.close()
 
 
@@ -49,6 +54,7 @@ def watch(db_path=None, now=None, client=None, send=None):
     after = (dt.date.fromisoformat(prior[:10])-dt.timedelta(days=1)).isoformat() if prior else None
     newest = prior
     page, seen = None, set()
+    new_sale_callbacks = []
     with auto.connect(db_path) as conn:schema(conn)
     try:
         for _ in range(100):
@@ -67,7 +73,8 @@ def watch(db_path=None, now=None, client=None, send=None):
                 normalized=stamp.isoformat()
                 newest=max(newest or normalized,normalized)
                 if pid not in mapping:continue
-                row=mapping[pid];active=not (sale.get('refunded') or sale.get('disputed') or sale.get('chargebacked'))
+                row=mapping[pid];active=not (sale.get('refunded') or (sale.get('disputed') and not sale.get('dispute_won'))
+                                           or sale.get('chargebacked') or sale.get('chargedback'))
                 price=sale.get('price');currency=sale.get('currency')
                 amount=price/100 if type(price) is int and price>=0 else None
                 currency=currency.upper() if isinstance(currency,str) and re.fullmatch('[A-Za-z]{3}',currency) else None
@@ -78,17 +85,21 @@ def watch(db_path=None, now=None, client=None, send=None):
                         conn.execute('UPDATE gumroad_sales SET active=? WHERE sale_id=?',(int(active),sid))
                         conn.execute('UPDATE sales SET count=?,amount=?,currency=? WHERE id=?',
                                      (int(active and row["aid"] not in sample_ids),amount if active else None,currency,old[0]))
+                        import sale_sources
+                        _source, real = sale_sources.record(conn, sid, old[0], sale, site_base)
+                        conn.execute('UPDATE sales SET count=? WHERE id=?',
+                                     (int(active and real and row['aid'] not in sample_ids), old[0]))
                         continue
                     ledger=conn.execute("INSERT INTO sales(pack_id,store,count,ts,note,amount,currency) VALUES(?,'Gumroad',?,?, '',?,?)",
                                         (str(row['aid']),int(active and row["aid"] not in sample_ids),normalized,amount if active else None,currency)).lastrowid
                     conn.execute('INSERT INTO gumroad_sales VALUES(?,?,?,?,?,?,?)',
                                  (sid,row['aid'],normalized,auto.local_day(stamp),ledger,int(active),0 if active else 1))
-                    if active and row["aid"] not in sample_ids:
-                        try:
-                            import aftersale_drafts
-                            aftersale_drafts.on_sale(sid,row['aid'],normalized,db_path,stamp)
-                        except Exception:
-                            pass
+                    import sale_sources
+                    _source, real = sale_sources.record(conn, sid, ledger, sale, site_base)
+                    conn.execute('UPDATE sales SET count=? WHERE id=?',
+                                 (int(active and real and row['aid'] not in sample_ids), ledger))
+                    if active and real and row["aid"] not in sample_ids:
+                        new_sale_callbacks.append((sid, row['aid'], normalized, stamp))
                     if analytics is not None:
                         # CXLF-1: which channel brought this buyer (referrer when Gumroad gives one), private.
                         analytics.record_sale(conn,sid,row['aid'],auto.local_day(stamp),sale.get('referrer'),site_base)
@@ -103,14 +114,64 @@ def watch(db_path=None, now=None, client=None, send=None):
         if isinstance(exc,APIError) and exc.status in (401,403,404):
             auto.put('enabled',False,db_path);auto.put('probe',{'ok':False,'reason':reason},db_path)
         send(reason+'\nNext: /autolist status')
+    # A callback opens its own private DB connection. Run it only after the
+    # receipt transaction commits, so it cannot deadlock against our writer.
+    for sid, aid, normalized, stamp in new_sale_callbacks:
+        try:
+            import aftersale_drafts
+            aftersale_drafts.on_sale(sid, aid, normalized, db_path, stamp)
+        except Exception:
+            pass
+    import sale_sources
+    sale_sources.queue_evening(db_path, now)
     return deliver(db_path,rows,send)
 
 
-def sale_notice(title, sample=False):
-    return ('Free download vachindi ✅ ' if sample else 'Sale vachindi 🎉 ') + title + '\nNext: /selltest list'
+def sale_notice(title, sample=False, source='unknown', download=False):
+    prefix = 'Free download vachindi ✅ ' if sample else 'Download vachindi ✅ ' if download else 'Sale vachindi 🎉 '
+    return prefix + title + (' — source: ' + source if not sample else '') + '\nNext: /selltest list'
+
+
+def first_sale_notice(title, source):
+    title = ' '.join(str(title).split())[:90]
+    return (f'Sale vachindi 🎉 Modati real sale — {title}; source: {source}\n'
+            '1. Gumroad Content/Reviews page lo honest rating adagandi; rewards vaddu.\n'
+            '2. Ee Pack laanti marokati tayaru cheyandi.\n'
+            '3. Ide niche ki posts penchandi.\n'
+            'Next: /sales week')
+
+
+def claim_first_sale(sale_id, db_path=None):
+    """Reserve before transport: even an uncertain delivery cannot celebrate twice.
+
+    A database that already notified an older real sale is initialized as historic;
+    refunds never reset this once-ever record. Manual notes and free/test downloads
+    cannot enter this path.
+    """
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        conn.execute('CREATE TABLE IF NOT EXISTS first_sale_moment(singleton INTEGER PRIMARY KEY CHECK(singleton=1), '
+                     'sale_id TEXT NOT NULL, state TEXT NOT NULL)')
+        conn.execute('BEGIN IMMEDIATE')
+        if conn.execute('SELECT 1 FROM first_sale_moment').fetchone():
+            return False
+        first = conn.execute('SELECT g.sale_id,g.notified FROM gumroad_sales g '
+                             'JOIN sale_sources a ON a.sale_id=g.sale_id JOIN sales s ON s.id=g.ledger_id '
+                             'WHERE g.active=1 AND a.real=1 AND s.count>0 ORDER BY g.ts,g.sale_id LIMIT 1').fetchone()
+        if not first:
+            return False
+        if first[1]:
+            conn.execute('INSERT INTO first_sale_moment VALUES(1,?,?)', (first[0], 'historic'))
+            return False
+        if first[0] != sale_id:
+            return False
+        conn.execute('INSERT INTO first_sale_moment VALUES(1,?,?)', (sale_id, 'reserved'))
+        return True
 
 
 def deliver(db_path,rows,send):
+    import sale_sources
+    sale_sources.queue_evening(db_path)
     with auto.connect(db_path) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return 0
         pending=conn.execute('SELECT sale_id,aid FROM gumroad_sales WHERE active=1 AND notified=0 ORDER BY ts,sale_id').fetchall()
@@ -120,10 +181,20 @@ def deliver(db_path,rows,send):
         row=rows.get(aid)
         if not row:continue
         try:
-            sent=send(sale_notice(row['title'],aid in sample_ids))
+            with auto.connect(db_path) as conn:
+                schema(conn)
+                attribution = conn.execute('SELECT source,real FROM sale_sources WHERE sale_id=?', (sid,)).fetchone()
+            source = attribution[0] if attribution else 'unknown'
+            first = aid not in sample_ids and claim_first_sale(sid, db_path)
+            text = first_sale_notice(row['title'], source) if first else sale_notice(
+                row['title'], aid in sample_ids, source, bool(attribution and not attribution[1]))
+            sent=send(text)
         except Exception:
             continue
         if sent is False:continue
-        with auto.connect(db_path) as conn:conn.execute('UPDATE gumroad_sales SET notified=1 WHERE sale_id=?',(sid,))
+        with auto.connect(db_path) as conn:
+            conn.execute('UPDATE gumroad_sales SET notified=1 WHERE sale_id=?',(sid,))
+            if first:
+                conn.execute("UPDATE first_sale_moment SET state='delivered' WHERE sale_id=?", (sid,))
         delivered+=1
     return delivered

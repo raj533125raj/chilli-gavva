@@ -416,7 +416,7 @@ TYPE_SCALE = {
 SPACING_GRID = {
     "margin_page": 42.0,     # Outer page margin
     "bottom_safe": 60.0,     # Content bottom boundary
-    "footer_y": 30.0,        # Footer baseline
+    "footer_y": 38.0,        # Footer baseline stays inside the half-inch print margin.
     "gutter": 14.0,          # Inter-column / inter-box gutter
     "row_height": 20.0,      # Default planner row height
     "row_compact": 16.0,     # Compact planner row
@@ -520,7 +520,7 @@ def draw_section_tab(
     step = tab_h + gap
     start_y = h - SPACING_GRID["margin_page"] - (tab_index + 1) * step
 
-    tx = w - tab_w
+    tx = w - 36.0 - tab_w
     ty = max(SPACING_GRID["bottom_safe"], start_y)
 
     bg_color = tok["tab_bg"] if active else tok["tab_inactive_bg"]
@@ -726,7 +726,7 @@ def draw_cover_page(
     pdf.new_page()
 
     # Outer decorative framed border
-    inset = 18.0
+    inset = 36.0  # X23: printable artwork stays inside a half-inch border.
     if th["round"]:
         pdf.round_rect(inset, inset, w - 2 * inset, h - 2 * inset, 12.0, stroke=tok["border"], width=0.8)
         # Inner hairline frame

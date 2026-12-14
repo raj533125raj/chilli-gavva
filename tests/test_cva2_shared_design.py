@@ -162,10 +162,8 @@ class BuilderTests(Base):
         pages = page_items(pdf)
         for n, page in enumerate(pages, 1):
             footer = [t for f, s, x, y, t in page["items"] if y < 50]
-            if n == 1:
-                self.assertFalse(any(t.startswith("Page ") for t in footer))
-            else:
-                self.assertIn(f"Page {n} of {len(pages)}", footer)
+            # X23 requires page numbers on framed covers as well as inside pages.
+            self.assertIn(f"Page {n} of {len(pages)}", footer)
             self.assertIsNone(design_check.contrast_problem(design_check.text_contrast(str(pdf))[n - 1]))
 
     def test_habit_mini_calendar_is_readable(self):

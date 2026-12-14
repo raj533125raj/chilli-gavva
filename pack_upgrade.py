@@ -62,7 +62,13 @@ def read_pdf(data):
     kids = [int(k) for k in re.findall(rb"(\d+) 0 R", m.group(1))]
     if len(kids) != int(m.group(2)) or any(b"/Type /Page " not in objs.get(k, b"") for k in kids):
         raise NotOurPdf("page list does not match")
-    if any(b"/Filter" in body for body in objs.values()):
+    # X23 fonts are embedded, compressed data; page operations remain plain.
+    # Permit only streams referenced by actual font descriptors, never a page's
+    # Contents stream. The existing page parser/compression guard is unchanged.
+    font_streams = {int(ref) for body in objs.values() if b'/Type /FontDescriptor' in body
+                    for ref in re.findall(rb'/FontFile(?:2|3)? (\d+) 0 R', body)}
+    page_streams = {int(ref) for kid in kids for ref in re.findall(rb'/Contents (\d+) 0 R', objs[kid])}
+    if any(b"/Filter" in body and n not in font_streams - page_streams for n, body in objs.items()):
         raise NotOurPdf("compressed streams")
     trailer = data[data.rindex(b"trailer"):]
     root = re.search(rb"/Root (\d+) 0 R", trailer)

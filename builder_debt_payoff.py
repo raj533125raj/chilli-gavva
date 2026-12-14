@@ -14,6 +14,7 @@ KEYWORDS = [
 ]
 DEFAULT_TITLE = "Debt Snowball and Avalanche Payoff Tracker"
 DEBTS, PAYMENTS = 20, 300
+PROJECTION_MONTHS = 120
 
 
 def normalize_spec(spec: Any) -> Dict[str, Any]:
@@ -23,7 +24,7 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
 def design(spec: Any = None) -> Dict[str, Any]:
     title = normalize_spec(spec)["title"]
     payments = ms.table_tab("Payments", [
-        ms.col("Date", ms.DATE, 14), ms.col("Debt Name", ms.TEXT, 26), ms.col("Amount Paid", ms.MONEY, 16),
+        ms.col("Date", ms.DATE, 14), ms.col("Debt Name", ms.TEXT, 26, validation=f'Debts!$A$2:$A${DEBTS + 1}'), ms.col("Amount Paid", ms.MONEY, 16),
         ms.col("Note", ms.TEXT, 32)], PAYMENTS)
     pay_name, pay_amount = ms.rng(payments, "Debt Name"), ms.rng(payments, "Amount Paid")
     n = DEBTS + 1
@@ -112,9 +113,24 @@ def design(spec: Any = None) -> Dict[str, Any]:
         "any extra amount you can add each month.",
         "Summary tab: totals, progress % and a progress bar update by themselves.",
         "Pay the minimum on every debt and put the extra on order 1 until it is gone, then roll it to the next."])
-    return {"format": FORMAT, "title": title, "accent": "#2f6f62", "band": "DEBT PAYOFF TRACKER · EXCEL + GOOGLE SHEETS",
+    settings = ms.form_tab('Settings', [('Settings', 'title'), ('', 'blank'),
+        ('Method (blank choice means Snowball)', 'row', [(ms.TEXT, '=IF(\'Payoff Plan\'!B3="Avalanche","Avalanche","Snowball")')]),
+        ('Projection start date (type a real date)', 'input', None, ms.DATE),
+        ('Extra payment (edit Payoff Plan B4)', 'row', [(ms.MONEY, "=N('Payoff Plan'!B4)")]),
+        ('Estimates use your balances, APR and payments; rates and future payments may change.', 'text'),
+        ('No finish date is promised. The projection stops after ten years; blank debts stay blank.', 'text')])
+    instructions = ms.form_tab('Instructions', [('Debt record instructions', 'title'),
+        ('Enter debts, record payments, and review Summary. Blank method means Snowball; choose Avalanche on Payoff Plan to change it.', 'text'),
+        ('Payments accepts exact debt names. Both ordering methods break ties by the original row order.', 'text'),
+        ('Balance Left records starting balance minus payments; it does not replace the lender statement.', 'text'),
+        ('Comparison estimates monthly interest from your APR and rolls released minimums to the next ranked debt.', 'text'),
+        ('Type a start date on Settings. Change Payoff Plan extra payment to compare what-if finish estimates.', 'text'),
+        ('Estimate only. Based on the numbers you entered. Record-keeping only; not financial advice.', 'text')])
+    projections = [_projection(method) for method in ('Snowball', 'Avalanche')]
+    comparison = _comparison()
+    result = {"format": FORMAT, "title": title, "accent": "#2f6f62", "band": "DEBT PAYOFF TRACKER · EXCEL + GOOGLE SHEETS",
             "tagline": "Snowball or avalanche order, months left and progress in one workbook",
-            "tabs": [start, debts, payments, plan, summary],
+            "tabs": [start, instructions, debts, payments, summary, settings, plan, comparison] + projections,
             "previews": [{"tab": "Debts", "caption": "Debts tab: payoff order, balance left and months left are formulas"},
                          {"tab": "Payoff Plan", "caption": "Payoff Plan: choose Snowball or Avalanche, the order updates"},
                          {"tab": "Summary", "caption": "Summary: totals, progress % and a progress bar"}],
@@ -122,7 +138,61 @@ def design(spec: Any = None) -> Dict[str, Any]:
                          "Snowball order (smallest balance first) and Avalanche order (highest rate first)",
                          "Months left at the minimum payment (NPER), with a clear note if a payment is too low",
                          "Payoff Plan: the chosen method's order, this month's payment and months left",
-                         "Summary: total debt, total paid, balance left, progress % and a progress bar"]}
+                         "Summary: total debt, total paid, balance left, progress % and a progress bar",
+                         "Side-by-side Snowball and Avalanche estimates from your own start date and extra-payment what-if"]}
+    return result
+
+
+def _projection(method):
+    """Monthly amortization with capped minimums, ordered extra payments and rollover.
+
+    Columns B:U closing balances, V:AO minimums, AP:BI allocated extra,
+    BJ available extra after all minimums. Helper sheet is inspectable via Unhide.
+    """
+    from product_builder import _col
+    rank = 'I' if method == 'Snowball' else 'J'
+    headings = [f'Debt {i + 1}' for i in range(DEBTS)]
+    headings += [f'Minimum {i + 1}' for i in range(DEBTS)] + [f'Extra {i + 1}' for i in range(DEBTS)] + ['Extra available']
+    lines = [('Month', 'head', headings)]
+    lines.append(('Order', 'row', [(ms.NUMBER, f'=N(Debts!{rank}{i + 2})') for i in range(DEBTS)]))
+    lines.append(('APR and starting minimums', 'row',
+                  [(ms.NUMBER, f'=MAX(0,N(Debts!C{i + 2}))') for i in range(DEBTS)] +
+                  [(ms.MONEY, f'=IF(N(Debts!G{i + 2})>0,MAX(0,N(Debts!D{i + 2})),0)') for i in range(DEBTS)]))
+    lines.append(('Starting balance', 'row', [(ms.MONEY, f'=MAX(0,N(Debts!G{i + 2}))') for i in range(DEBTS)]))
+    for month in range(1, PROJECTION_MONTHS + 1):
+        row, previous = month + 4, month + 3
+        closing, minimum, extra = [], [], []
+        for i in range(DEBTS):
+            balance, low, additional = _col(i + 1), _col(i + 21), _col(i + 41)
+            need = f'N({balance}{previous})*(1+N({balance}$3)/1200)'
+            minimum.append((ms.MONEY, f'=MIN(MAX(0,{need}),MAX(0,N({low}$3)))'))
+            ahead = f'SUMPRODUCT(($B$2:$U$2<{balance}$2)*($B$2:$U$2>0)*(N($B{previous}:$U{previous})*(1+N($B$3:$U$3)/1200)-N($V{row}:$AO{row})))'
+            extra.append((ms.MONEY, f'=IF(N({balance}$2)<=0,0,MIN(MAX(0,{need}-N({low}{row})),MAX(0,$BJ{row}-{ahead})))'))
+            closing.append((ms.MONEY, f'=MAX(0,{need}-N({low}{row})-N({additional}{row}))'))
+        available = (ms.MONEY, f'=MAX(0,SUM($V$3:$AO$3)+MAX(0,N(\'Payoff Plan\'!$B$4))-SUM(V{row}:AO{row}))')
+        lines.append((str(month), 'row', closing + minimum + extra + [available]))
+    tab = ms.form_tab(method + ' Projection', lines, widths=[26] + [14] * 61)
+    tab['hidden'] = True
+    return tab
+
+
+def _comparison():
+    from product_builder import _col
+    lines = [('Comparison', 'title'), ('Estimates only - not promised dates. Ten-year projection limit.', 'text'),
+             ('Debt', 'head', ['Snowball finish estimate', 'Avalanche finish estimate', 'Minimum-only months', 'Progress'])]
+    for i in range(DEBTS):
+        debt_row, column = i + 2, _col(i + 1)
+        dates = []
+        for method in ('Snowball', 'Avalanche'):
+            formula = (f'=IF(OR(Debts!A{debt_row}="",NOT(ISNUMBER(Settings!$B$4))),"",'
+                       f'IFERROR(EDATE(Settings!$B$4,MATCH(0,\'{method} Projection\'!{column}4:{column}{PROJECTION_MONTHS + 4},0)-1),'
+                       '"Beyond ten-year window"))')
+            dates.append((ms.DATE, formula))
+        lines.append((f'Debt row {debt_row}', 'row', dates +
+                      [(ms.NUMBER, f'=Debts!K{debt_row}'), (ms.TEXT, ms.progress_bar(f'Debts!H{debt_row}'))],
+                      f'=IF(Debts!A{debt_row}="","",Debts!A{debt_row})'))
+    lines.append(('The hidden Projection tabs can be unhidden to inspect monthly balances, minimums and extra allocations.', 'text'))
+    return ms.form_tab('Comparison', lines, widths=(22, 28, 28, 24, 24))
 
 
 def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:

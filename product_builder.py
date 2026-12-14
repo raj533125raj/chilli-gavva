@@ -113,7 +113,7 @@ def niche_of(title):
 # CC-BIG-1 CCC-1: a niche agent's generic kind is upgraded to a dedicated builder when the draft is clearly
 # about that product (top niches: money sheets and ADHD planners). Only the same file type: a spreadsheet
 # draft never becomes a PDF, a planner draft never becomes a spreadsheet.
-SPECIFIC_FORMATS = {"sheets": ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds"),
+SPECIFIC_FORMATS = {"sheets": ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds", "family_budget", "freelance_set_aside"),
                     "planner": ("adhd_planner",),
                     # COA-2: a 2027 planner draft about a hyperlinked tablet planner gets the linked PDF builder
                     "dated_planner": ("digital_planner",)}
@@ -149,7 +149,7 @@ def draft_format(title, payload=""):
     if niche:
         kind = NICHES[niche]["kind"]
         if named and named.group(1) in SPECIFIC_FORMATS.get(kind, ()) + (kind,):
-            return named.group(1)
+            return (specific_format(kind, text) or kind) if named.group(1) == kind else named.group(1)
         return specific_format(kind, text) or kind
     if named and format_registry.get_format_info(named.group(1)):
         return named.group(1)
@@ -2973,6 +2973,11 @@ def _build_all(args):
     for r in results:
         print(f"Product Builder: draft #{r['id']} -> {r['status']} {r.get('folder') or r.get('reason') or ''}")
     if os.environ.get("CHILLI_TEST") != "1":
+        try:   # X23: read-only sheet audit; failures join the existing evening card.
+            import sheet_check
+            sheet_check.daily(args.db)
+        except Exception as exc:
+            print(f"Sheet check unavailable: {type(exc).__name__}")
         try:   # CVA-1: once a day, a design score for every ready / live pack (read-only, evening line)
             import design_check
             scored = design_check.daily(args.db)
