@@ -257,7 +257,8 @@ def card(kind, db_path=None, now=None, event_limit=None):
         reason=' ('+product_council.buyer_reason(reasons[0][0])+')' if reasons else ''
         lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi{reason} — robot sari chestondi"
     names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
-             'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
+             'trend':'Trends','proposal':'Proposals','council':'Council rejections',
+             EVENING_ONLY:'Owner choice (/todo)'}   # B11-F-1: say where to press
     summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6) and (k!=EVENING_ONLY or kind=='evening'))
     if notification_hours.local_now(now).weekday()==6:
         import robot_health
@@ -299,7 +300,13 @@ def card(kind, db_path=None, now=None, event_limit=None):
             else:lines.append(action)
         import traffic_switches; traffic_switches.add_to(lines,db_path,now)  # CSC-1: switches still OFF, every 3 days
     lines=fit(lines,kind,db_path,now)
-    lines.append('Next: /more pampandi; details chudandi.')
+    try:   # B11-F-1: when something waits for the owner, the ONE Next is /todo (Yes / No buttons)
+        import owner_todo
+        waiting=len(owner_todo.items(db_path,now))
+    except Exception:
+        waiting=0
+    lines.append(f'Next: /todo — mee kosam {waiting} waiting (Yes / No buttons).' if waiting
+                 else 'Next: /more pampandi; details chudandi.')
     return '\n'.join(lines)
 
 

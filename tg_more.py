@@ -1,7 +1,8 @@
 """Owner-requested detail for the two scheduled cards."""
-COMMANDS = [{'cmd':'/more','words':['more','vivaram'],
-             'help_en':'Show today’s stored robot updates.',
-             'help_te':'Ee roju updates details chudandi.'}]
+# B11-F-1: /todo (tg_todo) shares this menu entry so the one-page /menu stays under its limit.
+COMMANDS = [{'cmd':'/more','words':['more','vivaram','todo'],
+             'help_en':'Today’s stored robot updates; /todo = everything waiting for you.',
+             'help_te':'Ee roju details; /todo = mee kosam waiting.'}]
 
 from tg_menu import owner_reply
 
