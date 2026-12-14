@@ -1,0 +1,158 @@
+"""CUA-1 / CUA-2: is the public website really alive?
+
+Read-only. After a publish request (a newer publish-content result than our last check) and once a day while
+/site auto is ON, the robot reads the public site home page with ONE plain GET (no login, no cookies).
+
+  404 or "Site not found"  -> 'off'   evening card: "Website off undi — GitHub Settings → Pages → Source =
+                                      GitHub Actions (okkasari)". Shown the day it turns off, then Sundays only.
+  200                      -> 'live'  evening card: "Website live ✅ <url>" once, the day it turns live.
+  timeout / other code     -> 'error' no evening line (the next check tries again).
+
+/site status shows the result and the exact missing step (Pages source, github-pages environment, last
+publish-content result).
+"""
+import datetime as dt
+import urllib.error
+import urllib.request
+
+STATE_KEY = 'site_health'
+USER_AGENT = 'chilli-site-health/1.0 (+read-only home page check)'
+OFF_LINE = 'Website off undi — GitHub Settings → Pages → Source = GitHub Actions (okkasari)'
+NOT_FOUND_WORDS = ('site not found', "there isn't a github pages site here")
+
+
+def _now(now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return now if now.tzinfo else now.replace(tzinfo=dt.timezone.utc)
+
+
+def _stamp(now=None):
+    return _now(now).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def http_get(url, timeout=15):
+    """(status code, body text). One plain https GET, bounded; HTTP errors return their code."""
+    if not str(url).startswith('https://'):
+        raise OSError('https only')
+    request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return int(getattr(response, 'status', 200)), response.read(512 * 1024).decode('utf-8', 'replace')
+    except urllib.error.HTTPError as exc:
+        try:
+            body = exc.read(512 * 1024).decode('utf-8', 'replace')
+        except OSError:
+            body = ''
+        finally:
+            exc.close()
+        return int(exc.code), body
+
+
+def classify(code, body):
+    """'live' / 'off' / 'error' from one response."""
+    text = str(body or '').lower()
+    if code == 404 or any(word in text for word in NOT_FOUND_WORDS):
+        return 'off'
+    if code == 200:
+        return 'live'
+    return 'error'
+
+
+def saved(db_path=None):
+    import gumroad_autolist as auto
+    row = auto.get(STATE_KEY, {}, db_path)
+    return row if isinstance(row, dict) else {}
+
+
+def due(db_path=None, now=None):
+    """(True, why) when a check should run now: a publish result newer than the last check, or the daily check."""
+    import gumroad_autolist as auto
+    import site_seo
+    row = saved(db_path)
+    result = auto.get(site_seo.RESULT_KEY, None, db_path)
+    if isinstance(result, dict) and str(result.get('ts') or '') > str(row.get('checked_ts') or ''):
+        return True, 'after publish'
+    if site_seo.auto_on(db_path) and row.get('day') != auto.local_day(now):
+        return True, 'daily'
+    return False, ''
+
+
+def run(db_path=None, now=None, fetch=None):
+    """Check the public home page when due. Returns the saved row (or None when nothing was checked)."""
+    import gumroad_autolist as auto
+    import selltest_site
+    ok, why = due(db_path, now)
+    if not ok:
+        return None
+    if fetch is None:
+        import llm_provider_state   # offline tests never reach the real site
+        if llm_provider_state.running_tests():
+            return None
+        fetch = http_get
+    url = selltest_site.base_url(db_path) + '/'
+    try:
+        code, body = fetch(url)
+        state = classify(code, body)
+    except (OSError, ValueError) as exc:   # timeout, DNS, TLS: try again on the next check
+        code, state = 0, 'error'
+        why += ' (' + type(exc).__name__ + ')'
+    previous = saved(db_path)
+    day = auto.local_day(now)
+    row = dict(previous, state=state, code=int(code or 0), url=url, day=day, checked_ts=_stamp(now), why=why)
+    if state == 'off' and previous.get('state') != 'off':
+        row['off_since'] = day
+    if state == 'live' and previous.get('state') != 'live':
+        row['live_since'] = day
+    auto.put(STATE_KEY, row, db_path)
+    return row
+
+
+def evening_line(db_path=None, now=None):
+    """One short line for the existing evening card ('' when there is nothing new to say)."""
+    import gumroad_autolist as auto
+    import notification_hours
+    row = saved(db_path)
+    day = auto.local_day(now)
+    if row.get('state') == 'off':
+        if row.get('off_since') == day or notification_hours.local_now(now).weekday() == 6:
+            return OFF_LINE
+        return ''
+    if row.get('state') == 'live' and row.get('live_since') == day:
+        return 'Website live ✅ ' + str(row.get('url') or '').rstrip('/')
+    return ''
+
+
+def missing_step(db_path=None):
+    """The exact next setup step, from the last check and the last publish-content result."""
+    import gumroad_autolist as auto
+    import site_seo
+    row = saved(db_path)
+    result = auto.get(site_seo.RESULT_KEY, None, db_path)
+    state = result.get('state') if isinstance(result, dict) else None
+    if row.get('state') == 'live':
+        return ''
+    if state is None:
+        return ('publish-content inka run avvaledu: /site auto on pampandi (leda GitHub → Actions → '
+                'publish-content → Run workflow, publish_approved tick)')
+    if state == 'failed':
+        return ('publish-content FAIL: GitHub Settings → Environments → github-pages → main branch allow cheyandi; '
+                'Settings → Pages → Source = GitHub Actions')
+    if state in ('started', 'running'):
+        return 'publish-content jarugutondi: 5 nimishalu aagi /site status malli chudandi'
+    if row.get('state') == 'off':
+        return 'publish-content green, kani site 404: GitHub Settings → Pages → Source = GitHub Actions (okkasari)'
+    return ''
+
+
+def status_lines(db_path=None):
+    """Lines for /site status: the last check and (when not live) the missing step."""
+    row = saved(db_path)
+    words = {'live': 'LIVE ✅', 'off': 'OFF ❌ (404 / Site not found)', 'error': 'check fail (timeout/error)'}
+    if row.get('state'):
+        lines = [f"Website check: {words.get(row['state'], row['state'])} {row.get('day', '')}"]
+    else:
+        lines = ['Website check: inka jaragaledu']
+    step = missing_step(db_path)
+    if step:
+        lines.append('Missing step: ' + step)
+    return lines

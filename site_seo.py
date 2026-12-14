@@ -144,8 +144,16 @@ def status_text(db_path=None):
         + result_line(db_path)
     return ('Site auto: ' + ('ON ✅ kotha listing / roju marpu unte robot publish chestundi' if auto_on(db_path)
                              else 'OFF (pages private ga ready; publish cheyadu)') + '\n'
-            + last + '\nSite: ' + selltest_site.base_url(db_path) + '/\n'
+            + last + '\n' + health_lines(db_path, selltest_site.base_url(db_path) + '/')
             + 'Next: ' + ('/site auto off' if auto_on(db_path) else '/site auto on'))
+
+
+def health_lines(db_path, url):
+    """CUA-2: the last website check (with the URL) and the exact missing step, one per line."""
+    import site_health
+    lines = site_health.status_lines(db_path)
+    lines[0] += ' — ' + url
+    return '\n'.join(lines) + '\n'
 
 
 # ---- IndexNow + Google verification file ------------------------------------------------------------
