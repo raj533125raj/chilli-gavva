@@ -373,6 +373,8 @@ def sections(facts, buyer="", job=""):
     if facts.get("has_license"):
         faq.append(("Can I resell or share it?", "No. Personal use only; see the LICENSE file."
                     if facts.get("license_personal") else "See the LICENSE file in the download."))
+    import buyer_faq   # CUD-1: Cowork buyer questions, only the answers these files back
+    faq += buyer_faq.for_listing(facts)
     return {"opening": opening(facts), "what_you_get": what, "who_for": who, "how_it_works": steps,
             "formats": compat, "faq": faq}
 
