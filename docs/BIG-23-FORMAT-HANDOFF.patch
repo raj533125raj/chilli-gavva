@@ -1,0 +1,24 @@
+--- a/selltest_listings.py
++++ b/selltest_listings.py
+@@ -5,6 +5,9 @@
+ 
+ # Primary keyword, two concrete buyer benefits, and the buyer's opening problem.
+ PROFILES={
++ 'family_budget':('Family Budget Spreadsheet', 'Compare planned and actual bills', 'Review monthly household records', 'Household bills and savings notes are hard to review across separate records.'),
++ 'freelance_set_aside':('Freelance Set Aside Spreadsheet', 'Review quarterly money records', 'Record your chosen set aside', 'Quarterly payments and business expenses are difficult to review across separate logs.'),
++ 'job_application':('Job Application Tracker', 'Review application stages clearly', 'Keep interview notes together', 'Application dates and interview notes are easy to lose across separate lists.'),
+  'sheets':('Budget Spreadsheet','See your totals clearly','Keep daily records organized','Scattered records make your next financial check harder than it needs to be.'),
+  'debt_payoff':('Debt Payoff Tracker','See your payoff order clearly','Watch each balance go down','Paying several debts at once makes it hard to know which one to focus on next.'),
+  'couples_budget':('Couples Budget Spreadsheet','Split shared bills fairly','See who owes whom at a glance','Shared bills get confusing when two people pay from different accounts.'),
+--- a/buyer_check.py
++++ b/buyer_check.py
+@@ -11,6 +11,9 @@
+ 
+ # Six plain words: a buyer, a concrete product, and a truthful use.
+ TITLES={
++ 'family_budget':'Families Monthly Budget And Bills Spreadsheet',
++ 'freelance_set_aside':'Freelancers Quarterly Set Aside Records Spreadsheet',
++ 'job_application':'Applicants Job Application And Interview Spreadsheet',
+ 'sheets':'Families Monthly Budget And Bills Spreadsheet',
+ 'biz_sheets':'Entrepreneurs Small Business Workbook Organizing Records',
+ 'adhd_planner':'Adults ADHD Planner Organizing Daily Steps',

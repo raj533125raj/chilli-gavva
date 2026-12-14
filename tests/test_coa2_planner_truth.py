@@ -37,9 +37,14 @@ class PlannerTruth(unittest.TestCase):
         import pdf_design
         cls.plain = cls.tmp / "plain"
         cls.plain.mkdir()
-        spec = {"kind": "dated_planner", "name": "Plain Planner", "short_name": "plain-planner",
-                "listing": {"title": "Plain"}, "pages": []}
-        pdf_design.build_dated_planner_pdf(str(cls.plain / "plain-planner-A4.pdf"), spec, "A4")
+        # BIG-23 printables have clickable contents. This negative fixture must
+        # really have no navigation, rather than use that now-linked builder.
+        plain = pdf_design.Pdf("A4", style="A")
+        plain.new_page()
+        plain.text(42, 750, "Plain Planner", size=20, bold=True)
+        for y in range(80, 700, 22):
+            plain.line(42, y, 550, y)
+        plain.save(cls.plain / "plain-planner-A4.pdf", title="Plain Planner")
         (cls.plain / "listing.md").write_text(LISTING, encoding="utf-8")
 
     @classmethod

@@ -2647,7 +2647,7 @@ def truth_check_folder(approval_id, folder_name, db_path=None, out_dir=None, not
     held = is_held(approval_id, db_path)
     if not held:
         conn.execute("UPDATE product_builds SET status = ?, note = ? WHERE approval_id = ?",
-                     (status, ("ready" if status == "built" else "needs fix: " + "; ".join(result["problems"][:2]))[:300],
+                     (status, ("Truth check READY" if status == "built" else "needs fix: " + "; ".join(result["problems"][:2]))[:300],
                       approval_id))
     sent = old[0] if old else None
     if sent != result["verdict"]:
