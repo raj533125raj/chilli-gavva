@@ -17,7 +17,8 @@ import urllib.request
 
 STATE_KEY = 'site_health'
 USER_AGENT = 'chilli-site-health/1.0 (+read-only home page check)'
-OFF_LINE = 'Website off undi — GitHub Settings → Pages → Source = GitHub Actions (okkasari)'
+OFF_LINE = 'Website ON cheyyaledu: GitHub → chilli-gavva → Settings → Pages → Source = GitHub Actions (okkasari)'
+TOLD_KEY = 'site_setup_told'
 NOT_FOUND_WORDS = ('site not found', "there isn't a github pages site here")
 
 
@@ -103,23 +104,41 @@ def run(db_path=None, now=None, fetch=None):
         row['off_since'] = day
     if state == 'live' and previous.get('state') != 'live':
         row['live_since'] = day
+        auto.put(TOLD_KEY, '', db_path)   # a later break is told again once
     auto.put(STATE_KEY, row, db_path)
     return row
 
 
+def setup_missing(db_path=None):
+    """True when the robot can see the Pages setup is missing: the last publish run's preflight skipped the deploy
+    (site_seo 'setup_missing'), or the public URL answers 404 / 'Site not found'."""
+    import gumroad_autolist as auto
+    import site_seo
+    row = saved(db_path)
+    if row.get('state') == 'live':
+        return False
+    result = auto.get(site_seo.RESULT_KEY, None, db_path)
+    return (isinstance(result, dict) and result.get('state') == 'setup_missing') or row.get('state') == 'off'
+
+
 def evening_line(db_path=None, now=None):
-    """One short line for the existing evening card ('' when there is nothing new to say)."""
+    """B11-C-1: one short line for the evening card ('' when there is nothing new to say).
+    Setup missing -> OFF_LINE the first evening the robot knows it, then Sundays only.
+    Live -> 'Website live ✅ <url>' the day it turns live."""
     import gumroad_autolist as auto
     import notification_hours
     row = saved(db_path)
     day = auto.local_day(now)
-    if row.get('state') == 'off':
-        if row.get('off_since') == day or notification_hours.local_now(now).weekday() == 6:
-            return OFF_LINE
+    if row.get('state') == 'live':
+        return ('Website live ✅ ' + str(row.get('url') or '').rstrip('/')) if row.get('live_since') == day else ''
+    if not setup_missing(db_path):
         return ''
-    if row.get('state') == 'live' and row.get('live_since') == day:
-        return 'Website live ✅ ' + str(row.get('url') or '').rstrip('/')
-    return ''
+    told = auto.get(TOLD_KEY, '', db_path)
+    if not told or told == day:
+        if not told:
+            auto.put(TOLD_KEY, day, db_path)
+        return OFF_LINE
+    return OFF_LINE if notification_hours.local_now(now).weekday() == 6 else ''
 
 
 def missing_step(db_path=None):
@@ -131,6 +150,9 @@ def missing_step(db_path=None):
     state = result.get('state') if isinstance(result, dict) else None
     if row.get('state') == 'live':
         return ''
+    if state == 'setup_missing':
+        return ('Pages preflight: setup ledu. GitHub → chilli-gavva → Settings → Pages → Source = GitHub Actions '
+                '(okkasari); tarvata robot malli publish chestundi')
     if state is None:
         return ('publish-content inka run avvaledu: /site auto on pampandi (leda GitHub → Actions → '
                 'publish-content → Run workflow, publish_approved tick)')

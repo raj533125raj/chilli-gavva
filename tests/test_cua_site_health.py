@@ -120,7 +120,7 @@ class EveningLine(Base):
         evening = MON.replace(hour=14)
         site_health.run(self.db, evening, self.fetch(404, PAGES_404))
         card = message_diet.card("evening", self.db, evening)
-        self.assertIn("Website off undi", card)
+        self.assertIn("Website ON cheyyaledu", card)
         self.assertLessEqual(len(card.splitlines()), 5)
 
 
