@@ -38,6 +38,10 @@ def build(parent, aid, db_path, products_dir):
     import listing_description
     copy={'who_for':['People considering '+parent.name+' who want to try its layout before choosing the full version.']}
     text=listing_description.make(folder,copy,fields['description'])
+    # CUA0-1: every sample's file facts are the same 3-page PDF, so the facts-only opening alone is shared by all
+    # samples ("same first sentence" truth hold). The first sentence names the paid pack it previews (true, unique).
+    pages=len(sample_pdf.pdf_pages(Path(folder)/'sample.pdf'))
+    text='A free '+str(pages)+'-page PDF preview of '+parent.name+'.\n\n'+text
     description='\n'.join('<p>'+html.escape(block).replace('\n','<br>')+'</p>' for block in text.split('\n\n') if block.strip())
     description+='<p>Full version: <a href="'+html.escape(receipt['url'],quote=True)+'">'+html.escape(parent.name)+'</a></p>'
     return listing_builder.Listing(aid,folder,fields['title'],description,0,parent.currency,
