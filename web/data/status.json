@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T03:28:02Z",
+ "generated_at": "2026-12-14T03:58:45Z",
  "llm": {
   "calls_today": 26,
   "cap": 500
@@ -371,42 +371,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-14T03:20:32Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins); fallbacks today 5; test minutes 0.215; messages today 1",
+ "robot_health": "Save 2026-12-14T03:29:11Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins); fallbacks today 5; test minutes 0.271; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-14T03:28:02Z"
+   "checked_at": "2026-12-14T03:58:45Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-14T03:28:02Z"
+   "checked_at": "2026-12-14T03:58:45Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-14T03:28:02Z"
+   "checked_at": "2026-12-14T03:58:45Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-14T03:28:02Z"
+   "checked_at": "2026-12-14T03:58:45Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-14T03:28:02Z"
+   "checked_at": "2026-12-14T03:58:45Z"
   }
  ],
  "minutes": {
@@ -635,15 +635,12 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": true,
+   "has_image": false,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": [
-     "Promises 'charts / progress bars' (listing.md): no charts in the files",
-     "Promises 'charts / progress bars' (README.md): no charts in the files"
-    ]
+    "reasons": []
    },
    "store_url": null
   },
@@ -2405,10 +2402,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-14T03:28:01Z",
-  "last_run_end": "2026-12-14T03:28:02Z",
+  "last_run_start": "2026-12-14T03:58:45Z",
+  "last_run_end": "2026-12-14T03:58:45Z",
   "runner": "github-actions",
-  "run_id": "49204824306"
+  "run_id": "49208267566"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
