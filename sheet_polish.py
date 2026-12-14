@@ -85,15 +85,20 @@ class Workbook(BaseWorkbook):
             rule = ET.SubElement(cf, Q + 'cfRule', type='expression', dxfId='0', priority=str(index))
             ET.SubElement(rule, Q + 'formula').text = formula.lstrip('=')
             xml.insert(index, cf); index += 1
-        if sheet.get('formula_validations'):
+        if sheet.get('formula_validations') or sheet.get('number_limits'):
             validation = xml.find(Q + 'dataValidations')
             if validation is None:
                 validation = ET.Element(Q + 'dataValidations')
                 margins = xml.find(Q + 'pageMargins')
                 xml.insert(list(xml).index(margins), validation)
-            for sqref, source in sheet['formula_validations']:
+            for sqref, source in sheet.get('formula_validations', []):
                 item = ET.SubElement(validation, Q + 'dataValidation', type='list', allowBlank='1', showErrorMessage='1', sqref=sqref)
                 ET.SubElement(item, Q + 'formula1').text = source
+            for sqref, low, high in sheet.get('number_limits', []):
+                item = ET.SubElement(validation, Q + 'dataValidation', type='decimal', operator='between',
+                                     allowBlank='1', showErrorMessage='1', errorStyle='stop', sqref=sqref)
+                ET.SubElement(item, Q + 'formula1').text = str(low)
+                ET.SubElement(item, Q + 'formula2').text = str(high)
             validation.set('count', str(len(validation)))
         ET.SubElement(xml, Q + 'pageSetup', paperSize='9' if self.paper == 'A4' else '1',
                       orientation='landscape' if len(sheet.get('widths', [])) > 5 else 'portrait',

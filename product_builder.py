@@ -113,7 +113,7 @@ def niche_of(title):
 # CC-BIG-1 CCC-1: a niche agent's generic kind is upgraded to a dedicated builder when the draft is clearly
 # about that product (top niches: money sheets and ADHD planners). Only the same file type: a spreadsheet
 # draft never becomes a PDF, a planner draft never becomes a spreadsheet.
-SPECIFIC_FORMATS = {"sheets": ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds", "family_budget"),
+SPECIFIC_FORMATS = {"sheets": ("debt_payoff", "couples_budget", "freelance_budget", "sinking_funds", "family_budget", "freelance_set_aside"),
                     "planner": ("adhd_planner",),
                     # COA-2: a 2027 planner draft about a hyperlinked tablet planner gets the linked PDF builder
                     "dated_planner": ("digital_planner",)}

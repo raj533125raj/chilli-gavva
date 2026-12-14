@@ -126,6 +126,8 @@ def _write_form(wb: Workbook, tab: Dict[str, Any]):
         sheet['chart'] = tab['chart']
     if tab.get('hidden'):
         sheet['hidden'] = True
+    if tab.get('number_limits'):
+        sheet['number_limits'] = tab['number_limits']
     rows = []
     for r, line in enumerate(tab["lines"], 1):
         label, kind = line[0], line[1]
