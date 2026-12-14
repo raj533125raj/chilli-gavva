@@ -162,7 +162,7 @@ class RunTests(Base):
         import price_advice
         self.assertEqual(price_advice.get(1, self.db)["suggested_usd"], 4)                    # band low end
         line = selltest_auto.evening_line(self.db, DAY7)
-        self.assertEqual(line, "Sell test day 7/14: #1 Change (title, cover, price advice)")
+        self.assertEqual(line, "Sell test: #1 day 7 review — Change (title, cover, price advice)")
         self.assertNotRegex(line, r"\$|\d+\s*(usd|dollars)")
         # decided once: the next run does nothing more
         self.assertEqual(self.run_at(DAY7 + dt.timedelta(hours=3)), [])
@@ -179,7 +179,7 @@ class RunTests(Base):
         self.assertEqual(self.run_at(DAY14), [(1, 14, "Drop")])
         self.assertIn(("disable", pid), self.client.calls)
         self.assertFalse(tg_listed.is_listed(1, self.db))
-        self.assertIn("#1 Drop (/relist 1)", selltest_auto.evening_line(self.db, DAY14))
+        self.assertIn("#1 day 14 result — Drop (/relist 1)", selltest_auto.evening_line(self.db, DAY14))
 
     def test_max_three_changes_a_day_rest_waits(self):
         for aid in range(1, 6):
@@ -211,7 +211,7 @@ class RunTests(Base):
         sent = []
         with mock.patch("gumroad_sales.counts", return_value=[]):
             message_diet.scheduled(lambda text: sent.append(text) or True, self.db, evening)
-            self.assertIn("Sell test day 7/14: #1 Change", sent[-1])
+            self.assertIn("Sell test: #1 day 7 review — Change", sent[-1])
             self.assertLessEqual(len(sent[-1].splitlines()), 5)
             self.assertEqual(selltest_auto.evening_line(self.db, evening), "")
 
