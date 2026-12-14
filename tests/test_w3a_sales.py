@@ -390,7 +390,7 @@ class TestSalesOperationsAndDB(unittest.TestCase):
         self.assertIn("Best Pack: Pack 3 (3 sales)", rep)
         self.assertIn("Gumroad: 3 sales", rep)
         self.assertIn("Etsy: 1 sale", rep)
-        self.assertIn("Celebration", rep)
+        self.assertNotIn("Celebration", rep)  # X23: reports do not repeat the once-ever verified API moment.
 
     def test_54_report_privacy_no_money_amount_in_report(self):
         now = datetime.datetime.now(datetime.timezone.utc)

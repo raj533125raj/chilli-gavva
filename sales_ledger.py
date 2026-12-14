@@ -488,11 +488,6 @@ def format_sale_confirmation(sale: Dict[str, Any]) -> str:
     curr = sale.get("currency") or ""
 
     lines = []
-    if sale.get("is_first_overall_sale"):
-        lines.append("🎉 FIRST SALE EVER! Mabbu vidipoyindi, modati sale vachindi! 🚀")
-    elif sale.get("is_first_pack_sale"):
-        lines.append(f"🎉 Pack {pack} ki modati sale (First sale)! Congratulations! 🌟")
-
     sales_noun = "sale" if count == 1 else "sales"
     if amt is not None:
         amt_str = f"{amt:.2f}".rstrip("0").rstrip(".")
@@ -538,7 +533,7 @@ def generate_sales_report(
     """Generate sales report in Tenglish house style.
 
     Strict privacy: strictly counts only per pack and store, best pack,
-    first sale celebration line, trend arrows. Zero amounts in report.
+    trend arrows. The once-ever real-sale moment belongs to the verified API path.
     """
     ref_now = now or datetime.datetime.now(datetime.timezone.utc)
     if ref_now.tzinfo is None:
@@ -603,11 +598,6 @@ def generate_sales_report(
     pack_counts: Dict[str, int] = collections.defaultdict(int)
     store_counts: Dict[str, int] = collections.defaultdict(int)
 
-    all_db_sales = get_sales(period="all", now=ref_now, db_path=db_path)
-    pack_all_counts: Dict[str, int] = collections.defaultdict(int)
-    for s in all_db_sales:
-        pack_all_counts[s["pack_id"]] += s["count"]
-
     for s in current_sales:
         pid = s["pack_id"]
         st = s["store"]
@@ -622,22 +612,13 @@ def generate_sales_report(
     lines.append("📦 Packs:")
     for pid, cnt in sorted(pack_counts.items(), key=lambda x: x[1], reverse=True):
         p_noun = "sale" if cnt == 1 else "sales"
-        tag = ""
-        if pack_all_counts.get(pid, 0) == cnt:
-            tag = " 🌟 (First sale for pack!)"
-        lines.append(f"  • Pack {pid}: {cnt} {p_noun}{tag}")
+        lines.append(f"  • Pack {pid}: {cnt} {p_noun}")
     lines.append("")
 
     lines.append("🏬 Stores:")
     for st, cnt in sorted(store_counts.items(), key=lambda x: x[1], reverse=True):
         s_noun = "sale" if cnt == 1 else "sales"
         lines.append(f"  • {st}: {cnt} {s_noun}")
-
-    first_sale_packs = [pid for pid, cnt in pack_counts.items() if pack_all_counts.get(pid, 0) == cnt]
-    if first_sale_packs:
-        p_str = ", ".join(f"Pack {p}" for p in first_sale_packs)
-        lines.append("")
-        lines.append(f"🎉 Celebration: {p_str} ki modati sale vachindi! Baga build chesam! 🚀")
 
     if period_clean == 'week':
         import sale_sources
