@@ -39,6 +39,48 @@ BUYERS = [
 ]
 
 
+# CUF-1: two-pack bundles the Cowork H-1 note proposed (store link codes; prices are NOT taken from Cowork).
+# A pair is built only when BOTH packs are listed, READY, and visible on the public store page (/hidden check).
+COWORK_PAIRS = [
+    ("pair-home-pet", "Home and Pet Costs", ("pack-31", "pack-17")),
+    ("pair-monthly-money", "Monthly Money Check", ("pack-32", "pack-12")),
+    ("pair-student", "Student Money and Planning", ("pack-16", "pack-22")),
+    ("pair-freelance-money", "Freelancer Money", ("pack-13", "pack-35")),
+    ("pair-remote-job", "Remote Job Search", ("pack-90", "pack-13")),
+]
+
+
+def visible_codes(paid, db_path=None):
+    """{store link code: listing} of listed packs the public store check saw (none until that check ran)."""
+    import gumroad_autolist as auto
+    import tg_listed
+    saved = auto.get("public_store_check", {}, db_path) or {}
+    if "api" not in saved:
+        return {}
+    hidden = {str(h.get("id")) for h in saved.get("hidden", []) if isinstance(h, dict)}
+    receipts = auto.records(db_path)
+    out = {}
+    for item in paid:
+        if str((receipts.get(item.aid) or {}).get("product_id") or "") in hidden:
+            continue
+        match = re.search(r"/l/([A-Za-z0-9_-]+)", str((tg_listed.get_listed(item.aid, db_path) or {}).get("url") or ""))
+        if match:
+            out[match.group(1)] = item
+    return out
+
+
+def cowork_groups(paid, db_path=None):
+    """{slug: (label, [members])} for Cowork pairs whose packs are all live AND visible."""
+    visible = visible_codes(paid, db_path)
+    out = {}
+    for slug, label, codes in COWORK_PAIRS:
+        members = [visible.get(c) for c in codes]
+        if all(members) and len({m.aid for m in members}) == len(members) and len({m.currency for m in members}) == 1 \
+                and all(m.price > 0 and not m.sample_parent and not getattr(m, "bundle_members", ()) for m in members):
+            out[slug] = (label, members)
+    return out
+
+
 def schema(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS gumroad_bundles (buyer TEXT PRIMARY KEY, aid INTEGER UNIQUE NOT NULL, "
                  "members TEXT NOT NULL, parts_cents INTEGER NOT NULL, advice_cents INTEGER NOT NULL, "
@@ -199,12 +241,14 @@ def choices(db_path=None, products_dir=None, now=None):
     if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
         return []
     listed = set(tg_listed.listed_ids(db_path))
-    if len(listed) < MIN_MEMBERS:
+    if len(listed) < 2:
         return []
     paid = [p for p in auto.choices(db_path, products_dir, now, {"include": listed}) if p.aid in listed]
     attempts = auto.records(db_path)
     result = []
-    for slug, (label, members) in groups(paid).items():
+    candidates = groups(paid)
+    candidates.update(cowork_groups(paid, db_path))   # CUF-1
+    for slug, (label, members) in candidates.items():
         ids = [m.aid for m in members]
         parts, advice = price_advice([m.price for m in members])
         with auto.connect(db_path) as conn:
