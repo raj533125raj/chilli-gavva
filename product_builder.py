@@ -149,6 +149,13 @@ def draft_format(title, payload=""):
     if niche:
         kind = NICHES[niche]["kind"]
         if named and named.group(1) in SPECIFIC_FORMATS.get(kind, ()) + (kind,):
+            # A rules Draft's numbered contents are the contract parsed by
+            # fallback_spec. A keyword must not replace those promised tabs or
+            # pages with a dedicated builder's different fixed contents.
+            part, fields = ('Tab', 'Columns') if kind == 'sheets' else ('Page', 'Sections')
+            if named.group(1) == kind and kind in ('sheets', 'planner') and re.search(
+                    rf'(?im)^\s*[-*]?\s*{part} \d+ .+\({fields}:', payload or ''):
+                return kind
             return (specific_format(kind, text) or kind) if named.group(1) == kind else named.group(1)
         return specific_format(kind, text) or kind
     if named and format_registry.get_format_info(named.group(1)):
