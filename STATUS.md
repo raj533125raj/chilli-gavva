@@ -1,6 +1,21 @@
 # STATUS (read this first)
 
-Last updated: 2026-12-10 (CC-BIG-9, branch robot-cc25).
+Last updated: 2026-12-14 (CC-BIG-10, branch robot-cc26).
+
+CC-BIG-10 (Cowork work goes live, safely; summary: docs/CC-BIG-10-SUMMARY.md): every Cowork text (.jobs/cowork,
+untrusted) passes cowork_gate.py (garble, condition words, promises, money, off-limits, private data) and,
+where it describes a product, a claim check against that pack's real files. site_health.py: daily plain
+check of the public site, evening line + /site status name the missing step. Search: sitemap only real pages,
+canonical check, /site verify google|bing, /site help. site_articles.py: 16 gated articles, owner approval in
+/list (max 3/day, kind site_article), pages with FAQ + product card for verified public products only.
+buyer_faq.py: one extra FAQ per listing only when the files back it. sample_tab.py: real sample tab for 5
+free kits (guarded autolist, evening line). gumroad_bundles: 5 Cowork pairs of visible products.
+hidden_actions.py: /hidden buttons "Store lo chupinchu N" / "Hidden unlist N" + near-copy advice (design +
+truth score). pin_texts.json (pin_designs.cowork_texts) and short_scripts.json (tools/short_video.py) carry
+gated Cowork words; Pins skip hidden products; /videos sends the last 3 drafts; upload OFF. season.PEAKS:
+Jan-Mar peaks first on the site home ("Season picks"), Pin queue, Captain order and channel tips (order only).
+channel_tips.py: one tip a day from approved articles, product link every 3rd post, existing channel limits.
+Tests: full suite GitHub-like env 10595 tests, 1834 s with 4 jobs (agent.yml test step limit 45 min), 4 clocks x 2726 OK; ci_parity clone not run (disk below 15 GB).
 
 CC-BIG-9 (listings that tell the truth): file_facts.py reads each product.zip (files, xlsx tabs, docx/pdf pages,
 sizes, README/LICENSE) and listing sections are built from those facts only; claim_check.py removes (whole
