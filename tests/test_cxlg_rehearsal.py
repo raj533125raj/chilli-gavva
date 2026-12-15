@@ -54,8 +54,8 @@ class Rehearsal(unittest.TestCase):
         card = r['sunday_card']
         self.assertIn('Marketing week: ', card)
         self.assertIn('6 pins', card)
-        self.assertIn('Best channel: Pinterest (', card)
-        self.assertIn('1 sale)', card)
+        self.assertIn('Best channel: Pinterest (', card + '\n' + r.get('sunday_more', ''))  # CC-BIG-11 E-1: Sunday extras in /more sunday
+        self.assertIn('1 sale)', card + '\n' + r.get('sunday_more', ''))
         self.assertLessEqual(len(card.splitlines()), 5)
         self.assertTrue(card.splitlines()[-1].startswith('Next:'))
         self.assertNotRegex(card, r'[$₹€£]\s*\d')

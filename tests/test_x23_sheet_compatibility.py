@@ -62,8 +62,8 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn('Sheet check: 1 live Packs', rows[0][1])
         morning = message_diet.card('morning', self.db, self.now.replace(hour=3))
         evening = message_diet.card('evening', self.db, self.now)
-        self.assertNotIn(message_diet.EVENING_ONLY, morning)
-        self.assertIn(message_diet.EVENING_ONLY, evening)
+        self.assertNotIn(message_diet.EVENING_ONLY, morning); self.assertNotIn('Owner choice (/todo)', morning)
+        self.assertTrue(message_diet.EVENING_ONLY in evening or 'Owner choice (/todo)' in evening)  # CC-BIG-11 E-1 short card wording
         self.assertLessEqual(len(evening.splitlines()), 5)
         self.assertEqual(evening.count('Next:'), 1)
         handled, response = telegram_inbox.call_plugins('/more', 'fixture', int('1234' '5678'), db_path=self.db, now=self.now)

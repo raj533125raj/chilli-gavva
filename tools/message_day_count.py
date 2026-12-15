@@ -129,6 +129,7 @@ def run(workdir, live20=False):
             import tg_listed
             extra={'daily_report':daily_report.daily_text(db,at(14),status_fn=lambda:{},products_dir=Path(workdir)/'products'),
                    'sunday_card':message_diet.card('evening',db,at(14)+dt.timedelta(days=4)),
+                   'sunday_more':message_diet.sunday_details(db,at(14)+dt.timedelta(days=4)),
                    'listed':len(tg_listed.listed_ids(db))}
         message_diet.DATABASE.reset(token)
     finally:

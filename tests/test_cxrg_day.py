@@ -36,7 +36,7 @@ class LiveOwnerDay(unittest.TestCase):
         self.assertNotIn('NSA macOS heresy',text)
         self.assertNotIn('Score: 18',text)
         self.assertNotRegex(text,r'/selltest stats .*<views>')
-        sunday=self.result['sunday_card']
+        sunday=self.result['sunday_card']+'\n'+self.result.get('sunday_more','')  # CC-BIG-11 E-1: Sunday extras in /more sunday
         self.assertIn('Optional: Door bell',sunday)
         self.assertIn('Workers Scripts:Edit',sunday)
 

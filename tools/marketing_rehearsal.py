@@ -166,6 +166,8 @@ def rehearse(workdir):
         days.append({'day': captain.today(now), 'result': result, 'line': captain.evening_line(db, now)})
     # Sunday evening owner card (the week plan and best channel were made by Sunday's Captain run).
     card = message_diet.card('evening', db, MONDAY + dt.timedelta(days=6, hours=7))
+    sunday_more = message_diet.sunday_details(db, MONDAY + dt.timedelta(days=6, hours=7))  # CC-BIG-11 E-1: extras live in /more sunday
+    sunday_more += '\n' + '\n'.join(message_diet.overflow_lines(db, MONDAY + dt.timedelta(days=6, hours=7)))  # card parts moved to /more
     week = analytics.table(db, '2026-11-23', '2026-11-29')
     marketing_dir = products / 'marketing'
     return {
@@ -179,7 +181,7 @@ def rehearse(workdir):
         'community_drafts': len(__import__('marketing.community', fromlist=['x']).community_rows(db)),
         'email_drafts': len(__import__('marketing.community', fromlist=['x']).email_rows(db)),
         'channels': {c: v for c, v in week.items() if v['visits'] or v['sales']},
-        'days': days, 'sunday_card': card, 'real_ffmpeg': bool(ffmpeg),
+        'days': days, 'sunday_card': card, 'sunday_more': sunday_more, 'real_ffmpeg': bool(ffmpeg),
     }
 
 

@@ -86,8 +86,8 @@ class SaleSourceTests(unittest.TestCase):
         self.assertIn('Kotha sale ✅ — source: pins', text)
         morning = message_diet.card('morning', self.db, self.now.replace(hour=3))
         evening = message_diet.card('evening', self.db, self.now)
-        self.assertNotIn(message_diet.EVENING_ONLY, morning)
-        self.assertIn(message_diet.EVENING_ONLY, evening)
+        self.assertNotIn(message_diet.EVENING_ONLY, morning); self.assertNotIn('Owner choice (/todo)', morning)
+        self.assertTrue(message_diet.EVENING_ONLY in evening or 'Owner choice (/todo)' in evening)  # CC-BIG-11 E-1 short card wording
         self.assertLessEqual(len(evening.splitlines()), 5)
         self.assertIn('Ekkada nunchi vachharu: pins 1', sales_ledger.generate_sales_report('week', self.now, self.db))
         sent = []

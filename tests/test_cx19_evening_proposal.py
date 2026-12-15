@@ -81,11 +81,11 @@ class EveningProposalTests(unittest.TestCase):
     def test_morning_leaves_owner_choice_unconsumed_for_evening(self):
         self.seed(3)
         self.assertTrue(self.app.scheduled(self.sender, self.db, self.morning))
-        self.assertNotIn(self.app.EVENING_ONLY, self.sent[0])
+        self.assertNotIn(self.app.EVENING_ONLY, self.sent[0]); self.assertNotIn('Owner choice (/todo)', self.sent[0])
         with self.app.connect(self.db) as conn:
             self.assertEqual(conn.execute('SELECT carded FROM message_events').fetchone()[0], 0)
         self.assertTrue(self.app.scheduled(self.sender, self.db, self.evening))
-        self.assertIn(self.app.EVENING_ONLY, self.sent[1])
+        self.assertTrue(self.app.EVENING_ONLY in self.sent[1] or 'Owner choice (/todo)' in self.sent[1])  # CC-BIG-11 E-1 short card wording
         self.assertLessEqual(len(self.sent[1].splitlines()), 5)
         self.assertEqual(self.sent[1].count('Next:'), 1)
         with self.app.connect(self.db) as conn:
@@ -104,8 +104,8 @@ class EveningProposalTests(unittest.TestCase):
     def test_sunday_morning_also_preserves_the_evening_only_event(self):
         self.seed(6)
         self.assertTrue(self.app.scheduled(self.sender, self.db, self.morning))
-        self.assertNotIn(self.app.EVENING_ONLY, self.sent[0])
+        self.assertNotIn(self.app.EVENING_ONLY, self.sent[0]); self.assertNotIn('Owner choice (/todo)', self.sent[0])
         with self.app.connect(self.db) as conn:
             self.assertEqual(conn.execute('SELECT carded FROM message_events').fetchone()[0], 0)
         self.assertTrue(self.app.scheduled(self.sender, self.db, self.evening))
-        self.assertIn(self.app.EVENING_ONLY, self.sent[1])
+        self.assertTrue(self.app.EVENING_ONLY in self.sent[1] or 'Owner choice (/todo)' in self.sent[1])  # CC-BIG-11 E-1 short card wording
