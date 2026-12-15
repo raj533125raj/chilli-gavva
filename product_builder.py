@@ -370,6 +370,12 @@ def fallback_spec(niche, draft):
     spec, reason = parse_spec(json.dumps(spec), niche, draft)
     if spec is None:
         return None, reason or "fallback spec invalid"
+    # A filename already carries its extension. Avoid "... PDF PDF" and
+    # "... Spreadsheet spreadsheet" in inspected buyer-copy openings.
+    base = re.sub(r"(?i)\s*-\s*(?:PDF|XLSX|DOCX)(?:\s*\([^)]*\))?\s*$", "", title)
+    if spec['kind'] == 'sheets':
+        base = re.sub(r"(?i)\s+spreadsheet\s*$", "", base)
+    spec['short_name'] = _slug(base)
     spec["_fallback"] = True
     return spec, None
 
@@ -1660,7 +1666,7 @@ def _buyer_listing(spec, facts, files):
     def plain(value):
         # CTB-1: keep honest "works in X" lines; drop a brand only where it names OUR product and never
         # leave an empty slot (the old BRAND_CHECK.sub("") made "on Gumroad and" -> "on and").
-        return re.sub(r"\s+", " ", title_safety.clean_brand_text(str(value))).strip()
+        return re.sub(r"\s+", " ", title_safety.clean_brand_text(title_safety.neutral_condition(str(value)))).strip()
 
     def plain_short(value):
         # Titles and tags stay brand-free (store rule): a "for X" phrase goes whole, a product-name brand goes.
