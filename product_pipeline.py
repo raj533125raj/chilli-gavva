@@ -474,9 +474,11 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     ai_down = not guardrails.can_call_llm(db_path)
     # Keep max_builds for existing CLI callers; approvals have already passed
     # their own quota. A second build quota strands approved backlogs.
+    budget_exhausted = False
     for item in pending(db_path, out_dir, include_parked=weekly_retry):
         aid, title, payload, review = (item[key] for key in ("id", "title", "payload", "review"))
         if time.monotonic() - started >= max_time_seconds or not _allowed(db_path):
+            budget_exhausted = True
             break
         if product_builder.is_held(aid, db_path):
             continue
@@ -679,7 +681,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
         if product_builder.disk_full(error):
             raise
     # Refresh restored live files privately; no workflow/API/listing changes.
-    if time.monotonic() - started < max_time_seconds:
+    if not budget_exhausted and time.monotonic() - started < max_time_seconds:
         import live_rebuild
         live_rebuild.run_daily(db_path, out_dir)
     # CI supplies DB_KEY only in its separate pack-products step. Prepared packs
