@@ -1,4 +1,5 @@
 """Factory edition rollover; December prepares the following calendar year."""
+import calendar
 import copy
 import datetime as dt
 import re
@@ -17,9 +18,40 @@ def refresh(spec, now=None):
     if not dated:
         return result
     year = max(edition_year(now), int(result.get('year') or 0))
+    named_year = re.search(r'20\d{2}', name)
+    start_year = str((result.get('dated_pages') or {}).get('start', ''))[:4]
+    original_year = int(result.get('year') or (start_year if start_year.isdigit() else None)
+                        or (named_year[0] if named_year else year))
+    shift = year - original_year
+    academic = result.get('calendar') in ('uk-academic', 'us-academic')
+    pattern = re.compile(r'(?<!\d)(?:(?P<date>20\d{2}-\d{2}-\d{2})|(?P<range>20\d{2}[-–/]\d{2,4})|(?P<year>20\d{2}))(?!\d)')
+
+    def label(match):
+        text = match[0]
+        if match.lastgroup == 'date':
+            try:
+                day = dt.date.fromisoformat(text)
+                target = day.year + shift if original_year <= day.year <= original_year + int(academic) else max(year, day.year)
+                return day.replace(year=target, day=min(day.day, calendar.monthrange(target, day.month)[1])).isoformat()
+            except ValueError:
+                return text
+        if match.lastgroup == 'range':
+            start, end = re.split('[-–/]', text)
+            first = int(start)
+            last = int(end) if len(end) == 4 else first // 100 * 100 + int(end)
+            if last == first + 1:
+                bump = max(0, year - first)
+                separator = text[len(start)]
+                return str(first + bump) + separator + (str(last + bump) if len(end) == 4 else str(last + bump)[-2:])
+            return str(max(year, first)) + text[len(start):]
+        value = int(text)
+        if academic and shift > 0 and value == original_year + 1:
+            return str(value + shift)
+        return str(max(year, value))
+
     def fresh(value):
         if isinstance(value, str):
-            return re.sub(r'(?<!\d)20\d{2}(?!\d)', lambda m: str(year) if int(m[0]) < year else m[0], value)
+            return pattern.sub(label, value)
         if isinstance(value, list):
             return [fresh(v) for v in value]
         if isinstance(value, dict):

@@ -60,3 +60,25 @@ class ProductYearTests(unittest.TestCase):
         undated = {'kind': 'sheets', 'name': 'Record log', 'rows': [['2026-01-01']]}
         self.assertEqual(years.refresh(undated, dt.datetime(2026, 12, 1)), undated)
         self.assertEqual(years.refresh({'kind': 'dated_planner', 'year': 2028}, dt.datetime(2026, 12, 1))['year'], 2028)
+
+    def test_school_year_ranges_and_dates_roll_together(self):
+        spec = {'kind': 'dated_planner', 'year': 2026, 'calendar': 'uk-academic',
+                'name': '2026-27 School Planner', 'short_name': 'school-2026-27',
+                'dated_pages': {'weekly': True, 'start': '2026-09-01', 'end': '2027-08-31'}}
+        fresh = years.refresh(spec, dt.datetime(2026, 12, 1))
+        self.assertEqual(fresh['name'], '2027-28 School Planner')
+        self.assertEqual(fresh['short_name'], 'school-2027-28')
+        self.assertEqual(fresh['dated_pages']['start'], '2027-09-01')
+        self.assertEqual(fresh['dated_pages']['end'], '2028-08-31')
+        import pdf_design
+        self.assertEqual(pdf_design.dated_page_options(fresh)['end'], '2028-08-31')
+
+    def test_missing_year_and_leap_dates_remain_valid_without_changing_long_ids(self):
+        raw = {'kind': 'dated_planner', 'name': '2026/27 School Planner', 'calendar': 'uk-academic',
+               'dated_pages': {'start': '2026-09-01', 'end': '2027-08-31'}, 'record_id': '120261234'}
+        fresh = years.refresh(raw, dt.datetime(2026, 12, 1))
+        self.assertEqual(fresh['dated_pages']['end'], '2028-08-31')
+        self.assertEqual(fresh['record_id'], raw['record_id'])
+        self.assertEqual(fresh['name'], '2027/28 School Planner')
+        leap = years.refresh({'kind': 'dated_planner', 'year': 2024, 'example': '2024-02-29'}, dt.datetime(2026, 12, 1))
+        self.assertEqual(leap['example'], '2027-02-28')
