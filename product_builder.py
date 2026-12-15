@@ -366,6 +366,13 @@ def fallback_spec(niche, draft):
     else:
         spec.update({k: v for k, v in EXAMPLES.get(kind, {}).items() if k not in spec})
         spec["title"] = spec["name"]
+    new_year = kind == 'dated_planner' and bool(re.search(r'(?i)\bnew year planner\b', title))
+    if new_year:
+        import newyear_planner
+        import product_year
+        preset = newyear_planner.spec(product_year.edition_year())
+        spec.update({key: value for key, value in preset.items()
+                     if key not in ('listing', 'instructions', 'name', 'short_name')})
     # Normalize through the normal spec path so claims/risky text checks still apply.
     spec, reason = parse_spec(json.dumps(spec), niche, draft)
     if spec is None:
@@ -376,6 +383,8 @@ def fallback_spec(niche, draft):
     if spec['kind'] == 'sheets':
         base = re.sub(r"(?i)\s+spreadsheet\s*$", "", base)
     spec['short_name'] = _slug(base)
+    if new_year:
+        spec["calendar_variants"] = False
     spec["_fallback"] = True
     return spec, None
 
@@ -1980,6 +1989,8 @@ def dated_calendar_variants(spec):
     as the first item. Only applies to dated_planner or specs with dated weekly/calendar pages.
     """
     base = dict(spec)
+    if spec.get("calendar_variants") is False:
+        return [base]
     kind = base.get("kind")
     has_dated_calendar = kind == "dated_planner"
     if not has_dated_calendar:
@@ -2978,6 +2989,8 @@ def disk_full(exc):
 def _build_all(args):
     import seasonal_queue
     seasonal_queue.run(args.db)
+    import newyear_planner
+    newyear_planner.queue(args.db)
     import product_pipeline
     for approval_id, name in product_pipeline.check_ready_files(args.db):
         print(f"Product Builder: pack #{approval_id} has a damaged file ({name}); taken back for a rebuild.")
