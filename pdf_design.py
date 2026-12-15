@@ -1203,7 +1203,9 @@ def dated_page_options(spec):
         raise ValueError("dated_pages start/end must be ISO dates (YYYY-MM-DD)") from None
     if not first <= start <= end <= last:
         raise ValueError("dated_pages range must be ordered and inside the planner calendar")
-    return {**flags, "start": start.isoformat(), "end": end.isoformat(), "first_weekday": first_weekday}
+    return {**flags, "start": start.isoformat(), "end": end.isoformat(), "first_weekday": first_weekday,
+            "edition_year": months[0][0] if spec.get("edition_year_only") else None,
+            "edition_last_year": months[-1][0]}
 
 
 def _date_label(day):
@@ -1218,13 +1220,17 @@ def _dated_pages(pdf, options):
         week = start - timedelta(days=(start.weekday() - options["first_weekday"]) % 7)
         while week <= end:
             days = [week + timedelta(days=n) for n in range(7)]
-            sections = [{"heading": f"{calendar.day_name[d.weekday()]} {_date_label(d)}",
+            only = options.get('edition_year')
+            inside = lambda d: not only or only <= d.year <= options['edition_last_year']
+            visible = [d for d in days if inside(d)]
+            sections = [{"heading": (f"{calendar.day_name[d.weekday()]} {_date_label(d)}" if inside(d)
+                                      else calendar.day_name[d.weekday()] + " outside this edition"),
                          "type": "lines", "count": 3, "column": 1 if n < 4 else 2}
                         for n, d in enumerate(days)]
             sections.append({"heading": "Weekly focus / notes", "type": "lines", "count": 3, "column": 2})
-            pages.append({"title": f"Week of {_date_label(week)}", "columns": 2, "sections": sections,
-                          "subtitle": f"{_date_label(days[0])} to {_date_label(days[-1])}. "
-                                      "Boundary days outside your selected range are included."})
+            pages.append({"title": f"Week of {_date_label(visible[0])}", "columns": 2, "sections": sections,
+                          "subtitle": f"{_date_label(visible[0])} to {_date_label(visible[-1])}. "
+                                      + ("Days outside this edition are blank." if only else "Boundary days outside your selected range are included.")})
             week += timedelta(days=7)
     if options["daily"]:
         day = start

@@ -108,7 +108,7 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
         raise ValueError("year must be an integer")
     if not 1900 <= year <= 2200:
         raise ValueError("year must be between 1900 and 2200")
-    return {"title": title, "year": year}
+    return {"title": title, "year": year, "edition_year_only": spec.get("edition_year_only", False)}
 
 
 def _ascii(text: str) -> str:
@@ -346,6 +346,7 @@ class Planner:
     def __init__(self, norm: Dict[str, Any], dated: bool, theme_name: str):
         self.norm = norm
         self.year = norm["year"]
+        self.edition_year_only = norm.get("edition_year_only", False)
         self.dated = dated
         self.t = THEMES[theme_name]
         self.pages: List[Page] = []
@@ -566,13 +567,14 @@ class Planner:
         m = self.week_month(i)
         prev_key = self.k_week(i - 1) if i > 0 else None
         next_key = self.k_week(i + 1) if i + 1 < len(self.weeks) else None
-        self.chrome(p, f"Week of {_dlabel(week[0])}", f"Week {i + 1} of {len(self.weeks)} - tap a day to open it",
+        first = next(d for d in week if d.year == self.year) if self.edition_year_only else week[0]
+        self.chrome(p, f"Week of {_dlabel(first)}", f"Week {i + 1} of {len(self.weeks)} - tap a day to open it",
                     m, "tab:week", [("< Prev", prev_key), (MONTHS[m], self.k_month(m)), ("Next >", next_key)])
         top = PAGE_H - HEAD_H - 20
         cols = []
         for n, d in enumerate(week):
             inside = d.year == self.year
-            cols.append((WEEK_DAYS_LONG[n], _dlabel(d), self.k_day(d.month - 1, d.day) if inside else None, inside))
+            cols.append((WEEK_DAYS_LONG[n], _dlabel(d) if inside or not self.edition_year_only else "", self.k_day(d.month - 1, d.day) if inside else None, inside))
         self._week_columns(p, cols, top)
 
     def page_week_undated(self, m: int, w: int):

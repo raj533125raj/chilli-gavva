@@ -2265,7 +2265,8 @@ def complete_buyer_zip(product_folder, pack_dir):
 def build_product(spec, approval_id, out_dir=None, folder_name=None):
     """Write all files for one spec. Returns the folder name."""
     out_dir = out_dir or PRODUCTS_DIR
-    spec = dict(copy.deepcopy(spec), approval_id=approval_id)
+    import product_year
+    spec = dict(product_year.refresh(spec), approval_id=approval_id)
     folder_name = folder_name or f"{approval_id}-{spec['short_name']}"
     folder = os.path.join(out_dir, folder_name)
     os.makedirs(folder, exist_ok=True)

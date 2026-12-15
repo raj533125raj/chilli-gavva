@@ -39,14 +39,14 @@ def contract(folder):
     return result
 
 
-def _reserve(aid, day, db_path, limit):
+def _reserve(aid, day, db_path, limit, revision=REVISION):
     with connect(db_path) as conn:
         conn.execute('BEGIN IMMEDIATE')
-        if conn.execute('SELECT 1 FROM live_rebuilds WHERE aid=? AND revision=?', (aid, REVISION)).fetchone():
+        if conn.execute('SELECT 1 FROM live_rebuilds WHERE aid=? AND revision=?', (aid, revision)).fetchone():
             return False
         if conn.execute('SELECT COUNT(*) FROM live_rebuilds WHERE day=?', (day,)).fetchone()[0] >= limit:
             return False
-        conn.execute('INSERT INTO live_rebuilds(aid,revision,day,state,reason) VALUES(?,?,?, ?, ?)', (aid, REVISION, day, 'building', ''))
+        conn.execute('INSERT INTO live_rebuilds(aid,revision,day,state,reason) VALUES(?,?,?, ?, ?)', (aid, revision, day, 'building', ''))
     return True
 
 
@@ -61,6 +61,10 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
         return []
     root = Path(products_dir or pb.PRODUCTS_DIR)
     day = (now or dt.datetime.now(dt.timezone.utc)).date().isoformat()
+    import product_year
+    product_year.queue_stale(db_path, root, now)
+    with connect(db_path) as conn:
+        stale = dict(conn.execute("SELECT aid,year FROM dated_rebuild_queue WHERE state='queued'"))
     results = []
     builds = {b['approval_id']: b for b in pb.builds(db_path)}
     for aid, _pid, _url in design_review.live_packs(db_path):
@@ -74,7 +78,8 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
         source, pack = root / folder, root / 'upload' / folder
         if source.is_symlink() or pack.is_symlink() or not source.is_dir() or not (pack / 'product.zip').is_file():
             continue  # restored robot files are required; never guess from encrypted data
-        if not pipeline._allowed(db_path) or not _reserve(aid, day, db_path, min(MAX_PER_DAY, max(0, limit))):
+        revision = f'edition-{stale[aid]}' if aid in stale else REVISION
+        if not pipeline._allowed(db_path) or not _reserve(aid, day, db_path, min(MAX_PER_DAY, max(0, limit)), revision):
             continue
         state, reason = 'blocked', ''
         try:
@@ -121,7 +126,9 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
             reason = str(exc)[:200] if isinstance(exc, ValueError) else type(exc).__name__
         with connect(db_path) as conn:
             conn.execute('UPDATE live_rebuilds SET state=?,reason=? WHERE aid=? AND revision=?',
-                         (state, reason, aid, REVISION))
+                         (state, reason, aid, revision))
+            if aid in stale:
+                conn.execute('UPDATE dated_rebuild_queue SET state=? WHERE aid=? AND year=?', (state, aid, stale[aid]))
         results.append({'id': aid, 'state': state, 'reason': reason})
     return results
 
