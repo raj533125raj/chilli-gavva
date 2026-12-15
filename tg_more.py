@@ -1,6 +1,6 @@
 """Owner-requested detail for the two scheduled cards."""
 # B11-F-1: /todo (tg_todo) shares this menu entry so the one-page /menu stays under its limit.
-COMMANDS = [{'cmd':'/more','words':['more','vivaram','todo'],
+COMMANDS = [{'cmd':'/more','words':['more','vivaram','todo','/todo'],
              'help_en':'Today’s stored robot updates; /todo = everything waiting for you.',
              'help_te':'Ee roju details; /todo = mee kosam waiting.'}]
 
@@ -12,6 +12,9 @@ def handle(text, ctx):
     if word in ('/more sunday','more sunday'):   # B11-E-1: the Sunday extras that left the card
         import message_diet
         return {'text':message_diet.sunday_details(ctx.get('db_path'),ctx.get('now'))}
+    if word in ('/todo','todo'):   # lead fix push132: /todo shares this menu entry; answer it here too
+        import tg_todo
+        return tg_todo.handle(text, ctx)
     if word not in ('/more','more','vivaram'):
         return None
     import message_diet

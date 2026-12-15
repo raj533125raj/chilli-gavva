@@ -79,7 +79,7 @@ class EveryOwnedCommandTests(ReplyStyleFixture, unittest.TestCase):
     def test_discovery_covers_every_owned_handler(self):
         discovered = {plugin.__name__ for plugin in ti.discover_plugins()}
         self.assertEqual(discovered - EXCLUDED, {plugin.__name__ for plugin in OWNED})
-        self.assertEqual(len(OWNED), 42)  # + CC-BIG-7: pictures, voice, memes, rd, instant, paper, reviews; CC-BIG-9: truth
+        self.assertEqual(len(OWNED), 44)  # CC-BIG-11: todo, traffic; + CC-BIG-7: pictures, voice, memes, rd, instant, paper, reviews; CC-BIG-9: truth
         self.assertIn("tg_selltest", {plugin.__name__ for plugin in OWNED})
         self.assertIn("tg_site", {plugin.__name__ for plugin in OWNED})
         self.assertIn("tg_selltest_doctor", {plugin.__name__ for plugin in OWNED})

@@ -4,7 +4,7 @@ from tg_menu import owner_reply
 
 # "/why N" (CTH-1 hold reason) is answered by handle() below; it is not a menu line (menu page <= 3800 chars).
 COMMANDS = [
-    {'cmd': '/fixes', 'words': ['fixes', 'listing fixes'],
+    {'cmd': '/fixes', 'words': ['fixes', 'listing fixes', '/why'],
      'help_en': 'Last listing text fixes', 'help_te': 'Fixes, /why N'},
     {'cmd': '/hidden', 'words': ['hidden', 'hidden products'],
      'help_en': 'Products hidden on the public page', 'help_te': 'Hidden'},
