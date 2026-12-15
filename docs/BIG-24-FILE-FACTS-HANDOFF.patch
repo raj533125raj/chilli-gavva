@@ -1,0 +1,11 @@
+--- a/file_facts.py
++++ b/file_facts.py
+@@ -327,7 +327,7 @@
+             return f"The {style} set: {_a(name)} {name} in {_join(parts)}{tail}."
+         return f"{_a(name).capitalize()} {name} set: {_join(parts)}{tail}."
+     if sheets:
+-        return (f"{_a(name).capitalize()} {name} spreadsheet with {facts['sheet_count']} tabs, "
++        return (f"{_a(name).capitalize()} {name}{'' if name.lower().endswith('spreadsheet') else ' spreadsheet'} with {facts['sheet_count']} tabs, "
+                 f"including {_join(sheets[:3])}.")
+     pages = [p for p in facts.get("pages", {}).values() if p]
+     if pages:

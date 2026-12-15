@@ -676,6 +676,10 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     except Exception as error:
         if product_builder.disk_full(error):
             raise
+    # Refresh restored live files privately; no workflow/API/listing changes.
+    if time.monotonic() - started < max_time_seconds:
+        import live_rebuild
+        live_rebuild.run_daily(db_path, out_dir)
     # CI supplies DB_KEY only in its separate pack-products step. Prepared packs
     # survive that boundary; encryption failures never become ready receipts.
     with connect(db_path) as conn:
