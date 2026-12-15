@@ -95,6 +95,7 @@ def _parse_json(text: str) -> Optional[Dict[str, Any]]:
 CRITIC_PROMPT = """You are the Product Council Critic agent.
 Identify concrete weaknesses in the given draft with direct evidence or quotes from the text.
 Look for vague claims, missing features, missing target buyer, or unclear structure.
+Check for a Start here guide, who-it-is-for line, three how-to steps and one filled example using the actual fields.
 
 Topic: {topic}
 
@@ -149,6 +150,7 @@ def run_critic(draft_text: str, topic: str = "", ctx=None, db_path=None, allow_a
 BUYER_PROMPT = """You are the Buyer's Voice agent on the Product Council.
 Answer: 'Why would a customer pick this over a free template?'
 Rate your purchase conviction on an integer scale from 0 to 10.
+Assess the actual buyer job and step-by-step workflow with a filled example; unsupported automation claims add no value.
 
 Topic: {topic}
 
@@ -195,6 +197,7 @@ def run_buyer(draft_text: str, topic: str = "", ctx=None, db_path=None, allow_ai
 # --- Stage 4: Fixer ---
 FIXER_PROMPT = """You are the Fixer agent on the Product Council.
 Rewrite ONLY the weak parts of the draft below based on Critic weaknesses and Buyer feedback.
+Make buyer use concrete: Start here guide, who-it-is-for line, three numbered how-to steps and one filled example using actual named fields. Never invent automation or file features.
 Keep existing strong content intact and preserve labelled sections (PRODUCT NAME, BUYER, WHAT'S INSIDE, HOW TO USE, LISTING TITLE, LISTING DESCRIPTION, SEARCH TAGS).
 
 Topic: {topic}

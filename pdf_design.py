@@ -1013,15 +1013,18 @@ def _cover(pdf, spec, inside, label=None):
 
 
 def _how_to(pdf, spec, week_start=None):
+    import buyer_use
+    use = buyer_use.guide(spec)
     steps = [s for s in (spec.get("instructions") or []) if s][:6] or [
         "Print the pages you need at 100% (actual size).",
         "Start with the page that fits your day, and keep the rest for later."]
+    steps = (steps + use['steps'])[:3] + ["Who it is for: " + use['buyer'], "Filled example: " + use['example']]
     tips = ["Both paper sizes are included: print the A4 file or the US Letter file at 100% (actual size).",
             "Print as many copies as you need for your own personal use."]
     if week_start:
         tips.append(f"Every date was made by a calendar program: weeks start on {week_start}, weekends are "
                     "shaded.")
-    page = {"title": "How to use", "subtitle": "A few minutes to set up, then just print and write",
+    page = {"title": "How to use", "subtitle": "Start here: a step-by-step workflow and filled example",
             "sections": [{"heading": "Steps", "type": "numbered", "items": steps},
                          {"heading": "Printing tips", "type": "bullets", "items": tips},
                          {"heading": "My notes", "type": "lines", "count": 3}]}

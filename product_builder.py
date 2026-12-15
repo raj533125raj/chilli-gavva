@@ -1285,11 +1285,15 @@ def _write_zip(path, files):
 
 def _instructions_sheet(wb, spec, extra=()):
     sheet = wb.add_sheet("Instructions", widths=[100], freeze=False)
-    lines = [(spec["listing"]["title"], S_TITLE), ("", 0)]
-    lines += [(f"{i}. {step}", S_WRAP) for i, step in enumerate(spec["instructions"] or
+    import buyer_use
+    use = buyer_use.guide(spec)
+    lines = [(spec["listing"]["title"], S_TITLE), ("Start here", S_TITLE),
+             ("Who it is for: " + use['buyer'], S_WRAP), ("", 0)]
+    lines += [(f"{i}. {step}", S_WRAP) for i, step in enumerate((spec["instructions"] + use["steps"])[:3] or
               ["Make a copy of this Excel file with Save As.",
                "Delete the sample rows and type your own.",
                "Cells with formulas update by themselves, so you do not need to edit them."], 1)]
+    lines += [("Filled example: " + use['example'], S_WRAP)]
     lines += [("", 0)] + [(e, S_WRAP) for e in extra]
     lines += [("", 0), ("Grey cells contain formulas. Do not type over them; formula cells are not locked.", S_WRAP),
               ("Blue header rows stay visible while you scroll. Totals sit under each table.", S_WRAP),
@@ -1706,11 +1710,13 @@ def _buyer_listing(spec, facts, files):
 
 
 def _readme_md(spec, files, how_to, facts=None):
+    import buyer_use
     steps = spec["instructions"] or how_to
+    start_here = buyer_use.markdown(spec)
     return "\n".join([
         "# " + (_delivery_text(spec["name"], spec, facts) if facts is not None else _sanitize_text(spec["name"], spec)), "", "## What's inside", "", *[f"- `{f}`" for f in files], "",
         "## How to use", "", *[f"{i}. {s}" for i, s in enumerate(steps, 1)], "",
-        "## Notes", "",
+        start_here, "## Notes", "",
         "- This is a planning and organising tool for personal use. It does not give financial, medical, "
         "legal or career advice and does not promise any result.",
         "- Sample rows and placeholder text are examples: replace them with your own.", ""])

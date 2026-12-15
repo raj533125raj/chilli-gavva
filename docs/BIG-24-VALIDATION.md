@@ -9,3 +9,7 @@ X25-A-1: twelve real-like workbook packs built and refreshed through the actual 
 Focused rebuild + guards: Ran 17 tests in 147.476s, OK. Pipeline regression + guards: Ran 33 tests in 39.341s, OK. An earlier combined run caught an incorrect verdict spelling in the new rebuild code; the final path uses the existing `ready` verdict. No quality rule changed.
 
 Reserved-file handoffs: evening card integration and file_facts duplicate product noun fix are unapplied patches. Both pass git apply --check. The original duplicate noun defect and the corrected opening were verified in memory. No claim that live Gumroad files were rebuilt on this Mac.
+
+X25-B-1: four existing rules drafts scored QA 82 but buyer conviction 4–5 against the unchanged minimum 6. Start here now exists in built README pages, with a buyer line, three-step workflow and a filled setup/field example. Generic PDF how-to pages and workbook Instructions contain the same concrete help. The council prompts ask for these details; no scoring threshold, critic validation or judge rule changed.
+
+Ten real proven drafts with the proposed writer integration pass the existing critic and judge thresholds (at least seven required). Six real builder outputs verify their help files. Final new guide/council/guards: Ran 28 tests in 11.722s, OK. Earlier broader builder/PDF/council run: 53 tests, one new test-reader assertion failed; the assertion now reads actual workbook cell values, and all other 52 checks passed. Draft writer integration is an unapplied reserved-file handoff patch.
