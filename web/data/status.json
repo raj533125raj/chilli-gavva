@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T13:33:36Z",
+ "generated_at": "2026-12-15T15:28:40Z",
  "llm": {
   "calls_today": 3,
   "cap": 500
@@ -395,42 +395,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-15T12:40:34Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 2; test minutes 50.145; messages today 4",
+ "robot_health": "Save 2026-12-15T13:34:56Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins, test_cc1_talk.EndToEndTests.test_robot_ela_undi, test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 2; test minutes 50.407; messages today 5",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider returned no answer",
-   "checked_at": "2026-12-15T13:33:36Z"
+   "checked_at": "2026-12-15T15:28:40Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-15T13:33:36Z"
+   "checked_at": "2026-12-15T15:28:40Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-15T13:33:36Z"
+   "checked_at": "2026-12-15T15:28:40Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-15T13:33:36Z"
+   "checked_at": "2026-12-15T15:28:40Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-15T13:33:36Z"
+   "checked_at": "2026-12-15T15:28:40Z"
   }
  ],
  "minutes": {
@@ -2426,12 +2426,14 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-15T13:33:36Z",
-  "last_run_end": "2026-12-15T13:33:36Z",
+  "last_run_start": "2026-12-15T15:28:40Z",
+  "last_run_end": "2026-12-15T15:28:40Z",
   "runner": "github-actions",
-  "run_id": "49541020061"
+  "run_id": "49564440736"
  },
  "changelog": [
+  "agent: private alarm rollback state [skip ci]",
+  "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2449,9 +2451,7 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "Lead fix push132: old card tests follow CC-BIG-11 short cards (Owner choice (/todo); Sunday extras and overflow live in /more)",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]"
+  "Lead fix push132: old card tests follow CC-BIG-11 short cards (Owner choice (/todo); Sunday extras and overflow live in /more)"
  ],
  "daily_report": {
   "date_ist": "2026-12-15",
