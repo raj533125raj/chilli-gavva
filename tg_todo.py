@@ -1,0 +1,21 @@
+"""CC-BIG-11 F-1: /todo — everything waiting for the owner in ONE list with Yes / No buttons (owner_todo)."""
+import re
+
+from tg_menu import owner_reply
+
+# The /menu entry is shared with /more (tg_more) so the one-page /menu stays under its 3800-character limit.
+COMMANDS = []
+_DONE = re.compile(r'todo done (upgrade|board|hold)\s+#?(\d+)')
+
+
+@owner_reply
+def handle(text, ctx):
+    word = ' '.join(str(text or '').strip().lower().split('@')[0].split())
+    import owner_todo
+    if word in ('/todo', 'todo', 'naa pani', 'waiting list'):
+        return owner_todo.reply(ctx.get('db_path'), ctx.get('now'))
+    match = _DONE.fullmatch(word)
+    if match:
+        owner_todo.mark_done(match.group(1), match.group(2), ctx.get('db_path'), ctx.get('now'))
+        return {'text': f'Sari, #{match.group(2)} ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
+    return None

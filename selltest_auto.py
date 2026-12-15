@@ -273,30 +273,54 @@ def run(db_path=None, products_dir=None, now=None, client=None):
     return saved
 
 
+STAGE = {7: "day 7 review", 14: "day 14 result"}
+
+
+def _verdict(aid, action, done):
+    if action == "Drop":
+        return f"Drop (/relist {aid})"
+    if action == "Change":
+        return f"Change ({', '.join(done)})" if done else "Change"
+    return "Keep"
+
+
 def evening_line(db_path=None, now=None):
-    """'Sell test day 7/14: #12 Keep; #15 Change (title, cover); #9 Drop (/relist 9)' for decisions not yet
-    reported. The rows shown are remembered (RENDERED) and marked only after the card is delivered."""
+    """B11-B-1: per pack, only on the day it happens:
+    'Sell test: #12 day 14 result — Change (title, cover); #13 day 7 review — Keep'.
+    Decisions of earlier days are never repeated on the card (they stay in /selltest status). The rows shown are
+    remembered (RENDERED) and marked only after the card is delivered."""
+    import gumroad_autolist as auto
+    today = auto.local_day(now)
     try:
         with connect(db_path) as conn:
-            rows = conn.execute("SELECT aid, checkpoint, action, done FROM selltest_decisions "
-                                "WHERE reported=0 AND state='done' ORDER BY aid, checkpoint").fetchall()
+            rows = conn.execute("SELECT aid, checkpoint, action, done, day FROM selltest_decisions "
+                                "WHERE reported=0 AND state='done' ORDER BY checkpoint DESC, aid").fetchall()
     except sqlite3.Error:
         return ""
     rendered = RENDERED.get()
-    if rendered is not None:
-        rendered.update((aid, checkpoint) for aid, checkpoint, _, _ in rows)
-    parts = []
-    for aid, checkpoint, action, done in rows:
-        done = json.loads(done or "[]")
-        if action == "Drop":
-            parts.append(f"#{aid} Drop (/relist {aid})")
-        elif action == "Change":
-            parts.append(f"#{aid} Change ({', '.join(done)})")
-        else:
-            parts.append(f"#{aid} Keep")
-    if len(parts) > 4:
-        parts = parts[:4] + [f"+{len(parts) - 4} more"]
-    return ("Sell test day 7/14: " + "; ".join(parts)) if parts else ""
+    if rendered is not None:   # older unreported rows are closed too: their day has passed
+        rendered.update((aid, checkpoint) for aid, checkpoint, _, _, _ in rows)
+    parts = [f"#{aid} {STAGE.get(checkpoint, f'day {checkpoint}')} — {_verdict(aid, action, json.loads(done or '[]'))}"
+             for aid, checkpoint, action, done, day in rows if day == today]
+    if len(parts) > 3:
+        parts = parts[:3] + [f"+{len(parts) - 3} (/selltest status)"]
+    return ("Sell test: " + "; ".join(parts)) if parts else ""
+
+
+def recent_lines(db_path=None, limit=5):
+    """Last decisions per pack for /selltest status: '13 Dec: #12 day 7 review — Keep (views teliyavu ...)'."""
+    with connect(db_path) as conn:
+        rows = conn.execute("SELECT aid, checkpoint, action, done, day, reason FROM selltest_decisions "
+                            "WHERE state='done' ORDER BY day DESC, checkpoint DESC, aid LIMIT ?", (limit,)).fetchall()
+    out = []
+    for aid, checkpoint, action, done, day, reason in rows:
+        try:
+            label = dt.date.fromisoformat(day).strftime("%d %b")
+        except ValueError:
+            label = day
+        out.append(f"{label}: #{aid} {STAGE.get(checkpoint, f'day {checkpoint}')} — "
+                   f"{_verdict(aid, action, json.loads(done or '[]'))} ({reason[:50]})")
+    return out
 
 
 def mark_reported(keys, db_path=None):
@@ -312,5 +336,7 @@ def status_text(db_path=None, now=None):
     with connect(db_path) as conn:
         rows = conn.execute("SELECT action, COUNT(*) FROM selltest_decisions GROUP BY action").fetchall()
     counts = ", ".join(f"{a} {n}" for a, n in rows) or "inka decisions levu"
+    recent = recent_lines(db_path, 2)   # the reply stays <= 5 lines
     return (f"Sell test auto: {state}; rojuki max {MAX_CHANGES_PER_DAY} changes.\nDecisions: {counts}.\n"
+            + "".join(line + "\n" for line in recent)
             + ("Next: /selltest auto off tho aapandi." if state == "ON" else "Next: /selltest auto on."))

@@ -1,6 +1,17 @@
 # STATUS (read this first)
 
-Last updated: 2026-12-14 (CC-BIG-10, branch robot-cc26).
+Last updated: 2026-12-15 (CC-BIG-11, branch robot-cc27).
+
+CC-BIG-11 (short, true, unstuck Telegram; summary: docs/CC-BIG-11-SUMMARY.md): repair_holds.py names held
+packs in /fixes ("Malli try N", one guarded round a day, daily auto re-check); card_quiet.py moves a line that
+did not change for 3 days to /more. listing_repairs.reconcile: shop_check written every day, real skip reason on
+the card, updates unconfirmed 2+ days go to /fixes with the Gumroad click path + "Fix chusanu N". Sell test card =
+today's results only. site_seo: green run with skipped deploy = setup_missing (Pages step once, then Sundays).
+listing_truth.title_shape/shared_opening block the 4 live bad title shapes. Cards: 5 lines + one Next,
+Sunday extras in /more sunday, card_reminders.py = reminders once a week. owner_todo.py + /todo: max 5 Yes/No
+items, most valuable first. /pics N = one BEFORE | AFTER album + Approve / Reject / Approve all (Gumroad only via
+design_review.apply_approved). /traffic (traffic_switches.status): 4 switches ✅/❌ + one step; card shows only
+"Traffic N/4 ON — /traffic". owner_lines_check.py + test: no English-only / bookish / repeated owner lines.
 
 CC-BIG-10 (Cowork work goes live, safely; summary: docs/CC-BIG-10-SUMMARY.md): every Cowork text (.jobs/cowork,
 untrusted) passes cowork_gate.py (garble, condition words, promises, money, off-limits, private data) and,

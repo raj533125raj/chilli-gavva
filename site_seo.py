@@ -99,7 +99,8 @@ def pending_request(db_path=None, runs=()):
 
 RESULT_KEY = 'site_publish_result'
 _RESULT_WORDS = {'started': 'start ayyindi (Pages deploy jarugutondi)', 'live': 'LIVE ✅',
-                 'failed': 'FAIL ❌', 'running': 'jarugutondi'}
+                 'failed': 'FAIL ❌', 'running': 'jarugutondi',
+                 'setup_missing': 'deploy kaaledu (Pages setup ledu) ❌'}
 
 
 def record_result(state, detail='', db_path=None, now=None, run_ts=''):
@@ -109,8 +110,18 @@ def record_result(state, detail='', db_path=None, now=None, run_ts=''):
     return row
 
 
-def record_runs(runs, db_path=None):
-    """Update the result from the GitHub publish.yml runs started after the last request (newest first)."""
+def deploy_skipped(job_list):
+    """B11-C-1: publish.yml ends green even when its Pages preflight (check-setup) said the setup is missing:
+    the build-and-deploy job is then 'skipped'. True only when the jobs say so."""
+    jobs = [j for j in job_list or () if isinstance(j, dict)]
+    deploy = [j for j in jobs if 'deploy' in str(j.get('name') or '').lower()]
+    return bool(deploy) and all(j.get('conclusion') == 'skipped' for j in deploy)
+
+
+def record_runs(runs, db_path=None, jobs=None):
+    """Update the result from the GitHub publish.yml runs started after the last request (newest first).
+    jobs(run) -> the run's job list (read-only Actions API); a green run whose deploy job was skipped is the
+    preflight's 'Pages setup missing', never 'live'."""
     last = auto.get(RESULT_KEY, None, db_path)
     if not isinstance(last, dict) or last.get('state') not in ('started', 'running'):
         return last
@@ -122,6 +133,12 @@ def record_runs(runs, db_path=None):
         state, detail = 'running', ''
     elif run.get('conclusion') == 'success':
         state, detail = 'live', ''
+        if jobs is not None:
+            try:
+                if deploy_skipped(jobs(run)):
+                    state, detail = 'setup_missing', 'Pages preflight: setup ledu, deploy skip ayyindi'
+            except (OSError, ValueError, TypeError, KeyError):
+                pass   # jobs unknown: the public URL check still decides live / 404
     else:
         state, detail = 'failed', f"publish.yml {run.get('conclusion') or 'failed'}"
     row = dict(last, state=state, detail=detail)

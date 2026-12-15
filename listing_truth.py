@@ -18,7 +18,7 @@ TITLE_MAX = 70
 # Buyer words a title may name only when the pack's own buyer line / product name says so.
 BUYER_WORDS = re.compile(r"(?i)\b(families|family|parents|moms|dads|freelancers?|applicants?|students|teachers|"
                          r"couples|creators|homeowners|renters|seniors|kids|nurses|coaches|entrepreneurs|"
-                         r"small business(?:es)? owners|pet owners|event planners|job seekers|adults|travelers)\b")
+                         r"small business(?:es)? owners|pet owners|event planners|job seekers|adults|travelers|managers|musicians)\b")
 # Research keywords (.jobs/cowork/keywords-*.md, 9 Dec) used only when the files back every word.
 KEYWORD_SWAPS = (
     # (words in the thing name, replacement, sheet-name evidence that must exist)
@@ -141,6 +141,46 @@ def wrong_words(title, facts):
     return reasons
 
 
+# B11-D-1: live titles a buyer cannot read ("Managers Daily Revenue Tracker Spreadsheet", "Students Daily College
+# Student Spreadsheet", "Freelancers Small Online Spreadsheet for Freelancers") and the shared template opening.
+FRONT_BUYERS = re.compile(r"(?i)^(families|parents|moms|dads|freelancers|applicants|students|teachers|creators|"
+                          r"homeowners|renters|seniors|nurses|coaches|entrepreneurs|adults|travelers|managers|"
+                          r"musicians|owners|sellers|makers|artists|designers|writers|planners|seekers)\b\s+(\w+)")
+FRONT_ADJECTIVES = {"daily", "weekly", "monthly", "small", "online", "simple", "easy", "quick", "busy", "new",
+                    "smart", "personal", "organizing", "organized"}
+PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|workbooks?|kits?|bundles?|packs?|"
+                           r"calendars?|journals?|checklists?|organi[sz]ers?|schedules?|dashboards?|ledgers?|"
+                           r"registers?|inventor(?:y|ies)|worksheets?|flashcards|cards|resumes?|cvs?|letters?|"
+                           r"invoices?|receipts?|binders?|notebooks?|diar(?:y|ies)|guides?|toolkits?|routines?|"
+                           r"charts?|monitors?|records?|signatures?|plans?|reports?|books?|workspaces?|"
+                           r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?)\b")
+SHARED_OPENINGS = {
+    "scattered records make your next financial check harder than it needs to be.",
+}
+
+
+def title_shape(title):
+    """Reasons a title reads wrong to a buyer, from the words alone ([] = fine)."""
+    title = str(title or "").strip()
+    reasons = []
+    front = FRONT_BUYERS.match(title)
+    if front:
+        stem = front.group(1).lower().rstrip("s")
+        rest = title[front.end(1):].lower()
+        if re.search(r"\b" + re.escape(stem) + r"s?\b", rest):
+            reasons.append(f"title says the buyer twice: {front.group(1)}")
+        elif front.group(2).lower() in FRONT_ADJECTIVES:
+            reasons.append(f"title starts with the buyer word: {front.group(1)} {front.group(2)}")
+    if title and not PRODUCT_NOUNS.search(title):
+        reasons.append("title does not say what the product is (tracker, planner, budget ...)")
+    return reasons
+
+
+def shared_opening(description):
+    """The listing opens with a shop-wide template sentence (same words on every pack)."""
+    return ["shared template first sentence"] if first_sentence(description) in SHARED_OPENINGS else []
+
+
 def fit_title(title, facts, low=40):
     """Lengthen a short true title to `low`+ characters with a fact the files prove (paper sizes, tab count,
     page count); never past TITLE_MAX, never a word wrong_words rejects. Unchanged when nothing fits."""
@@ -166,7 +206,8 @@ def true_title(facts, taken=()):
     """The first truthful candidate that is short enough and unlike every taken title ("" = none fits)."""
     import title_safety
     for title in candidates(facts):
-        if len(title) > TITLE_MAX or wrong_words(title, facts) or title_safety.title_issues(title):
+        if len(title) > TITLE_MAX or wrong_words(title, facts) or title_safety.title_issues(title) \
+                or title_shape(title):
             continue
         if any(title_overlap(title, other) >= 0.8 for other in taken if other):
             continue
@@ -218,6 +259,7 @@ def check(title, description, facts, others=(), delivery=None, title_facts=None)
     reasons = [f"garbled: {g}" for g in listing_lint.garble_issues(title + "\n" + text)]
     reasons += [f"claim: {r}" for _s, r in claim_check.check(text, facts)[1]]
     reasons += wrong_words(title, title_facts or facts)   # a free sample's title names its paid pack
+    reasons += title_shape(title) + shared_opening(description)   # B11-D-1
     reasons += [f"page talks about {t}, files are not" for t in topic_mismatch(text, facts)]
     reasons += file_facts.delivery_problems(text, delivery)
     import title_safety   # lead ADD-ON: condition words as a promise; near-copy products
@@ -302,3 +344,32 @@ def _paid_pack_facts(sample_dir):
                     return None
     return None
 
+
+
+# B11-I-1: the owner sees these reasons in /why and /fixes; say them in spoken Tenglish (the codes stay English).
+SAY = (
+    (r"^buyer word not in the pack: (.+)$", r"Title lo '\1' undi, files lo ledu"),
+    (r"^title says the buyer twice: (.+)$", r"Title lo buyer word rendu sarlu: \1"),
+    (r"^title starts with the buyer word: (.+)$", r"Title buyer word tho start avtundi: \1"),
+    (r"^title does not say what the product is.*$", r"Title lo product enti (tracker, planner ...) ledu"),
+    (r"^shared template first sentence$", r"Modati line anni Packs lo okate (template)"),
+    (r"^same title as another listing$", r"Inko listing ki ide title undi"),
+    (r"^same first sentence as another listing$", r"Inko listing ki ide modati line undi"),
+    (r"^near-copy of another listing$", r"Inko listing ki daadapu copy"),
+    (r"^page talks about (.+), files are not$", r"Page \1 gurinchi cheptondi, files kaadu"),
+    (r"^claim: (.+)$", r"Files lo leni maata: \1"),
+    (r"^garbled: (.+)$", r"Text virigindi: \1"),
+    (r"^title names another product type: (.+)$", r"Title lo vere product type: \1"),
+    (r"^condition word as a promise: (.+)$", r"Promise laaga condition word: \1"),
+    (r"^title longer than (\d+) characters$", r"Title \1 characters kanna podugu"),
+    (r"^buyer files chadavaledu: (.+)$", r"Buyer files chadavaledu: \1"),
+)
+
+
+def say(reason):
+    """One truth reason in owner words (unknown reasons are shown with 'Tappu:' in front)."""
+    text = str(reason or '').strip()
+    for rx, repl in SAY:
+        if re.match(rx, text):
+            return re.sub(rx, repl, text)
+    return 'Tappu: ' + text

@@ -96,7 +96,10 @@ class SundayCard(Base):
         pack_numbers.refresh(self.db, NOW, FakeClient({'prod3': 150}))
         with mock.patch('notification_hours.local_now', side_effect=lambda now=None: NOW):
             card = message_diet.card('evening', self.db, NOW)
-        self.assertIn('Price: #3 change (150 views, 0 sales', card)
+            extras = message_diet.sunday_details(self.db, NOW)
+        # B11-E-1: Sunday extras (price lines) moved to /more sunday; the card points there
+        self.assertIn('Price: #3 change (150 views, 0 sales', extras)
+        self.assertIn('/more sunday', card)
         self.assertLessEqual(len(card.splitlines()), 5)
         self.assertEqual(card.count('Next:'), 1)
 

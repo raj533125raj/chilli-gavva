@@ -254,11 +254,14 @@ def handle_listed(ctx):
 # ---- CVD-1: /pics N — the owner sees new designs (before / after) and approves them first ----------------
 _PICS = re.compile(r"^\s*/?pics(?:@\w+)?(?:\s+(.*))?$", re.IGNORECASE)
 _DECIDE = re.compile(r"^\s*(?:[^\w/]+\s*)?/?pics\s+(approve|reject)\s+#?(\d+)\s*$", re.IGNORECASE)
+_ALL = re.compile(r"^\s*(?:[^\w/]+\s*)?/?pics\s+approve\s+all(?:\s+\d+)?\s*$", re.IGNORECASE)
 
 
 def parse_pics(text):
     """('list', None, None) / ('show', N, 'both'|'before'|'after') / ('approve'|'reject', N, None) or None."""
     raw = str(text or "").strip()
+    if _ALL.match(raw):
+        return "approve_all", None, None
     m = _DECIDE.match(raw)
     if m:
         return m.group(1).lower(), int(m.group(2)), None
@@ -274,6 +277,42 @@ def parse_pics(text):
     if m:
         return "show", int(m.group(1)), m.group(2) or "both"
     return ("list", None, None) if raw.startswith("/") else None
+
+
+SLOTS = ("cover", "preview 1", "preview 2", "preview 3", "preview 4", "preview 5", "thumbnail")
+PANEL_HEIGHT = 540
+
+
+def side_by_side(before, after, out_dir):
+    """B11-G-1: one picture per slot, BEFORE (left) | AFTER (right), into out_dir. A slot without a live picture
+    says so on the left (never an invented image). Returns the paths, in the buyer's order."""
+    from PIL import Image, ImageDraw
+    paths = []
+    count = max(len(before), len(after))
+    for i in range(min(count, len(SLOTS))):
+        panels = []
+        for side, items in (("BEFORE", before), ("AFTER", after)):
+            if i < len(items):
+                with Image.open(items[i]) as img:
+                    img = img.convert("RGB")
+                    width = max(1, int(img.width * PANEL_HEIGHT / max(1, img.height)))
+                    panel = img.resize((width, PANEL_HEIGHT))
+            else:
+                panel = Image.new("RGB", (PANEL_HEIGHT, PANEL_HEIGHT), (235, 235, 235))
+                ImageDraw.Draw(panel).text((20, PANEL_HEIGHT // 2), "ippudu ledu", fill=(90, 90, 90))
+            panels.append((side, panel))
+        gap, band = 16, 36
+        canvas = Image.new("RGB", (sum(p.width for _, p in panels) + gap, PANEL_HEIGHT + band), "white")
+        x = 0
+        draw = ImageDraw.Draw(canvas)
+        for side, panel in panels:
+            canvas.paste(panel, (x, band))
+            draw.text((x + 10, 10), f"{side} — {SLOTS[i]}", fill=(20, 20, 20))
+            x += panel.width + gap
+        path = Path(out_dir) / f"compare-{i + 1}.jpg"
+        canvas.save(path, quality=85)
+        paths.append(str(path))
+    return paths
 
 
 def _send_pictures(ctx, paths, caption):
@@ -293,6 +332,19 @@ def handle_pics(kind, aid, which, ctx):
                             "Next: /pictures listed tho live products photos chudandi."}
         ids = ", ".join(f"#{i['aid']}" for i in items)
         return {"text": f"{len(items)} kotha designs ready: {ids}.\nNext: /pics {items[0]['aid']} pampandi."}
+    if kind == "approve_all":   # B11-G-1: every waiting design at once; Gumroad still changes max 3 a day
+        items = design_review.pending(db)
+        done, changed = [], []
+        for one in items:
+            state = design_review.decide(one["aid"], True, db, ctx.get("now"))
+            (done if state == "approved" else changed).append(f"#{one['aid']}")
+        if not items:
+            return {"text": "Waiting designs levu.\nNext: /pics"}
+        text = f"{len(done)} Packs kotha designs Approve ayyayi: {', '.join(done) or '-'}."
+        if changed:
+            text += f" Marina designs (malli chudandi): {', '.join(changed)}."
+        return {"text": text + f" Gumroad lo photos matrame marustayi (roju max {design_review.MAX_APPLY_PER_DAY}, "
+                               "link same).\nNext: repu evening card lo result chudandi."}
     item = design_review.review(aid, db)
     if kind in ("approve", "reject"):
         state = design_review.decide(aid, kind == "approve", db, ctx.get("now"))
@@ -310,14 +362,30 @@ def handle_pics(kind, aid, which, ctx):
         return {"text": f"Pack #{aid} ki kotha designs inka levu.\nNext: /pics tho list chudandi."}
     before = design_review.before_images(item["folder"])
     after = design_review.after_images(item["folder"])
-    if which in ("both", "before"):
+    if which == "both":   # B11-G-1: ONE album, each picture BEFORE | AFTER side by side
+        with tempfile.TemporaryDirectory(prefix="pics-") as tmp:
+            try:
+                pairs = side_by_side(before, after, tmp)
+            except (ImportError, OSError, ValueError):
+                pairs = []
+            if pairs:
+                _send_pictures(ctx, pairs, f"Pack #{aid} BEFORE | AFTER: left = ippudu Gumroad lo, right = kotha "
+                                           "(real pages, true facts)")
+            else:   # no Pillow / unreadable picture: the two plain albums, never nothing
+                _send_pictures(ctx, before, f"Pack #{aid} BEFORE: ippudu Gumroad lo unna cover + previews")
+                _send_pictures(ctx, after, f"Pack #{aid} AFTER: kotha cover + 5 previews + thumbnail")
+    elif which == "before":
         _send_pictures(ctx, before, f"Pack #{aid} BEFORE: ippudu Gumroad lo unna cover + previews")
-    if which in ("both", "after"):
+    else:
         _send_pictures(ctx, after, f"Pack #{aid} AFTER: kotha cover + 5 previews + thumbnail (real pages, true facts)")
     if item["state"] != "pending":
         return {"text": f"Pack #{aid} designs already {item['state']}.\nNext: /pics tho list chudandi."}
-    ctx["send_text"](f"Pack #{aid}: kotha designs Gumroad lo pettala?\nNext: Approve leda Reject nokkandi.",
-                     keyboard=[[f"/pics approve {aid}", f"/pics reject {aid}"]])  # slash: an action is always a command
+    keyboard = [[f"/pics approve {aid}", f"/pics reject {aid}"]]   # slash: an action is always a command
+    waiting = len(design_review.pending(db))
+    if waiting > 1:
+        keyboard.append([f"/pics approve all {waiting}"])
+    ctx["send_text"](f"Pack #{aid}: kotha designs Gumroad lo pettala?\nNext: Approve leda Reject nokkandi"
+                     + (f" (leda Approve all {waiting})." if waiting > 1 else "."), keyboard=keyboard)
     return {"handled": True}
 
 
@@ -335,7 +403,7 @@ def handle(text, ctx):
         return {"text": "Pictures owner chat lo matrame."}
     kind, aid = parsed
     if kind == "help":
-        return {"text": "/pictures N = pack N cover + real pages photos.\n/pictures listed = live products photos "
+        return {"text": "/pictures N = Pack N cover + real pages photos pampistundi.\n/pictures listed = live products photos "
                         f"(roju max {MAX_ALBUMS_PER_DAY} albums).\nNext: /ready tho pack number chudandi."}
     if kind == "listed":
         return handle_listed(ctx)

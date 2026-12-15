@@ -114,7 +114,9 @@ class ProfileTests(Base):
         with mock.patch.object(shop_front, "bundles", return_value=[]):
             shop_front.write_plan(MODELS, self.tmp / "shop-front", self.db)
         text = message_diet.card("evening", self.db, SUNDAY)
-        self.assertIn("Gumroad profile: Edit profile > Add section > Products", text)
+        # B11-E-1: Gumroad profile steps are a Sunday extra (/more sunday), not card text
+        self.assertIn("Gumroad profile: Edit profile > Add section > Products", message_diet.sunday_details(self.db, SUNDAY))
+        self.assertIn("/more sunday", text)
         self.assertLessEqual(len(text.splitlines()), 5)
 
 

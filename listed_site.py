@@ -245,7 +245,11 @@ def dispatch(db_path=None,env=None,opener=None,send=None):
     try:
         with opener(urllib.request.Request(base+'/runs?per_page=10',headers=headers),timeout=15) as response:
             runs=json.load(response).get('workflow_runs',[])
-        site_seo.record_runs(runs,db_path)   # CSC-1: /site auto status shows how the last publish ended
+        def jobs(run):   # B11-C-1: read-only; a skipped deploy job = the Pages preflight said setup missing
+            url='https://api.github.com/repos/'+repo+'/actions/runs/'+str(int(run['id']))+'/jobs?per_page=20'
+            with opener(urllib.request.Request(url,headers=headers),timeout=15) as response:
+                return json.load(response).get('jobs',[])
+        site_seo.record_runs(runs,db_path,jobs)   # CSC-1: /site auto status shows how the last publish ended
         if sha and any(r.get('head_sha')==sha and (r.get('status')!='completed' or r.get('conclusion')=='success') for r in runs):
             return False
         if site_seo.pending_request(db_path,runs) is None:

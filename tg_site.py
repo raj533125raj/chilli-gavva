@@ -3,8 +3,9 @@ import os
 import re
 import selltest_site
 
-COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site prepare N',
-             'help_te': 'Website auto publish: /site auto on; Landing Draft kosam /site prepare N.'}]
+# B11-H-1: /traffic (tg_traffic) shares this menu entry so the one-page /menu stays under its limit.
+COMMANDS = [{'cmd': '/site', 'words': ['site', 'traffic'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site prepare N; /traffic = 4 traffic switches',
+             'help_te': 'Website auto publish: /site auto on; /traffic = 4 switches ✅/❌.'}]
 
 
 def handle(text, ctx):

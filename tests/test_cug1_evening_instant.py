@@ -45,8 +45,8 @@ class EveningOnlyTests(unittest.TestCase):
                 mock.patch("product_council.precheck_counts", return_value=(0, 0)):
             message_diet.scheduled(lambda t: sent.append(t) or True, db, morning)
             message_diet.scheduled(lambda t: sent.append(t) or True, db, evening)
-        self.assertNotIn(message_diet.EVENING_ONLY, sent[0])
-        self.assertIn(message_diet.EVENING_ONLY + " 1", sent[1])
+        self.assertNotIn("Owner choice", sent[0])
+        self.assertIn("Owner choice (/todo) 1", sent[1])   # B11-F-1: the card says where to press
         self.assertLessEqual(len(sent[1].splitlines()), 5)
         with message_diet.connect(db) as conn:
             self.assertEqual(conn.execute("SELECT carded FROM message_events").fetchone()[0], 1)

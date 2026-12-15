@@ -137,6 +137,79 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         DELIVERING.reset(marker)
 
 
+def sunday_extras(db_path=None, now=None, kind='evening'):
+    """B11-E-1: the Sunday-only parts that used to make the Sunday card ~25 lines; shown by /more sunday."""
+    parts=[]
+    import optional_steps
+    optional=optional_steps.summary(db_path,now)
+    if optional:parts.append(optional)
+    if kind!='evening':
+        return parts
+    try:   # CND-2: Sunday keep/change price advice per listed pack (words only, never an amount)
+        from marketing import pack_numbers
+        price=pack_numbers.sunday_line(db_path,now)
+    except Exception:
+        price=''
+    if price:parts.append(price)
+    import season   # COC-1: "Season: new-year planners (next 4 weeks)"
+    season_line=season.line(now)
+    if season_line:parts.append(season_line)
+    import listing_discovery
+    parts.append(listing_discovery.sunday_line(db_path,now))
+    pictures=__import__('tg_pictures').weekly_line(db_path)   # CUA-1 photos
+    if pictures:parts.append(pictures)
+    import paper_desk   # CUH-1: virtual paper desk week (percent only)
+    paper=paper_desk.sunday_line(db_path,now)
+    if paper:parts.append(paper)
+    import doctor_recipes   # CUJ-1: which Doctor recipes really worked this week
+    recipes=doctor_recipes.weekly_line(db_path,now)
+    if recipes:parts.append(recipes)
+    return [x for x in parts if x]
+
+
+def sunday_details(db_path=None, now=None):
+    parts=sunday_extras(db_path,now,'evening')
+    if not parts:
+        return 'Ee Sunday extras levu.\nNext: /more'
+    return 'Sunday extras:\n'+'\n'.join('- '+x for x in parts)+'\nNext: /more'
+
+
+LINE_MAX = 160   # B11-E-1: about two phone rows per card line
+
+
+def _overflow_connect(db_path=None):
+    conn=guardrails.connect(db_path or DATABASE.get())
+    conn.execute('CREATE TABLE IF NOT EXISTS card_overflow(day TEXT, kind TEXT, text TEXT, PRIMARY KEY(day,kind,text))')
+    return conn
+
+
+def fit(lines, kind, db_path=None, now=None):
+    """B11-E-1: title + at most 3 body lines (the Next line makes 5), each <= LINE_MAX characters; repeating
+    reminders once a week; whatever does not fit is saved for /more (never dropped)."""
+    import card_reminders
+    out,overflow=[lines[0]],[]
+    for line in lines[1:]:
+        parts=card_reminders.filter_parts([p for p in line.split('; ') if p.strip()],db_path,now,kind)
+        kept=[]
+        for part in parts:
+            if not kept or len('; '.join(kept+[part]))<=LINE_MAX:kept.append(part)
+            else:overflow.append(part)
+        if kept:
+            if len(out)<4:out.append('; '.join(kept))
+            else:overflow.extend(kept)
+    if overflow:
+        with _overflow_connect(db_path) as conn:
+            conn.executemany('INSERT OR IGNORE INTO card_overflow(day,kind,text) VALUES(?,?,?)',
+                             [(day(now),kind,part) for part in overflow])
+        out[-1]+=f'; +{len(overflow)} /more'
+    return out
+
+
+def overflow_lines(db_path=None, now=None):
+    with _overflow_connect(db_path) as conn:
+        return [row[0] for row in conn.execute('SELECT text FROM card_overflow WHERE day=? ORDER BY rowid',(day(now),))]
+
+
 def card(kind, db_path=None, now=None, event_limit=None):
     """Short scheduled summary from real saved facts, with one owner action."""
     import daily_report
@@ -155,8 +228,13 @@ def card(kind, db_path=None, now=None, event_limit=None):
     if kind == 'evening':
         try:
             import product_repair
+            import card_quiet
+            import repair_holds
             repair = product_repair.last_daily_summary(db_path, now)
-            line = product_repair.daily_report_line(repair)
+            ready = int(repair.get('repaired', 0) or 0)
+            # B11-A-1: name the held packs (#N) and point to /fixes; the same words for 3 days -> /more only.
+            held = card_quiet.show('repair_hold', repair_holds.card_line(db_path), db_path, now)
+            line = '; '.join(x for x in ((f'Repair: {ready} packs READY ayyayi' if ready > 0 else ''), held) if x)
             if line:
                 lines[2] += '; ' + line
         except Exception:
@@ -179,42 +257,24 @@ def card(kind, db_path=None, now=None, event_limit=None):
         reason=' ('+product_council.buyer_reason(reasons[0][0])+')' if reasons else ''
         lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi{reason} — robot sari chestondi"
     names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
-             'trend':'Trends','proposal':'Proposals','council':'Council rejections'}
+             'trend':'Trends','proposal':'Proposals','council':'Council rejections',
+             EVENING_ONLY:'Owner choice (/todo)'}   # B11-F-1: say where to press
     summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6) and (k!=EVENING_ONLY or kind=='evening'))
     if notification_hours.local_now(now).weekday()==6:
         import robot_health
         health=robot_health.snapshot(db_path,now)
         lines.append((summary+'; ' if summary else '')+f"Sunday: Robot health {health['score']}/100; Proposals {facts['rule_proposals']}")
-        import optional_steps
-        optional=optional_steps.summary(db_path,now)
-        if optional:lines[-1]+='; '+optional
-        if kind=='evening':
-            # CND-2: Sunday keep/change price advice per listed pack (words only, never an amount).
-            try:
-                from marketing import pack_numbers
-                price=pack_numbers.sunday_line(db_path,now)
-            except Exception:
-                price=''
-            if price:lines[-1]+='; '+price
-            # COC-1: "Season: new-year planners (next 4 weeks)" from the fixed season calendar
-            import season
-            season_line=season.line(now)
-            if season_line:lines[-1]+='; '+season_line
-            import listing_discovery
-            lines[-1]+='; '+listing_discovery.sunday_line(db_path,now)+(lambda p:'; '+p if p else '')(__import__('tg_pictures').weekly_line(db_path))  # CUA-1 photos
-            import paper_desk   # CUH-1: virtual paper desk week (percent only)
-            paper=paper_desk.sunday_line(db_path,now)
-            if paper:lines[-1]+='; '+paper
-            import doctor_recipes   # CUJ-1: which Doctor recipes really worked this week
-            recipes=doctor_recipes.weekly_line(db_path,now)
-            if recipes:lines[-1]+='; '+recipes
+        # B11-E-1: Sunday extras (Optional setups, Price, Season, Discover, Gumroad profile, photos, paper desk,
+        # recipes) live in /more sunday; the card only points there.
+        if sunday_extras(db_path,now,kind):lines[-1]+='; Sunday extras /more sunday lo undi'
     elif summary:lines.append(summary)
     if kind=='evening':
         import gumroad_retitle
         retitled=gumroad_retitle.evening_line(db_path,now)
         if retitled:lines[2]+='; '+retitled
         import listing_repairs
-        shop='; '.join(x for x in (listing_repairs.evening_line(db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page
+        import card_quiet   # B11-A-3: an unchanged shop line for 3 days moves to /more
+        shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page
         if shop:lines[2]+='; '+shop
         try:
             from marketing import captain
@@ -222,6 +282,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
         except ImportError:
             marketing=''
         if marketing:lines[2]+='; '+marketing
+        import traffic_switches   # B11-H-1: 'Traffic 1/4 ON — /traffic' (weekly, or when the count changes)
+        traffic=traffic_switches.count_line(db_path)
+        if traffic:lines[2]+='; '+traffic
         # CNC-1: the READY -> listed flow ("Ready to list: 6 · listed today 2 · total 4") replaces the
         # "Listed n/2" part of the same line: the card stays at most 5 lines.
         import ready_queue
@@ -238,8 +301,15 @@ def card(kind, db_path=None, now=None, event_limit=None):
         if action:
             if len(lines)>=4:lines[-1]+='; '+action
             else:lines.append(action)
-        import traffic_switches; traffic_switches.add_to(lines,db_path,now)  # CSC-1: switches still OFF, every 3 days
-    lines.append('Next: /more pampandi; details chudandi.')
+        # B11-H-1: the long 'Traffic OFF: ...' morning line is gone; the evening card shows only the count.
+    lines=fit(lines,kind,db_path,now)
+    try:   # B11-F-1: when something waits for the owner, the ONE Next is /todo (Yes / No buttons)
+        import owner_todo
+        waiting=len(owner_todo.items(db_path,now))
+    except Exception:
+        waiting=0
+    lines.append(f'Next: /todo — mee kosam {waiting} waiting (Yes / No buttons).' if waiting
+                 else 'Next: /more pampandi; details chudandi.')
     return '\n'.join(lines)
 
 
@@ -252,11 +322,18 @@ def scheduled(send, db_path=None, now=None):
     with connect(db_path) as conn:
         limit=conn.execute('SELECT COALESCE(MAX(rowid),0) FROM message_events').fetchone()[0]
     import gumroad_retitle, traffic_switches, listing_repairs
+    if kind=='evening':
+        try:   # B11-A-1: once a day, a held pack whose files now pass the Truth Checker is marked READY
+            import repair_holds; repair_holds.auto_resolve(db_path,None,now)
+        except Exception:
+            pass
     shop_rendered=set(); shop_token=listing_repairs.RENDERED.set(shop_rendered); import selltest_auto; decided=set(); decided_token=selltest_auto.RENDERED.set(decided)
     rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
+    import card_reminders; reminded=set(); reminder_token=card_reminders.RENDERED.set(reminded)
     try:
         sent=traffic_switches.delivered(dispatch(card(kind,db_path,now,limit), send, db_path, now, kind),db_path)
         if sent:
+            card_reminders.mark_delivered(reminded,db_path)   # B11-E-1: the week starts only when it was sent
             if kind=='evening':
                 gumroad_retitle.mark_reported(rendered,db_path)
                 listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1
@@ -271,6 +348,7 @@ def scheduled(send, db_path=None, now=None):
         if kind=='evening' and locals().get('sent'):
             selltest_auto.mark_reported(decided,db_path)   # CUD-1: only after the evening card was delivered
         traffic_switches.RENDERED.reset(traffic_token)
+        card_reminders.RENDERED.reset(reminder_token)
 
 
 def details(db_path=None, now=None):
@@ -279,6 +357,11 @@ def details(db_path=None, now=None):
                             (day(now),'optional')).fetchall()
     sunday=notification_hours.local_now(now).weekday()==6
     parts=[row[0] for row in reversed(rows) if row[1]!='proposal' or sunday]
+    import card_quiet   # B11-A-1: lines moved off the card because they did not change for 3+ days
+    quiet=card_quiet.more_text(db_path,now)
+    if quiet:parts.append(quiet)
+    extra=overflow_lines(db_path,now)   # B11-E-1: parts that did not fit on today's cards
+    if extra:parts.append('Card lo pattanivi:\n'+'\n'.join('- '+x for x in extra))
     if sunday:
         import robot_health
         parts.append(robot_health.card(db_path,now))
