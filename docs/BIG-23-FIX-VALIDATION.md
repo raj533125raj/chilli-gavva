@@ -93,3 +93,46 @@ audit), while paper still requires the half-inch margin. Bad/external tabs,
 unresolved font references, resized paper without tabs, and clipped tablet
 text all fail. Final tablet/legacy sell/guard group: `Ran 20 tests in 40.778s`,
 `OK`. The old paper-print negative tests remain unchanged.
+
+## Final full parity on the repaired runtime
+
+Runtime: `c352fdc3`, again using the exact
+`bash scripts/ci_parity.sh --github-like` command, Python 3.11 and pinned
+Pillow 11.3.0. The same sole disposable workspace was reused; the first run's
+logs were preserved outside its checkout. No proposed handoff was applied.
+
+Full suite: `Total tests run: 10720 | Failures: 3 | Errors: 3 | Skipped: 20 |
+Time: 1575.27s`, `RESULT: FAILED`. The suite took 26.25 minutes against the
+workflow's 45-minute test limit. All four clock sweeps passed independently:
+each ran 2732 tests, with zero failures, zero errors and seven skips.
+The tests left planted runner state and the disposable database unchanged;
+the twelve real buyer ZIPs and listings remained valid.
+
+All owned first-run failures are fixed, including exact sample-page
+preservation, embedded Inter fonts, tablet validation, legacy repair notes,
+workflow imports and all 162 niche cases. The remaining failures are two
+missing-format table assertions and the inaccurate command claim in the
+other worker's summary. The three sample errors use the same missing format
+profiles. The strict original buyer, sample and docs assertions are intact.
+
+The three after-save robot cycles passed. The sale rehearsal passed. Both
+BIG-16 selling-day modes passed with the 58-approval schema: normal code and
+timeout fallback each built two packs, listed the paid packs and free samples,
+saved and restored encrypted state, and produced no stale replay messages.
+
+Workflow rehearsals also passed: normal, timeout and Sunday, three cycles
+each. Final command output was `WORKFLOW REHEARSAL: PASS (normal, timeout,
+sunday; 3 cycles each)`, followed by `CI PARITY: FAIL`; exit code was 1.
+Final logs and chunk timings are preserved in
+`/private/tmp/x24-ci-evidence/final-c352fdc3`. The single failed workspace is
+retained for diagnosis; there is no second disposable checkout.
+
+X24-7 is BLOCKED by file ownership. The metadata and summary fixes are
+reviewable in the two unapplied handoff patches, with the passing 13-test
+proof above. A passing proposed patch cannot substitute for a complete
+source-branch parity PASS. BIG-24 has not started.
+
+Before the final evidence commit, the mandatory guards ran again:
+`Ran 14 tests in 1.531s`, `OK`. All 23 protected source files still match
+their post-merge hashes, no plaintext source database exists, and reserved
+runtime files, the other worker's summary, STATUS.md and workflows are unchanged.

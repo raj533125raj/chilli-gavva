@@ -38,3 +38,10 @@ were validated together in memory against all four original modules: buyer
 archives, buyer checks, free samples, and public docs. Result: `Ran 13 tests
 in 362.852s`, `OK`. All 27 real formats and strict negatives passed. Both
 handoff patches remain unapplied; this does not mean the source branch passes.
+
+Final complete unit run on `c352fdc3`: 10720 tests in 1575.27 seconds, with
+three failures, three errors and twenty skips. Two failures and all three
+sample errors need the metadata patch; the remaining failure needs the summary
+correction. All four clock sweeps passed, each running 2732 tests with seven
+skips. These are ownership blockers, so X24-7 is blocked and BIG-24 must wait
+for integration and an actual complete parity PASS.
