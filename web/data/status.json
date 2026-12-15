@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T20:37:13Z",
+ "generated_at": "2026-12-15T21:05:31Z",
  "llm": {
   "calls_today": 18,
   "cap": 500
@@ -421,42 +421,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2026-12-15T20:08:02Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.353; messages today 0",
+ "robot_health": "Save 2026-12-15T20:38:58Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.229; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-15T20:37:13Z"
+   "checked_at": "2026-12-15T21:05:31Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-15T20:37:13Z"
+   "checked_at": "2026-12-15T21:05:31Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-15T20:37:13Z"
+   "checked_at": "2026-12-15T21:05:31Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-15T20:37:13Z"
+   "checked_at": "2026-12-15T21:05:31Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-15T20:37:13Z"
+   "checked_at": "2026-12-15T21:05:31Z"
   }
  ],
  "minutes": {
@@ -908,6 +908,12 @@
    "agent": "Unknown agent",
    "kind": "error",
    "label": "Recovery check",
+   "at": "2026-12-15T21:02:37Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
    "at": "2026-12-15T20:34:58Z"
   },
   {
@@ -1197,12 +1203,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-10T00:05:23Z"
-  },
-  {
-   "agent": "Draft Worker",
-   "kind": "error",
-   "label": "Task failed",
-   "at": "2026-12-09T20:07:27.701046Z"
   }
  ],
  "activity_events": [
@@ -2452,10 +2452,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-15T20:37:12Z",
-  "last_run_end": "2026-12-15T20:37:13Z",
+  "last_run_start": "2026-12-15T21:05:31Z",
+  "last_run_end": "2026-12-15T21:05:31Z",
   "runner": "github-actions",
-  "run_id": "49640373710"
+  "run_id": "49646324487"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
