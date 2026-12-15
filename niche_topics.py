@@ -101,8 +101,9 @@ def done_topics(niche, db_path=None, agent=None):
 
 
 def _clean_line(line):
+    import topic_identity
     line = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s*", "", line or "").strip().strip('"').strip()
-    line = normalize_topic(line)
+    line = topic_identity.tidy(normalize_topic(line))
     return line if 15 <= len(line) <= 200 and not line.endswith(":") else ""
 
 
@@ -110,7 +111,8 @@ def suggest_prompt(agent, description, done):
     avoid = "\n".join(f"- {d}" for d in done[-40:]) or "- (none yet)"
     return (f"You help the '{agent}', which makes low-cost digital products: {description}.\n"
             f"Suggest {ASK_FOR} NEW, specific product ideas for this niche. Each idea: one line, under 25 words, "
-            "naming a specific buyer and what the product helps them do.\n"
+            "naming the buyer who actually does that job (musician gear: musicians; SaaS MRR: SaaS founders). "
+            "Never pad names with Daily, Small Online, repeated buyer words or repeated format words.\n"
             "Do not repeat or closely resemble any of these ideas already used:\n"
             f"{avoid}\n"
             "Rules: no food, recipes, fishing or farming; no income, health, medical or job promises; "
@@ -181,8 +183,9 @@ def fresh_tasks(recipe, db_path=None, llm=None, now=None):
     conn.commit()
     conn.close()
     agent_field = tasks[0].get("payload", {}).get("agent", agent)
+    import topic_identity
     return [{"kind": "research", "priority": tasks[0].get("priority", 5),
-             "payload": {"agent": agent_field, "topic": normalize_topic(f"[{agent}] {idea}{own_suffix.get(idea, strictest)}")}}
+             "payload": {"agent": agent_field, "topic": normalize_topic(f"[{agent}] {topic_identity.idea(idea)}{own_suffix.get(idea, strictest)}")}}
             for idea in picked]
 
 

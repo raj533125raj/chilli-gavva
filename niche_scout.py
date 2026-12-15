@@ -48,6 +48,14 @@ def clean(proposal):
         result[key] = value
     if len(result['buyer'].split()) < 2 or len(result['job'].split()) < 3:
         return None
+    import topic_identity
+    found = topic_identity.match(result['first_product_idea'] + ' ' + result['job'])
+    if found:
+        result['buyer'] = found['buyer']
+        result['job'] = found['job']
+        result['first_product_idea'] = found['title_buyer'] + ' ' + found['job']
+    else:
+        result['first_product_idea'] = topic_identity.tidy(result['first_product_idea'])
     return result
 
 
@@ -84,18 +92,22 @@ def local_candidates(db_path=None, products_dir=None, now=None):
         except (ValueError, TypeError):
             spec = {}
         spec = spec if isinstance(spec, dict) else {}
-        buyer = spec.get('buyer') or profile['buyer']
+        import topic_identity
+        import draft_uniqueness
+        buyer = spec.get('buyer') or draft_uniqueness.field(payload, ('BUYER',)) or profile['buyer']
         views, sales = numbers.get(aid, (None, None))
         rejected = rejects.get(aid, 0)
         seasonal = season.in_season(title, now.date())
         for term in terms:
             if term.casefold() in str(payload).casefold():
                 continue  # propose an adjacent job, rather than duplicate the existing pack
-            proposal = clean(dict(buyer=str(buyer)[:100], job='organize ' + term + ' with a reusable workflow',
+            found = topic_identity.match(term + ' ' + str(payload) + ' ' + title)
+            actual_buyer = found['buyer'] if found else buyer
+            proposal = clean(dict(buyer=str(actual_buyer)[:100], job='organize ' + term + ' with a reusable workflow',
                 format=kind, why=f'Own niche: {views if views is not None else "unknown"} views, '
                 f'{sales if sales is not None else "unknown"} sales, {rejected} council objections; '
                 + ('season relevant' if seasonal else 'keyword bank gap'),
-                first_product_idea=term.title() + ' ' + kind.replace('_', ' ') + ' for ' + str(buyer)[:90]))
+                first_product_idea=term.title() + ' ' + kind.replace('_', ' ') + ' for ' + str(actual_buyer)[:90]))
             if proposal:
                 score = (sales or 0) * 20 + min(views or 0, 1000) / 100 - rejected * 2 + int(seasonal) * 3 + int(delivery in ('ready', 'prepared'))
                 candidates.append((score, proposal))
