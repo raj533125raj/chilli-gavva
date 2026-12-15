@@ -328,7 +328,7 @@ def fallback_spec(niche, draft):
             "description": description,
             "tags": tags,
             "price_usd": info["price"],
-            "buyer": info["buyer"],
+            "buyer": fallback.get("buyer") or info["buyer"],
             "platform": info["platform"],
         },
         "instructions": ["Make a copy of the files.", "Read the Instructions page first.", "Edit only the blank areas; keep formula or template cells unchanged."],
@@ -627,7 +627,8 @@ def draft_listing(draft):
     title = clean_draft_title(section("LISTING TITLE") or section("PRODUCT NAME"))
     tags = [_clean(t.strip(" #-*"), 40) for t in re.split(r"[,\n]", section("SEARCH TAGS")) if t.strip(" #-*")]
     return {"title": _clean(title, 140), "description": section("LISTING DESCRIPTION")[:3000],
-            "tags": tags[:5], "name": _clean(clean_draft_title(section("PRODUCT NAME")), 80)}
+            "tags": tags[:5], "name": _clean(clean_draft_title(section("PRODUCT NAME")), 80),
+            "buyer": _clean(section("BUYER"), 160)}
 
 
 def _as_list(value):
@@ -2974,6 +2975,8 @@ def disk_full(exc):
 
 
 def _build_all(args):
+    import seasonal_queue
+    seasonal_queue.run(args.db)
     import product_pipeline
     for approval_id, name in product_pipeline.check_ready_files(args.db):
         print(f"Product Builder: pack #{approval_id} has a damaged file ({name}); taken back for a rebuild.")
