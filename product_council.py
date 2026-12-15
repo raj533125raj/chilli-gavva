@@ -587,72 +587,125 @@ def get_council_card_lines(approval_id: int, db_path=None) -> List[str]:
     return [line1, line2, line3]
 
 
-def review_approved(approval_id, draft_text, topic, ctx=None, db_path=None):
-    """Stage at most one improved approved draft; accept it only after a real AI recheck.
+MAX_APPROVED_REBUILDS = 3
 
-    Original approval is retained through outages. CAS prevents an owner edit or
-    rejection during the review from being overwritten by the staged candidate.
+
+def review_approved(approval_id, draft_text, topic, ctx=None, db_path=None):
+    """Bounded, durable repairs with exact rejection reasons and owner-edit CAS.
+
+    Three completed fixer replies at most. Provider outages retain the candidate.
+    Repeated identical concerns after a repair stop early because it made no progress.
     """
     import secret_guard
     with connect(db_path) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS council_approved_reviews (approval_id INTEGER PRIMARY KEY, "
                      "original TEXT, candidate TEXT, status TEXT, reason TEXT, ts TEXT)")
-        row = conn.execute("SELECT original,candidate FROM council_approved_reviews WHERE approval_id=?",
+        conn.execute("CREATE TABLE IF NOT EXISTS council_rebuild_tries (approval_id INTEGER PRIMARY KEY, "
+                     "original TEXT, tries INTEGER DEFAULT 0)")
+        row = conn.execute("SELECT original,candidate,status,reason FROM council_approved_reviews WHERE approval_id=?",
                            (approval_id,)).fetchone()
-    candidate = row[1] if row and row[0] == draft_text else ""
-    def remember(status, reason, text=candidate):
+        tries_row = conn.execute("SELECT original,tries FROM council_rebuild_tries WHERE approval_id=?",
+                                 (approval_id,)).fetchone()
+    same = row and row[0] == draft_text
+    candidate = row[1] if same else ''
+    attempts = tries_row[1] if tries_row and tries_row[0] == draft_text else int(bool(candidate))
+    if same and row[2] == 'rejected':
+        return {'status': 'rejected', 'verdict': 'NEEDS YOU', 'reason': row[3], 'reasons': [row[3]]}
+
+    def unchanged():
+        saved = guardrails.get_approval(approval_id, db_path)
+        return bool(saved and saved['status'] == 'approved' and saved['payload'] == draft_text)
+
+    def remember(status, reason, text=''):
+        reason = secret_guard.scrub_text(reason)[:300]
         with connect(db_path) as conn:
             conn.execute("INSERT INTO council_approved_reviews VALUES(?,?,?,?,?,?) ON CONFLICT(approval_id) "
                          "DO UPDATE SET original=excluded.original,candidate=excluded.candidate,status=excluded.status,"
                          "reason=excluded.reason,ts=excluded.ts",
                          (approval_id, draft_text, text, status, reason,
                           datetime.datetime.now(datetime.timezone.utc).isoformat()))
+
+    def reject(reasons):
+        reason = '; '.join(reasons)[:250] or 'Council quality checks failed'
+        reason = f'{attempts} rebuild tries; ' + reason
+        remember('rejected', reason, candidate)
+        return {'status': 'rejected', 'verdict': 'NEEDS YOU', 'reason': reason, 'reasons': reasons}
+
+    def claim_reply():
+        # Persist the limit across restarts and concurrent entry points.
+        with connect(db_path) as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute("INSERT INTO council_rebuild_tries VALUES(?,?,?) ON CONFLICT(approval_id) "
+                         "DO UPDATE SET original=excluded.original,tries=CASE WHEN original=excluded.original "
+                         "THEN tries ELSE 0 END", (approval_id, draft_text, attempts))
+            changed = conn.execute('UPDATE council_rebuild_tries SET tries=tries+1 WHERE approval_id=? AND tries<?',
+                                   (approval_id, MAX_APPROVED_REBUILDS)).rowcount
+            count = conn.execute('SELECT tries FROM council_rebuild_tries WHERE approval_id=?', (approval_id,)).fetchone()[0]
+        return changed, count
+
+    if not unchanged():
+        return {'status': 'waiting_ai', 'verdict': 'WAITING_AI'}
+    reasons = [row[3]] if same and row[3] else []
+    # Recheck a durable candidate first; never rewrite again just because AI was down.
     if not candidate:
         result = run_council(approval_id, draft_text, topic, ctx=ctx, db_path=db_path,
                              max_rounds=1, max_ai_calls=3, require_ai=True)
-        if result.get("verdict") in ("PASS", "APPROVED"):
+        if not unchanged():
+            return {'status': 'waiting_ai', 'verdict': 'WAITING_AI'}
+        if result.get('verdict') in ('PASS', 'APPROVED'):
             return result
-        if result.get("status") in ("skipped", "waiting_ai"):
-            remember("waiting_ai", "AI kosam waiting; next run retry")
-            return dict(result, status="waiting_ai")
-        reasons = "; ".join(result.get("reasons") or ["Council quality checks"])
-        council_learning.remember(topic, draft_text, result.get("reasons") or [reasons], db_path)
-        raw = _ask_stage(draft_quality.RULES + "\n" + FIXER_PROMPT.format(topic=topic, weaknesses=reasons,
-                         buyer_feedback="Improve the specific council concerns", draft=draft_text), ctx, db_path)
-        if not raw or len(raw.strip()) < 200:
-            remember("waiting_ai", "Fixer AI answer unavailable or invalid")
-            return {"status": "waiting_ai", "verdict": "WAITING_AI"}
-        candidate = draft_quality.clean(secret_guard.clean_ai_text(raw.strip()))
-        issues = save_issues(candidate,approval_id,ctx,db_path)
-        if issues:
-            reason = "; ".join(issues)
-            remember("rejected", reason, candidate)
-            council_learning.remember(topic, candidate, issues, db_path)
-            return {"status": "rejected", "verdict": "NEEDS YOU", "reasons": issues, "reason": reason}
-        # Save before rechecking, so outages and process restarts cannot trigger
-        # repeated rewrites or lose the one improved version.
-        remember("improved", reasons, candidate)
-    issues=save_issues(candidate,approval_id,ctx,db_path)
-    if issues:
-        remember('rejected','; '.join(issues),candidate)
-        return {'status':'rejected','verdict':'NEEDS YOU','reasons':issues}
-    result = run_council(None, candidate, topic, ctx=ctx, db_path=db_path,
-                         max_rounds=1, max_ai_calls=3, require_ai=True, rewrite=False)
-    if result.get("status") in ("waiting_ai", "skipped"):
-        remember("improved", "Recheck AI kosam waiting", candidate)
-        return dict(result, status="waiting_ai")
-    if result.get("verdict") in ("PASS", "APPROVED"):
-        with guardrails.connect(db_path) as conn:
-            changed = conn.execute("UPDATE approvals SET payload=?, review=NULL WHERE id=? AND status='approved' AND payload=?",
-                                   (candidate, approval_id, draft_text)).rowcount
-        if not changed:
-            return {"status": "waiting_ai", "verdict": "WAITING_AI"}
-        remember("improved", "One improvement passed real council recheck", candidate)
-        log_debate(approval_id, 2, "council_summary", "PASS", "One improvement passed real AI recheck", db_path=db_path)
-        return dict(result, draft_text=candidate)
-    saved = guardrails.get_approval(approval_id, db_path)
-    if not saved or saved['status'] != 'approved' or saved['payload'] != draft_text:
-        return {"status": "waiting_ai", "verdict": "WAITING_AI"}
-    reason = secret_guard.scrub_text("; ".join(result.get("reasons") or ["Council quality checks failed"]))[:300]
-    remember("rejected", reason, candidate)
-    return dict(result, status="rejected", reason=reason)
+        if result.get('status') in ('skipped', 'waiting_ai'):
+            remember('waiting_ai', 'AI kosam waiting; next run retry')
+            return dict(result, status='waiting_ai')
+        reasons = result.get('reasons') or ['Council quality checks']
+
+    while True:
+        if not unchanged():
+            return {'status': 'waiting_ai', 'verdict': 'WAITING_AI'}
+        if not candidate:
+            if attempts >= MAX_APPROVED_REBUILDS:
+                return reject(reasons)
+            council_learning.remember(topic, draft_text, reasons, db_path)
+            raw = _ask_stage(draft_quality.RULES + "\n" + FIXER_PROMPT.format(
+                topic=topic, weaknesses='\n'.join(reasons),
+                buyer_feedback='Address these exact council reasons; retain the approved buyer and file format',
+                draft=draft_text), ctx, db_path)
+            if not raw:
+                remember('waiting_ai', '; '.join(reasons))
+                return {'status': 'waiting_ai', 'verdict': 'WAITING_AI'}
+            claimed, attempts = claim_reply()
+            if not claimed:
+                return reject(reasons)
+            candidate = draft_quality.clean(secret_guard.clean_ai_text(raw.strip()))
+            issues = (['Fixer reply too short'] if len(candidate) < 200 else
+                      save_issues(candidate, approval_id, ctx, db_path))
+            if issues:
+                council_learning.remember(topic, candidate, issues, db_path)
+                reasons, candidate = issues, ''
+                remember('repairing', '; '.join(reasons))
+                continue
+            remember('improved', '; '.join(reasons), candidate)
+        result = run_council(None, candidate, topic, ctx=ctx, db_path=db_path,
+                             max_rounds=1, max_ai_calls=3, require_ai=True, rewrite=False)
+        if not unchanged():
+            return {'status': 'waiting_ai', 'verdict': 'WAITING_AI'}
+        if result.get('status') in ('waiting_ai', 'skipped'):
+            remember('improved', '; '.join(reasons), candidate)
+            return dict(result, status='waiting_ai')
+        if result.get('verdict') in ('PASS', 'APPROVED'):
+            with guardrails.connect(db_path) as conn:
+                changed = conn.execute("UPDATE approvals SET payload=?,review=NULL WHERE id=? AND status='approved' AND payload=?",
+                                       (candidate, approval_id, draft_text)).rowcount
+            if not changed:
+                return {'status': 'waiting_ai', 'verdict': 'WAITING_AI'}
+            remember('improved', f'{attempts} rebuild tries; passed real council recheck', candidate)
+            log_debate(approval_id, attempts + 1, 'council_summary', 'PASS',
+                       'Rebuilt candidate passed real AI recheck', db_path=db_path)
+            return dict(result, draft_text=candidate)
+        previous = reasons
+        reasons = result.get('reasons') or ['Council quality checks failed']
+        council_learning.remember(topic, candidate, reasons, db_path)
+        if reasons == previous or attempts >= MAX_APPROVED_REBUILDS:
+            return reject(reasons)
+        candidate = ''
+        remember('repairing', '; '.join(reasons))
