@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T07:01:37Z",
+ "generated_at": "2026-12-15T10:52:11Z",
  "llm": {
   "calls_today": 3,
   "cap": 500
@@ -239,6 +239,24 @@
    "ts": "2026-12-15T00:28:23.049861",
    "kind": "public_draft",
    "title": "Draft #181"
+  },
+  {
+   "id": 182,
+   "ts": "2026-12-15T10:52:11.224190",
+   "kind": "site_article",
+   "title": "Draft #182"
+  },
+  {
+   "id": 183,
+   "ts": "2026-12-15T10:52:11.227691",
+   "kind": "site_article",
+   "title": "Draft #183"
+  },
+  {
+   "id": 184,
+   "ts": "2026-12-15T10:52:11.232645",
+   "kind": "site_article",
+   "title": "Draft #184"
   }
  ],
  "worker": {
@@ -377,42 +395,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-15T06:34:12Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins); fallbacks today 0; test minutes 0.21; messages today 1",
+ "robot_health": "Save 2026-12-15T07:02:48Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 2; test minutes 50.954; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider returned no answer",
-   "checked_at": "2026-12-15T07:01:37Z"
+   "checked_at": "2026-12-15T10:52:11Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-15T07:01:37Z"
+   "checked_at": "2026-12-15T10:52:11Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-15T07:01:37Z"
+   "checked_at": "2026-12-15T10:52:11Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-15T07:01:37Z"
+   "checked_at": "2026-12-15T10:52:11Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-15T07:01:37Z"
+   "checked_at": "2026-12-15T10:52:11Z"
   }
  ],
  "minutes": {
@@ -653,15 +671,12 @@
   {
    "id": 38,
    "short_title": "Google Sheets boutique inventory cost",
-   "has_image": true,
+   "has_image": false,
    "listing_status": "ready",
    "truth_check": {
     "verdict": "NEEDS FIX",
     "status": "NEEDS FIX",
-    "reasons": [
-     "Promises 'charts / progress bars' (listing.md): no charts in the files",
-     "Promises 'charts / progress bars' (README.md): no charts in the files"
-    ]
+    "reasons": []
    },
    "store_url": null
   }
@@ -689,8 +704,8 @@
   }
  ],
  "report": {
-  "drafts_made": 2,
-  "drafts_waiting": 6,
+  "drafts_made": 5,
+  "drafts_waiting": 9,
   "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
@@ -2411,12 +2426,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-15T07:01:37Z",
-  "last_run_end": "2026-12-15T07:01:37Z",
+  "last_run_start": "2026-12-15T10:52:11Z",
+  "last_run_end": "2026-12-15T10:52:11Z",
   "runner": "github-actions",
-  "run_id": "49483603712"
+  "run_id": "49512079316"
  },
  "changelog": [
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2427,16 +2443,15 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Lead fix push132: old card tests follow CC-BIG-11 short cards (Owner choice (/todo); Sunday extras and overflow live in /more)",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Lead fix push132: /todo and /traffic get their own COMMANDS (every tg plugin must); menu header/tip shorter so all commands fit one page",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]"
+  "Lead fix push132: /todo and /traffic answered through their shared menu entries; /why listed; plugin count 44"
  ],
  "daily_report": {
   "date_ist": "2026-12-15",
