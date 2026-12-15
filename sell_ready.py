@@ -39,6 +39,12 @@ Deterministic outputs, atomic writes, Tenglish summaries, no money amounts.
 from __future__ import annotations
 
 import argparse
+from collections import OrderedDict
+import copy
+import hashlib
+import importlib
+import threading
+import types
 import io
 import json
 import os
@@ -624,7 +630,90 @@ def inspect_design_theme(pack_dir: Path) -> Dict[str, Any]:
     }
 
 
-def evaluate_pack(
+_PACK_CACHE = OrderedDict()
+_PACK_CACHE_LOCK = threading.RLock()
+_PACK_CACHE_LIMIT = 128
+
+
+def clear_cache():
+    """Discard process-local observations; the next call executes every gate."""
+    with _PACK_CACHE_LOCK:
+        _PACK_CACHE.clear()
+
+
+def _file_snapshot(root, recursive=True):
+    """Names, mtimes and sizes plus inode/ctime/mode; unreadable or linked trees bypass caching."""
+    root = Path(root)
+    if not root.exists() and not root.is_symlink():
+        return ('missing', str(root))
+    rows = []
+    def visit(path, relative):
+        info = path.lstat()
+        if path.is_symlink():
+            raise ValueError('Linked tree is not cached')
+        rows.append((relative, info.st_mtime_ns, info.st_size, info.st_ctime_ns,
+                     info.st_ino, info.st_dev, info.st_mode))
+        if path.is_dir() and (recursive or not relative):
+            for child in sorted(path.iterdir()):
+                if recursive:
+                    visit(child, str(child.relative_to(root)))
+                else:
+                    stat = child.lstat()
+                    rows.append((child.name, stat.st_mtime_ns, stat.st_size, stat.st_ctime_ns,
+                                 stat.st_ino, stat.st_dev, stat.st_mode))
+    visit(root, '')
+    return tuple(rows)
+
+
+def _evaluation_key(pack, marketing):
+    """Include all inputs read by the unchanged gate, including source and marketing files."""
+    try:
+        funcs = [inspect_pack_files, inspect_license, inspect_truth_check, inspect_deep_qa,
+                 inspect_listing_lint, inspect_marketing, inspect_store_kits,
+                 inspect_preview_images, inspect_design_theme, find_marketing_dir, truth_source]
+        for module, name in (('truth_check', 'check'), ('product_qa_deep', 'check_folder'),
+                             ('listing_lint', 'lint_folder')):
+            funcs.append(getattr(importlib.import_module(module), name))
+        # Mocked checkers must execute each time; mutable mock results are not file inputs.
+        if any(not isinstance(fn, types.FunctionType) for fn in funcs):
+            return None
+        base = marketing or (Path(__file__).resolve().parent / 'exported_content' / 'marketing')
+        selected = find_marketing_dir(pack, base)
+        source = truth_source(pack)
+        snapshot = _file_snapshot(pack)
+        sources = _file_snapshot(source) if source != pack else snapshot
+        market = _file_snapshot(selected) if selected else None
+        root = _file_snapshot(base, recursive=False)
+        # Environment-dependent secret checks must never reuse a result from another policy context.
+        env = hashlib.sha256(json.dumps(sorted(os.environ.items())).encode()).digest()
+        return (str(pack), str(base), str(source), str(selected), snapshot, sources, market, root,
+                SELLABLE_MIN_SCORE, ALMOST_MIN_SCORE, frozenset(KNOWN_THEMES), tuple(funcs), env)
+    except (OSError, ValueError, ImportError, AttributeError):
+        return None
+
+
+def evaluate_pack(pack_dir, marketing_base=None):
+    """Return an independent report; unchanged packs reuse their full process-local gate result."""
+    pack = Path(pack_dir).resolve()
+    marketing = Path(marketing_base).resolve() if marketing_base else None
+    key = _evaluation_key(pack, marketing)
+    if key is not None:
+        with _PACK_CACHE_LOCK:
+            if key in _PACK_CACHE:
+                _PACK_CACHE.move_to_end(key)
+                return copy.deepcopy(_PACK_CACHE[key])
+    result = _evaluate_pack_uncached(pack_dir, marketing_base)
+    # Do not cache a report if files changed while its checks were running.
+    if key is not None and key == _evaluation_key(pack, marketing):
+        with _PACK_CACHE_LOCK:
+            _PACK_CACHE[key] = copy.deepcopy(result)
+            _PACK_CACHE.move_to_end(key)
+            while len(_PACK_CACHE) > _PACK_CACHE_LIMIT:
+                _PACK_CACHE.popitem(last=False)
+    return result
+
+
+def _evaluate_pack_uncached(
     pack_dir: Union[str, Path],
     marketing_base: Optional[Union[str, Path]] = None,
 ) -> Dict[str, Any]:
