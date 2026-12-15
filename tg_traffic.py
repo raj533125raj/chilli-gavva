@@ -3,7 +3,7 @@ with ✅/❌ and the exact one step for each ❌ (traffic_switches.card_text). R
 from tg_menu import owner_reply
 
 # The /menu entry is shared with /site (tg_site) so the one-page /menu stays under its 3800-character limit.
-COMMANDS = []
+COMMANDS = [{'cmd': '/traffic', 'words': ['traffic'], 'help_en': 'The 4 traffic switches', 'help_te': '4 traffic switches'}]
 
 
 @owner_reply

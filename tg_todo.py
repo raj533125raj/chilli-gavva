@@ -4,7 +4,7 @@ import re
 from tg_menu import owner_reply
 
 # The /menu entry is shared with /more (tg_more) so the one-page /menu stays under its 3800-character limit.
-COMMANDS = []
+COMMANDS = [{'cmd': '/todo', 'words': ['todo', 'naa pani'], 'help_en': 'Everything waiting for you, with buttons', 'help_te': 'Mee kosam waiting'}]
 _DONE = re.compile(r'todo done (upgrade|board|hold)\s+#?(\d+)')
 
 

@@ -420,14 +420,14 @@ def format_grouped_menu(compact=False):
         help_te = item.get("help_te") or item.get("help_en") or ""
         groups[cat].append(cmd if compact else f"{cmd} — {_short_help(help_te, 25)}")  # CUI-1: 41 plugins fit one page
 
-    lines = ["📋 *Chilli Gavva Menu* (Mee robot commands):"]
+    lines = ["📋 *Chilli Gavva Menu*:"]  # lead push132: shorter header so /todo + /traffic fit one page
     order = GROUP_ORDER + [cat for cat in groups if cat not in GROUP_ORDER]
     for cat in order:
         cmd_lines = groups.get(cat, [])
         if cmd_lines:
             lines.append(f"*{cat}*: " + " · ".join(cmd_lines[:4] if compact else cmd_lines))
 
-    lines.append("Tip: Edhaina command help kosam `/help <command>` type cheyandi.")
+    lines.append("Help: `/help <command>`")
     return "\n".join(lines).strip()
 
 

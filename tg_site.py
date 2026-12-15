@@ -3,15 +3,11 @@ import os
 import re
 import selltest_site
 
-# B11-H-1: /traffic (tg_traffic) shares this menu entry so the one-page /menu stays under its limit.
-COMMANDS = [{'cmd': '/site', 'words': ['site', 'traffic', '/traffic'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site prepare N; /traffic = 4 traffic switches',
-             'help_te': 'Website auto publish: /site auto on; /traffic = 4 switches ✅/❌.'}]
+COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site prepare N',
+             'help_te': 'Website auto publish: /site auto on.'}]
 
 
 def handle(text, ctx):
-    if isinstance(text, str) and re.fullmatch(r'/?traffic(?:@\w+)?', text.strip(), re.I):
-        import tg_traffic   # lead fix push132: /traffic shares this menu entry; answer it here too
-        return tg_traffic.handle(text, ctx)
     if not isinstance(text, str) or not re.match(r'^/?site(?:@\w+)?(?:\s|$)', text.strip(), re.I):
         return None
     owner = os.environ.get('TELEGRAM_CHAT_ID', '')
