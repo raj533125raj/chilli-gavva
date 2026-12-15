@@ -463,6 +463,8 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     llm = llm or workforce.default_llm(db_path)
     day = day or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     park_old_stuck(db_path)
+    import ready_buffer
+    ready_buffer.refill(db_path, out_dir)
     weekly_retry = datetime.date.fromisoformat(day).weekday() == 6   # parked Drafts: one try on Sunday
     started = time.monotonic()
     results = []
