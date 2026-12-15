@@ -9,3 +9,5 @@ message_diet.py is reserved. Proposed integration inside its existing evening sh
     __import__('live_rebuild').evening_line(db_path)
 
 This returns one spoken Tenglish line with /files N. It sends no separate notification. The existing file command already serves the replacement ZIP; no tg_* change is needed.
+
+For packs with several retained versions, apply BIG-24-FILES-VERSION-HANDOFF.patch to tg_files.py. Its read-only lookup prefers the product_builds row's current built upload folder, then retains the existing filesystem fallback for legacy stores. Without this reserved-file integration, the old alphabetical resolver can send an older ZIP even though the current folder was refreshed. The proposal was tested in memory with old/current folders and a missing-database fallback; the runtime plugin was not edited.
