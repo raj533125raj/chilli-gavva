@@ -11,6 +11,9 @@ import selltest_listings
 
 # Six plain words: a buyer, a concrete product, and a truthful use.
 TITLES={
+ 'family_budget':'Families Monthly Budget And Bills Spreadsheet',
+ 'freelance_set_aside':'Freelancers Quarterly Set Aside Records Spreadsheet',
+ 'job_application':'Applicants Job Application And Interview Spreadsheet',
 'sheets':'Families Monthly Budget And Bills Spreadsheet',
 'biz_sheets':'Entrepreneurs Small Business Workbook Organizing Records',
 'adhd_planner':'Adults ADHD Planner Organizing Daily Steps',

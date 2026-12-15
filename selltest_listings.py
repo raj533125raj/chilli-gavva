@@ -5,6 +5,9 @@ import zipfile
 
 # Primary keyword, two concrete buyer benefits, and the buyer's opening problem.
 PROFILES={
+ 'family_budget':('Family Budget Spreadsheet', 'Compare planned and actual bills', 'Review monthly household records', 'Household bills and savings notes are hard to review across separate records.'),
+ 'freelance_set_aside':('Freelance Set Aside Spreadsheet', 'Review quarterly money records', 'Record your chosen set aside', 'Quarterly payments and business expenses are difficult to review across separate logs.'),
+ 'job_application':('Job Application Tracker', 'Review application stages clearly', 'Keep interview notes together', 'Application dates and interview notes are easy to lose across separate lists.'),
  'sheets':('Budget Spreadsheet','See your totals clearly','Keep daily records organized','Scattered records make your next financial check harder than it needs to be.'),
  'debt_payoff':('Debt Payoff Tracker','See your payoff order clearly','Watch each balance go down','Paying several debts at once makes it hard to know which one to focus on next.'),
  'couples_budget':('Couples Budget Spreadsheet','Split shared bills fairly','See who owes whom at a glance','Shared bills get confusing when two people pay from different accounts.'),
