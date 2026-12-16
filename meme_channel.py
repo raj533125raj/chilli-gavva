@@ -8,8 +8,8 @@ After an image is posted its file is deleted; only its SHA-256 stays, so the sam
 posted (or queued) twice.
 
 Posting: /memechannel @name sets the owner's channel (the bot must be admin there). Each inbox run
-posts at most one waiting meme, at least SPACING_MINUTES apart, max per day (default 5, /memes limit N,
-1-20), never in quiet hours (22:00-07:30 IST), oldest first. /memes off stops posting (intake still
+posts at most one waiting meme, at least SPACING_MINUTES apart, max per day (default 3, /memes limit N,
+1-3; P4-D-1: the owner's 1-3 a day), never in quiet hours (22:00-07:30 IST), oldest first. /memes off stops posting (intake still
 works); /memes status shows the numbers. Only images the owner sent: nothing is ever scraped or taken
 from other people's channels, and nothing is posted anywhere except the owner's own channel.
 """
@@ -24,8 +24,9 @@ from pathlib import Path
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_STORE_BYTES = 60 * 1024 * 1024
-DEFAULT_PER_DAY = 5
-MAX_PER_DAY = 20
+DEFAULT_PER_DAY = 3
+MAX_PER_DAY = 3
+ARM_MINUTES = 10      # P4-D-1: '/meme' then forward: photos in the next 10 min are memes
 SPACING_MINUTES = 90
 USERNAME = re.compile(r"@[A-Za-z][A-Za-z0-9_]{4,31}\Z")
 IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
@@ -214,6 +215,41 @@ def status_text(db_path=None, now=None):
             "Quiet hours (22:00-07:30) lo post cheyanu; okka image rendu sarlu post avvadu.\n"
             + ("Next: /memechannel @name pampandi." if not channel(db_path)
                else "Next: photo ki caption /meme petti pampandi."))
+
+
+def arm(db_path=None, now=None):
+    """'/meme' alone: the owner's next photos (forwards too) for ARM_MINUTES go to the memes."""
+    put("armed_until", _stamp((now or dt.datetime.now(dt.timezone.utc)) + dt.timedelta(minutes=ARM_MINUTES)), db_path)
+
+
+def armed(db_path=None, now=None):
+    until = get("armed_until", "", db_path)
+    try:
+        moment = dt.datetime.strptime(str(until), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        return False
+    return (now or dt.datetime.now(dt.timezone.utc)) <= moment
+
+
+def stats_text(db_path=None, now=None):
+    """/meme stats: posted this week / all time, waiting, failed (max 5 lines)."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    c = counts(db_path, now)
+    week = 0
+    with connect(db_path) as conn:
+        for (ts,) in conn.execute("SELECT posted_ts FROM meme_queue WHERE state='posted' AND posted_ts<>''"):
+            try:
+                moment = dt.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+            except ValueError:
+                continue
+            if now - moment <= dt.timedelta(days=7):
+                week += 1
+    days_left = -(-c["waiting"] // per_day(db_path)) if c["waiting"] else 0
+    return (f"Meme stats: ee roju {c['today']}/{per_day(db_path)}; 7 rojullo {week}; mottham {c['posted']} post ayyayi.\n"
+            f"Waiting {c['waiting']} (~{days_left} rojulu saripotayi); fail {c['failed']}.\n"
+            f"Channel: {channel(db_path) or 'set cheyaledu (OFF)'}.\n"
+            + ("Next: /memechannel @name pampandi." if not channel(db_path)
+               else "Next: /meme pampi tarvata memes forward cheyandi."))
 
 
 def add_reply(result, db_path=None):

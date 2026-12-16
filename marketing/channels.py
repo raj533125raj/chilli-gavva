@@ -72,7 +72,7 @@ def post_pin(job, ctx, image, env=None):
         return 'done', 'ready file ' + image.name + ' (Autolist OFF: post cheyaledu)'
     meta = _pin_meta(image.parent, image.name)
     if not meta:
-        return 'failed', 'pin vivaralu ledu'
+        return 'failed', 'pin details ledu'
     link, kind = pin_link(job['aid'], ctx)
     if not link:
         return 'skipped', 'pin link ledu'

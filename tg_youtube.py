@@ -79,7 +79,7 @@ def handle(text, ctx):
     word = word.lower()
     if word == 'on':
         youtube_upload.set_on(True, db)
-        extra = '' if youtube_upload.configured() else '\nSetup inka ledu: docs/YOUTUBE-TENGLISH.md (okkasari).'
+        extra = '' if youtube_upload.configured() else '\nSetup inka ledu: docs/YOUTUBE-STEPS.md (okkasari).'
         return {'text': 'YouTube auto ON ✅ ready video rojuki 1 upload chestanu.' + extra + '\nNext: /youtube off (undo)'}
     if word == 'off':
         youtube_upload.set_on(False, db)

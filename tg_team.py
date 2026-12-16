@@ -2,6 +2,7 @@
 
   /team | /team status      every cube ON/OFF and today's progress
   /team plan                today's Captain plan and results
+  /team hands               this week's right-hand proposal + left-hand dry run (P4-H-1)
   /team on <cube>           switch a cube on   (/team off captain stops the whole marketing team)
   /team off <cube>          switch a cube off
   /team <cube>              what that cube does (its brief), its daily limit and switch
@@ -39,6 +40,9 @@ def handle(text, ctx):
         return {'text': status(db, now)}
     if args == ['plan']:
         return {'text': captain.plan_text(db, now)}
+    if args == ['hands']:   # P4-H-1: this week's right-hand proposal + left-hand dry run
+        from marketing import hands
+        return {'text': hands.text(db)}
     if len(args) == 2 and args[0].lower() in ('on', 'off'):
         cube = team.resolve(args[1])
         if cube is None:

@@ -1,9 +1,13 @@
 """CXLD-2: upload a ready short video to YouTube through the official Data API v3 — only after the owner's
-one-time OAuth setup (docs/YOUTUBE-TENGLISH.md) AND /youtube on. Default OFF; max 1 upload a day.
+one-time OAuth setup (docs/YOUTUBE-STEPS.md) AND /youtube on. Default OFF; max 1 upload a day.
 
 Secrets (GitHub Actions secrets, never in the repo or chat): YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET,
 YOUTUBE_REFRESH_TOKEN (scope youtube.upload). An uncertain upload is never repeated.
 Instagram has no free official upload for personal accounts here: its videos stay ready files the owner posts.
+
+P4-E-1: the title and description pass the truth gate (cowork_gate: no promises, medical, money, private
+data), the link is utm-tagged (selltest_site.tracked_link -> utm source 'video'), and every upload says it
+was made with AI help (description line + status.containsSyntheticMedia). Owner steps: docs/YOUTUBE-STEPS.md.
 """
 import datetime as dt
 import json
@@ -21,6 +25,7 @@ TOKEN_URL = 'https://oauth2.googleapis.com/token'
 UPLOAD_URL = ('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status')
 SECRETS = ('YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN')
 MAX_BYTES = 256 * 1024 * 1024
+AI_LINE = 'Made with AI help; the pages shown are the real files of this pack.'
 
 
 class YouTubeError(Exception):
@@ -57,7 +62,7 @@ class Client:
         except urllib.error.HTTPError as exc:
             code = exc.code
             exc.close()
-            raise YouTubeError('YouTube login (OAuth) sari ledu; docs/YOUTUBE-TENGLISH.md malli cheyandi', code) from None
+            raise YouTubeError('YouTube login (OAuth) sari ledu; docs/YOUTUBE-STEPS.md malli cheyandi', code) from None
         except (OSError, ValueError):
             raise YouTubeError('YouTube token response raaledu; next run lo try') from None
         if not isinstance(token, str) or not token:
@@ -68,7 +73,8 @@ class Client:
         data = Path(video).read_bytes()
         token = self._token()
         meta = {'snippet': {'title': title, 'description': description, 'tags': list(tags)[:10], 'categoryId': '26'},
-                'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False}}
+                'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False,
+                           'containsSyntheticMedia': True}}   # P4-E-1: AI disclosure
         start = urllib.request.Request(UPLOAD_URL, data=json.dumps(meta).encode(), method='POST', headers={
             'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8',
             'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': str(len(data))})
@@ -120,14 +126,25 @@ def state(aid, db_path=None):
     return row
 
 
+def truth_ok(text):
+    """P4-E-1: one line passes the same truth gate as every Cowork / channel text (no raw links)."""
+    import cowork_gate
+    text = ' '.join(str(text or '').split())
+    return bool(text) and not cowork_gate.sentence_problems(text) and 'http' not in text.lower()
+
+
 def description(title, link, sample):
     import secret_guard
     import sell_ready
+    if not truth_ok(title):
+        raise YouTubeError('YouTube title truth check pass avvaledu')
     text = '\n'.join([title, 'A short look at the real pages of this digital pack.',
                       ('Free sample — ' if sample else 'Full version — ') + link,
-                      'Personal use digital download.'])
+                      'Personal use digital download.', AI_LINE])
     if sell_ready.check_money_text(text) or secret_guard.scan_text(text):
         raise YouTubeError('YouTube text safe kaadu')
+    if not all(truth_ok(line) for line in text.splitlines() if 'http' not in line):
+        raise YouTubeError('YouTube text truth check pass avvaledu')
     return text
 
 
@@ -141,7 +158,7 @@ def upload_short(aid, video, title, db_path=None, now=None, env=None, client=Non
     if not is_on(db_path):
         return 'skipped', 'YouTube OFF (/youtube on)'
     if client is None and not configured(env):
-        return 'skipped', 'YouTube setup ledu (docs/YOUTUBE-TENGLISH.md)'
+        return 'skipped', 'YouTube setup ledu (docs/YOUTUBE-STEPS.md)'
     if not auto.guardrails.automation_allowed(db_path) or cycle_safety.paused(db_path):
         return 'skipped', 'robot paused'
     video = Path(video)
@@ -156,8 +173,14 @@ def upload_short(aid, video, title, db_path=None, now=None, env=None, client=Non
     row = tg_listed.get_listed(int(aid), db_path)
     if not row:
         return 'skipped', 'listed kaadu'
-    link = selltest_site.tracked_link(sample or row['url'], 'youtube')
-    text = description(title, link, bool(sample))
+    try:
+        link = selltest_site.tracked_link(sample or row['url'], 'youtube')
+        text = description(title, link, bool(sample))
+    except YouTubeError as exc:
+        return 'skipped', exc.reason
+    except ValueError:
+        return 'skipped', 'YouTube link safe kaadu'
+
     with auto.connect(db_path) as conn:
         _schema(conn)
         conn.execute('BEGIN IMMEDIATE')
@@ -180,7 +203,7 @@ def upload_short(aid, video, title, db_path=None, now=None, env=None, client=Non
 
 
 def status_text(db_path=None, env=None):
-    setup = 'ready' if configured(env) else 'ledu (docs/YOUTUBE-TENGLISH.md, okkasari)'
+    setup = 'ready' if configured(env) else 'ledu (docs/YOUTUBE-STEPS.md, okkasari)'
     return ('YouTube: ' + ('ON' if is_on(db_path) else 'OFF') + f'; setup {setup}; rojuki max {DAILY} upload\n'
             'Instagram: videos ready files ga untayi; meeru post cheyandi.\n'
             'Next: ' + ('/youtube off' if is_on(db_path) else '/youtube on'))
