@@ -84,6 +84,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         if model.get('blog'):
             page=page.replace('</body>','<p><a href="'+html.escape(model['blog'],quote=True)+'">How to use '+html.escape(model['title'])+' (step-by-step guide)</a></p></body>',1)
         page=site_seo.add_nav(page,base,model,models)
+        page=site_seo.add_structured_data(page,base,model)   # P3-B-1: breadcrumb + FAQ JSON-LD
         page=re.sub(r'<meta property="og:type" content="[^"]*"\s*/?>', '', page)
         page=page.replace("</head>", public_catalog.product_meta(model)+"</head>")
         selltest_site.public_check(page)
