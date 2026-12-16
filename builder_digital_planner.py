@@ -2,7 +2,8 @@
 
 FORMAT = 'digital_planner'
 
-COA-1 (CC-BIG-4): one build makes FOUR landscape tablet PDFs
+COA-1 (CC-BIG-4): one build makes FOUR landscape tablet PDFs (P1-F-1: plus two PORTRAIT ones,
+digital_planner_portrait.pdf and digital_planner_undated_portrait.pdf)
   digital_planner.pdf                 dated (2027 by default), light
   digital_planner_dark.pdf            dated, dark
   digital_planner_undated.pdf         undated (write your own dates), light
@@ -91,6 +92,38 @@ EDITIONS = [
 ]
 
 
+# P1-F-1: the same planner in tablet PORTRAIT too (both orientations); the layout reads PAGE_W/PAGE_H at
+# drawing time, so one switch makes every page, tab and link in the other shape.
+ORIENTATIONS = {"landscape": (1194.0, 834.0), "portrait": (834.0, 1194.0)}
+PORTRAIT_EDITIONS = [
+    # (file name, dated, theme)
+    ("digital_planner_portrait.pdf", True, "light"),
+    ("digital_planner_undated_portrait.pdf", False, "light"),
+]
+PORTRAIT_DEFAULT = False
+MAX_PDF_BYTES = 20 * 1024 * 1024      # per PDF; the whole pack stays far below the store's upload limit
+
+
+class page_size:
+    """with page_size("portrait"): ... -- draw pages in that orientation, then restore the default."""
+    def __init__(self, orientation: str):
+        if orientation not in ORIENTATIONS:
+            raise ValueError(f"unknown orientation {orientation!r}")
+        self.size = ORIENTATIONS[orientation]
+
+    def __enter__(self):
+        global PAGE_W, PAGE_H, CONTENT_R
+        self.saved = (PAGE_W, PAGE_H, CONTENT_R)
+        PAGE_W, PAGE_H = self.size
+        CONTENT_R = PAGE_W - TAB_W - 22.0
+        return self
+
+    def __exit__(self, *exc):
+        global PAGE_W, PAGE_H, CONTENT_R
+        PAGE_W, PAGE_H, CONTENT_R = self.saved
+        return False
+
+
 def _clean_title(value: Any) -> str:
     title = " ".join(str(value or "").split())
     return title or DEFAULT_TITLE
@@ -108,7 +141,10 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
         raise ValueError("year must be an integer")
     if not 1900 <= year <= 2200:
         raise ValueError("year must be between 1900 and 2200")
-    return {"title": title, "year": year, "edition_year_only": spec.get("edition_year_only", False)}
+    # P1-F-1: portrait editions are opt-in until product_qa_deep knows the portrait tablet canvas
+    # (docs/P1-HANDOFF-planner-portrait.patch); default packs stay exactly as before.
+    return {"title": title, "year": year, "edition_year_only": spec.get("edition_year_only", False),
+            "portrait": spec.get("portrait", PORTRAIT_DEFAULT) is True}
 
 
 def _ascii(text: str) -> str:
@@ -798,6 +834,8 @@ def _readme(norm: Dict[str, Any], editions: Dict[str, Dict[str, Any]]) -> str:
         f"- digital_planner_dark.pdf: dated {y}, dark ({editions['digital_planner_dark.pdf']['page_count']} pages)",
         f"- digital_planner_undated.pdf: undated, light ({editions['digital_planner_undated.pdf']['page_count']} pages)",
         f"- digital_planner_undated_dark.pdf: undated, dark ({editions['digital_planner_undated_dark.pdf']['page_count']} pages)",
+    ] + [f"- {name}: {'dated ' + str(y) if info['dated'] else 'undated'}, {info['theme']}, portrait ({info['page_count']} pages)"
+         for name, info in editions.items() if info.get("orientation") == "portrait"] + [
         f"- Dated: year at a glance, 12 months, {len(_dated_weeks(y))} weeks (Monday start), one page for every day, {NOTES_PAGES} notes pages",
         f"- Undated: year page, 12 months, 5 weeks per month, 31 day pages per month, {NOTES_PAGES} notes pages",
         "- Side tabs on every page: Year, Jan-Dec, Week, Day, Notes",
@@ -813,7 +851,9 @@ def _readme(norm: Dict[str, Any], editions: Dict[str, Dict[str, Any]]) -> str:
         "1. Download the PDF to your tablet or cloud drive.",
         "2. Open or import it in a PDF app that supports links, e.g. GoodNotes, Notability or Xodo.",
         "3. Tap links in read / select mode; switch to pen mode to write.",
-        "4. Pages are landscape (tablet shape). Print is possible but the planner is made for screens.",
+        ("4. Pick the landscape or the portrait files (tablet shapes). Print is possible but the planner is made for screens."
+         if any(i.get("orientation") == "portrait" for i in editions.values()) else
+         "4. Pages are landscape (tablet shape). Print is possible but the planner is made for screens."),
         "",
         "FONT",
         "Inter, by The Inter Project Authors, SIL Open Font License 1.1 (see Inter-OFL.txt).",
@@ -863,6 +903,36 @@ def link_facts(pdf_path: Union[str, Path]) -> Dict[str, Any]:
             "min_links": min(per_page) if per_page else 0, "bad_targets": bad, "external": external}
 
 
+def quality_report(folder: Union[str, Path], orientations=("landscape", "portrait")) -> Dict[str, Any]:
+    """P1-F-1: the planner pack's own QA, read from the PDF bytes (nothing assumed from the builder).
+
+    Flags: a link to a page that is not in the file, any link that leaves the file, a page without all
+    side tabs, a PDF over MAX_PDF_BYTES, a missing orientation. {'ok': bool, 'flags': [...], 'pdfs': {...}}."""
+    import truth_check
+    folder = Path(folder)
+    flags, pdfs, shapes = [], {}, set()
+    for path in sorted(folder.glob("digital_planner*.pdf")):
+        data = path.read_bytes()
+        facts = truth_check.pdf_link_facts(data)
+        shape = "landscape" if facts["landscape"] else "portrait"
+        shapes.add(shape)
+        pdfs[path.name] = dict(facts, orientation=shape, bytes=len(data))
+        if facts["bad"]:
+            flags.append(f"{path.name}: {facts['bad']} links point to no page")
+        if facts["external"]:
+            flags.append(f"{path.name}: {facts['external']} links leave the PDF")
+        if facts["min_links"] < len(TAB_KEYS):
+            flags.append(f"{path.name}: a page has {facts['min_links']} links (side tabs need {len(TAB_KEYS)})")
+        if len(data) > MAX_PDF_BYTES:
+            flags.append(f"{path.name}: {len(data)} bytes over the {MAX_PDF_BYTES} cap")
+    if not pdfs:
+        flags.append("no planner PDF")
+    for shape in orientations:
+        if shape not in shapes:
+            flags.append(f"no {shape} edition")
+    return {"ok": not flags, "flags": flags, "pdfs": pdfs}
+
+
 def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     if not HAS_PILLOW:
         raise RuntimeError("Pillow is required for the digital planner builder")
@@ -881,6 +951,17 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             editions[name] = {"dated": dated, "theme": theme, "page_count": info["page_count"],
                               "links": info["links"], "min_links_per_page": min(info["links_per_page"])}
             names.append(name)
+        with page_size("portrait"):
+            for name, dated, theme in (PORTRAIT_EDITIONS if norm["portrait"] else []):
+                pages = Planner(norm, dated, theme).build()
+                title = f"{norm['title']} - {norm['year'] if dated else 'Undated'} ({theme}, portrait)"
+                info = write_pdf(temp_dir / name, pages, title)
+                editions[name] = {"dated": dated, "theme": theme, "page_count": info["page_count"],
+                                  "links": info["links"], "min_links_per_page": min(info["links_per_page"]),
+                                  "orientation": "portrait"}
+                names.append(name)
+        for name in editions:
+            editions[name].setdefault("orientation", "landscape")
         names += make_images(temp_dir, norm, page_sets[(True, "light")], page_sets[(True, "dark")],
                              page_sets[(False, "light")])
         (temp_dir / "README.txt").write_text(_readme(norm, editions), encoding="utf-8")
