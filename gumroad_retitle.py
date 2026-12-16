@@ -118,6 +118,10 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 break
             with connect(db_path) as conn:
                 conn.execute("UPDATE listing_retitles SET state='done' WHERE product_id=?",(str(product['id']),))
+            try:   # W6-C-1: bundles that hold this pack get their description queued for the guarded repair
+                __import__('gumroad_bundles').queue_member_change(aid,db_path,now)
+            except (OSError,ValueError,sqlite3.Error):
+                pass
             with auto.connect(db_path) as conn:
                 conn.execute('UPDATE gumroad_attempts SET title=? WHERE aid=?',(title,aid))
             product.update(name=title,description=description)

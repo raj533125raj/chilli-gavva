@@ -414,6 +414,12 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 product.update(actual)
             except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
                 break
+        if not blocked:   # W6-C-1: queued bundle descriptions, through the same caps and read-back
+            try:
+                import gumroad_bundles
+                changed += gumroad_bundles.repair_queued(client, db_path, products_dir, now)
+            except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
+                pass
         save_truth_progress(details, db_path, products_dir, now)   # B12-E
         # Snapshot only counts actually read and confirmed. No hardcoded live product count.
         rows = [audit.audit_product(p, audit.local_pack(p, db_path, auto.selltest.products_root(products_dir))) for p in details]
