@@ -105,6 +105,43 @@ def live_check(urls, fetch):
     return ok, bad, broken
 
 
+def live_tags(base, fetch, db_path=None):
+    """P3-H-1: {'google'|'bing': 'live' | 'missing'} for each verification code the owner saved, read from the LIVE
+    home page head (what Search Console / Bing read). Engines without a saved code are left out."""
+    import google_verification
+    tags = {'google': google_verification.meta(db_path), 'bing': google_verification.bing_meta(db_path)}
+    tags = {k: v for k, v in tags.items() if v}
+    if not tags:
+        return {}
+    try:
+        code, body = fetch(base + '/')
+    except (OSError, ValueError):
+        code, body = 0, ''
+    head = str(body).split('</head>')[0] if code == 200 else ''
+    return {k: ('live' if v in head else 'missing') for k, v in tags.items()}
+
+
+def verify_lines(db_path=None, products_dir=None):
+    """Lines for /site verify (status): per engine, saved -> in the prepared site -> live -> what to click."""
+    import google_verification
+    import selltest
+    codes = {'google': google_verification.meta(db_path), 'bing': google_verification.bing_meta(db_path)}
+    home = selltest.products_root(products_dir) / 'listed-site' / 'index.html'
+    prepared = home.read_text(encoding='utf-8') if home.is_file() else ''
+    live = saved(db_path).get('verify') or {}
+    lines = []
+    for engine, name, where in (('google', 'Google', 'Search Console'), ('bing', 'Bing', 'Bing Webmaster Tools')):
+        if not codes[engine]:
+            lines.append(f'{name}: code ledu → /site verify {engine} CODE')
+        elif live.get(engine) == 'live':
+            lines.append(f'{name}: tag LIVE ✅ → {where} lo Verify nokkandi')
+        elif codes[engine] in prepared:
+            lines.append(f'{name}: tag site build lo undi; publish ayyaka LIVE check (/site status)')
+        else:
+            lines.append(f'{name}: code save ayyindi; next site build lo tag vastundi')
+    return lines
+
+
 def run(db_path=None, fetch=None, site_dir=None, now=None):
     """Run the whole launch check and save it. Returns the saved row."""
     import gumroad_autolist as auto
@@ -120,12 +157,13 @@ def run(db_path=None, fetch=None, site_dir=None, now=None):
         import site_health
         fetch = site_health.http_get
     ok, bad, broken = live_check(urls, fetch)
+    verify = live_tags(base, fetch, db_path)
     mobile = mobile_problems(site) if site.is_dir() else ['prepared site missing']
     missing = missing_pages(site) if site.is_dir() else list(REQUIRED)
     text = cowork_text()
     row = {'day': auto.local_day(now), 'pages_ok': len(ok), 'pages_bad': bad[:10], 'products_broken': broken[:10],
            'mobile': mobile[:10], 'missing': missing, 'cowork_used': text['used'], 'cowork_held': text['held'],
-           'ok': not (bad or broken or mobile or missing)}
+           'verify': verify, 'ok': not (bad or broken or mobile or missing)}
     auto.put(STATE_KEY, row, db_path)
     return row
 
@@ -167,6 +205,9 @@ def card_lines(db_path=None):
         lines.append('Store link broken: ' + url + ' (next build lo teesestanu)')
     for problem in (row.get('mobile') or [])[:1]:
         lines.append('Phone lo: ' + problem)
+    for engine, state in (row.get('verify') or {}).items():
+        if state == 'live':
+            lines.append(('Google' if engine == 'google' else 'Bing') + ' tag LIVE ✅ → Verify nokkandi (/site verify)')
     if row.get('cowork_held'):
         lines.append('Cowork text gate lo aagindi (' + ', '.join(row['cowork_held']) + '); site own text vadutundi')
     return lines[:5]
