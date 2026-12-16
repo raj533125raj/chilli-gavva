@@ -86,6 +86,9 @@ def page_html(slug, base, db_path=None):
             '<p><a rel="noopener" href="https://gumroad.com/help/article/51-what-is-gumroads-refund-policy">Gumroad refund policy</a></p>'
         )
         description = 'Refund information: Gumroad handles payments and refunds; contact the store first for help.'
+    elif slug == 'privacy' and __import__('site_launch').section_html('privacy'):   # W6-G-1: owner-cleared text
+        body = __import__('site_launch').section_html('privacy', profile)
+        description = 'Privacy information: this static site collects no personal data; Gumroad handles payments.'
     elif slug == 'privacy':
         body = (
             '<p>This site is a simple static website. It does not collect personal information, run accounts, or use tracking forms.</p>'
@@ -93,6 +96,9 @@ def page_html(slug, base, db_path=None):
             '<p>We do not receive your payment card details.</p>'
         )
         description = 'Privacy information: this static site collects no personal data; Gumroad handles payments.'
+    elif slug == 'contact' and __import__('site_launch').section_html('contact', profile):   # W6-G-1
+        body = __import__('site_launch').section_html('contact', profile)
+        description = 'Contact the store through the Gumroad store profile.'
     elif slug == 'contact':
         contact_link = ('<p><a rel="noopener" href="' + _e(profile) + '">Store profile on Gumroad</a></p>'
                         if profile else '<p>Please use the store profile link on the product page where you purchased.</p>')
@@ -102,6 +108,9 @@ def page_html(slug, base, db_path=None):
             '<p>Please do not send sensitive personal or payment information by message.</p>'
         )
         description = 'Contact the store through the Gumroad store profile.'
+    elif slug == 'faq' and __import__('site_launch').faq_html(profile):   # W6-G-1: owner-cleared FAQ
+        body = __import__('site_launch').faq_html(profile)
+        description = 'Frequently asked questions about downloads, formats, A4/US Letter, and printing.'
     elif slug == 'faq':
         body = (
             '<h2>How do I download my files?</h2>'

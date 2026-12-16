@@ -4,6 +4,7 @@
     python3 tools/import_cowork_content.py articles SRC_DIR [SRC_DIR ...] [--hidden ...] [--out site_articles]
     python3 tools/import_cowork_content.py channel  POSTS.md [TABLE.md ...] [--hidden ...] [--out cowork_content/channel_posts.json]
     python3 tools/import_cowork_content.py samples  SRC_SAMPLES_DIR [--hidden ...] [--out cowork_content/sample_texts.json]
+    python3 tools/import_cowork_content.py site     SITE_LAUNCH.md [--out cowork_content/site_launch.json]
 
 kinds (all Cowork text is UNTRUSTED and goes through cowork_gate first):
   pins      path-e pin files (### Pin N, Title / Description lines) -> pin_texts.json, the pin queue
@@ -14,6 +15,9 @@ kinds (all Cowork text is UNTRUSTED and goes through cowork_gate first):
             then cowork_channel.queue() puts them into /list as drafts. Nothing is posted by this tool.
   samples   free-sample listing texts (Title + 3-line description) -> cowork_content/sample_texts.json, used by
             the existing free sample build (cowork_samples.fit: the same truth check as every new listing)
+  site      website launch text (home, about, privacy note, contact line, 5 FAQ) -> cowork_content/site_launch.json;
+            store links become the {profile} placeholder (the real Gumroad profile is filled in at build time);
+            lines marked [CHECK ...] are never published
 Hidden / unlisted product codes (--hidden) are dropped (posts, pins) or unlinked (articles), and every drop is
 printed. Product links are never kept as raw store URLs: codes only.
 """
@@ -237,9 +241,92 @@ def import_samples(source, out_path, hidden=frozenset()):
     return imported, dropped
 
 
+SITE_SECTIONS = {"1": "home", "2": "about", "3": "privacy", "4": "contact", "5": "faq"}
+
+
+def _site_text(text):
+    """Cowork site text after the publish rules: store links -> {profile}; [CHECK ...] lines removed."""
+    text = re.sub(r"\]\(https?://[a-z0-9.-]*gumroad\.com[^)]*\)", "]({profile})", text)
+    lines = [line for line in text.split("\n") if not line.strip().startswith("[CHECK")]
+    return " ".join(" ".join(lines).split())
+
+
+def parse_site(text):
+    """{'home', 'about', 'privacy', 'contact', 'faq'} from the '## 1. ..' .. '## 5. ..' sections of site-launch.md."""
+    sections, current, buf = {}, None, []
+    for line in str(text).splitlines():
+        match = re.match(r"##\s+(\d)\.", line)
+        if match:
+            current = SITE_SECTIONS.get(match.group(1))
+            if current:
+                sections[current] = []
+            continue
+        if line.startswith("## "):
+            current = None
+            continue
+        if current is not None:
+            sections[current].append(line)
+    out = {}
+    for name, lines in sections.items():
+        body = [line for line in lines if not line.strip().startswith("**Word count")]
+        checks = [line.strip() for line in lines if line.strip().startswith("[CHECK")]
+        out.setdefault("_checks", {})[name] = checks
+        if name == "faq":
+            pairs, question = [], None
+            for line in body:
+                q = re.fullmatch(r"\*\*(.+?)\*\*\s*", line.strip())
+                if q:
+                    question = {"q": q.group(1).strip(), "a": []}
+                    pairs.append(question)
+                elif question is not None and line.strip():
+                    question["a"].append(line.strip())
+            out["faq"] = [{"q": p["q"], "a": _site_text("\n".join(p["a"]))} for p in pairs if p["a"]]
+        else:
+            paragraphs, buf = [], []
+            for line in body + [""]:
+                if line.strip():
+                    buf.append(line)
+                elif buf:
+                    paragraphs.append(_site_text("\n".join(buf)))
+                    buf = []
+            if name == "home" and paragraphs:
+                title = re.sub(r"^\*\*|\*\*$", "", paragraphs[0]).strip()
+                out["home"] = {"title": title, "paragraphs": paragraphs[1:]}
+            else:
+                out[name] = {"paragraphs": paragraphs}
+    return out
+
+
+def import_site(source, out_path):
+    import sell_ready
+    parsed = parse_site(Path(source).read_text(encoding="utf-8"))
+    checks = parsed.pop("_checks", {})
+    kept, dropped = {}, []
+    for name, value in parsed.items():
+        if checks.get(name):   # the file itself says the owner must confirm this first: never published by the import
+            dropped.append(f"{name}: held back, owner check first: {checks[name][0][:80]}")
+            continue
+        texts = []
+        if name == "faq":
+            texts = [item["q"] for item in value] + [item["a"] for item in value]
+        elif name == "home":
+            texts = [value.get("title", "")] + value.get("paragraphs", [])
+        else:
+            texts = value.get("paragraphs", [])
+        bad = [t for t in texts if t and (cowork_gate.clean(t)[1] or sell_ready.check_money_text(t))]
+        if bad:
+            dropped.append(f"{name}: section held back, a sentence failed the Cowork gate or a money check")
+            continue
+        kept[name] = value
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(kept, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return len(kept), dropped
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("kind", choices=("pins", "articles", "channel", "samples"))
+    parser.add_argument("kind", choices=("pins", "articles", "channel", "samples", "site"))
     parser.add_argument("sources", nargs="+")
     parser.add_argument("--hidden", default="", help="comma list of hidden or unlisted store codes (pack-NN)")
     parser.add_argument("--out", default="")
@@ -251,6 +338,9 @@ def main(argv=None):
     elif args.kind == "articles":
         count, dropped = import_articles(args.sources, args.out or str(ROOT / "site_articles"), hidden)
         label = "articles"
+    elif args.kind == "site":
+        count, dropped = import_site(args.sources[0], args.out or str(ROOT / "cowork_content" / "site_launch.json"))
+        label = "website sections"
     elif args.kind == "samples":
         count, dropped = import_samples(args.sources[0], args.out or str(ROOT / "cowork_content" / "sample_texts.json"),
                                         hidden)
