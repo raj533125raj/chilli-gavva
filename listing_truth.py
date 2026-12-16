@@ -116,7 +116,21 @@ def candidates(facts):
         if buyer:
             with_buyer.append(f"{base} for {buyer}")
         plain.append(base)
-    return [re.sub(r"\s+", " ", t).strip() for t in dict.fromkeys(qualified + with_buyer + plain)]
+    out = [re.sub(r"\s+", " ", t).strip() for t in qualified + with_buyer + plain]
+    return list(dict.fromkeys(fix_acronyms(t) for t in out))   # P2-A-2: "Saas" -> "SaaS"
+
+
+def fix_acronyms(title):
+    return re.sub(r"[A-Za-z]+", lambda m: ACRONYMS.get(m.group(0).lower(), m.group(0)), str(title))
+
+
+def strict_overlap(left, right):
+    """The store-write uniqueness test (gumroad_retitle.require_unique): small words count too."""
+    a = set(re.findall(r"[a-z0-9]+", re.sub(r"(?i)organizing daily records|organizing job applications", "",
+                                             str(left)).casefold()))
+    b = set(re.findall(r"[a-z0-9]+", re.sub(r"(?i)organizing daily records|organizing job applications", "",
+                                             str(right)).casefold()))
+    return len(a & b) / max(len(a), len(b)) if a and b else 0
 
 
 def wrong_words(title, facts):
@@ -209,10 +223,21 @@ def true_title(facts, taken=()):
         if len(title) > TITLE_MAX or wrong_words(title, facts) or title_safety.title_issues(title) \
                 or title_shape(title):
             continue
-        if any(title_overlap(title, other) >= 0.8 for other in taken if other):
+        if any(title_overlap(title, other) >= 0.8 or strict_overlap(title, other) >= 0.8
+               for other in taken if other):   # P2-A-2: never pick a title the guarded write would refuse
             continue
         return title
     return ""
+
+
+def true_titles(facts, taken=()):
+    """Every truthful, unique candidate (true_title is the first one)."""
+    out = []
+    while True:   # each pick must differ from the earlier picks, so this ends within len(candidates)
+        title = true_title(facts, list(taken) + out)
+        if not title:
+            return out
+        out.append(title)
 
 
 def uniqueness_problems(rows):
