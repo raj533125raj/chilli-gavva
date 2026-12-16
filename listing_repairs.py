@@ -203,26 +203,40 @@ def last_fixes(db_path=None, limit=5):
 TRUTH_PROGRESS_KEY = 'truth_progress'
 
 
+def store_page_first(details, db_path=None):
+    """W6-B-1: products the public store page shows come first, then the ones only a direct link reaches
+    (from the once-a-day public check; no check yet = the API order). Stable inside each group."""
+    import public_store
+    saved = auto.get(public_store.STATE_KEY, {}, db_path) or {}
+    if 'api' not in saved:
+        return list(details)
+    hidden = {str(h.get('id')) for h in saved.get('hidden') or []}
+    return sorted(details, key=lambda product: str(product.get('id')) in hidden)
+
+
 def save_truth_progress(details, db_path=None, products_dir=None, now=None):
-    """B12-E: how many live listings tell the truth about their files today (read from the same GETs).
-    A listing without its files on disk cannot be judged: it is counted apart, never as passing."""
+    """B12-E / W6-B-2: how many live listings tell the truth about their files today: 'N/<all live listings>'.
+    A listing whose files are not on this robot (or cannot be read) cannot be judged: it counts as NOT passing
+    and is listed in /fixes with that reason."""
     total, left, unknown = 0, [], 0
     for product in details:
         if product.get('published') not in (True, 'true') or product.get('deleted'):
             continue
+        total += 1
+        name = str(product.get('name') or '')[:80]
         folder = audit.local_pack(product, db_path, auto.selltest.products_root(products_dir))
         if folder is None:
             unknown += 1
+            left.append({'id': str(product.get('id')), 'name': name, 'reason': 'pack files not on this robot (not judged)'})
             continue
         try:
             fields, reasons = truth_plan(product, folder, details)
         except (OSError, ValueError, KeyError):
             unknown += 1
+            left.append({'id': str(product.get('id')), 'name': name, 'reason': 'pack files could not be read (not judged)'})
             continue
-        total += 1
         if fields and not already_ours(product, db_path):
-            left.append({'id': str(product.get('id')), 'name': str(product.get('name') or '')[:80],
-                         'reason': (reasons or ['text'])[0]})
+            left.append({'id': str(product.get('id')), 'name': name, 'reason': (reasons or ['text'])[0]})
     previous = auto.get(TRUTH_PROGRESS_KEY, {}, db_path) or {}
     row = dict(total=total, passing=total - len(left), left=left, unknown=unknown, day=auto.local_day(now))
     if not left and total and previous.get('left'):
@@ -313,7 +327,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         except (APIError,AttributeError,TypeError,ValueError):
             catalog = None
         changed = []
-        for product in ([] if blocked else details):   # a young unconfirmed write: read-only check today
+        for product in ([] if blocked else store_page_first(details, db_path)):   # a young unconfirmed write: read-only check today
             if product.get('published') not in (True, 'true') or product.get('deleted'):
                 continue
             folder = audit.local_pack(product, db_path, auto.selltest.products_root(products_dir))
