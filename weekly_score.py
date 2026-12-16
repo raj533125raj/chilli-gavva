@@ -1,6 +1,6 @@
 """weekly_score.py — the Sunday score card line (P4-G-1).
 
-  Ee vaaram: Listed 3 (paata vaaram 1) · Visitors 12 (8) · Sales 0 (0) · Blocker: Website off
+  Vaaram: Listed 3 (mundu 1) · Visitors 12 (8) · Sales 0 (0) · Blocker: Website off
 
 This week = the last 7 owner days (today included), last week = the 7 days before. Real saved facts only:
   listed   robot listings that succeeded (gumroad_success)
@@ -94,7 +94,7 @@ def line(db_path=None, now=None):
     """One Sunday card part (<= 160 characters)."""
     f = facts(db_path, now)
     words = f["blocker"][0] or "ledu"
-    text = (f"Ee vaaram: Listed {f['listed'][0]} (paata vaaram {f['listed'][1]}) · Visitors {_n(f['visitors'][0])} "
+    text = (f"Vaaram: Listed {f['listed'][0]} (mundu {f['listed'][1]}) · Visitors {_n(f['visitors'][0])} "
             f"({_n(f['visitors'][1])}) · Sales {f['sales'][0]} ({f['sales'][1]}) · Blocker: {words}")
     return text[:160]
 

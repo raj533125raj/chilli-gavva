@@ -75,7 +75,7 @@ class Score(unittest.TestCase):
                 mock.patch("product_council.precheck_counts", return_value=(0, 0)):
             message_diet.scheduled(lambda t: sent.append(t) or True, self.db, SUNDAY)
         card = "\n".join(sent)
-        self.assertIn("Ee vaaram: Listed 0 (paata vaaram 0)", card)
+        self.assertIn("Vaaram: Listed 0 (mundu 0)", card)
         self.assertIn("Blocker: Autolist OFF", card)
         self.assertIn("Robot health", card)
         self.assertLessEqual(len(sent[0].splitlines()), 5)

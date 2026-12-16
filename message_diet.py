@@ -277,10 +277,10 @@ def card(kind, db_path=None, now=None, event_limit=None):
             score='; '+weekly_score.line(db_path,now)
         except Exception:
             score=''
-        lines.append((summary+'; ' if summary else '')+f"Sunday: Robot health {health['score']}/100"+score+f"; Proposals {facts['rule_proposals']}")
         # B11-E-1: Sunday extras (Optional setups, Price, Season, Discover, Gumroad profile, photos, paper desk,
-        # recipes) live in /more sunday; the card only points there.
-        if sunday_extras(db_path,now,kind):lines[-1]+='; Sunday extras /more sunday lo undi'
+        # recipes) live in /more sunday; the card only points there (before the P4-G score, so it always fits).
+        extras='; Sunday extras /more sunday lo undi' if sunday_extras(db_path,now,kind) else ''
+        lines.append((summary+'; ' if summary else '')+f"Sunday: Robot health {health['score']}/100"+extras+score+f"; Proposals {facts['rule_proposals']}")
     elif summary:lines.append(summary)
     if kind=='evening':
         import gumroad_retitle
