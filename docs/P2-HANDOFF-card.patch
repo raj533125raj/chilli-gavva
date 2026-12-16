@@ -1,0 +1,25 @@
+diff --git a/telegram_inbox.py b/telegram_inbox.py
+index 591a6720..bad11666 100644
+--- a/telegram_inbox.py
++++ b/telegram_inbox.py
+@@ -2845,7 +2845,19 @@ def send_morning_sell_card(token, owner_chat_id, db_path=None, now=None):
+     import message_diet
+     local = message_diet.notification_hours.local_now(now)
+     if local.hour*60+local.minute >= 1170:return False
+-    return message_diet.scheduled(lambda text: send_text(token,owner_chat_id,text),db_path,now)
++    sent = message_diet.scheduled(lambda text: send_text(token,owner_chat_id,text),db_path,now)
++    if sent:   # P2-G-1: waiting designs as ONE album (once per design) + Approve all / per design; 7-day reminder once
++        try:
++            import design_review
++            album = design_review.morning_album(db_path, now)
++            if album:
++                ok = (not album["paths"] or send_media_group(token, owner_chat_id, album["paths"], "")) and \
++                    send_text(token, owner_chat_id, album["caption"], keyboard=album["keyboard"])
++                if ok:
++                    design_review.mark_album_sent(album, db_path, now)
++        except Exception as exc:   # the album never breaks the card
++            print(f"pics album skipped: {type(exc).__name__}", file=sys.stderr)
++    return sent
+ 
+ 
+ def remind_waiting_drafts(token, owner_chat_id, db_path=None, now=None, card_text=None):
