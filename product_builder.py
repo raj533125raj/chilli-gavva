@@ -2749,6 +2749,9 @@ def truth_check_folder(approval_id, folder_name, db_path=None, out_dir=None, not
                      (status, (ready_note if status == "built" else "needs fix: " + "; ".join(result["problems"][:2]))[:300],
                       approval_id))
     sent = old[0] if old else None
+    # B12-U2: release the write lock before telling the owner: notify queues the line in the SAME database,
+    # and an open write here made it wait the full 5 s lock timeout and then drop the message.
+    conn.commit()
     if sent != result["verdict"]:
         try:
             if notify_fn is None:

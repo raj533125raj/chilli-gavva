@@ -91,8 +91,19 @@ def font(weight, size):
     return _font_cache[key]
 
 
+_WIDTHS = {}
+
+
 def text_w(s, f, spacing=0):
-    return f.getlength(s) + spacing * max(0, len(s) - 1)
+    # B12-U2: the same words are measured thousands of times per pack (fit + wrap); a font's width of a
+    # string never changes, so it is kept per process (the dict holds the font, so ids are never reused).
+    key = (f, s)
+    width = _WIDTHS.get(key)
+    if width is None:
+        if len(_WIDTHS) > 200000:
+            _WIDTHS.clear()
+        width = _WIDTHS[key] = f.getlength(s)
+    return width + spacing * max(0, len(s) - 1)
 
 
 def wrap(s, f, max_w, spacing=0):

@@ -13,6 +13,7 @@ in images, and words that lost their apostrophe.
 Usage:  python3 truth_check.py exported_content/products/4-notion-semester-planner
 """
 import csv
+import hashlib
 import io
 import os
 import re
@@ -71,10 +72,28 @@ def _content_streams(data):
     return out
 
 
+# B12-U2: one pack is read many times per run (facts, listing images, print check, upload pack). The parse
+# is a pure function of the PDF bytes, so it is kept per process by a hash of those bytes (never stale).
+_PAGES_CACHE = {}
+_PAGES_CACHE_MAX = 64
+
+
 def _pdf_pages(path):
     """Text items per page of a PDF made by our builder: [[(font, size, x, y, text)], ...]."""
     with open(path, "rb") as f:
-        data = f.read().decode("latin-1")
+        raw = f.read()
+    key = hashlib.blake2b(raw, digest_size=20).digest()
+    cached = _PAGES_CACHE.get(key)
+    if cached is None:
+        cached = _parse_pdf_pages(raw.decode("latin-1"))
+        if len(_PAGES_CACHE) >= _PAGES_CACHE_MAX:
+            _PAGES_CACHE.pop(next(iter(_PAGES_CACHE)))
+        _PAGES_CACHE[key] = cached
+    # Callers get their own lists (the item tuples are immutable).
+    return [{"items": list(page["items"]), "drawn": page["drawn"], "low": page["low"]} for page in cached]
+
+
+def _parse_pdf_pages(data):
     op = re.compile(r"BT /(F1|F2) ([\d.]+) Tf ([\d.]+) ([\d.]+) Td \((.*)\) Tj ET$")
     pages = []
     for stream in _content_streams(data):
@@ -463,14 +482,46 @@ def image_texts(folder):
     import mockups
     if not mockups.available():
         return []
+    key = _folder_key(folder, mockups)
+    if key is not None and key in _TEXTS_CACHE:
+        return list(_TEXTS_CACHE[key])
     mockups.DRAWN = []
     try:
         mockups.make_images(folder)
-        return list(mockups.DRAWN)
+        texts = list(mockups.DRAWN)
     except Exception:
         return []
     finally:
         mockups.DRAWN = None
+    if key is not None:
+        if len(_TEXTS_CACHE) >= _PAGES_CACHE_MAX:
+            _TEXTS_CACHE.pop(next(iter(_TEXTS_CACHE)))
+        _TEXTS_CACHE[key] = texts
+    return list(texts)
+
+
+# B12-U2: the listing-image words depend only on the folder's files and the drawing code. The key is a hash
+# of every file's name and bytes plus the mockups / truth_check functions themselves (a patched drawer never hits).
+_TEXTS_CACHE = {}
+
+
+def _folder_key(folder, mockups):
+    try:
+        digest = hashlib.blake2b(digest_size=20)
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            digest.update(name.encode("utf-8", "replace") + b"\0")
+            if os.path.isfile(path):
+                with open(path, "rb") as handle:
+                    digest.update(hashlib.blake2b(handle.read(), digest_size=20).digest())
+        # The function objects themselves (not their ids): the cache holds them, so a later patched drawer
+        # can never reuse an old id and be served an old answer.
+        code = tuple(value for module in (vars(mockups), globals()) for value in module.values() if callable(value))
+        key = (os.path.realpath(folder), digest.digest(), code)
+        hash(key)
+        return key
+    except (OSError, TypeError):
+        return None
 
 
 def check(folder, with_images=True):
