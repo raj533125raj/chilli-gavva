@@ -107,6 +107,10 @@ MAX_PDF_BYTES = 20 * 1024 * 1024      # per PDF; the whole pack stays far below 
 class page_size:
     """with page_size("portrait"): ... -- draw pages in that orientation, then restore the default."""
     def __init__(self, orientation: str):
+        if isinstance(orientation, tuple) and len(orientation) == 2 and all(
+                isinstance(v, (int, float)) and 72 <= v <= 2000 for v in orientation):
+            self.size = (float(orientation[0]), float(orientation[1]))   # P1-G-1: a print trim in points
+            return
         if orientation not in ORIENTATIONS:
             raise ValueError(f"unknown orientation {orientation!r}")
         self.size = ORIENTATIONS[orientation]
