@@ -388,6 +388,12 @@ def diagnose_and_remedy(agent: str, step: str, error: Exception | str,
         return {"case_id": None, "category": "paused", "status": "skipped",
                 "diagnosis": "Doctor paused", "remedy": "Skipped due to kill switch, rest window, or cube off"}
     facts = collect_facts(agent, step, error, last_5_actions=last_5_actions, task_id=task_id, db_path=db_path)
+    try:
+        # W6-J: the same failure twice within 24h -> one /todo proposal with fix notes; never applies anything.
+        import doctor_proposals
+        doctor_proposals.note_failure(facts, db_path)
+    except Exception:
+        pass
 
     # Check loop limit for Doctor itself (max 3 actions per case per day)
     actions_today = get_actions_today(facts["agent"], facts["step"], db_path=db_path)

@@ -90,6 +90,15 @@ def _outside(db_path):
                   'Todo done outside', 'list nunchi teesestanu')]
 
 
+def _doctor(db_path):
+    """W6-J-1: Doctor proposals (a step failed twice the same way); one /todo row each, owner decides."""
+    import doctor_proposals
+    return [_item('doctor', row['id'], 70, f"Doctor #{row['id']}: '{_short(row['step'], 30)}' 2x fail",
+                  _short(doctor_proposals.todo_text(row), 150), f"Todo done notes {row['id']}",
+                  'Code maarchaledu; notes chusanu', f"Todo done notes {row['id']}", 'list nunchi teesestanu')
+            for row in doctor_proposals.open_rows(db_path)[:5]]
+
+
 def _files(db_path):
     import pack_upgrade
     out = []
@@ -218,7 +227,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _outside, _files, _designs, _board, _holds, _store):
+    for source in (_hidden, _profile, _outside, _doctor, _files, _designs, _board, _holds, _store):
         try:
             found += source(db_path)
         except Exception:

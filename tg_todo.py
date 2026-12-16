@@ -8,6 +8,7 @@ COMMANDS = [{'cmd': '/todo', 'words': ['todo', 'naa pani'], 'help_en': 'The 5 th
 _DONE = re.compile(r'todo done (upgrade|board|hold|store)\s+#?(\d+)')
 _DONE_PROFILE = re.compile(r'todo done profile sections')   # W6-A-2: one row, no number
 _DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside check, one row
+_DONE_DOCTOR = re.compile(r'todo done notes (\d+)')   # W6-J-1: one Doctor proposal by its number
 
 
 @owner_reply
@@ -21,6 +22,12 @@ def handle(text, ctx):
     if _DONE_OUTSIDE.fullmatch(word):
         owner_todo.mark_done('outside', 'week', ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, store check ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
+    doctor = _DONE_DOCTOR.fullmatch(word)
+    if doctor:
+        import doctor_proposals
+        if doctor_proposals.close(doctor.group(1), ctx.get('db_path')):
+            return {'text': f"Sari, Doctor #{doctor.group(1)} ni /todo nunchi teesesanu; code maarchaledu.\nNext: /todo"}
+        return {'text': f"Doctor #{doctor.group(1)} open ga ledu.\nNext: /todo"}
     if _DONE_PROFILE.fullmatch(word):
         owner_todo.mark_done('profile', 'sections', ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, profile sections ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
