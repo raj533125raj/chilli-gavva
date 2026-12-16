@@ -1,0 +1,172 @@
+"""P3-C-1: the website launch check — runs the day GitHub Pages turns on (and after each publish while live).
+
+Read-only. Uses the prepared site (products/listed-site, the same files publish.yml ships) and plain GETs of
+OUR OWN public URLs plus the Gumroad product links on them (no login, no cookies, bounded):
+
+  pages      every sitemap URL answers 200 (not only the pages the home page links to)
+  products   every Gumroad product link on those pages: 404 / 410 / "page not found" = broken; timeout = unknown
+  required   home, privacy, contact, FAQ, licence, refund pages exist in the build
+  mobile     375 px phone: viewport meta, images can shrink (max-width:100%), no fixed width wider than 375 px,
+             buttons at least 40 px tall when the CSS sets a height
+  text       which Cowork launch sections (cowork-out4 path-q: home / about / privacy / contact / FAQ) passed the
+             truth gate into cowork_content/site_launch.json; held-back sections keep the site's own text
+
+The result is saved under STATE_KEY; /site status shows ONE line (site_health.status_lines), the evening card
+can use card_lines() (max 5 Tenglish lines).
+"""
+import html
+import re
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+
+STATE_KEY = 'site_launch_check'
+MAX_PAGES = 80
+MAX_PRODUCT_LINKS = 60
+PHONE = 375
+REQUIRED = ('index.html', 'privacy/index.html', 'contact/index.html', 'faq/index.html', 'licence/index.html',
+            'refund/index.html')
+COWORK_SECTIONS = ('home', 'about', 'privacy', 'contact', 'faq')
+
+
+def _styles(text):
+    """All CSS of the page, with @media conditions removed (a "min-width: 640px" breakpoint is not a width)."""
+    css = _raw_styles(text)
+    return re.sub(r'@media[^{]*', '', css, flags=re.I)
+
+
+def _raw_styles(text):
+    return ' '.join(re.findall(r'<style[^>]*>(.*?)</style>', text, re.S | re.I)) + ' ' + ' '.join(
+        re.findall(r'style="([^"]*)"', text, re.I))
+
+
+def mobile_problems(site):
+    """Offline 375 px checks on every built HTML page ([] = fine)."""
+    site = Path(site)
+    problems = []
+    for path in sorted(site.rglob('*.html')):
+        if path.parent == site and path.name.startswith('google'):
+            continue
+        rel = path.relative_to(site).as_posix()
+        text = path.read_text(encoding='utf-8', errors='replace')
+        if not re.search(r'<meta name="viewport" content="width=device-width', text, re.I):
+            problems.append(rel + ': no phone viewport')
+        css = _styles(text)
+        if '<img' in text.lower() and not re.search(r'img[^{]*\{[^}]*(?<![-\w])(?:max-)?width:\s*100%', css, re.I):
+            problems.append(rel + ': images cannot shrink on a phone')
+        for prop, value in re.findall(r'(?<![-\w])(width|min-width)\s*:\s*(\d+)px', css, re.I):
+            if int(value) > PHONE:
+                problems.append(f'{rel}: fixed {prop} {value}px is wider than a phone')
+                break
+        for block in re.findall(r'\.(?:button|cta-btn)[^{]*\{([^}]*)\}', css, re.I):
+            height = re.search(r'(?<![-\w])(?:min-)?height\s*:\s*(\d+)px', block)
+            if height and int(height.group(1)) < 40:
+                problems.append(rel + ': button too small to tap')
+    return problems
+
+
+def missing_pages(site):
+    site = Path(site)
+    return [name for name in REQUIRED if not (site / name).is_file()]
+
+
+def cowork_text(path=None):
+    """{'used': [...], 'held': [...]} for the Cowork launch sections (held = the site's own text is used)."""
+    import site_launch
+    data = site_launch.load(path)
+    used = [s for s in COWORK_SECTIONS if data.get(s)]
+    return {'used': used, 'held': [s for s in COWORK_SECTIONS if s not in used]}
+
+
+def live_check(urls, fetch):
+    """(ok pages, [bad page urls with code], [broken product links]) for the given public page URLs."""
+    import site_health
+    ok, bad, products = [], [], []
+    for url in list(urls)[:MAX_PAGES]:
+        try:
+            code, body = fetch(url)
+        except (OSError, ValueError):
+            code, body = 0, ''
+        if site_health.classify(code, body) != 'live':
+            bad.append(f'{url} ({code or "no answer"})')
+            continue
+        ok.append(url)
+        for href in re.findall(r'href=["\']([^"\'#]+)', str(body)):
+            target = urljoin(url, html.unescape(href).strip())
+            if site_health._product_link(target) and site_health._plain(target) not in products:
+                products.append(site_health._plain(target))
+    broken = []
+    for url in products[:MAX_PRODUCT_LINKS]:
+        try:
+            code, body = fetch(url)
+        except (OSError, ValueError):
+            continue
+        if code in (404, 410) or (code == 200 and 'page not found' in str(body).lower()[:4000]):
+            broken.append(url)
+    return ok, bad, broken
+
+
+def run(db_path=None, fetch=None, site_dir=None, now=None):
+    """Run the whole launch check and save it. Returns the saved row."""
+    import gumroad_autolist as auto
+    import selltest
+    import selltest_site
+    import site_seo
+    site = Path(site_dir) if site_dir else selltest.products_root(None) / 'listed-site'
+    base = selltest_site.base_url(db_path)
+    urls = site_seo.sitemap_urls(site)
+    if base + '/' not in urls:
+        urls = [base + '/'] + urls
+    if fetch is None:
+        import site_health
+        fetch = site_health.http_get
+    ok, bad, broken = live_check(urls, fetch)
+    mobile = mobile_problems(site) if site.is_dir() else ['prepared site missing']
+    missing = missing_pages(site) if site.is_dir() else list(REQUIRED)
+    text = cowork_text()
+    row = {'day': auto.local_day(now), 'pages_ok': len(ok), 'pages_bad': bad[:10], 'products_broken': broken[:10],
+           'mobile': mobile[:10], 'missing': missing, 'cowork_used': text['used'], 'cowork_held': text['held'],
+           'ok': not (bad or broken or mobile or missing)}
+    auto.put(STATE_KEY, row, db_path)
+    return row
+
+
+def saved(db_path=None):
+    import gumroad_autolist as auto
+    row = auto.get(STATE_KEY, {}, db_path)
+    return row if isinstance(row, dict) else {}
+
+
+def status_line(db_path=None):
+    """ONE line for /site status ('' before the first launch check)."""
+    row = saved(db_path)
+    if not row:
+        return ''
+    if row.get('ok'):
+        return f"Launch check {row.get('day', '')}: ✅ {row.get('pages_ok', 0)} pages 200, phone layout OK"
+    parts = []
+    if row.get('pages_bad'):
+        parts.append(f"{len(row['pages_bad'])} pages not 200")
+    if row.get('products_broken'):
+        parts.append(f"{len(row['products_broken'])} store links broken")
+    if row.get('mobile'):
+        parts.append(f"{len(row['mobile'])} phone problems")
+    if row.get('missing'):
+        parts.append('missing: ' + ', '.join(p.split('/')[0] for p in row['missing'][:3]))
+    return f"Launch check {row.get('day', '')}: ❌ " + '; '.join(parts)
+
+
+def card_lines(db_path=None):
+    """Max 5 Tenglish lines with the result and the first things to fix."""
+    row = saved(db_path)
+    if not row:
+        return []
+    lines = [status_line(db_path)]
+    for url in (row.get('pages_bad') or [])[:1]:
+        lines.append('Page open avvatledu: ' + url)
+    for url in (row.get('products_broken') or [])[:1]:
+        lines.append('Store link broken: ' + url + ' (next build lo teesestanu)')
+    for problem in (row.get('mobile') or [])[:1]:
+        lines.append('Phone lo: ' + problem)
+    if row.get('cowork_held'):
+        lines.append('Cowork text gate lo aagindi (' + ', '.join(row['cowork_held']) + '); site own text vadutundi')
+    return lines[:5]
