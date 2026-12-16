@@ -677,6 +677,10 @@ def main(argv=None):
         __import__('site_articles').queue(args.db)
     except (OSError, ValueError, sqlite3.Error):
         pass
+    try:   # W6-E-2: imported Cowork channel posts wait in /list as drafts (max 3 new a day; nothing posts from here)
+        __import__('cowork_channel').queue(args.db)
+    except (OSError, ValueError, sqlite3.Error):
+        pass
     return 0
 
 

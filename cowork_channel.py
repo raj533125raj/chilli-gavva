@@ -1,0 +1,66 @@
+"""W6-E-2: Cowork channel posts (tools/import_cowork_content.py channel -> cowork_content/channel_posts.json)
+go into the owner's /list as normal DRAFTS, a few a day. Nothing is posted from here: a post goes out only
+through the existing channel switches (/channel set, Autolist ON, kill switch off, quiet hours, the shared
+3-posts-a-day channel budget), and only after the owner approved it."""
+import hashlib
+import json
+from pathlib import Path
+
+import gumroad_autolist as auto
+import guardrails
+
+ROOT = Path(__file__).resolve().parent
+POSTS_FILE = ROOT / "cowork_content" / "channel_posts.json"
+KIND = "channel_post"
+QUEUE_PER_DAY = 3
+
+
+def load(path=None):
+    """[{'n', 'day', 'text', 'codes'}] of the committed, gated posts ([] when there is no file)."""
+    path = Path(path or POSTS_FILE)
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [p for p in data if isinstance(p, dict) and str(p.get("text") or "").strip()]
+
+
+def _key(post):
+    return str(post["n"]) + ":" + hashlib.sha1(post["text"].encode("utf-8")).hexdigest()[:12]
+
+
+def _schema(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS cowork_channel_queue (key TEXT PRIMARY KEY, approval_id INTEGER NOT NULL, "
+                 "day TEXT NOT NULL)")
+
+
+def queue(db_path=None, now=None, path=None):
+    """Put up to QUEUE_PER_DAY posts that are not queued yet into /list as drafts. Returns the approval ids."""
+    day = auto.local_day(now)
+    with guardrails.connect(db_path) as conn:
+        _schema(conn)
+        done = {r[0] for r in conn.execute("SELECT key FROM cowork_channel_queue")}
+        today = conn.execute("SELECT COUNT(*) FROM cowork_channel_queue WHERE day=?", (day,)).fetchone()[0]
+    ids = []
+    for post in load(path):
+        key = _key(post)
+        if key in done or today + len(ids) >= QUEUE_PER_DAY:
+            continue
+        links = " ".join("product:" + code for code in post.get("codes") or [])
+        payload = "CHANNEL POST " + str(post["n"]) + " (" + str(post.get("day", "")) + ")\n\n" + post["text"]
+        if links:
+            payload += "\n\nProduct link (checked before posting): " + links
+        aid = guardrails.request_approval(KIND, "Channel post " + str(post["n"]), payload, db_path=db_path)
+        with guardrails.connect(db_path) as conn:
+            _schema(conn)
+            conn.execute("INSERT OR IGNORE INTO cowork_channel_queue VALUES(?,?,?)", (key, aid, day))
+        ids.append(aid)
+    return ids
+
+
+def approved_texts(db_path=None):
+    """Owner-approved channel post texts, in queue order (for the channel poster; never posts by itself)."""
+    with guardrails.connect(db_path) as conn:
+        _schema(conn)
+        rows = conn.execute("SELECT q.key, a.payload FROM cowork_channel_queue q JOIN approvals a ON a.id=q.approval_id "
+                            "WHERE a.status='approved' AND a.kind=? ORDER BY q.day, q.key", (KIND,)).fetchall()
+    return [payload for _key_value, payload in rows]
