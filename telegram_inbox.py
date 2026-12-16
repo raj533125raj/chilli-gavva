@@ -1446,6 +1446,12 @@ def status_text(db_path=None):
     if measured:
         last_run_ist=_format_ist_time(measured[0].isoformat())
     last_run_line = f"Last run: {last_run_ist}"
+    try:   # B12-D: when the last morning / evening card reached the owner
+        import message_diet
+        last = message_diet.last_card(db_path)
+        last_card_line = f"Last card: {last[0]}, {_format_ist_time(last[1])}" if last else "Last card: inka ledu"
+    except Exception:
+        last_card_line = ""
 
     # 7. Packs the owner already listed on Gumroad (/listed N <link>); no line when there are none
     listed_line = ""
@@ -1465,6 +1471,7 @@ def status_text(db_path=None):
         listed_line,
         pipe_line,
         last_run_line,
+        last_card_line,
     ] if line])
 
 

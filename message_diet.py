@@ -40,8 +40,11 @@ def connect(db_path=None):
         conn.execute('ALTER TABLE message_events ADD COLUMN carded INTEGER NOT NULL DEFAULT 0')
     conn.execute('CREATE TABLE IF NOT EXISTS message_sends(day TEXT, hash TEXT, kind TEXT, '
                  'PRIMARY KEY(day,hash))')
-    if 'delivered' not in {row[1] for row in conn.execute('PRAGMA table_info(message_sends)')}:
+    columns={row[1] for row in conn.execute('PRAGMA table_info(message_sends)')}
+    if 'delivered' not in columns:
         conn.execute('ALTER TABLE message_sends ADD COLUMN delivered INTEGER NOT NULL DEFAULT 0')
+    if 'ts' not in columns:   # B12-D: when the card really reached the owner (/status shows it)
+        conn.execute('ALTER TABLE message_sends ADD COLUMN ts TEXT')
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS message_card_day ON message_sends(day,kind) "
                  "WHERE kind IN ('morning','evening')")
     return conn
@@ -127,7 +130,8 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         if delivered:
             daily_receipts.confirm_message(today,digest,db_path or DATABASE.get(),env=env)
             with connect(db_path) as conn:
-                conn.execute('UPDATE message_sends SET delivered=1 WHERE day=? AND hash=?',(today,digest))
+                conn.execute('UPDATE message_sends SET delivered=1, ts=? WHERE day=? AND hash=?',
+                             (notification_hours.local_now(now).astimezone(dt.timezone.utc).isoformat(),today,digest))
             try:
                 import runtime_health
                 runtime_health.record_message(db_path or DATABASE.get(),digest,today,kind)
@@ -315,16 +319,54 @@ def card(kind, db_path=None, now=None, event_limit=None):
     return '\n'.join(lines)
 
 
+LATE_AFTER = {'morning': 630, 'evening': 1290}   # B12-D: window start (08:30 / 19:30) + 2 h, owner time
+
+
+def _reserved(conn, card_day, kind):
+    return conn.execute('SELECT 1 FROM message_sends WHERE day=? AND kind=?', (card_day, kind)).fetchone() is not None
+
+
+def missed_evening(db_path=None, now=None):
+    """Yesterday's day when its evening card never went out although the robot was alive that day (its morning
+    card went out); '' otherwise. A card that was tried once (reserved) is never tried again."""
+    yesterday = (notification_hours.local_now(now).date() - dt.timedelta(days=1)).isoformat()
+    with connect(db_path) as conn:
+        if _reserved(conn, yesterday, 'morning') and not _reserved(conn, yesterday, 'evening'):
+            return yesterday
+    return ''
+
+
+def last_card(db_path=None):
+    """(kind, UTC ISO time) of the last card that reached the owner, or None."""
+    with connect(db_path) as conn:
+        row = conn.execute("SELECT kind, ts FROM message_sends WHERE kind IN ('morning','evening') AND delivered=1 "
+                           "AND ts IS NOT NULL ORDER BY ts DESC LIMIT 1").fetchone()
+    return (row[0], row[1]) if row else None
+
+
+def _late(text, yesterday):
+    lines = str(text).split('\n')
+    lines[0] = (lines[0] + ' (late) — ninna sayantram card raaledu; adi ee roju sayantram vastundi') if yesterday \
+        else lines[0] + ' (late)'
+    return '\n'.join(lines)
+
+
 def scheduled(send, db_path=None, now=None):
     local = notification_hours.local_now(now)
     minute = local.hour*60+local.minute
     if notification_hours.quiet(now) or minute < 510 or minute >= 1320:
         return False
     kind = 'morning' if minute < 1170 else 'evening'
+    # B12-D watchdog: when no run sent yesterday's evening card, this morning's card says so ONCE, marked (late);
+    # the evening-only parts were never marked told, so they come on tonight's card. A card sent more than 2 h after
+    # its window opened is marked (late) too.
+    card_day = missed_evening(db_path, now) if kind == 'morning' else ''
+    build = kind
+    late = bool(card_day) or minute >= LATE_AFTER[kind]
     with connect(db_path) as conn:
         limit=conn.execute('SELECT COALESCE(MAX(rowid),0) FROM message_events').fetchone()[0]
     import gumroad_retitle, traffic_switches, listing_repairs
-    if kind=='evening':
+    if build=='evening':
         try:   # B11-A-1: once a day, a held pack whose files now pass the Truth Checker is marked READY
             import repair_holds; repair_holds.auto_resolve(db_path,None,now)
         except Exception:
@@ -333,21 +375,26 @@ def scheduled(send, db_path=None, now=None):
     rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
     import card_reminders; reminded=set(); reminder_token=card_reminders.RENDERED.set(reminded)
     try:
-        sent=traffic_switches.delivered(dispatch(card(kind,db_path,now,limit), send, db_path, now, kind),db_path)
+        text=card(build,db_path,now,limit)
+        sent=traffic_switches.delivered(dispatch(_late(text,bool(card_day)) if late else text, send, db_path, now, kind),db_path)
+        if card_day:   # yesterday's evening card is now told (or was tried): never again
+            with connect(db_path) as conn:
+                conn.execute("INSERT OR IGNORE INTO message_sends(day,hash,kind,delivered,ts) VALUES(?,?,?,?,?)",
+                             (card_day,'late-evening-'+card_day,'evening',int(bool(sent)),None))
         if sent:
             card_reminders.mark_delivered(reminded,db_path)   # B11-E-1: the week starts only when it was sent
-            if kind=='evening':
+            if build=='evening':
                 gumroad_retitle.mark_reported(rendered,db_path)
                 listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('live_rebuild').mark_reported(db_path); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1
             with connect(db_path) as conn:
                 conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?) AND (category!=? OR ?)',
-                             (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,kind=='evening'))
+                             (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,build=='evening'))
         return sent
     finally:
         gumroad_retitle.RENDERED.reset(token)
         listing_repairs.RENDERED.reset(shop_token)
         selltest_auto.RENDERED.reset(decided_token)
-        if kind=='evening' and locals().get('sent'):
+        if build=='evening' and locals().get('sent'):
             selltest_auto.mark_reported(decided,db_path)   # CUD-1: only after the evening card was delivered
         traffic_switches.RENDERED.reset(traffic_token)
         card_reminders.RENDERED.reset(reminder_token)
