@@ -1,0 +1,74 @@
+diff --git a/owner_todo.py b/owner_todo.py
+index 24bd45e..1de131a 100644
+--- a/owner_todo.py
++++ b/owner_todo.py
+@@ -203,6 +203,12 @@ def _store(db_path):
+     return out
+ 
+ 
++def _pins_rss(db_path):
++    """P3-A-1: ONE row with the Pinterest RSS clicks after the website is LIVE (pinterest_rss.todo_rows)."""
++    import pinterest_rss
++    return pinterest_rss.todo_rows(db_path)
++
++
+ def _holds(db_path):
+     import repair_holds
+     out = []
+@@ -218,7 +224,8 @@ STALE_DAYS = 14
+ STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
+ KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
+               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
+-              'profile': 'profile sections', 'outside': 'outside check'}
++              'profile': 'profile sections', 'outside': 'outside check',
++              'pinsrss': 'Pinterest RSS'}
+ 
+ 
+ def _age_days(since, now):
+@@ -236,7 +243,7 @@ def _all(db_path=None, now=None):
+     'stale' (older than 14 days or its product is not on the store) or 'done'."""
+     done = _done(db_path)
+     found = []
+-    for source in (_hidden, _profile, _outside, _doctor, _rd, _files, _designs, _board, _holds, _store):
++    for source in (_hidden, _profile, _outside, _doctor, _rd, _files, _designs, _board, _holds, _store, _pins_rss):
+         try:
+             found += source(db_path)
+         except Exception:
+diff --git a/tg_pinterest.py b/tg_pinterest.py
+index a03dc99..7506045 100644
+--- a/tg_pinterest.py
++++ b/tg_pinterest.py
+@@ -20,7 +20,10 @@ def guide():
+ 
+ @owner_reply
+ def handle(text,ctx):
+-    if not re.fullmatch(r'/?pinterest(?:@\w+)?(?:\s+guide)?',str(text).strip(),re.I):return None
++    if not re.fullmatch(r'/?pinterest(?:@\w+)?(?:\s+(?:guide|rss))?',str(text).strip(),re.I):return None
+     owner=os.environ.get('TELEGRAM_CHAT_ID','').strip()
+     if not owner or str(ctx.get('chat_id'))!=owner:return None
++    if str(text).strip().lower().endswith('rss'):   # P3-A-1: token lekunda RSS auto-publish clicks
++        import pinterest_rss
++        return {'text':pinterest_rss.owner_steps(ctx.get('db_path'))+'\nNext: Todo done pins rss'}
+     return {'text':guide()}
+diff --git a/tg_todo.py b/tg_todo.py
+index 895a615..7bed255 100644
+--- a/tg_todo.py
++++ b/tg_todo.py
+@@ -10,6 +10,7 @@ _DONE_PROFILE = re.compile(r'todo done profile sections')   # W6-A-2: one row, n
+ _DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside check, one row
+ _DONE_DOCTOR = re.compile(r'todo done notes (\d+)')   # W6-J-1: one Doctor proposal by its number
+ _DONE_RD = re.compile(r'todo (yes|no) rd (\d+)')   # W6-K-1: one R&D scout idea, approve or reject
++_DONE_PINS = re.compile(r'todo done pins rss')   # P3-A-1: Pinterest RSS feeds connected, one row
+ 
+ 
+ @owner_reply
+@@ -38,6 +39,9 @@ def handle(text, ctx):
+         if doctor_proposals.close(doctor.group(1), ctx.get('db_path')):
+             return {'text': f"Sari, Doctor #{doctor.group(1)} ni /todo nunchi teesesanu; code maarchaledu.\nNext: /todo"}
+         return {'text': f"Doctor #{doctor.group(1)} open ga ledu.\nNext: /todo"}
++    if _DONE_PINS.fullmatch(word):
++        owner_todo.mark_done('pinsrss', 'connect', ctx.get('db_path'), ctx.get('now'))
++        return {'text': 'Sari, Pinterest RSS ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
+     if _DONE_PROFILE.fullmatch(word):
+         owner_todo.mark_done('profile', 'sections', ctx.get('db_path'), ctx.get('now'))
+         return {'text': 'Sari, profile sections ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}

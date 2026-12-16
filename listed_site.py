@@ -158,6 +158,11 @@ def build(db_path=None, site_dir=None, products_dir=None):
         extra_urls.extend(site_trust.urls(base))
     except Exception:
         pass
+    try:   # P3-A-1: Pinterest auto-publish RSS (one feed per board) for the visible products
+        import pinterest_rss
+        pinterest_rss.build(site,models,base,db_path)
+    except (OSError,ValueError,KeyError) as exc:
+        import logging;logging.getLogger('listed_site').warning('pin feeds skipped: %s',type(exc).__name__)
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
     try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand
         __import__('shop_front').write_plan(models, products/'shop-front', db_path)
