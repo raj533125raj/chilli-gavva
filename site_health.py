@@ -12,8 +12,11 @@ Read-only. After a publish request (a newer publish-content result than our last
 publish-content result).
 """
 import datetime as dt
+import html
+import re
 import urllib.error
 import urllib.request
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 STATE_KEY = 'site_health'
 USER_AGENT = 'chilli-site-health/1.0 (+read-only home page check)'
@@ -47,6 +50,65 @@ def http_get(url, timeout=15):
         finally:
             exc.close()
         return int(exc.code), body
+
+
+MAX_PAGES = 60          # B12-C: bounded crawl of OUR OWN site only
+MAX_PRODUCT_LINKS = 60  # one plain GET per Gumroad product link found on those pages
+BROKEN_KEY = 'site_broken_links'
+_SKIP_EXT = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.css', '.js', '.xml', '.txt', '.json', '.ico', '.zip', '.pdf')
+
+
+def _plain(url):
+    parts = urlsplit(url)
+    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, '', ''))
+
+
+def _product_link(url):
+    parts = urlsplit(url)
+    host = (parts.hostname or '').lower()
+    return (parts.scheme == 'https' and (host == 'gumroad.com' or host.endswith('.gumroad.com'))
+            and re.fullmatch(r'/l/[^/]+/?', parts.path or '') is not None)
+
+
+def link_check(base, fetch):
+    """B12-C: read every page of our public site (same base, at most MAX_PAGES) and every Gumroad product link on
+    them (at most MAX_PRODUCT_LINKS), one plain GET each. Returns (pages OK, [broken urls])."""
+    root = base.rstrip('/') + '/'
+    queue, seen, pages, broken, products = [root], {root}, [], [], []
+    while queue and len(pages) + len(broken) < MAX_PAGES:
+        url = queue.pop(0)
+        try:
+            code, body = fetch(url)
+        except (OSError, ValueError):
+            code, body = 0, ''
+        if classify(code, body) != 'live':
+            broken.append(url)
+            continue
+        pages.append(url)
+        for href in re.findall(r'href=["\']([^"\'#]+)', str(body)):
+            target = urljoin(url, html.unescape(href).strip())
+            if _product_link(target):
+                if _plain(target) not in products:
+                    products.append(_plain(target))
+            elif target.startswith(root) and not urlsplit(target).query:
+                clean = _plain(target)
+                if clean not in seen and not clean.lower().endswith(_SKIP_EXT):
+                    seen.add(clean)
+                    queue.append(clean)
+    for url in products[:MAX_PRODUCT_LINKS]:
+        try:
+            code, body = fetch(url)
+        except (OSError, ValueError):
+            continue            # timeout: unknown, never called broken
+        if code == 404 or code == 410 or (code == 200 and 'page not found' in str(body).lower()[:4000]):
+            broken.append(url)
+    return pages, broken
+
+
+def broken_links(db_path=None):
+    """Plain product links the last check found broken: the next site build leaves them out."""
+    import gumroad_autolist as auto
+    return {_plain(u) for u in (auto.get(BROKEN_KEY, [], db_path) or []) if isinstance(u, str)}
 
 
 def classify(code, body):
@@ -105,6 +167,10 @@ def run(db_path=None, now=None, fetch=None):
     if state == 'live' and previous.get('state') != 'live':
         row['live_since'] = day
         auto.put(TOLD_KEY, '', db_path)   # a later break is told again once
+    if state == 'live' and (why.startswith('after publish') or 'pages' not in previous):
+        pages, broken = link_check(url.rstrip('/'), fetch)   # B12-C: every page + product link, after a publish
+        row.update(pages=len(pages), broken=len(broken), links_day=day)
+        auto.put(BROKEN_KEY, [u for u in broken if _product_link(u)], db_path)
     auto.put(STATE_KEY, row, db_path)
     return row
 
@@ -130,6 +196,11 @@ def evening_line(db_path=None, now=None):
     row = saved(db_path)
     day = auto.local_day(now)
     if row.get('state') == 'live':
+        if 'pages' in row and row.get('links_day') == day and (row.get('live_since') == day or row.get('broken')):
+            if row.get('broken'):
+                return (f"Website: {row['pages']} pages, {row['broken']} broken links — next build lo teesestanu "
+                        "(/site status)")
+            return f"Website live ✅ {str(row.get('url') or '').rstrip('/')} — {row['pages']} pages, 0 broken"
         return ('Website live ✅ ' + str(row.get('url') or '').rstrip('/')) if row.get('live_since') == day else ''
     if not setup_missing(db_path):
         return ''
@@ -174,6 +245,8 @@ def status_lines(db_path=None):
     words = {'live': 'LIVE ✅', 'off': 'OFF ❌ (404 / Site not found)', 'error': 'check fail (timeout/error)'}
     if row.get('state'):
         lines = [f"Website check: {words.get(row['state'], row['state'])} {row.get('day', '')}"]
+        if 'pages' in row:
+            lines.append(f"Links check {row.get('links_day', '')}: {row['pages']} pages, {row.get('broken', 0)} broken")
     else:
         lines = ['Website check: inka jaragaledu']
     step = missing_step(db_path)

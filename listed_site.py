@@ -35,6 +35,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
         source=selltest_site.safe_path(products,Path('lead-samples')/parent['folder'])
         if source.is_dir():samples[parent['id']]=(sample['aid'],source)
     blogs={row['aid'] for row in site_seo.blog_rows(db_path)}
+    import site_health
+    broken=site_health.broken_links(db_path)   # B12-C: product links the last site check found broken
     built=[]
     models=[]
     # Pass 1: the checked page models of every listed pack.
@@ -59,6 +61,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
                 model['sample_aid']=samples[pack['id']][0]
                 model['sample_url']=sample_link
                 model['sample_page']=base+'/sample-'+str(model['sample_aid'])+'/'
+        if broken and any(site_health._plain(str(model.get(k) or '')) in broken for k in ('link','full_link')):
+            continue   # B12-C: a page whose buy link is gone is removed until the link works again
         slug=f'listed-{pack["id"]}'
         model['url']=base+'/'+slug+'/'
         model["format"]=pack["format"]
@@ -74,6 +78,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         page=selltest_site.render(model)
         page=page.replace('</body>',__import__('public_channel').html_link(db_path)+'</body>')
         bundle=bundle_back.get(model['pack_id'])
+        if bundle and site_health._plain(bundle[1]) in broken:bundle=None
         if bundle:   # COB-1: a single pack page links back to its listed bundle
             page=page.replace('</body>','<p><a href="'+html.escape(__import__('utm').tag(bundle[1],'site'),quote=True)+'">Also in a bundle: '+html.escape(bundle[0])+'</a></p></body>',1)
         if model.get('blog'):
