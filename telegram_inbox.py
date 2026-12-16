@@ -2555,8 +2555,9 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
 
         if "voice" in msg or "audio" in msg:
             # CUB-1: a voice note is handled exactly like the same typed message ("Nenu vinnadi: ..." first).
-            import voice_notes
-            voice_notes.handle(token, owner_chat_id, upd, msg, db_path=db_path, stats=stats)
+            # P4-A-1: Whisper first, AI router (Gemini audio) fallback; the text is saved in the Media Inbox.
+            import voice_command
+            voice_command.handle(token, owner_chat_id, upd, msg, db_path=db_path, stats=stats)
             handled += 1
             continue
 
