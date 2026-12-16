@@ -38,6 +38,10 @@ def build(parent, aid, db_path, products_dir):
     import listing_description
     copy={'who_for':['People considering '+parent.name+' who want to try its layout before choosing the full version.']}
     text=listing_description.make(folder,copy,fields['description'])
+    import cowork_samples   # W6-F-1: a Cowork sample title/text only when it passes the same truth check
+    picked=cowork_samples.fit_for(receipt['url'],folder)
+    if picked:
+        fields['title'],text=picked
     # CUA0-1: every sample's file facts are the same 3-page PDF, so the facts-only opening alone is shared by all
     # samples ("same first sentence" truth hold). The first sentence names the paid pack it previews (true, unique).
     pages=len(sample_pdf.pdf_pages(Path(folder)/'sample.pdf'))

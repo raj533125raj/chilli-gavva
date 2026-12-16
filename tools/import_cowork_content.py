@@ -3,6 +3,7 @@
     python3 tools/import_cowork_content.py pins     SRC_PINS_DIR     [--hidden pack-12,pack-13] [--out pin_texts.json]
     python3 tools/import_cowork_content.py articles SRC_DIR [SRC_DIR ...] [--hidden ...] [--out site_articles]
     python3 tools/import_cowork_content.py channel  POSTS.md [TABLE.md ...] [--hidden ...] [--out cowork_content/channel_posts.json]
+    python3 tools/import_cowork_content.py samples  SRC_SAMPLES_DIR [--hidden ...] [--out cowork_content/sample_texts.json]
 
 kinds (all Cowork text is UNTRUSTED and goes through cowork_gate first):
   pins      path-e pin files (### Pin N, Title / Description lines) -> pin_texts.json, the pin queue
@@ -11,6 +12,8 @@ kinds (all Cowork text is UNTRUSTED and goes through cowork_gate first):
             queue puts into /list as drafts (owner approves; 24 h rule unchanged)
   channel   Telegram channel posts (numbered post blocks or the day table) -> cowork_content/channel_posts.json,
             then cowork_channel.queue() puts them into /list as drafts. Nothing is posted by this tool.
+  samples   free-sample listing texts (Title + 3-line description) -> cowork_content/sample_texts.json, used by
+            the existing free sample build (cowork_samples.fit: the same truth check as every new listing)
 Hidden / unlisted product codes (--hidden) are dropped (posts, pins) or unlinked (articles), and every drop is
 printed. Product links are never kept as raw store URLs: codes only.
 """
@@ -181,9 +184,62 @@ def import_channel(sources, out_path, hidden=frozenset()):
     return len(posts), dropped
 
 
+def parse_sample(text):
+    """{'title', 'lines'} from a free-sample file: the line under '## Title', the '1. ...' lines under
+    '## 3-line description'. The ' — 55 chars' counter after the title is not part of the title."""
+    title, lines, part = "", [], None
+    for line in str(text).splitlines():
+        low = line.strip().lower()
+        if line.startswith("## "):
+            part = "title" if low.startswith("## title") else "desc" if "description" in low else None
+            continue
+        if part == "title" and line.strip() and not title:
+            title = re.sub(r"\s*[—-]\s*\d+\s*chars?\s*$", "", line.strip())
+        elif part == "desc":
+            match = re.match(r"\s*\d+\.\s+(.+)", line)
+            if match:
+                lines.append(match.group(1).strip())
+    return {"title": title, "lines": lines}
+
+
+def import_samples(source, out_path, hidden=frozenset()):
+    out_path = Path(out_path)
+    data = json.loads(out_path.read_text(encoding="utf-8")) if out_path.is_file() else {}
+    imported, dropped = 0, []
+    for path in sorted(Path(source).glob("pack-*.md")):
+        code = path.stem
+        if code in hidden:
+            dropped.append(f"{code}: hidden or unlisted product, sample text not kept")
+            continue
+        sample = parse_sample(path.read_text(encoding="utf-8"))
+        problems = []
+        if not sample["title"] or len(sample["title"]) > 70:
+            problems.append("title missing or over 70 characters")
+        else:
+            problems += cowork_gate.title_problems(sample["title"])
+        if len(sample["lines"]) != 3:
+            problems.append("description is not 3 lines")
+        for line in sample["lines"]:
+            clean, removed = cowork_gate.clean(line)
+            if removed or clean != line:
+                problems.append("description line failed the Cowork gate")
+                break
+        import sell_ready
+        if any(sell_ready.check_money_text(text) for text in [sample["title"]] + sample["lines"]):
+            problems.append("money amount")
+        if problems:
+            dropped += [f"{code}: {problem}" for problem in problems]
+            continue
+        data[code] = {"title": sample["title"], "description": "\n".join(sample["lines"])}
+        imported += 1
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return imported, dropped
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("kind", choices=("pins", "articles", "channel"))
+    parser.add_argument("kind", choices=("pins", "articles", "channel", "samples"))
     parser.add_argument("sources", nargs="+")
     parser.add_argument("--hidden", default="", help="comma list of hidden or unlisted store codes (pack-NN)")
     parser.add_argument("--out", default="")
@@ -195,6 +251,10 @@ def main(argv=None):
     elif args.kind == "articles":
         count, dropped = import_articles(args.sources, args.out or str(ROOT / "site_articles"), hidden)
         label = "articles"
+    elif args.kind == "samples":
+        count, dropped = import_samples(args.sources[0], args.out or str(ROOT / "cowork_content" / "sample_texts.json"),
+                                        hidden)
+        label = "free sample texts"
     else:
         count, dropped = import_channel(args.sources, args.out or str(ROOT / "cowork_content" / "channel_posts.json"),
                                         hidden)
