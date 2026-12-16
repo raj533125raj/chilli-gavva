@@ -1,0 +1,18 @@
+P1-B-1 optional: name the Start here guide every built pack has (true: buyer_use.guide).
+If applied, update the exact-payload asserts in tests/test_cxha_unique.py:51 and tests/test_qa_checker.py:159
+(reason: the saved Draft now also carries this true sentence). Without it, AI Drafts that omit the guide
+score buyer conviction < 6 on the no-AI council.
+
+diff --git a/workforce.py b/workforce.py
+index a608a8be..43865c92 100644
+--- a/workforce.py
++++ b/workforce.py
+@@ -550,6 +550,8 @@ def step_draft(task, ctx):
+     import format_registry
+     import product_builder
+     text = with_format_line(topic, text)
++    import draft_labels   # P1-B-1: name the Start here guide every built pack really has (buyer_use.guide)
++    text = draft_labels.add_guide_line(text)
+     approval_id = guardrails.request_approval("public_draft", f"Draft: {topic[:60]} (v{version_id}, {mode})",
+                                               text, db_path=ctx["db_path"])
+     conn = connect(ctx["db_path"])
