@@ -159,8 +159,9 @@ class TelegramTests(Base):
             call = lambda text: telegram_inbox.call_plugins(text, "t", SAMPLE_CHAT_ID, db_path=self.db)[1]["text"]
             self.assertIn("@name ivvandi", call("/memechannel memes"))
             self.assertIn("@my_memes", call("/memechannel @My_Memes"))
-            self.assertIn("ee roju 0/7", call("/memes limit 7"))
-            self.assertIn("ee roju 0/20", call("/memes limit 99"))
+            # P4-D-1: owner target is 1-3 memes a day, so the cap is 3 (was 20); still clamps both ways.
+            self.assertIn("ee roju 0/2", call("/memes limit 2"))
+            self.assertIn("ee roju 0/3", call("/memes limit 99"))
             self.assertIn("Memes: OFF", call("/memes off"))
             status = call("/memes status")
         self.assertLessEqual(len(status.splitlines()), 5)

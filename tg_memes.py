@@ -4,7 +4,9 @@
   /memes status              channel, today's posts / daily limit, waiting memes, store size
   /memes on | off            posting on/off (intake keeps working)
   /memes mode on | off       every photo the owner sends goes to the memes (no caption needed)
-  /memes limit N             memes per day (1-20, default 5)
+  /meme                      then forward memes: photos in the next 10 min are saved (P4-D-1)
+  /meme stats                posted today / 7 days / all, waiting, failed
+  /memes limit N             memes per day (1-3, default 3)
   /memechannel @name | off   the owner's own meme channel (bot must be admin there)
 """
 from __future__ import annotations
@@ -20,6 +22,8 @@ PRIORITY = 5      # a photo while memes mode is ON must reach this plugin before
 COMMANDS = [
     {"cmd": "/meme", "words": [], "help_en": "Photo with caption /meme = save for the meme channel",
      "help_te": "Photo ki caption /meme petti pampithe meme channel ki save chestanu"},
+    {"cmd": "/meme stats", "words": ["meme stats", "memes stats"], "help_en": "Meme numbers: today, 7 days, waiting",
+     "help_te": "Meme lekkalu: ee roju, 7 rojulu, waiting"},
     {"cmd": "/memes", "words": ["memes status", "memes off", "memes on"],
      "help_en": "Meme channel: status | on | off | mode on/off | limit N",
      "help_te": "Meme channel: status | on | off | mode on/off | limit N"},
@@ -28,6 +32,7 @@ COMMANDS = [
 ]
 
 _MEME = re.compile(r"^\s*/meme(?:@\w+)?\s*$", re.IGNORECASE)
+_STATS = re.compile(r"^\s*/?memes?(?:@\w+)?\s+stats\s*$", re.IGNORECASE)
 _MEMES = re.compile(r"^\s*/?memes(?:@\w+)?(?:\s+(status|on|off|mode\s+on|mode\s+off|limit\s+\d+))?\s*$", re.IGNORECASE)
 _CHANNEL = re.compile(r"^\s*/?memechannel(?:@\w+)?(?:\s+(\S+))?\s*$", re.IGNORECASE)
 
@@ -76,16 +81,24 @@ def handle(text, ctx):
     message = ctx.get("message") or {}
     db = ctx.get("db_path")
     has_image = _image_item(message) is not None
-    if has_image and (_MEME.match(raw) or (not raw and meme_channel.get("mode", False, db))):
+    if has_image and (_MEME.match(raw) or (not raw and (meme_channel.get("mode", False, db)
+                                                       or meme_channel.armed(db, ctx.get("now"))))):
         if not _owner(ctx):
             return {"text": "Memes owner chat lo matrame."}
         result = _take_image(message, ctx)
         return {"text": meme_channel.add_reply(result, db) + "\nNext: /memes status chudandi."}
     if has_image:
         return None
+    if _STATS.match(raw):
+        if not _owner(ctx) or (not raw.startswith("/") and not raw.lower().startswith(("meme stats", "memes stats"))):
+            return None
+        return {"text": meme_channel.stats_text(db, ctx.get("now"))}
     if _MEME.match(raw):
-        return {"text": "Photo ki caption /meme petti pampandi (forward chesina meme kuda ok).\n"
-                        "Next: /memes status chudandi."}
+        if not _owner(ctx):
+            return None
+        meme_channel.arm(db, ctx.get("now"))
+        return {"text": f"Sare; ippudu {meme_channel.ARM_MINUTES} min lo pampina/forward chesina photos memes ki save chestanu.\n"
+                        "Leda photo ki caption /meme petti pampandi.\nNext: /meme stats chudandi."}
     m = _CHANNEL.match(raw)
     if m:
         if not _owner(ctx):
