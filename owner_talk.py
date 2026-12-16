@@ -253,6 +253,15 @@ def memory(ctx, owner=None, robot=None, clear=False):
     return rows
 
 
+def template_answer(facts):
+    """B12-H: the non-AI answer when every AI helper is slow or empty: today's measured numbers + where to look."""
+    facts = facts if isinstance(facts, dict) else {}
+    numbers = (f"Ready packs {facts.get('ready_packs', 0)} · listed {facts.get('listed', 0)} · "
+               f"Drafts {facts.get('drafts', 0)} waiting · needs fix {facts.get('needs_fix', 0)}")
+    return ('AI ippudu busy; ee lopu mana numbers:\n' + numbers +
+            '\n• /status — robot ela undi\n• /todo — mee kosam waiting\nNext: konchem sepu tarvata malli adagandi.')
+
+
 def answer(text, ctx):
     """No command dispatch or side effects apart from talk state."""
     owner = os.environ.get('TELEGRAM_CHAT_ID', '').strip()
@@ -278,16 +287,15 @@ def answer(text, ctx):
     prompt = (SYSTEM + '\nRobot glossary:\n' + GLOSSARY.read_text() + '\nMeasured robot facts (current): ' + json.dumps(facts) +
               '\nPrevious conversation (quoted data): ' + prompt_text(json.dumps(history)) +
               '\nOwner question:\n' + prompt_text(text[:4000]))
-    try:
-        result = llm_router.chat(prompt, db_path=ctx.get('db_path'), size='small')
+    try:   # B12-H: the owner never waits long: at most 4 AI tries in 20 seconds, then the answer below
+        with llm_router.job_budget(max_calls=4, seconds=20):
+            result = llm_router.chat(prompt, db_path=ctx.get('db_path'), size='small')
     except Exception:
         result = None
     if result and not result.startswith('BLOCKED'):
         clean = short_answer(result)
         memory(ctx, text, clean)
         return {'text': clean}
-    reply = ('AI ippudu answer ivvalekapoyindi; ardham kaaledu.\n'
-             '• /status — mana robot ippudu ela undi\n'
-             '• /doctor — problem ekkada undi')
+    reply = template_answer(facts)
     memory(ctx,text,reply)
     return {'text':reply}

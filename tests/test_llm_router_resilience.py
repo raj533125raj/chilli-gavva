@@ -261,6 +261,8 @@ class RouterResilienceTests(RouterTestCase):
                  (urllib.error.URLError("private"), "network"), (http_error(401), "authentication")]
         for index, (result, kind) in enumerate(cases):
             effects = {"side_effect": result} if isinstance(result, Exception) else {"return_value": result}
+            if kind == "empty_response":   # B12-H: an empty answer is asked once more (a fresh empty reply)
+                effects = {"side_effect": [answer(""), answer("")]}
             model = "model-" + str(index)
             with self.subTest(kind=kind), patch("urllib.request.urlopen", **effects):
                 self.assertIsNone(self.call(model))

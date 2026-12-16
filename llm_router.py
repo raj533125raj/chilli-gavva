@@ -208,6 +208,9 @@ def job_budget(max_calls=8, seconds=180):
         yield
     finally:
         reset_job_budget(tokens)
+
+
+def set_job_budget(max_calls=8, seconds=180):
     """Set per-job AI budget in current context. Returns reset tokens."""
     tokens = (
         _JOB_MAX_CALLS.set(max(0, int(max_calls))),
@@ -590,6 +593,8 @@ def _groq_call(prompt: str, api_key: str, model: str, timeout: float = _TIMEOUT)
         text, status = _request_json(req, "Groq", model, timeout, _chat_parse)
         if text:
             return text
+        if attempt == 1 and _LAST_FAILURE_KIND.get() == "empty_response":
+            continue   # B12-H: an empty answer gets ONE retry, then the next model / provider
         if status != 429:
             return None
         if _LAST_FAILURE_KIND.get() == "quota":
@@ -614,6 +619,9 @@ def _openai_style_call(url: str, api_key: str, model: str, prompt: str, name: st
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.7}
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
     text, status = _request_json(req, name, model, timeout, _chat_parse)
+    if not text and _LAST_FAILURE_KIND.get() == "empty_response":   # B12-H: one retry on an empty answer
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
+        text, status = _request_json(req, name, model, timeout, _chat_parse)
     if status == 429:
         _note_429(name)
     return text, status
@@ -1159,6 +1167,21 @@ def provider_reason_lines(db_path=None):
             reason = "check inka ledu — owner: AI health check run cheyyandi"
         lines.append(name + ": " + reason)
     return lines
+
+
+def down_today_lines(db_path=None, now=None):
+    """B12-H: reason lines only for helpers whose LAST answer today failed (one line each); [] when all answered."""
+    import time as _time
+    stamp = now.timestamp() if isinstance(now, datetime.datetime) else (now if isinstance(now, (int, float)) else _time.time())
+    today = datetime.datetime.fromtimestamp(stamp, datetime.timezone.utc).date()
+    latest = {}
+    for name, _, state in provider_state.snapshots(_state_path(db_path)):
+        seen = state.get("observed_at") or 0
+        if seen and (name not in latest or seen > latest[name][0]):
+            latest[name] = (seen, state)
+    down = {name for name, (seen, state) in latest.items()
+            if not state.get("last_ok") and datetime.datetime.fromtimestamp(seen, datetime.timezone.utc).date() == today}
+    return [line for line in provider_reason_lines(db_path) if line.split(":", 1)[0] in down]
 
 
 def get_provider_health(db_path=None, checked_at=None):

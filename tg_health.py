@@ -88,12 +88,12 @@ def handle_health(text: str, ctx: Dict[str, Any]) -> Dict[str, Any]:
         card = '\n'.join(rows[:at] + [stages] + rows[at:])
 
     import llm_router
-    configured = {row['provider'] for row in llm_router.provider_status(db_path) if row['configured']}
-    observed = {p for p,_,state in llm_router.provider_state.snapshots(llm_router._state_path(db_path)) if state.get('observed_at')}
-    providers = [line for line in llm_router.provider_reason_lines(db_path) if line.split(':',1)[0] in configured|observed]
+    # B12-H: only the AI helpers that are down TODAY (a helper that answers, or one without a key, is not news here)
+    providers = llm_router.down_today_lines(db_path, now_dt)
     if providers:
-        health_rows = [row for row in card.splitlines() if not row.startswith('Next:')]
-        card = '\n'.join([' · '.join(health_rows)]+providers[:3]+['Next: /logs lo run chudochu.'])
+        rows = card.splitlines()
+        at = next((i for i, row in enumerate(rows) if row.startswith('Next:')), len(rows))
+        card = '\n'.join(rows[:at] + ['AI down ee roju: ' + line for line in providers[:3]] + rows[at:])
     if callable(send_text):
         send_text(card)
         for start in range(3,len(providers),4):

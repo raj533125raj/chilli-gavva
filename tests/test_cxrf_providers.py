@@ -72,12 +72,16 @@ class ProviderRecovery(RouterTestCase):
         import runtime_health
         chat=str(int('1234' '5678'));texts=[]
         ctx=dict(db_path=self.db,chat_id=chat,send_text=lambda text,keyboard=None:texts.append(text) or True)
+        # B12-H: /health names only the helper that is down today (Gemini); a working one (Groq) is not news
+        state.observe('Gemini','model',False,'timeout',path=self.db)
+        state.observe('Groq','model',True,path=self.db)
         with patch.dict(os.environ,{'TELEGRAM_CHAT_ID':chat,'GROQ_API_KEY':'fixture','GEMINI_API_KEY':'fixture','CF_API_TOKEN':'fixture','CF_ACCOUNT_ID':'account'},clear=True), patch.object(inbox,'build_plugin_ctx',return_value=ctx), patch('daily_report._clock_status',return_value={}):
             handled,reply=inbox.call_plugins('/health','unused',chat,db_path=self.db)
         self.assertTrue(handled)
         text='\n'.join(texts)
-        for provider in ('Groq:','Gemini:','Cloudflare:'):
-            self.assertIn(provider,text)
+        self.assertIn('AI down ee roju: Gemini:',text)
+        for provider in ('Groq:','Cloudflare:'):
+            self.assertNotIn(provider,text)
         self.assertEqual(text.count('Door bell:'),1)
         self.assertTrue(all(len(text.splitlines())<=5 for text in texts))
 
