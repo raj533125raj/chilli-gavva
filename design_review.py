@@ -167,6 +167,40 @@ def prepare(db_path=None, products_dir=None, now=None, limit=MAX_NEW_PER_DAY):
     return new
 
 
+def queue(aid, product_id, url, folder, db_path=None, now=None):
+    """B12-A: a sell-test Change asks for new designs of ONE live pack now (outside the nightly 3 new).
+    Same review as prepare(): drawn into <pack>/premium/, then 'pending' until the owner's /pics Approve.
+    True when designs of pack aid wait for the owner (new or already waiting)."""
+    import shutil
+    import tempfile
+    import mockups
+    with connect(db_path) as conn:
+        if conn.execute("SELECT 1 FROM design_reviews WHERE aid=? AND state IN ('pending','approved')",
+                        (int(aid),)).fetchone():
+            return True
+    if not mockups.available():
+        return False
+    tmp = tempfile.mkdtemp(prefix="chilli-design-review-")
+    try:
+        _draw(folder, tmp)
+    except Exception as exc:
+        print(f"Design review: pack #{aid} skipped ({type(exc).__name__})")
+        return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    after = after_images(folder)
+    if len(after) < 3:
+        return False
+    digest = _digest(after)
+    with connect(db_path) as conn:
+        if conn.execute("SELECT 1 FROM design_reviews WHERE aid=? AND digest=?", (int(aid), digest)).fetchone():
+            return False          # the same designs were already decided (a Reject is never asked again)
+        conn.execute("INSERT INTO design_reviews (aid, product_id, url, digest, folder, state, created) "
+                     "VALUES (?,?,?,?,?,'pending',?)", (int(aid), str(product_id), url, digest, str(folder),
+                                                        _day(now) + _now(now).strftime("T%H:%M:%S")))
+    return True
+
+
 def pending(db_path=None):
     with connect(db_path) as conn:
         rows = conn.execute("SELECT aid, folder, digest FROM design_reviews WHERE state='pending' ORDER BY aid").fetchall()
@@ -255,18 +289,23 @@ def apply_approved(db_path=None, client=None, now=None, limit=MAX_APPLY_PER_DAY)
     if not _allowed(db_path):
         return []
     day = _day(now)
+    import listing_repairs
     with connect(db_path) as conn:
-        used = conn.execute("SELECT COUNT(*) FROM design_reviews WHERE applied_day=?", (day,)).fetchone()[0]
+        # B12-A: one shared ledger: store changes by the repair / retitle / sell-test jobs count here too.
+        used_ids = listing_repairs.used_products(conn, day)
+        used = len(used_ids)
         todo = conn.execute("SELECT aid, product_id, url, digest, folder FROM design_reviews WHERE state='approved' "
                             "ORDER BY decided, aid").fetchall()
     done = []
     for aid, product_id, url, digest, folder in todo:
-        if used >= limit or not _allowed(db_path):
+        if not _allowed(db_path):
             break
+        if str(product_id) not in used_ids and used >= limit:
+            continue              # waits for tomorrow; a product already changed today may still get its images
         images = after_images(_folder(aid, folder))
         if _digest(images) != digest:
             _finish(db_path, aid, digest, "failed", day, "files changed after approve")
-            used += 1
+            used_ids.add(str(product_id)); used = len(used_ids)
             continue
         covers = [p for p in images if not p.endswith("thumb-premium.png")]
         thumb = next((p for p in images if p.endswith("thumb-premium.png")), None)
@@ -286,7 +325,7 @@ def apply_approved(db_path=None, client=None, now=None, limit=MAX_APPLY_PER_DAY)
                 done.append(aid)
         except (gumroad_api.APIError, OSError, ValueError, KeyError) as exc:
             _finish(db_path, aid, digest, "failed", day, type(exc).__name__)
-        used += 1
+        used_ids.add(str(product_id)); used = len(used_ids)
     return done
 
 

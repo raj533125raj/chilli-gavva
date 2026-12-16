@@ -25,9 +25,13 @@ def connect(db_path=None):
 
 
 def used_products(conn, day):
-    used = {r[0] for r in conn.execute('SELECT product_id FROM listing_repairs WHERE day=?', (day,))}
+    used = set()
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_repairs'").fetchone():
+        used.update(r[0] for r in conn.execute('SELECT product_id FROM listing_repairs WHERE day=?', (day,)))
     if conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_retitles'").fetchone():
         used.update(r[0] for r in conn.execute('SELECT product_id FROM listing_retitles WHERE day=?', (day,)))
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='design_reviews'").fetchone():   # B12-A: /pics uploads
+        used.update(str(r[0]) for r in conn.execute('SELECT product_id FROM design_reviews WHERE applied_day=?', (day,)))
     return used
 
 

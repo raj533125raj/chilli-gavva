@@ -107,7 +107,17 @@ class Base(unittest.TestCase):
                 (out / name).write_bytes(b"\x89PNG\r\n\x1a\n" + name.encode())
             return {"variants": 3}
 
+        def queue(aid, product_id, url, folder, db_path=None, now=None):
+            # B12-A: a Change asks the owner's /pics review; the real drawing is tested in test_b12_selltest_change
+            import design_review
+            with design_review.connect(db_path) as conn:
+                conn.execute("INSERT OR IGNORE INTO design_reviews (aid, product_id, url, digest, folder, state, created) "
+                             "VALUES (?,?,?,?,?,'pending','2026-12-07T12:00:00')", (aid, product_id, url, "d", str(folder)))
+            return True
+
         return [mock.patch.object(auto.listing_builder, "build", side_effect=build),
+                mock.patch("design_review.queue", side_effect=queue),
+                mock.patch("title_truth.truth_reasons", return_value=[]),
                 mock.patch("title_tournament.run", side_effect=tournament),
                 mock.patch("cover_variants.make_pack_covers", side_effect=covers),
                 mock.patch("price_advice.save", side_effect=lambda aid, db, prod=None, now=None:
@@ -154,7 +164,9 @@ class RunTests(Base):
         self.assertEqual(self.run_at(DAY7), [(1, 7, "Change")])
         self.assertEqual(self.client.products[pid]["name"], "Daily Focus Planner Pages 1")     # Title B
         self.assertEqual(self.client.products[pid]["short_url"], "https://example.gumroad.com/l/p1")  # same link
-        self.assertIn(("image", pid, "cover_b.png"), self.client.calls)
+        self.assertNotIn("image", [c[0] for c in self.client.calls])        # B12-A: covers wait for /pics Approve
+        import design_review
+        self.assertEqual([p["aid"] for p in design_review.pending(self.db)], [1])
         import gumroad_retitle
         with gumroad_retitle.connect(self.db) as conn:
             self.assertEqual(conn.execute("SELECT state, new_title FROM listing_retitles").fetchall(),
@@ -162,7 +174,8 @@ class RunTests(Base):
         import price_advice
         self.assertEqual(price_advice.get(1, self.db)["suggested_usd"], 4)                    # band low end
         line = selltest_auto.evening_line(self.db, DAY7)
-        self.assertEqual(line, "Sell test: #1 day 7 review — Change (title, cover, price advice)")
+        self.assertEqual(line, "Sell test: #1 day 7 review — kotha title pettanu; cover /pics 1 lo; "
+                               "price advice /price 1 lo")
         self.assertNotRegex(line, r"\$|\d+\s*(usd|dollars)")
         # decided once: the next run does nothing more
         self.assertEqual(self.run_at(DAY7 + dt.timedelta(hours=3)), [])
@@ -211,7 +224,7 @@ class RunTests(Base):
         sent = []
         with mock.patch("gumroad_sales.counts", return_value=[]):
             message_diet.scheduled(lambda text: sent.append(text) or True, self.db, evening)
-            self.assertIn("Sell test: #1 day 7 review — Change", sent[-1])
+            self.assertIn("Sell test: #1 day 7 review — kotha title pettanu", sent[-1])
             self.assertLessEqual(len(sent[-1].splitlines()), 5)
             self.assertEqual(selltest_auto.evening_line(self.db, evening), "")
 

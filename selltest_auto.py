@@ -7,7 +7,7 @@ once at day 14 after listing (owner days, IST):
   Change  enough known views (>= CHANGE_VIEWS) and 0 sales; or day 14 with views unknown and 0 sales:
           1. a new title through the BIG-20 retitle job's table + shared cap (title_tournament, a
              different title than the live one; copy only, same link)
-          2. a new cover variant (cover_variants) uploaded as an extra product image
+          2. new cover designs for the owner's /pics review (design_review; uploaded only after Approve)
           3. price advice inside the private band (price_advice; never changes the store price)
   Drop    day 14, >= DROP_VIEWS known views, 0 sales and already changed at day 7: the product is
           disabled (unlisted) through the official API, never deleted. Undo: /relist N.
@@ -142,8 +142,11 @@ def _retitle(aid, product, pack_dir, client, db_path=None, products_dir=None, no
     pack = auto.listing_builder.build(pack_dir, db_path, auto.selltest.products_root(products_dir))
     excluded = [p.get("name", "") for p in live]
     result = title_tournament.run(pack.pack, pack.kind, aid, pack.name, db_path, now=now, excluded_titles=excluded)
+    import title_truth
+    # B12-A: truth-gated: a new title must still name what is really inside the pack (same rule as the retitle job).
     title = next((t for t in (result.get("B"), result.get("A"))
-                  if t and t.casefold() != str(product.get("name", "")).casefold()), None)
+                  if t and t.casefold() != str(product.get("name", "")).casefold()
+                  and not title_truth.truth_reasons(t, pack_dir)), None)
     url = product.get("short_url") or product.get("url")
     if not title or not url:
         return False
@@ -177,26 +180,12 @@ def _retitle(aid, product, pack_dir, client, db_path=None, products_dir=None, no
     return True
 
 
-def _new_cover(aid, product, pack_dir, client, db_path=None):
-    """Upload one new cover variant (made from the pack's real pages). True when the store shows it."""
-    import cover_variants
-    import gumroad_autolist as auto
-    import listing_audit
-    before = len(listing_audit.image_urls(product))
-    with tempfile.TemporaryDirectory(prefix="chilli-cover-") as tmp:
-        made = cover_variants.make_pack_covers(pack_dir, tmp)
-        covers = sorted(Path(tmp).rglob("cover_*.png"))
-        used = auto.get(f"selltest_cover_{aid}", [], db_path) or []
-        fresh = [c for c in covers if c.name not in used]
-        if not made or not fresh:
-            return False
-        choice = fresh[1] if len(fresh) > 1 and not used else fresh[0]   # cover_a is closest to the live one
-        if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
-            return False
-        client.upload_image(str(product["id"]), choice)
-        auto.put(f"selltest_cover_{aid}", list(used) + [choice.name], db_path)
-    actual = client.get_product(str(product["id"]))
-    return len(listing_audit.image_urls(actual)) > before
+def _queue_cover(aid, product, pack_dir, db_path=None, now=None):
+    """B12-A: a new cover goes through the owner's /pics review (design_review), never straight to the store.
+    True when pack aid has designs waiting for the owner's Approve (new or already waiting)."""
+    import design_review
+    url = product.get("short_url") or product.get("url") or ""
+    return design_review.queue(aid, str(product["id"]), url, pack_dir, db_path, now)
 
 
 def _price_note(aid, db_path=None, products_dir=None):
@@ -257,8 +246,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     except Exception:
                         pass
                     try:
-                        if _new_cover(aid, client.get_product(str(rec["product_id"])), pack_dir, client, db_path):
-                            done.append("cover")
+                        if _queue_cover(aid, product, pack_dir, db_path, now):
+                            done.append("cover review")
                     except Exception:
                         pass
                 if _price_note(aid, db_path, products_dir):
@@ -276,11 +265,15 @@ def run(db_path=None, products_dir=None, now=None, client=None):
 STAGE = {7: "day 7 review", 14: "day 14 result"}
 
 
+_DONE_WORDS = {"title": "kotha title pettanu", "cover": "kotha cover pettanu", "cover review": "cover /pics {aid} lo",
+               "price advice": "price advice /price {aid} lo"}
+
+
 def _verdict(aid, action, done):
     if action == "Drop":
         return f"Drop (/relist {aid})"
-    if action == "Change":
-        return f"Change ({', '.join(done)})" if done else "Change"
+    if action == "Change":   # B12-A: what the robot really did: '#12 kotha title pettanu; cover /pics 12 lo'
+        return "; ".join(_DONE_WORDS.get(d, d).format(aid=aid) for d in done) if done else "Change"
     return "Keep"
 
 

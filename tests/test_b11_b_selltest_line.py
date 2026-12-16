@@ -29,10 +29,10 @@ class SellTestLine(unittest.TestCase):
     def test_per_pack_stage_on_its_day_only(self):
         yesterday = DAY - dt.timedelta(days=1)
         self.save(13, 7, yesterday)
-        self.save(12, 14, DAY, "Change", ["title", "cover"])
+        self.save(12, 14, DAY, "Change", ["title", "cover review"])
         self.save(15, 7, DAY)
         line = selltest_auto.evening_line(self.db, DAY)
-        self.assertEqual(line, "Sell test: #12 day 14 result — Change (title, cover); #15 day 7 review — Keep")
+        self.assertEqual(line, "Sell test: #12 day 14 result — kotha title pettanu; cover /pics 12 lo; #15 day 7 review — Keep")
         self.assertNotIn("7/14", line)
         self.assertNotIn("#13", line)     # yesterday's decision is not repeated today
 
@@ -63,7 +63,7 @@ class SellTestLine(unittest.TestCase):
         self.save(12, 14, DAY, "Change", ["title"])
         self.save(13, 7, DAY - dt.timedelta(days=2))
         text = selltest_auto.status_text(self.db, DAY)
-        self.assertIn("#12 day 14 result — Change (title)", text)
+        self.assertIn("#12 day 14 result — kotha title pettanu", text)
         self.assertIn("#13 day 7 review — Keep", text)
         self.assertLessEqual(len(text.splitlines()), 5)
         self.assertEqual(json.loads(json.dumps(text)), text)
