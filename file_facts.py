@@ -114,6 +114,7 @@ def read(pack):
     facts = {"delivery": zpath.name, "files": [], "buyer_files": [], "formats": [], "sheets": {}, "sheet_count": 0,
              "pages": {}, "pdf_sizes": [], "headings": {}, "nested": {}, "has_readme": False, "has_license": False,
              "license_personal": False, "topic": "", "product_name": "", "buyer": ""}
+    folders = set()
     with zipfile.ZipFile(zpath) as archive:
         if archive.testzip() is not None:
             raise ValueError("product.zip damaged")
@@ -126,6 +127,8 @@ def read(pack):
                 raise ValueError("unsafe path in product.zip")
             ext = Path(base).suffix.lower().lstrip(".")
             facts["files"].append(base)
+            if len(Path(name).parts) > 1:   # W6-D-1: a pack folder inside the ZIP (bundle claims check this)
+                folders.add(Path(name).parts[0])
             low = base.lower()
             if low.startswith("readme"):
                 facts["has_readme"] = True
@@ -155,6 +158,7 @@ def read(pack):
             except (KeyError, zipfile.BadZipFile, ValueError):
                 pass
     facts["formats"].sort()
+    facts["folders"] = sorted(folders)
     facts["sheet_count"] = sum(len(v) for v in facts["sheets"].values())
     words = []
     for name in facts["buyer_files"]:
