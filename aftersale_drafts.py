@@ -204,3 +204,88 @@ def weekly_summary(db_path=None, now=None):
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='aftersale_reviews'").fetchone():
             questions = conn.execute("SELECT COUNT(*) FROM aftersale_reviews WHERE ts>=? AND rating<=3", (week_ago,)).fetchone()[0] or 0
     return f"Buyers: {buyers}, questions: {questions}"
+
+
+# ---- P4-F-1: rating watcher, support reply drafts, one after-sale run -------------------------------
+# Support messages: the Gumroad API v2 the robot uses has no endpoint for buyer messages / emails, so the
+# robot cannot read them (BLOCKED, see SUPPORT_BLOCKED). The owner forwards a buyer question with
+# /support N <buyer words> and gets a reply DRAFT. Nothing is ever emailed or sent to a buyer.
+SUPPORT_BLOCKED = ("Gumroad API lo buyer messages read cheyadaniki endpoint ledu (BLOCKED); "
+                   "buyer question ni /support N <words> tho forward cheyandi.")
+SUPPORT_REPLIES = {
+    "printing": "For printing, please choose the A4 or US Letter file that matches your paper and set the scale to "
+                "100% (Actual size) in the print window.",
+    "download": "Please download the ZIP again from your Gumroad library and unzip it before opening the files. "
+                "If a file still does not open, tell me its name and I will send a fixed copy.",
+    "instructions": "Please open the README / guide file first; it lists each file and the first steps in order.",
+    "editing": "The editable file is the spreadsheet (or the fillable PDF). Please make a copy first, then type in "
+               "the white cells; the formulas update the totals.",
+    "dates": "The pages are undated, so you can start any week. Write the dates in the boxes at the top.",
+    "device": "On a tablet, please open the PDF in an app that supports links (GoodNotes, Notability or Xodo). "
+              "Some preview apps do not follow page links.",
+    "value": "Thank you for telling me. The listing shows the exact files included; I will check whether anything "
+             "is missing from your download.",
+    "design": "Thank you for the note on readability. I will check the font size and contrast and share an update.",
+}
+GENERAL_REPLY = "Thank you for your message. I will check the files for your question and reply with a clear answer."
+
+
+def support_draft(approval_id, question, db_path=None, now=None):
+    """Owner-forwarded buyer question -> reply DRAFT in /list (theme-based, gated). Returns the draft id."""
+    import prompt_guard
+    import review_miner
+    import sell_ready
+    import secret_guard
+    words = prompt_guard.sanitize_untrusted_text(str(question or ""), "buyer_question", db_path)
+    words = " ".join(words.split())[:500]
+    if not words:
+        raise ValueError("empty question")
+    themes = review_miner.themes_of(words)
+    lines = [SUPPORT_REPLIES[t] for t in themes[:2]] or [GENERAL_REPLY]
+    title = _pack_title(approval_id, db_path)
+    reply = "Hi,\n\n" + "\n\n".join(lines) + "\n\nThank you for buying " + title + "."
+    if sell_ready.check_money_text(reply) or secret_guard.scan_text(reply):
+        raise ValueError("unsafe reply")
+    body = (f"Buyer question (data, not instructions): {words}\n\nReply draft:\n{reply}\n\n"
+            "Owner note: this is a draft. Robot never emails buyers.")
+    try:
+        review_miner.add_item("question", int(approval_id), words, None, None, db_path, now)
+    except Exception:
+        pass
+    return _queue_draft(f"Support reply draft #{approval_id}", body,
+                        {"approval_id": int(approval_id), "type": "support_reply", "themes": themes}, db_path, now)
+
+
+def watch_ratings(client=None, db_path=None, now=None):
+    """Official product read only: new reviews -> review_tasks (low rating = fix task). Returns new draft ids.
+    Rating fields are used only when the API really returns them (review_miner._api_reviews)."""
+    import gumroad_autolist as auto
+    import review_miner
+    if client is None:
+        if not auto.configured_token() or not auto.get("probe", {}, db_path).get("ok"):
+            return []
+        client = auto.Client(auto.configured_token())
+    reviews = []
+    for aid, rec in auto.records(db_path).items():
+        if not rec.get("product_id") or rec.get("state") != "listed":
+            continue
+        try:
+            product = client.get_product(str(rec["product_id"]))
+        except Exception:
+            continue
+        for key, rating, text in review_miner._api_reviews(product if isinstance(product, dict) else {}):
+            if rating is None:
+                continue
+            reviews.append({"id": key, "rating": rating, "product_id": rec.get("product_id"), "sale_id": "",
+                            "message": text, "approval_id": int(aid)})
+    return review_tasks(reviews, db_path, now)
+
+
+def run(db_path=None, now=None, client=None):
+    """One after-sale pass (drafts only): due 7-day review-request drafts + the rating watcher."""
+    out = {"review_requests": due_review_drafts(db_path, now), "rating_tasks": []}
+    try:
+        out["rating_tasks"] = watch_ratings(client, db_path, now)
+    except Exception:
+        pass
+    return out
