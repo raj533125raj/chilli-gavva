@@ -161,7 +161,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         pass
     try:   # P3-A-1: Pinterest auto-publish RSS (one feed per board) for the visible products
         import pinterest_rss
-        pinterest_rss.build(site,models,base,db_path)
+        pinterest_rss.build(site,models,base,db_path,products_dir=products)
     except (OSError,ValueError,KeyError) as exc:
         import logging;logging.getLogger('listed_site').warning('pin feeds skipped: %s',type(exc).__name__)
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)

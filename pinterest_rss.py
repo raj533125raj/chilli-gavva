@@ -149,7 +149,7 @@ def feed_xml(board_name, board_desc, base, items):
     return '\n'.join(out)
 
 
-def build(site, models, base, db_path=None, now=None):
+def build(site, models, base, db_path=None, now=None, products_dir=None):
     """Write site/pins/. Returns [(board_slug, feed_url, item_count)]. Without Pillow nothing is written."""
     import gumroad_autolist as auto
     import selltest_site
@@ -165,6 +165,12 @@ def build(site, models, base, db_path=None, now=None):
     first = dict(state.get('first') or {})
     stamp = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc)
     approved = _approved_pins(db_path)
+    visible = [m for m in models if m.get('pack_id') is not None and m.get('url') and not _hidden(m['pack_id'], db_path)]
+    try:   # P3-G-1: checked Cowork pin texts, one new per product per day, as extra feed items
+        import pin_queue
+        queued = pin_queue.release(visible, db_path, now, products_dir)
+    except (OSError, ValueError, KeyError):
+        queued = {}
     boards, keep = {}, set()
     for model in models:
         aid = model.get('pack_id')
@@ -190,6 +196,13 @@ def build(site, models, base, db_path=None, now=None):
             'guid': f'pack-{int(aid)}-{hashlib.sha256(data).hexdigest()[:12]}',
             'first': first[str(aid)], 'pubDate': format_datetime(dt.datetime.fromisoformat(first[str(aid)])),
             'image': base + '/' + FOLDER + '/' + name, 'length': len(data)})
+        for (q_title, q_desc), q_day, q_i in queued.get(aid, []):
+            selltest_site.public_check(q_title + ' ' + q_desc)
+            stamp_q = dt.datetime.fromisoformat(q_day + 'T07:00:00+00:00')
+            boards[slug][2].append({
+                'title': q_title, 'description': q_desc, 'link': pin_link(model['url']),
+                'guid': f'pack-{int(aid)}-q{int(q_i)}', 'first': stamp_q.isoformat(timespec='seconds'),
+                'pubDate': format_datetime(stamp_q), 'image': base + '/' + FOLDER + '/' + name, 'length': len(data)})
     feeds = []
     for slug, (board, board_desc, items) in sorted(boards.items()):
         items.sort(key=lambda it: it['first'])

@@ -5,14 +5,35 @@
    "Put every card and loan in one simple sheet. Enter the minimum payment, log what you paid, and check the balances each month. Not financial advice.",
    "Choose a payment order in the Settings tab. Snowball pays the smallest balance first; avalanche pays the highest rate first. The sheet keeps the numbers in one place.",
    "A payment log for debts: date, debt name, amount and note. Check it weekly to see your progress. No payoff date is promised; the numbers come from what you enter.",
-   "Three steps: enter your debts, log each payment, check the summary. An Excel file you can keep on your own computer. Personal use."
+   "Three steps: enter your debts, log each payment, check the summary. An Excel file you can keep on your own computer. Personal use.",
+   "List each debt with its balance, interest rate and minimum payment. Then log each payment in the same Excel file. Record keeping only. The file does not promise a payoff date.",
+   "A payment log for your debts. Enter the date, which debt you paid, the amount and a short note. Check the log once a month.",
+   "Enter your balances and payments, then see what is left on each debt. The numbers come from what you type in. Personal use.",
+   "Snowball pays the smallest balance first. Avalanche pays the highest rate first. This Excel sheet helps you keep the list in either order. Not debt advice.",
+   "A debt list template with balance, rate and minimum payment in one row per debt. Simple to fill in, easy to update when a balance changes.",
+   "Pick one day each month to look at your debts. This sheet keeps the balances and payments together. It does not promise when you will be debt-free.",
+   "A summary of what you still owe, shown in one place. Update the balances and payments and the summary changes with them. Record keeping only.",
+   "Start the new year with a clear list of what you owe and what you have paid. Use the same file all year for your own records.",
+   "Track credit cards, loans and other balances in one Excel file. Each debt has its own row, with its rate and minimum payment.",
+   "One file for all your debt records: the list, the payments and the summary. Save a copy each month so you can see the changes.",
+   "If you like a clear table, this debt tracker lists each payment with its date and debt. Read the instructions tab first."
   ],
   "titles": [
    "Debt Payoff Tracker Spreadsheet with Payment Log",
    "Track Several Debts in One Spreadsheet",
    "Snowball or Avalanche Debt Tracker for Excel and Sheets",
    "Debt Payment Log Template for Personal Use",
-   "Simple Debt Balance Tracker: List, Log and Review"
+   "Simple Debt Balance Tracker: List, Log and Review",
+   "Track Every Debt in One Spreadsheet, Then Log Each Payment",
+   "Debt Payment Log for Excel: Date, Debt, Amount, Note",
+   "See What Is Left on Each Debt, Month by Month",
+   "Snowball and Avalanche Order Sheet for Personal Records",
+   "Debt List Template for Excel with Balance, Rate and Minimum",
+   "Monthly Debt Check-In Sheet (No Payoff Date Promised)",
+   "Record Your Debt Payments Yourself: No Bank Login Needed",
+   "January Debt Review Spreadsheet for Personal Use",
+   "Debt Tracker for Cards, Loans and Other Balances",
+   "Payment-by-Payment Debt Tracker for Spreadsheet Lovers"
   ]
  },
  "pack-13": {
@@ -21,13 +42,34 @@
    "A plain spreadsheet for freelance invoices. It shows the total billed, received and still owed. Record-keeping only; it does not send invoices.",
    "Keep one list of every client invoice. Update the status when a payment arrives, and check the overdue list each week.",
    "The Client Summary tab shows each client's invoices in one place. Useful when you work with several clients at once.",
-   "Three steps: save your copy, enter each invoice, update the status when paid. Works in Excel; import to Google Sheets if you prefer."
+   "Three steps: save your copy, enter each invoice, update the status when paid. Works in Excel; import to Google Sheets if you prefer.",
+   "Keep a list of the invoices you sent, with due dates and status. The overdue list tab shows unpaid invoices past their due date. It does not send invoices.",
+   "See which invoices are still unpaid and when they were due. Enter each invoice you sent and mark it paid when the money arrives.",
+   "A log for freelancers who create their own invoices in another tool. Copy the invoice number, client and amount here to keep one record.",
+   "A client summary tab lists the invoices for each client. Use it to see who owes what and when, in your own records.",
+   "A record sheet for invoices you sent and money you received. It is not tax advice. Check with a tax adviser in your country for tax questions.",
+   "Each invoice has a status, a due date and a client name. Filter or sort the list to see what needs a follow-up.",
+   "An overdue tab helps you follow up on unpaid invoices. Use it each week to decide who to remind and when.",
+   "A plain Excel record for the invoices your small business sends. One row per invoice. Personal use only.",
+   "Review your invoices each quarter. Check which are paid, which are late and which need a reminder. Record keeping only.",
+   "This sheet keeps your invoice records. It does not create, send or collect payments. You keep the sending in your own tools.",
+   "An Excel invoice tracker for your own records. Enter the invoices, check the status and keep a copy each quarter."
   ],
   "titles": [
    "Freelance Invoice Tracker Spreadsheet with Overdue List",
    "Invoice Log for Freelancers: Dates, Amounts and Status",
    "Client Summary Spreadsheet for Freelance Invoices",
-   "Simple Invoice Tracker for Small Service Businesses"
+   "Simple Invoice Tracker for Small Service Businesses",
+   "Freelance Invoice Log with an Overdue List and Client Summary",
+   "Invoice Log for Freelancers Who Send Their Own Invoices",
+   "Client Summary Sheet for Freelance Invoices",
+   "Keep a Record of Invoices Sent and Paid (Not Tax Advice)",
+   "Freelancer Invoice Spreadsheet: Status, Due Date, Client",
+   "Overdue Invoice Tab for Freelance Payment Follow-Up",
+   "Simple Invoice Record Sheet for Small Service Businesses",
+   "Quarterly Invoice Review Sheet for Freelancers",
+   "Invoice Tracker You Keep: Records Only, No Invoice Sending",
+   "Freelance Invoice Tracker for Personal Use in Excel"
   ]
  },
  "pack-15": {
@@ -52,14 +94,34 @@
    "Textbooks cost more than most students expect. Log each book, its price and its status in this tracker.",
    "A semester planner for college students. Enter your courses and start dates, then add the books for each class.",
    "Compare planned spending with actual spending on books and supplies. Works in Excel or Google Sheets after import.",
-   "Back-to-school budgeting made simple. Add each course and book, then check the totals on the Budget Tracker tab."
+   "Back-to-school budgeting made simple. Add each course and book, then check the totals on the Budget Tracker tab.",
+   "An Excel file for the books you need each term. Add each course book with its cost and whether you bought or rented it. For college and university students.",
+   "Keep the ISBN, price and rental status of each course book in one list. The textbook list tab is made for this. Enter your own details.",
+   "A simple log of course book costs. Add the date, the book and the amount. Keep the file on your own computer. Personal use only.",
+   "Plan your books for each term in one Excel file. The semester planner tab sits next to the book list, so you see the term at a glance.",
+   "One sheet for every course book and its cost. Check the list before each term and see what you still need to buy or return.",
+   "A checklist for the start of a term: courses, books, costs and dates. Use it each term so nothing is missed.",
+   "Track what you spend on books and see it next to your term plan. The budget tracker tab keeps the total in one place. Record keeping only.",
+   "Note whether each course book is rented or bought, with the cost. The list helps you compare the two in your own records. It gives no buying advice.",
+   "A list template for university course books. Enter the course, the title, the ISBN and the cost. Personal use only.",
+   "Start the next term with a list of books you already have and the ones you still need. Keep this Excel file for each term.",
+   "A cost sheet for college course books, in Excel. Simple columns, one row per book. Enter your own numbers.",
+   "Before a new semester starts, check your books, costs and dates in one Excel file. It helps you see what is missing early."
   ],
   "titles": [
    "College Textbook Budget Spreadsheet for Students",
    "Track Textbook Costs for Every Semester in One Sheet",
    "Student Semester Planner with a Book List and Budget",
    "Save Money on Textbooks: A Simple Tracker for College Students",
-   "Textbook Expense Template for Back-to-School Budgeting"
+   "Textbook Expense Template for Back-to-School Budgeting",
+   "College Textbook Expense Tracker for Each Term",
+   "Semester Planner Spreadsheet for College Course Books",
+   "Keep Your Textbook List and Costs in One Sheet",
+   "Student Book Budget Tracker with a Semester Planner",
+   "Rent or Buy? Log Each Course Book in One Spreadsheet",
+   "Textbook List Template for University Students",
+   "Course Book Cost Sheet for College Students",
+   "Semester Start Checklist: Books, Costs and Dates"
   ]
  },
  "pack-17": {
@@ -68,14 +130,33 @@
    "Log every repair cost in one place and check the monthly overview. A simple home budget template.",
    "A seasonal maintenance schedule for a condo or a house. Add your tasks, set how often they happen, and track them.",
    "Keep a calendar of home tasks and a record of what you spent. Works in Excel or Google Sheets after import.",
-   "Small repairs are cheaper when they are planned. This sheet helps you spot what is coming up."
+   "Small repairs are cheaper when they are planned. This sheet helps you spot what is coming up.",
+   "An Excel file with a list of home upkeep tasks and their due months. Add your own tasks, mark the month, and keep the list in one place. For houses and condos.",
+   "Plan home upkeep by season. The seasonal tab lists the tasks for each part of the year. Renters can use it for a rented home too. Enter your own tasks.",
+   "A home upkeep template in Excel for your own records. Add your tasks, costs and dates. The file holds your records. It does not give repair or contractor advice.",
+   "See the whole year of home tasks by month. Use the calendar tab to plan when each job is due. Keep it updated after each repair.",
+   "Write each yearly home cost, such as a service or a renewal, and the month it is due. This Excel list helps you see the yearly costs in one place. Not financial advice.",
+   "A checklist you can edit in Excel. Add the tasks that fit your home, mark each one done and note the date. Personal use only.",
+   "Plan spring repairs and cleaning in one spreadsheet. List each job, the month and the cost. Change the list as the season changes.",
+   "Keep a log of home repair costs with the due month for each job. Enter the date, the item, the amount and a short note. Simple and easy to read.",
+   "Costs and dates for home upkeep, in one Excel file. Enter the costs yourself. Check the instructions tab first to see how the tabs fit together.",
+   "A home checklist to fill in before the cold months. Add each job, the due date and the notes. Keep a copy for next year.",
+   "A plain Excel planner for home tasks. No extra steps, just a list, a month and a cost. For personal use."
   ],
   "titles": [
    "Home Maintenance Schedule Spreadsheet with Due Dates",
    "Household Repair Budget Template for Homeowners",
    "Seasonal Home Maintenance Checklist You Can Track in a Sheet",
    "Simple Home Repair Expense Tracker for Condos and Houses",
-   "Plan Home Repairs Before They Cost You More"
+   "Plan Home Repairs Before They Cost You More",
+   "Home Maintenance Spreadsheet with a Yearly Task List",
+   "Track Repair Costs and Upkeep Tasks in One Sheet",
+   "Yearly Home Repair Calendar: Plan Each Month in One File",
+   "Sinking Fund List for Yearly Home Costs (Record Keeping)",
+   "Home Upkeep Checklist in a Spreadsheet for a House or Condo",
+   "Home Repair Expense Log with Due Months Listed",
+   "Before Winter Home Checklist in a Spreadsheet",
+   "Home Upkeep Planner for People Who Like Simple Sheets"
   ]
  },
  "pack-22": {
@@ -84,14 +165,37 @@
    "Two PDF files, A4 and US Letter, 7 pages each. Print at 100% and use the daily page to pick your top tasks.",
    "Map each project on the goal page, then use the daily page each morning. The weekly review helps you see what you finished.",
    "A paper planner for students who want a simple page to fill in. Not an app, no login. Personal use.",
-   "Print the pages you need and keep them on your desk. The planner does not promise results; it is a place to plan your week."
+   "Print the pages you need and keep them on your desk. The planner does not promise results; it is a place to plan your week.",
+   "A printable planner PDF for school projects, in A4 and US Letter sizes. Print at 100% so the pages keep their size. Personal use.",
+   "Write each assignment, its deadline and the steps to reach it. A printable PDF for students who plan on paper.",
+   "A weekly review page to finish each week of school. Choose the A4 or US Letter file that matches your printer paper.",
+   "Set milestones for a school project and check them off on paper. A printable planner for students, in two paper sizes.",
+   "A study planner for assignments, ready to print at home. Keep the pages in a folder and fill them in by hand.",
+   "A paper planner with goal, daily and weekly pages for school projects. Use the pages that help you, and skip the rest.",
+   "Split a big assignment into small steps and write each step on the planner page. A printable PDF for school work.",
+   "A term planner you can print. Mark exams and deadlines, then review each week. Personal use only.",
+   "A goal planner for projects and exams. Write your goal, the steps and the dates. Print the pages you need.",
+   "For students who like to write by hand. A printable planner in A4 and US Letter sizes, with room for daily tasks.",
+   "The same planner in two sizes: A4 and US Letter. Pick the one that matches your paper, print at 100%, and start your first project page."
   ],
   "titles": [
    "Printable Student Project Planner PDF with Weekly Review",
    "Assignment Planner Printable: Goals, Milestones and Daily Pages",
    "Printable Study Planner for School Projects (A4 and Letter)",
    "Project Deadline Planner PDF for Students",
-   "Weekly Review Planner Printable for School Assignments"
+   "Weekly Review Planner Printable for School Assignments",
+   "Printable Student Project Planner PDF (A4 and Letter)",
+   "Project Deadline Planner for School Assignments (PDF)",
+   "Weekly Review Printable for Students: A4 and US Letter",
+   "Printable Planner for School Projects with Milestones",
+   "Study Planner PDF for Assignments, Print at Home",
+   "Paper Planner for School Projects: Goals, Daily and Weekly Pages",
+   "Printable Project Planner Pages for Students",
+   "Printable Assignment Planner: Break Big Tasks into Steps",
+   "School Term Planner PDF with a Weekly Review Page",
+   "Student Goal Planner Printable for Projects and Exams",
+   "Printable Planner for Students Who Plan on Paper",
+   "Two-Size Printable Planner (A4 and US Letter) for School"
   ]
  },
  "pack-30": {
@@ -150,14 +254,33 @@
    "Many small monthly charges add up. Log each service, its cost and its renewal date in one sheet.",
    "A subscription budget template for busy households. Add one row per service and check the total each month.",
    "The Calendar tab marks renewals that are due within a week, so you can decide before the charge comes.",
-   "Work out your monthly subscription total with this simple spreadsheet. It does the sums for you."
+   "Work out your monthly subscription total with this simple spreadsheet. It does the sums for you.",
+   "A simple Excel file for recurring charges: streaming, apps, memberships and storage. It has an instructions tab and a subscriptions tab, so you can see the monthly total at a glance.",
+   "Check your card and bank statements for the last three months, then write each repeating charge in this Excel sheet. A written list makes the forgotten ones easier to spot.",
+   "Keep each renewal date in one Excel file, next to its service name and cost. Read the instructions tab first, then check how the calendar tab shows upcoming renewals before you rely on it.",
+   "Once a year, go through each service and ask whether you still use it. This spreadsheet gives you a single list to review, with costs by month. Record keeping only.",
+   "Stop guessing what your subscriptions cost in a month. Enter each service in this Excel file and read the total. Works in Excel. Import into Google Sheets and check the formulas after import.",
+   "Note each service, what you pay and when it renews, then decide to keep or cancel it yourself. The sheet records your choices. It does not cancel anything and does not give advice.",
+   "A plain Excel file for the repeating charges in your life. List each one, add the monthly cost, and keep a note for changes. Personal use, as stated in the license file.",
+   "Add a note column next to each service and write when you last used it. A quick look at one sheet can show which subscriptions need a second thought.",
+   "Three things in one Excel file: the service list, the renewal dates and the monthly total. Read the instructions tab, then add your first five services to see how it works."
   ],
   "titles": [
    "Subscription Tracker Spreadsheet to Cut Monthly Costs",
    "How to Track Streaming and App Subscriptions in One Sheet",
    "Monthly Subscription Budget Template for Families",
    "Renewal Reminder Spreadsheet: Never Get Surprised by a Charge",
-   "Subscription Cost Calculator for a Simple Monthly Budget"
+   "Subscription Cost Calculator for a Simple Monthly Budget",
+   "New Year Subscription Check: One Spreadsheet for Recurring Costs",
+   "Subscription Tracker Spreadsheet for Monthly Recurring Costs",
+   "Forgot a Subscription? Make One List of Every Recurring Charge",
+   "Renewal Date Tracker for Streaming, Apps and Memberships",
+   "Simple Recurring Costs Sheet for Families Who Share Accounts",
+   "January Money Reset: List Your Subscriptions First",
+   "Subscription Log for Keep or Cancel Decisions (Record Only)",
+   "Recurring Bills and Subscriptions Sheet for Personal Use",
+   "One Sheet to See Which Subscriptions You Still Use",
+   "Subscription Cost Tracker: List, Renewal Dates and Monthly Total"
   ]
  },
  "pack-35": {
@@ -202,13 +325,27 @@
    "A clean one-column resume with standard headings and placeholders, plus a matching cover letter in Word.",
    "Replace each placeholder with your own details. Save the resume as PDF from Word when you send it.",
    "A job application sheet for recent graduates: log each application, its date and status in one place.",
-   "No promise of interviews or income. These are tools to help you organize a job search, and you fill in your own details."
+   "No promise of interviews or income. These are tools to help you organize a job search, and you fill in your own details.",
+   "A single-column resume template in Word. Replace the placeholders with your details and save your own copy. Personal use.",
+   "A one-column resume and a cover letter, both in Word. Easy to edit, with a clear layout.",
+   "Track each application in Excel with a status column. Add the date and company, and update the status as it changes.",
+   "A resume template in Word for freshers and freelancers. Change the sections to fit your experience. No promise of interviews.",
+   "A clean resume layout in Word. Each placeholder is marked, so you can see what to replace before you send it.",
+   "Two Word files for your resume and cover letter. Personal use, as stated in the license file.",
+   "A resume template for freelancers who also apply for jobs. Edit the summary and the list of past work for each job.",
+   "A resume file and an application log for recent graduates. Two Word files and one Excel sheet. Record keeping only.",
+   "Keep every job application in one Excel file. Date, company, role, status and notes. Simple and easy to read."
   ],
   "titles": [
    "Professional Resume Template with Cover Letter and Tracker",
    "Clean One-Column Resume with Placeholders to Replace",
    "Resume Template with Application Log for Recent Graduates",
-   "Job Application Tracker Spreadsheet for Your Resume Search"
+   "Job Application Tracker Spreadsheet for Your Resume Search",
+   "Job Application Log for Excel: Date, Company, Role",
+   "Resume Template for Freelancers Who Apply for Jobs",
+   "Job Search Tracker Spreadsheet with a Notes Column",
+   "Single-Column Resume Layout That Is Easy to Edit",
+   "Resume and Application Log for Recent Graduates"
   ]
  },
  "pack-58": {
@@ -217,14 +354,25 @@
    "The job tracker shows overdue follow-ups, so you do not miss a chance to move forward. Excel file.",
    "For career changers and mid-career pros: a resume and cover letter template you can edit in Word.",
    "Log each application, its date and its status. A simple sheet for a busy job search.",
-   "Resume, cover letter and job tracker in one kit. Personal use only."
+   "Resume, cover letter and job tracker in one kit. Personal use only.",
+   "Two Word files, a resume and a cover letter, plus an Excel job tracker. Replace the placeholders with your own details. Personal use.",
+   "A resume and a cover letter in Word, with an Excel log for each application. Edit the files to match each job post.",
+   "Log each application with its date, company and status. Add a follow-up date so you remember to check back. Record keeping only.",
+   "Follow the steps in the guide, then fill in the resume template in Word. Replace each placeholder before you save.",
+   "A cover letter template in Word, with a job log in Excel. Write your own paragraphs. The template gives you the layout only.",
+   "A resume kit for people who have just finished school or college. Two Word files and one Excel tracker. Personal use only.",
+   "A resume template you can use when you change careers. Edit the summary and the skills to match the new job. No promise of a new job.",
+   "One Excel sheet for every application: date, company, role and status. Check it each week and update the status as it changes.",
+   "A resume builder in Word with placeholders marked for you to replace. Search for square brackets before you save the file.",
+   "Log each job, its status and when to follow up. A simple Excel log for job seekers who apply to many roles."
   ],
   "titles": [
    "Step-by-Step Resume Builder for Recent Graduates",
    "Job Application Tracker with a Follow-Up Reminder Flag",
    "Resume and Cover Letter Templates for Career Changers",
    "How to Keep Track of Every Job Application in One Sheet",
-   "Simple Resume Builder Kit with a Job Tracker"
+   "Simple Resume Builder Kit with a Job Tracker",
+   "Job Search Spreadsheet to Log Status and Follow-Ups"
   ]
  },
  "pack-89": {
@@ -233,13 +381,28 @@
    "Pair the resume with the matching cover letter and track every application in the included Excel sheet.",
    "Show your skills in a simple matrix on the resume. Fill it in with your own details.",
    "A resume layout that is easy to scan. Change the colours and fonts if you want your own style.",
-   "Resume, cover letter and tracker in one kit. Personal use only."
+   "Resume, cover letter and tracker in one kit. Personal use only.",
+   "An editable resume in Word with sections for skills and experience. Replace the sample text with your own.",
+   "A resume with clear section headings, so a reader can find the key facts quickly. Edit it in Word. Personal use.",
+   "Sections for skills, experience and your portfolio, in one Word file. Keep the sections you need and delete the rest.",
+   "A set with a visual resume and a cover letter, both in Word. Use the same look for both files.",
+   "A Word resume with a section for awards and one for portfolio links. Add your own items and remove any section you do not need.",
+   "A resume template in Word for people who want clear sections. Edit the text and keep the layout simple.",
+   "The set includes an Excel job tracker, so you can log each application next to your resume files.",
+   "A layout template for a resume in Word. For your own use, as stated in the license file.",
+   "A skills-first resume with placeholders marked for you to fill in. Read each section and replace the sample text.",
+   "A cover letter in Word that uses the same look as the resume. Write your own paragraphs for each job.",
+   "Two Word files that share one visual style, for a clean look. Save your own copy before you edit."
   ],
   "titles": [
    "Single-Column Resume Template with a Portfolio Section",
    "Skill Matrix Resume Template for Job Applications",
    "Clean Resume Layout for Job Seekers Who Want to Stand Out",
-   "Resume Template and Application Tracker in One Kit"
+   "Resume Template and Application Tracker in One Kit",
+   "Resume Template with Skills, Experience and Portfolio Sections",
+   "Visual Resume and Cover Letter Set for Job Seekers",
+   "Visual Resume Layout Template for Personal Use",
+   "Resume and Cover Letter Kit for a Clean, Visual Look"
   ]
  },
  "pack-90": {
