@@ -165,13 +165,20 @@ def truth_plan_full(product, folder, live=()):
     old_description = str(product.get('description') or '')
     facts['delivered'] = file_facts.delivered(product)   # CTI-1: what the buyer really downloads
     reasons = listing_truth.check(old_name, old_description, facts, peers, facts['delivered'])
-    if not reasons:
-        return {}, [], None
-    fields, note = {}, None
     taken = [p.get('name', '') for p in peers]
+    aid = _aid(folder)
+    if not reasons:
+        import title_options   # P2-B-1: a true title over 60 characters -> the best gated short option
+        short = title_options.best(aid, facts, taken) if aid is not None and len(old_name) > title_options.MAX_CHARS \
+            else ''
+        return ({'name': short}, [f'title longer than {title_options.MAX_CHARS} characters'], None) if short \
+            else ({}, [], None)
+    fields, note = {}, None
     if (listing_truth.wrong_words(old_name, facts) or any('title' in r for r in reasons)
             or listing_truth.topic_mismatch(old_name, facts)):
-        title = listing_truth.true_title(facts, taken)
+        import title_options   # P2-B-1: the cowork short title that sells first, else the robot's true title
+        title = (title_options.best(aid, facts, taken) if aid is not None else '') or \
+            listing_truth.true_title(facts, taken)
         if title and title != old_name:
             fields['name'] = title
         elif not title:   # P2-A-2: the owner gets one /todo item with a suggestion instead of a stuck queue
@@ -201,7 +208,9 @@ def unique_name(product, folder, first, live, client, db_path, exclude_aid):
     import listing_truth
     taken = [p.get('name', '') for p in live if str(p.get('id')) != str(product.get('id'))]
     try:
-        others = listing_truth.true_titles(file_facts.read(folder), taken)
+        import title_options
+        facts = file_facts.read(folder)
+        others = title_options.gated(exclude_aid, facts, taken) + listing_truth.true_titles(facts, taken)
     except (OSError, ValueError, KeyError):
         others = []
     for title in dict.fromkeys([first] + others):

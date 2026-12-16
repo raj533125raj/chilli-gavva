@@ -163,6 +163,16 @@ def score(title, pack, kind, buyer, terms):
     return max(1, points), [f"terms: {', '.join(hits[:5])}" if hits else "no bank terms"]
 
 
+def cowork_picks(pack, aid, excluded_titles=()):
+    """Gated cowork short titles for this pack ([] when none pass or the files cannot be read)."""
+    try:
+        import file_facts
+        import title_options
+        return title_options.gated(int(aid), file_facts.read(pack), [t for t in excluded_titles if t])
+    except (OSError, ValueError, KeyError, TypeError, ImportError):
+        return []
+
+
 def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, excluded_titles=()):
     """Score 5 candidates; return {'A', 'B', 'scores': [{title, points, reasons}]} and log it privately.
     A is None when no candidate passes (the caller keeps its own checked title)."""
@@ -190,6 +200,13 @@ def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, exclud
     rows = ([scored(t) for t in ideas] + keep)[:N_CANDIDATES]
     if rule_rows[0] not in rows:
         rows[-1] = rule_rows[0]
+    # P2-B-1: the cowork short titles that sell (title_options.json, best first) join as the top candidates
+    # when the truth gate passes them (<= 60 chars, every word backed by the files, no padding / condition word).
+    picks = cowork_picks(pack, aid, excluded_titles)
+    if picks:
+        top = [{"title": t, "points": 100 - i, "reasons": ["cowork short title, truth-gated"]}
+               for i, t in enumerate(picks[:2])]
+        rows = top + [r for r in rows if r["title"] not in picks][:N_CANDIDATES - len(top)]
     ranked = sorted((r for r in rows if r["points"] > 0), key=lambda r: (-r["points"], len(r["title"]), r["title"]))
     result = {"A": ranked[0]["title"] if ranked else None, "B": ranked[1]["title"] if len(ranked) > 1 else None,
               "scores": rows}
