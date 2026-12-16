@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T03:36:27Z",
+ "generated_at": "2026-12-16T04:02:47Z",
  "llm": {
   "calls_today": 21,
   "cap": 500
@@ -413,42 +413,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-16T03:07:34Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.288; messages today 1",
+ "robot_health": "Save 2026-12-16T03:37:57Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.226; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-16T03:36:27Z"
+   "checked_at": "2026-12-16T04:02:47Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-16T03:36:27Z"
+   "checked_at": "2026-12-16T04:02:47Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-16T03:36:27Z"
+   "checked_at": "2026-12-16T04:02:47Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T03:36:27Z"
+   "checked_at": "2026-12-16T04:02:47Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T03:36:27Z"
+   "checked_at": "2026-12-16T04:02:47Z"
   }
  ],
  "minutes": {
@@ -2444,10 +2444,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-16T03:36:26Z",
-  "last_run_end": "2026-12-16T03:36:27Z",
+  "last_run_start": "2026-12-16T04:02:47Z",
+  "last_run_end": "2026-12-16T04:02:47Z",
   "runner": "github-actions",
-  "run_id": "49710640664"
+  "run_id": "49714324270"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
