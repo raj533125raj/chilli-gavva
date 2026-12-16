@@ -99,7 +99,39 @@ def _clean_tags(raw_tags, title):
                 seen.add(norm)
                 valid_tags.append(cand_clean)
 
+    keyword = _title_keyword(title)
+    first = re.findall(r"\w+", str(title or "").casefold())[:5]
+    def in_head(tag):
+        want = re.findall(r"\w+", tag.casefold())
+        return bool(want) and any(first[i:i + len(want)] == want for i in range(len(first)))
+    if keyword and valid_tags and not in_head(valid_tags[0]):
+        # B12-U1: the store gate wants the first Tag to be the title's own topic (first 5 title words).
+        # The topic words from the title itself become the first tag (no new claim: they are the title).
+        valid_tags = [keyword] + [t for t in valid_tags if t.casefold() != keyword]
     return valid_tags[:10]
+
+
+_PRODUCT_NOUNS = {"planner", "planners", "spreadsheet", "spreadsheets", "tracker", "trackers", "template", "templates",
+                  "workbook", "bundle", "kit", "board", "log", "checklist", "journal", "sheet", "sheets", "set",
+                  "pack", "calendar", "budget", "resume", "organizer", "schedule", "printables", "printable",
+                  "flashcards", "cards", "guide", "worksheet", "worksheets", "binder", "art", "prints"}
+_KEYWORD_SKIP = {"notion", "excel", "google", "canva", "goodnotes", "etsy", "gumroad", "adhd", "the", "a", "an",
+                 "for", "and", "with", "of", "to", "in", "your", "my"}
+
+
+def _title_keyword(title):
+    """The title's topic, taken from its first 5 words: the words up to its first product noun
+    ("Energy-Based Daily Planner for..." -> "daily planner"), at most 3 words and 20 characters."""
+    words = re.findall(r"[A-Za-z0-9]+", str(title or ""))[:5]
+    for end, word in enumerate(words):
+        if word.casefold() not in _PRODUCT_NOUNS:
+            continue
+        for size in (2, 3, 1):
+            part = words[max(0, end - size + 1):end + 1]
+            if (len(part) == size and len(" ".join(part)) <= 20
+                    and not any(w.casefold() in _KEYWORD_SKIP for w in part)):
+                return " ".join(part).lower()
+    return ""
 
 
 def _clean_description(description):

@@ -941,6 +941,19 @@ def _check_zip(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict
 # Main Folder QA Check
 # ==============================================================================
 
+def _tablet_only_pdf(path: str) -> bool:
+    """True when every page of the PDF is the digital planner's landscape tablet canvas (1194 x 834)."""
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError:
+        return False
+    pages = len(re.findall(rb"/Type\s*/Page\b", data))
+    boxes = re.findall(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", data)
+    return bool(pages) and len(boxes) == pages and all(
+        abs(float(w) - 1194) < 1 and abs(float(h) - 834) < 1 for w, h in boxes)
+
+
 def check_folder(folder: str, report_path: Optional[str] = None) -> Dict[str, Any]:
     """Perform deep QA checks on a product pack folder.
 
@@ -974,6 +987,10 @@ def check_folder(folder: str, report_path: Optional[str] = None) -> Dict[str, An
 
         lower = fname.lower()
         if lower.endswith(".pdf"):
+            if _tablet_only_pdf(fpath):
+                # B12-U1: a hyperlinked tablet planner (every page the landscape tablet canvas) is not paper:
+                # A4 / US Letter do not apply; pdf_print_check still checks its tabs on every page.
+                continue
             if "planner" in lower or "printable" in lower:
                 has_planner_or_printable_pdf = True
             else:

@@ -420,6 +420,12 @@ def build_launch_pack(approval_id: int, db_path=None, out_dir=None, llm=None,
 
         # Evaluate Launch Pack Quality
         final_quality, quality_reasons = evaluate_pack_quality(folder_path, spec)
+        if tc_res.get("verdict") != "ready":
+            # B12-U1: the gate's own truth check also reads the listing images; its problems are the reason
+            # held (live packs showed NEEDS FIX with no reason, or "Complete upload-ready ..." as the reason).
+            quality_reasons = [r for r in quality_reasons if not r.startswith("Complete upload-ready")]
+            quality_reasons += [f"Truth check issue: {p}" for p in tc_res.get("problems", [])
+                                if f"Truth check issue: {p}" not in quality_reasons] or ["Truth check verdict is needs fix"]
 
         # Write quality report into folder
         pack_manifest = {

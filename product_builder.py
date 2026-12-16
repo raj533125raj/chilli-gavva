@@ -1490,7 +1490,29 @@ def _delivery_text(text, spec, facts):
     for label, pattern in (("A4", r"\bA4\b"), ("Letter", r"(?<!cover )(?<!cover-)\b(?:US\s+)?Letter\b(?!\s+to\b)")):
         if label not in facts.get("pdf_sizes", []):
             text = re.sub(pattern, "the supplied format", text, flags=re.I)
+    if not facts.get("sheets") and not any(str(name).lower().endswith(".xlsx") for name in facts.get("files") or []):
+        text = _drop_unbacked_app_lines(text)
     return text
+
+
+# B12-U1: AI listings often say "Works in Excel, Google Sheets..." for a PDF or Notion pack. Without a
+# workbook in the files that is an unbacked promise: the line (bullet) or sentence that makes it is dropped.
+_SHEET_APP_RX = re.compile(r"\b(?:excel|google sheets|\.xlsx|spreadsheet apps?)\b", re.I)
+
+
+def _drop_unbacked_app_lines(text):
+    out = []
+    for line in str(text).split("\n"):
+        if not _SHEET_APP_RX.search(line):
+            out.append(line)
+            continue
+        if re.match(r"\s*(?:[-*\u2022]|\d+[.)])\s", line):
+            continue                                   # a bullet that makes the promise: drop it
+        sentences = re.split(r"(?<=[.!?])\s+", line)
+        kept = " ".join(part for part in sentences if not _SHEET_APP_RX.search(part)).strip()
+        if kept:
+            out.append(kept)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n")
 
 
 def _verified_pdf(path):
@@ -1767,12 +1789,45 @@ def _build_planner(folder, spec):
     return files, how_to
 
 
+NOTION_MIN_PAGE_CHARS = 700     # truth_check: a Notion text page under this is too thin to sell
+NOTION_MIN_ROWS = 5             # truth_check: 3 or fewer sample rows is a thin table
+_NOTION_PLACEHOLDERS = {"how to use this template...", "how to use this template\u2026"}
+
+
+def _notion_page_text(page, product):
+    """B12-U1: AI specs copy the prompt's one-line page ('How to use this template...'). A thin page gets the
+    real how-to guide (import, weekly routine, notes) under the model's own text, never invented features."""
+    md = page["markdown"] if page["markdown"].lstrip().startswith("#") else f"# {page['title']}\n\n{page['markdown']}"
+    # The prompt example's placeholder ("How to use this template...") is not buyer text; any other line
+    # that trails off with "..." is closed as a sentence (the listing images must never show a cut line).
+    lines = [line for line in md.split("\n") if line.strip().lower() not in _NOTION_PLACEHOLDERS]
+    md = "\n".join(re.sub(r"\s*(?:\.{3,}|\u2026)\s*$", ".", line) if not line.lstrip().startswith("#") else line
+                   for line in lines)
+    if len(md) < NOTION_MIN_PAGE_CHARS:
+        md = md.rstrip() + "\n\n" + _NOTION_GUIDE.format(
+            purpose=f"This is the {page['title']} page of {product}. Use it to keep your notes for this part "
+                    "of the work in one place.")
+    return md
+
+
+def _notion_rows(database):
+    """B12-U1: a table with 3 or fewer rows gets clearly marked example rows to replace (no made-up data)."""
+    rows = [list(row) for row in database["rows"]]
+    width = len(database["columns"])
+    while len(rows) < NOTION_MIN_ROWS and width:
+        rows.append([f"Example {len(rows) + 1}"] + [""] * (width - 1))
+    return rows
+
+
 def _build_notion(folder, spec):
     name = f"{spec['short_name']}-workspace-import.zip"
     files = {}
-    for p in spec["pages"] or [{"title": spec["name"], "markdown": f"# {spec['name']}"}]:
-        md = p["markdown"] if p["markdown"].lstrip().startswith("#") else f"# {p['title']}\n\n{p['markdown']}"
-        files[f"{_slug(p['title'])}.md"] = md
+    # The import zip and the printable guide show the same (filled) pages and tables.
+    spec = dict(spec, pages=[dict(p, markdown=_notion_page_text(p, spec["name"]))
+                             for p in spec["pages"] or [{"title": spec["name"], "markdown": f"# {spec['name']}"}]],
+                databases=[dict(d, rows=_notion_rows(d)) for d in spec["databases"]])
+    for p in spec["pages"]:
+        files[f"{_slug(p['title'])}.md"] = p["markdown"]
     for d in spec["databases"]:
         buf = io.StringIO()
         w = csv.writer(buf)
@@ -1853,10 +1908,21 @@ def _notion_guide_pdf(path, size, spec, zip_name):
     bottom = pdf_design.BOTTOM + 12
 
     def heading(title, subtitle):
-        pdf.text(left, pdf.h - 62, title[:70], 18, bold=True, color=ink)
-        pdf.text(left, pdf.h - 82, subtitle[:110], 10, color=muted)
-        pdf.line(left, pdf.h - 94, right, pdf.h - 94, color=line_c)
-        return pdf.h - 120
+        # B12-U1: a long AI product name shrinks, then wraps to two lines (never runs past the margin).
+        for title_size in (18, 16, 14, 12):
+            lines = _guide_wrap(title, title_size, right - left, bold=True)
+            if len(lines) == 1 or (title_size == 12 and len(lines) <= 2):
+                break
+        lines = lines[:2] if len(lines) <= 2 else _guide_wrap(title[:120], 12, right - left, bold=True)[:2]
+        y = pdf.h - 62
+        for line in lines:
+            pdf.text(left, y, line, title_size, bold=True, color=ink)
+            y -= title_size + 4
+        drop = (len(lines) - 1) * (title_size + 4)
+        for line in _guide_wrap(subtitle, 10, right - left)[:1]:
+            pdf.text(left, pdf.h - 82 - drop, line, 10, color=muted)
+        pdf.line(left, pdf.h - 94 - drop, right, pdf.h - 94 - drop, color=line_c)
+        return pdf.h - 120 - drop
 
     def notes(y):
         if y - 40 < bottom:

@@ -327,12 +327,14 @@ def opening(facts):
             return f"The {style} set: {_a(name)} {name} in {_join(parts)}{tail}."
         return f"{_a(name).capitalize()} {name} set: {_join(parts)}{tail}."
     if sheets:
-        return (f"{_a(name).capitalize()} {name} spreadsheet with {facts['sheet_count']} tabs, "
+        # B12-U1: "Budget Spreadsheet spreadsheet" is a repeated word the store gate rejects.
+        noun = "" if name.split() and name.split()[-1].lower() in ("spreadsheet", "spreadsheets", "workbook") else " spreadsheet"
+        return (f"{_a(name).capitalize()} {name}{noun} with {facts['sheet_count']} tabs, "
                 f"including {_join(sheets[:3])}.")
     pages = [p for p in facts.get("pages", {}).values() if p]
     if pages:
         sizes = f", in {_join(facts['pdf_sizes'])} size" if facts.get("pdf_sizes") else ""
-        fmt = " PDF" if "pdf" in facts.get("formats", []) else ""
+        fmt = " PDF" if "pdf" in facts.get("formats", []) and not name.lower().endswith("pdf") else ""
         return f"{_a(name).capitalize()} {name}{fmt} with {max(pages)} pages{sizes}."
     formats = _join(FORMAT_NAMES.get(f, f) for f in facts.get("formats", []) if f not in ("md", "txt"))
     return f"{_a(name).capitalize()} {name} ({formats})."

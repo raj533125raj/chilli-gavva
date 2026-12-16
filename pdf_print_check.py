@@ -10,6 +10,15 @@ def is_factory_pdf(data):
     return b'/ChilliPrint (X23)' in data or b'/Producer (Chilli Gavva Product Builder)' in data
 
 
+_CONTENTS_RX = re.compile(r"(?i)^(?:table of contents|contents|inside this pack|what.s inside|start here)\b"
+                          r"|^Pages? \d+(?:-\d+)?$")
+
+
+def _has_contents_list(parsed):
+    """True when one of the first two pages shows a contents list (a heading or 'Page N' labels)."""
+    return any(_CONTENTS_RX.search(text.strip()) for page in parsed[:2] for *_, text in page["items"])
+
+
 def check(path):
     import pdf_design
     import truth_check
@@ -61,7 +70,9 @@ def check(path):
         if not tablet and not any(b'/Type /Outlines' in body for body in objects.values()):
             add('navigation', 'Multi-page printable has no bookmarks')
         links = [body for body in objects.values() if b'/Subtype /Link' in body]
-        if not links:
+        # B12-U1: only a PDF that SHOWS a contents list must make it clickable. A print set with one
+        # full-bleed design per page (wall art) has no contents list, so there is nothing to link.
+        if not links and _has_contents_list(parsed):
             add('navigation', 'Contents list has no clickable page links')
         for link in links:
             target = re.search(rb'/Dest \[(\d+) 0 R', link)
