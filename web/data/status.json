@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T11:14:36Z",
+ "generated_at": "2026-12-16T11:46:29Z",
  "llm": {
   "calls_today": 54,
   "cap": 500
@@ -437,42 +437,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-16T10:46:00Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 2; test minutes 0.203; messages today 1",
+ "robot_health": "Save 2026-12-16T11:15:39Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 2; test minutes 0.355; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-16T11:14:36Z"
+   "checked_at": "2026-12-16T11:46:29Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-16T11:14:36Z"
+   "checked_at": "2026-12-16T11:46:29Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-16T11:14:36Z"
+   "checked_at": "2026-12-16T11:46:29Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T11:14:36Z"
+   "checked_at": "2026-12-16T11:46:29Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T11:14:36Z"
+   "checked_at": "2026-12-16T11:46:29Z"
   }
  ],
  "minutes": {
@@ -2468,10 +2468,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-16T11:14:36Z",
-  "last_run_end": "2026-12-16T11:14:36Z",
+  "last_run_start": "2026-12-16T11:46:29Z",
+  "last_run_end": "2026-12-16T11:46:29Z",
   "runner": "github-actions",
-  "run_id": "49782889445"
+  "run_id": "49788203902"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2490,9 +2490,9 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
