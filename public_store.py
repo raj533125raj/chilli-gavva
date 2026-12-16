@@ -17,11 +17,26 @@ MORE_RX = re.compile(r"(?i)load more|show more|next page|rel=\"next\"|\bpage=2\b
 SECTION_RX = re.compile(r"(?i)data-section|\"sections\"\s*:\s*\[|profile-section")
 
 
+HREF_RX = re.compile(r"""href=["'](?:https?://[a-z0-9-]+\.gumroad\.com)?/l/([A-Za-z0-9_-]+)""")
+PAGINATION_RX = re.compile(r'(?i)"pagination"\s*:\s*"button"')
+
+
 def visible_permalinks(page):
     """Product link codes a visitor can see on the public page (anchors + embedded page data)."""
     text = html.unescape(str(page or ""))
     found = set(LINK_RX.findall(text)) | set(JSON_PERMALINK_RX.findall(text))
     return {p for p in found if p}
+
+
+def first_list(page):
+    """P2-C-1: the codes in the FIRST product list a visitor sees, when the page draws a 'load more' button and
+    the page data holds more products than the cards (16 Dec: 25 in the data, 9 cards). None = no such split."""
+    text = html.unescape(str(page or ""))
+    cards = {c for c in HREF_RX.findall(text) if c}
+    if not cards or not (PAGINATION_RX.search(text) or MORE_RX.search(text)):
+        return None
+    data = {c for c in JSON_PERMALINK_RX.findall(text) if c}
+    return cards if data - cards else None
 
 
 def profile_url(api_rows):
@@ -43,19 +58,22 @@ def _codes(row):
 def compare(api_rows, page, details=None):
     """{'api': n live, 'public': n of those visible, 'hidden': [{'id','name','reason'}]}."""
     seen = visible_permalinks(page)
+    first = first_list(page)
     details = details or {}
     live = [r for r in api_rows if r.get("published") in (True, "true") and not r.get("deleted")]
     hidden = []
     paged = bool(MORE_RX.search(str(page or "")))
     sections = bool(SECTION_RX.search(str(page or "")))
     for row in live:
-        if _codes(row) & seen:
+        if _codes(row) & seen and (first is None or _codes(row) & first):
             continue
         detail = details.get(str(row.get("id"))) or {}
         if detail.get("deleted"):
             reason = "deleted (API lo deleted)"
         elif detail and detail.get("published") not in (True, "true"):
             reason = "unpublished (API detail lo published kaadu)"
+        elif first is not None and _codes(row) & seen:
+            reason = LOAD_MORE   # P2-C-1: in the page data, but not in the first list a buyer sees
         elif paged:
             reason = "page lo 'load more' tarvata undi (max-per-page)"
         elif sections:
@@ -69,6 +87,37 @@ def compare(api_rows, page, details=None):
             hidden.append({"id": str(row.get("id")), "name": str(row.get("name") or ""),
                            "reason": "unpublished (API lo published kaadu)"})
     return {"api": len(live), "public": shown, "hidden": hidden}
+
+
+LOAD_MORE = "page data lo undi, first list lo ledu ('load more' button venaka)"
+
+
+def profile_clicks(saved):
+    """P2-C-1: the exact Gumroad clicks for every live product the store page does not show and the official
+    API cannot fix (profile layout / load more). '' when none."""
+    rows = [h for h in (saved or {}).get("hidden") or []
+            if not str(h.get("reason") or "").startswith(("unpublished", "deleted"))]
+    if not rows:
+        return ""
+    names = "; ".join(str(h.get("name") or "")[:40] for h in rows)
+    paged = any(h.get("reason") == LOAD_MORE for h in rows)
+    steps = ("Gumroad → mee Profile page → Edit profile → Products section → settings → ee products tick "
+             "cheyandi" + (" + paiki drag cheyandi (first list lo ravali)" if paged else "") + " → Save")
+    return f"{steps}: {names}"
+
+
+def coverage(saved, todo_kinds=()):
+    """P2-C-1: every live product is either on the public page or inside ONE /todo row. Returns the ids that are
+    neither ([] = all covered). unpublished/deleted -> its own 'hidden' row; profile/load-more -> the 'profile' row."""
+    saved = saved or {}
+    if "api" not in saved:
+        return []
+    out = []
+    for h in saved.get("hidden") or []:
+        own = str(h.get("reason") or "").startswith(("unpublished", "deleted"))
+        if (own and "hidden" not in todo_kinds) or (not own and "profile" not in todo_kinds):
+            out.append(str(h.get("id")))
+    return out
 
 
 def allowed_by_robots(url, fetch):

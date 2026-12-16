@@ -50,7 +50,7 @@ def _hidden(db_path):
     import public_store
     saved = auto.get(public_store.STATE_KEY, {}, db_path) or {}
     out = []
-    for n, entry in enumerate((saved.get('hidden') or [])[:8], 1):
+    for n, entry in enumerate(saved.get('hidden') or [], 1):   # P2-C-1: all of them (was the first 8 only)
         if not _api_fixable(entry):
             continue     # W6-A-2: profile-layout rows are one /todo row in _profile, not one per product
         out.append(_item('hidden', entry.get('id', n), 90, f"{_short(entry.get('name'))}: Store page lo kanipinchatledu",
@@ -74,9 +74,11 @@ def _profile(db_path):
     hidden = [e for e in (saved.get('hidden') or []) if not _api_fixable(e)]
     if not hidden:
         return []
+    clicks = public_store.profile_clicks(saved)   # P2-C-1: the exact clicks with every product name
     return [_item('profile', 'sections', 75, f"Gumroad profile: {len(hidden)} product Sections lo add cheyyali",
-                  'buyers store lo chudaleru', 'Todo done profile sections', 'Sections add ayyayi ani mark chestanu',
-                  '/hidden', 'reasons chustaru, list ippudu untundi', since=saved.get('day', ''))]
+                  'buyers store lo chudaleru; ' + _short(clicks, 900), 'Todo done profile sections',
+                  'Sections add ayyayi ani mark chestanu', '/hidden', 'reasons chustaru, list ippudu untundi',
+                  since=saved.get('day', ''))]
 
 
 def _outside(db_path):
