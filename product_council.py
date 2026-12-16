@@ -346,6 +346,8 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
     may_rewrite = rewrite and (not approval or approval.get("status", "pending") == "pending")
     if approval and approval.get("status") == "approved":
         current_draft = approval.get("payload") or ""
+    import draft_labels   # P1-B-1: '**WHAT'S INSIDE:**' is the same field as 'WHAT'S INSIDE:' (rules unchanged)
+    current_draft = draft_labels.normalize(current_draft)
     ai_calls = 0
     passed = False
     final_round = 1
@@ -470,8 +472,9 @@ def precheck(draft_text: str, topic: str = "", approval_id: Optional[int] = None
     would fail the council anyway; stopping it first keeps the council's AI calls for Drafts that can pass.
     Every outcome is recorded for the evening card (pre-check stops vs council pass rate).
     """
+    import draft_labels
     import draft_titles
-    text = draft_text or ""
+    text = draft_labels.normalize(draft_text or "")   # P1-B-1: styled labels read as the fixed labels
     reasons = list(draft_quality.validate(text)) + list(draft_titles.validate(text))
     critic = critic_fallback(text, topic)
     if critic["verdict"] != "OK":
@@ -541,7 +544,8 @@ def rules_council(approval_id: Optional[int], draft_text: str, topic: str = "", 
     checklist. The keyword-based buyer conviction is not used (it can be gamed). The built files still
     pass the truth check and the pack quality bar before anything is READY.
     """
-    text = draft_text or ""
+    import draft_labels
+    text = draft_labels.normalize(draft_text or "")
     critic = critic_fallback(text, topic)
     issues = [] if critic["verdict"] == "OK" else list(critic["weaknesses"])
     qa_score = int(qa_checklist.score(text).get("score", 0))

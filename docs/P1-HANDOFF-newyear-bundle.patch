@@ -1,0 +1,18 @@
+diff --git a/gumroad_bundles.py b/gumroad_bundles.py
+index 8b5d4dcd..873c23bc 100644
+--- a/gumroad_bundles.py
++++ b/gumroad_bundles.py
+@@ -474,3 +474,13 @@ def _set_queue(aid, state, db_path=None):
+     with auto.connect(db_path) as conn:
+         schema(conn)
+         conn.execute("UPDATE bundle_text_queue SET state=? WHERE bundle_aid=?", (state, aid))
++
++
++def new_year_build(listed_pack_folders, products_dir=None, year=2027):
++    """P1-D-1 handoff: the BUILD side of a 'New Year Reset <year>' bundle from listed READY packs (one per job,
++    no pack naming another year): product.zip with one folder per pack, cover.png, FACTS.json. P2 writes the
++    title / description / member links here as for buyer bundles and lists it through the same guarded slots."""
++    import bundle_builder
++    import selltest
++    out = selltest.products_root(products_dir) / "bundles"
++    return bundle_builder.build_theme_bundle(list(listed_pack_folders), out, year=year)

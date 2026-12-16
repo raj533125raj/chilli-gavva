@@ -64,8 +64,11 @@ def check(path):
     # The tablet builder shares the factory producer, but its real canvas is
     # landscape and navigation is an internal tab graph on EVERY page. Validate
     # that contract as well as fonts/size/content; do not mistake it for paper.
-    tablet = (bool(parsed) and len(boxes) == len(parsed)
-              and all(abs(float(w) - 1194) < 1 and abs(float(h) - 834) < 1 for w, h in boxes))
+    # P1-F-1: the same canvas turned to portrait (834 x 1194) is the planner's portrait edition. Every
+    # page must be ONE tablet canvas; the full tab contract below applies to both shapes.
+    tablet = bool(parsed) and len(boxes) == len(parsed) and any(
+        all(abs(float(w) - cw) < 1 and abs(float(h) - ch) < 1 for w, h in boxes)
+        for cw, ch in ((1194, 834), (834, 1194)))
     if len(pages) > 1:
         if not tablet and not any(b'/Type /Outlines' in body for body in objects.values()):
             add('navigation', 'Multi-page printable has no bookmarks')

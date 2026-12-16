@@ -1,0 +1,51 @@
+diff --git a/builder_digital_planner.py b/builder_digital_planner.py
+index 554f54f8..e64bbe4e 100644
+--- a/builder_digital_planner.py
++++ b/builder_digital_planner.py
+@@ -100,7 +100,7 @@ PORTRAIT_EDITIONS = [
+     ("digital_planner_portrait.pdf", True, "light"),
+     ("digital_planner_undated_portrait.pdf", False, "light"),
+ ]
+-PORTRAIT_DEFAULT = False
++PORTRAIT_DEFAULT = True
+ MAX_PDF_BYTES = 20 * 1024 * 1024      # per PDF; the whole pack stays far below the store's upload limit
+ 
+ 
+diff --git a/product_qa_deep.py b/product_qa_deep.py
+index a6505421..d0825967 100644
+--- a/product_qa_deep.py
++++ b/product_qa_deep.py
+@@ -942,7 +942,9 @@ def _check_zip(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict
+ # ==============================================================================
+ 
+ def _tablet_only_pdf(path: str) -> bool:
+-    """True when every page of the PDF is the digital planner's landscape tablet canvas (1194 x 834)."""
++    """True when every page of the PDF is the digital planner's tablet canvas: landscape 1194 x 834 or the
++    same canvas turned to portrait 834 x 1194 (P1-F-1). Every page must be that one canvas; paper sizes
++    keep the A4 + US Letter rule."""
+     try:
+         with open(path, "rb") as handle:
+             data = handle.read()
+@@ -951,7 +953,8 @@ def _tablet_only_pdf(path: str) -> bool:
+     pages = len(re.findall(rb"/Type\s*/Page\b", data))
+     boxes = re.findall(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", data)
+     return bool(pages) and len(boxes) == pages and all(
+-        abs(float(w) - 1194) < 1 and abs(float(h) - 834) < 1 for w, h in boxes)
++        abs(float(w) - 1194) < 1 and abs(float(h) - 834) < 1 for w, h in boxes) or bool(pages) and \
++        len(boxes) == pages and all(abs(float(w) - 834) < 1 and abs(float(h) - 1194) < 1 for w, h in boxes)
+ 
+ 
+ def check_folder(folder: str, report_path: Optional[str] = None) -> Dict[str, Any]:
+diff --git a/tests/test_kl_digital_planner.py b/tests/test_kl_digital_planner.py
+index c67746ff..ca0f0968 100644
+--- a/tests/test_kl_digital_planner.py
++++ b/tests/test_kl_digital_planner.py
+@@ -90,6 +90,8 @@ class DigitalPlannerTests(unittest.TestCase):
+             # COA-1: dark + undated editions and the embedded font's OFL licence
+             "digital_planner_dark.pdf", "digital_planner_undated.pdf", "digital_planner_undated_dark.pdf",
+             "Inter-OFL.txt",
++            # P1-F-1: the same planner in portrait (both tablet orientations)
++            "digital_planner_portrait.pdf", "digital_planner_undated_portrait.pdf",
+         }
+         self.assertEqual(set(self.files), expected)
+         for n in expected:

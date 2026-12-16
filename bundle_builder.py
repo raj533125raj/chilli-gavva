@@ -776,6 +776,123 @@ def build_bundle(
     return destination
 
 
+# ---- P1-D-1: themed "New Year reset" bundles (BUILD side only: zip, folders, facts) -----------------------
+# The listing text and the store step belong to gumroad_bundles (P2); see docs/P1-HANDOFF-newyear-bundle.patch.
+THEMES = {
+    "new-year-reset": {
+        "label": "New Year Reset",
+        "words": re.compile(r"\b(?:20\d\d|new[- ]year|january|budget|debt|savings?|sinking|set-aside|habit|goals?|"
+                            r"routine|planner|job (?:application|search)|applications?|monthly)\b", re.I),
+        # one pack per job, so a bundle is a full reset and not four copies of one idea
+        "jobs": (("budget", r"budget|bills|spending"), ("debt", r"debt|payoff"), ("savings", r"savings?|sinking|set-aside"),
+                 ("planner", r"planner|goals?|routine|habit"), ("career", r"job|application|resume|interview")),
+    },
+}
+YEAR = re.compile(r"\b(20\d\d)\b")
+
+
+def _pack_text(info: Dict[str, Any]) -> str:
+    return " ".join([str(info.get("title", "")), " ".join(info.get("tags", [])), str(info.get("pack_id", ""))])
+
+
+def theme_members(packs: List[Union[str, Path, Dict[str, Any]]], theme: str = "new-year-reset",
+                  year: Optional[int] = None, limit: int = 4) -> List[Dict[str, Any]]:
+    """2-4 packs for a themed bundle: each fits the theme, a different job, and no pack names a past year.
+
+    year: the year the bundle is for (e.g. 2027). A pack that names any other year (a "2026" planner) is left
+    out, so a 2027 bundle never carries a 2026 product. Returns [] when fewer than 2 packs fit."""
+    spec = THEMES[theme]
+    chosen, used = [], set()
+    for raw in packs:
+        info = _extract_pack_info(raw)
+        text = _pack_text(info)
+        if not info.get("product_zip") or not os.path.isfile(info["product_zip"]) or not spec["words"].search(text):
+            continue
+        if year and any(int(y) != year for y in YEAR.findall(text)):
+            continue
+        job = next((name for name, rx in spec["jobs"] if re.search(rx, text, re.I)), None)
+        if not job or job in used:
+            continue
+        used.add(job)
+        chosen.append(info)
+        if len(chosen) >= limit:
+            break
+    return chosen if len(chosen) >= 2 else []
+
+
+def _member_entries(info: Dict[str, Any]) -> List[Tuple[str, bytes]]:
+    import zipfile
+    out = []
+    with zipfile.ZipFile(info["product_zip"]) as archive:
+        for item in archive.infolist():
+            name = item.filename
+            if item.is_dir() or Path(name).name.startswith(".") or "__MACOSX" in name:
+                continue
+            if name.startswith(("/", "\\")) or ".." in Path(name).parts:
+                raise ValueError(f"Member zip '{info['pack_id']}' has an unsafe path: {name}")
+            out.append((name, archive.read(item)))
+    if not out:
+        raise ValueError(f"Member zip '{info['pack_id']}' has no files")
+    return out
+
+
+def build_theme_bundle(packs: List[Union[str, Path, Dict[str, Any]]], out_dir: Union[str, Path],
+                       theme: str = "new-year-reset", year: Optional[int] = None) -> Path:
+    """Build <out_dir>/<theme>-<id>/ with product.zip (one folder per pack + CONTENTS/README/LICENSE),
+    cover.png (fan of the members' real covers) and FACTS.json (what is really inside). No listing text,
+    no price, nothing published. Raises ValueError when fewer than 2 packs fit the theme."""
+    import json
+    import zipfile
+    members = theme_members(packs, theme, year)
+    if not members:
+        raise ValueError(f"Theme '{theme}': kanisam 2 matching READY packs kavali")
+    label = THEMES[theme]["label"] + (f" {year}" if year else "")
+    bundle_id = f"{theme}-" + _make_bundle_id([m["pack_id"] for m in members])
+    base = Path(out_dir)
+    base.mkdir(parents=True, exist_ok=True)
+    destination = (base / bundle_id).resolve()
+    facts = {"theme": theme, "label": label, "year": year, "members": [], "total_files": 0}
+    contents = [label, "=" * len(label), ""]
+    entries: List[Tuple[str, bytes]] = []
+    total = 0
+    for n, info in enumerate(members, 1):
+        sub = f"{n}-{_slugify(info.get('title') or info['pack_id'])[:40].strip('-') or 'pack'}"
+        files = _member_entries(info)
+        contents.append(f"{sub}/  ({info.get('title') or info['pack_id']})")
+        for name, data in files:
+            entries.append((f"{sub}/{name}", data))
+            contents.append(f"  - {name}")
+            total += len(data)
+        contents.append("")
+        facts["members"].append({"pack_id": info["pack_id"], "title": info.get("title", ""), "folder": sub,
+                                 "files": [name for name, _ in files],
+                                 "kinds": sorted({Path(name).suffix.lower().lstrip(".") for name, _ in files} - {""})})
+    if total >= MAX_BUNDLE_UNCOMPRESSED_BYTES:
+        raise ValueError(f"Bundle uncompressed size {total} exceeds 250 MB limit.")
+    facts["total_files"] = len(entries)
+    facts["years_named"] = sorted({y for name, _ in entries for y in YEAR.findall(name)}
+                                  | {y for m in members for y in YEAR.findall(_pack_text(m))})
+    readme = (f"{label}\n\nOpen CONTENTS.txt to see every file. Each folder is one complete pack with its own "
+              "files. Start with the pack you need first this month.\n")
+    license_text = ("Personal use only. You may use these files for yourself. You may not resell, share or "
+                    "redistribute them.\n")
+    with tempfile.TemporaryDirectory(prefix=".theme-build-", dir=str(base)) as temp:
+        stage = Path(temp) / bundle_id
+        stage.mkdir()
+        with zipfile.ZipFile(stage / "product.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, data in [("CONTENTS.txt", "\n".join(contents).encode()), ("README.txt", readme.encode()),
+                               ("LICENSE.txt", license_text.encode())] + entries:
+                item = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+                item.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(item, data)
+        _create_fan_cover([m.get("cover_path", "") for m in members], str(stage / "cover.png"))
+        (stage / "FACTS.json").write_text(json.dumps(facts, indent=1, sort_keys=True), encoding="utf-8")
+        if destination.exists():
+            shutil.rmtree(destination)
+        os.rename(stage, destination)
+    return destination
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)

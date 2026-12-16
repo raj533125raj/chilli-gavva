@@ -453,6 +453,18 @@ def prepare_upload(folder, out_dir):
             raise
     return destination
 
+def rules_checker_review(check):
+    """P1-A-2: the saved review of an owner-approved Draft that the Checker's own rules passed while the AI was down.
+
+    Only used after the rules council PASSED the same Draft. The words say it was a rules check, never an AI one."""
+    score = max(0, min(100, int(check.get("score", 0))))
+    review = f"score {score}/100 | Checker: {score}/100 | CHECKER: PASS (rules; AI down)"
+    reasons = [str(r) for r in check.get("reasons") or [] if str(r).strip()]
+    if reasons:
+        review += " | top: " + "; ".join(reasons[:2])
+    return review
+
+
 def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                 notify_fn=None, day=None, max_time_seconds=600):
     """Drain niche-rotated approved work within a time budget, isolating each draft."""
@@ -581,11 +593,22 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                 continue
             payload, review = saved['payload'], saved['review']
             stage = "checker"
+            rules_checked = False
             if not checker.review_passes(review):
                 check = checker.check_draft(payload, title, ctx={"llm": llm}, db_path=db_path)
                 review = checker.format_review(check["score"], check["reasons"], check["verdict"], check.get("fallback", False))
                 guardrails.set_review(aid, review, db_path)
-            if not checker.review_passes(review) or any(n.startswith("risky") for n in workforce.review_text(payload)[1]):
+                # P1-A-2: with the AI down the Checker answers from its own rules ("CHECKER: unavailable").
+                # An owner-approved Draft whose rules council PASSED is built when the Checker's rules verdict is
+                # also a pass (same >= 70 bar); before, every such Draft stopped here ("Packs 0 build"). The built
+                # files still pass the truth check and the pack quality bar before anything is READY.
+                rules_checked = bool(check.get("fallback") and summary.get("rules_only") and check.get("passed")
+                                     and check.get("verdict") == "pass" and check.get("score", 0) >= 70)
+                if rules_checked:   # honest label: the launch pack gate reads 'CHECKER: PASS'; '(rules; AI down)' says how
+                    review = rules_checker_review(check)
+                    guardrails.set_review(aid, review, db_path)
+            if (not (checker.review_passes(review) or rules_checked)
+                    or any(n.startswith("risky") for n in workforce.review_text(payload)[1])):
                 results.append(_stuck(aid, stage, "Checker did not pass the approved draft", db_path))
                 continue
             stage_gate.record(aid, "draft", True, db_path=db_path)
