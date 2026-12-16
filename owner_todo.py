@@ -11,6 +11,8 @@ Sources (all read-only here; every button runs an EXISTING guarded command):
 F-2 owner 24 h rule: an item auto-decides after 24 h ONLY when today's auto-approve already decides it (drafts,
 through auto_approve._plan / auto_decide_drafts, unchanged). Every other item says "meeru nokkakunda emi maaradu".
 """
+import re
+
 import guardrails
 
 MAX_SHOWN = 5
@@ -53,9 +55,12 @@ def _hidden(db_path):
     for n, entry in enumerate(saved.get('hidden') or [], 1):   # P2-C-1: all of them (was the first 8 only)
         if not _api_fixable(entry):
             continue     # W6-A-2: profile-layout rows are one /todo row in _profile, not one per product
-        out.append(_item('hidden', entry.get('id', n), 90, f"{_short(entry.get('name'))}: Store page lo kanipinchatledu",
-                         'buyers chudaleru, konaru', f'Store lo chupinchu {n}', 'Store lo chupistanu (official API)',
-                         f'Hidden unlist {n}', 'unlist (/relist tho undo)'))
+        label = f" (#{entry['aid']})" if entry.get('aid') is not None else ''   # P2-D-1: same names stay apart
+        row = _item('hidden', entry.get('id', n), 90, f"{_short(entry.get('name'))}{label}: Store page lo kanipinchatledu",
+                    'buyers chudaleru, konaru', f'Store lo chupinchu {n}', 'Store lo chupistanu (official API)',
+                    f'Hidden unlist {n}', 'unlist (/relist tho undo)', since=saved.get('day', ''))
+        row['product'] = str(entry['aid']) if entry.get('aid') is not None else None
+        out.append(row)
     return out
 
 
@@ -196,12 +201,16 @@ def _store(db_path):
     """B12-I: Gumroad page parts the official API cannot set: the exact clicks, one row per product + part."""
     import gumroad_autolist as auto
     import listing_repairs
-    out = []
+    out, by_aid = [], {}
     for item in auto.get(listing_repairs.STORE_TODO_KEY, [], db_path) or []:
-        aid = item.get('aid')
-        out.append(_item('store', aid, 40, f"Pack #{aid} Gumroad page: {item.get('what', '')} meeru pettali",
-                         _short(item.get('click'), 120), f'/files {aid}', 'listing.txt pampistanu (copy cheyyadaniki)',
-                         f'Todo done store {aid}', 'list nunchi teesestanu (pettesaru)', since=item.get('day', '')))
+        by_aid.setdefault(item.get('aid'), []).append(item)   # P2-D-1: one row per pack, parts merged
+    for aid, parts in by_aid.items():
+        whats = ', '.join(dict.fromkeys(str(i.get('what', '')) for i in parts))
+        click = ' | '.join(_short(i.get('click'), 120) for i in parts)
+        out.append(_item('store', aid, 40, f"Pack #{aid} Gumroad page: {whats} meeru pettali",
+                         click, f'/files {aid}', 'listing.txt pampistanu (copy cheyyadaniki)',
+                         f'Todo done store {aid}', 'list nunchi teesestanu (pettesaru)',
+                         since=min(str(i.get('day', '')) for i in parts)))
     return out
 
 
@@ -217,6 +226,34 @@ def _holds(db_path):
 
 
 STALE_DAYS = 14
+CHECK_STALE_DAYS = 3     # P2-D-1: a public store check older than this no longer says what is hidden today
+PRODUCT_KINDS = ('upgrade', 'designs', 'board', 'hold', 'store')   # Drafts are not products yet
+
+
+def _product(item):
+    if 'product' in item:
+        return item['product']
+    return str(item['key']) if item['kind'] in PRODUCT_KINDS else None
+
+
+def merged(rows):
+    """P2-D-1: ONE row per product. Rows are most valuable first; a later row of the same pack joins the first as
+    '(+ reason)'; its own buttons stay reachable in /todo all of that kind's command."""
+    out, by = [], {}
+    for item in rows:
+        key = _product(item)
+        if key is not None and key in by:
+            by[key].setdefault('also', []).append(item['what'])
+            continue
+        item = dict(item)
+        if key is not None:
+            by[key] = item
+        out.append(item)
+    for item in out:
+        if item.get('also'):
+            also = [re.sub(r'^Pack #\d+\s*', '', a) for a in item.pop('also')]   # the pack is already named
+            item['what'] += ' (+ ' + '; '.join(_short(a, 50) for a in also) + ')'
+    return out
 STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
@@ -260,6 +297,8 @@ def _all(db_path=None, now=None):
             item['bucket'] = 'done'
         elif item['auto']:
             item['bucket'] = 'auto'
+        elif item['kind'] in ('hidden', 'profile') and age is not None and age > CHECK_STALE_DAYS:
+            item['bucket'] = 'stale'   # P2-D-1: an old public check -> wait for today's check
         elif (age is not None and age > STALE_DAYS) or (
                 item['kind'] in STORE_KINDS and listed is not None and item['key'] not in listed):
             item['bucket'] = 'stale'
@@ -270,7 +309,7 @@ def _all(db_path=None, now=None):
 
 def items(db_path=None, now=None):
     """What really waits for the owner, most valuable first (no auto-decided, stale or done rows)."""
-    return [i for i in _all(db_path, now) if i['bucket'] == 'owner']
+    return merged([i for i in _all(db_path, now) if i['bucket'] == 'owner'])
 
 
 def counts(db_path=None, now=None):
