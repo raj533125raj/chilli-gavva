@@ -160,6 +160,12 @@ def run_day(db_path=None, products_dir=None, now=None, ctx=None):
                 state, detail = 'failed', type(exc).__name__ + ': ' + str(exc)[:200]
         team.finish(job['day'], job['cube'], job['aid'], job['job'], state, detail, db_path, now)
         result[state] = result.get(state, 0) + 1
+    if is_sunday(now) and allowed(db_path):
+        try:   # P4-H-1: right hand proposes one improvement, left hand dry-runs it on a copy (proposal only)
+            from marketing import hands
+            hands.weekly(db_path, products_dir, now)
+        except Exception:
+            pass
     return result
 
 
