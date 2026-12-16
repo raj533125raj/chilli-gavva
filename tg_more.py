@@ -15,6 +15,12 @@ def handle(text, ctx):
         return None
     import message_diet
     result={'text':message_diet.details(ctx.get('db_path'),ctx.get('now'))}
+    try:   # P3-F-1: one monthly free-earning line
+        import earning_digest
+        line=earning_digest.more_line(ctx.get('db_path'))
+        if line:result['text']+='\n'+line
+    except Exception:
+        pass
     if message_diet.notification_hours.local_now(ctx.get('now')).weekday()==6:
         import robot_health
         rows=robot_health.query(ctx.get('db_path'),"SELECT id,rule_text FROM learned_rules WHERE status='proposed' ORDER BY id DESC LIMIT 3")

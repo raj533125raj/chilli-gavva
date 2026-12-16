@@ -246,6 +246,12 @@ PROVEN = [
 ]
 for _spec in PROVEN:
     _spec["keys"] = {k.lower() for k in _spec["keys"]}
+try:   # P1-A-2: more proven specs (January products) so the no-AI writer does not run dry
+    import sys as _sys
+    import proven_specs_p1
+    proven_specs_p1.install(_sys.modules[__name__])
+except ImportError:
+    pass
 
 
 # ---- format first -------------------------------------------------------------------------------------

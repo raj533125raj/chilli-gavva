@@ -10,6 +10,8 @@ _DONE_PROFILE = re.compile(r'todo done profile sections')   # W6-A-2: one row, n
 _DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside check, one row
 _DONE_DOCTOR = re.compile(r'todo done notes (\d+)')   # W6-J-1: one Doctor proposal by its number
 _DONE_RD = re.compile(r'todo (yes|no) rd (\d+)')   # W6-K-1: one R&D scout idea, approve or reject
+_HANDS = re.compile(r'todo (yes|no) hands (\d+)')   # P4-H-1: the Captain right-hand proposal (record only)
+_DONE_PINS = re.compile(r'todo done pins rss')   # P3-A-1: Pinterest RSS feeds connected, one row
 
 
 @owner_reply
@@ -32,12 +34,24 @@ def handle(text, ctx):
             verb = 'approve' if approve else 'reject'
             return {'text': f"Sari, R&D #{rd.group(2)} {verb} chesanu; code maarchaledu.\nNext: /todo"}
         return {'text': f"R&D #{rd.group(2)} open ga ledu.\nNext: /todo"}
+    hand = _HANDS.fullmatch(word)
+    if hand:
+        from marketing import hands
+        command = hands.decide(int(hand.group(2)), hand.group(1) == 'yes', ctx.get('db_path'), ctx.get('now'))
+        if command is None:
+            return {'text': f"Marketing #{hand.group(2)} open ga ledu.\nNext: /todo"}
+        if command:
+            return {'text': f"Sari, Marketing #{hand.group(2)} approve chesanu; switch nenu marchanu.\nNext: {command}"}
+        return {'text': f"Sari, Marketing #{hand.group(2)} reject chesanu.\nNext: /todo"}
     doctor = _DONE_DOCTOR.fullmatch(word)
     if doctor:
         import doctor_proposals
         if doctor_proposals.close(doctor.group(1), ctx.get('db_path')):
             return {'text': f"Sari, Doctor #{doctor.group(1)} ni /todo nunchi teesesanu; code maarchaledu.\nNext: /todo"}
         return {'text': f"Doctor #{doctor.group(1)} open ga ledu.\nNext: /todo"}
+    if _DONE_PINS.fullmatch(word):
+        owner_todo.mark_done('pinsrss', 'connect', ctx.get('db_path'), ctx.get('now'))
+        return {'text': 'Sari, Pinterest RSS ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
     if _DONE_PROFILE.fullmatch(word):
         owner_todo.mark_done('profile', 'sections', ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, profile sections ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}

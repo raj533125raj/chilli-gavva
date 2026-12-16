@@ -550,6 +550,8 @@ def step_draft(task, ctx):
     import format_registry
     import product_builder
     text = with_format_line(topic, text)
+    import draft_labels   # P1-B-1: name the Start here guide every built pack really has (buyer_use.guide)
+    text = draft_labels.add_guide_line(text)
     approval_id = guardrails.request_approval("public_draft", f"Draft: {topic[:60]} (v{version_id}, {mode})",
                                               text, db_path=ctx["db_path"])
     conn = connect(ctx["db_path"])

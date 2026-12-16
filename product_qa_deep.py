@@ -942,7 +942,9 @@ def _check_zip(filepath: str, filename: str) -> Tuple[List[Dict[str, Any]], Dict
 # ==============================================================================
 
 def _tablet_only_pdf(path: str) -> bool:
-    """True when every page of the PDF is the digital planner's landscape tablet canvas (1194 x 834)."""
+    """True when every page of the PDF is the digital planner's tablet canvas: landscape 1194 x 834 or the
+    same canvas turned to portrait 834 x 1194 (P1-F-1). Every page must be that one canvas; paper sizes
+    keep the A4 + US Letter rule."""
     try:
         with open(path, "rb") as handle:
             data = handle.read()
@@ -951,7 +953,8 @@ def _tablet_only_pdf(path: str) -> bool:
     pages = len(re.findall(rb"/Type\s*/Page\b", data))
     boxes = re.findall(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", data)
     return bool(pages) and len(boxes) == pages and all(
-        abs(float(w) - 1194) < 1 and abs(float(h) - 834) < 1 for w, h in boxes)
+        abs(float(w) - 1194) < 1 and abs(float(h) - 834) < 1 for w, h in boxes) or bool(pages) and \
+        len(boxes) == pages and all(abs(float(w) - 834) < 1 and abs(float(h) - 1194) < 1 for w, h in boxes)
 
 
 def check_folder(folder: str, report_path: Optional[str] = None) -> Dict[str, Any]:

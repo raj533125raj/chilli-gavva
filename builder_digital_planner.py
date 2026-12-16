@@ -100,7 +100,7 @@ PORTRAIT_EDITIONS = [
     ("digital_planner_portrait.pdf", True, "light"),
     ("digital_planner_undated_portrait.pdf", False, "light"),
 ]
-PORTRAIT_DEFAULT = False
+PORTRAIT_DEFAULT = True
 MAX_PDF_BYTES = 20 * 1024 * 1024      # per PDF; the whole pack stays far below the store's upload limit
 
 

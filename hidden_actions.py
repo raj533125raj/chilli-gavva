@@ -85,6 +85,11 @@ def list_reply(db_path=None):
         return {'text': public_store.hidden_text(db_path)}
     lines = [f"Public lo {saved['public']}/{saved['api']} kanipistunnayi ({saved.get('day', '')}):"]
     lines += [_line(n, e) for n, e in enumerate(hidden[:8], 1)]
+    if len(hidden) > 8:   # P2-C-1: every hidden product is named (the rest in one line, no button)
+        lines.append(f"+{len(hidden) - 8} inka: " + "; ".join(e['name'][:30] for e in hidden[8:]))
+    clicks = public_store.profile_clicks(saved)
+    if clicks:
+        lines.append('Clicks: ' + clicks)
     lines.append('Next: button nokkandi — Store lo chupinchu leda Hidden unlist (meeru nokkakunda emi maaradu).')
     keyboard = [[f'Store lo chupinchu {n}', f'Hidden unlist {n}'] for n in range(1, min(len(hidden), 8) + 1)]
     return {'text': '\n'.join(lines), 'keyboard': keyboard}

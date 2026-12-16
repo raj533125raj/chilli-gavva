@@ -171,6 +171,12 @@ def ideas_for(niche, today=None):
     out = []
     for s in active(today):
         out += s["ideas"].get(niche, [])
+        if s["key"] == "new-year" and niche in s["niches"]:   # P1-C / P1-I: January products with proven
+            try:                                               # specs (proven_specs_p1); owner ideas still first
+                import proven_specs_p1
+                out += [idea for idea in proven_specs_p1.TOPIC_SEEDS.get(niche, []) if idea not in out]
+            except ImportError:
+                pass
     return out
 
 

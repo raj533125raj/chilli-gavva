@@ -122,6 +122,11 @@ def watch(db_path=None, now=None, client=None, send=None):
             aftersale_drafts.on_sale(sid, aid, normalized, db_path, stamp)
         except Exception:
             pass
+    try:
+        import aftersale_drafts   # P4-F-1: 7-day review-request drafts + rating watcher (drafts only)
+        aftersale_drafts.run(db_path, now)
+    except Exception:
+        pass
     import sale_sources
     sale_sources.queue_evening(db_path, now)
     return deliver(db_path,rows,send)

@@ -20,7 +20,10 @@ def guide():
 
 @owner_reply
 def handle(text,ctx):
-    if not re.fullmatch(r'/?pinterest(?:@\w+)?(?:\s+guide)?',str(text).strip(),re.I):return None
+    if not re.fullmatch(r'/?pinterest(?:@\w+)?(?:\s+(?:guide|rss))?',str(text).strip(),re.I):return None
     owner=os.environ.get('TELEGRAM_CHAT_ID','').strip()
     if not owner or str(ctx.get('chat_id'))!=owner:return None
+    if str(text).strip().lower().endswith('rss'):   # P3-A-1: token lekunda RSS auto-publish clicks
+        import pinterest_rss
+        return {'text':pinterest_rss.owner_steps(ctx.get('db_path'))+'\nNext: Todo done pins rss'}
     return {'text':guide()}

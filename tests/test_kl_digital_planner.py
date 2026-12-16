@@ -90,6 +90,8 @@ class DigitalPlannerTests(unittest.TestCase):
             # COA-1: dark + undated editions and the embedded font's OFL licence
             "digital_planner_dark.pdf", "digital_planner_undated.pdf", "digital_planner_undated_dark.pdf",
             "Inter-OFL.txt",
+            # P1-F-1: the same planner in portrait (both tablet orientations)
+            "digital_planner_portrait.pdf", "digital_planner_undated_portrait.pdf",
         }
         self.assertEqual(set(self.files), expected)
         for n in expected:

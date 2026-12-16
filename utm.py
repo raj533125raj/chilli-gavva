@@ -2,7 +2,7 @@
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-SOURCES = frozenset({'site', 'pins', 'channel', 'video', 'community'})
+SOURCES = frozenset({'site', 'pins', 'channel', 'video', 'community', 'sample'})   # P2-F-1: free sample -> paid
 
 
 ALIASES = {'pinterest': 'pins', 'telegram': 'channel', 'youtube': 'video'}   # older source names in the code

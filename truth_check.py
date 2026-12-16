@@ -204,6 +204,17 @@ def facts(folder):
                         f["charts"] += 1
         elif n.endswith(".docx"):
             f["kind"] = "resume" if f["kind"] == "unknown" else f["kind"]
+            # P1-A-2: a Word file's short lines are its section names ("Education", "Experience"), so a
+            # listing that promises an "Education section" is checked against the real file, not refused.
+            try:
+                with zipfile.ZipFile(path) as z:
+                    body = z.read("word/document.xml").decode("utf-8", "ignore")
+                for para in re.findall(r"<w:p[ >].*?</w:p>", body, re.S):
+                    text = "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", para)).strip()
+                    if text and len(text) <= 40 and not text.startswith(("[", "•")):
+                        f["headings"].append(text)
+            except (KeyError, OSError, zipfile.BadZipFile):
+                pass
     return f
 
 

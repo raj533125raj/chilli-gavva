@@ -67,7 +67,7 @@ def expected_size(path,kind):
     name=Path(path).stem.lower()
     if 'letter' in name:return (612,792)
     if 'a4' in name:return (595.28,841.89)
-    if kind=='digital_planner':return (1194,834)
+    if kind=='digital_planner':return (834,1194) if 'portrait' in name else (1194,834)   # P1-F-1 portrait editions
     return None
 
 

@@ -113,6 +113,13 @@ def run(db_path=None, now=None, path=None, call=None):
     chores.run(db_path=db_path, now=now)
     import agent_board
     agent_board.run(db_path=db_path, now=now)
+    try:   # P3-E-1: weekly public trend scout; >= 25/35 topics become niche proposals in /list
+        import trend_scout
+        trend_scout.weekly(db_path, now)
+        import earning_digest   # P3-F-1: once a month, 10 creator RSS feeds -> 5 free methods
+        earning_digest.monthly(db_path, now)
+    except Exception:
+        pass   # one failing feed reader never stops the status card
     import niche_scout
     niche_scout.run(db_path=db_path, now=now)
     card = snapshot(db_path, now)

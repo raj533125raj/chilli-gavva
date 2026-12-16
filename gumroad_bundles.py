@@ -206,6 +206,11 @@ def live_titles(db_path=None):
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_retitles'").fetchone():
             return {}
         out = {}
+        # P2-E-1 handoff: a member that was never retitled keeps its LISTED title (gumroad_attempts.title, which
+        # listing_repairs.after_rename keeps current), not the local pack name.
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_attempts'").fetchone():
+            for aid, title in conn.execute("SELECT aid,title FROM gumroad_attempts WHERE state='listed' AND title<>''"):
+                out[int(aid)] = title
         for aid, title, state in conn.execute("SELECT aid,new_title,state FROM listing_retitles ORDER BY rowid"):
             if state == "done" and aid is not None and title:
                 out[int(aid)] = title
@@ -474,3 +479,13 @@ def _set_queue(aid, state, db_path=None):
     with auto.connect(db_path) as conn:
         schema(conn)
         conn.execute("UPDATE bundle_text_queue SET state=? WHERE bundle_aid=?", (state, aid))
+
+
+def new_year_build(listed_pack_folders, products_dir=None, year=2027):
+    """P1-D-1 handoff: the BUILD side of a 'New Year Reset <year>' bundle from listed READY packs (one per job,
+    no pack naming another year): product.zip with one folder per pack, cover.png, FACTS.json. P2 writes the
+    title / description / member links here as for buyer bundles and lists it through the same guarded slots."""
+    import bundle_builder
+    import selltest
+    out = selltest.products_root(products_dir) / "bundles"
+    return bundle_builder.build_theme_bundle(list(listed_pack_folders), out, year=year)

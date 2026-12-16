@@ -36,7 +36,9 @@ def clean(text):
         value=pattern.sub(lambda match: re.match(r'^\s*',match.group(0)).group(0)+'[amount]'
                           + re.search(r'\s*$',match.group(0)).group(0),value)
     lines = [line for line in value.splitlines() if not META.search(line)]
-    return EDIT.sub('', '\n'.join(lines)).strip().strip('`').strip()
+    value = EDIT.sub('', '\n'.join(lines)).strip().strip('`').strip()
+    import draft_labels   # P1-B-1: '**WHAT'S INSIDE:**' / '## How To Use' -> the fixed labels; words unchanged
+    return draft_labels.normalize(value)
 
 
 def validate(text, metadata=True):

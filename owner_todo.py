@@ -115,6 +115,16 @@ def _rd(db_path):
             for row in rd_scout.proposals(db_path, 'proposed')[:3]]
 
 
+def _hands(db_path):
+    """P4-H-1: the Marketing Captain's right-hand proposal (left-hand dry run attached); owner yes/no."""
+    from marketing import hands
+    return [_item('hands', row['id'], 55, f"Marketing #{row['id']}: {row['cube']} {row['action'].upper()}",
+                  _short(row['why'] + '; ' + hands.dry_text(row['dry_run']), 150), f"Todo yes hands {row['id']}",
+                  'decision save chesanu; /team command meere pampandi', f"Todo no hands {row['id']}",
+                  'reject chesanu', 'switch emi maaradu', since=row['ts'])
+            for row in hands.open_rows(db_path)[:1]]
+
+
 def _files(db_path):
     import pack_upgrade
     out = []
@@ -224,6 +234,12 @@ def _follower(db_path):
             for d in gumroad_samples.follower_drafts(db_path)]
 
 
+def _pins_rss(db_path):
+    """P3-A-1: ONE row with the Pinterest RSS clicks after the website is LIVE (pinterest_rss.todo_rows)."""
+    import pinterest_rss
+    return pinterest_rss.todo_rows(db_path)
+
+
 def _holds(db_path):
     import repair_holds
     out = []
@@ -267,7 +283,8 @@ def merged(rows):
 STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
-              'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates'}
+              'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates',
+              'pinsrss': 'Pinterest RSS'}
 
 
 def _age_days(since, now):
@@ -285,7 +302,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _outside, _doctor, _rd, _files, _designs, _board, _holds, _store, _follower):
+    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss):
         try:
             found += source(db_path)
         except Exception:
