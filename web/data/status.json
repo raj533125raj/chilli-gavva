@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T00:06:04Z",
+ "generated_at": "2026-12-16T00:34:50Z",
  "llm": {
   "calls_today": 1,
   "cap": 500
@@ -223,18 +223,6 @@
    "title": "Draft #175"
   },
   {
-   "id": 180,
-   "ts": "2026-12-15T00:28:23.046452",
-   "kind": "public_draft",
-   "title": "Draft #180"
-  },
-  {
-   "id": 181,
-   "ts": "2026-12-15T00:28:23.049861",
-   "kind": "public_draft",
-   "title": "Draft #181"
-  },
-  {
    "id": 182,
    "ts": "2026-12-15T10:52:11.224190",
    "kind": "site_article",
@@ -425,42 +413,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-15T23:37:31Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.193; messages today 0",
+ "robot_health": "Save 2026-12-16T00:07:20Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.234; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-16T00:06:04Z"
+   "checked_at": "2026-12-16T00:34:50Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-16T00:06:04Z"
+   "checked_at": "2026-12-16T00:34:50Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
-   "state": "down",
-   "reason": "Provider request failed",
-   "checked_at": "2026-12-16T00:06:04Z"
+   "state": "unknown",
+   "reason": "No recent activity recorded",
+   "checked_at": "2026-12-16T00:34:50Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T00:06:04Z"
+   "checked_at": "2026-12-16T00:34:50Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T00:06:04Z"
+   "checked_at": "2026-12-16T00:34:50Z"
   }
  ],
  "minutes": {
@@ -468,6 +456,30 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 181,
+   "short_title": "Baby Tracker for New Parents",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
+  {
+   "id": 180,
+   "short_title": "Infant Feeding and Sleep Schedule Checklist for New Parents",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 179,
    "short_title": "Home Cleaning Schedule Sheets for Remo",
@@ -685,30 +697,6 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 40,
-   "short_title": "Affiliate performance tracker fo",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
-  },
-  {
-   "id": 39,
-   "short_title": "College student rent & utilities track",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
@@ -735,8 +723,8 @@
  ],
  "report": {
   "drafts_made": 2,
-  "drafts_waiting": 14,
-  "drafts_approved": 0,
+  "drafts_waiting": 12,
+  "drafts_approved": 2,
   "products_built": 0,
   "errors": 0
  },
@@ -2456,10 +2444,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-16T00:06:04Z",
-  "last_run_end": "2026-12-16T00:06:04Z",
+  "last_run_start": "2026-12-16T00:34:50Z",
+  "last_run_end": "2026-12-16T00:34:50Z",
   "runner": "github-actions",
-  "run_id": "49679344324"
+  "run_id": "49684106206"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2485,7 +2473,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-16",
-  "summary": "7 tasks completed; 1 approvals reviewed; 0 products built.",
+  "summary": "7 tasks completed; 3 approvals reviewed; 0 products built.",
   "items_done": [
    "Review completed",
    "Review completed",
