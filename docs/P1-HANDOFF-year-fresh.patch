@@ -1,0 +1,13 @@
+diff --git a/live_rebuild.py b/live_rebuild.py
+index 2cfc230d..63df76e4 100644
+--- a/live_rebuild.py
++++ b/live_rebuild.py
+@@ -63,6 +63,8 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
+     day = (now or dt.datetime.now(dt.timezone.utc)).date().isoformat()
+     import product_year
+     product_year.queue_stale(db_path, root, now)
++    import year_fresh   # P1-E-1: also the product page and cover text, not only the files
++    year_fresh.queue(db_path, root, now)
+     with connect(db_path) as conn:
+         stale = dict(conn.execute("SELECT aid,year FROM dated_rebuild_queue WHERE state='queued'"))
+     results = []
