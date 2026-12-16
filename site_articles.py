@@ -35,7 +35,8 @@ def parse(text):
         if not title and line.startswith('# '):
             title = line[2:].strip()
             continue
-        match = re.match(r'\*\*Meta description:\*\*\s*(.+)', line.strip())
+        # P3-D-1: '**Meta description:** x', an empty bold line, or a plain 'Meta description: x' line
+        match = re.fullmatch(r'\*{0,2}Meta description:\*{0,2}\s*(.*)', line.strip())
         if match and not meta:
             meta = match.group(1).strip()
             continue
@@ -131,12 +132,44 @@ def _sections(body):
     return [(h, t) for h, t in parts if h or t]
 
 
+def tidy(body):
+    """P3-D-1: (text, removed). Markdown tables become bullet lines (header + separator rows dropped), and every
+    sentence or bullet that still carries an owner '[CHECK' mark is removed whole: unconfirmed text is never public."""
+    import cowork_gate
+    removed, lines, header = [], [], False
+    for raw in str(body).split('\n'):
+        line = raw.strip()
+        if re.fullmatch(r'\|.*\|', line):
+            cells = [c.strip() for c in line.strip('|').split('|')]
+            if all(re.fullmatch(r':?-{2,}:?', c) for c in cells if c):
+                continue
+            if not header:
+                header = True          # first row of a table = its header
+                continue
+            raw = '- ' + ' — '.join(c for c in cells if c)
+        else:
+            header = False
+        if '[CHECK' not in raw:
+            lines.append(raw)
+            continue
+        if re.match(r'\s*(?:[-*]|\d+[.)])\s', raw) or raw.lstrip().startswith('#'):
+            removed.append((raw.strip(), 'owner check pending'))
+            continue
+        kept = []
+        for sentence in cowork_gate.sentences(raw):
+            (removed.append((sentence, 'owner check pending')) if '[CHECK' in sentence else kept.append(sentence))
+        if kept:
+            lines.append(' '.join(kept))
+    return '\n'.join(lines), removed
+
+
 def resolve(article, models, db_path=None, products_dir=None):
     """(sections, product model or None, removed [(text, reason)]) with only verified links left."""
     import cowork_gate
     verified = verified_products(models, db_path)
-    removed, out, product = [], [], None
-    for heading, text in _sections(article['body']):
+    body, removed = tidy(article['body'])
+    out, product = [], None
+    for heading, text in _sections(body):
         links = LINK_RX.findall(text)
         good = []
         for label, url in links:
@@ -257,9 +290,24 @@ def page(article, sections, product, base, db_path=None):
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in questions]}
     extra = ('<script type="application/ld+json">' + json.dumps(schema).replace('<', '\\u003c').replace('>', '\\u003e')
              + '</script>')
-    meta = article['meta'] or _plain(sections[0][1])[:155]
+    meta = article['meta']
+    if not meta:   # P3-D-1: short pages have none; title + first sentence keeps every description unique
+        import cowork_gate
+        first = next(iter(cowork_gate.sentences(re.sub(r'[*_`#]+', '', _plain(sections[0][1])))), '')
+        meta = article['title'] + (': ' + first if first else '')
+        meta = meta if len(meta) <= 155 else meta[:152].rsplit(' ', 1)[0] + '...'
     return url, public_catalog.page(article['title'][:90], meta[:155], url, body, product['url'] + 'cover.png',
                                     kind='article', extra=extra, base=base, db_path=db_path)
+
+
+INTERNAL_RX = re.compile(r'\[([^\]]+)\]\((?:\.\./)*(?:path-[a-z]/)?(?:[a-z-]+/)?([a-z0-9-]{3,70})\.md\)')
+
+
+def internal_links(text, base, published):
+    """P3-D-1: Cowork links to another Cowork file ('path-b/articles/<slug>.md') point to our own article page
+    when that page is published now; otherwise only the link text stays (never a broken link)."""
+    return INTERNAL_RX.sub(lambda m: ('[' + m.group(1) + '](' + base + '/blog/' + m.group(2) + '/)'
+                                      if m.group(2) in published else m.group(1)), str(text))
 
 
 def build(site_blog_root, models, base, db_path=None, products_dir=None, folder=None):
@@ -268,6 +316,7 @@ def build(site_blog_root, models, base, db_path=None, products_dir=None, folder=
     import selltest_site
     approved = approved_slugs(db_path)
     built = []
+    ready = []
     for article in load(folder):
         if article['slug'] not in approved or not models:
             continue
@@ -275,9 +324,77 @@ def build(site_blog_root, models, base, db_path=None, products_dir=None, folder=
         claim_check.record(db_path, 'article:' + article['slug'], [(s, r) for s, r in removed if s])
         if product is None or not sections:
             continue   # held: no live, visible product the robot can verify
+        ready.append((article, sections, product))
+    published = {article['slug'] for article, _s, _p in ready}
+    for article, sections, product in ready:
+        sections = [(h, internal_links(t, base, published)) for h, t in sections]
         url, html_page = page(article, sections, product, base, db_path)
         dest = selltest_site.safe_path(site_blog_root, article['slug'])
         dest.mkdir(parents=True, exist_ok=True)
         selltest_site.safe_path(dest, 'index.html').write_text(html_page, encoding='utf-8')
         built.append((article['slug'], url, article['title']))
     return built
+
+
+# ---- P3-D-1: short Cowork pages (comparison pages, one-page mini-guides) ------------------------------
+SHORT_MIN_WORDS = 120   # a one-page checklist / "which one" page; how-to articles keep their 300-word minimum
+
+
+def short_page(text, hidden=frozenset()):
+    """(article dict or None, report). The SAME truth gate as articles (cowork_gate on title, meta and every
+    sentence); markdown checkboxes '- [ ] x' become plain bullets first (the box is layout, not words);
+    store links become product:<code>; hidden product codes lose their link."""
+    import importlib.util
+    import cowork_gate
+    spec = importlib.util.spec_from_file_location('import_cowork_articles', ROOT / 'tools' / 'import_cowork_articles.py')
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    text = re.sub(r'(?m)^(\s*)[-*]\s+\[[ xX]\]\s+', r'\1- ', str(text))
+    article = parse(text)
+    bad = cowork_gate.title_problems(article['title'])
+    if not article['title'] or bad:
+        return None, ['title: ' + (bad[0] if bad else 'missing')]
+    meta, gone = cowork_gate.clean(article['meta'])
+    report = ['meta: %s (%s)' % (s[:60], r) for s, r in gone]
+    body, gone = cowork_gate.clean(article['body'])
+    report += ['body: %s (%s)' % (s[:60], r) for s, r in gone]
+    body = tool.neutral_links(body)
+    for code in hidden:
+        body = re.sub(r'\[([^\]]+)\]\(product:' + re.escape(code) + r'\)', r'\1', body)
+    if len(re.findall(r"[A-Za-z']+", body)) < SHORT_MIN_WORDS:
+        return None, report + ['too short after the gate']
+    if 'product:' not in body:
+        return None, report + ['no verifiable product link']
+    meta = meta[:155].rsplit(' ', 1)[0] if len(meta) > 155 else meta
+    return {'title': article['title'], 'meta': meta, 'body': body}, report
+
+
+def import_short(sources, out_dir=None, hidden=frozenset()):
+    """Gate and write short pages into site_articles/ (an existing name is never overwritten).
+    Returns (imported slugs, report lines). Each page still waits in /list for the owner (queue())."""
+    out = Path(out_dir or ARTICLES_DIR)
+    out.mkdir(parents=True, exist_ok=True)
+    imported, report = [], []
+    for source in sources:
+        for path in sorted(Path(source).glob('*.md')):
+            if path.name.lower() == 'readme.md':
+                continue
+            slug = re.sub(r'[^a-z0-9-]+', '-', path.stem.lower()).strip('-')[:70]
+            article, lines = short_page(path.read_text(encoding='utf-8'), hidden)
+            report += [slug + ': removed ' + line for line in lines]
+            target = out / (slug + '.md')
+            if article is None or target.exists():
+                report.append(slug + ': NOT imported' + (' (name exists)' if article else ''))
+                continue
+            target.write_text('# ' + article['title'] + '\n\n**Meta description:** ' + article['meta'] + '\n\n'
+                              + article['body'] + '\n', encoding='utf-8')
+            imported.append(slug)
+    return imported, report
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == 'import-short':
+        done, lines = import_short(sys.argv[2:])
+        print('\n'.join(lines))
+        print(f'Imported {len(done)} short page(s): ' + ', '.join(done))
