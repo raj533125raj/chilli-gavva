@@ -144,7 +144,7 @@ class RealPackVideo(ReadyPacksFixture):
         start = json.loads(next(c[2] for c in network.calls if c[1] == youtube_upload.UPLOAD_URL))
         self.assertTrue(start['snippet']['title'].endswith('#Shorts'))
         link = next(line for line in start['snippet']['description'].splitlines() if 'http' in line).split(' — ')[1]
-        self.assertEqual(parse_qs(urlsplit(link).query)['utm_source'], ['youtube'])
+        self.assertEqual(parse_qs(urlsplit(link).query)['utm_source'], ['video'])
         details = [r['detail'] for r in team.jobs(auto.local_day(day3), self.db, cube='short_video')]
         self.assertIn('ee roju 1 YouTube upload ayyindi', details)
 

@@ -5,6 +5,17 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 SOURCES = frozenset({'site', 'pins', 'channel', 'video', 'community'})
 
 
+ALIASES = {'pinterest': 'pins', 'telegram': 'channel', 'youtube': 'video'}   # older source names in the code
+
+
+def tag(url, source, campaign='store'):
+    """B12-B: product_url for a Gumroad product link; any other link (our own site page, a profile root) unchanged."""
+    try:
+        return product_url(url, ALIASES.get(source, source), campaign)
+    except ValueError:
+        return url
+
+
 def product_url(url, source, campaign='store'):
     if source not in SOURCES:
         raise ValueError('Unknown source')

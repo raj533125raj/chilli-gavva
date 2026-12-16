@@ -29,7 +29,7 @@ def caption(pack, url):
     if not url or not title or re.search(r'https?://|@|<|>',title):raise ValueError('Unsafe public title or link')
     benefit=('Try two real content pages and a full-version guide.' if pack.sample_parent else
              ' '.join(str(getattr(pack,'summary','Use the included digital files to organize your work.')).split())[:240])
-    text=title+'\n'+benefit+'\nDownload the files and follow the included guide.\n'+url
+    text=title+'\n'+benefit+'\nDownload the files and follow the included guide.\n'+__import__('utm').tag(url,'channel')
     if sell_ready.check_money_text(text) or secret_guard.scan_text(text):
         raise ValueError('Private data or money in channel copy')
     return text

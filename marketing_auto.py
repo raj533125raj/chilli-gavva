@@ -764,7 +764,8 @@ def _owner_store_link(pack_path, db_path):
     if aid is None:
         return None
     row = tg_listed.get_listed(aid, db_path)
-    return row.get("url") if row else None
+    # B12-B: hand-posted Pins carry the same utm.py source tag as robot-posted ones
+    return __import__("utm").tag(row["url"], "pins") if row and row.get("url") else None
 
 
 def social_due(pack_path: Path, out: Path, products_dir: Path, today: str, db_path=None) -> bool:

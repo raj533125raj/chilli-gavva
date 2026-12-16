@@ -41,6 +41,7 @@ def channel_of(referrer, site_base=''):
         return 'direct'
     parts = urlsplit(text if '://' in text else 'https://' + text)
     source = (parse_qs(parts.query).get('utm_source') or [''])[0].lower()
+    source = {'pins': 'pinterest', 'channel': 'telegram', 'video': 'youtube'}.get(source, source)   # B12-B utm.py names
     if source in CHANNELS:
         return source
     host = (parts.hostname or '').lower()

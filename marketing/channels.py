@@ -3,7 +3,7 @@
 Both act only through official APIs and only behind the owner's switches:
   Pinterest  PINTEREST_ACCESS_TOKEN (+ PINTEREST_BOARD_ID fallback) and /autolist on; max 5 Pins a day in
              total (shared with the older planner path); each Pin goes to a keyword board and links to the
-             free sample, else the live site page, else the store page — always with utm_source=pinterest.
+             free sample, else the live site page, else the store page — always with utm_source=pins (utm.py).
              Without a token the Pins stay ready files (Sunday card shows one "Optional: Pinterest" line).
   Channel    /channel @name and /autolist on; the public channel cap (3 a day, durable receipts) is kept.
              Launch post per new product + one "Free sample → Full version" post when a sample exists.

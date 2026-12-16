@@ -36,11 +36,11 @@ class Rehearsal(unittest.TestCase):
         r = self.result
         self.assertEqual(r['pins'], 6)                            # 2 listings x 3 variants over 3 days
         for link in r['pin_links']:
-            self.assertEqual(parse_qs(urlsplit(link).query)['utm_source'], ['pinterest'])
+            self.assertEqual(parse_qs(urlsplit(link).query)['utm_source'], ['pins'])
         self.assertTrue(any('free51' in link for link in r['pin_links']))
         self.assertTrue(any('/listed-52/' in link for link in r['pin_links']))
         self.assertEqual(len(r['channel_posts']), 3)
-        self.assertTrue(all('utm_source=telegram' in post for post in r['channel_posts']))
+        self.assertTrue(all('utm_source=channel' in post for post in r['channel_posts']))
         self.assertFalse(any('raw title' in post for post in r['channel_posts']))   # buyer titles, not draft titles
         self.assertEqual(len(r['videos']), 2)
         self.assertEqual(r['youtube_uploads'], 2)                 # 1 per day max, owner switched ON

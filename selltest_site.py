@@ -21,6 +21,9 @@ def tracked_link(url, source):
     clean, reason = tg_listed.validate_url(url)
     if not clean:
         raise ValueError(reason)
+    import utm   # B12-B: one source-tag helper (utm_source + utm_medium + utm_campaign, never duplicated)
+    if utm.ALIASES.get(source, source) in utm.SOURCES:
+        return utm.product_url(clean, utm.ALIASES.get(source, source), 'selltest')
     return clean + '?' + urlencode({'utm_source': source, 'utm_campaign': 'selltest'})
 
 

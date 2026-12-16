@@ -82,7 +82,7 @@ class Marketing(ReadyPacksFixture):
         self.assertEqual(len(images), 6)                         # every Pin is a different picture
         for pin in network.pins:
             query = parse_qs(urlsplit(pin['link']).query)
-            self.assertEqual(query['utm_source'], ['pinterest'])
+            self.assertEqual(query['utm_source'], ['pins'])
             self.assertIn(pin['board_id'], network.boards.values())
         sample_pins = [p for p in network.pins if 'free51' in p['link']]
         self.assertEqual(len(sample_pins), 3)                    # pack 51 has a free sample -> sample link
@@ -143,7 +143,7 @@ class Marketing(ReadyPacksFixture):
         for caption in captions:
             lines = caption.splitlines()
             self.assertEqual(len(lines), 4)
-            self.assertIn('utm_source=telegram', lines[-1])
+            self.assertIn('utm_source=channel', lines[-1])
             self.assertNotRegex(caption, r'[$₹€£]|\bprice\b')
         launch51 = next(c for c in captions if 'New digital pack' in c and 'free51' in c)
         self.assertIn(channels.FUNNEL, launch51)

@@ -293,7 +293,8 @@ class MarketingAutoTests(unittest.TestCase):
         result, _ = self.build()
         self.assertTrue(result["social"]["pinterest"]["built"])
         data = json.loads((out / "pinterest" / "pins.json").read_text())
-        self.assertTrue(all(pin["link"] == changed["url"] for pin in data["pins"]))
+        import utm   # B12-B: the Pin link is the owner's link with the shared pins source tag
+        self.assertTrue(all(pin["link"] == utm.tag(changed["url"], "pins") for pin in data["pins"]))
         self.assertEqual(pin_ready.check_pins(out / "pinterest"), [])
 
     def test_missing_owner_link_keeps_pins_out_of_ready_posts(self):

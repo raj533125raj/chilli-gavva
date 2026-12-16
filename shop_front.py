@@ -104,7 +104,7 @@ def home_body(models, cards, db_path=None, today=None):
     found = bundles(db_path)
     if found:
         parts.append('<section id="bundles"><h2>Bundles</h2><ul>' + "".join(
-            '<li><a rel="noopener" href="' + e(url) + '">' + e(title) + '</a></li>' for title, url in found)
+            '<li><a rel="noopener" href="' + e(__import__('utm').tag(url, 'site')) + '">' + e(title) + '</a></li>' for title, url in found)
             + '</ul></section>')
     grouped = groups(models)
     if grouped:

@@ -86,7 +86,9 @@ class Client:
                 clean=target.geturl()
         if not clean:raise APIError('Pin listed Pack link sari ledu')
         # Only the robot's known public tracking fields may leave the private plan.
-        link=clean+'?utm_source=pinterest&utm_campaign=selltest'
+        import utm   # B12-B: Gumroad product links get the shared tags; our own site page keeps a plain source tag
+        link=utm.tag(clean,'pins','selltest')
+        if link==clean:link=clean+'?utm_source=pins&utm_campaign=selltest'
         if sell_ready.check_money_text(title+'\n'+description) or secret_guard.scan_text(title+'\n'+description):
             raise APIError('Pin public copy safe kaadu')
         path=Path(image_path)

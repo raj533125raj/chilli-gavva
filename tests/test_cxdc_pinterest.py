@@ -41,7 +41,7 @@ class Pinterest(unittest.TestCase):
         request=opener.call_args.args[0];data=json.loads(request.data)
         self.assertEqual(request.full_url,'https://api.pinterest.com/v5/pins')
         self.assertEqual(data['media_source']['source_type'],'image_base64')
-        self.assertEqual(data['link'],'https://gumroad.com/l/planner?utm_source=pinterest&utm_campaign=selltest')
+        self.assertEqual(data['link'],'https://gumroad.com/l/planner?utm_source=pins&utm_medium=social&utm_campaign=selltest')
         self.assertEqual(base64.b64decode(data['media_source']['data']),self.image.read_bytes())
         for code,reason in ((401,'token'),(403,'trial-access'),(429,'rate limit')):
             opener.side_effect=HTTPError('https://api.pinterest.com/'+self.env['PINTEREST_ACCESS_TOKEN'],code,'',{},None)

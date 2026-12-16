@@ -79,7 +79,7 @@ class SampleTests(unittest.TestCase):
             self.assertEqual(tg_listed.get_listed(aid,db)['url'],'https://example.gumroad.com/l/full-pack')
             import selltest_posts
             plan=selltest_posts.build(products,selltest.active(db),[],db,NOW)
-            self.assertTrue(all(p.get('link')=='https://example.gumroad.com/l/free-sample'+('?utm_source=pinterest&utm_campaign=selltest' if p['channel']=='pinterest' else '') for p in plan))
+            self.assertTrue(all(p.get('link')=='https://example.gumroad.com/l/free-sample'+('?utm_source=pins&utm_medium=social&utm_campaign=selltest' if p['channel']=='pinterest' else '') for p in plan))
             pin_titles={p['title'] for p in json.loads((products/'marketing'/name/'pinterest'/'pins.json').read_text())['pins']}
             self.assertTrue(all(p.get('title') in pin_titles for p in plan if p['channel']=='pinterest'))
             self.assertTrue(all(p['caption_short'].startswith('Free sample:') for p in plan))

@@ -73,7 +73,8 @@ def product_link(codes, db_path=None):
             continue
         if str(row.get("product_id") or "") in hidden:
             continue
-        return tg_listed.validate_url(url)[0] or ""
+        clean = tg_listed.validate_url(url)[0]
+        return __import__("utm").tag(clean, "channel") if clean else ""   # B12-B source tag
     return ""
 
 
