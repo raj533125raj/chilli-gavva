@@ -23,7 +23,7 @@ import draft_uniqueness
 
 # What the checker caps at 40 ("Format the builder cannot make"), plus plain physical / course wording.
 UNBUILDABLE = re.compile(
-    r"\b(mobile app|ios app|android app|software|saas|web app|web application|video course|audio course|"
+    r"\b(mobile app|ios app|android app|software|saas(?!\s+(?:founders?|mrr|revenue)\b)|web app|web application|video course|audio course|"
     r"online course|e-course|masterclass|physical book|physical product|physical planner|printed and shipped|"
     r"hardcover|paperback|t-shirt|merchandise|hardware|consulting call|1-on-1 coaching|membership site|"
     r"chrome extension|figma plugin|api service|backend service|database hosting)\b", re.I)
@@ -304,7 +304,8 @@ def prompt_block(fid, taken=()):
     else:
         fmt = ("- FORMAT: one of " + ", ".join(format_registry.list_registered_formats())
                + ". Write 'FORMAT: <one id>' as the last line.\n")
-    return ("\n\nDRAFT RULES (the Draft is rejected without them):\n" + fmt +
+    import buyer_use
+    return (buyer_use.PROMPT + "\n\nDRAFT RULES (the Draft is rejected without them):\n" + fmt +
             "- Never an app, software, physical product or course: only files this builder makes.\n"
             "- BUYER: one named buyer group (for example freelancers, couples, teachers) and their problem.\n"
             "- WHAT'S INSIDE: the exact list of at least 3 named tabs, pages or sections with their columns or fields.\n"
@@ -412,6 +413,8 @@ def compose(spec, angle):
                    f"Inside you get: " + "; ".join(parts) + ".\n\n"
                    f"Every part is editable, so you can rename anything to match your own words. "
                    f"Delivered as {file_word}; personal use only, instant download.")
+    import buyer_use
+    description += buyer_use.draft_value(spec)
     return (f"PRODUCT NAME: {title}\n"
             f"BUYER: {who[:1].upper() + who[1:]}. {spec['problem']} Use it to track {spec['job'].lower()} details in one place.\n"
             "PRICE: [amount] (owner decides)\n"

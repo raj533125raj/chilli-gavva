@@ -56,7 +56,8 @@ def markdown(spec):
 def draft_value(spec):
     """Only promise the Start here guide that build_product really writes."""
     part = re.sub(r'^(?:Tab|Page) \d+ ', '', spec['inside'][0]).split(' (')[0]
-    return (f' A Start here guide names who it is for and gives a three-step workflow with one filled example. '
+    # B12-U5: "who it is for and gives" read as a broken sentence to the store's clean-text gate ("for and").
+    return (f' A Start here guide explains the intended buyer, gives a three-step workflow and shows one filled example. '
             f'Follow the step-by-step guide, try {part}, then replace the example with your own record.')
 
 

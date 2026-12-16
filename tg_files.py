@@ -150,6 +150,27 @@ def find_ready_pack_dir(aid: int | str, ctx: Optional[Dict[str, Any]] = None) ->
     search_dirs: List[Path] = []
     if (products_dir / "upload").is_dir():
         search_dirs.append(products_dir / "upload")
+    # Prefer the recorded current built version; old versions remain on disk.
+    import sqlite3
+    import guardrails
+    database = Path((ctx or {}).get("db_path") or guardrails.DB_PATH)
+    if database.is_file():
+        try:
+            connection = sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                row = connection.execute("SELECT folder FROM product_builds WHERE approval_id=? AND status='built'",
+                                         (aid_str,)).fetchone()
+            finally:
+                connection.close()
+            folder = row[0] if row else ""
+            if folder and Path(folder).name == folder and folder not in (".", ".."):
+                current = products_dir / "upload" / folder
+                if (not current.is_symlink() and current.is_dir()
+                        and all((current / name).is_file() and not (current / name).is_symlink()
+                                for name in ("product.zip", "listing.txt"))):
+                    return current
+        except (sqlite3.Error, OSError):
+            pass  # legacy folders still use the existing discovery below
     search_dirs.append(products_dir)
 
     for sdir in search_dirs:
