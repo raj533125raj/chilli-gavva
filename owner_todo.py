@@ -79,6 +79,17 @@ def _profile(db_path):
                   '/hidden', 'reasons chustaru, list ippudu untundi', since=saved.get('day', ''))]
 
 
+def _outside(db_path):
+    """W6-H-1: this week's outside-check changes as ONE /todo row (none when nothing changed)."""
+    import weekly_outside
+    changes = weekly_outside.todo_rows(db_path)
+    if not changes:
+        return []
+    return [_item('outside', 'week', 45, f"Store outside check: {len(changes)} change(s)",
+                  _short('; '.join(changes), 80), 'Todo done outside', 'Store lo chusanu',
+                  'Todo done outside', 'list nunchi teesestanu')]
+
+
 def _files(db_path):
     import pack_upgrade
     out = []
@@ -189,7 +200,7 @@ STALE_DAYS = 14
 STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
-              'profile': 'profile sections'}
+              'profile': 'profile sections', 'outside': 'outside check'}
 
 
 def _age_days(since, now):
@@ -207,7 +218,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _files, _designs, _board, _holds, _store):
+    for source in (_hidden, _profile, _outside, _files, _designs, _board, _holds, _store):
         try:
             found += source(db_path)
         except Exception:

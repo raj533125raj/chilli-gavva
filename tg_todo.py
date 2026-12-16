@@ -7,6 +7,7 @@ from tg_menu import owner_reply
 COMMANDS = [{'cmd': '/todo', 'words': ['todo', 'naa pani'], 'help_en': 'The 5 things waiting for you, with buttons (/todo all: every one)', 'help_te': 'Mee kosam waiting'}]
 _DONE = re.compile(r'todo done (upgrade|board|hold|store)\s+#?(\d+)')
 _DONE_PROFILE = re.compile(r'todo done profile sections')   # W6-A-2: one row, no number
+_DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside check, one row
 
 
 @owner_reply
@@ -17,6 +18,9 @@ def handle(text, ctx):
         return owner_todo.reply_all(ctx.get('db_path'), ctx.get('now'))
     if word in ('/todo', 'todo', 'naa pani', 'waiting list'):
         return owner_todo.reply(ctx.get('db_path'), ctx.get('now'))
+    if _DONE_OUTSIDE.fullmatch(word):
+        owner_todo.mark_done('outside', 'week', ctx.get('db_path'), ctx.get('now'))
+        return {'text': 'Sari, store check ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
     if _DONE_PROFILE.fullmatch(word):
         owner_todo.mark_done('profile', 'sections', ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, profile sections ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}

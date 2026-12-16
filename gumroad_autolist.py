@@ -681,6 +681,10 @@ def main(argv=None):
         __import__('cowork_channel').queue(args.db)
     except (OSError, ValueError, sqlite3.Error):
         pass
+    try:   # W6-H-1: the robot's own weekly outside check of the public store (once per ISO week, logged out)
+        __import__('weekly_outside').run(args.db)
+    except (OSError, ValueError, sqlite3.Error):
+        pass
     return 0
 
 
