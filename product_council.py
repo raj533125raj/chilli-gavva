@@ -508,6 +508,31 @@ def precheck_counts(db_path=None, now=None):
     return passed, len(rows) - passed
 
 
+def precheck_top_reason(db_path=None, now=None):
+    """W6 add-on: (top_reason, drafts_stopped) for today's pre-check stops (latest outcome per Draft). Read-only.
+
+    The top reason is the first reason each stopped Draft reports, the most common one wins (ties: alphabetical).
+    None when no Draft was stopped today.
+    """
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    day = (now.astimezone(datetime.timezone.utc) if now.tzinfo else now).date().isoformat()
+    try:
+        with connect(db_path) as conn:
+            rows = conn.execute("SELECT reasons FROM council_prechecks WHERE ok=0 AND id IN (SELECT MAX(id) FROM "
+                                "council_prechecks WHERE substr(ts,1,10)=? GROUP BY COALESCE(approval_id, -id))",
+                                (day,)).fetchall()
+    except Exception:
+        return None
+    firsts = [str(reason or "").split("; ")[0].strip() for (reason,) in rows if str(reason or "").strip()]
+    if not firsts:
+        return None
+    counts = {}
+    for reason in firsts:
+        counts[reason] = counts.get(reason, 0) + 1
+    best = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[0][0]
+    return best, len(firsts)
+
+
 def rules_council(approval_id: Optional[int], draft_text: str, topic: str = "", db_path=None) -> Dict[str, Any]:
     """CNA-1: the no-AI council for an APPROVED draft while every AI provider is down.
 
