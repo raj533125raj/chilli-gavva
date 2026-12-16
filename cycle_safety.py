@@ -38,8 +38,9 @@ def write(path, value):
         json.dump(value, stream)
 
 
-SAVE_PAUSED = 'Robot save avvatledu — auto-fix chestondi; messages aapanu'
-SAVE_RECOVERED = 'Save malli pani chestondi ✅'
+# B12-U3: one save incident = at most these 2 owner lines (failure -> fallback -> recovery).
+SAVE_PAUSED = 'Save aagindi — paatha code tho nadipistunna, emi poledu'
+SAVE_RECOVERED = 'Save malli OK ✅'
 
 
 def paused(db_path=None):

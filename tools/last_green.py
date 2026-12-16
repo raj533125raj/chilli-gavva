@@ -136,8 +136,12 @@ def select(repo, work, outcome, baseline):
         if not state.get('current_override_notified'):
             # Persist before announcing; a failed state save cannot repeat the notice.
             state['current_override_notified'] = True
+            state['current_override_reason'] = reason
             cycle_safety.write(state_path, state)
-            cycle_safety.send_notice('Paatha code save avvatledu; kotha code tho robot nadusthondi.')
+            # B12-U3: during a save incident the owner already has "Save aagindi ..." and will get
+            # "Save malli OK" - the old third line about the old code not saving only confused the owner.
+            if reason != 'save failures' and int(state.get('save_failures', 0)) < 2:
+                cycle_safety.send_notice('Paatha manchi code dorakaledu — kotha code tho nadipistunna, emi poledu')
         return 'current'
     state['fallback_revision'] = baseline
     state.pop('current_override_notified', None)
