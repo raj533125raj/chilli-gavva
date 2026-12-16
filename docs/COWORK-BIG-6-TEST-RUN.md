@@ -4,7 +4,7 @@ Modules: every test module that imports a changed file, plus the 3 guards (test_
 
 Command: unittest with CHILLI_TEST=1, CI=true, PATH includes /opt/homebrew/bin (poppler).
 
-Result: Ran 951 tests - OK (1 skipped: needs Pillow, 1 expected failure).
+Result: Ran 951 tests - OK (1 skipped, reason not checked in this run; 1 expected failure).
 
 ## Modules (132)
 
