@@ -3,7 +3,12 @@
 Instant answers need: (1) the Cloudflare token's Workers Scripts:Edit permission (deploy_worker saves
 'permission_needed' after a 401/403), (2) the Worker running the latest code, (3) Telegram access and
 the private queue on the Worker, (4) webhook mode ON. Read-only: this command never deploys, never
-enables the webhook (that stays tools/instant_setup_check.py --enable for the operator).
+enables the webhook by itself.
+
+P4-B-1: /instant on | off is the owner's switch (OFF by default; OFF = nothing changes). /instant on
+turns webhook mode on ONLY when every check passes (same checks as tools/instant_setup_check.py --enable);
+otherwise it saves the wish and names what is missing. /instant off turns webhook mode off (Telegram
+keeps pending updates). Steps for the owner: docs/INSTANT-REPLY-STEPS.md.
 """
 from __future__ import annotations
 
@@ -16,8 +21,13 @@ COMMANDS = [
     {"cmd": "/instant", "words": ["instant status", "instant answers"],
      "help_en": "What is still missing for instant answers (Cloudflare permission, webhook)",
      "help_te": "Instant answers ki inka em missing o cheptundi (Cloudflare permission, webhook)"},
+    {"cmd": "/instant on", "words": ["instant on", "instant off"],
+     "help_en": "Instant answers switch: /instant on | off (OFF by default)",
+     "help_te": "Instant answers switch: /instant on | off (default OFF)"},
 ]
 _RE = re.compile(r"^\s*(?:/instant(?:@\w+)?(?:\s+(?:status|answers))?|instant\s+(?:status|answers))\s*$", re.IGNORECASE)
+_SWITCH_RE = re.compile(r"^\s*/?instant(?:@\w+)?\s+(on|off)\s*$", re.IGNORECASE)
+WISH_KEY = "instant_replies_wanted"
 
 
 def permission(db_path=None, env=None):
@@ -84,11 +94,64 @@ def text(f):
     return "\n".join(lines)
 
 
+def _state(ctx):
+    get, put = ctx.get("state_get"), ctx.get("state_set")
+    if get and put:
+        return get, put
+    import telegram_inbox
+    db = ctx.get("db_path")
+    return (lambda k, d=None: telegram_inbox.get_state(k, d, db_path=db),
+            lambda k, v: telegram_inbox.set_state(k, v, db_path=db))
+
+
+def wanted(ctx):
+    """The owner's switch: True only after /instant on (default OFF)."""
+    get, _ = _state(ctx)
+    return str(get(WISH_KEY, "0")) == "1"
+
+
+def switch(on, ctx):
+    """Owner /instant on|off. Changes webhook mode only when every check passes; never deploys."""
+    import always_on
+    _, put = _state(ctx)
+    put(WISH_KEY, "1" if on else "0")
+    call = ctx.get("instant_call") or always_on.call
+    f = facts(ctx.get("db_path"), call)
+    if not on:
+        if f.get("enabled") is True:
+            result = _mode(call, False)
+            if not result:
+                return ("Instant switch OFF save chesanu, kani Worker confirm cheyaledu.\n"
+                        "Next: /instant off konchem sepu tarvata malli.")
+        return "Instant answers: OFF ✅ (normal polling).\nNext: emi avasaram ledu."
+    if f.get("enabled") is True:
+        return "Instant answers: ippatike ON ✅.\nNext: /status pampi chudandi."
+    ready = f["permission"] not in ("no", "no_token") and f.get("latest") and f.get("queue") and f.get("telegram")
+    if not ready:
+        missing = text(f).splitlines()[-1]
+        return ("Instant switch ON save chesanu; kani setup inka ready kaadu, mode marchaledu.\n"
+                + missing + "\nReady ayyaka /instant on malli pampandi.")
+    if not _mode(call, True):
+        return "Instant mode confirm kaaledu; mode marchaledu.\nNext: /instant konchem sepu tarvata."
+    return "Instant answers: ON ✅ (Telegram -> door bell).\nNext: /status pampi speed chudandi."
+
+
+def _mode(call, enabled):
+    try:
+        result = call("/telegram-mode", dict(enabled=enabled))
+    except (OSError, ValueError, TypeError):
+        return False
+    return isinstance(result, dict) and result.get("ok") is True and result.get("enabled") is enabled
+
+
 @owner_reply
 def handle(raw, ctx):
-    if not _RE.match(str(raw or "")):
+    m = _SWITCH_RE.match(str(raw or ""))
+    if not m and not _RE.match(str(raw or "")):
         return None
     owner = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if owner and str(ctx.get("chat_id", "")) != owner:
         return None
+    if m:
+        return {"text": switch(m.group(1).lower() == "on", ctx)}
     return {"text": text(facts(ctx.get("db_path"), ctx.get("instant_call")))}
