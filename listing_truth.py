@@ -269,6 +269,40 @@ def bundle_problems(text, facts, others=()):
     return out
 
 
+# P2-A-1: what the 16 Dec public pages still said that the gate let pass (cowork-out5 path-c fixlist):
+# "with a account", "a easy access" (broken English), "debt-free living", "in minutes", "Lifetime access",
+# "All formulas are pre-tested" (promises), "Saas" in a title, file names the ZIP does not hold.
+A_BEFORE_VOWEL = re.compile(r"(?:\ba|(?:^|(?<=[.!?:]\s))A)\s+(?!one\b|once\b|eu|ewe)([aeio][a-z]{2,})\b")
+PROMISE_RX = re.compile(r"(?i)\bdebt[- ]free\b|\bin (?:just |only )?(?:a few )?minutes\b|\blifetime access\b|"
+                        r"\b(?:pre-?tested|fully tested|tested formulas)\b|\bany language setting\b|"
+                        r"\bavoid (?:any )?surprise\b")
+ACRONYMS = {"saas": "SaaS", "pdf": "PDF", "csv": "CSV", "diy": "DIY", "rsvp": "RSVP", "seo": "SEO"}
+NAMED_FILE = re.compile(r"(?i)(?<![\w.])([a-z0-9][\w-]*\.(?:xlsx|docx|pdf|csv|pptx|gsheet))\b")
+
+
+def _before_is_negation(text, start):
+    before = re.split(r"[.!?\n]", text[max(0, start - 40):start])[-1]   # never across a sentence end
+    return bool(re.search(r"(?i)\b(?:not|never|no|without)\b(?:\W+\w+){0,3}\W*$", before))
+
+
+def live_text_problems(title, text, facts):
+    """P2-A-1 reasons: broken articles, promises, wrong acronym case in the title, file names not in the ZIP."""
+    out = [f"garbled: 'a' before a vowel: {m.group(0)}" for m in A_BEFORE_VOWEL.finditer(text)]
+    out += [f"promise: {m.group(0)}" for m in PROMISE_RX.finditer(title + "\n" + text)
+            if not _before_is_negation(title + "\n" + text, m.start())]
+    for word in re.findall(r"[A-Za-z]+", title):
+        right = ACRONYMS.get(word.lower())
+        if right and word != right:
+            out.append(f"title writes {right} as {word}")
+    own = {str(f).casefold() for f in facts.get("files") or []}
+    for names in (facts.get("nested") or {}).values():
+        own |= {str(n).casefold() for n in names}
+    if own:
+        out += [f"file name not in the ZIP: {name}" for name in dict.fromkeys(NAMED_FILE.findall(text))
+                if name.casefold() not in own]
+    return list(dict.fromkeys(out))
+
+
 def check(title, description, facts, others=(), delivery=None, title_facts=None):
     """All TB / TC / TD / TF (+ TI download wording) problems of one listing (reasons, [] = clean)."""
     import claim_check
@@ -281,6 +315,7 @@ def check(title, description, facts, others=(), delivery=None, title_facts=None)
     reasons += [f"page talks about {t}, files are not" for t in topic_mismatch(text, facts)]
     reasons += file_facts.delivery_problems(text, delivery)
     reasons += bundle_problems(text, facts, others)   # W6-D-1
+    reasons += live_text_problems(title, text, facts)   # P2-A-1
     import title_safety   # lead ADD-ON: condition words as a promise; near-copy products
     reasons += [f"condition word as a promise: {w}" for w in dict.fromkeys(
         title_safety.condition_words(title + "\n" + text))]
