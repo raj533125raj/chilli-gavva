@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-16T00:34:50Z",
+ "generated_at": "2026-12-16T01:05:25Z",
  "llm": {
-  "calls_today": 1,
+  "calls_today": 9,
   "cap": 500
  },
  "agents": [
@@ -413,42 +413,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-16T00:07:20Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.234; messages today 0",
+ "robot_health": "Save 2026-12-16T00:36:06Z; last failed save (CryptError: the encrypted file could not be opened.); fallbacks today 0; test minutes 0.196; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-16T00:34:50Z"
+   "checked_at": "2026-12-16T01:05:25Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-16T00:34:50Z"
+   "checked_at": "2026-12-16T01:05:25Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-16T00:34:50Z"
+   "checked_at": "2026-12-16T01:05:25Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T00:34:50Z"
+   "checked_at": "2026-12-16T01:05:25Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T00:34:50Z"
+   "checked_at": "2026-12-16T01:05:25Z"
   }
  ],
  "minutes": {
@@ -456,30 +456,6 @@
   "limit": null
  },
  "products": [
-  {
-   "id": 181,
-   "short_title": "Baby Tracker for New Parents",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
-  {
-   "id": 180,
-   "short_title": "Infant Feeding and Sleep Schedule Checklist for New Parents",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
   {
    "id": 179,
    "short_title": "Home Cleaning Schedule Sheets for Remo",
@@ -697,20 +673,44 @@
     "reasons": []
    },
    "store_url": null
+  },
+  {
+   "id": 40,
+   "short_title": "Affiliate performance tracker fo",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
+  },
+  {
+   "id": 39,
+   "short_title": "College student rent & utilities track",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 503
+   "count": 514
   },
   {
    "reason": "Target audience unclear",
-   "count": 279
+   "count": 283
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 259
+   "count": 261
   },
   {
    "reason": "Risky or prohibited claim",
@@ -724,7 +724,7 @@
  "report": {
   "drafts_made": 2,
   "drafts_waiting": 12,
-  "drafts_approved": 2,
+  "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
  },
@@ -834,63 +834,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 9,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2444,10 +2444,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-16T00:34:50Z",
-  "last_run_end": "2026-12-16T00:34:50Z",
+  "last_run_start": "2026-12-16T01:05:25Z",
+  "last_run_end": "2026-12-16T01:05:25Z",
   "runner": "github-actions",
-  "run_id": "49684106206"
+  "run_id": "49688829181"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2838,8 +2838,8 @@
  "office_requests": [],
  "scout_ideas_count": {
   "total": 101,
-  "pending": 4,
-  "approved": 68
+  "pending": 2,
+  "approved": 70
  },
  "trend_items_count": {
   "total": 410,
