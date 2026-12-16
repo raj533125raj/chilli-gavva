@@ -20,17 +20,17 @@ import p2_live25  # noqa: E402
 from test_p2_a2_truth_25 import TwentyFiveTrue  # noqa: E402
 
 
-class BundleTextLiveTitles(TwentyFiveTrue):
+class BundleTextLiveTitles(unittest.TestCase):
+    day = TwentyFiveTrue.day
+    gate = TwentyFiveTrue.gate
+
     def setUp(self):
-        super().setUp()
+        TwentyFiveTrue.setUp(self)   # the shared 25-listing fixture (its own tests are not repeated here)
         with auto.connect(self.db) as conn:
             gumroad_bundles.schema(conn)
             for buyer, aid, members in (("budget", 165, [12, 17, 31, 37]), ("student", 167, [16, 22, 39])):
                 conn.execute("INSERT INTO gumroad_bundles(buyer,aid,members,parts_cents,advice_cents) "
                              "VALUES(?,?,?,0,0)", (buyer, aid, json.dumps(members)))
-
-    def test_queue_finishes_25_of_25_store_page_first(self):   # covered in P2-A-2; not repeated here
-        pass
 
     def run_days(self, n):
         for day in range(n):

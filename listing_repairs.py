@@ -97,6 +97,71 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
     return fields, images, thumb
 
 
+def _real_image(path):
+    from PIL import Image
+    path = Path(path)
+    if path.is_symlink() or not path.is_file():
+        return False
+    try:
+        with Image.open(path) as image:
+            image.verify()
+        return True
+    except (OSError, ValueError, SyntaxError):
+        return False
+
+
+def files_polish(product, folder, db_path=None, catalog=None):
+    """P2-H-1: tags / category / summary / thumbnail / sample link for a live product whose full listing build is not
+    possible: only what the real files back. Returns (fields, images, thumbnail path) like repair_plan; images are
+    never made up here (no previews without the real build)."""
+    import file_facts
+    import listing_truth
+    import zipfile
+    try:
+        facts = file_facts.read(folder)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return {}, [], None
+    checks = audit.audit_product(product, folder)['checks']
+    fields, thumb = {}, None
+    if not checks['tags']:
+        thing = ' '.join(file_facts.thing_name(facts).lower().split())
+        kind = listing_truth.format_word(facts).lower()
+        found = [thing, f'{thing} {kind}' if kind.split()[-1] not in thing else '', kind,
+                 str(facts.get('buyer') or '').lower()]
+        tags = audit.clean_tags([t for t in list(product.get('tags') or []) + found if t])[:10]
+        if tags and tags != product.get('tags'):
+            fields['tags'] = tags
+    if summary_gap(product):
+        first = re.match(r'(.+?[.!?])(?:\s|$)', ' '.join(file_facts.description(facts).split()))
+        if first:
+            fields['custom_summary'] = first.group(1)[:200]
+    if not checks['thumbnail'] and _real_image(Path(folder) / 'cover.png'):
+        thumb = Path(folder) / 'cover.png'
+    if not checks['sample']:
+        link = sample_url(_aid(folder), db_path)
+        if link:
+            fields['description'] = str(product.get('description') or '') + \
+                '<p><a href="' + html.escape(link, quote=True) + '">Free sample</a></p>'
+    if catalog is not None and not (product.get('taxonomy_id') and product.get('category')):
+        from types import SimpleNamespace
+        import listing_discovery
+        try:
+            profile = json.loads((Path(folder) / auto.listing_builder.PROFILE).read_text())
+        except (OSError, ValueError, AttributeError):
+            profile = {}
+        subject = SimpleNamespace(pack=Path(folder), taxonomy_id=(profile if isinstance(profile, dict) else {})
+                                  .get('taxonomy_id', ''))
+        try:
+            found = listing_discovery.category_fields(product, subject, catalog)
+        except (APIError, AttributeError, TypeError, ValueError, KeyError):
+            found = None
+        fields.update(found or {})
+        if found == {} and not product.get('category'):   # no official category fits: the owner picks it, once
+            owner_store_item(product, folder, 'category', 'Gumroad → Products → ' + str(product.get('name') or '')[:50]
+                             + ' → Edit → Product → Category lo saripoye okati select cheyandi → Save', db_path)
+    return fields, [], thumb
+
+
 STORE_TODO_KEY = 'store_todo'
 
 
@@ -491,9 +556,13 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     try:
                         pack = auto.listing_builder.build(folder, db_path, products_dir)
                     except ValueError:
-                        if not truth_fields:
-                            continue
-                fields, images, thumb = repair_plan(product, pack, db_path, client, catalog) if pack else ({}, [], None)
+                        pack = None   # P2-H-1: no full build -> polish what the real files can back
+                if pack:
+                    fields, images, thumb = repair_plan(product, pack, db_path, client, catalog)
+                elif needs_pack:
+                    fields, images, thumb = files_polish(product, folder, db_path, catalog)
+                else:
+                    fields, images, thumb = {}, [], None
                 if ours:   # the truth text stays; the old repair may still add pictures, tags or a category
                     fields.pop('name', None); fields.pop('description', None)
                 sample = re.findall(r'<a\s[^>]*>[^<]*</a>', str(fields.get('description') or ''))
