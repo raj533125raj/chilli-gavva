@@ -99,6 +99,15 @@ def _doctor(db_path):
             for row in doctor_proposals.open_rows(db_path)[:5]]
 
 
+def _rd(db_path):
+    """W6-K-1: this week's undecided R&D scout ideas (max 3) as /todo rows. Approve only adds to the lead's worklist."""
+    import rd_scout
+    return [_item('rd', row['id'], 60, f"R&D idea #{row['id']}: {_short(row['what'], 40)}",
+                  _short(row['why'], 80), f"Todo yes rd {row['id']}", 'worklist lo pettanu; code maarchaledu',
+                  f"Todo no rd {row['id']}", 'reject chesanu', 'meeru approve leda reject cheyandi')
+            for row in rd_scout.proposals(db_path, 'proposed')[:3]]
+
+
 def _files(db_path):
     import pack_upgrade
     out = []
@@ -227,7 +236,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _outside, _doctor, _files, _designs, _board, _holds, _store):
+    for source in (_hidden, _profile, _outside, _doctor, _rd, _files, _designs, _board, _holds, _store):
         try:
             found += source(db_path)
         except Exception:

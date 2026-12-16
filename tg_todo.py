@@ -9,6 +9,7 @@ _DONE = re.compile(r'todo done (upgrade|board|hold|store)\s+#?(\d+)')
 _DONE_PROFILE = re.compile(r'todo done profile sections')   # W6-A-2: one row, no number
 _DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside check, one row
 _DONE_DOCTOR = re.compile(r'todo done notes (\d+)')   # W6-J-1: one Doctor proposal by its number
+_DONE_RD = re.compile(r'todo (yes|no) rd (\d+)')   # W6-K-1: one R&D scout idea, approve or reject
 
 
 @owner_reply
@@ -22,6 +23,15 @@ def handle(text, ctx):
     if _DONE_OUTSIDE.fullmatch(word):
         owner_todo.mark_done('outside', 'week', ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, store check ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
+    rd = _DONE_RD.fullmatch(word)
+    if rd:
+        import rd_scout
+        approve = rd.group(1) == 'yes'
+        item = rd_scout.decide(int(rd.group(2)), approve, ctx.get('db_path'), ctx.get('now'))
+        if item:
+            verb = 'approve' if approve else 'reject'
+            return {'text': f"Sari, R&D #{rd.group(2)} {verb} chesanu; code maarchaledu.\nNext: /todo"}
+        return {'text': f"R&D #{rd.group(2)} open ga ledu.\nNext: /todo"}
     doctor = _DONE_DOCTOR.fullmatch(word)
     if doctor:
         import doctor_proposals
