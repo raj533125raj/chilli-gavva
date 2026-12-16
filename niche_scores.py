@@ -50,27 +50,32 @@ CANDIDATES = [
 ]
 
 
-def score(candidate):
-    """The existing scout scorer, plus the /35 view."""
+def score(candidate, weights=None):
+    """The existing scout scorer, plus the /35 view. weights ({niche: 0.9..1.1}, niche_weights.update) is the
+    small weekly weight from real views/sales/utm; None or a missing niche means 1.0 (no change)."""
     import scout
     result = scout.score_candidate({k: candidate[k] for k in ("category", "idea", "audience", "format", "niche",
                                                               "demand_score", "competition_score", "fit_score",
                                                               "effort_score")}
                                    | {"reason": candidate["topic"]})
     total = result["total_score"]
-    return dict(result, key=candidate["key"], score_35=round(total * 35 / 100), passed=round(total * 35 / 100) >= PASS_35,
-                topic=candidate["topic"], reasons=candidate["reasons"])
+    import niche_weights
+    weight = min(niche_weights.HIGH, max(niche_weights.LOW, float((weights or {}).get(candidate["niche"], 1.0))))
+    raw = round(total * 35 / 100)
+    score_35 = min(35, round(total * weight * 35 / 100))
+    return dict(result, key=candidate["key"], score_35=score_35, passed=score_35 >= PASS_35, score_35_raw=raw,
+                weight=weight, topic=candidate["topic"], reasons=candidate["reasons"])
 
 
-def results():
-    return [score(c) for c in CANDIDATES]
+def results(weights=None):
+    return [score(c, weights) for c in CANDIDATES]
 
 
-def seeds_for(niche):
+def seeds_for(niche, weights=None):
     """Topics for a niche agent's pool: only ideas that passed (>= 25/35), never an off-limits topic."""
     import workforce
     out = []
-    for row in results():
+    for row in results(weights):
         if row["passed"] and row["niche"] == niche and not workforce.off_limits(row["topic"]):
             out.append(row["topic"])
     return out
@@ -82,11 +87,16 @@ def seed(db_path=None, now=None):
     import datetime as dt
     import niche_topics
     stamp = (now or dt.datetime.now(dt.timezone.utc)).isoformat(timespec="seconds")
+    try:   # P1-H-1: this week's small weight from real numbers (no data -> 1.0)
+        import niche_weights
+        weights = niche_weights.update(db_path, now)
+    except Exception:
+        weights = None
     conn = niche_topics.connect(db_path)
     added = 0
     try:
         for niche in sorted({c["niche"] for c in CANDIDATES}):
-            for idea in seeds_for(niche):
+            for idea in seeds_for(niche, weights):
                 cur = conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) "
                                    "VALUES (?, ?, 'new', 'research-score', ?)", (niche, idea, stamp))
                 added += cur.rowcount
