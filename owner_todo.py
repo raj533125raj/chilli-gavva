@@ -51,10 +51,61 @@ def _hidden(db_path):
     saved = auto.get(public_store.STATE_KEY, {}, db_path) or {}
     out = []
     for n, entry in enumerate((saved.get('hidden') or [])[:8], 1):
+        if not _api_fixable(entry):
+            continue     # W6-A-2: profile-layout rows are one /todo row in _profile, not one per product
         out.append(_item('hidden', entry.get('id', n), 90, f"{_short(entry.get('name'))}: Store page lo kanipinchatledu",
-                         'buyers chudaleru, kontaru', f'Store lo chupinchu {n}', 'Store lo chupistanu (official API)',
+                         'buyers chudaleru, konaru', f'Store lo chupinchu {n}', 'Store lo chupistanu (official API)',
                          f'Hidden unlist {n}', 'unlist (/relist tho undo)'))
     return out
+
+
+def _api_fixable(entry):
+    """True when the official API can change the reason (unpublished or deleted). Profile-layout reasons are not."""
+    reason = str(entry.get('reason') or '')
+    return reason.startswith('unpublished') or reason.startswith('deleted')
+
+
+def _profile(db_path):
+    """W6-A-2: the official API cannot set Gumroad profile sections (docs/GUMROAD-PROFILE-SECTIONS.md), so ONE
+    /todo row with the exact clicks while any live product is missing from the public page. Not one row per product."""
+    import gumroad_autolist as auto
+    import public_store
+    saved = auto.get(public_store.STATE_KEY, {}, db_path) or {}
+    hidden = [e for e in (saved.get('hidden') or []) if not _api_fixable(e)]
+    if not hidden:
+        return []
+    return [_item('profile', 'sections', 75, f"Gumroad profile: {len(hidden)} product Sections lo add cheyyali",
+                  'buyers store lo chudaleru', 'Todo done profile sections', 'Sections add ayyayi ani mark chestanu',
+                  '/hidden', 'reasons chustaru, list ippudu untundi', since=saved.get('day', ''))]
+
+
+def _outside(db_path):
+    """W6-H-1: this week's outside-check changes as ONE /todo row (none when nothing changed)."""
+    import weekly_outside
+    changes = weekly_outside.todo_rows(db_path)
+    if not changes:
+        return []
+    return [_item('outside', 'week', 45, f"Store outside check: {len(changes)} change(s)",
+                  _short('; '.join(changes), 80), 'Todo done outside', 'Store lo chusanu',
+                  'Todo done outside', 'list nunchi teesestanu')]
+
+
+def _doctor(db_path):
+    """W6-J-1: Doctor proposals (a step failed twice the same way); one /todo row each, owner decides."""
+    import doctor_proposals
+    return [_item('doctor', row['id'], 70, f"Doctor #{row['id']}: '{_short(row['step'], 30)}' 2x fail",
+                  _short(doctor_proposals.todo_text(row), 150), f"Todo done notes {row['id']}",
+                  'Code maarchaledu; notes chusanu', f"Todo done notes {row['id']}", 'list nunchi teesestanu')
+            for row in doctor_proposals.open_rows(db_path)[:5]]
+
+
+def _rd(db_path):
+    """W6-K-1: this week's undecided R&D scout ideas (max 3) as /todo rows. Approve only adds to the lead's worklist."""
+    import rd_scout
+    return [_item('rd', row['id'], 60, f"R&D idea #{row['id']}: {_short(row['what'], 40)}",
+                  _short(row['why'], 80), f"Todo yes rd {row['id']}", 'worklist lo pettanu; code maarchaledu',
+                  f"Todo no rd {row['id']}", 'reject chesanu', 'meeru approve leda reject cheyandi')
+            for row in rd_scout.proposals(db_path, 'proposed')[:3]]
 
 
 def _files(db_path):
@@ -166,7 +217,8 @@ def _holds(db_path):
 STALE_DAYS = 14
 STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
-              'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks'}
+              'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
+              'profile': 'profile sections', 'outside': 'outside check'}
 
 
 def _age_days(since, now):
@@ -184,7 +236,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _files, _designs, _board, _holds, _store):
+    for source in (_hidden, _profile, _outside, _doctor, _rd, _files, _designs, _board, _holds, _store):
         try:
             found += source(db_path)
         except Exception:

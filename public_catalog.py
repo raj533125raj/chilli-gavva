@@ -94,7 +94,10 @@ def render(site, models, db_path=None, extra_urls=(), articles=()):
         guide_html += '<h2>Articles</h2><ul>' + ''.join('<li><a href="' + e(url) + '">' + e(title) + '</a></li>'
                                                         for url, title in articles) + '</ul>'
     import shop_front   # CVF-1: free samples first, then bundles, then Budget / Planners / Freelancer / Job search
-    body = shop_front.home_body(models, cards, db_path) + ('<h2>By format</h2>' + nav if groups else '') + guide_html
+    import site_launch   # W6-G-1: owner-cleared home intro (empty until the import keeps the home section)
+    import site_trust
+    intro = site_launch.home_html(site_trust._gumroad_profile(db_path), None)
+    body = intro + shop_front.home_body(models, cards, db_path) + ('<h2>By format</h2>' + nav if groups else '') + guide_html
     selltest_site.safe_path(site, 'index.html').write_text(catalog_page(
         'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
         models[0]['url'] + 'cover.png' if models else '', extra=verification, base=base, db_path=db_path))

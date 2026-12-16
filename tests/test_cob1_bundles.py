@@ -34,7 +34,11 @@ class Bundles(ReadyPacksFixture):
             tg_listed.set_listed(aid, f'https://gumroad.com/l/pack{aid}', self.db, self.ctx['now'])
         auto.put('probe', {'ok': True}, self.db); auto.put('enabled', True, self.db)
         self.client = Mock()
-        self.client.list_products.return_value = []
+        # W6-D-1: the member packs are live on the store, so the bundle's item names must match their live titles
+        # (was []: an empty store made every bundle item 'not a live title')
+        self.client.list_products.return_value = [
+            {'id': str(p.aid), 'name': p.name, 'published': True, 'short_url': f'https://gumroad.com/l/pack{p.aid}'}
+            for p in auto.choices(self.db, self.products, self.ctx['now'], {'include': set(PRICES)})]
         self.client.create_product.side_effect = lambda **kw: {'id': kw['permalink'], 'url': 'https://gumroad.com/l/'+kw['permalink']}
 
     def test_bundle_built_from_real_packs_with_links_cover_contents(self):

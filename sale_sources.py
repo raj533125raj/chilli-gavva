@@ -109,3 +109,22 @@ def queue_evening(db_path=None, now=None):
         with guardrails.connect(db_path) as conn:
             conn.execute('UPDATE sale_sources SET queued=1 WHERE sale_id=?', (sale_id,))
     return len(rows)
+
+
+def by_pack(db_path=None, aid=None, start=None, end=None):
+    """Real sales of one pack inside an owner-day window, counted per attributed source ('unknown' when none)."""
+    import guardrails
+    from contextlib import closing
+    if aid is None or not start or not end:
+        return {}
+    try:
+        with closing(db_path if isinstance(db_path, sqlite3.Connection) else guardrails.connect(db_path)) as conn:
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if not {'sale_sources', 'gumroad_sales'} <= tables:
+                return {}
+            rows = conn.execute('SELECT a.source, COUNT(*) FROM gumroad_sales g JOIN sale_sources a ON a.sale_id=g.sale_id '
+                                'WHERE g.aid=? AND g.day>=? AND g.day<=? AND g.active=1 AND a.real=1 '
+                                'GROUP BY a.source ORDER BY a.source', (aid, start, end)).fetchall()
+    except sqlite3.Error:
+        return {}
+    return {source: int(count) for source, count in rows}

@@ -251,6 +251,24 @@ def topic_mismatch(text, facts):
     return out
 
 
+FOLDER_CLAIM = re.compile(r"(?i)in its own folder inside the zip")
+BUNDLE_ITEM = re.compile(r"\d+\.\s+(.+?)\s+-\s+single pack page:")
+
+
+def bundle_problems(text, facts, others=()):
+    """W6-D-1: a bundle listing must match its ZIP and the live single-pack titles it names.
+    'in its own folder inside the ZIP' needs a folder per pack in the ZIP; every numbered item must be a live
+    title (live bundles 165/167 named packs by titles that were no longer on the store)."""
+    out = []
+    if FOLDER_CLAIM.search(text) and len(facts.get("folders") or []) < 2:
+        out.append("bundle text says own folder in the ZIP, the ZIP has none")
+    items = [item.strip() for item in BUNDLE_ITEM.findall(text)]
+    if items:
+        live = {str(o.get("name") or "").strip().casefold() for o in others if o.get("name")}
+        out += [f"bundle item is not a live title: {item[:60]}" for item in items if item.casefold() not in live]
+    return out
+
+
 def check(title, description, facts, others=(), delivery=None, title_facts=None):
     """All TB / TC / TD / TF (+ TI download wording) problems of one listing (reasons, [] = clean)."""
     import claim_check
@@ -262,6 +280,7 @@ def check(title, description, facts, others=(), delivery=None, title_facts=None)
     reasons += title_shape(title) + shared_opening(description)   # B11-D-1
     reasons += [f"page talks about {t}, files are not" for t in topic_mismatch(text, facts)]
     reasons += file_facts.delivery_problems(text, delivery)
+    reasons += bundle_problems(text, facts, others)   # W6-D-1
     import title_safety   # lead ADD-ON: condition words as a promise; near-copy products
     reasons += [f"condition word as a promise: {w}" for w in dict.fromkeys(
         title_safety.condition_words(title + "\n" + text))]

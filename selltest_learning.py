@@ -1,9 +1,12 @@
 """Measured day-7/day-14 rules for private drafts and owner-controlled traffic.
 
-Any measured sale is a winner. Zero entered views creates a traffic-fix task;
-positive views with no sales creates a listing-fix task. Only day 14 with at
-least seven entered days and 200 views permits Drop. Missing data is unknown.
-Rules persist after the milestone; future entries never leak into an earlier review.
+Numbers come from the official Gumroad sales ledger and API views (owner numbers
+override them when entered). Any measured sale is a winner. Views the API does not
+expose are unknown, never zero. Zero known views creates a traffic-fix task; known
+views with no sales creates a listing-fix task. Only day 14 with at least seven
+days and 200 known views permits Drop. Missing data is unknown and says so plainly.
+Each result lists the utm/referrer source of its sales. Rules persist after the
+milestone; future entries never leak into an earlier review.
 """
 from contextlib import closing
 import datetime as dt
@@ -12,8 +15,14 @@ import re
 from pathlib import Path
 import guardrails
 import post_planner
+import sale_sources
 import selltest
 import selltest_site
+
+NO_DATA = ('Numbers inka teliyaledu: Gumroad sales/views ledu, owner numbers kuda ledu. '
+           'Next: /selltest numbers pampandi.')
+VIEWS_UNKNOWN = ('Sales ledu; Gumroad API lo views count ledu, so traffic cheppalem ledu. '
+                 'Next: /selltest numbers lo views pampandi.')
 
 
 def rules(db_path=None, products_dir=None, now=None):
@@ -30,10 +39,14 @@ def rules(db_path=None, products_dir=None, now=None):
         end = (dt.date.fromisoformat(start)+dt.timedelta(days=checkpoint-1)).isoformat()
         entries = [r for r in rows if r['id'] == pack['id'] and start <= r['day'] <= end]
         views = sum(r['views'] for r in entries); sales = sum(r['sales'] for r in entries)
+        views_unknown = bool(entries) and all(r.get('views_unknown') for r in entries)
+        sources = sale_sources.by_pack(db_path, pack['id'], start, end)
         if not entries:
-            action, task = 'unknown', 'Numbers inka teliyaledu; robot Gumroad sync malli try chestondi. /selltest list lo saved results chudochu.'
-        elif sales > 0 and views > 0:
+            action, task = 'unknown', NO_DATA
+        elif sales > 0:
             action, task = 'winner', 'Ade niche / format / style Drafts ki preference; traffic konasaginchandi.'
+        elif views_unknown:
+            action, task = 'unknown', VIEWS_UNKNOWN
         elif views == 0:
             action, task = 'traffic fix', f"3 kotha Pins, kotha keyword hooks prepare chesi /marketing {pack['id']}; /post today chudandi."
         elif checkpoint == 14 and views >= 200 and len(entries) >= 7:
@@ -53,7 +66,8 @@ def rules(db_path=None, products_dir=None, now=None):
             selltest_site.safe_path(source, 'listing.md')
             style = product_builder.recorded_theme(source) or style
         result.append(dict(pack, checkpoint=checkpoint, start_day=start, action=action, task=task,
-                           views=views, sales=sales, entered_days=len(entries), missing_days=checkpoint-len(entries),
+                           views=views, sales=sales, views_unknown=views_unknown, sources=sources,
+                           entered_days=len(entries), missing_days=checkpoint-len(entries),
                            niche=niche, style=style))
     return result
 
@@ -74,10 +88,13 @@ def record(db_path=None, products_dir=None, now=None):
 def text(db_path=None, products_dir=None, now=None):
     learned = record(db_path, products_dir, now)
     if not learned:
-        return 'Day 7 nunchi entered numbers tho nerchukuntamu.\nNext: /selltest numbers pampandi.'
-    lines = [f"Sell test day {learned[0]['checkpoint']} learning; entered numbers matrame."]
+        return 'Day 7 nunchi Gumroad sales/views data ledu; decisions ivvaledu.\nNext: /selltest numbers pampandi.'
+    lines = [f"Sell test day {learned[0]['checkpoint']} learning; source: Gumroad sales + owner numbers."]
     for item in learned:
-        lines.append(f"#{item['id']} {item['action']}: Views {item['views']}, Sales {item['sales']}, missing days {item['missing_days']}; "+item['task'])
+        views = 'unknown' if item['views_unknown'] else str(item['views'])
+        sources = ', '.join(f'{k} {v}' for k, v in sorted(item['sources'].items())) or 'no sales source'
+        lines.append(f"#{item['id']} {item['action']}: Views {views}, Sales {item['sales']}, sources {sources}, "
+                     f"missing days {item['missing_days']}; "+item['task'])
     lines.append('Next: paina unna fix command pampandi; Store changes, posts meere cheyandi.')
     return '\n'.join(lines)
 
@@ -109,7 +126,7 @@ def tune(candidate, learned):
 def prompt(learned):
     winners = [item for item in learned if item['action'] == 'winner']
     if not winners: return ''
-    lines = ['Owner-entered sell-test evidence: prefer new drafts in these proven combinations; keep all safety, diversity and quality rules.']
+    lines = ['Measured sell-test evidence (Gumroad sales): prefer new drafts in these proven combinations; keep all safety, diversity and quality rules.']
     lines += [f"{item['niche']} / {item['format']} / {item['style'] or 'style not recorded'}: {item['views']} views, {item['sales']} sales."
               for item in winners]
     return '\n'+'\n'.join(lines)

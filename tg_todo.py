@@ -6,6 +6,10 @@ from tg_menu import owner_reply
 # The /menu entry is shared with /more (tg_more) so the one-page /menu stays under its 3800-character limit.
 COMMANDS = [{'cmd': '/todo', 'words': ['todo', 'naa pani'], 'help_en': 'The 5 things waiting for you, with buttons (/todo all: every one)', 'help_te': 'Mee kosam waiting'}]
 _DONE = re.compile(r'todo done (upgrade|board|hold|store)\s+#?(\d+)')
+_DONE_PROFILE = re.compile(r'todo done profile sections')   # W6-A-2: one row, no number
+_DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside check, one row
+_DONE_DOCTOR = re.compile(r'todo done notes (\d+)')   # W6-J-1: one Doctor proposal by its number
+_DONE_RD = re.compile(r'todo (yes|no) rd (\d+)')   # W6-K-1: one R&D scout idea, approve or reject
 
 
 @owner_reply
@@ -16,6 +20,27 @@ def handle(text, ctx):
         return owner_todo.reply_all(ctx.get('db_path'), ctx.get('now'))
     if word in ('/todo', 'todo', 'naa pani', 'waiting list'):
         return owner_todo.reply(ctx.get('db_path'), ctx.get('now'))
+    if _DONE_OUTSIDE.fullmatch(word):
+        owner_todo.mark_done('outside', 'week', ctx.get('db_path'), ctx.get('now'))
+        return {'text': 'Sari, store check ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
+    rd = _DONE_RD.fullmatch(word)
+    if rd:
+        import rd_scout
+        approve = rd.group(1) == 'yes'
+        item = rd_scout.decide(int(rd.group(2)), approve, ctx.get('db_path'), ctx.get('now'))
+        if item:
+            verb = 'approve' if approve else 'reject'
+            return {'text': f"Sari, R&D #{rd.group(2)} {verb} chesanu; code maarchaledu.\nNext: /todo"}
+        return {'text': f"R&D #{rd.group(2)} open ga ledu.\nNext: /todo"}
+    doctor = _DONE_DOCTOR.fullmatch(word)
+    if doctor:
+        import doctor_proposals
+        if doctor_proposals.close(doctor.group(1), ctx.get('db_path')):
+            return {'text': f"Sari, Doctor #{doctor.group(1)} ni /todo nunchi teesesanu; code maarchaledu.\nNext: /todo"}
+        return {'text': f"Doctor #{doctor.group(1)} open ga ledu.\nNext: /todo"}
+    if _DONE_PROFILE.fullmatch(word):
+        owner_todo.mark_done('profile', 'sections', ctx.get('db_path'), ctx.get('now'))
+        return {'text': 'Sari, profile sections ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
     match = _DONE.fullmatch(word)
     if match:
         owner_todo.mark_done(match.group(1), match.group(2), ctx.get('db_path'), ctx.get('now'))

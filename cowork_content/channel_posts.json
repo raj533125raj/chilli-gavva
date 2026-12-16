@@ -1,0 +1,436 @@
+[
+ {
+  "n": 1,
+  "day": "17 Dec 2026",
+  "text": "Start your year-end money check with one page: list your bank accounts, cards and loans, and the date each one is due. You do not need a perfect sheet to begin.",
+  "codes": []
+ },
+ {
+  "n": 4,
+  "day": "20 Dec 2026",
+  "text": "A sinking fund is a small amount you set aside each month for a yearly cost, like a service or a renewal. Start with just one yearly cost.",
+  "codes": []
+ },
+ {
+  "n": 5,
+  "day": "21 Dec 2026",
+  "text": "Before you set a budget, track one month of spending as it happens. Then decide what to change. Guessing at the numbers is harder to fix later.",
+  "codes": []
+ },
+ {
+  "n": 7,
+  "day": "23 Dec 2026",
+  "text": "Keep receipts for one month in one folder or one photo album. They help you check your records later.",
+  "codes": []
+ },
+ {
+  "n": 8,
+  "day": "24 Dec 2026",
+  "text": "When you list debts, write the balance, the interest rate and the minimum payment. These three numbers give a clear picture.",
+  "codes": []
+ },
+ {
+  "n": 11,
+  "day": "27 Dec 2026",
+  "text": "A debt sheet shows what is left from the numbers you enter. It does not promise a payoff date. Check it once a month and update the numbers.",
+  "codes": []
+ },
+ {
+  "n": 13,
+  "day": "29 Dec 2026",
+  "text": "Put every invoice in one list with its due date and status. Check the list once a week.",
+  "codes": []
+ },
+ {
+  "n": 14,
+  "day": "30 Dec 2026",
+  "text": "Keep business costs separate from personal costs. A separate card or a separate sheet makes each quarter easier to review.",
+  "codes": []
+ },
+ {
+  "n": 16,
+  "day": "01 Jan 2027",
+  "text": "Write a short project name on each invoice row. When a client asks about an old job, you can find it in seconds.",
+  "codes": []
+ },
+ {
+  "n": 17,
+  "day": "02 Jan 2027",
+  "text": "Keep one master resume file, then copy it for each job. Change only the parts that match the job post.",
+  "codes": []
+ },
+ {
+  "n": 19,
+  "day": "04 Jan 2027",
+  "text": "Save each job post link in your tracker on the day you apply. A missing link makes the follow-up harder.",
+  "codes": []
+ },
+ {
+  "n": 20,
+  "day": "05 Jan 2027",
+  "text": "Set a follow-up date for each application, about one week after you apply. Write the date in your tracker.",
+  "codes": []
+ },
+ {
+  "n": 22,
+  "day": "07 Jan 2027",
+  "text": "Use a date format like 2027-01-15 in your tracker. It sorts in the right order in any spreadsheet.",
+  "codes": []
+ },
+ {
+  "n": 23,
+  "day": "08 Jan 2027",
+  "text": "Before you send a resume, check the file name. Use your name and the year, not \"final_v3\".",
+  "codes": []
+ },
+ {
+  "n": 25,
+  "day": "10 Jan 2027",
+  "text": "A one-page resume is often easier to read. Keep only the parts that match the job you want.",
+  "codes": []
+ },
+ {
+  "n": 26,
+  "day": "11 Jan 2027",
+  "text": "Write the job title and company name in each tracker row. Titles are easy to forget after a week of applying.",
+  "codes": []
+ },
+ {
+  "n": 28,
+  "day": "13 Jan 2027",
+  "text": "Student tip: break a big project into steps, each with a date. Start from the last step and work backwards to today.",
+  "codes": []
+ },
+ {
+  "n": 29,
+  "day": "14 Jan 2027",
+  "text": "A project planner works well when you review it weekly. Set 15 minutes on the same day each week.",
+  "codes": []
+ },
+ {
+  "n": 31,
+  "day": "16 Jan 2027",
+  "text": "Write three tasks for tomorrow before you finish today. A short list is easier to start in the morning.",
+  "codes": []
+ },
+ {
+  "n": 32,
+  "day": "17 Jan 2027",
+  "text": "Keep your daily task list to five items or fewer. Move the rest to another day instead of crowding the page.",
+  "codes": []
+ },
+ {
+  "n": 34,
+  "day": "19 Jan 2027",
+  "text": "Before a new term, check which books you already have. Some courses reuse the same book from one term to the next.",
+  "codes": []
+ },
+ {
+  "n": 35,
+  "day": "20 Jan 2027",
+  "text": "Pet costs add up in small amounts. Log each one for a month and you will see the real total.",
+  "codes": []
+ },
+ {
+  "n": 37,
+  "day": "22 Jan 2027",
+  "text": "Check your bank app for recurring charges once a quarter. Set a reminder in your phone calendar for the check.",
+  "codes": []
+ },
+ {
+  "n": 38,
+  "day": "23 Jan 2027",
+  "text": "Before you cancel a service, check its notice period. Some services need notice a few days before renewal.",
+  "codes": []
+ },
+ {
+  "n": 40,
+  "day": "25 Jan 2027",
+  "text": "Event tip: list what each vendor is owed and when it is due. Missed payment dates cause the most stress.",
+  "codes": []
+ },
+ {
+  "n": 41,
+  "day": "26 Jan 2027",
+  "text": "Try a short money check: write down one number you want to know this month, like the total you spent on food.",
+  "codes": []
+ },
+ {
+  "n": 43,
+  "day": "28 Jan 2027",
+  "text": "Name your files with the month and year, like budget-2027-01. You can find them later.",
+  "codes": []
+ },
+ {
+  "n": 44,
+  "day": "29 Jan 2027",
+  "text": "Save a copy of your sheet before you change any formulas. If something breaks, the old version is still there.",
+  "codes": []
+ },
+ {
+  "n": 46,
+  "day": "31 Jan 2027",
+  "text": "Printing a monthly page can help if writing by hand works for you. Paper and a spreadsheet can work together.",
+  "codes": []
+ },
+ {
+  "n": 47,
+  "day": "01 Feb 2027",
+  "text": "Keep a notes column in your sheet. A short note like \"one-off repair\" helps you remember why a number is high.",
+  "codes": []
+ },
+ {
+  "n": 49,
+  "day": "03 Feb 2027",
+  "text": "Before you buy a yearly plan, compare the yearly total with the monthly plan times twelve. Check both numbers.",
+  "codes": []
+ },
+ {
+  "n": 50,
+  "day": "04 Feb 2027",
+  "text": "A free trial can turn into a paid plan. Add a reminder for the day before the trial ends.",
+  "codes": []
+ },
+ {
+  "n": 52,
+  "day": "06 Feb 2027",
+  "text": "A cover letter should name the company and the role. Check the spelling of both before you send it.",
+  "codes": []
+ },
+ {
+  "n": 53,
+  "day": "07 Feb 2027",
+  "text": "Set your job search goal in weeks, not months. \"Four applications this week\" is easier to measure.",
+  "codes": []
+ },
+ {
+  "n": 55,
+  "day": "09 Feb 2027",
+  "text": "Keep a short log of what you learned from each interview or rejection. It helps with the next application.",
+  "codes": []
+ },
+ {
+  "n": 56,
+  "day": "10 Feb 2027",
+  "text": "Start a focus session with one clear task written on paper. The first step is often the hardest part.",
+  "codes": []
+ },
+ {
+  "n": 58,
+  "day": "12 Feb 2027",
+  "text": "A weekly review is a simple habit: what got done, what did not, and what moves to next week.",
+  "codes": []
+ },
+ {
+  "n": 59,
+  "day": "13 Feb 2027",
+  "text": "Plan your week on Sunday in ten minutes. Pick the top three goals and leave the rest for later.",
+  "codes": []
+ },
+ {
+  "n": 61,
+  "day": "15 Feb 2027",
+  "text": "Break a long task into steps that take 25 minutes or less. Small steps are easier to begin.",
+  "codes": []
+ },
+ {
+  "n": 62,
+  "day": "16 Feb 2027",
+  "text": "Keep a done list next to your task list. Seeing what you finished can help you plan the next day.",
+  "codes": []
+ },
+ {
+  "n": 64,
+  "day": "18 Feb 2027",
+  "text": "Print a planner at 100% size so the page keeps its shape. Check your paper size, A4 or US Letter, first.",
+  "codes": []
+ },
+ {
+  "n": 65,
+  "day": "19 Feb 2027",
+  "text": "A planner page works well with one purpose. Keep daily, weekly and review pages separate.",
+  "codes": []
+ },
+ {
+  "n": 67,
+  "day": "21 Feb 2027",
+  "text": "Clear your desk for two minutes before a study session. Less clutter can make starting easier.",
+  "codes": []
+ },
+ {
+  "n": 68,
+  "day": "22 Feb 2027",
+  "text": "Finish each day by writing tomorrow's first task. You will start faster the next morning.",
+  "codes": []
+ },
+ {
+  "n": 70,
+  "day": "24 Feb 2027",
+  "text": "Set one goal for the month and check it each week. Three checks are enough to see progress.",
+  "codes": []
+ },
+ {
+  "n": 71,
+  "day": "25 Feb 2027",
+  "text": "When a plan slips, look at the step, not at yourself. Change the step to something smaller.",
+  "codes": []
+ },
+ {
+  "n": 73,
+  "day": "27 Feb 2027",
+  "text": "Use the same name for each category in your sheet. \"Food\" and \"Groceries\" as two names split your totals.",
+  "codes": []
+ },
+ {
+  "n": 74,
+  "day": "28 Feb 2027",
+  "text": "Set a date for your next money check before you close the sheet. A date on the calendar is easier to keep.",
+  "codes": []
+ },
+ {
+  "n": 76,
+  "day": "02 Mar 2027",
+  "text": "A new habit needs a clear trigger. Attach your money check to something you already do, like paying rent.",
+  "codes": []
+ },
+ {
+  "n": 79,
+  "day": "05 Mar 2027",
+  "text": "Keep your email signature simple: name, phone and one link. Remove anything that is out of date.",
+  "codes": []
+ },
+ {
+  "n": 80,
+  "day": "06 Mar 2027",
+  "text": "Ask a friend to read your resume for typos. A fresh pair of eyes finds mistakes you missed.",
+  "codes": []
+ },
+ {
+  "n": 82,
+  "day": "08 Mar 2027",
+  "text": "Two steps for each application: apply, then log it the same day. Logging on the same day stops the list falling behind.",
+  "codes": []
+ },
+ {
+  "n": 83,
+  "day": "09 Mar 2027",
+  "text": "Check your family's subscriptions together once a year. A short talk can save more than a long list.",
+  "codes": []
+ },
+ {
+  "n": 85,
+  "day": "11 Mar 2027",
+  "text": "Before you share a file, check the license note. Personal use usually means no reselling.",
+  "codes": []
+ },
+ {
+  "n": 86,
+  "day": "12 Mar 2027",
+  "text": "Clear your job emails each Friday. Move them to one folder so the next week starts clean.",
+  "codes": []
+ },
+ {
+  "n": 88,
+  "day": "14 Mar 2027",
+  "text": "If you are stuck on a sheet, write the problem in one sentence. The sentence often shows the fix.",
+  "codes": []
+ },
+ {
+  "n": 89,
+  "day": "15 Mar 2027",
+  "text": "Once a quarter, look back at the last three months of notes. Patterns show up that one month does not show.",
+  "codes": []
+ },
+ {
+  "n": 1,
+  "day": "Day 1",
+  "text": "Tip 1: Write each cost on the same day you pay it. A sheet is only as good as the last row you added.",
+  "codes": []
+ },
+ {
+  "n": 2,
+  "day": "Day 2",
+  "text": "Tip 2: Name your files by month and year, like 2026-12-budget. Easy to find later.",
+  "codes": []
+ },
+ {
+  "n": 3,
+  "day": "Day 3",
+  "text": "Tip 3 for pet owners: keep one row per purchase: date, item, cost, note. Pet Expense Tracker",
+  "codes": [
+   "pack-31"
+  ]
+ },
+ {
+  "n": 4,
+  "day": "Day 4",
+  "text": "Tip 4: Before you change a formula, make a copy of the sheet. Keep the original as your backup.",
+  "codes": []
+ },
+ {
+  "n": 5,
+  "day": "Day 5",
+  "text": "Tip 5: Once a month, look at your totals. Write down the 3 lines that cost the most. No change needed yet.",
+  "codes": []
+ },
+ {
+  "n": 6,
+  "day": "Day 6",
+  "text": "Tip 6: One file for a set of budgets is easier than five open files. Budget Bundle",
+  "codes": [
+   "pack-165"
+  ]
+ },
+ {
+  "n": 7,
+  "day": "Day 7",
+  "text": "Tip 7: Keep a short log of each job application: company, role, date, status. It saves searching old emails.",
+  "codes": []
+ },
+ {
+  "n": 8,
+  "day": "Day 8",
+  "text": "Tip 8: Pick the one thing you want to track this month and start with only that. Fewer columns, more use.",
+  "codes": []
+ },
+ {
+  "n": 9,
+  "day": "Day 9",
+  "text": "Tip 9 for event planners: list each vendor with the quoted price and contact before you pay anyone. Event Budget Tracker",
+  "codes": [
+   "pack-35"
+  ]
+ },
+ {
+  "n": 10,
+  "day": "Day 10",
+  "text": "Tip 10: For freelance work, keep one list of money owed, with the due date. Check it once a week.",
+  "codes": []
+ },
+ {
+  "n": 11,
+  "day": "Day 11",
+  "text": "Tip 11: Keep notes short. One line per item is enough for a record that is easy to scan later.",
+  "codes": []
+ },
+ {
+  "n": 12,
+  "day": "Day 12",
+  "text": "Tip 12: Make a copy of a sheet before you type in it. Then your original stays clean. Income Log for freelancers",
+  "codes": [
+   "pack-110"
+  ]
+ },
+ {
+  "n": 13,
+  "day": "Day 13",
+  "text": "Tip 13: Export or print your monthly summary once a month for a paper copy. Paper is good for a quick look.",
+  "codes": []
+ },
+ {
+  "n": 14,
+  "day": "Day 14",
+  "text": "Tip 14: Spend 15 minutes each week on your records. Check the last 7 days only. Do not plan big changes in one go.",
+  "codes": []
+ }
+]

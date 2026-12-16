@@ -409,6 +409,10 @@ def details(db_path=None, now=None):
     import card_quiet   # B11-A-1: lines moved off the card because they did not change for 3+ days
     quiet=card_quiet.more_text(db_path,now)
     if quiet:parts.append(quiet)
+    import product_council   # W6 add-on: the top reason today's Drafts stopped at the no-AI pre-check (read-only)
+    stopped=product_council.precheck_top_reason(db_path,now)
+    if stopped:
+        parts.append(f'Pre-check lo aagindi: {stopped[1]} Draft(s); top reason: {stopped[0][:140]}')
     extra=overflow_lines(db_path,now)   # B11-E-1: parts that did not fit on today's cards
     if extra:parts.append('Card lo pattanivi:\n'+'\n'.join('- '+x for x in extra))
     if sunday:

@@ -85,6 +85,8 @@ def schema(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS gumroad_bundles (buyer TEXT PRIMARY KEY, aid INTEGER UNIQUE NOT NULL, "
                  "members TEXT NOT NULL, parts_cents INTEGER NOT NULL, advice_cents INTEGER NOT NULL, "
                  "url TEXT DEFAULT '')")
+    conn.execute("CREATE TABLE IF NOT EXISTS bundle_text_queue (bundle_aid INTEGER PRIMARY KEY, "
+                 "day TEXT NOT NULL, state TEXT NOT NULL)")
 
 
 def rows(db_path=None):
@@ -160,20 +162,54 @@ def title_for(label, members):
     return f"{label} Bundle: {len(members)} Packs in One Download"
 
 
-def description_text(label, members, links):
+def description_text(label, members, links, titles=None, folders_ok=True):
     """Plain text; every line passes the claim cleaner on its own, the store links are added after it
-    (the cleaner removes store brand names, which would break the links to the single packs)."""
+    (the cleaner removes store brand names, which would break the links to the single packs).
+    W6-C-1: each item is named by its CURRENT live title (titles = {pack aid: live title}); the 'own folder
+    inside the ZIP' promise is written only when the ZIP really has one folder per pack (folders_ok)."""
     import title_safety
     clean = lambda line: title_safety.sanitize_claim_text(line).strip()  # noqa: E731
+    titles = titles or {}
+    promise = " in its own folder inside the ZIP" if folders_ok else ""
     lines = [clean(f"{len(members)} {label.lower()} packs in one download. Each pack is the same set of files "
-                   "that is sold on its own page, in its own folder inside the ZIP."), "",
+                   f"that is sold on its own page{promise}."), "",
              "WHAT YOU GET"]
     for n, m in enumerate(members, 1):
-        lines.append(f"{n}. {clean(m.name)} - single pack page: {links[m.aid]}")
+        lines.append(f"{n}. {clean(titles.get(m.aid) or m.name)} - single pack page: {links[m.aid]}")
     lines += ["", "CONTENTS", "CONTENTS.txt in the ZIP lists every file of every pack.", "",
               "LICENSE", "Personal use only. Read LICENSE.txt for the included terms.", "",
               "DELIVERY", "Instant download. Digital files; nothing is shipped."]
     return "\n".join(lines)
+
+
+BUNDLE_TOP_FILES = ("CONTENTS.txt", "README.txt", "LICENSE.txt")
+
+
+def zip_has_pack_folders(entries, subs):
+    """True when every file of every member sits in that member's own folder (<n>-<slug>/...) and every
+    member has at least one file. entries = [(name, data)] of the member files only."""
+    names = [name for name, _data in entries]
+    if not names:
+        return False
+    for sub in subs:
+        if not any(name.startswith(sub + "/") for name in names):
+            return False
+    return all(name.split("/", 1)[0] in subs for name in names)
+
+
+def live_titles(db_path=None):
+    """W6-C-1: the title each member pack has on Gumroad now (its last confirmed retitle), by pack aid."""
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return {}
+    with sqlite3.connect(path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_retitles'").fetchone():
+            return {}
+        out = {}
+        for aid, title, state in conn.execute("SELECT aid,new_title,state FROM listing_retitles ORDER BY rowid"):
+            if state == "done" and aid is not None and title:
+                out[int(aid)] = title
+        return out
 
 
 def build(slug, label, members, aid, db_path, products_dir):
@@ -194,14 +230,18 @@ def build(slug, label, members, aid, db_path, products_dir):
     title = safe or title
     contents = [f"{title}", "=" * len(title), ""]
     entries = []
+    subs = []
+    titles_now = live_titles(db_path)
     for n, m in enumerate(members, 1):
         sub = f"{n}-{_slug(m.name)}"
+        subs.append(sub)
         files = _member_files(m)
         contents.append(f"{sub}/  ({m.name})")
         for name, data in files:
             entries.append((f"{sub}/{name}", data))
             contents.append(f"  - {name}")
         contents.append("")
+    folders_ok = zip_has_pack_folders(entries, subs)
     readme = (f"{title}\n\nOpen CONTENTS.txt to see every file. Each folder is one complete pack with its own "
               "README. Start with the pack you need today.\n")
     license_text = ("Personal use only. You may use these files for yourself. You may not resell, share or "
@@ -215,7 +255,7 @@ def build(slug, label, members, aid, db_path, products_dir):
             archive.writestr(info, data)
     listing_builder.check_public_zip(zpath)
     bundle_builder._create_fan_cover([str(m.cover_path) for m in members], str(folder / "cover.png"))
-    text = description_text(label, members, links)
+    text = description_text(label, members, links, titles=titles_now, folders_ok=folders_ok)
     if sell_ready.check_money_text(title + "\n" + text) or secret_guard.scan_text(title + "\n" + text):
         raise ValueError("Bundle public text lo amounts / private data vaddu")
     (folder / "listing.txt").write_text(f"TITLE: {title}\n\nDESCRIPTION:\n{text}\n", encoding="utf-8")
@@ -351,3 +391,86 @@ def advice_lines(db_path=None):
     """Private owner lines: bundle price advice vs the sum of its parts (cents, never public)."""
     return [f"Bundle #{r['aid']} ({r['buyer']}): advice {r['advice_cents']} < parts {r['parts_cents']} (cents, private)"
             for r in rows(db_path)]
+
+
+def queue_member_change(member_aid, db_path=None, now=None):
+    """W6-C-1: a member pack was retitled -> every bundle that holds it gets its description queued for the
+    guarded bundle text repair (repair_queued). Returns the bundle aids queued."""
+    import gumroad_autolist as auto
+    hits = [r["aid"] for r in rows(db_path) if int(member_aid) in r["members"]]
+    if not hits:
+        return []
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        for aid in hits:
+            conn.execute("INSERT INTO bundle_text_queue(bundle_aid,day,state) VALUES(?,?,'queued') "
+                         "ON CONFLICT(bundle_aid) DO UPDATE SET state='queued', day=excluded.day",
+                         (aid, auto.local_day(now)))
+    return hits
+
+
+def queued_bundles(db_path=None):
+    import gumroad_autolist as auto
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        return [r[0] for r in conn.execute("SELECT bundle_aid FROM bundle_text_queue WHERE state='queued' "
+                                           "ORDER BY bundle_aid")]
+
+
+def repair_queued(client, db_path=None, products_dir=None, now=None):
+    """W6-C-1: write the rebuilt bundle description of every queued bundle, through the SAME guards as the
+    listing repairs: autolist and automation switches, the 3-a-day product counter, a reservation row, one
+    description-only PUT, and a read-back. A bundle whose live text already matches is marked done without a
+    write. Returns the bundle aids whose text was confirmed on Gumroad."""
+    import gumroad_autolist as auto
+    import gumroad_retitle
+    import listing_repairs
+    import tg_listed
+    if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
+        return []
+    queued = queued_bundles(db_path)
+    if not queued:
+        return []
+    day = auto.local_day(now)
+    live = gumroad_retitle.live_products(client)
+    changed = []
+    for aid in queued:
+        listed = tg_listed.get_listed(aid, db_path) or {}
+        url = str(listed.get("url") or "")
+        product = next((p for p in live if url and url in (str(p.get("short_url") or ""), str(p.get("url") or ""))),
+                       None)
+        if product is None:
+            continue                       # not on the store (any more): stays queued, nothing is written
+        pid = str(product["id"])
+        pack = rebuild(aid, db_path, products_dir)
+        if str(product.get("description") or "") == pack.description:
+            _set_queue(aid, "done", db_path)
+            continue
+        key = pid + ":bundle-text:" + hashlib.sha256(pack.description.encode("utf-8")).hexdigest()
+        with listing_repairs.connect(db_path) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            used = listing_repairs.used_products(conn, day)
+            if pid not in used and len(used) >= 3:
+                break                      # the daily cap of 3 is shared with every other store change
+            if conn.execute("SELECT 1 FROM listing_repairs WHERE key=?", (key,)).fetchone():
+                continue                   # this exact text was already tried: never write it twice
+            conn.execute("INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)",
+                         (key, pid, day, "reserved", json.dumps({"bundle": aid})))
+        if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
+            break
+        client.update_listing(pid, description=pack.description)
+        actual = client.get_product(pid)
+        if str(actual.get("description") or "") != pack.description:
+            break                          # read-back differs: stays reserved, the owner sees it in /fixes
+        with listing_repairs.connect(db_path) as conn:
+            conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
+        _set_queue(aid, "done", db_path)
+        changed.append(aid)
+    return changed
+
+
+def _set_queue(aid, state, db_path=None):
+    import gumroad_autolist as auto
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        conn.execute("UPDATE bundle_text_queue SET state=? WHERE bundle_aid=?", (state, aid))
