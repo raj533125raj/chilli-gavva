@@ -40,6 +40,13 @@ def waiting_reply(db_path=None, now=None):
     import listing_repairs
     import repair_holds
     lines, keyboard = repair_holds.fixes_block(db_path)
+    progress = listing_repairs.truth_progress(db_path)   # B12-E: which live listings still need a truth fix
+    if progress.get('left'):
+        lines.append(f"Listings truth fix: {progress['passing']}/{progress['total']} — inka ivi (robot rojuki 3 sari chestundi):")
+        for item in progress['left'][:5]:
+            lines.append(f"- {_short(item['name'], 45)}: {_short(__import__('listing_truth').say(item['reason']), 50)}")
+        if len(progress['left']) > 5:
+            lines.append(f"+{len(progress['left']) - 5} inka")
     late = listing_repairs.stuck(db_path, now)
     if late:
         lines.append('Gumroad update confirm kaaledu (2+ rojulu):')
@@ -50,7 +57,8 @@ def waiting_reply(db_path=None, now=None):
     if not lines:
         return {'text': done}
     text = '\n'.join(lines) + '\n\n' + done.rsplit('\nNext:', 1)[0]
-    text += '\nNext: button nokkandi (meeru nokkakunda emi maaradu).'
+    text += ('\nNext: button nokkandi (meeru nokkakunda emi maaradu).' if keyboard
+             else '\nNext: /listed chudandi (robot rojuki 3 listings sari chestundi).')
     return {'text': text, 'keyboard': keyboard}
 
 

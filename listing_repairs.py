@@ -173,17 +173,69 @@ def last_fixes(db_path=None, limit=5):
     return [dict(zip(keys, row), reasons=json.loads(row[6] or '[]')) for row in rows]
 
 
+TRUTH_PROGRESS_KEY = 'truth_progress'
+
+
+def save_truth_progress(details, db_path=None, products_dir=None, now=None):
+    """B12-E: how many live listings tell the truth about their files today (read from the same GETs).
+    A listing without its files on disk cannot be judged: it is counted apart, never as passing."""
+    total, left, unknown = 0, [], 0
+    for product in details:
+        if product.get('published') not in (True, 'true') or product.get('deleted'):
+            continue
+        folder = audit.local_pack(product, db_path, auto.selltest.products_root(products_dir))
+        if folder is None:
+            unknown += 1
+            continue
+        try:
+            fields, reasons = truth_plan(product, folder, details)
+        except (OSError, ValueError, KeyError):
+            unknown += 1
+            continue
+        total += 1
+        if fields and not already_ours(product, db_path):
+            left.append({'id': str(product.get('id')), 'name': str(product.get('name') or '')[:80],
+                         'reason': (reasons or ['text'])[0]})
+    previous = auto.get(TRUTH_PROGRESS_KEY, {}, db_path) or {}
+    row = dict(total=total, passing=total - len(left), left=left, unknown=unknown, day=auto.local_day(now))
+    if not left and total and previous.get('left'):
+        row['all_since'] = row['day']
+    elif not left:
+        row['all_since'] = previous.get('all_since', '')
+    auto.put(TRUTH_PROGRESS_KEY, row, db_path)
+    return row
+
+
+def truth_progress(db_path=None):
+    row = auto.get(TRUTH_PROGRESS_KEY, {}, db_path)
+    return row if isinstance(row, dict) else {}
+
+
+def truth_progress_line(db_path=None, now=None):
+    """'Listings truth fix: 14/19' every evening until all pass; '19/19 ✅' once, the day it gets there."""
+    row = truth_progress(db_path)
+    if not row.get('total'):
+        return ''
+    if row.get('left'):
+        return f"Listings truth fix: {row['passing']}/{row['total']} (/fixes)"
+    return f"Listings truth fix: {row['total']}/{row['total']} ✅" if row.get('all_since') == auto.local_day(now) else ''
+
+
 def truth_evening_line(db_path=None, now=None):
-    """One evening part: 'N listings sari chesanu' for today's confirmed truth repairs ('' when none)."""
+    """One evening part: 'N listings sari chesanu' for today's confirmed truth repairs + the B12-E progress."""
     path = Path(db_path or guardrails.DB_PATH)
     if not path.is_file():
         return ''
+    progress = truth_progress_line(db_path, now)
     with connect(db_path) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_truth_fixes'").fetchone():
-            return ''
+            return progress
         n = conn.execute('SELECT COUNT(DISTINCT product_id) FROM listing_truth_fixes WHERE day=?',
                          (auto.local_day(now),)).fetchone()[0]
-    return f'{n} listings sari chesanu (/fixes)' if n else ''
+    done = f'{n} listings sari chesanu' if n else ''
+    if done and progress:
+        return done + '; ' + progress
+    return done + (' (/fixes)' if done else '') or progress
 
 
 def repairable(product, folder, db_path, catalog=None):
@@ -314,6 +366,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 product.update(actual)
             except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
                 break
+        save_truth_progress(details, db_path, products_dir, now)   # B12-E
         # Snapshot only counts actually read and confirmed. No hardcoded live product count.
         rows = [audit.audit_product(p, audit.local_pack(p, db_path, auto.selltest.products_root(products_dir))) for p in details]
         auto.put('shop_check', dict(total=len(rows),ready=sum(r['ready'] for r in rows),day=auto.local_day(now)), db_path)

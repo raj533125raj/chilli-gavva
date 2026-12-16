@@ -91,8 +91,9 @@ class LiveTruthRepair(unittest.TestCase):
         self.assertIn("Scattered records", row["old_text"])
         self.assertTrue(row["new_text"].startswith("A pet care expense tracker spreadsheet"))
         self.assertTrue(row["reasons"])
-        self.assertEqual(repairs.truth_evening_line(self.db, NOW), "3 listings sari chesanu (/fixes)")
-        self.assertEqual(repairs.truth_evening_line(self.db, NOW + dt.timedelta(days=1)), "")
+        # B12-E: with the progress of all live listings (3 a day: the rest wait for the next days)
+        self.assertEqual(repairs.truth_evening_line(self.db, NOW), "3 listings sari chesanu; Listings truth fix: 4/12 (/fixes)")
+        self.assertEqual(repairs.truth_evening_line(self.db, NOW + dt.timedelta(days=1)), "Listings truth fix: 4/12 (/fixes)")   # B12-E: until all pass
 
     def test_owner_off_and_pause_stop_reads_and_writes(self):
         auto.put("owner_off", True, self.db)
