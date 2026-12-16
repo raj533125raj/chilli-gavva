@@ -38,13 +38,13 @@ TOPIC_SEEDS = {
 def specs(_sheet, _planner, _notion=None):
     """The extra proven specs, built with draft_writer's own helpers (no circular import)."""
     return [
-        _sheet("Tax Set-Aside Tracker", ("set-aside", "tax", "self-employed", "freelancer", "freelancers", "pot",
+        _sheet("Payment Set-Aside Tracker", ("set-aside", "tax", "self-employed", "freelancer", "freelancers", "pot",
                                          "savings", "payment"),
                "Self-employed income arrives in uneven payments, so the money kept aside for tax is easy to lose track of.",
                ["Payments Received (Columns: Date, Client, Amount Received, Notes)",
                 "Set-Aside Log (Columns: Date, Payment, Set Aside Amount, Moved To Pot)",
                 "Quarter Summary (Columns: Quarter, Received Total, Set Aside Total, Notes)"],
-               [("Self-Employed Freelancers", "self-employed freelancers who keep tax money aside from each payment"),
+               [("Freelancers", "self-employed freelancers who keep tax money aside from each payment"),
                 ("Independent Contractors", "independent contractors paid by several clients")],
                ["tax set aside", "freelancer tracker", "self employed", "google sheets template", "payment log"],
                how=["Make a copy of the workbook in Google Sheets or open it in Excel.",
