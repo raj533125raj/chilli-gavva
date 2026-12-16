@@ -1,0 +1,16 @@
+diff --git a/gumroad_bundles.py b/gumroad_bundles.py
+index 8b5d4dcd..954e0ebe 100644
+--- a/gumroad_bundles.py
++++ b/gumroad_bundles.py
+@@ -206,6 +206,11 @@ def live_titles(db_path=None):
+         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_retitles'").fetchone():
+             return {}
+         out = {}
++        # P2-E-1 handoff: a member that was never retitled keeps its LISTED title (gumroad_attempts.title, which
++        # listing_repairs.after_rename keeps current), not the local pack name.
++        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_attempts'").fetchone():
++            for aid, title in conn.execute("SELECT aid,title FROM gumroad_attempts WHERE state='listed' AND title<>''"):
++                out[int(aid)] = title
+         for aid, title, state in conn.execute("SELECT aid,new_title,state FROM listing_retitles ORDER BY rowid"):
+             if state == "done" and aid is not None and title:
+                 out[int(aid)] = title

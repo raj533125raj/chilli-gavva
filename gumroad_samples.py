@@ -28,10 +28,11 @@ def build(parent, aid, db_path, products_dir):
     # parent has already passed the paid pack truth, sell-ready and buyer gates.
     receipt=tg_listed.get_listed(parent.aid,db_path)
     if parent.price<=0 or not receipt:raise ValueError('Listed paid parent required')
+    link=paid_link(receipt['url'])   # P2-F-1: page, README and PDF link to the paid page tagged utm_source=sample
     folder=free_sample.build(parent.aid,products_dir,db_path,member_spec={
         'id':parent.aid,'folder':parent.pack.name,'title':parent.name,'format':parent.kind},
-        paid_url=receipt['url'],compact=True)
-    check(folder,receipt['url'])
+        paid_url=link,compact=True)
+    check(folder,link)
     text=(folder/'listing.txt').read_text()
     from listing_fields import parse_fields
     fields=parse_fields(text)
@@ -47,10 +48,58 @@ def build(parent, aid, db_path, products_dir):
     pages=len(sample_pdf.pdf_pages(Path(folder)/'sample.pdf'))
     text='A free '+str(pages)+'-page PDF preview of '+parent.name+'.\n\n'+text
     description='\n'.join('<p>'+html.escape(block).replace('\n','<br>')+'</p>' for block in text.split('\n\n') if block.strip())
-    description+='<p>Full version: <a href="'+html.escape(receipt['url'],quote=True)+'">'+html.escape(parent.name)+'</a></p>'
+    description+='<p>Full version: <a href="'+html.escape(link,quote=True)+'">'+html.escape(parent.name)+'</a></p>'
     return listing_builder.Listing(aid,folder,fields['title'],description,0,parent.currency,
         ('free sample','pdf preview',parent.kind.replace('_',' ')[:20]),folder/'product.zip',folder/'cover.png',
         parent.kind,'Two real content pages and a full-version guide.',sample_parent=parent.aid)
+
+
+SAMPLE_SOURCE='sample'
+FOLLOWER_KEY='sample_follower_drafts'
+
+
+def paid_link(url):
+    """P2-F-1: the paid product link used inside a free sample, tagged utm_source=sample / utm_medium=referral /
+    utm_campaign=sample so a sale that came from a sample can be told apart. Not a Gumroad product link: unchanged."""
+    import utm
+    try:
+        checked=utm.product_url(url,'site','sample')   # the canonical checks (https Gumroad /l/ link, no personal data)
+    except ValueError:
+        return url
+    return checked.replace('utm_source=site','utm_source='+SAMPLE_SOURCE,1).replace('utm_medium=website','utm_medium=referral',1)
+
+
+def ends_with_paid_link(description, paid_url):
+    """The sample page's LAST link is the paid page (utm sample)."""
+    import re
+    links=re.findall(r'href="([^"]+)"',str(description or ''))
+    return bool(links) and html.unescape(links[-1])==paid_url and 'utm_source=sample' in paid_url
+
+
+def follower_update(parent_name, sample_url, paid_url, pages=3):
+    """P2-F-1: a short follower update DRAFT (English, buyer-facing). Never posted by the robot: the owner copies it
+    into Gumroad -> Emails. No price, no promise, no 'free download' wording."""
+    return '\n'.join(['New: a free sample of '+parent_name,
+                      'See '+str(pages)+' real pages before you choose: '+sample_url,
+                      'Full version: '+paid_url,
+                      'Personal use only.'])
+
+
+def save_follower_draft(parent_aid, parent_name, sample_url, paid_url, db_path=None, now=None):
+    """Once per paid parent: the draft waits as ONE /todo row until the owner marks it done."""
+    import gumroad_autolist as auto
+    items=auto.get(FOLLOWER_KEY,[],db_path) or []
+    if any(i.get('parent')==int(parent_aid) for i in items):return False
+    items.append({'parent':int(parent_aid),'name':str(parent_name)[:60],'day':auto.local_day(now),
+                  'text':follower_update(parent_name,sample_url,paid_link(paid_url))})
+    auto.put(FOLLOWER_KEY,items,db_path)
+    return True
+
+
+def follower_drafts(db_path=None):
+    import gumroad_autolist as auto
+    items=auto.get(FOLLOWER_KEY,[],db_path) or []
+    return items if isinstance(items,list) else []
 
 
 def check(folder, paid_url):
@@ -119,6 +168,10 @@ def save_link(pack, url, db_path):
     with selltest._connect(db_path) as conn:
         conn.execute('CREATE TABLE IF NOT EXISTS sell_test_sample_links (approval_id INTEGER PRIMARY KEY, url TEXT NOT NULL)')
         conn.execute('INSERT OR REPLACE INTO sell_test_sample_links VALUES(?,?)',(pack.sample_parent,url))
+    receipt=tg_listed.get_listed(pack.sample_parent,db_path) or {}
+    if receipt.get('url'):   # P2-F-1: the sample is live -> one follower update draft for the owner
+        name=str(getattr(pack,'name','') or '').replace('Free sample: ','')
+        save_follower_draft(pack.sample_parent,receipt.get('title') or name,url,receipt['url'],db_path)
     return {'ok':True}
 
 

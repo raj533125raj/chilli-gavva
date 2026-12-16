@@ -381,6 +381,8 @@ def sections(facts, buyer="", job=""):
                     if facts.get("license_personal") else "See the LICENSE file in the download."))
     import buyer_faq   # CUD-1: Cowork buyer questions, only the answers these files back
     faq += buyer_faq.for_listing(facts)
+    import listing_faq   # P2-I-1: the Cowork product-FAQ scope answer for this topic, only when the files back it
+    faq += [qa for qa in listing_faq.pick(facts) if qa[0] not in {q for q, _ in faq}]
     return {"opening": opening(facts), "what_you_get": what, "who_for": who, "how_it_works": steps,
             "formats": compat, "faq": faq}
 

@@ -5,7 +5,7 @@ from tg_menu import owner_reply
 
 # The /menu entry is shared with /more (tg_more) so the one-page /menu stays under its 3800-character limit.
 COMMANDS = [{'cmd': '/todo', 'words': ['todo', 'naa pani'], 'help_en': 'The 5 things waiting for you, with buttons (/todo all: every one)', 'help_te': 'Mee kosam waiting'}]
-_DONE = re.compile(r'todo done (upgrade|board|hold|store)\s+#?(\d+)')
+_DONE = re.compile(r'todo done (upgrade|board|hold|store|follower)\s+#?(\d+)')
 _DONE_PROFILE = re.compile(r'todo done profile sections')   # W6-A-2: one row, no number
 _DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside check, one row
 _DONE_DOCTOR = re.compile(r'todo done notes (\d+)')   # W6-J-1: one Doctor proposal by its number

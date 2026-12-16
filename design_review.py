@@ -333,3 +333,78 @@ def _finish(db_path, aid, digest, state, day, note):
     with connect(db_path) as conn:
         conn.execute("UPDATE design_reviews SET state=?, applied_day=?, note=?, reported=0 WHERE aid=? AND digest=?",
                      (state, day, note, int(aid), digest))
+
+
+# P2-G-1: every waiting design as ONE album in the morning card, once per design; one reminder after 7 days.
+ALBUM_KEY = "pics_album_seen"     # {"<aid>:<digest>": {"shown": day, "reminded": bool}}
+REMIND_DAYS = 7
+ALBUM_MAX = 10                     # a Telegram album holds at most 10 pictures
+
+
+def _seen(db_path=None):
+    import gumroad_autolist as auto
+    value = auto.get(ALBUM_KEY, {}, db_path) or {}
+    return value if isinstance(value, dict) else {}
+
+
+def _days_since(day, now=None):
+    try:
+        return (dt.date.fromisoformat(_day(now)) - dt.date.fromisoformat(str(day)[:10])).days
+    except ValueError:
+        return 0
+
+
+def morning_album(db_path=None, now=None):
+    """The morning card's /pics part: {'paths', 'caption', 'keyboard', 'keys', 'kind'} or None.
+    'new'      every waiting design the owner was not shown yet, ONE album (new cover of each), once;
+    'reminder' designs shown 7+ days ago and still waiting: ONE text reminder, once, never again after it.
+    Buttons: Approve all + Approve / Reject per design (the existing /pics commands)."""
+    items = pending(db_path)
+    if not items:
+        return None
+    seen = _seen(db_path)
+    fresh, late = [], []
+    for item in items:
+        key = f"{item['aid']}:{item['digest']}"
+        mark = seen.get(key)
+        if mark is None:
+            fresh.append(item)
+        elif not mark.get("reminded") and _days_since(mark.get("shown"), now) >= REMIND_DAYS:
+            late.append(item)
+    chosen, kind = (fresh, "new") if fresh else (late, "reminder") if late else ([], "")
+    if not chosen:
+        return None
+    paths = []
+    for item in chosen:
+        try:
+            after = after_images(_folder(item["aid"], item["folder"]))
+        except (OSError, ValueError, ImportError):
+            after = []
+        if after:
+            paths.append(str(after[0]))      # the new cover: one picture per design
+    if kind == "new" and not paths:
+        return None
+    aids = [f"#{i['aid']}" for i in chosen]
+    waiting = len(items)
+    head = (f"{len(chosen)} kotha designs (covers): {', '.join(aids[:8])}" if kind == "new"
+            else f"Reminder (7 rojulu): {len(chosen)} designs inka waiting: {', '.join(aids[:8])}")
+    caption = "\n".join([head, "Approve ayithe Gumroad lo photos matrame marustayi (link, price same; roju max "
+                         f"{MAX_APPLY_PER_DAY}).", f"Next: Approve all leda okkokkati — /pics N tho before | after chudandi."])
+    keyboard = [[f"/pics approve all {waiting}"]] + [[f"/pics approve {i['aid']}", f"/pics reject {i['aid']}"]
+                                                     for i in chosen[:ALBUM_MAX]]
+    return {"kind": kind, "paths": paths[:ALBUM_MAX] if kind == "new" else [], "caption": caption,
+            "keyboard": keyboard, "keys": [f"{i['aid']}:{i['digest']}" for i in chosen]}
+
+
+def mark_album_sent(album, db_path=None, now=None):
+    """Call only after the album / reminder really reached the owner."""
+    import gumroad_autolist as auto
+    if not album:
+        return
+    seen = _seen(db_path)
+    for key in album["keys"]:
+        if album["kind"] == "new":
+            seen[key] = {"shown": _day(now), "reminded": False}
+        else:
+            seen.setdefault(key, {"shown": _day(now)})["reminded"] = True
+    auto.put(ALBUM_KEY, seen, db_path)

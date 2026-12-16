@@ -97,6 +97,71 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
     return fields, images, thumb
 
 
+def _real_image(path):
+    from PIL import Image
+    path = Path(path)
+    if path.is_symlink() or not path.is_file():
+        return False
+    try:
+        with Image.open(path) as image:
+            image.verify()
+        return True
+    except (OSError, ValueError, SyntaxError):
+        return False
+
+
+def files_polish(product, folder, db_path=None, catalog=None):
+    """P2-H-1: tags / category / summary / thumbnail / sample link for a live product whose full listing build is not
+    possible: only what the real files back. Returns (fields, images, thumbnail path) like repair_plan; images are
+    never made up here (no previews without the real build)."""
+    import file_facts
+    import listing_truth
+    import zipfile
+    try:
+        facts = file_facts.read(folder)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return {}, [], None
+    checks = audit.audit_product(product, folder)['checks']
+    fields, thumb = {}, None
+    if not checks['tags']:
+        thing = ' '.join(file_facts.thing_name(facts).lower().split())
+        kind = listing_truth.format_word(facts).lower()
+        found = [thing, f'{thing} {kind}' if kind.split()[-1] not in thing else '', kind,
+                 str(facts.get('buyer') or '').lower()]
+        tags = audit.clean_tags([t for t in list(product.get('tags') or []) + found if t])[:10]
+        if tags and tags != product.get('tags'):
+            fields['tags'] = tags
+    if summary_gap(product):
+        first = re.match(r'(.+?[.!?])(?:\s|$)', ' '.join(file_facts.description(facts).split()))
+        if first:
+            fields['custom_summary'] = first.group(1)[:200]
+    if not checks['thumbnail'] and _real_image(Path(folder) / 'cover.png'):
+        thumb = Path(folder) / 'cover.png'
+    if not checks['sample']:
+        link = sample_url(_aid(folder), db_path)
+        if link:
+            fields['description'] = str(product.get('description') or '') + \
+                '<p><a href="' + html.escape(link, quote=True) + '">Free sample</a></p>'
+    if catalog is not None and not (product.get('taxonomy_id') and product.get('category')):
+        from types import SimpleNamespace
+        import listing_discovery
+        try:
+            profile = json.loads((Path(folder) / auto.listing_builder.PROFILE).read_text())
+        except (OSError, ValueError, AttributeError):
+            profile = {}
+        subject = SimpleNamespace(pack=Path(folder), taxonomy_id=(profile if isinstance(profile, dict) else {})
+                                  .get('taxonomy_id', ''))
+        try:
+            found = listing_discovery.category_fields(product, subject, catalog)
+        except (APIError, AttributeError, TypeError, ValueError, KeyError):
+            found = None
+        fields.update(found or {})
+        if found == {} and not product.get('category'):   # no official category fits: the owner picks it, once
+            owner_store_item(product, folder, 'category', 'Gumroad → Products → ' + str(product.get('name') or '')[:50]
+                             + ' → Edit → Product → Category lo saripoye okati select cheyandi → Save', db_path)
+    return fields, [], thumb
+
+
 STORE_TODO_KEY = 'store_todo'
 
 
@@ -126,37 +191,135 @@ def _html(text):
                      for block in str(text).split('\n\n') if block.strip())
 
 
+BUNDLE_LINE = re.compile(r'(\d+\.\s+)(.+?)(\s+-\s+single pack page:\s*)(https?://[^\s<"\']+)')
+
+
+def bundle_item_fix(description, live=()):
+    """P2-A-2: a bundle page keeps its item list and links; each item name becomes the CURRENT live title of
+    the single page it links to. '' when nothing changes (no items, or every name is already current)."""
+    by_url = {}
+    for other in live:
+        for key in ('short_url', 'url'):
+            if other.get(key) and other.get('name'):
+                by_url[str(other[key])] = html.escape(str(other['name']), quote=False)
+    text = str(description or '')
+    fixed = BUNDLE_LINE.sub(lambda m: m.group(1) + by_url.get(m.group(4), m.group(2)) + m.group(3) + m.group(4), text)
+    return fixed if fixed != text else ''
+
+
 def truth_plan(product, folder, live=()):
     """CTE-1: when the live text fails TB/TC/TD/TF (garbled, a claim the files do not back, a wrong or
     duplicate title, a page about another topic), rebuild title + description from the real files.
     Returns (fields, reasons); ({}, []) when the live listing already tells the truth or facts are unreadable."""
+    fields, reasons, _note = truth_plan_full(product, folder, live)
+    return fields, reasons
+
+
+def truth_plan_full(product, folder, live=()):
+    """truth_plan + the owner note: {'suggest': title} when the title is wrong but no true title the robot may
+    write fits (taken by another listing, or a word the robot never writes itself); None otherwise."""
     import file_facts
     import listing_truth
     import zipfile
     try:
         facts = file_facts.read(folder)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile):
-        return {}, []
+        return {}, [], None
     peers = [p for p in live if str(p.get('id')) != str(product.get('id'))]
     old_name = str(product.get('name') or '')
     old_description = str(product.get('description') or '')
     facts['delivered'] = file_facts.delivered(product)   # CTI-1: what the buyer really downloads
     reasons = listing_truth.check(old_name, old_description, facts, peers, facts['delivered'])
-    if not reasons:
-        return {}, []
-    fields = {}
     taken = [p.get('name', '') for p in peers]
+    aid = _aid(folder)
+    if not reasons:
+        import title_options   # P2-B-1: a true title over 60 characters -> the best gated short option
+        short = title_options.best(aid, facts, taken) if aid is not None and len(old_name) > title_options.MAX_CHARS \
+            else ''
+        return ({'name': short}, [f'title longer than {title_options.MAX_CHARS} characters'], None) if short \
+            else ({}, [], None)
+    fields, note = {}, None
     if (listing_truth.wrong_words(old_name, facts) or any('title' in r for r in reasons)
             or listing_truth.topic_mismatch(old_name, facts)):
-        title = listing_truth.true_title(facts, taken)
+        import title_options   # P2-B-1: the cowork short title that sells first, else the robot's true title
+        title = (title_options.best(aid, facts, taken) if aid is not None else '') or \
+            listing_truth.true_title(facts, taken)
         if title and title != old_name:
             fields['name'] = title
+        elif not title:   # P2-A-2: the owner gets one /todo item with a suggestion instead of a stuck queue
+            fit = [t for t in listing_truth.candidates(facts) if len(t) <= listing_truth.TITLE_MAX
+                   and not listing_truth.wrong_words(t, facts) and not listing_truth.title_shape(t)]
+            note = {'suggest': fit[0] if fit else ''}
+    stale_items = bundle_item_fix(old_description, live)
+    if stale_items and all(r.startswith('bundle item is not a live title') for r in reasons):
+        fields['description'] = stale_items   # P2-A-2: only the item names change; list + links stay
+        return fields, reasons, note
     text = file_facts.description(facts)
-    sample = [a for a in __import__('re').findall(r'<a\s[^>]*>[^<]*</a>', old_description) if 'sample' in a.lower()]
+    sample = [a for a in re.findall(r'<a\s[^>]*>[^<]*</a>', old_description) if 'sample' in a.lower()]
     description = _html(text) + ''.join('\n<p>' + a + '</p>' for a in sample[:1])
+    items = [m.group(0) for m in BUNDLE_LINE.finditer(stale_items or old_description)]
+    if items:   # a bundle page keeps its numbered list of single-pack links
+        description += '\n<p>' + '<br>'.join(items) + '</p>'
     if description != old_description:
         fields['description'] = description
-    return fields, reasons
+    return fields, reasons, note
+
+
+def after_rename(aid, product, title, actual, db_path=None, now=None):
+    """P2-E-1: a confirmed title change by this repair is told to the rest of the robot exactly like a tournament
+    retitle (gumroad_retitle.run): the title ledger listing_retitles (bundle text reads live titles from it), the
+    listing record, and every bundle that holds the pack gets its description queued for the guarded repair.
+    The ledger row is marked reported: the evening card already says 'N listings sari chesanu'."""
+    import gumroad_retitle
+    if aid is None:
+        return []
+    url = str(actual.get('short_url') or actual.get('url') or '')
+    with gumroad_retitle.connect(db_path) as conn:
+        conn.execute('INSERT INTO listing_retitles(product_id,aid,day,old_title,new_title,description,url,state,reported) '
+                     "VALUES(?,?,?,?,?,?,?,'done',1) ON CONFLICT(product_id) DO UPDATE SET aid=excluded.aid, "
+                     'day=excluded.day, old_title=excluded.old_title, new_title=excluded.new_title, '
+                     "description=excluded.description, url=excluded.url, state='done', reported=1",
+                     (str(product.get('id')), int(aid), auto.local_day(now), str(product.get('name') or ''), title,
+                      str(actual.get('description') or ''), url))
+    with auto.connect(db_path) as conn:
+        conn.execute('UPDATE gumroad_attempts SET title=? WHERE aid=?', (title, int(aid)))
+    try:
+        import gumroad_bundles
+        return gumroad_bundles.queue_member_change(int(aid), db_path, now)
+    except (ImportError, OSError, ValueError, sqlite3.Error):
+        return []
+
+
+def unique_name(product, folder, first, live, client, db_path, exclude_aid):
+    """P2-A-2: the first true title the guarded write accepts (first, then the next true candidates); '' when
+    every one is too close to another live title. A catalog read error still stops (fails closed)."""
+    import file_facts
+    import gumroad_retitle
+    import listing_truth
+    taken = [p.get('name', '') for p in live if str(p.get('id')) != str(product.get('id'))]
+    try:
+        import title_options
+        facts = file_facts.read(folder)
+        others = title_options.gated(exclude_aid, facts, taken) + listing_truth.true_titles(facts, taken)
+    except (OSError, ValueError, KeyError):
+        others = []
+    for title in dict.fromkeys([first] + others):
+        try:
+            gumroad_retitle.require_unique(title, client, db_path, exclude_product=product['id'],
+                                           exclude_aid=exclude_aid)
+            return title
+        except APIError as exc:
+            if not str(exc).startswith('Title vere live listing'):
+                raise
+    return ''
+
+
+def title_todo(product, folder, note, db_path=None, now=None):
+    """One /todo item: the title is wrong and the robot cannot write a true one itself."""
+    suggest = (note or {}).get('suggest') or ''
+    click = ('Gumroad → Products → ' + str(product.get('name') or '')[:50] + ' → Edit → Name lo ' +
+             (f'"{suggest}" laanti nijamaina peru' if suggest else 'files ki saripoye peru') + ' pettandi → Save')
+    return owner_store_item(product, folder, 'title', click, db_path, now)
 
 
 def save_fix(product, fields, reasons, db_path=None, now=None):
@@ -214,11 +377,37 @@ def store_page_first(details, db_path=None):
     return sorted(details, key=lambda product: str(product.get('id')) in hidden)
 
 
+def _aid(folder):
+    try:
+        return int(Path(folder).name.split('-', 1)[0])
+    except (TypeError, ValueError):
+        return None
+
+
+def _title_reason(reason):
+    return 'title' in reason or reason.startswith('buyer word')
+
+
+def open_title_items(db_path=None):
+    """Pack ids with a /todo 'title' item (the robot could not write a true, unique title itself)."""
+    return {i.get('aid') for i in auto.get(STORE_TODO_KEY, [], db_path) or [] if i.get('what') == 'title'}
+
+
+def close_title_item(aid, db_path=None):
+    items = auto.get(STORE_TODO_KEY, [], db_path) or []
+    keep = [i for i in items if not (i.get('aid') == aid and i.get('what') == 'title')]
+    if len(keep) != len(items):
+        auto.put(STORE_TODO_KEY, keep, db_path)
+        return True
+    return False
+
+
 def save_truth_progress(details, db_path=None, products_dir=None, now=None):
     """B12-E / W6-B-2: how many live listings tell the truth about their files today: 'N/<all live listings>'.
     A listing whose files are not on this robot (or cannot be read) cannot be judged: it counts as NOT passing
     and is listed in /fixes with that reason."""
     total, left, unknown = 0, [], 0
+    titles_open = open_title_items(db_path)
     for product in details:
         if product.get('published') not in (True, 'true') or product.get('deleted'):
             continue
@@ -235,8 +424,15 @@ def save_truth_progress(details, db_path=None, products_dir=None, now=None):
             unknown += 1
             left.append({'id': str(product.get('id')), 'name': name, 'reason': 'pack files could not be read (not judged)'})
             continue
-        if fields and not already_ours(product, db_path):
+        aid = _aid(folder)
+        if fields and (not already_ours(product, db_path) or bundle_item_fix(product.get('description'), details)):
             left.append({'id': str(product.get('id')), 'name': name, 'reason': (reasons or ['text'])[0]})
+        elif aid in titles_open:   # P2-A-2: our text is live but the title waits for the owner -> not passing
+            if any(_title_reason(r) for r in reasons):
+                left.append({'id': str(product.get('id')), 'name': name,
+                             'reason': 'title: owner /todo lo (Gumroad lo peru marchandi)'})
+            else:
+                close_title_item(aid, db_path)   # the owner renamed it: the /todo item goes away
     previous = auto.get(TRUTH_PROGRESS_KEY, {}, db_path) or {}
     row = dict(total=total, passing=total - len(left), left=left, unknown=unknown, day=auto.local_day(now))
     if not left and total and previous.get('left'):
@@ -345,10 +541,13 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     used = used_products(conn,auto.local_day(now))
                 if str(product['id']) not in used and len(used)>=3:
                     continue
-                truth_fields, reasons = truth_plan(product, folder, details)
-                ours = already_ours(product, db_path)
+                truth_fields, reasons, note = truth_plan_full(product, folder, details)
+                # never rewrite our own fix in a loop; a bundle whose member was renamed since is not a loop
+                ours = already_ours(product, db_path) and not bundle_item_fix(product.get('description'), details)
                 if ours:
-                    truth_fields, reasons = {}, []    # never rewrite our own fix in a loop
+                    truth_fields, reasons = {}, []
+                elif note is not None:
+                    title_todo(product, folder, note, db_path, now)   # (no store change: not counted)
                 needs_pack = repairable(product,folder,db_path,catalog) or summary_gap(product)
                 if not truth_fields and not needs_pack:
                     continue
@@ -357,9 +556,13 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     try:
                         pack = auto.listing_builder.build(folder, db_path, products_dir)
                     except ValueError:
-                        if not truth_fields:
-                            continue
-                fields, images, thumb = repair_plan(product, pack, db_path, client, catalog) if pack else ({}, [], None)
+                        pack = None   # P2-H-1: no full build -> polish what the real files can back
+                if pack:
+                    fields, images, thumb = repair_plan(product, pack, db_path, client, catalog)
+                elif needs_pack:
+                    fields, images, thumb = files_polish(product, folder, db_path, catalog)
+                else:
+                    fields, images, thumb = {}, [], None
                 if ours:   # the truth text stays; the old repair may still add pictures, tags or a category
                     fields.pop('name', None); fields.pop('description', None)
                 sample = re.findall(r'<a\s[^>]*>[^<]*</a>', str(fields.get('description') or ''))
@@ -371,9 +574,19 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                         truth_fields['description'] + '\n<p>' + sample[0] + '</p>'   # keep the sample link
                 if not fields and not images and thumb is None:
                     continue
-                if fields.get('name'):
-                    gumroad_retitle.require_unique(fields['name'], client, db_path, exclude_product=product['id'],
-                                                    exclude_aid=pack.aid if pack else int(folder.name.split('-', 1)[0]))
+                if fields.get('name'):   # P2-A-2: a taken title never stops the queue for every other product
+                    name = unique_name(product, folder, fields['name'], details, client, db_path,
+                                       pack.aid if pack else int(folder.name.split('-', 1)[0]))
+                    if name:
+                        fields['name'] = name
+                        if 'name' in truth_fields:
+                            truth_fields['name'] = name
+                    else:
+                        fields.pop('name')
+                        truth_fields.pop('name', None)
+                        title_todo(product, folder, {'suggest': ''}, db_path, now)
+                        if not fields and not images and thumb is None:
+                            continue
                 expected = dict(before=invariant(product), fields=fields,
                                 covers=len(audit.image_urls(product))+len(images), thumbnail=bool(thumb))
                 key = str(product['id']) + ':' + hashlib.sha256(json.dumps(expected,sort_keys=True).encode()).hexdigest()
@@ -410,6 +623,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
                 if truth_fields:
                     save_fix(product, {k: actual.get(k) for k in truth_fields}, reasons, db_path, now)
+                if fields.get('name') and actual.get('name') == fields['name']:
+                    after_rename(_aid(folder), product, fields['name'], actual, db_path, now)
                 changed.append(str(product['id']))
                 product.update(actual)
             except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):

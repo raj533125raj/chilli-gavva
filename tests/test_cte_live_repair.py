@@ -87,7 +87,8 @@ class LiveTruthRepair(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         row = next(r for r in rows if r["product_id"] == "p31")
         self.assertEqual(row["old_title"], "Families Budget Spreadsheet Template")
-        self.assertEqual(row["new_title"], "Pet Care Expense Tracker Spreadsheet for Pet Owners")
+        # P2-B-1: the gated cowork short title (path-f) now wins over the robot's own true title; both are true
+        self.assertEqual(row["new_title"], "Pet Expense Tracker Template for Excel")
         self.assertIn("Scattered records", row["old_text"])
         self.assertTrue(row["new_text"].startswith("A pet care expense tracker spreadsheet"))
         self.assertTrue(row["reasons"])
@@ -153,7 +154,7 @@ class LiveTruthRepair(unittest.TestCase):
             handled, reply = telegram_inbox.call_plugins("/fixes", "t", SAMPLE_CHAT_ID, db_path=self.db, now=NOW)
         self.assertTrue(handled)
         text = reply["text"]
-        self.assertIn("Families Budget Spreadsheet Template -> Pet Care Expense", text)
+        self.assertIn("Families Budget Spreadsheet Template -> Pet Expense Tracker", text)   # P2-B-1 short title
         self.assertIn("Next: /listed", text)
         for block in text.split("\n\n")[:-1]:
             self.assertLessEqual(len(block.splitlines()), 5)
