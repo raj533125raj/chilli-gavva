@@ -1,6 +1,18 @@
 # STATUS (read this first)
 
-Last updated: 2026-12-15 (CC-BIG-11, branch robot-cc27).
+Last updated: 2026-12-16 (CC-BIG-12, branch robot-cc28).
+
+CC-BIG-12 (truth gate fixed, faster tests, /todo top 5; summary: docs/CC-BIG-12-SUMMARY.md): tools/truth_gate_audit.py
+(real-like AI packs 12/12, formats 27/27 through truth + kit). Test speed: per-process content-hash caches (truth_check
+PDF pages / image texts, mockups text widths) + commit before notify; full suite 1270 s, 4 jobs (docs/TEST-SPEED.md).
+Save incident = 2 owner lines (cycle_safety). owner_todo: buckets owner/auto/stale/done, one line per kind, /todo all.
+selltest_auto: truth-gated retitle, cover -> design_review.queue (/pics), /pics uploads in the shared 3/day ledger.
+utm.tag on every outbound product link. site_health.link_check after publish (<= 60 pages + 60 product links), broken
+links dropped by listed_site. message_diet: (late) mark, missed evening told on the next morning card, /status last
+card. listing_repairs.save_truth_progress -> "Listings truth fix: N/M" + /fixes list. ready_queue.empty_line.
+pins_today.py (/pins today via tg_files). llm_router: one retry on empty answers, job_budget fixed, down_today_lines
+for /health; owner_talk 20 s budget + template_answer. Gumroad custom_summary via the guarded repair path, else a
+/todo 'store' item with clicks. Parity (--github-like, -cc workspace): CI PARITY PASS, 10901 tests, 0 failures.
 
 CC-BIG-11 (short, true, unstuck Telegram; summary: docs/CC-BIG-11-SUMMARY.md): repair_holds.py names held
 packs in /fixes ("Malli try N", one guarded round a day, daily auto re-check); card_quiet.py moves a line that
