@@ -39,7 +39,7 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     # Local machine paths are never useful on the owner's phone. Public URLs
     # and Telegram commands are deliberately left intact.
     clean = re.sub(r"(?<![\w:/])(?:~?/|[A-Za-z]:\\)(?:[^\s/\\]+[/\\])+[^\s,;)`]*",
-                   "file vivaralu", clean)
+                   "file details", clean)   # P4-I-1: spoken word (owner_words), not the old bookish one
     translations = {
         "None": "details levu", "True": "avunu", "False": "kaadu",
         "dict": "details", "traceback": "problem details",
