@@ -214,6 +214,16 @@ def _store(db_path):
     return out
 
 
+def _follower(db_path):
+    """P2-F-1: a free sample went live -> the follower update DRAFT to copy (the robot never posts it)."""
+    import gumroad_samples
+    return [_item('follower', d['parent'], 35, f"Pack #{d['parent']}: free sample follower update draft",
+                  _short(d.get('text'), 300), f"Todo done follower {d['parent']}",
+                  'Gumroad → Emails → New post lo copy chesi pampesaru', f"Todo done follower {d['parent']}",
+                  'vaddu; list nunchi teesestanu', since=d.get('day', ''))
+            for d in gumroad_samples.follower_drafts(db_path)]
+
+
 def _holds(db_path):
     import repair_holds
     out = []
@@ -257,7 +267,7 @@ def merged(rows):
 STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
-              'profile': 'profile sections', 'outside': 'outside check'}
+              'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates'}
 
 
 def _age_days(since, now):
@@ -275,7 +285,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _outside, _doctor, _rd, _files, _designs, _board, _holds, _store):
+    for source in (_hidden, _profile, _outside, _doctor, _rd, _files, _designs, _board, _holds, _store, _follower):
         try:
             found += source(db_path)
         except Exception:
