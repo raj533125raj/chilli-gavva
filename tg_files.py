@@ -53,7 +53,7 @@ COMMANDS = [
     {
         "cmd": "/pins",
         "words": ["pins", "pins pampu", "pin images"],
-        "help_en": "Send Pinterest pins as media groups (max 10) + 5 A/B titles",
+        "help_en": "Send Pinterest pins as media groups (max 10) + 5 A/B titles; /pins today: one pin to post by hand",
         "help_te": "Pins media group ga pampistundi + 5 A/B titles",
     },
     {
@@ -771,6 +771,9 @@ def handle(text: str, ctx: dict) -> dict | None:
       {"text": "..."}: text reply to send to user.
       {"handled": True}: if plugin already handled everything and sent messages/files.
     """
+    import pins_today   # B12-G: '/pins today': today's one pin for hand upload
+    if pins_today.wants(text):
+        return pins_today.reply(ctx.get("db_path"), ctx, ctx.get("now"))
     parsed = parse_action_and_id(text)
     if not parsed:
         return None
