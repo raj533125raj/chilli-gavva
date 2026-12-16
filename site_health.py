@@ -171,6 +171,11 @@ def run(db_path=None, now=None, fetch=None):
         pages, broken = link_check(url.rstrip('/'), fetch)   # B12-C: every page + product link, after a publish
         row.update(pages=len(pages), broken=len(broken), links_day=day)
         auto.put(BROKEN_KEY, [u for u in broken if _product_link(u)], db_path)
+        try:   # P3-C-1: launch-day check (every sitemap URL 200, required pages, phone layout, Cowork text)
+            import site_launch_check
+            site_launch_check.run(db_path, fetch, now=now)
+        except (OSError, ValueError, KeyError):
+            pass
     auto.put(STATE_KEY, row, db_path)
     return row
 
@@ -249,6 +254,13 @@ def status_lines(db_path=None):
             lines.append(f"Links check {row.get('links_day', '')}: {row['pages']} pages, {row.get('broken', 0)} broken")
     else:
         lines = ['Website check: inka jaragaledu']
+    try:
+        import site_launch_check
+        launch = site_launch_check.status_line(db_path)
+        if launch and row.get('state') == 'live':
+            lines.append(launch)
+    except (OSError, ValueError):
+        pass
     step = missing_step(db_path)
     if step:
         lines.append('Missing step: ' + step)

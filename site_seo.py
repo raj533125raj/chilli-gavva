@@ -299,6 +299,43 @@ def add_nav(page, base, model, models):
     return page.replace('</body>', bottom + '</body>', 1)
 
 
+def _ld(data):
+    return ('<script type="application/ld+json">' + json.dumps(data).replace('<', '\\u003c').replace('>', '\\u003e')
+            + '</script>')
+
+
+def breadcrumb_ld(base, model):
+    """P3-B-1: BreadcrumbList matching the visible nav: Home > <Format> packs > product."""
+    category = model['format'].replace('_', ' ').title() + ' packs'
+    trail = [('Home', base + '/'), (category, base + '/' + niche_slug(model['format']) + '/'), (model['title'], model['url'])]
+    return {'@context': 'https://schema.org', '@type': 'BreadcrumbList',
+            'itemListElement': [{'@type': 'ListItem', 'position': n, 'name': name, 'item': url}
+                                for n, (name, url) in enumerate(trail, 1)]}
+
+
+def faq_ld(faq):
+    """P3-B-1: FAQPage from the SAME question/answer pairs the page shows (none -> None)."""
+    pairs = [(str(q).strip(), str(a).strip()) for q, a in (faq or []) if str(q).strip() and str(a).strip()]
+    if not pairs:
+        return None
+    return {'@context': 'https://schema.org', '@type': 'FAQPage',
+            'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}}
+                           for q, a in pairs]}
+
+
+def add_structured_data(page, base, model):
+    """P3-B-1: breadcrumb + FAQ JSON-LD on a product page (Product JSON-LD comes from selltest_site.render,
+    without price/offers/reviews: the public money rule). Also an og:image alt text."""
+    blocks = [breadcrumb_ld(base, model)]
+    faq = faq_ld(model.get('faq'))
+    if faq:
+        blocks.append(faq)
+    extra = ''.join(_ld(b) for b in blocks)
+    if 'og:image:alt' not in page:
+        extra += '<meta property="og:image:alt" content="' + _e(model['title'] + ' cover') + '">'
+    return page.replace('</head>', extra + '</head>', 1)
+
+
 def sample_page(model, sample_url, sample_dir, base, db_path=None):
     """Free sample page: what the sample contains, Free sample → Full version."""
     import public_catalog
@@ -482,11 +519,48 @@ def check_site(site, base):
                 candidate = candidate / 'index.html'
             if not candidate.is_file():
                 problems.append(rel + ': broken link ' + href)
+    problems += product_page_problems(site, host_base)
     problems += sitemap_problems(site, host_base)
     for kind, seen in (('title', titles), ('description', descriptions)):
         for value, pages in seen.items():
             if value and len(pages) > 1:
                 problems.append('same ' + kind + ' on ' + ', '.join(pages[:3]))
+    return problems
+
+
+def product_page_problems(site, base):
+    """P3-B-1: every product page (listed-N/) has Product + BreadcrumbList JSON-LD, FAQPage when it shows a FAQ
+    (same number of questions), and an og:image that is a published file of this site."""
+    site = Path(site)
+    problems = []
+    for path in sorted(site.glob('listed-*/index.html')):
+        if not re.fullmatch(r'listed-\d+', path.parent.name):
+            continue
+        rel = path.relative_to(site).as_posix()
+        text = path.read_text(encoding='utf-8')
+        parser = _Page()
+        parser.feed(text)
+        types = {}
+        for block in parser.jsonld:
+            try:
+                data = json.loads(block)
+            except ValueError:
+                continue
+            if isinstance(data, dict):
+                types[data.get('@type')] = data
+        for need in ('Product', 'BreadcrumbList'):
+            if need not in types:
+                problems.append(rel + ': no ' + need + ' JSON-LD')
+        shown = text.count('class="faq-question"')
+        if shown and len((types.get('FAQPage') or {}).get('mainEntity') or []) != shown:
+            problems.append(rel + ': FAQPage JSON-LD does not match the visible FAQ')
+        crumbs = (types.get('BreadcrumbList') or {}).get('itemListElement') or []
+        if crumbs and crumbs[-1].get('item') != parser.canonical:
+            problems.append(rel + ': breadcrumb does not end at the page')
+        image = re.search(r'<meta property="og:image" content="([^"]+)"', text)
+        target = image.group(1) if image else ''
+        if not target.startswith(base + '/') or not (site / target[len(base) + 1:]).is_file():
+            problems.append(rel + ': og:image missing or not published')
     return problems
 
 

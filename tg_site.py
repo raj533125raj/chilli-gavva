@@ -3,7 +3,7 @@ import os
 import re
 import selltest_site
 
-COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site prepare N',
+COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site verify (status), /site prepare N',
              'help_te': 'Website auto publish: /site auto on.'}]
 
 
@@ -64,6 +64,11 @@ def verify(args, ctx):
     """/site verify google|bing CODE: the PUBLIC verification code (not a secret, never a login)."""
     import google_verification
     db = ctx.get('db_path')
+    if not args or [a.lower() for a in args] == ['status']:   # P3-H-1: where each code is (saved / built / live)
+        import site_launch_check
+        lines = site_launch_check.verify_lines(db, ctx.get('products_dir'))
+        nxt = next((l.split('→ ')[-1] for l in lines if '→ /site verify' in l), '/site status')
+        return '\n'.join(lines) + '\nNext: ' + nxt
     if len(args) < 2 or args[0].lower() not in ('google', 'bing'):
         return 'Ila pampandi: /site verify google CODE leda /site verify bing CODE.\nNext: /site help'
     engine, code = args[0].lower(), ' '.join(args[1:])   # a pasted whole <meta ...> tag has spaces
@@ -76,11 +81,18 @@ def verify(args, ctx):
             google_verification.set_bing(code, db)
     except ValueError as exc:
         return str(exc) + '\nNext: /site help'
+    built = False
     try:
         import listed_site
+        import selltest
         listed_site.prepare(db, ctx.get('products_dir'))
+        home = selltest.products_root(ctx.get('products_dir')) / 'listed-site' / 'index.html'
+        tag = (google_verification.meta if engine == 'google' else google_verification.bing_meta)(db)
+        built = bool(tag) and home.is_file() and tag in home.read_text(encoding='utf-8').split('</head>')[0]
     except (OSError, ValueError):
         pass
     name = 'Google' if engine == 'google' else 'Bing'
-    return (name + ' code save chesanu; next Site build lo home page head lo meta tag untundi.\n'
-            'Website publish ayyaka ' + name + ' lo Verify nokkandi.\nNext: /site status')
+    first = (name + ' code save chesanu; site build home page head lo tag undi ✅.' if built else
+             name + ' code save chesanu; next Site build lo home page head lo meta tag untundi.')
+    return (first + '\nWebsite publish ayyaka LIVE check: /site verify (LIVE ✅ vachaka ' + name + ' lo Verify nokkandi).'
+            '\nNext: /site verify')

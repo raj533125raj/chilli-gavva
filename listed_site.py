@@ -84,6 +84,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
         if model.get('blog'):
             page=page.replace('</body>','<p><a href="'+html.escape(model['blog'],quote=True)+'">How to use '+html.escape(model['title'])+' (step-by-step guide)</a></p></body>',1)
         page=site_seo.add_nav(page,base,model,models)
+        page=site_seo.add_structured_data(page,base,model)   # P3-B-1: breadcrumb + FAQ JSON-LD
         page=re.sub(r'<meta property="og:type" content="[^"]*"\s*/?>', '', page)
         page=page.replace("</head>", public_catalog.product_meta(model)+"</head>")
         selltest_site.public_check(page)
@@ -158,6 +159,11 @@ def build(db_path=None, site_dir=None, products_dir=None):
         extra_urls.extend(site_trust.urls(base))
     except Exception:
         pass
+    try:   # P3-A-1: Pinterest auto-publish RSS (one feed per board) for the visible products
+        import pinterest_rss
+        pinterest_rss.build(site,models,base,db_path,products_dir=products)
+    except (OSError,ValueError,KeyError) as exc:
+        import logging;logging.getLogger('listed_site').warning('pin feeds skipped: %s',type(exc).__name__)
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
     try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand
         __import__('shop_front').write_plan(models, products/'shop-front', db_path)
