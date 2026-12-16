@@ -373,8 +373,9 @@ def report_block(db_path=None, now=None, products_dir=None):
 
 
 def review(db_path=None, now=None):
-    """Conservative day-7/day-14 decisions from entered daily totals, with missing data explicit.
+    """Conservative day-7/day-14 decisions from Gumroad sales and owner totals, with missing data explicit.
 
+    Views the API does not expose are unknown, never zero.
     Any sale -> keep; zero measured traffic -> improve traffic; traffic without sales -> change
     listing/title/cover/price positioning. Only day 14 with at least 200 measured views and no
     sales recommends dropping from the next rotation. No product is deleted or published.
@@ -391,10 +392,13 @@ def review(db_path=None, now=None):
         if day not in (7,14): continue
         entries=[r for r in rows if r['id']==pack['id'] and pack.get('start_day',run['start_day']) <= r['day'] <= today]
         views=sum(r['views'] for r in entries);sales=sum(r['sales'] for r in entries)
+        views_unknown=bool(entries) and all(r.get('views_unknown') for r in entries)
         if not entries:
             action,reason='Change','Numbers mundu record cheyandi; result inka teliyadu.'
         elif sales:
             action,reason='Keep','Sales unnayi; ade Pack ki traffic konasaginchandi.'
+        elif views_unknown:
+            action,reason='Unknown','Gumroad API lo views count ledu; traffic cheppalem ledu. Owner numbers pampandi.'
         elif views==0:
             action,reason='Change','Traffic problem: keyword Pins, boards, link check cheyandi.'
         elif day==14 and views>=200 and len(entries)>=7:
@@ -402,7 +406,7 @@ def review(db_path=None, now=None):
         else:
             action,reason='Change','Listing problem: Title, Cover, benefits, Price positioning review cheyandi.'
         decisions.append(dict(pack,action=action,reason=reason,views=views,sales=sales,
-                              entered_days=len(entries),missing_days=day-len(entries)))
+                              views_unknown=views_unknown,entered_days=len(entries),missing_days=day-len(entries)))
     return decisions
 
 
@@ -411,7 +415,7 @@ def review_block(db_path=None, now=None):
     if not decisions:
         return ''
     run=active(db_path)
-    lines=[f"Sell test day {day_number(run,now)} review (entered numbers matrame)"]
+    lines=[f"Sell test day {day_number(run,now)} review (Gumroad sales + owner numbers)"]
     for p in decisions:
         lines.append(f"#{p['id']} day {day_number(run,now,p)}/14 {p['action']}: {p['views']} Views, {p['sales']} Sales; {p['reason']} Missing days {p['missing_days']}.")
     lines.append('Next: Meeru decide cheyandi; /selltest list lo Packs chudandi.')
