@@ -139,6 +139,19 @@ def _board(db_path):
     return out
 
 
+def _store(db_path):
+    """B12-I: Gumroad page parts the official API cannot set: the exact clicks, one row per product + part."""
+    import gumroad_autolist as auto
+    import listing_repairs
+    out = []
+    for item in auto.get(listing_repairs.STORE_TODO_KEY, [], db_path) or []:
+        aid = item.get('aid')
+        out.append(_item('store', aid, 40, f"Pack #{aid} Gumroad page: {item.get('what', '')} meeru pettali",
+                         _short(item.get('click'), 120), f'/files {aid}', 'listing.txt pampistanu (copy cheyyadaniki)',
+                         f'Todo done store {aid}', 'list nunchi teesestanu (pettesaru)', since=item.get('day', '')))
+    return out
+
+
 def _holds(db_path):
     import repair_holds
     out = []
@@ -151,9 +164,9 @@ def _holds(db_path):
 
 
 STALE_DAYS = 14
-STORE_KINDS = ('upgrade', 'designs')     # only useful while the product is on the store
+STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
-              'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds'}
+              'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks'}
 
 
 def _age_days(since, now):
@@ -171,7 +184,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _files, _designs, _board, _holds):
+    for source in (_hidden, _files, _designs, _board, _holds, _store):
         try:
             found += source(db_path)
         except Exception:

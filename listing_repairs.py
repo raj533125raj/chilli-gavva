@@ -85,6 +85,9 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
     if not checks['thumbnail']:
         # Derive the thumbnail from the verified real cover; keep it outside buyer files.
         thumb = Path(pack.pack)/'cover.png'
+    summary = ' '.join(str(getattr(pack, 'summary', '') or '').split())[:200]
+    if summary and summary_gap(product):   # B12-I: the short summary under the title (official API field)
+        fields['custom_summary'] = summary
     if client is not None and catalog is not None:
         import listing_discovery
         try:
@@ -92,6 +95,30 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
         except (APIError, AttributeError, TypeError, ValueError):
             pass  # Catalog outage leaves the category gap for the next guarded run.
     return fields, images, thumb
+
+
+STORE_TODO_KEY = 'store_todo'
+
+
+def summary_gap(product):
+    """True only when the API shows the summary field and it is empty: then the robot can write AND confirm it."""
+    return 'custom_summary' in product and not str(product.get('custom_summary') or '').strip()
+
+
+def owner_store_item(product, folder, what, click, db_path=None, now=None):
+    """B12-I: one /todo item with the exact Gumroad clicks for a page part the official API cannot set or confirm.
+    Saved once per (product, what); never repeated after the owner marks it done."""
+    try:
+        aid = int(Path(folder).name.split('-', 1)[0])
+    except (TypeError, ValueError):
+        return False
+    items = auto.get(STORE_TODO_KEY, [], db_path) or []
+    if any(i.get('aid') == aid and i.get('what') == what for i in items):
+        return False
+    items.append({'aid': aid, 'product_id': str(product.get('id') or ''), 'what': what,
+                  'name': str(product.get('name') or '')[:60], 'click': click[:300], 'day': auto.local_day(now)})
+    auto.put(STORE_TODO_KEY, items, db_path)
+    return True
 
 
 def _html(text):
@@ -293,6 +320,13 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             if folder is None:
                 continue
             try:
+                # (no store change: not counted in the 3 a day)
+                if 'custom_summary' not in product:   # B12-I: the API cannot show it -> the owner's exact clicks, once
+                    owner_store_item(product, folder, 'summary',
+                                     'Gumroad → Products → ' + str(product.get('name') or '')[:50] +
+                                     ' → Edit → Product → Summary box lo 1 line (/files ' +
+                                     folder.name.split('-', 1)[0] + ' listing.txt first line) pettandi → Save',
+                                     db_path, now)
                 with connect(db_path) as conn:
                     used = used_products(conn,auto.local_day(now))
                 if str(product['id']) not in used and len(used)>=3:
@@ -301,7 +335,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 ours = already_ours(product, db_path)
                 if ours:
                     truth_fields, reasons = {}, []    # never rewrite our own fix in a loop
-                needs_pack = repairable(product,folder,db_path,catalog)
+                needs_pack = repairable(product,folder,db_path,catalog) or summary_gap(product)
                 if not truth_fields and not needs_pack:
                     continue
                 pack = None   # CTE-1: the text fix needs only the real files, not the full listing build

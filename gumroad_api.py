@@ -161,7 +161,7 @@ class Client:
         return result
 
     def update_listing(self, product_id, **fields):
-        allowed = {'name', 'description', 'tags', 'taxonomy_id', 'category'}
+        allowed = {'name', 'description', 'tags', 'taxonomy_id', 'category', 'custom_summary'}   # B12-I: summary
         if not product_id or not fields or set(fields) - allowed or ('category' in fields and 'taxonomy_id' in fields):
             raise APIError('Listing fields sari levu')
         if 'tags' in fields and (not isinstance(fields['tags'], list) or not 1 <= len(fields['tags']) <= 10):
