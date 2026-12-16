@@ -38,9 +38,11 @@ def _short(text, limit=45):
     return text if len(text) <= limit else text[:limit - 1].rsplit(' ', 1)[0] + '…'
 
 
-def _item(kind, key, value, what, why, yes, yes_does, no, no_does, after='meeru nokkakunda emi maaradu'):
+def _item(kind, key, value, what, why, yes, yes_does, no, no_does, after='meeru nokkakunda emi maaradu',
+          since='', auto=False):
+    """since: ISO day/time the item started waiting ('' unknown); auto: today's rules decide it without the owner."""
     return dict(kind=kind, key=str(key), value=value, what=what, why=why, yes=yes, yes_does=yes_does, no=no,
-                no_does=no_does, after=after)
+                no_does=no_does, after=after, since=str(since or ''), auto=bool(auto))
 
 
 def _hidden(db_path):
@@ -60,15 +62,15 @@ def _files(db_path):
     out = []
     try:
         with pack_upgrade.connect(db_path) as conn:
-            rows = conn.execute("SELECT aid, kind, pages FROM pack_upgrades WHERE state='upgraded' ORDER BY aid").fetchall()
+            rows = conn.execute("SELECT aid, kind, pages, day FROM pack_upgrades WHERE state='upgraded' ORDER BY aid").fetchall()
     except Exception:
         return out
-    for aid, kind, pages in rows:
+    for aid, kind, pages, day in rows:
         title = pack_upgrade.UPGRADE_TITLES.get(kind, kind)
         out.append(_item('upgrade', aid, 80, f'Pack #{aid}: kotha page "{title}" ({pages} pages)',
                          'Gumroad lo paata zip undi', f'/files {aid}',
                          'kotha zip pampistanu; Gumroad → Products → Edit → Content lo file marchandi',
-                         f'Todo done upgrade {aid}', 'list nunchi teesestanu (marchesaru / vaddu)'))
+                         f'Todo done upgrade {aid}', 'list nunchi teesestanu (marchesaru / vaddu)', since=day))
     return out
 
 
@@ -84,7 +86,7 @@ def _designs(db_path):
         out.append(_item('designs', aid, 70, f'Pack #{aid}: kotha cover + previews ready (/pics {aid} chudandi)',
                          'manchi photos tho ekkuva clicks', f'/pics approve {aid}',
                          'Gumroad lo photos matrame marustayi (link, price same)', f'/pics reject {aid}',
-                         'emi maradu; ee designs malli adugadu'))
+                         'emi maradu; ee designs malli adugadu', since=item.get('created', '')))
     return out
 
 
@@ -92,8 +94,9 @@ def _drafts(db_path, now):
     import auto_approve
     try:
         plan = {e['id']: e for e in auto_approve._plan(db_path, now)}
+        enabled = auto_approve.effective_settings(db_path).get('enabled', True)
     except Exception:
-        plan = {}
+        plan, enabled = {}, False
     out = []
     for item in guardrails.pending(db_path):
         entry = plan.get(item['id'], {})
@@ -105,10 +108,14 @@ def _drafts(db_path, now):
                  else '24h tarvata auto-reject (ee roju rules)' if action == 'reject'
                  else '24h rule: ' + auto_approve.WHY_TEXT.get(entry.get('why', ''), 'meere decide cheyali')
                  .split('{')[0].strip(' (;'))
+        # B12-U4: a Draft today's 24 h rule decides by itself (approve / reject / it is still under 24 h, or the
+        # AI checker is re-checking it) does not need the owner. Only OFF / paused / unknown time need a human.
+        owner_needed = action not in ('approve', 'reject') and (
+            entry.get('why') in ('off', 'paused', 'no_time', None) or not enabled)
         out.append(_item('draft', item['id'], 50 + (score or 0) / 10,
                          f"Draft #{item['id']}: {_short(item.get('title'))}", 'approve ayithe Pack build avtundi',
                          f"/approve {item['id']}", 'Pack build start', f"/reject {item['id']}", 'Draft close',
-                         after))
+                         after, since=item.get('ts', ''), auto=not owner_needed))
     return out
 
 
@@ -138,12 +145,30 @@ def _holds(db_path):
     for h in repair_holds.held(db_path):
         out.append(_item('hold', h['aid'], 30, f"Pack #{h['aid']} repair hold: {_short(h['reason'], 50)}",
                          'ee Pack sell avvadu', f"Malli try {h['aid']}", 'okka repair round ippude',
-                         f"Todo done hold {h['aid']}", 'list nunchi teesestanu (Pack hold lone untundi)'))
+                         f"Todo done hold {h['aid']}", 'list nunchi teesestanu (Pack hold lone untundi)',
+                         since=h.get('since', '')))
     return out
 
 
-def items(db_path=None, now=None):
-    """Everything waiting for the owner, most valuable first (all of it; /todo shows the first MAX_SHOWN)."""
+STALE_DAYS = 14
+STORE_KINDS = ('upgrade', 'designs')     # only useful while the product is on the store
+KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
+              'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds'}
+
+
+def _age_days(since, now):
+    import datetime as dt
+    try:
+        start = dt.datetime.fromisoformat(str(since)[:19])
+    except ValueError:
+        return None
+    current = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).replace(tzinfo=None)
+    return (current - start).total_seconds() / 86400
+
+
+def _all(db_path=None, now=None):
+    """Every candidate row with its bucket: 'owner' (needs a human), 'auto' (today's rules decide it),
+    'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
     for source in (_hidden, _files, _designs, _board, _holds):
@@ -156,22 +181,97 @@ def items(db_path=None, now=None):
     except Exception:
         pass
     board = {i['key'] for i in found if i['kind'] == 'board'}
-    found = [i for i in found if (i['kind'], i['key']) not in done
-             and not (i['kind'] == 'draft' and i['key'] in board)]   # one row per Pack: the board row wins
+    found = [i for i in found if not (i['kind'] == 'draft' and i['key'] in board)]   # one row per Pack: board wins
+    try:
+        import tg_listed
+        listed = {str(aid) for aid in tg_listed.listed_ids(db_path)}
+    except Exception:
+        listed = None
+    for item in found:
+        age = _age_days(item['since'], now) if item['since'] else None
+        if (item['kind'], item['key']) in done:
+            item['bucket'] = 'done'
+        elif item['auto']:
+            item['bucket'] = 'auto'
+        elif (age is not None and age > STALE_DAYS) or (
+                item['kind'] in STORE_KINDS and listed is not None and item['key'] not in listed):
+            item['bucket'] = 'stale'
+        else:
+            item['bucket'] = 'owner'
     return sorted(found, key=lambda i: -i['value'])
+
+
+def items(db_path=None, now=None):
+    """What really waits for the owner, most valuable first (no auto-decided, stale or done rows)."""
+    return [i for i in _all(db_path, now) if i['bucket'] == 'owner']
+
+
+def counts(db_path=None, now=None):
+    """B12-U4: what the waiting rows are, by kind and bucket: {'owner': {'draft': 3, ...}, 'auto': ..., 'stale': ...}."""
+    out = {}
+    for item in _all(db_path, now):
+        bucket = out.setdefault(item['bucket'], {})
+        bucket[item['kind']] = bucket.get(item['kind'], 0) + 1
+    return out
+
+
+def _grouped(rows):
+    """One line per kind: its most valuable row plus how many more of the same kind wait."""
+    first, more = {}, {}
+    for item in rows:
+        if item['kind'] in first:
+            more[item['kind']] = more.get(item['kind'], 0) + 1
+        else:
+            first[item['kind']] = item
+    return [(item, more.get(kind, 0)) for kind, item in first.items()]
+
+
+def _line(n, item, extra=0):
+    plus = f" (+{extra} inka {KIND_WORDS.get(item['kind'], item['kind'])})" if extra else ''
+    return (f"{n}. {item['what']}{plus} — {item['why']}. Yes: {item['yes_does']}; No: {item['no_does']}; "
+            f"{item['after']}.")
+
+
+def shown_and_rest(db_path=None, now=None):
+    """(rows shown in /todo, how many more wait in /todo all)."""
+    rows = items(db_path, now)
+    shown = [item for item, _extra in _grouped(rows)][:MAX_SHOWN]
+    return shown, len(rows) - len(shown)
 
 
 def reply(db_path=None, now=None):
     rows = items(db_path, now)
     if not rows:
         return {'text': 'Mee kosam emi waiting ledu ✅\nNext: /status'}
-    shown = rows[:MAX_SHOWN]
-    lines = [f"{n}. {i['what']} — {i['why']}. Yes: {i['yes_does']}; No: {i['no_does']}; {i['after']}."
-             for n, i in enumerate(shown, 1)]
-    more = f'; inka {len(rows) - len(shown)} tarvata' if len(rows) > len(shown) else ''
-    lines.append(f'Next: Yes / No button nokkandi (mottham {len(rows)} waiting{more}).')
-    keyboard = [[i['yes'], i['no']] for i in shown]
+    groups = _grouped(rows)[:MAX_SHOWN]
+    lines = [_line(n, item, extra) for n, (item, extra) in enumerate(groups, 1)]
+    rest = len(rows) - len(groups)
+    tail = f' (inka {rest} /todo all)' if rest else ''
+    lines.append(f'Next: Yes / No button nokkandi — Mee kosam {len(groups)}{tail}.')
+    keyboard = [[item['yes'], item['no']] for item, _extra in groups]
     return {'text': '\n'.join(lines), 'keyboard': keyboard}
+
+
+ALL_MAX = 25
+
+
+def reply_all(db_path=None, now=None):
+    """/todo all: every row that waits for the owner, one line each (max 25), plus what the robot handles."""
+    rows = items(db_path, now)
+    found = counts(db_path, now)
+    robot = sum(found.get('auto', {}).values())
+    old = sum(found.get('stale', {}).values())
+    if not rows:
+        return {'text': 'Mee kosam emi waiting ledu ✅\nNext: /status'}
+    lines = [f"{n}. {i['what']} — Yes: {i['yes']} / No: {i['no']}" for n, i in enumerate(rows[:ALL_MAX], 1)]
+    if len(rows) > ALL_MAX:
+        lines.append(f'... inka {len(rows) - ALL_MAX}')
+    notes = ([f'{robot} Drafts robot ee roju rules tho decide chestundi'] if robot else []) + \
+            ([f'{old} paatha items (14 rojulu+ / store lo leni product) chupinchaledu'] if old else [])
+    if notes:
+        lines.append('; '.join(notes) + '.')
+    lines.append('Next: /todo (top 5, buttons tho).')
+    return {'text': '\n'.join(lines)}
 
 
 def auto_decide(db_path=None, now=None):
@@ -181,6 +281,8 @@ def auto_decide(db_path=None, now=None):
 
 
 def card_part(db_path=None, now=None):
-    """'Mee kosam 4 waiting — /todo' for the evening card ('' when nothing waits)."""
-    n = len(items(db_path, now))
-    return f'Mee kosam {n} waiting — /todo' if n else ''
+    """'Mee kosam 5 (inka 12 /todo all)' for the evening card ('' when nothing waits)."""
+    shown, rest = shown_and_rest(db_path, now)
+    if not shown:
+        return ''
+    return f'Mee kosam {len(shown)} (inka {rest} /todo all)' if rest else f'Mee kosam {len(shown)} — /todo'

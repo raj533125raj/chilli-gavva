@@ -67,27 +67,38 @@ class Todo(unittest.TestCase):
         conn.execute("INSERT INTO product_builds(approval_id,status,folder,note) VALUES(44,'needs_fix','44-habit','held: x avvaledu: raw ** in text')")
         conn.commit()
         conn.close()
+        # B12-U4: file replacements and new designs only matter for products that are on the store.
+        import tg_listed
+        conn = tg_listed._connect(self.db)
+        for aid in (12, 16):
+            conn.execute("INSERT INTO listed_packs (approval_id, store_url, listed_ts) VALUES (?, ?, ?)",
+                         (aid, f"https://example.gumroad.com/l/p{aid}", "2026-12-10T09:00:00"))
+        conn.commit()
+        conn.close()
 
     def test_one_list_most_valuable_first_max_five_with_buttons(self):
         reply = call("/todo", self.db)
         text = reply["text"]
-        self.assertIn("mottham 6 waiting; inka 1 tarvata", text)
+        # B12-U4: the fresh Draft (under 24 h, auto-approve ON) is decided by today's rules: not an owner row.
+        self.assertIn("Mee kosam 5.", text)
         pos = [text.index(f"{n}. ") for n in range(1, 6)]
         self.assertEqual(pos, sorted(pos))
         self.assertTrue(text[pos[0]:].startswith("1. Pet Expense Tracker"))       # hidden product first
         self.assertTrue(text[pos[1]:].startswith("2. Pack #12"))                  # file replacement
         self.assertTrue(text[pos[2]:].startswith("3. Pack #16"))                  # new designs
-        self.assertTrue(text[pos[3]:].startswith(f"4. Draft #{self.draft}"))      # score 82 beats the board item
+        self.assertTrue(text[pos[3]:].startswith(f"4. Pack #{self.board_draft}")) # board choice
+        self.assertTrue(text[pos[4]:].startswith("5. Pack #44"))                  # repair hold
         self.assertEqual(len(reply["keyboard"]), 5)
         self.assertEqual(reply["keyboard"][0], ["Store lo chupinchu 1", "Hidden unlist 1"])
         self.assertEqual(reply["keyboard"][1], ["/files 12", "Todo done upgrade 12"])
         self.assertEqual(reply["keyboard"][2], ["/pics approve 16", "/pics reject 16"])
-        self.assertEqual(reply["keyboard"][3], [f"/approve {self.draft}", f"/reject {self.draft}"])
+        self.assertEqual(reply["keyboard"][3], [f"/approve {self.board_draft}", f"/reject {self.board_draft}"])
         self.assertIn("Yes:", text)
         self.assertIn("No:", text)
         self.assertNotIn("Self-improvement", text)         # proposals are not drafts
+        self.assertNotIn(f"Draft #{self.draft}", text)     # the robot's 24 h rule decides it
         self.assertIn("meeru nokkakunda emi maaradu", text)
-        self.assertLessEqual(len(text.splitlines()), 5)
+        self.assertLessEqual(len(text.splitlines()), 6)
 
     def test_done_button_removes_only_from_the_list(self):
         self.assertIn("teesesanu", call("Todo done upgrade 12", self.db)["text"])
@@ -108,7 +119,7 @@ class Todo(unittest.TestCase):
         self.assertEqual((board["yes"], board["no"]), (f"/approve {self.board_draft}", f"/reject {self.board_draft}"))
 
     def test_card_part_counts_everything(self):
-        self.assertEqual(owner_todo.card_part(self.db, NOW), "Mee kosam 6 waiting — /todo")
+        self.assertEqual(owner_todo.card_part(self.db, NOW), "Mee kosam 5 — /todo")
 
     def test_empty(self):
         tmp = tempfile.TemporaryDirectory()
@@ -123,8 +134,9 @@ class TwentyFourHourRule(Todo):
 
     def test_draft_after_24h_is_decided_exactly_like_auto_approve(self):
         self.age_all(30)
-        draft = [i for i in owner_todo.items(self.db, NOW) if i["kind"] == "draft" and i["key"] == str(self.draft)][0]
+        draft = [i for i in owner_todo._all(self.db, NOW) if i["kind"] == "draft" and i["key"] == str(self.draft)][0]
         self.assertIn("24h tarvata auto-approve", draft["after"])
+        self.assertEqual(draft["bucket"], "auto")       # B12-U4: today's rule decides it; not an owner row
         with mock.patch("auto_approve.has_broken_checker_signal", return_value=False), \
                 mock.patch("auto_approve.is_similar_to_recent_draft", return_value=(False, 0, None)):
             decided = owner_todo.auto_decide(self.db, NOW)

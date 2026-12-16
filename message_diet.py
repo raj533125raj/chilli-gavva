@@ -303,12 +303,14 @@ def card(kind, db_path=None, now=None, event_limit=None):
             else:lines.append(action)
         # B11-H-1: the long 'Traffic OFF: ...' morning line is gone; the evening card shows only the count.
     lines=fit(lines,kind,db_path,now)
-    try:   # B11-F-1: when something waits for the owner, the ONE Next is /todo (Yes / No buttons)
+    try:   # B11-F-1 / B12-U4: the ONE Next is /todo: the top 5 (one per kind) + how many more in /todo all
         import owner_todo
-        waiting=len(owner_todo.items(db_path,now))
+        shown,rest=owner_todo.shown_and_rest(db_path,now)
+        waiting=len(shown)
     except Exception:
-        waiting=0
-    lines.append(f'Next: /todo — mee kosam {waiting} waiting (Yes / No buttons).' if waiting
+        waiting,rest=0,0
+    lines.append((f'Next: /todo — Mee kosam {waiting} (inka {rest} /todo all).' if rest
+                  else f'Next: /todo — Mee kosam {waiting} (Yes / No buttons).') if waiting
                  else 'Next: /more pampandi; details chudandi.')
     return '\n'.join(lines)
 

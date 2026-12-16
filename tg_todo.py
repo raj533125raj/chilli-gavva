@@ -4,7 +4,7 @@ import re
 from tg_menu import owner_reply
 
 # The /menu entry is shared with /more (tg_more) so the one-page /menu stays under its 3800-character limit.
-COMMANDS = [{'cmd': '/todo', 'words': ['todo', 'naa pani'], 'help_en': 'Everything waiting for you, with buttons', 'help_te': 'Mee kosam waiting'}]
+COMMANDS = [{'cmd': '/todo', 'words': ['todo', 'naa pani'], 'help_en': 'The 5 things waiting for you, with buttons (/todo all: every one)', 'help_te': 'Mee kosam waiting'}]
 _DONE = re.compile(r'todo done (upgrade|board|hold)\s+#?(\d+)')
 
 
@@ -12,6 +12,8 @@ _DONE = re.compile(r'todo done (upgrade|board|hold)\s+#?(\d+)')
 def handle(text, ctx):
     word = ' '.join(str(text or '').strip().lower().split('@')[0].split())
     import owner_todo
+    if word in ('/todo all', 'todo all', 'naa pani anni'):
+        return owner_todo.reply_all(ctx.get('db_path'), ctx.get('now'))
     if word in ('/todo', 'todo', 'naa pani', 'waiting list'):
         return owner_todo.reply(ctx.get('db_path'), ctx.get('now'))
     match = _DONE.fullmatch(word)
