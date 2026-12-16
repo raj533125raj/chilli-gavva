@@ -200,6 +200,31 @@ def truth_plan_full(product, folder, live=()):
     return fields, reasons, note
 
 
+def after_rename(aid, product, title, actual, db_path=None, now=None):
+    """P2-E-1: a confirmed title change by this repair is told to the rest of the robot exactly like a tournament
+    retitle (gumroad_retitle.run): the title ledger listing_retitles (bundle text reads live titles from it), the
+    listing record, and every bundle that holds the pack gets its description queued for the guarded repair.
+    The ledger row is marked reported: the evening card already says 'N listings sari chesanu'."""
+    import gumroad_retitle
+    if aid is None:
+        return []
+    url = str(actual.get('short_url') or actual.get('url') or '')
+    with gumroad_retitle.connect(db_path) as conn:
+        conn.execute('INSERT INTO listing_retitles(product_id,aid,day,old_title,new_title,description,url,state,reported) '
+                     "VALUES(?,?,?,?,?,?,?,'done',1) ON CONFLICT(product_id) DO UPDATE SET aid=excluded.aid, "
+                     'day=excluded.day, old_title=excluded.old_title, new_title=excluded.new_title, '
+                     "description=excluded.description, url=excluded.url, state='done', reported=1",
+                     (str(product.get('id')), int(aid), auto.local_day(now), str(product.get('name') or ''), title,
+                      str(actual.get('description') or ''), url))
+    with auto.connect(db_path) as conn:
+        conn.execute('UPDATE gumroad_attempts SET title=? WHERE aid=?', (title, int(aid)))
+    try:
+        import gumroad_bundles
+        return gumroad_bundles.queue_member_change(int(aid), db_path, now)
+    except (ImportError, OSError, ValueError, sqlite3.Error):
+        return []
+
+
 def unique_name(product, folder, first, live, client, db_path, exclude_aid):
     """P2-A-2: the first true title the guarded write accepts (first, then the next true candidates); '' when
     every one is too close to another live title. A catalog read error still stops (fails closed)."""
@@ -529,6 +554,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
                 if truth_fields:
                     save_fix(product, {k: actual.get(k) for k in truth_fields}, reasons, db_path, now)
+                if fields.get('name') and actual.get('name') == fields['name']:
+                    after_rename(_aid(folder), product, fields['name'], actual, db_path, now)
                 changed.append(str(product['id']))
                 product.update(actual)
             except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
