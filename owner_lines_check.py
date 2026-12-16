@@ -17,7 +17,7 @@ TELUGU = {
     'malli', 'roju', 'mee', 'meeru', 'meere', 'tho', 'lo', 'ki', 'ni', 'nunchi', 'tarvata', 'mundu', 'sari',
     'okkasari', 'okasari', 'marustayi', 'maradu', 'maaradu', 'emi', 'ee', 'aa', 'kotha', 'paata', 'ayithe', 'leda',
     'kuda', 'matrame', 'maatrame', 'chupistanu', 'chupinchu', 'teesesanu', 'teesestanu', 'pettandi', 'pettanu',
-    'avutundi', 'avtundi', 'vastundi', 'vastaru', 'kontaru', 'chudaleru', 'kanipistundi', 'kanipinchatledu',
+    'avutundi', 'avtundi', 'vastundi', 'vastaru', 'konaru', 'chudaleru', 'kanipistundi', 'kanipinchatledu',
     'ayyaka', 'cheyali', 'cheyochu', 'chudochu', 'pampistanu', 'pampistundi', 'rojuki', 'rojulu', 'gantalu',
     'aagindi', 'aapu', 'okka', 'anni', 'enduku', 'ela', 'emiti', 'ayite', 'kosam', 'gurinchi', 'batti', 'laaga',
     'cheyyaledu', 'jaragaledu', 'jarugutondi', 'pattaledu', 'pattanivi', 'teesukoni', 'marchandi', 'adugadu',

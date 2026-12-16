@@ -54,7 +54,7 @@ def _hidden(db_path):
         if not _api_fixable(entry):
             continue     # W6-A-2: profile-layout rows are one /todo row in _profile, not one per product
         out.append(_item('hidden', entry.get('id', n), 90, f"{_short(entry.get('name'))}: Store page lo kanipinchatledu",
-                         'buyers chudaleru, kontaru', f'Store lo chupinchu {n}', 'Store lo chupistanu (official API)',
+                         'buyers chudaleru, konaru', f'Store lo chupinchu {n}', 'Store lo chupistanu (official API)',
                          f'Hidden unlist {n}', 'unlist (/relist tho undo)'))
     return out
 
