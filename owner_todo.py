@@ -51,10 +51,32 @@ def _hidden(db_path):
     saved = auto.get(public_store.STATE_KEY, {}, db_path) or {}
     out = []
     for n, entry in enumerate((saved.get('hidden') or [])[:8], 1):
+        if not _api_fixable(entry):
+            continue     # W6-A-2: profile-layout rows are one /todo row in _profile, not one per product
         out.append(_item('hidden', entry.get('id', n), 90, f"{_short(entry.get('name'))}: Store page lo kanipinchatledu",
                          'buyers chudaleru, kontaru', f'Store lo chupinchu {n}', 'Store lo chupistanu (official API)',
                          f'Hidden unlist {n}', 'unlist (/relist tho undo)'))
     return out
+
+
+def _api_fixable(entry):
+    """True when the official API can change the reason (unpublished or deleted). Profile-layout reasons are not."""
+    reason = str(entry.get('reason') or '')
+    return reason.startswith('unpublished') or reason.startswith('deleted')
+
+
+def _profile(db_path):
+    """W6-A-2: the official API cannot set Gumroad profile sections (docs/GUMROAD-PROFILE-SECTIONS.md), so ONE
+    /todo row with the exact clicks while any live product is missing from the public page. Not one row per product."""
+    import gumroad_autolist as auto
+    import public_store
+    saved = auto.get(public_store.STATE_KEY, {}, db_path) or {}
+    hidden = [e for e in (saved.get('hidden') or []) if not _api_fixable(e)]
+    if not hidden:
+        return []
+    return [_item('profile', 'sections', 75, f"Gumroad profile: {len(hidden)} product Sections lo add cheyyali",
+                  'buyers store lo chudaleru', 'Todo done profile sections', 'Sections add ayyayi ani mark chestanu',
+                  '/hidden', 'reasons chustaru, list ippudu untundi', since=saved.get('day', ''))]
 
 
 def _files(db_path):
@@ -166,7 +188,8 @@ def _holds(db_path):
 STALE_DAYS = 14
 STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
-              'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks'}
+              'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
+              'profile': 'profile sections'}
 
 
 def _age_days(since, now):
@@ -184,7 +207,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _files, _designs, _board, _holds, _store):
+    for source in (_hidden, _profile, _files, _designs, _board, _holds, _store):
         try:
             found += source(db_path)
         except Exception:

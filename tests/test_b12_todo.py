@@ -39,7 +39,9 @@ class ThirtyNineWaiting(unittest.TestCase):
         self.db = str(Path(tmp.name) / "robot.db")
         guardrails.connect(self.db).close()
         auto.put(public_store.STATE_KEY, {"api": 5, "public": 3, "day": "2026-12-16", "hidden": [
-            {"id": "p31", "name": "Pet Expense Tracker"}, {"id": "p32", "name": "Garden Planner"}]}, self.db)
+            {"id": "p31", "name": "Pet Expense Tracker", "reason": "unpublished (API lo published kaadu)"},
+            {"id": "p32", "name": "Garden Planner", "reason": "unpublished (API lo published kaadu)"}]}, self.db)
+        # W6-A-2: fixture rows now carry the real reason; profile-layout rows become one /todo row (old rows had no reason).
         conn = tg_listed._connect(self.db)
         for aid in (12, 13, 16, 17):
             conn.execute("INSERT INTO listed_packs (approval_id, store_url, listed_ts) VALUES (?, ?, ?)",
