@@ -22,9 +22,7 @@ PRIORITY = 5      # a photo while memes mode is ON must reach this plugin before
 COMMANDS = [
     {"cmd": "/meme", "words": [], "help_en": "Photo with caption /meme = save for the meme channel",
      "help_te": "Photo ki caption /meme petti pampithe meme channel ki save chestanu"},
-    {"cmd": "/meme stats", "words": ["meme stats", "memes stats"], "help_en": "Meme numbers: today, 7 days, waiting",
-     "help_te": "Meme lekkalu: ee roju, 7 rojulu, waiting"},
-    {"cmd": "/memes", "words": ["memes status", "memes off", "memes on"],
+    {"cmd": "/memes", "words": ["memes status", "memes off", "memes on", "meme stats"],
      "help_en": "Meme channel: status | on | off | mode on/off | limit N",
      "help_te": "Meme channel: status | on | off | mode on/off | limit N"},
     {"cmd": "/memechannel", "words": ["memechannel"], "help_en": "Set the owner's meme channel: /memechannel @name",

@@ -100,9 +100,9 @@ class AfterSale(unittest.TestCase):
         self.assertIn("BLOCKED", reply["text"])
 
     def test_other_chat_ignored(self):
-        import tg_aftersale
+        import tg_reviews
         with mock.patch.dict(os.environ, {"TELEGRAM_CHAT_ID": str(SAMPLE_CHAT_ID)}):
-            self.assertIsNone(tg_aftersale.handle("/support 5 hi", {"chat_id": 999, "db_path": self.db}))
+            self.assertIsNone(tg_reviews.handle("/support 5 hi", {"chat_id": 999, "db_path": self.db}))
         self.assertEqual(self.drafts(), [])
 
 

@@ -18,12 +18,9 @@ import re
 from tg_menu import owner_reply
 
 COMMANDS = [
-    {"cmd": "/instant", "words": ["instant status", "instant answers"],
-     "help_en": "What is still missing for instant answers (Cloudflare permission, webhook)",
-     "help_te": "Instant answers ki inka em missing o cheptundi (Cloudflare permission, webhook)"},
-    {"cmd": "/instant on", "words": ["instant on", "instant off"],
-     "help_en": "Instant answers switch: /instant on | off (OFF by default)",
-     "help_te": "Instant answers switch: /instant on | off (default OFF)"},
+    {"cmd": "/instant", "words": ["instant status", "instant answers", "instant on", "instant off"],
+     "help_en": "Instant answers: what is missing; /instant on|off switch (OFF by default)",
+     "help_te": "Instant answers: em missing; /instant on|off (default OFF)"},
 ]
 _RE = re.compile(r"^\s*(?:/instant(?:@\w+)?(?:\s+(?:status|answers))?|instant\s+(?:status|answers))\s*$", re.IGNORECASE)
 _SWITCH_RE = re.compile(r"^\s*/?instant(?:@\w+)?\s+(on|off)\s*$", re.IGNORECASE)
