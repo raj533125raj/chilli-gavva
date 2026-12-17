@@ -87,7 +87,7 @@ def todo_rows(db_path=None):
     if current is None:
         return []
     n, total, name, link, paste = current
-    return [dict(kind='dirs', key='next', value=50,
+    return [dict(kind='dirs', key=PLACES[n - 1][0], value=50,
                  what=f'Free place {n}/{total}: {name} — {link}',
                  why='free ga site / store ni search + Pinterest ki chupistundi; meere login avvali',
                  yes=paste, yes_does='idi paste cheyandi (robot login avvadu)',
