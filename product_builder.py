@@ -1766,10 +1766,21 @@ def _readme_md(spec, files, how_to, facts=None):
     return "\n".join([
         "# " + (_delivery_text(spec["name"], spec, facts) if facts is not None else _sanitize_text(spec["name"], spec)), "", "## What's inside", "", *[f"- `{f}`" for f in files], "",
         "## How to use", "", *[f"{i}. {s}" for i, s in enumerate(steps, 1)], "",
-        start_here, "## Notes", "",
+        start_here, *(_printing_md(files)), "## Notes", "",
         "- This is a planning and organising tool for personal use. It does not give financial, medical, "
         "legal or career advice and does not promise any result.",
         "- Sample rows and placeholder text are examples: replace them with your own.", ""])
+
+
+def _printing_md(files):
+    """Q1-C-1: a short Printing section for packs with paper PDFs (buyers' top complaint: wrong printed size)."""
+    if not _printable_pdfs(files):
+        return []
+    lines = ["## Printing", "", "- In the print window choose Actual Size (Scale 100%), not Fit to page.",
+             "- A4 paper: print the A4 PDF. US Letter paper: print the Letter PDF."]
+    if PRINT_TEST_NAME in files:
+        lines.append(f"- Print `{PRINT_TEST_NAME}` first and measure its 10 cm line before printing the rest.")
+    return lines + [""]
 
 
 def _build_sheets(folder, spec):
@@ -2399,11 +2410,34 @@ def build_product(spec, approval_id, out_dir=None, folder_name=None):
         extra += write_listing_images(folder, spec)    # cover, previews, pin, thumbnail in the pack's theme
     except Exception as exc:
         print(f"Product Builder: listing images skipped for #{approval_id}: {type(exc).__name__}", file=sys.stderr)
+    if spec.get("print_test", PRINT_TEST_DEFAULT) is True and _printable_pdfs(files):
+        import pdf_print_test   # Q1-C-1: buyers print it first at Actual Size and measure 10 cm / 4 in
+        pdf_print_test.make(os.path.join(folder, PRINT_TEST_NAME), title=f"{spec['name']} - print test")
+        files = files + [PRINT_TEST_NAME]
     with open(os.path.join(folder, "README.md"), "w", encoding="utf-8") as f:
         f.write(_readme_md(spec, files + extra, how_to, facts=_delivery_facts(folder)))
     with open(os.path.join(folder, "listing.md"), "w", encoding="utf-8") as f:
         f.write(_listing_md(spec, facts=_delivery_facts(folder)))
     return folder_name
+
+
+# Q1-C-1: buyer complaints (docs/Q1-BUYER-COMPLAINTS.md) as builder checks. The print test page is a new buyer
+# file (a visible change), so it stays OFF until the owner approves it in /pics; spec["print_test"] = True opts in.
+PRINT_TEST_NAME = "print-test-page.pdf"
+PRINT_TEST_DEFAULT = False
+
+
+def _printable_pdfs(files):
+    """Buyer PDFs meant for paper (not the tablet planner, not a Notion import guide)."""
+    return [f for f in files if str(f).lower().endswith(".pdf") and "digital_planner" not in str(f)
+            and "portrait" not in str(f) and "import-guide" not in str(f) and str(f) != PRINT_TEST_NAME]
+
+
+def buyer_checks(folder, kind=None):
+    """The buyer-complaint checks for one built pack (buyer_complaints.check): how-to, sizes, printing line,
+    no extra app, real .xlsx. Read-only."""
+    import buyer_complaints
+    return buyer_complaints.check(folder, kind)
 
 
 # ---- CCB-1: listing images in the pack's own theme ---------------------------------------
