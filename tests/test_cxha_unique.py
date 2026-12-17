@@ -48,7 +48,9 @@ class UniqueDrafts(unittest.TestCase):
             result=workforce.step_draft({'payload':{'topic':'Family budget'}},self.ctx)
         self.assertEqual(ask.call_count,2)
         self.assertIn('duplicate',ask.call_args.args[1])
-        self.assertEqual(guardrails.get_approval(result['approval_id'],self.db)['payload'].strip(),DIFFERENT.strip())
+        # Q1-0B: the lead applied the P1 guide-line handoff, so the saved Draft also carries the true Start here sentence.
+        import draft_labels
+        self.assertEqual(guardrails.get_approval(result['approval_id'],self.db)['payload'].strip(),draft_labels.add_guide_line(workforce.with_format_line('Family budget',DIFFERENT)).strip())
 
     def test_second_duplicate_is_dropped_no_new_approval(self):
         guardrails.request_approval('public_draft','Draft 129',FAMILY,db_path=self.db)

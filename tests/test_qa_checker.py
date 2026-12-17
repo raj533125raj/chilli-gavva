@@ -156,7 +156,9 @@ class ReviseTests(Base):
         self.run_pipeline(llm)
         item = self.only_draft()
         # CCC-1: the stored original is the draft plus the line naming its buildable format.
-        self.assertEqual(item["payload"], DRAFT + "\nFORMAT: freelance_budget\n")
+        # Q1-0B: the lead applied the P1 guide-line handoff, so the stored Draft also carries the true Start here sentence.
+        import draft_labels
+        self.assertEqual(item["payload"], draft_labels.add_guide_line(DRAFT + "\nFORMAT: freelance_budget\n"))
         self.assertIn("rewrite failed, original kept", item["review"])
 
     def test_no_rewrite_after_human_decided(self):
