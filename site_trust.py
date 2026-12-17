@@ -1,6 +1,6 @@
 """Public trust pages and footer links for the owner-published site.
 
-Pages: Licence, Refund, Privacy, Contact, FAQ. No email addresses, no money
+Pages: About, Licence, Refund, Privacy, Terms of use, Contact, FAQ (Q3-B-1 added About + Terms). No email addresses, no money
 amounts, no secrets. Contact uses only the store's Gumroad profile link.
 """
 from __future__ import annotations
@@ -12,8 +12,10 @@ from urllib.parse import urlsplit
 
 import selltest_site
 
-PAGES = ('licence', 'refund', 'privacy', 'contact', 'faq')
+PAGES = ('about', 'licence', 'refund', 'privacy', 'terms', 'contact', 'faq')   # Q3-B-1: + about, terms
 TITLES = {
+    'about': 'About',
+    'terms': 'Terms of use',
     'licence': 'Licence',
     'refund': 'Refund policy',
     'privacy': 'Privacy',
@@ -125,6 +127,27 @@ def page_html(slug, base, db_path=None):
             '<p>No. The files are for personal use only. See the Licence page for details.</p>'
         )
         description = 'Frequently asked questions about downloads, formats, A4/US Letter, and printing.'
+    elif slug == 'about':   # Q3-B-1: owner-cleared Cowork About text when kept, else the site's own short text
+        body = (__import__('site_launch').section_html('about', profile) or
+                '<p>We make simple digital files for people who keep their own records. Each product page shows what '
+                'a file contains, so you can check it before you buy.</p>'
+                '<p>We do not promise results, savings or jobs. The files help you write things down in one place.</p>')
+        description = 'About this shop: simple digital files for record keeping and planning, with no promises.'
+    elif slug == 'terms':   # Q3-B-1: plain terms of use; no money amounts, no promises, no refund period
+        body = (
+            '<p>These terms cover this website and the digital files sold through our Gumroad store.</p>'
+            '<h2>Personal use</h2>'
+            '<p>Each file is for personal use by the buyer. See the <a href="' + _e(base + '/licence/') + '">Licence</a> page.</p>'
+            '<h2>What the files are</h2>'
+            '<p>The files are tools for record keeping and planning. You type in your own entries. They are not '
+            'financial, tax or legal advice, and they do not promise any result.</p>'
+            '<h2>Buying and refunds</h2>'
+            '<p>Payments, downloads and refunds are handled by Gumroad under its own terms. See the '
+            '<a href="' + _e(base + '/refund/') + '">Refund</a> page.</p>'
+            '<h2>Questions</h2>'
+            '<p>Please use the <a href="' + _e(base + '/contact/') + '">Contact</a> page.</p>'
+        )
+        description = 'Terms of use: personal-use files, not advice, Gumroad handles payments and refunds.'
     else:
         raise ValueError('Unknown trust page')
 

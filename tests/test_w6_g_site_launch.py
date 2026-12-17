@@ -93,7 +93,8 @@ class SiteUse(unittest.TestCase):
         self.path = Path(tmp.name) / "site_launch.json"
 
     def test_privacy_page_uses_the_cleared_text_and_falls_back_without_it(self):
-        generic = site_trust.page_html("privacy", "https://ex.github.io/chilli", None)
+        with mock.patch.object(site_launch, "SITE_FILE", self.path.with_name("missing.json")):   # Q3-B-1: a real site_launch.json now exists; the fallback needs none
+            generic = site_trust.page_html("privacy", "https://ex.github.io/chilli", None)
         self.assertIn("does not collect personal information", generic)
         self.path.write_text(json.dumps({"privacy": {"paragraphs": ["We count page visits in total only."]}}),
                              encoding="utf-8")
