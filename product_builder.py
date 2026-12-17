@@ -320,7 +320,7 @@ def fallback_spec(niche, draft):
     tags = (tags + [t for t in info.get("tags", []) if t not in tags])[:5]
     spec = {
         "name": _clean(fallback.get("name") or title, 80),
-        "short_name": _slug(title),
+        "short_name": _slug(title, whole_words=True),
         "kind": info["kind"],
         "niche": niche,
         "listing": {
@@ -382,7 +382,7 @@ def fallback_spec(niche, draft):
     base = re.sub(r"(?i)\s*-\s*(?:PDF|XLSX|DOCX)(?:\s*\([^)]*\))?\s*$", "", title)
     if spec['kind'] == 'sheets':
         base = re.sub(r"(?i)\s+spreadsheet\s*$", "", base)
-    spec['short_name'] = _slug(base)
+    spec['short_name'] = _slug(base, whole_words=True)
     if new_year:
         spec["calendar_variants"] = False
     spec["_fallback"] = True
@@ -694,7 +694,7 @@ def parse_spec(text, niche, draft=""):
     if not 1 <= price <= 99:
         price = info["price"]
     spec = {"name": _clean(data.get("name") or title, 80), "kind": kind, "niche": niche,
-            "short_name": _slug(data.get("short_name") or data.get("name") or title),
+            "short_name": _slug(data.get("short_name") or data.get("name") or title, whole_words=True),
             "listing": {"title": title, "description": description, "tags": tags, "price_usd": price,
                         "buyer": _clean(listing.get("buyer"), 160) or info["buyer"],
                         "platform": info["platform"]},   # always Gumroad (the store we use)
@@ -1130,10 +1130,16 @@ _DEFAULT_TRACKER = {"name": "Job Applications", "columns": [
     "overdue": {"due": "Follow-up Date", "status": "Status", "done": "Closed"}}
 
 
-def _slug(text, maxlen=40):
+def _slug(text, maxlen=40, whole_words=False):
     import title_safety   # lead ADD-ON: buyer file names never carry a condition word ("adhd-student-planner")
     text = title_safety.CONDITION_RX.sub(" ", title_safety.neutral_condition(str(text)))
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:maxlen].strip("-") or "product"
+    full = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    cut = full[:maxlen].strip("-")
+    if whole_words and len(full) > maxlen and full[maxlen:maxlen + 1] != "-" and "-" in cut:
+        # Q1-0B: buyer file names end on a whole word. "...-monthly-routine-pl-A4.pdf" made every true
+        # listing title read "Routine Pl" and run past 70 characters, so autolist could never pick the pack.
+        cut = cut.rsplit("-", 1)[0]
+    return cut or "product"
 
 
 def _sheet_name(text):
