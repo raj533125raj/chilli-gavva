@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-16T23:32:14Z",
+ "generated_at": "2026-12-17T00:01:45Z",
  "llm": {
-  "calls_today": 114,
+  "calls_today": 0,
   "cap": 500
  },
  "agents": [
@@ -442,42 +442,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-16T23:02:10Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.371; messages today 0",
+ "robot_health": "Save 2026-12-16T23:33:53Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.23; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-16T23:32:14Z"
+   "checked_at": "2026-12-17T00:01:45Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-16T23:32:14Z"
+   "checked_at": "2026-12-17T00:01:45Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-16T23:32:14Z"
+   "checked_at": "2026-12-17T00:01:45Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T23:32:14Z"
+   "checked_at": "2026-12-17T00:01:45Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-16T23:32:14Z"
+   "checked_at": "2026-12-17T00:01:45Z"
   }
  ],
  "minutes": {
@@ -751,11 +751,11 @@
   }
  ],
  "report": {
-  "drafts_made": 9,
+  "drafts_made": 0,
   "drafts_waiting": 18,
-  "drafts_approved": 1,
-  "products_built": 1,
-  "errors": 3
+  "drafts_approved": 0,
+  "products_built": 0,
+  "errors": 0
  },
  "workers": [
   {
@@ -820,7 +820,7 @@
   },
   "research": {
    "plan": 4,
-   "done": 3
+   "done": 0
   },
   "drafts": {
    "plan": 3,
@@ -828,11 +828,11 @@
   },
   "review": {
    "plan": 3,
-   "done": 11
+   "done": 0
   },
   "product_builds": {
    "plan": 2,
-   "done": 1
+   "done": 0
   },
   "promotion": {
    "plan": 2,
@@ -863,63 +863,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 114,
+   "calls_used_today": 0,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2473,10 +2473,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-16T23:32:14Z",
-  "last_run_end": "2026-12-16T23:32:14Z",
+  "last_run_start": "2026-12-17T00:01:45Z",
+  "last_run_end": "2026-12-17T00:01:45Z",
   "runner": "github-actions",
-  "run_id": "49931763826"
+  "run_id": "49936688892"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
