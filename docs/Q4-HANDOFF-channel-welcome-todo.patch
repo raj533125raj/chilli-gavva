@@ -1,0 +1,24 @@
+--- a/owner_todo.py
++++ b/owner_todo.py
+@@ -238,6 +238,12 @@
+     """P3-A-1: ONE row with the Pinterest RSS clicks after the website is LIVE (pinterest_rss.todo_rows)."""
+     import pinterest_rss
+     return pinterest_rss.todo_rows(db_path)
++
++
++def _welcome(db_path):
++    """Q4-D-1: ONE row while the buyer channel's pinned welcome post draft waits (Todo yes/no welcome)."""
++    import channel_welcome
++    return channel_welcome.todo_rows(db_path)
+ 
+ 
+ def _holds(db_path):
+@@ -302,7 +308,7 @@
+     'stale' (older than 14 days or its product is not on the store) or 'done'."""
+     done = _done(db_path)
+     found = []
+-    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss):
++    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _welcome):
+         try:
+             found += source(db_path)
+         except Exception:

@@ -153,6 +153,8 @@ def run(db_path=None, now=None, send=None, env=None, sources=None):
         return []
     if notification_hours.quiet(now):
         return []
+    import channel_welcome   # Q4-D-1: the owner-approved welcome post goes out (and is pinned) once, first
+    channel_welcome.run(db_path, now, env=env)
     day = auto.local_day(now)
     with connect(db_path) as conn:
         today = conn.execute("SELECT COUNT(*) FROM channel_queue WHERE day=? AND state IN ('sent','reserved','uncertain')",
