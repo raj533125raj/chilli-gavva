@@ -80,6 +80,13 @@ def _profile(db_path):
     if not hidden:
         return []
     clicks = public_store.profile_clicks(saved)   # P2-C-1: the exact clicks with every product name
+    later = [e for e in hidden if e.get('reason') == public_store.LOAD_MORE]
+    if len(later) == len(hidden):   # Q2-H-1: all of them ARE on the store page, after the 'Load more' button
+        return [_item('profile', 'sections', 55, f"Store page: {len(later)} products 'Load more' button venaka "
+                      f"(modata {saved.get('public', '?')} matrame kanipistayi)",
+                      'buyers scroll cheyyakapothe chudaru; ' + _short(clicks, 900), 'Todo done profile sections',
+                      'order marchesanu ani mark chestanu', '/hidden', 'list chustaru, emi maaradu',
+                      since=saved.get('day', ''))]
     return [_item('profile', 'sections', 75, f"Gumroad profile: {len(hidden)} product Sections lo add cheyyali",
                   'buyers store lo chudaleru; ' + _short(clicks, 900), 'Todo done profile sections',
                   'Sections add ayyayi ani mark chestanu', '/hidden', 'reasons chustaru, list ippudu untundi',

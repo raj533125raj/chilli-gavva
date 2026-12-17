@@ -59,10 +59,12 @@ class StorePage25(unittest.TestCase):
         self.assertEqual(kinds, ["hidden", "profile"])
         self.assertEqual(public_store.coverage(result, kinds), [])
         profile = next(i for i in rows if i["kind"] == "profile")
-        self.assertIn("15 product Sections lo add", profile["what"])
+        # Q2-H-1 (old test changed): these 15 ARE in the products section, after 'Load more' -> say so, with the
+        # clicks from Gumroad's help (section editor in profile settings), not 'add to Sections'
+        self.assertIn("15 products 'Load more' button venaka", profile["what"])
         clicks = public_store.profile_clicks(result)
-        self.assertIn("Edit profile → Products section", clicks)
-        self.assertIn("paiki drag", clicks)
+        self.assertIn("Settings → Profile → section editor → Products section", clicks)
+        self.assertIn("paina pettandi", clicks)
         names = {h["name"][:40] for h in result["hidden"] if not h["reason"].startswith("unpublished")}
         for name in names:
             self.assertIn(name, profile["why"])   # every product name inside the ONE row
