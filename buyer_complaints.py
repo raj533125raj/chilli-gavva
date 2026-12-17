@@ -46,10 +46,20 @@ def _files(folder):
 
 
 def _readme(folder):
+    """The buyer README: in the folder, else inside product.zip (a ready upload pack keeps it there)."""
     for name in ("README.md", "README.txt"):
         path = Path(folder) / name
         if path.is_file():
             return path.read_text(encoding="utf-8", errors="replace")
+    zpath = Path(folder) / "product.zip"
+    if zpath.is_file():
+        try:
+            with zipfile.ZipFile(zpath) as archive:
+                for member in archive.namelist():
+                    if Path(member).name in ("README.md", "README.txt"):
+                        return archive.read(member).decode("utf-8", errors="replace")
+        except (zipfile.BadZipFile, KeyError):
+            pass
     return ""
 
 
