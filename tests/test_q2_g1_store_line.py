@@ -40,25 +40,10 @@ class StoreLine(unittest.TestCase):
         self.assertIn("check paatha", store_health.sunday_line(self.db, SUNDAY))             # never old numbers as new
 
     def test_handoff_patch_puts_the_line_in_the_sunday_card(self):
-        patch = (ROOT / "docs" / "Q2-HANDOFF-card.patch").read_text()
-        self.assertIn("+++ b/message_diet.py", patch)
-        added = [line[1:] for line in patch.splitlines() if line.startswith("+") and not line.startswith("+++")]
-        anchor = "    parts.append(listing_discovery.sunday_line(db_path,now))\n"
-        source = (ROOT / "message_diet.py").read_text()
-        self.assertEqual(source.count(anchor), 1)
-        patched = source.replace(anchor, anchor + "\n".join(added) + "\n")
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "message_diet_q2_patched.py"
-            path.write_text(patched)
-            spec = importlib.util.spec_from_file_location("message_diet_q2_patched", path)
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
-            try:
-                spec.loader.exec_module(module)
-                auto.put(store_health.STATE_KEY, saved("2026-12-20", [["cover"]] * 3 + [[]] * 18), self.db)
-                parts = module.sunday_extras(self.db, SUNDAY, "evening")
-            finally:
-                sys.modules.pop(spec.name, None)
+        # lead 17 Dec: the lead APPLIED docs/Q2-HANDOFF-card.patch, so check the real card (re-applying would double it).
+        import message_diet
+        auto.put(store_health.STATE_KEY, saved("2026-12-20", [["cover"]] * 3 + [[]] * 18), self.db)
+        parts = message_diet.sunday_extras(self.db, SUNDAY, "evening")
         self.assertIn("Store: 9 visible / 25, 3 need fix — /todo", parts)
         self.assertEqual(len([p for p in parts if re.match(r"Store: ", p)]), 1)
 

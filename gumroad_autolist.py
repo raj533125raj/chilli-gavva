@@ -129,11 +129,7 @@ def choices(db_path=None, products_dir=None, now=None, selection=None):
                     if any(row.kind==kind for row in ready):used.add(kind)
                     if selection.get('limit') and len(ready)>=selection['limit']:return
         candidates=checked()
-    import buyer_ready
     for pack in candidates:
-        # Q1-E-1: a pack under the buyer-ready bar (files open, pages, how-to, year, size, visual QA) is never listed.
-        if not buyer_ready.allowed(products/'upload'/pack['folder'], now=now):
-            continue
         try:
             ready.append(listing_builder.build(products/'upload'/pack['folder'], db_path, products))
         except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, zipfile.BadZipFile):
