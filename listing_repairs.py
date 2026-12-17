@@ -123,13 +123,10 @@ def files_polish(product, folder, db_path=None, catalog=None):
         return {}, [], None
     checks = audit.audit_product(product, folder)['checks']
     fields, thumb = {}, None
-    if not checks['tags']:
-        thing = ' '.join(file_facts.thing_name(facts).lower().split())
-        kind = listing_truth.format_word(facts).lower()
-        found = [thing, f'{thing} {kind}' if kind.split()[-1] not in thing else '', kind,
-                 str(facts.get('buyer') or '').lower()]
-        tags = audit.clean_tags([t for t in list(product.get('tags') or []) + found if t])[:10]
-        if tags and tags != product.get('tags'):
+    if not checks['tags'] or len(product.get('tags') or []) < TAGS_MIN:
+        # Q2-B-1: 5-10 honest tags from the files (topic, formats, buyer, real tab names), old ones kept if backed
+        tags = file_facts.honest_tags(facts, product.get('tags') or [])
+        if tags and tags != product.get('tags') and (len(tags) > len(product.get('tags') or []) or not checks['tags']):
             fields['tags'] = tags
     if summary_gap(product):
         first = re.match(r'(.+?[.!?])(?:\s|$)', ' '.join(file_facts.description(facts).split()))
@@ -163,6 +160,23 @@ def files_polish(product, folder, db_path=None, catalog=None):
 
 
 STORE_TODO_KEY = 'store_todo'
+TAGS_MIN = 5     # Q2-B-1: fewer honest tags than this -> the files give more
+
+
+def true_summary(folder, limit=200):
+    """Q2-B-1: the first sentence of the robot's own description from the real files, if it passes the claim gate."""
+    import claim_check
+    import file_facts
+    import zipfile
+    try:
+        facts = file_facts.read(folder)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return ''
+    first = re.match(r'(.+?[.!?])(?:\s|$)', ' '.join(file_facts.description(facts).split()))
+    if not first or len(first.group(1)) > limit:
+        return ''
+    kept, removed = claim_check.check(first.group(1), facts)
+    return '' if removed else kept
 
 
 def summary_gap(product):
@@ -234,14 +248,21 @@ def truth_plan_full(product, folder, live=()):
     aid = _aid(folder)
     if not reasons:
         import title_options   # P2-B-1: a true title over 60 characters -> the best gated short option
-        short = title_options.best(aid, facts, taken) if aid is not None and len(old_name) > title_options.MAX_CHARS \
-            else ''
-        return ({'name': short}, [f'title longer than {title_options.MAX_CHARS} characters'], None) if short \
-            else ({}, [], None)
+        # Q2-B-1: also a title with padding or a word the files do not back ('Rent Utilities Kit'). Never for a
+        # title whose only problem is a safety word (an owner's own 'Income' title stays the owner's).
+        junk = [r for r in title_options.reasons(old_name, facts, taken)
+                if r.startswith(('padding word', 'word not in the files'))]
+        why = (f'title longer than {title_options.MAX_CHARS} characters' if len(old_name) > title_options.MAX_CHARS
+               else 'title ' + junk[0] if junk else '')
+        short = title_options.best(aid, facts, taken) if aid is not None and why else ''
+        return ({'name': short}, [why], None) if short and short != old_name else ({}, [], None)
     fields, note = {}, None
+    import title_options
+    junk = [r for r in title_options.reasons(old_name, facts, taken)
+            if r.startswith(('padding word', 'word not in the files'))]   # Q2-B-1
     if (listing_truth.wrong_words(old_name, facts) or any('title' in r for r in reasons)
-            or listing_truth.topic_mismatch(old_name, facts)):
-        import title_options   # P2-B-1: the cowork short title that sells first, else the robot's true title
+            or listing_truth.topic_mismatch(old_name, facts) or junk):
+        # P2-B-1: the cowork short title that sells first, else the robot's true title
         title = (title_options.best(aid, facts, taken) if aid is not None else '') or \
             listing_truth.true_title(facts, taken)
         if title and title != old_name:
@@ -532,10 +553,12 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             try:
                 # (no store change: not counted in the 3 a day)
                 if 'custom_summary' not in product:   # B12-I: the API cannot show it -> the owner's exact clicks, once
+                    line = true_summary(folder)   # Q2-B-1: the real sentence to paste, from the files
                     owner_store_item(product, folder, 'summary',
                                      'Gumroad → Products → ' + str(product.get('name') or '')[:50] +
-                                     ' → Edit → Product → Summary box lo 1 line (/files ' +
-                                     folder.name.split('-', 1)[0] + ' listing.txt first line) pettandi → Save',
+                                     ' → Edit → Product → Summary box lo ' +
+                                     (f'ee line: "{line}"' if line else '1 line (/files ' +
+                                      folder.name.split('-', 1)[0] + ' listing.txt first line)') + ' pettandi → Save',
                                      db_path, now)
                 with connect(db_path) as conn:
                     used = used_products(conn,auto.local_day(now))
