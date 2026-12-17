@@ -167,6 +167,10 @@ def run(db_path=None, products_dir=None, now=None, brainstorm=None):
         __import__('niche_scores_jan').seed(db_path, now)
     except (ImportError, sqlite3.Error, ValueError):
         pass
+    try:   # Q1-B-1: February season ideas (>= 25/35) join their agent's pool once, 15 Dec - 7 Feb only
+        __import__('niche_scores_feb').seed(db_path, now)
+    except (ImportError, sqlite3.Error, ValueError):
+        pass
     if now.astimezone(IST).weekday() != 6:
         return dict(proposed=0, activated=activated)
     week = now.astimezone(IST).date().isoformat()

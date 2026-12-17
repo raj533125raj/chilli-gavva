@@ -107,11 +107,22 @@ def specs(_sheet, _planner, _notion=None):
     ]
 
 
+def _all_specs(module):
+    """P1 specs plus the Q1 February specs (proven_specs_q1), so one install covers both."""
+    out = specs(module._sheet, module._planner, getattr(module, "_notion", None))
+    try:
+        import proven_specs_q1
+        out += proven_specs_q1.specs(module._sheet, module._planner, getattr(module, "_notion", None))
+    except ImportError:
+        pass
+    return out
+
+
 def install(module):
     """Add the specs to draft_writer.PROVEN once (keys lower-cased like the module's own specs). Returns the count added."""
     have = {(spec["kind"], spec["job"]) for spec in module.PROVEN}
     added = 0
-    for spec in specs(module._sheet, module._planner, getattr(module, "_notion", None)):
+    for spec in _all_specs(module):
         if (spec["kind"], spec["job"]) in have:
             continue
         spec["keys"] = {key.lower() for key in spec["keys"]}
@@ -122,5 +133,5 @@ def install(module):
 
 def uninstall(module):
     """Remove the specs again (tests)."""
-    jobs = {spec["job"] for spec in specs(module._sheet, module._planner)}
+    jobs = {spec["job"] for spec in _all_specs(module)}
     module.PROVEN[:] = [spec for spec in module.PROVEN if spec["job"] not in jobs]

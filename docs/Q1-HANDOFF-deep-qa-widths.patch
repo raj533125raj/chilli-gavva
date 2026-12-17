@@ -1,0 +1,19 @@
+Q1 handoff (product_qa_deep.py, not Q1's file): the pure-Python safe-margin check guesses a text width as
+characters x size x 0.5, which flags full-width lines of narrow letters that really fit (2027 self-care planner
+'Who it is for' step: real end 545 pt, guess 595 pt, limit 581 pt). Use pdf_design.text_width (real widths).
+Q1 already wraps How-to steps so they pass the guess too (pdf_design.wrap_counted), so this is not urgent.
+
+--- a/product_qa_deep.py	2026-12-17 14:16:22
++++ b/product_qa_deep.py	2026-12-17 14:16:22
+@@ -310,6 +310,11 @@
+             ty = float(m[2])
+             txt = m[3]
+             approx_w = len(txt) * font_size * 0.5
++            try:   # Q1 handoff: the real Helvetica widths the robot's own PDFs use (pdf_design), not a guess
++                import pdf_design
++                approx_w = pdf_design.text_width(txt.replace("\\(", "(").replace("\\)", ")"), font_size)
++            except Exception:
++                pass
+             if tx < MARGIN_5MM_PT or (tx + approx_w) > (page_width - MARGIN_5MM_PT):
+                 problems.append({
+                     "file": filename, "page": idx, "kind": "text_outside_safe_margin",

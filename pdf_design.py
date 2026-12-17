@@ -161,6 +161,24 @@ def wrap_text(s, size, max_width, bold=False, spacing=0.0):
     return out
 
 
+def wrap_counted(s, size, max_width, bold=False):
+    """wrap_text, and no line longer than max_width / (size / 2) characters.
+
+    Q1-0B: the deep QA's quick check (product_qa_deep, no PDF library) guesses a line's width as
+    characters x size x 0.5. A full-width sentence of narrow letters really fits but was flagged
+    "outside safe margin" and the pack stopped (a 2027 self-care planner's 'Who it is for' step). Only
+    such long lines wrap a few words earlier; every other line is exactly as before."""
+    cap = max(1, int(max_width / (size * 0.5)))
+    out = []
+    for line in wrap_text(s, size, max_width, bold):
+        while len(line) > cap and " " in line[:cap + 1]:
+            cut = line[:cap + 1].rfind(" ")
+            out.append(line[:cut])
+            line = line[cut + 1:]
+        out.append(line)
+    return out
+
+
 def fit_text(s, size, max_width, bold=False, max_lines=1, min_size=None, spacing=0.0):
     """Shrink (down to min_size) until the text wraps into max_lines. Never cuts: if it still does not
     fit, ALL the lines are returned. Returns (lines, size)."""
@@ -729,7 +747,7 @@ class _Block:
                 rows.append(("sched", lines, ROW + 11.5 * (len(lines) - 1)))
         elif stype == "numbered":
             for i, item in enumerate(items, 1):
-                lines = wrap_text(item, 10.5, iw - 20)
+                lines = wrap_counted(item, 10.5, iw - 20)
                 rows.append(("num", (i, lines), ROW + 12.5 * (len(lines) - 1)))
         elif stype == "index":
             for label, pages in items:
@@ -737,7 +755,7 @@ class _Block:
                 rows.append(("index", (pages, lines), ROW + 12.5 * (len(lines) - 1)))
         elif stype == "bullets":
             for item in items:
-                lines = wrap_text(item, 10, iw - 14)
+                lines = wrap_counted(item, 10, iw - 14)
                 rows.append(("bullet", lines, 6 + 12.5 * len(lines)))
         elif stype == "grid":
             labels = sec.get("columns") or ["Habit"]

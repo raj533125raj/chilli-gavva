@@ -18,8 +18,8 @@ List any time: `python tools/q1_cloud_tests.py --prefix test_p1_` (`--prefix tes
 | test_p1_pack_stops.py `week_supply` (7-day buffer test) | silent | without poppler the PDF planner kinds are left out, so the 7-day test runs on sheets + Notion only |
 | test_p1_pack_stops.py `test_week_supply_has_the_pdf_kinds` | skip | new: makes the silent gap above show up as a skip |
 
-Lesson from Q1-0B: the silent gap hid 3 real bugs that only the cloud saw (the "rs 2" money check on
-"Teachers 2027", file names cut to "exam-and", and the Checker reading "pages for 2027" as a buyer
+Lesson from Q1-0B: the silent gap hid 3 real bugs that only the cloud saw (the money check reading a teacher planner
+title with the year as rupees, file names cut to "exam-and", and the Checker reading "pages for 2027" as a buyer
 phrase). When a test needs poppler, prefer a visible skip with its reason over quietly using less input.
 
 51 test files in the whole repo touch poppler gates (`python tools/q1_cloud_tests.py`); the ones outside
