@@ -87,6 +87,76 @@ def enqueue(text, db_path=None, now=None, group=None):
     return True
 
 
+# Q4-A-1: the 16 Dec save incident reached the owner as 3 different urgent messages ("Save aagindi ... emi poledu",
+# a Doctor card with the raw save error, "Robot 3 gantalu aagindi"). One incident = ONE calm message, the other
+# alerts of the same incident wait for the card (/more), and ONE "fixed" message when the save works again.
+SAVE_INCIDENT = ('save aagindi', 'save failed', 'push rejected', 'encrypt failed', 'save avvatledu',
+                 'paatha manchi code dorakaledu', 'robot 3 gantalu aagindi')
+SAVE_FIXED = ('save malli ok',)
+INCIDENT_TEXT = ('Save aagindi — robot paatha code tho nadustundi, emi poledu.\n'
+                 'Nenu malli try chestunna; fix ayyaka okka message vastundi.\n'
+                 'Next: /health chudandi.')
+FIXED_TEXT = 'Save malli OK ✅ — robot maamuluga nadustundi.\nNext: emi cheyyakkarledu.'
+INCIDENT_REMIND_HOURS = 24   # still broken after a day: one reminder, never one per alert
+
+
+def incident_kind(text):
+    lower = str(text).lower()
+    if any(word in lower for word in SAVE_FIXED):
+        return 'fixed'
+    if any(word in lower for word in SAVE_INCIDENT):
+        return 'open'
+    return ''
+
+
+def _incident_connect(db_path=None):
+    conn = connect(db_path)
+    conn.execute('CREATE TABLE IF NOT EXISTS message_incidents(name TEXT PRIMARY KEY, opened TEXT, '
+                 'closed TEXT, held INTEGER NOT NULL DEFAULT 0)')
+    return conn
+
+
+def incident_state(db_path=None):
+    """{'opened','closed','held'} of the save incident, or {} when there was none."""
+    with _incident_connect(db_path) as conn:
+        row = conn.execute("SELECT opened,closed,held FROM message_incidents WHERE name='save'").fetchone()
+    return dict(zip(('opened', 'closed', 'held'), row)) if row else {}
+
+
+def _incident(text, db_path=None, now=None):
+    """(held, text_to_send, digest_salt) for one urgent alert."""
+    which = incident_kind(text)
+    if not which:
+        return False, text, ''
+    moment = notification_hours.local_now(now).astimezone(dt.timezone.utc)
+    stamp = moment.isoformat()
+    with _incident_connect(db_path) as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        row = conn.execute("SELECT opened,closed FROM message_incidents WHERE name='save'").fetchone()
+        is_open = bool(row and row[0] and not row[1])
+        if which == 'fixed':
+            if not is_open:
+                return False, text, ''   # no open incident: an ordinary one-off line
+            conn.execute("UPDATE message_incidents SET closed=? WHERE name='save'", (stamp,))
+            return False, FIXED_TEXT, '|fixed:' + row[0]
+        if is_open:
+            age = moment - dt.datetime.fromisoformat(row[0])
+            if age < dt.timedelta(hours=INCIDENT_REMIND_HOURS):
+                conn.execute("UPDATE message_incidents SET held=held+1 WHERE name='save'")
+                held = True
+            else:
+                held = False
+        else:
+            held = False
+        if not held:
+            conn.execute("INSERT INTO message_incidents(name,opened,closed,held) VALUES('save',?,NULL,0) "
+                         "ON CONFLICT(name) DO UPDATE SET opened=excluded.opened, closed=NULL, held=0", (stamp,))
+    if held:
+        enqueue(text, db_path, now, group='robot')   # details stay in /more, never a second phone message
+        return True, text, ''
+    return False, INCIDENT_TEXT, '|open:' + stamp
+
+
 def dispatch(text, send, db_path=None, now=None, kind=None):
     """Reserve before delivery; an uncertain Telegram response never repeats."""
     import cycle_safety
@@ -100,7 +170,12 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         return False  # Accepted for the card, but no immediate Telegram delivery.
     kind = kind or 'urgent'
     today = day(now)
-    digest = hashlib.sha256(str(text).encode()).hexdigest()
+    salt = ''
+    if kind == 'urgent':
+        held, text, salt = _incident(text, db_path, now)
+        if held:
+            return False
+    digest = hashlib.sha256((str(text) + salt).encode()).hexdigest()
     with connect(db_path) as conn:
         conn.execute('BEGIN IMMEDIATE')
         if conn.execute('SELECT 1 FROM message_sends WHERE day=? AND hash=?', (today,digest)).fetchone():
