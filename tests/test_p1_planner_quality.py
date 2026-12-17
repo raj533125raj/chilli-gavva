@@ -80,9 +80,12 @@ class PlannerQuality(unittest.TestCase):
             path.write_bytes(broken)
             self.assertIn("print_navigation", {p["kind"] for p in pdf_print_check.check(path)})
 
-    def test_default_build_unchanged_until_handoff(self):
-        self.assertFalse(bdp.normalize_spec({})["portrait"])
-        self.assertTrue(bdp.normalize_spec({"portrait": True})["portrait"])
+    def test_portrait_default_on_after_handoff(self):
+        # Q1-0B: the lead applied docs/P1-HANDOFF-planner-portrait.patch (PORTRAIT_DEFAULT = True), so the
+        # default build now has the portrait editions; an explicit False still turns them off.
+        self.assertTrue(bdp.PORTRAIT_DEFAULT)
+        self.assertTrue(bdp.normalize_spec({})["portrait"])
+        self.assertFalse(bdp.normalize_spec({"portrait": False})["portrait"])
 
     def test_visual_qa_zero_flags(self):
         import visual_qa
