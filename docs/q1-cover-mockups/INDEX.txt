@@ -1,0 +1,4 @@
+Q1-H cover style mockups (NOT live). Owner picks one in /pics; nothing changes until then.
+style-a-*.png  Shelf band
+style-b-*.png  Big page
+style-c-*.png  Split panel

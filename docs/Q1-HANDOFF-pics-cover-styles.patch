@@ -1,0 +1,13 @@
+--- a/tg_pictures.py
++++ b/tg_pictures.py
+@@ -391,6 +391,10 @@
+ 
+ @owner_reply
+ def handle(text, ctx):
++    import cover_styles     # Q1-H-1: "/pics styles" shows the 3 cover style mockups; "/pics style b" notes the pick
++    styles = cover_styles.handle(text, ctx, owner=_owner_chat(ctx))
++    if styles is not None:
++        return styles
+     pics = parse_pics(text)
+     if pics is not None:
+         if not _owner_chat(ctx):
