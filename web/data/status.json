@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T00:14:14Z",
+ "generated_at": "2026-12-17T00:31:09Z",
  "llm": {
   "calls_today": 6,
   "cap": 500
@@ -436,42 +436,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-17T00:03:06Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.388; messages today 0",
+ "robot_health": "Save 2026-12-17T00:16:07Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.311; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-17T00:14:14Z"
+   "checked_at": "2026-12-17T00:31:09Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-17T00:14:14Z"
+   "checked_at": "2026-12-17T00:31:09Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-17T00:14:14Z"
+   "checked_at": "2026-12-17T00:31:09Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-17T00:14:14Z"
+   "checked_at": "2026-12-17T00:31:09Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-17T00:14:14Z"
+   "checked_at": "2026-12-17T00:31:09Z"
   }
  ],
  "minutes": {
@@ -2467,10 +2467,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-17T00:14:14Z",
-  "last_run_end": "2026-12-17T00:14:14Z",
+  "last_run_start": "2026-12-17T00:31:09Z",
+  "last_run_end": "2026-12-17T00:31:09Z",
   "runner": "github-actions",
-  "run_id": "49938529483"
+  "run_id": "49941554144"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2860,7 +2860,7 @@
  "office_requests": [],
  "scout_ideas_count": {
   "total": 102,
-  "pending": 3,
+  "pending": 1,
   "approved": 70
  },
  "trend_items_count": {
