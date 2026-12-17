@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T05:31:42Z",
+ "generated_at": "2026-12-17T06:00:20Z",
  "llm": {
   "calls_today": 6,
   "cap": 500
@@ -436,42 +436,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-17T05:03:55Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.28; messages today 1",
+ "robot_health": "Save 2026-12-17T05:33:03Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.342; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-17T05:31:42Z"
+   "checked_at": "2026-12-17T06:00:20Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-17T05:31:42Z"
+   "checked_at": "2026-12-17T06:00:20Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-17T05:31:42Z"
+   "checked_at": "2026-12-17T06:00:20Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-17T05:31:42Z"
+   "checked_at": "2026-12-17T06:00:20Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-17T05:31:42Z"
+   "checked_at": "2026-12-17T06:00:20Z"
   }
  ],
  "minutes": {
@@ -2467,10 +2467,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-17T05:31:42Z",
-  "last_run_end": "2026-12-17T05:31:42Z",
+  "last_run_start": "2026-12-17T06:00:20Z",
+  "last_run_end": "2026-12-17T06:00:20Z",
   "runner": "github-actions",
-  "run_id": "49983878406"
+  "run_id": "49987752633"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
