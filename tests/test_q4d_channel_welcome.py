@@ -51,7 +51,8 @@ class Welcome(unittest.TestCase):
         self.assertLessEqual(len(text), 600)
         self.assertFalse(sell_ready.check_money_text(text))
         self.assertNotRegex(text, r"http|@|[$₹]|guarantee|best|ADHD")
-        self.assertIn("at most 3 posts a day", text)                     # the real channel budget
+        self.assertIn("At most 3 posts a day.", text)                     # the real shared channel budget
+        self.assertNotIn("night", text)            # listing posts do not wait for quiet hours: never promise it
         self.assertTrue(channel_queue.truth_ok(text.replace("\n", " ")[:280]))
 
     def test_owner_sees_the_draft_and_a_todo_row(self):

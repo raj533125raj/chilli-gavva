@@ -9,10 +9,10 @@ import datetime as dt
 import hashlib
 
 KEY = 'channel_welcome'
-TEXT = ('Welcome! This channel shares one short tip a day for everyday records: budgets, freelance work, '
+TEXT = ('Welcome! This channel shares short tips for everyday records: budgets, freelance work, '
         'study plans, pets and job search.\n'
-        'Some posts link to a ready template in our store, and new free samples are shared here first.\n'
-        'No spam: at most 3 posts a day, and never at night.\n'
+        'Some posts link to a ready template in our store, and new free samples are shared here too.\n'
+        'At most 3 posts a day.\n'
         'You can leave any time with the Leave button.')
 
 
