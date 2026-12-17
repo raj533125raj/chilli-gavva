@@ -13,6 +13,7 @@ _DONE_RD = re.compile(r'todo (yes|no) rd (\d+)')   # W6-K-1: one R&D scout idea,
 _HANDS = re.compile(r'todo (yes|no) hands (\d+)')   # P4-H-1: the Captain right-hand proposal (record only)
 _DONE_PINS = re.compile(r'todo done pins rss')   # P3-A-1: Pinterest RSS feeds connected, one row
 _DONE_HEALTH = re.compile(r'todo done health (page|cover|sample|title|year)')   # Q2-A-1: one store-health row
+_DONE_DIRS = re.compile(r'todo done dirs')   # Q3-G-1: this free place is done, the next one shows
 
 
 @owner_reply
@@ -61,6 +62,10 @@ def handle(text, ctx):
             return {'text': 'Aa store health row ippudu ledu.\nNext: /todo'}
         owner_todo.mark_done('health', key, ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, store health row ni /todo nunchi teesesanu; repu check malli chustundi.\nNext: /todo'}
+    if _DONE_DIRS.fullmatch(word):
+        from marketing import directories
+        n = directories.mark_done(ctx.get('db_path'))
+        return {'text': f"Sari, {n}/{len(directories.PLACES)} free places ayyayi; next place /todo lo.\nNext: /todo"}
     if _DONE_PROFILE.fullmatch(word):
         owner_todo.mark_done('profile', 'sections', ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, profile sections ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}

@@ -310,6 +310,11 @@ def _check_pdf_pure_python(filepath: str, filename: str) -> Tuple[List[Dict[str,
             ty = float(m[2])
             txt = m[3]
             approx_w = len(txt) * font_size * 0.5
+            try:   # Q1 handoff: the real Helvetica widths the robot's own PDFs use (pdf_design), not a guess
+                import pdf_design
+                approx_w = pdf_design.text_width(txt.replace("\\(", "(").replace("\\)", ")"), font_size)
+            except Exception:
+                pass
             if tx < MARGIN_5MM_PT or (tx + approx_w) > (page_width - MARGIN_5MM_PT):
                 problems.append({
                     "file": filename, "page": idx, "kind": "text_outside_safe_margin",

@@ -230,11 +230,21 @@ def sunday_extras(db_path=None, now=None, kind='evening'):
     except Exception:
         price=''
     if price:parts.append(price)
+    try:   # Q3-H-1: weekly traffic by source (site, pins, channel, sample); counts only, '?' = no counter
+        from marketing import traffic_report
+        traffic=traffic_report.sunday_line(db_path,now)
+    except Exception:
+        traffic=''
+    if traffic:parts.append(traffic)
     import season   # COC-1: "Season: new-year planners (next 4 weeks)"
     season_line=season.line(now)
     if season_line:parts.append(season_line)
     import listing_discovery
     parts.append(listing_discovery.sunday_line(db_path,now))
+    try:   # Q2-G-1: "Store: 9 visible / 25, 12 need fix — /todo" (public pages, read-only)
+        parts.append(__import__('store_health').sunday_line(db_path,now))
+    except Exception:
+        pass
     pictures=__import__('tg_pictures').weekly_line(db_path)   # CUA-1 photos
     if pictures:parts.append(pictures)
     import paper_desk   # CUH-1: virtual paper desk week (percent only)

@@ -171,6 +171,10 @@ def make(source,destination,title,link='',content_count=3):
     for text in ['You have tried '+str(content_count)+' real content pages.', 'The complete pack is available as the full version.',
                  'Full version: '+title, 'Open the full product link below.' if link else 'Find the full pack by its name in the owner Store.',link,
                  'Personal use only. Do not resell or share these files.']:
+        if text and text==link:   # Q3-0B: a long utm link stays ONE unbroken line (buyers copy it; check() finds it)
+            lines,size=pdf_design.fit_text(text,12,pdf.w-84,min_size=5)
+            if len(lines)==1:
+                pdf.text(42,y,text,size);y-=35;continue
         for line in pdf_design.wrap_text(text,12,pdf.w-84):
             pdf.text(42,y,line,12);y-=20
         y-=15

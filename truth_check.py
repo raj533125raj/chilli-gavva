@@ -513,13 +513,18 @@ def image_texts(folder):
 
 # B12-U2: the listing-image words depend only on the folder's files and the drawing code. The key is a hash
 # of every file's name and bytes plus the mockups / truth_check functions themselves (a patched drawer never hits).
+# Q1-F-1: the robot's own reports (written after the drawing, never drawn) are not part of the key, so the
+# upload kit's truth check reuses the words drawn by the launch pack's truth check instead of drawing again.
 _TEXTS_CACHE = {}
+_NOT_DRAWN = ("TRUTH_CHECK.md", "LAUNCH_PACK.json")
 
 
 def _folder_key(folder, mockups):
     try:
         digest = hashlib.blake2b(digest_size=20)
         for name in sorted(os.listdir(folder)):
+            if name in _NOT_DRAWN:
+                continue
             path = os.path.join(folder, name)
             digest.update(name.encode("utf-8", "replace") + b"\0")
             if os.path.isfile(path):

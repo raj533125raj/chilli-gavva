@@ -328,10 +328,15 @@ def handle_pics(kind, aid, which, ctx):
     if kind == "list":
         items = design_review.pending(db)
         if not items:
+            pin2 = __import__("pin_text").pics_line(db)   # Q3-F-1
+            if pin2:
+                return {"text": pin2 + "\nNext: /pics pin2 pampandi."}
             return {"text": "Ippudu kotha designs levu; robot roju live packs ki kotha designs tayaru chestundi.\n"
                             "Next: /pictures listed tho live products photos chudandi."}
         ids = ", ".join(f"#{i['aid']}" for i in items)
-        return {"text": f"{len(items)} kotha designs ready: {ids}.\nNext: /pics {items[0]['aid']} pampandi."}
+        pin2 = __import__("pin_text").pics_line(db)   # Q3-F-1: one line when text-first Pin mockups wait
+        return {"text": f"{len(items)} kotha designs ready: {ids}." + ("\n" + pin2 if pin2 else "")
+                        + f"\nNext: /pics {items[0]['aid']} pampandi."}
     if kind == "approve_all":   # B11-G-1: every waiting design at once; Gumroad still changes max 3 a day
         items = design_review.pending(db)
         done, changed = [], []
@@ -391,6 +396,13 @@ def handle_pics(kind, aid, which, ctx):
 
 @owner_reply
 def handle(text, ctx):
+    import cover_styles     # Q1-H-1: "/pics styles" shows the 3 cover style mockups; "/pics style b" notes the pick
+    styles = cover_styles.handle(text, ctx, owner=_owner_chat(ctx))
+    if styles is not None:
+        return styles
+    pin2 = __import__("pin_text").handle(text, ctx) if _owner_chat(ctx) else None   # Q3-F-1: /pics pin2 ...
+    if pin2 is not None:
+        return pin2
     pics = parse_pics(text)
     if pics is not None:
         if not _owner_chat(ctx):

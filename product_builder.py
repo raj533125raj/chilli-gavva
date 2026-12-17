@@ -3192,6 +3192,12 @@ def _build_all(args):
                 print(f"Pin designs: #{aid} {'ready' if ok else 'check failed'}")
         except Exception as exc:
             print(f"Pin designs skipped: {type(exc).__name__}")
+        try:   # Q3-F-1: Pin design 2 (text-first) mockups wait for the owner's /pics pin2 approve
+            import pin_text
+            for aid, ok in pin_text.prepare(args.db):
+                print(f"Pin design 2: #{aid} {'waiting for /pics' if ok else 'check failed'}")
+        except Exception as exc:
+            print(f"Pin design 2 skipped: {type(exc).__name__}")
 
 
 if __name__ == "__main__":
