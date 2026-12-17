@@ -99,8 +99,18 @@ class CardWeek(unittest.TestCase):
             if found:
                 self.assertEqual(int(found.group(1)), events.get("proposal", 0))
         # every label is used for one number only (16 Dec idea: "Proposals 4 ... Proposals 0" on one card)
-        labels = re.findall(r"([A-Z][a-z]+(?: [a-z]+)?) \d+", text)
+        week = re.search(r"Vaaram: [^;\n]+", text)       # the weekly score part has its own labels (this week)
+        day_text = text.replace(week.group(0), "") if week else text
+        labels = re.findall(r"([A-Z][a-z]+(?: [a-z]+)?) \d+", day_text)
         self.assertEqual(len(labels), len(set(labels)), text)
+        if week:
+            import weekly_score
+            score = weekly_score.facts(self.db, now)
+            found = re.search(r"Kotha (\d+) \(mundu (\d+)\)", week.group(0))
+            self.assertEqual((int(found.group(1)), int(found.group(2))), score["listed"])
+            found = re.search(r"Sales (\d+) \(mundu (\d+)\)", week.group(0))
+            if found:
+                self.assertEqual((int(found.group(1)), int(found.group(2))), score["sales"])
         return lines
 
     def test_seven_days_with_sunday(self):
