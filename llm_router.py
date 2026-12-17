@@ -1184,6 +1184,33 @@ def down_today_lines(db_path=None, now=None):
     return [line for line in provider_reason_lines(db_path) if line.split(":", 1)[0] in down]
 
 
+def working_today(db_path=None, now=None):
+    """Q4-B-1: helpers whose LAST answer today worked, newest first (the one drafts use right now)."""
+    import time as _time
+    stamp = now.timestamp() if isinstance(now, datetime.datetime) else (now if isinstance(now, (int, float)) else _time.time())
+    today = datetime.datetime.fromtimestamp(stamp, datetime.timezone.utc).date()
+    latest = {}
+    for name, _, state in provider_state.snapshots(_state_path(db_path)):
+        seen = state.get("observed_at") or 0
+        if seen and (name not in latest or seen > latest[name][0]):
+            latest[name] = (seen, state)
+    good = [(seen, name) for name, (seen, state) in latest.items()
+            if state.get("last_ok") and datetime.datetime.fromtimestamp(seen, datetime.timezone.utc).date() == today]
+    return [name for _, name in sorted(good, reverse=True)]
+
+
+def fallback_line(db_path=None, now=None):
+    """Q4-B-1: ONE /health line when a free AI is down today: which one works now, or that none answered.
+    '' when no helper is down today (nothing to say)."""
+    down = [line.split(":", 1)[0] for line in down_today_lines(db_path, now)]
+    if not down:
+        return ""
+    working = [name for name in working_today(db_path, now) if name not in down]
+    if working:
+        return "AI: " + ", ".join(down) + " down; " + working[0] + " pani chestondi — Drafts aagavu"
+    return "AI: " + ", ".join(down) + " down; inko AI inka javabu ivvaledu — next run malli try chestondi"
+
+
 def get_provider_health(db_path=None, checked_at=None):
     """Public-safe latest observations, usable by /health and ai_health exports.
 

@@ -93,7 +93,10 @@ def handle_health(text: str, ctx: Dict[str, Any]) -> Dict[str, Any]:
     if providers:
         rows = card.splitlines()
         at = next((i for i, row in enumerate(rows) if row.startswith('Next:')), len(rows))
-        card = '\n'.join(rows[:at] + ['AI down ee roju: ' + line for line in providers[:3]] + rows[at:])
+        # Q4-B-1: one line names the AI that works now, then the down helpers' reasons
+        working = llm_router.fallback_line(db_path, now_dt)
+        card = '\n'.join(rows[:at] + ([working] if working else []) +
+                         ['AI down ee roju: ' + line for line in providers[:3]] + rows[at:])
     if callable(send_text):
         send_text(card)
         for start in range(3,len(providers),4):
