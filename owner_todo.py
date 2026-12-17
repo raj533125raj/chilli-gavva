@@ -240,6 +240,12 @@ def _pins_rss(db_path):
     return pinterest_rss.todo_rows(db_path)
 
 
+def _health(db_path):
+    """Q2-A-1: store health of the live product pages, ONE row per problem type (store_health.todo_rows)."""
+    import store_health
+    return store_health.todo_rows(db_path)
+
+
 def _holds(db_path):
     import repair_holds
     out = []
@@ -284,7 +290,7 @@ STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the produc
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
               'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates',
-              'pinsrss': 'Pinterest RSS'}
+              'pinsrss': 'Pinterest RSS', 'health': 'store health fixes'}
 
 
 def _age_days(since, now):
@@ -302,7 +308,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss):
+    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health):
         try:
             found += source(db_path)
         except Exception:

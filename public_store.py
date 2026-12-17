@@ -177,6 +177,11 @@ def run(db_path=None, client=None, now=None, fetch=None):
             __import__('hidden_actions').decorate(result, rows, db_path)
         except (ImportError, KeyError, TypeError, ValueError):
             pass
+        try:   # Q2-A-1: each live product's own public page (cover, sample link, year, same title, page opens)
+            __import__('store_health').run(db_path, [r for r in rows if r.get("published") in (True, "true")],
+                                           fetch, now, result.get('public'))
+        except (ImportError, KeyError, TypeError, ValueError, OSError):
+            pass
     except (APIError, OSError, ValueError) as error:
         result = dict(day=day, error=type(error).__name__)
     auto.put(STATE_KEY, result, db_path)
