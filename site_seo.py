@@ -551,6 +551,7 @@ def check_site(site, base):
             if not candidate.is_file():
                 problems.append(rel + ': broken link ' + href)
     problems += product_page_problems(site, host_base)
+    problems += article_link_problems(site, host_base)
     problems += sitemap_problems(site, host_base)
     for kind, seen in (('title', titles), ('description', descriptions)):
         for value, pages in seen.items():
@@ -592,6 +593,23 @@ def product_page_problems(site, base):
         target = image.group(1) if image else ''
         if not target.startswith(base + '/') or not (site / target[len(base) + 1:]).is_file():
             problems.append(rel + ': og:image missing or not published')
+    return problems
+
+
+def article_link_problems(site, base):
+    """Q3-E-1: every how-to article (blog page with a 'Related product' card) and each product page it links to
+    link BOTH ways: the product page must link back to the article."""
+    site = Path(site)
+    problems = []
+    for path in sorted(site.glob('blog/*/index.html')):
+        text = path.read_text(encoding='utf-8')
+        if '<h2>Related product</h2>' not in text:
+            continue
+        article = base + '/blog/' + path.parent.name + '/'
+        for pack in sorted(set(re.findall(r'href="' + re.escape(base) + r'/(listed-\d+)/"', text))):
+            product = site / pack / 'index.html'
+            if product.is_file() and 'href="' + article + '"' not in product.read_text(encoding='utf-8'):
+                problems.append(pack + '/index.html: no link back to ' + 'blog/' + path.parent.name + '/')
     return problems
 
 
