@@ -60,6 +60,8 @@ class Welcome(unittest.TestCase):
         self.assertIn("Welcome post draft", reply)
         self.assertIn(channel_welcome.text(), reply)
         self.assertTrue(reply.rstrip().splitlines()[-1].startswith("Next: /channel welcome yes"))
+        self.assertEqual(channel_welcome.todo_rows(self.db), [])   # lead 17 Dec: no channel yet -> no /todo row
+        auto.put("public_channel", "@chilli_planners", self.db)
         rows = channel_welcome.todo_rows(self.db)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["yes"], "Todo yes welcome")

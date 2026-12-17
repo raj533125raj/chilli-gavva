@@ -44,6 +44,9 @@ def todo_rows(db_path=None):
     """One owner_todo row while the draft waits (shape of owner_todo._item)."""
     if state(db_path) != 'draft':
         return []
+    import public_channel
+    if not public_channel.username(db_path):
+        return []   # lead 17 Dec: no channel yet -> no /todo row (otherwise /todo is never empty)
     import owner_todo
     return [owner_todo._item('welcome', 'channel', 50, 'Buyer Channel: pinned welcome post draft',
                              TEXT.replace('\n', ' ')[:300], 'Todo yes welcome',

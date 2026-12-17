@@ -11,6 +11,7 @@ _DONE_OUTSIDE = re.compile(r'todo done outside')   # W6-H-1: this week's outside
 _DONE_DOCTOR = re.compile(r'todo done notes (\d+)')   # W6-J-1: one Doctor proposal by its number
 _DONE_RD = re.compile(r'todo (yes|no) rd (\d+)')   # W6-K-1: one R&D scout idea, approve or reject
 _HANDS = re.compile(r'todo (yes|no) hands (\d+)')   # P4-H-1: the Captain right-hand proposal (record only)
+_WELCOME = re.compile(r'todo (yes|no) welcome')   # Q4-D-1: the buyer channel's pinned welcome post draft
 _DONE_PINS = re.compile(r'todo done pins rss')   # P3-A-1: Pinterest RSS feeds connected, one row
 _DONE_HEALTH = re.compile(r'todo done health (page|cover|sample|title|year)')   # Q2-A-1: one store-health row
 _DONE_DIRS = re.compile(r'todo done dirs')   # Q3-G-1: this free place is done, the next one shows
@@ -36,6 +37,14 @@ def handle(text, ctx):
             verb = 'approve' if approve else 'reject'
             return {'text': f"Sari, R&D #{rd.group(2)} {verb} chesanu; code maarchaledu.\nNext: /todo"}
         return {'text': f"R&D #{rd.group(2)} open ga ledu.\nNext: /todo"}
+    welcome = _WELCOME.fullmatch(word)
+    if welcome:
+        import channel_welcome
+        if not channel_welcome.decide(welcome.group(1) == 'yes', ctx.get('db_path'), ctx.get('now')):
+            return {'text': 'Welcome post draft ippudu ledu.\nNext: /todo'}
+        if welcome.group(1) == 'yes':
+            return {'text': 'Sari, welcome post OK. Channel set + Autolist ON ayyaka okkasari post chesi pin chestanu.\nNext: /todo'}
+        return {'text': 'Sari, welcome post pampanu.\nNext: /todo'}
     hand = _HANDS.fullmatch(word)
     if hand:
         from marketing import hands
