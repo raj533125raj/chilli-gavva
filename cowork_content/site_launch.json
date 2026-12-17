@@ -1,0 +1,50 @@
+{
+ "home": {
+  "title": "Simple records and planning files for everyday life and work.",
+  "paragraphs": [
+   "Our shop has digital files for record keeping and planning. Each product page lists the exact files it includes.",
+   "Every file is for personal use, as stated in its licence. You type in your own numbers. The files do not connect to a bank, and they are not financial, tax or legal advice.",
+   "Browse the shop here: [Our store]({profile})"
+  ]
+ },
+ "about": {
+  "paragraphs": [
+   "We make simple digital files for people who keep their own records. Each product page shows the tabs or pages a file contains, so you can check it before you buy.",
+   "We do not promise results, savings or jobs. The files help you write things down in one place. For money, tax or legal questions, please ask a qualified professional."
+  ]
+ },
+ "privacy": {
+  "paragraphs": [
+   "This site has no sign-up, no forms and no tracking scripts. It is a static website hosted on GitHub Pages, and GitHub has its own privacy statement for the technical logs it keeps.",
+   "Purchases and downloads happen on Gumroad. Gumroad has its own privacy policy. We do not receive your card details."
+  ]
+ },
+ "contact": {
+  "paragraphs": [
+   "Questions about a file? Please use our store profile on Gumroad: [Our store]({profile})",
+   "Please do not send card details or other private information by message."
+  ]
+ },
+ "faq": [
+  {
+   "q": "Are the files for personal use?",
+   "a": "Yes. Each file's licence says so. See the Licence page on this site."
+  },
+  {
+   "q": "Which programs do I need?",
+   "a": "Each product page lists its file types. Check the file list on the product page before you buy."
+  },
+  {
+   "q": "Do your files connect to my bank?",
+   "a": "No. You type each entry yourself."
+  },
+  {
+   "q": "Do the files give financial, tax or legal advice?",
+   "a": "No. The files are for record keeping and planning. For those questions, ask a qualified professional."
+  },
+  {
+   "q": "Can I get a refund?",
+   "a": "Payments and refunds are handled by Gumroad under its own policy. See the Refund page. If a download has a problem, please contact us through the store profile first."
+  }
+ ]
+}

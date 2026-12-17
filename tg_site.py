@@ -3,7 +3,7 @@ import os
 import re
 import selltest_site
 
-COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site verify (status), /site prepare N',
+COMMANDS = [{'cmd': '/site', 'words': ['site'], 'help_en': 'Website: /site auto on|off, /site status, /site help, /site verify google|bing CODE, /site verify (status), /site indexnow on|off, /site prepare N',
              'help_te': 'Website auto publish: /site auto on.'}]
 
 
@@ -19,6 +19,12 @@ def handle(text, ctx):
         return {'text': site_seo.status_text(ctx.get('db_path'))}
     if args and args[0].lower() == 'help':
         return {'text': help_card(ctx.get('db_path'))}
+    if len(args) == 2 and args[0].lower() == 'indexnow' and args[1].lower() in ('on', 'off'):
+        import site_seo   # Q3-C-1: free IndexNow ping after each publish, OFF by default
+        if site_seo.set_indexnow(args[1].lower() == 'on', ctx.get('db_path')):
+            return {'text': 'IndexNow ON ✅ prati site publish tarvata Bing/Yandex ki kotha pages cheptanu (free, login ledu).\n'
+                            'Next: /site indexnow off (undo)'}
+        return {'text': 'IndexNow OFF; search engines ki ping cheyanu.\nNext: /site indexnow on'}
     if args and args[0].lower() == 'verify':
         return {'text': verify(args[1:], ctx)}
     if len(args) == 2 and args[0].lower() == 'auto' and args[1].lower() in ('on', 'off'):

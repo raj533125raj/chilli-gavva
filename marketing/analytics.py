@@ -17,11 +17,11 @@ from urllib.parse import parse_qs, urlsplit
 
 import gumroad_autolist as auto
 
-CHANNELS = ('site', 'pinterest', 'telegram', 'youtube', 'community', 'email')
+CHANNELS = ('site', 'pinterest', 'telegram', 'youtube', 'community', 'email', 'sample')   # Q3-H-1: + free sample
 CUBE_OF = {'site': 'site_seo', 'pinterest': 'pinterest', 'telegram': 'telegram_channel', 'youtube': 'short_video',
            'community': 'community_drafts', 'email': 'email_followers'}
 NAMES = {'site': 'Website', 'pinterest': 'Pinterest', 'telegram': 'Telegram channel', 'youtube': 'YouTube',
-         'community': 'Community', 'email': 'Email'}
+         'community': 'Community', 'email': 'Email', 'sample': 'Free sample'}
 HOSTS = (('pinterest', r'(^|\.)pinterest\.[a-z.]+$|(^|\.)pin\.it$'), ('telegram', r'(^|\.)t\.me$|(^|\.)telegram\.(org|me)$'),
          ('youtube', r'(^|\.)youtube\.com$|(^|\.)youtu\.be$'),
          ('community', r'(^|\.)(reddit|quora|facebook)\.com$|(^|\.)fb\.com$'),

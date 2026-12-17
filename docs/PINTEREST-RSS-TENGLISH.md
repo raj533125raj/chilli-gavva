@@ -11,4 +11,4 @@ Source: help.pinterest.com/en/business/article/auto-publish-pins-from-your-rss-f
 Mana site: `pins/<board>.xml` + `pins/<pack>.png` (1000x1500), site publish tho patu. Store lo kanipinche, page unna Packs matrame.
 Pin image: /pics lo approve chesina Pin design; lekapothe approve ayina cover ne white 1000x1500 lo (kotha design ledu).
 ADHD board ki feed ledu. Robot emi post cheyadu — meeru connect chesaka Pinterest ne feed chaduvutundi.
-Website LIVE ayyaka /todo lo okka row: `/pinterest rss` (clicks + feed URLs), `Todo done pins rss` (mark).
+Website LIVE ayyaka owner pani list lo okka row vastundi: `/pinterest rss` (clicks + feed URLs). Connect chesaka aa row ni done ani mark cheyandi.

@@ -310,8 +310,10 @@ def internal_links(text, base, published):
                                       if m.group(2) in published else m.group(1)), str(text))
 
 
-def build(site_blog_root, models, base, db_path=None, products_dir=None, folder=None):
-    """Write every approved article with a verified product. Returns [(slug, url, title)]."""
+def build(site_blog_root, models, base, db_path=None, products_dir=None, folder=None, by_product=None):
+    """Write every approved article with a verified product. Returns [(slug, url, title)].
+    Q3-E-1: by_product (a dict) is filled with {pack_id: [(article url, title)]} for EVERY product page the
+    published article links to, so listed_site can link each product page back (add_guide_links)."""
     import claim_check
     import selltest_site
     approved = approved_slugs(db_path)
@@ -333,7 +335,42 @@ def build(site_blog_root, models, base, db_path=None, products_dir=None, folder=
         dest.mkdir(parents=True, exist_ok=True)
         selltest_site.safe_path(dest, 'index.html').write_text(html_page, encoding='utf-8')
         built.append((article['slug'], url, article['title']))
+        if by_product is not None:
+            for model in models:
+                if 'href="' + _e(model['url']) + '"' in html_page:
+                    by_product.setdefault(model['pack_id'], []).append((url, article['title']))
     return built
+
+
+GUIDES_CLASS = 'class="guides"'
+
+
+def guides_html(items):
+    """Q3-E-1: the 'Guides that use this pack' block for a product page (max 5 links, sorted by title)."""
+    items = sorted(set(items), key=lambda item: item[1].lower())[:5]
+    return ('<section ' + GUIDES_CLASS + '><h2>Guides that use this pack</h2><ul>'
+            + ''.join('<li><a href="' + _e(url) + '">' + _e(title) + '</a></li>' for url, title in items)
+            + '</ul></section>')
+
+
+def add_guide_links(site, by_product):
+    """Q3-E-1: every product page links back to each published article that links to it. Idempotent.
+    Returns the product page slugs that got links."""
+    import selltest_site
+    changed = []
+    for pack_id, items in sorted(by_product.items()):
+        path = Path(site) / ('listed-' + str(pack_id)) / 'index.html'
+        if not items or not path.is_file():
+            continue
+        page = path.read_text(encoding='utf-8')
+        if GUIDES_CLASS in page:
+            page = re.sub(r'<section ' + GUIDES_CLASS + r'>.*?</section>', '', page, count=1, flags=re.S)
+        block = guides_html(items)
+        page = page.replace('</main>', block + '</main>', 1) if '</main>' in page else page.replace('</body>', block + '</body>', 1)
+        selltest_site.public_check(page)
+        selltest_site.safe_path(path.parent, 'index.html').write_text(page, encoding='utf-8')
+        changed.append(path.parent.name)
+    return changed
 
 
 # ---- P3-D-1: short Cowork pages (comparison pages, one-page mini-guides) ------------------------------

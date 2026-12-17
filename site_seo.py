@@ -8,7 +8,8 @@ Google and Bing to find.
                 related links, Google verification file, IndexNow key file.
   check         every page: unique title + description, alt text on images, no broken internal links,
                 Product JSON-LD without price/offers/reviews, no money amounts.
-  indexnow      after Pages deploys, publish.yml pings IndexNow (free, no login) with the sitemap URLs.
+  indexnow      after Pages deploys, publish.yml pings IndexNow (free, no login) with the sitemap URLs —
+                only when the owner's switch is ON (/site indexnow on; default OFF, Q3-C-1).
 
     python3 site_seo.py check --site site
     python3 site_seo.py indexnow --site site
@@ -34,6 +35,7 @@ INDEXNOW_KEY = 'indexnow_key'
 GOOGLE_FILE_KEY = 'google_site_file'
 BLOG_PER_NICHE_WEEK = 2
 INDEXNOW_URL = 'https://api.indexnow.org/indexnow'
+INDEXNOW_ON_KEY = 'indexnow_on'   # Q3-C-1: owner switch, OFF by default (/site indexnow on|off)
 FORBIDDEN_SCHEMA = ('offers', 'price', 'pricecurrency', 'review', 'aggregaterating', 'lowprice', 'highprice')
 
 
@@ -160,7 +162,8 @@ def status_text(db_path=None):
     last = (f"Last request: {row['day']} ({row['reason']}); " if isinstance(row, dict) else 'Publish request inka ledu; ') \
         + result_line(db_path)
     return ('Site auto: ' + ('ON ✅ kotha listing / roju marpu unte robot publish chestundi' if auto_on(db_path)
-                             else 'OFF (pages private ga ready; publish cheyadu)') + '\n'
+                             else 'OFF (pages private ga ready; publish cheyadu)')
+            + ' · ' + indexnow_status_line(db_path) + '\n'
             + last + '\n' + health_lines(db_path, selltest_site.base_url(db_path) + '/')
             + 'Next: ' + ('/site auto off' if auto_on(db_path) else '/site auto on'))
 
@@ -218,6 +221,34 @@ def sitemap_urls(site):
         return []
     namespace = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
     return [loc.text for loc in ET.parse(path).getroot().iter(namespace + 'loc') if loc.text]
+
+
+def indexnow_on(db_path=None):
+    """Q3-C-1: True only after the owner sent /site indexnow on (default OFF)."""
+    return auto.get(INDEXNOW_ON_KEY, False, db_path) is True
+
+
+def set_indexnow(on, db_path=None):
+    auto.put(INDEXNOW_ON_KEY, bool(on), db_path)
+    return indexnow_on(db_path)
+
+
+def indexnow_after_publish(site, db_path=None, opener=None):
+    """Q3-C-1: the ping publish.yml runs after each deploy. Switch OFF -> no network call at all ('off').
+    Returns ('off' | 'skipped' | 'sent', HTTP status or 0). Sitemap ping: Google and Bing retired their old
+    sitemap-ping URLs, so the free ways left are IndexNow (Bing, Yandex, others) + robots.txt Sitemap line +
+    the owner's one-time Search Console sitemap submit."""
+    if not indexnow_on(db_path):
+        return 'off', 0
+    status = indexnow(site, db_path, opener)
+    return ('sent' if status else 'skipped'), status
+
+
+def indexnow_status_line(db_path=None):
+    """Short Tenglish part of the first /site status line (keeps the reply within 5 lines)."""
+    if indexnow_on(db_path):
+        return 'IndexNow: ON ✅ (publish tarvata Bing/Yandex ki cheptundi)'
+    return 'IndexNow: OFF (/site indexnow on)'
 
 
 def indexnow(site, db_path=None, opener=None):
@@ -520,6 +551,7 @@ def check_site(site, base):
             if not candidate.is_file():
                 problems.append(rel + ': broken link ' + href)
     problems += product_page_problems(site, host_base)
+    problems += article_link_problems(site, host_base)
     problems += sitemap_problems(site, host_base)
     for kind, seen in (('title', titles), ('description', descriptions)):
         for value, pages in seen.items():
@@ -564,6 +596,23 @@ def product_page_problems(site, base):
     return problems
 
 
+def article_link_problems(site, base):
+    """Q3-E-1: every how-to article (blog page with a 'Related product' card) and each product page it links to
+    link BOTH ways: the product page must link back to the article."""
+    site = Path(site)
+    problems = []
+    for path in sorted(site.glob('blog/*/index.html')):
+        text = path.read_text(encoding='utf-8')
+        if '<h2>Related product</h2>' not in text:
+            continue
+        article = base + '/blog/' + path.parent.name + '/'
+        for pack in sorted(set(re.findall(r'href="' + re.escape(base) + r'/(listed-\d+)/"', text))):
+            product = site / pack / 'index.html'
+            if product.is_file() and 'href="' + article + '"' not in product.read_text(encoding='utf-8'):
+                problems.append(pack + '/index.html: no link back to ' + 'blog/' + path.parent.name + '/')
+    return problems
+
+
 def sitemap_problems(site, base):
     """CUB-1: sitemap.xml lists only published pages (each URL has a real page), every public page is in it,
     and robots.txt points to it."""
@@ -604,8 +653,11 @@ def main(argv=None):
         problems = check_site(args.site, selltest_site.base_url(args.db))
         print('\n'.join(problems[:50]) or 'Site check OK')
         return 1 if problems else 0
-    status = indexnow(args.site, args.db)
-    print('IndexNow ping: ' + (str(status) if status else 'skipped'))
+    state, status = indexnow_after_publish(args.site, args.db)
+    if state == 'off':
+        print('IndexNow ping: switch OFF (/site indexnow on)')
+    else:
+        print('IndexNow ping: ' + (str(status) if status else 'skipped'))
     return 0
 
 

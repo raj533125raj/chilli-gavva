@@ -139,8 +139,10 @@ def build(db_path=None, site_dir=None, products_dir=None):
     articles=[]
     try:   # CUC-2: owner-approved how-to articles, only with a verified live + visible product
         import site_articles
-        for slug,url,title in site_articles.build(blog_root,models,base,db_path,products):
+        by_product={}
+        for slug,url,title in site_articles.build(blog_root,models,base,db_path,products,by_product=by_product):
             active_blogs.add(slug);extra_urls.append(url);articles.append((url,title))
+        site_articles.add_guide_links(site,by_product)   # Q3-E-1: product page -> its articles (both ways)
     except (OSError,ValueError,KeyError) as exc:
         import logging;logging.getLogger('listed_site').warning('articles skipped: %s',type(exc).__name__)
     if blog_root.is_dir():
