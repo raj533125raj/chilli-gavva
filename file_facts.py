@@ -423,9 +423,12 @@ def honest_tags(facts, existing=(), limit=10):
         found.append('bundle')
     else:
         thing = ' '.join(thing_name(facts).lower().split())
-        found.append(thing)
+        if ',' in thing or ' and ' in thing:   # a kit of several files: each file's own topic, no list-as-tag
+            found += [' '.join(m) for m in members if m]
+        else:
+            found.append(thing)
     found += [tag for fmt, tag in FORMAT_TAGS if fmt in formats]
-    if not facts.get('folders'):
+    if not facts.get('folders') and found and ',' not in thing_name(facts) and ' and ' not in thing_name(facts):
         main = next((tag for fmt, tag in FORMAT_TAGS if fmt in formats), '')
         if main and main.split()[-1] not in found[0]:
             found.insert(1, f'{found[0]} {main}')
@@ -438,8 +441,22 @@ def honest_tags(facts, existing=(), limit=10):
             if name and name not in GENERIC_TABS:
                 found.append(name)
     for headings in (facts.get('headings') or {}).values():
-        found += [' '.join(str(h).lower().split()) for h in headings if 2 <= len(str(h).split()) <= 4]
-    evidence = evidence_text(facts).lower()
-    kept = [t for t in existing or () if isinstance(t, str) and t.strip()
-            and all(w in evidence or w in ' '.join(found) for w in t.lower().split())]
+        for h in headings:
+            words = str(h).lower().split()
+            if 2 <= len(words) <= 4 and len(set(words)) == len(words):
+                found.append(' '.join(words))
+    kept = [t for t in existing or () if isinstance(t, str) and t.strip() and tag_backed(t, facts, found)]
     return listing_audit.clean_tags(kept + found)[:limit]
+
+
+def tag_backed(tag, facts, found=()):
+    """Q2-E-1: every word of a tag is in the files (names, tabs, headings), a format word the files really have,
+    or one of the honest tags built from them."""
+    evidence = (evidence_text(facts) + ' ' + str(facts.get('buyer') or '')).lower()
+    extra = ' '.join(found).lower()
+    formats = set(facts.get('formats') or [])
+    allowed = {'template', 'bundle'} | ({'document'} if 'docx' in formats else set())
+    allowed |= {'spreadsheet'} if formats & {'xlsx', 'gsheet'} else set()
+    allowed |= {'printable', 'pdf'} if 'pdf' in formats else set()
+    allowed |= {'google', 'sheets'} if 'gsheet' in formats else set()
+    return all(w in evidence or w in extra or w in allowed for w in re.findall(r"[a-z0-9']+", str(tag).lower()))

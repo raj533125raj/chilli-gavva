@@ -123,10 +123,12 @@ def files_polish(product, folder, db_path=None, catalog=None):
         return {}, [], None
     checks = audit.audit_product(product, folder)['checks']
     fields, thumb = {}, None
-    if not checks['tags'] or len(product.get('tags') or []) < TAGS_MIN:
+    unbacked = [t for t in product.get('tags') or [] if not file_facts.tag_backed(t, facts)]   # Q2-E-1
+    if not checks['tags'] or len(product.get('tags') or []) < TAGS_MIN or unbacked:
         # Q2-B-1: 5-10 honest tags from the files (topic, formats, buyer, real tab names), old ones kept if backed
         tags = file_facts.honest_tags(facts, product.get('tags') or [])
-        if tags and tags != product.get('tags') and (len(tags) > len(product.get('tags') or []) or not checks['tags']):
+        if tags and tags != product.get('tags') and (len(tags) > len(product.get('tags') or []) or not checks['tags']
+                                                      or unbacked):
             fields['tags'] = tags
     if summary_gap(product):
         first = re.match(r'(.+?[.!?])(?:\s|$)', ' '.join(file_facts.description(facts).split()))
@@ -139,7 +141,7 @@ def files_polish(product, folder, db_path=None, catalog=None):
         if link:
             fields['description'] = str(product.get('description') or '') + \
                 '<p><a href="' + html.escape(link, quote=True) + '">Free sample</a></p>'
-    if catalog is not None and not (product.get('taxonomy_id') and product.get('category')):
+    if catalog is not None:
         from types import SimpleNamespace
         import listing_discovery
         try:
@@ -148,12 +150,13 @@ def files_polish(product, folder, db_path=None, catalog=None):
             profile = {}
         subject = SimpleNamespace(pack=Path(folder), taxonomy_id=(profile if isinstance(profile, dict) else {})
                                   .get('taxonomy_id', ''))
-        try:
-            found = listing_discovery.category_fields(product, subject, catalog)
+        try:   # Q2-E-1: missing OR wrong (no word in common with the pack's product name) -> the official fit
+            wrong = listing_discovery.wrong_category(product, subject, catalog)
+            found = listing_discovery.category_fields(product, subject, catalog) if wrong else None
         except (APIError, AttributeError, TypeError, ValueError, KeyError):
             found = None
         fields.update(found or {})
-        if found == {} and not product.get('category'):   # no official category fits: the owner picks it, once
+        if found == {} and (not product.get('category') or wrong):   # no official category fits: the owner picks it, once
             owner_store_item(product, folder, 'category', 'Gumroad → Products → ' + str(product.get('name') or '')[:50]
                              + ' → Edit → Product → Category lo saripoye okati select cheyandi → Save', db_path)
     return fields, [], thumb
