@@ -14,8 +14,8 @@ Q = '{' + NS + '}'
 ET.register_namespace('', NS)
 
 
-def styles():
-    root = ET.fromstring(_xlsx_styles())
+def styles(locale='us'):
+    root = ET.fromstring(_xlsx_styles(locale))   # Q1-D-1: 'in' = DD/MM/YYYY dates, no dollar sign
     fills = root.find(Q + 'fills')
     fills.append(ET.fromstring('<fill><patternFill patternType="solid"><fgColor rgb="FFE8F2FA"/>'
                                '<bgColor indexed="64"/></patternFill></fill>'))
@@ -44,8 +44,8 @@ def styles():
 
 class Workbook(BaseWorkbook):
     """Same small builder interface, with explicit input cells and print variants."""
-    def __init__(self, title='Workbook', paper='A4'):
-        super().__init__()
+    def __init__(self, title='Workbook', paper='A4', locale='us'):
+        super().__init__(locale=locale)
         if paper not in ('A4', 'Letter'):
             raise ValueError('paper must be A4 or Letter')
         self.title, self.paper = str(title), paper
@@ -113,7 +113,7 @@ class Workbook(BaseWorkbook):
         super().save(path)
         with zipfile.ZipFile(path) as archive:
             files = {name: archive.read(name) for name in archive.namelist()}
-        files['xl/styles.xml'] = styles()
+        files['xl/styles.xml'] = styles(self.locale)
         workbook = ET.fromstring(files['xl/workbook.xml'])
         for element, sheet in zip(workbook.find(Q + 'sheets'), self.sheets):
             if sheet.get('hidden'):

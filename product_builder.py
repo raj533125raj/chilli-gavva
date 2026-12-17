@@ -722,7 +722,29 @@ def parse_spec(text, niche, draft=""):
     risky = _risky_text(" ".join([spec["listing"]["title"], spec["listing"]["description"]] + spec["instructions"]))
     if risky:
         return None, f"risky claim in listing: {risky}"
+    apply_edition(spec, draft)
     return spec, None
+
+
+# Q1-D-1: a variant Draft (pack_variants.py) carries one "EDITION: dark|light|india" line. The builder makes it
+# for real: dark / light = the PDF theme (Midnight Focus / Calm Sage), india = the spreadsheet shows dates as
+# DD/MM/YYYY and amounts with no dollar sign. No other wording changes; no money amounts.
+EDITIONS = {"dark": {"theme": "Midnight Focus"}, "light": {"theme": "Calm Sage"}, "india": {"locale": "in"}}
+_EDITION_LINE = re.compile(r"(?im)^\s*EDITION:\s*(dark|light|india)\s*$")
+
+
+def edition_of(draft):
+    m = _EDITION_LINE.search(str(draft or ""))
+    return m.group(1).lower() if m else None
+
+
+def apply_edition(spec, draft):
+    """Set the spec fields the edition needs (no-op for an ordinary Draft). Returns the edition or None."""
+    edition = edition_of(draft)
+    if edition:
+        spec.update(EDITIONS[edition])
+        spec["edition"] = edition
+    return edition
 
 
 _NOT_NAMES = {"the", "this", "each", "a", "an", "your", "one", "every", "new", "all", "any", "both", "extra",
@@ -1176,9 +1198,15 @@ _XLSX_STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY, S_TOTAL_NUM = 1, 2, 3, 4, 5, 6, 7, 8
 
 
-def _xlsx_styles():
-    """A grey-filled twin for each base style, retaining money/date/font formats."""
-    root = ET.fromstring(_XLSX_STYLES)
+def _xlsx_styles(locale="us"):
+    """A grey-filled twin for each base style, retaining money/date/font formats.
+
+    locale "in" (Q1-D-1 India edition): dates DD/MM/YYYY and amounts without the dollar sign."""
+    text = _XLSX_STYLES
+    if locale == "in":
+        text = text.replace('formatCode="&quot;$&quot;#,##0.00"', 'formatCode="#,##0.00"') \
+                   .replace('formatCode="yyyy-mm-dd"', 'formatCode="dd/mm/yyyy"')
+    root = ET.fromstring(text)
     xfs = root.find("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cellXfs")
     for base in list(xfs):
         formula = ET.fromstring(ET.tostring(base))
@@ -1214,8 +1242,9 @@ def _quote_sheet(name):
 class Workbook:
     """Tiny .xlsx writer: inline strings, numbers, formulas, styles, frozen header, dropdowns."""
 
-    def __init__(self):
+    def __init__(self, locale="us"):
         self.sheets = []
+        self.locale = locale
 
     def add_sheet(self, name, widths=None, freeze=True):
         sheet = {"name": _sheet_name(name), "cells": {}, "widths": widths or [], "freeze": freeze,
@@ -1298,7 +1327,7 @@ class Workbook:
                       f'2006/relationships/worksheet" Target="worksheets/sheet{i + 1}.xml"/>' for i in range(n))
             + f'<Relationship Id="rId{n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
             'relationships/styles" Target="styles.xml"/></Relationships>',
-            "xl/styles.xml": _xlsx_styles(),
+            "xl/styles.xml": _xlsx_styles(self.locale),
         }
         for i, s in enumerate(self.sheets):
             files[f"xl/worksheets/sheet{i + 1}.xml"] = self._sheet_xml(s)
@@ -1408,7 +1437,7 @@ def _data_sheet(wb, sheet_spec):
 
 
 def build_workbook(path, spec, sheet_specs, extra_instructions=()):
-    wb = Workbook()
+    wb = Workbook(locale=spec.get("locale", "us"))
     _instructions_sheet(wb, spec, extra_instructions)
     dashboard = wb.add_sheet("Dashboard", widths=[34, 18, 18]) if spec.get("dashboard") is True else None
     all_totals = [(s["name"], _data_sheet(wb, s)) for s in sheet_specs]

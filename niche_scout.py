@@ -205,6 +205,14 @@ def run(db_path=None, products_dir=None, now=None, brainstorm=None):
             if count == 3:
                 break
         conn.execute("UPDATE niche_scout_weeks SET status='done' WHERE week=?", (week,))
+    try:   # Q1-D-1: once a week, variant Drafts of the top packs (owner approves each; at most 3 in total)
+        import pack_variants
+        variants = pack_variants.propose(db_path, products_dir)
+        if variants:
+            import message_diet
+            message_diet.enqueue(pack_variants.card_text(variants), db_path, now, group='proposal')
+    except (ImportError, sqlite3.Error, ValueError, OSError):
+        pass
     if count:
         import message_diet
         message_diet.enqueue(f'Niche proposals {count} vachayi. Next: /list lo Approve leda Reject nokkandi.',

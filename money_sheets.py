@@ -353,7 +353,7 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path], spec=None) -> List[
     out_path = Path(out_dir).resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix=f"{design['format']}_build_"))
     try:
-        wb = Workbook(design['title'])
+        wb = Workbook(design['title'], locale=(spec or {}).get('locale', 'us'))   # Q1-D-1 India edition
         csv_names = []
         for tab in design["tabs"]:
             rows = _write_table(wb, tab) if tab["type"] == "table" else _write_form(wb, tab)
