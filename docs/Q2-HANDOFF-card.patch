@@ -1,0 +1,15 @@
+diff --git a/message_diet.py b/message_diet.py
+index ccd4d8b2..63dd8648 100644
+--- a/message_diet.py
++++ b/message_diet.py
+@@ -160,6 +160,10 @@ def sunday_extras(db_path=None, now=None, kind='evening'):
+     if season_line:parts.append(season_line)
+     import listing_discovery
+     parts.append(listing_discovery.sunday_line(db_path,now))
++    try:   # Q2-G-1: "Store: 9 visible / 25, 12 need fix — /todo" (public pages, read-only)
++        parts.append(__import__('store_health').sunday_line(db_path,now))
++    except Exception:
++        pass
+     pictures=__import__('tg_pictures').weekly_line(db_path)   # CUA-1 photos
+     if pictures:parts.append(pictures)
+     import paper_desk   # CUH-1: virtual paper desk week (percent only)

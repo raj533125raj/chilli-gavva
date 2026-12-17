@@ -181,12 +181,22 @@ def todo_rows(db_path=None):
     return out
 
 
-def sunday_line(db_path=None):
-    """Q2-G-1: 'Store: X visible / 25, Y need fix' ('' before the first check)."""
+STALE_DAYS = 7
+
+
+def sunday_line(db_path=None, now=None):
+    """Q2-G-1: 'Store: X visible / 25, Y need fix' ('' before the first check; an old check says so)."""
     import gumroad_autolist as auto
     saved = auto.get(STATE_KEY, {}, db_path) or {}
     if 'listed' not in saved:
         return ''
+    if now is not None:
+        try:
+            age = (dt.date.fromisoformat(auto.local_day(now)) - dt.date.fromisoformat(str(saved.get('day')))).days
+        except ValueError:
+            age = STALE_DAYS + 1
+        if age > STALE_DAYS:
+            return f"Store: check paatha ({saved.get('day', '?')}) — repu public check malli chustundi"
     need = sum(1 for p in saved.get('products') or [] if p.get('problems'))
     visible = saved.get('visible')
     if visible is None:
