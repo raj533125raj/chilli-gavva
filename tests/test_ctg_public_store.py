@@ -89,9 +89,12 @@ class DailyRun(unittest.TestCase):
     def test_once_a_day_read_only_and_evening_line(self):
         result = public_store.run(self.db, self.client, NOW, self.fetch("public_store_9_of_12.html"))
         self.assertEqual((result["public"], result["api"]), (9, 12))
-        self.assertEqual(self.fetched, ["https://example.gumroad.com/robots.txt", "https://example.gumroad.com/"])
+        # Q2-A-1 (old test changed): after robots + profile, each live product's own public page is read once too
+        self.assertEqual(self.fetched[:2], ["https://example.gumroad.com/robots.txt", "https://example.gumroad.com/"])
+        self.assertTrue(all("/l/" in url for url in self.fetched[2:]))
+        first = len(self.fetched)
         public_store.run(self.db, self.client, NOW, self.fetch("public_store_9_of_12.html"))
-        self.assertEqual(len(self.fetched), 2)      # once a day
+        self.assertEqual(len(self.fetched), first)      # once a day
         self.assertEqual(public_store.evening_line(self.db, NOW), "Public lo 9/12 kanipistunnayi — /hidden")
         called = {c[0] for c in self.client.method_calls}
         self.assertLessEqual(called, {"list_products", "get_product"})   # never a write

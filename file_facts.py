@@ -401,3 +401,62 @@ def description(facts, buyer="", job=""):
                       + (" See the LICENSE file in the download." if facts.get("has_license") else ""))
     blocks.append("FAQ\n" + "\n\n".join(f"Q: {q}\nA: {a}" for q, a in parts["faq"]))
     return "\n\n".join(blocks)
+
+
+GENERIC_TABS = {'instructions', 'dashboard', 'summary', 'notes', 'categories', 'template', 'how-to-use', 'how to use',
+                'start here', 'readme', 'settings', 'lists', 'setup', 'contents'}
+FORMAT_TAGS = (('xlsx', 'spreadsheet'), ('pdf', 'printable pdf'), ('docx', 'document template'),
+               ('gsheet', 'google sheets template'))
+
+
+def honest_tags(facts, existing=(), limit=10):
+    """Q2-B-1 / Q2-E-1: up to 10 search tags, every one taken from the real files: the product's own topic (file
+    names), the format(s) it really has, the buyer line, and the real tab names (generic tabs like Instructions /
+    Dashboard left out). A bundle adds each member's topic and 'bundle'. Brand / money words are dropped by
+    listing_audit.clean_tags. Old tags stay first only when they are still backed by the files."""
+    import listing_audit
+    formats = set(facts.get('formats') or [])
+    found = []
+    members = [_topic_words(name) for name in facts.get('buyer_files') or [] if not name.upper().startswith('CONTENTS')]
+    if facts.get('folders'):
+        found += [' '.join(m) for m in members if m]
+        found.append('bundle')
+    else:
+        thing = ' '.join(thing_name(facts).lower().split())
+        if ',' in thing or ' and ' in thing:   # a kit of several files: each file's own topic, no list-as-tag
+            found += [' '.join(m) for m in members if m]
+        else:
+            found.append(thing)
+    found += [tag for fmt, tag in FORMAT_TAGS if fmt in formats]
+    if not facts.get('folders') and found and ',' not in thing_name(facts) and ' and ' not in thing_name(facts):
+        main = next((tag for fmt, tag in FORMAT_TAGS if fmt in formats), '')
+        if main and main.split()[-1] not in found[0]:
+            found.insert(1, f'{found[0]} {main}')
+    buyer = ' '.join(str(facts.get('buyer') or '').lower().split())
+    if buyer:
+        found.append(buyer)
+    for tabs in (facts.get('sheets') or {}).values():
+        for tab in tabs:
+            name = ' '.join(re.sub(r'\s+\d+$', '', str(tab)).lower().split())
+            if name and name not in GENERIC_TABS:
+                found.append(name)
+    for headings in (facts.get('headings') or {}).values():
+        for h in headings:
+            words = str(h).lower().split()
+            if 2 <= len(words) <= 4 and len(set(words)) == len(words):
+                found.append(' '.join(words))
+    kept = [t for t in existing or () if isinstance(t, str) and t.strip() and tag_backed(t, facts, found)]
+    return listing_audit.clean_tags(kept + found)[:limit]
+
+
+def tag_backed(tag, facts, found=()):
+    """Q2-E-1: every word of a tag is in the files (names, tabs, headings), a format word the files really have,
+    or one of the honest tags built from them."""
+    evidence = (evidence_text(facts) + ' ' + str(facts.get('buyer') or '')).lower()
+    extra = ' '.join(found).lower()
+    formats = set(facts.get('formats') or [])
+    allowed = {'template', 'bundle'} | ({'document'} if 'docx' in formats else set())
+    allowed |= {'spreadsheet'} if formats & {'xlsx', 'gsheet'} else set()
+    allowed |= {'printable', 'pdf'} if 'pdf' in formats else set()
+    allowed |= {'google', 'sheets'} if 'gsheet' in formats else set()
+    return all(w in evidence or w in extra or w in allowed for w in re.findall(r"[a-z0-9']+", str(tag).lower()))

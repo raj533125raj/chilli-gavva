@@ -55,6 +55,33 @@ def _codes(row):
     return {c for c in codes if c}
 
 
+def section_totals(page):
+    """Q2-H-1: Gumroad's own profile page data (Inertia data-page): [(products in the section, codes shown on first
+    load, pagination)] per products section. [] when the page has no such data."""
+    import json
+    match = re.search(r'data-page="([^"]+)"', str(page or ""))
+    if not match:
+        return []
+    try:
+        props = json.loads(html.unescape(match.group(1))).get("props") or {}
+    except (ValueError, AttributeError):
+        return []
+    out = []
+    for section in props.get("sections") or []:
+        results = section.get("search_results") if isinstance(section, dict) else None
+        if not isinstance(results, dict) or not isinstance(results.get("total"), int):
+            continue
+        codes = set()
+        for product in results.get("products") or []:
+            if isinstance(product, dict):
+                codes |= {str(product.get(k) or "") for k in ("permalink", "custom_permalink")}
+                found = LINK_RX.search(str(product.get("url") or ""))
+                if found:
+                    codes.add(found.group(1))
+        out.append((results["total"], {c for c in codes if c}, str(section.get("pagination") or "")))
+    return out
+
+
 def compare(api_rows, page, details=None):
     """{'api': n live, 'public': n of those visible, 'hidden': [{'id','name','reason'}]}."""
     seen = visible_permalinks(page)
@@ -64,6 +91,8 @@ def compare(api_rows, page, details=None):
     hidden = []
     paged = bool(MORE_RX.search(str(page or "")))
     sections = bool(SECTION_RX.search(str(page or "")))
+    totals = section_totals(page)   # Q2-H-1: the section says how many products it really holds
+    in_sections = sum(t for t, _codes_shown, _p in totals)
     for row in live:
         if _codes(row) & seen and (first is None or _codes(row) & first):
             continue
@@ -74,6 +103,8 @@ def compare(api_rows, page, details=None):
             reason = "unpublished (API detail lo published kaadu)"
         elif first is not None and _codes(row) & seen:
             reason = LOAD_MORE   # P2-C-1: in the page data, but not in the first list a buyer sees
+        elif totals and in_sections >= len(live) and any(p == "button" for _t, _c, p in totals):
+            reason = LOAD_MORE   # Q2-H-1: the products section holds every live product; this one is after the button
         elif paged:
             reason = "page lo 'load more' tarvata undi (max-per-page)"
         elif sections:
@@ -100,10 +131,17 @@ def profile_clicks(saved):
     if not rows:
         return ""
     names = "; ".join(str(h.get("name") or "")[:40] for h in rows)
-    paged = any(h.get("reason") == LOAD_MORE for h in rows)
-    steps = ("Gumroad → mee Profile page → Edit profile → Products section → settings → ee products tick "
-             "cheyandi" + (" + paiki drag cheyandi (first list lo ravali)" if paged else "") + " → Save")
-    return f"{steps}: {names}"
+    later = [h for h in rows if h.get("reason") == LOAD_MORE]
+    missing = [h for h in rows if h.get("reason") != LOAD_MORE]
+    # Q2-H-1: words from Gumroad's help article 'Build a website on Gumroad' (section editor in profile settings)
+    # and the public page data (products section, sort 'page_layout' = the seller's own order, 'Load more' button)
+    steps = []
+    if missing:
+        steps.append("Gumroad → Settings → Profile → section editor → Products section → ee products add cheyandi → Save")
+    if later:
+        steps.append("Gumroad → Settings → Profile → section editor → Products section → buyers modata chudalsina "
+                     "products ni paina pettandi (order = mee page layout) → Save; migatavi 'Load more' tho kanipistayi")
+    return " | ".join(steps) + f": {names}"
 
 
 def coverage(saved, todo_kinds=()):
@@ -176,6 +214,11 @@ def run(db_path=None, client=None, now=None, fetch=None):
         try:   # CUG-1: aid, design + truth scores and the near-copy advice for /hidden (read-only)
             __import__('hidden_actions').decorate(result, rows, db_path)
         except (ImportError, KeyError, TypeError, ValueError):
+            pass
+        try:   # Q2-A-1: each live product's own public page (cover, sample link, year, same title, page opens)
+            __import__('store_health').run(db_path, [r for r in rows if r.get("published") in (True, "true")],
+                                           fetch, now, result.get('public'))
+        except (ImportError, KeyError, TypeError, ValueError, OSError):
             pass
     except (APIError, OSError, ValueError) as error:
         result = dict(day=day, error=type(error).__name__)

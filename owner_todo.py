@@ -80,6 +80,13 @@ def _profile(db_path):
     if not hidden:
         return []
     clicks = public_store.profile_clicks(saved)   # P2-C-1: the exact clicks with every product name
+    later = [e for e in hidden if e.get('reason') == public_store.LOAD_MORE]
+    if len(later) == len(hidden):   # Q2-H-1: all of them ARE on the store page, after the 'Load more' button
+        return [_item('profile', 'sections', 55, f"Store page: {len(later)} products 'Load more' button venaka "
+                      f"(modata {saved.get('public', '?')} matrame kanipistayi)",
+                      'buyers scroll cheyyakapothe chudaru; ' + _short(clicks, 900), 'Todo done profile sections',
+                      'order marchesanu ani mark chestanu', '/hidden', 'list chustaru, emi maaradu',
+                      since=saved.get('day', ''))]
     return [_item('profile', 'sections', 75, f"Gumroad profile: {len(hidden)} product Sections lo add cheyyali",
                   'buyers store lo chudaleru; ' + _short(clicks, 900), 'Todo done profile sections',
                   'Sections add ayyayi ani mark chestanu', '/hidden', 'reasons chustaru, list ippudu untundi',
@@ -212,7 +219,11 @@ def _store(db_path):
     import gumroad_autolist as auto
     import listing_repairs
     out, by_aid = [], {}
+    with _connect(db_path) as conn:   # done marks from before Q2-F-1 (whole pack, by day)
+        old_done = dict(conn.execute("SELECT key, day FROM todo_done WHERE kind='store'"))
     for item in auto.get(listing_repairs.STORE_TODO_KEY, [], db_path) or []:
+        if item.get('done') or str(item.get('day', '')) <= str(old_done.get(str(item.get('aid')), '')):
+            continue   # Q2-F-1: parts the owner already did never come back; a NEW part is a new row
         by_aid.setdefault(item.get('aid'), []).append(item)   # P2-D-1: one row per pack, parts merged
     for aid, parts in by_aid.items():
         whats = ', '.join(dict.fromkeys(str(i.get('what', '')) for i in parts))
@@ -238,6 +249,12 @@ def _pins_rss(db_path):
     """P3-A-1: ONE row with the Pinterest RSS clicks after the website is LIVE (pinterest_rss.todo_rows)."""
     import pinterest_rss
     return pinterest_rss.todo_rows(db_path)
+
+
+def _health(db_path):
+    """Q2-A-1: store health of the live product pages, ONE row per problem type (store_health.todo_rows)."""
+    import store_health
+    return store_health.todo_rows(db_path)
 
 
 def _holds(db_path):
@@ -284,7 +301,7 @@ STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the produc
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
               'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates',
-              'pinsrss': 'Pinterest RSS'}
+              'pinsrss': 'Pinterest RSS', 'health': 'store health fixes'}
 
 
 def _age_days(since, now):
@@ -302,7 +319,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss):
+    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health):
         try:
             found += source(db_path)
         except Exception:
@@ -320,7 +337,7 @@ def _all(db_path=None, now=None):
         listed = None
     for item in found:
         age = _age_days(item['since'], now) if item['since'] else None
-        if (item['kind'], item['key']) in done:
+        if (item['kind'], item['key']) in done and item['kind'] != 'store':   # store rows hold only open parts
             item['bucket'] = 'done'
         elif item['auto']:
             item['bucket'] = 'auto'

@@ -18,20 +18,41 @@ def categories(client):
     return rows
 
 
-def category_fields(product, pack, rows):
+HINTS = ((r'social media|caption|content calendar', 'marketing social media templates'),
+         (r'budget|subscription|debt|saving', 'personal finance spreadsheets productivity'),
+         (r'resume|job application', 'career resume templates'),
+         (r'planner|tracker|checklist|journal', 'productivity planners templates'),
+         (r'invoice|inventory|business', 'business spreadsheets templates'))
+
+
+def subject_words(pack):
+    """(words of the pack's own product name, category hint words for it)."""
     import title_truth
+    name = title_truth.product_name(pack.pack)
+    hints = set()
+    for rx, extra in HINTS:
+        if re.search(rx, name, re.I):
+            hints.update(words(extra))
+    return words(name), hints
+
+
+def wrong_category(product, pack, rows):
+    """Q2-E-1: True when the live category is missing, not in the official list, or shares NO word with the
+    pack's product name or its hints (conservative: a near fit stays). No fitting official category -> the caller
+    asks the owner once, never a random one."""
+    current = str(product.get('category') or '')
+    ids = {str(r['id']) for r in rows}
+    if not product.get('taxonomy_id') or not current or str(product.get('taxonomy_id')) not in ids:
+        return True
+    subject, hints = subject_words(pack)
+    return not (words(current) & (subject | hints))
+
+
+def category_fields(product, pack, rows):
     # A private, explicit category is authoritative only when the API confirms its ID.
     selected = next((r for r in rows if str(r['id']) == str(pack.taxonomy_id)), None)
     if selected is None:
-        name = title_truth.product_name(pack.pack)
-        subject = words(name)
-        hints = set()
-        for rx, extra in ((r'social media|caption|content calendar', 'marketing social media templates'),
-                          (r'budget|subscription|debt|saving', 'personal finance spreadsheets productivity'),
-                          (r'resume|job application', 'career resume templates'),
-                          (r'planner|tracker|checklist|journal', 'productivity planners templates'),
-                          (r'invoice|inventory|business', 'business spreadsheets templates')):
-            if re.search(rx,name,re.I):hints.update(words(extra))
+        subject, hints = subject_words(pack)
         ranked = sorted(rows, key=lambda r: (-len(words(r['path']) & subject)*3-len(words(r['path']) & hints), r['path']))
         selected = next((r for r in ranked if words(r['path']) & (subject | hints)), None)
     if selected is None:
