@@ -59,14 +59,38 @@ FOLLOWER_KEY='sample_follower_drafts'
 
 
 def paid_link(url):
-    """P2-F-1: the paid product link used inside a free sample, tagged utm_source=sample / utm_medium=referral /
-    utm_campaign=sample so a sale that came from a sample can be told apart. Not a Gumroad product link: unchanged."""
+    """P2-F-1 / Q2-0B: the paid product link used inside a free sample, tagged utm_source=sample so a sale that came
+    from a sample can be told apart. Only utm_source is kept: the link must fit on ONE line of the sample PDF's
+    full-version page (the long utm_medium/utm_campaign form wrapped and broke the PDF link check). Not a Gumroad
+    product link: unchanged."""
     import utm
+    from urllib.parse import parse_qsl,urlencode,urlsplit,urlunsplit
     try:
         checked=utm.product_url(url,'site','sample')   # the canonical checks (https Gumroad /l/ link, no personal data)
     except ValueError:
         return url
-    return checked.replace('utm_source=site','utm_source='+SAMPLE_SOURCE,1).replace('utm_medium=website','utm_medium=referral',1)
+    parts=urlsplit(checked)
+    kept=[(k,v) for k,v in parse_qsl(parts.query,keep_blank_values=True) if k.lower() not in ('utm_source','utm_medium','utm_campaign')]
+    kept.append(('utm_source',SAMPLE_SOURCE))
+    return urlunsplit((parts.scheme,parts.netloc,parts.path,urlencode(kept),parts.fragment))
+
+
+def pdf_has_link(pdf_bytes, link):
+    """The whole link is printed in the PDF: in one text line, or split over consecutive lines by the PDF wrapper
+    (pdf_design.wrap_text splits a long word). Only text drawn with the PDF writer's Tj lines counts."""
+    import re
+    raw=pdf_bytes.decode('latin-1')
+    if link in raw:return True
+    pieces=[m.replace('\\(','(').replace('\\)',')').replace('\\\\','\\') for m in re.findall(r'\((.*?)(?<!\\)\) Tj ET',raw)]
+    for start,piece in enumerate(pieces):
+        if not piece or not link.startswith(piece):continue
+        joined=piece
+        for nxt in pieces[start+1:]:
+            if joined==link:break
+            if not nxt or not link.startswith(joined+nxt):break
+            joined+=nxt
+        if joined==link:return True
+    return False
 
 
 def ends_with_paid_link(description, paid_url):
@@ -108,7 +132,7 @@ def check(folder, paid_url):
     if len(sample_pdf.pdf_pages(Path(folder)/'sample.pdf'))!=3:raise ValueError('Sample must have three pages')
     with zipfile.ZipFile(Path(folder)/'product.zip') as archive:
         if paid_url not in archive.read('README.txt').decode():raise ValueError('Full version link missing')
-    if paid_url not in (Path(folder)/'sample.pdf').read_bytes().decode('latin-1'):
+    if not pdf_has_link((Path(folder)/'sample.pdf').read_bytes(),paid_url):
         raise ValueError('Full version PDF link missing')
 
 

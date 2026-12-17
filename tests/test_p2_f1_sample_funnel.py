@@ -34,7 +34,7 @@ class SampleFunnel(unittest.TestCase):
 
     def test_paid_link_is_tagged_sample(self):
         link = gumroad_samples.paid_link(PAID)
-        self.assertEqual(link, PAID + "?utm_source=sample&utm_medium=referral&utm_campaign=sample")
+        self.assertEqual(link, PAID + "?utm_source=sample")   # Q2-0B: short form so the link fits one sample PDF line
         self.assertEqual(gumroad_samples.paid_link(link), link)                      # idempotent
         self.assertEqual(gumroad_samples.paid_link("https://example.com/x"), "https://example.com/x")
 
