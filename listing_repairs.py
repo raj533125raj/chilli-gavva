@@ -278,9 +278,13 @@ def truth_plan_full(product, folder, live=()):
     text = file_facts.description(facts)
     sample = [a for a in re.findall(r'<a\s[^>]*>[^<]*</a>', old_description) if 'sample' in a.lower()]
     description = _html(text) + ''.join('\n<p>' + a + '</p>' for a in sample[:1])
+    import listing_crosssell   # Q2-D-1: the one 'Goes well with' line stays at the end
     items = [m.group(0) for m in BUNDLE_LINE.finditer(stale_items or old_description)]
     if items:   # a bundle page keeps its numbered list of single-pack links
         description += '\n<p>' + '<br>'.join(items) + '</p>'
+    kept = listing_crosssell.LINE_RX.search(old_description)
+    if kept:
+        description += '\n' + kept.group(0).strip()
     if description != old_description:
         fields['description'] = description
     return fields, reasons, note
@@ -661,6 +665,11 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             try:   # Q2-C-1: title round 2 by real views, after every truth repair, same cap and read-back
                 import title_round2
                 changed += [pid for pid, _what in title_round2.run(client, details, db_path, products_dir, now)]
+            except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
+                pass
+            try:   # Q2-D-1: one 'Goes well with' line to a product visible on the store page, same cap
+                import listing_crosssell
+                changed += listing_crosssell.run(client, details, db_path, products_dir, now)
             except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
                 pass
         save_truth_progress(details, db_path, products_dir, now)   # B12-E

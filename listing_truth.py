@@ -51,7 +51,8 @@ def _title_case(text):
 
 
 def _plain(value):
-    text = html.unescape(re.sub(r"<[^>]+>", " ", str(value or "")))
+    import listing_crosssell   # Q2-D-1: the 'Goes well with' line names ANOTHER live product: not this page's claims
+    text = html.unescape(re.sub(r"<[^>]+>", " ", listing_crosssell.strip(value)))
     return re.sub(r"\s+", " ", text).strip()
 
 
