@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-17T00:01:45Z",
+ "generated_at": "2026-12-17T00:14:14Z",
  "llm": {
-  "calls_today": 0,
+  "calls_today": 6,
   "cap": 500
  },
  "agents": [
@@ -259,18 +259,6 @@
    "title": "Draft #187"
   },
   {
-   "id": 189,
-   "ts": "2026-12-16T00:02:18.854559",
-   "kind": "public_draft",
-   "title": "Draft #189"
-  },
-  {
-   "id": 190,
-   "ts": "2026-12-16T00:02:18.858718",
-   "kind": "public_draft",
-   "title": "Draft #190"
-  },
-  {
    "id": 191,
    "ts": "2026-12-16T09:31:20.405585+00:00",
    "kind": "public_draft",
@@ -311,6 +299,12 @@
    "ts": "2026-12-16T18:37:39.514806",
    "kind": "site_article",
    "title": "Draft #197"
+  },
+  {
+   "id": 198,
+   "ts": "2026-12-17T00:10:51.155647",
+   "kind": "public_draft",
+   "title": "Draft #198"
   }
  ],
  "worker": {
@@ -442,42 +436,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-16T23:33:53Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.23; messages today 0",
+ "robot_health": "Save 2026-12-17T00:03:06Z; last failed tests (Failed tests: test_cub1_voice.InboxTests.test_voice_talk_same_as_typed); fallbacks today 0; test minutes 0.388; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
-   "state": "down",
-   "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-17T00:01:45Z"
+   "state": "up",
+   "reason": "Latest request succeeded",
+   "checked_at": "2026-12-17T00:14:14Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-17T00:01:45Z"
+   "checked_at": "2026-12-17T00:14:14Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-17T00:01:45Z"
+   "checked_at": "2026-12-17T00:14:14Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-17T00:01:45Z"
+   "checked_at": "2026-12-17T00:14:14Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-17T00:01:45Z"
+   "checked_at": "2026-12-17T00:14:14Z"
   }
  ],
  "minutes": {
@@ -731,15 +725,15 @@
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 516
+   "count": 522
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 308
+   "count": 310
   },
   {
    "reason": "Target audience unclear",
-   "count": 298
+   "count": 303
   },
   {
    "reason": "Risky or prohibited claim",
@@ -751,8 +745,8 @@
   }
  ],
  "report": {
-  "drafts_made": 0,
-  "drafts_waiting": 18,
+  "drafts_made": 1,
+  "drafts_waiting": 17,
   "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
@@ -863,63 +857,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 0,
+   "calls_used_today": 6,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2473,10 +2467,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-17T00:01:45Z",
-  "last_run_end": "2026-12-17T00:01:45Z",
+  "last_run_start": "2026-12-17T00:14:14Z",
+  "last_run_end": "2026-12-17T00:14:14Z",
   "runner": "github-actions",
-  "run_id": "49936688892"
+  "run_id": "49938529483"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2502,7 +2496,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-17",
-  "summary": "5 tasks completed; 1 approvals reviewed; 1 products built.",
+  "summary": "5 tasks completed; 3 approvals reviewed; 1 products built.",
   "items_done": [
    "Review completed",
    "Research completed",
@@ -2865,12 +2859,12 @@
  ],
  "office_requests": [],
  "scout_ideas_count": {
-  "total": 101,
-  "pending": 2,
+  "total": 102,
+  "pending": 3,
   "approved": 70
  },
  "trend_items_count": {
-  "total": 410,
+  "total": 420,
   "proposed": 0,
   "approved": 0
  },
