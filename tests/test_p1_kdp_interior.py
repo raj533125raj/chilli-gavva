@@ -70,7 +70,9 @@ class Builds(unittest.TestCase):
         for (kind, trim), folder in self.folders.items():
             text = " ".join(t for page in truth_check._pdf_pages(str(folder / "interior.pdf"))
                             for *_, t in page["items"])
-            self.assertNotRegex(text, r"\b20\d{2}\b")
+            # Q1-G-1 reason: habit_tracker_2027 is a dated book (must print 2027; test_q1_kdp_round2 checks its dates).
+            years = set(re.findall(r"\b20\d{2}\b", text))
+            self.assertEqual(years, {"2027"} if kind == "habit_tracker_2027" else set(), kind)
             self.assertNotRegex(text, r"[$€£₹]|\bprice\b")
 
     def test_rebuild_replaces_cleanly(self):

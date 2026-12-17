@@ -29,7 +29,10 @@ GUTTER_TABLE = ((150, 0.375), (300, 0.5), (500, 0.625), (700, 0.75), (828, 0.875
 OUTER_MIN_IN = 0.25          # no bleed
 SAFETY_IN = 0.125            # added to every KDP minimum
 OUTER_IN = 0.5               # top / bottom / outside used here (twice the minimum)
-KINDS = ("habit_tracker", "weekly_planner")
+KINDS = ("habit_tracker", "weekly_planner", "habit_tracker_2027", "budget_notebook")   # Q1-G-1: last two
+YEAR_2027 = 2027
+TITLES = {"habit_tracker": "Habit Tracker Journal", "weekly_planner": "Weekly Planner Notebook",
+          "habit_tracker_2027": "2027 Habit Tracker Journal", "budget_notebook": "Budget Notebook"}
 INK = {"paper": "#ffffff", "ink": "#1f2933", "muted": "#5f6b73", "line": "#9aa5ab", "soft": "#e9eef1"}
 PT = 72.0
 
@@ -80,6 +83,21 @@ def _plan(kind, trim):
         body = [(f"habit:{m}:{a}", ("habit", a, b)) for m in range(1, 13) for a, b in halves]
     elif kind == "weekly_planner":
         body = [(f"week:{n}", ("week", n)) for n in range(1, 53)]
+    elif kind == "habit_tracker_2027":
+        # Q1-G-1: real 2027 months: each month's true day count and weekday letters (calendar module)
+        import calendar
+        body = []
+        for m in range(1, 13):
+            last = calendar.monthrange(YEAR_2027, m)[1]
+            halves = [(1, last)] if big else [(1, 16), (17, last)]
+            body += [(f"habit27:{m}:{a}", ("habit27", m, a, b)) for a, b in halves]
+        body += [("review27", ("review27",))]
+    elif kind == "budget_notebook":
+        # Q1-G-1: record-keeping only; no amounts printed, no currency sign, no advice
+        body = [("goals", ("goals",))]
+        for m in range(1, 13):
+            body += [(f"budget:{m}", ("budget", m)), (f"spend:{m}", ("spend", m))]
+        body += [("year_summary", ("year_summary",))]
     else:
         raise ValueError(f"unknown kind {kind!r}")
     keys = [("title", ("title",)), ("how", ("how",))] + body
@@ -95,7 +113,9 @@ def _draw(book, number, key, job, box):
     if what == "title":
         mid = (x0 + x1) / 2
         p.text_center(mid, y1 - (y1 - y0) * 0.35, book.title, 22, True)
-        p.text_center(mid, y1 - (y1 - y0) * 0.35 - 30, "Undated - start any month", 11, False, "muted")
+        p.text_center(mid, y1 - (y1 - y0) * 0.35 - 30,
+                      "January - December 2027" if book.kind == "habit_tracker_2027" else "Undated - start any month",
+                      11, False, "muted")
         p.text(x0, y0 + 60, "This book belongs to", 10, False, "muted")
         p.line(x0, y0 + 40, x1, y0 + 40, "line", 0.6)
         return p
@@ -106,6 +126,18 @@ def _draw(book, number, key, job, box):
                  "Fill one small box each day you do the habit.",
                  "Look back at the end of the month and keep what works."]
                 if book.kind == "habit_tracker" else
+                ["Each month of 2027 already has its dates and weekday letters.",
+                 "List up to ten habits in the left column.",
+                 "Fill one small box each day you do the habit.",
+                 "Use the year review page in December."]
+                if book.kind == "habit_tracker_2027" else
+                ["Write your money goals on the first page.",
+                 "Each month, plan income and bills first.",
+                 "Log spending on the page after the plan.",
+                 "Tick each bill when it is paid.",
+                 "Fill the year summary in December.",
+                 "This is a record book, not advice."]
+                if book.kind == "budget_notebook" else
                 ["Write the dates of the week at the top of each page.",
                  "Plan each day in its own box.",
                  "Use the notes lines for lists and reminders.",
@@ -147,8 +179,89 @@ def _draw(book, number, key, job, box):
             p.rect(x0, y - cell + 4, x1 - x0, cell - 4, "line", 0.6)
             p.text(x0 + 6, y - 14, name, 9.5, True, "muted")
         return p
+    if what == "habit27":
+        return _habit27(p, job, box)
+    if what in ("goals", "budget", "spend", "year_summary", "review27"):
+        return _record(p, job, box)
     p.text(x0, y1 - 18, "Notes", 14, True)
     _lines(p, x0, x1, y1 - 46, y0 + 26)
+    return p
+
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+
+
+def _habit27(p, job, box):
+    """A dated 2027 habit grid: real day numbers with their weekday letter (Mon = M)."""
+    import calendar
+    x0, y0, x1, y1 = box
+    _w, m, a, b = job
+    p.text(x0, y1 - 18, f"{MONTHS[m - 1]} 2027", 14, True)
+    p.text_right(x1, y1 - 18, f"Days {a}-{b}", 10, False, "muted")
+    days = b - a + 1
+    label_w = min(120.0, (x1 - x0) * 0.32)
+    col = (x1 - x0 - label_w) / days
+    top, rows = y1 - 58, 10
+    row_h = min(34.0, (top - (y0 + 120)) / rows)
+    for i in range(days):
+        cx = x0 + label_w + i * col + col / 2
+        p.text_center(cx, top + 16, "MTWTFSS"[calendar.weekday(YEAR_2027, m, a + i)], 7, False, "muted")
+        p.text_center(cx, top + 5, str(a + i), 7.5, False, "muted")
+    p.text(x0, top + 5, "Habit", 9, True, "muted")
+    for r in range(rows + 1):
+        y = top - r * row_h
+        p.line(x0, y, x1, y, "line", 0.6)
+    for i in range(days + 1):
+        cx = x0 + label_w + i * col
+        p.line(cx, top, cx, top - rows * row_h, "line", 0.4)
+    p.text(x0, top - rows * row_h - 24, "Notes", 11, True)
+    _lines(p, x0, x1, top - rows * row_h - 44, y0 + 26)
+    return p
+
+
+def _table(p, x0, x1, top, bottom, heads, step=22.0):
+    """Ruled table with column headings; columns share the width (first column twice as wide)."""
+    units = len(heads) + 1
+    widths = [(x1 - x0) * (2 if i == 0 else 1) / units for i in range(len(heads))]
+    x = x0
+    for head, w in zip(heads, widths):
+        p.text(x + 3, top - 12, head, 8.5, True, "muted")
+        x += w
+    y = top - 18
+    p.line(x0, y, x1, y, "line", 0.8)
+    while y - step >= bottom:
+        y -= step
+        p.line(x0, y, x1, y, "line", 0.5)
+    x = x0
+    for w in widths[:-1]:
+        x += w
+        p.line(x, top - 18, x, y, "line", 0.4)
+    return y
+
+
+def _record(p, job, box):
+    x0, y0, x1, y1 = box
+    what = job[0]
+    if what == "goals":
+        p.text(x0, y1 - 18, "My money goals", 14, True)
+        _table(p, x0, x1, y1 - 40, y0 + 26, ["Goal", "Target date", "Why it matters"], 26.0)
+    elif what == "budget":
+        p.text(x0, y1 - 18, f"Month plan: {MONTHS[job[1] - 1]}", 14, True)
+        mid = y1 - (y1 - y0) * 0.36
+        p.text(x0, y1 - 40, "Income", 11, True)
+        _table(p, x0, x1, y1 - 46, mid + 10, ["Source", "Expected", "Received"])
+        p.text(x0, mid - 6, "Bills", 11, True)
+        _table(p, x0, x1, mid - 12, y0 + 26, ["Bill", "Due date", "Amount", "Paid"])
+    elif what == "spend":
+        p.text(x0, y1 - 18, f"Spending log: {MONTHS[job[1] - 1]}", 14, True)
+        _table(p, x0, x1, y1 - 40, y0 + 26, ["What", "Date", "Category", "Amount"])
+    elif what == "year_summary":
+        p.text(x0, y1 - 18, "Year summary", 14, True)
+        _table(p, x0, x1, y1 - 40, y0 + 26, ["Month", "Income", "Bills", "Spent", "Saved"], 24.0)
+    else:   # review27
+        p.text(x0, y1 - 18, "2027 habit review", 14, True)
+        _table(p, x0, x1, y1 - 40, y0 + 26, ["Habit", "Kept", "Dropped", "Next year"], 26.0)
     return p
 
 
@@ -192,7 +305,9 @@ def build(kind, trim, out_dir, title=None):
     out_dir = Path(out_dir)
     if any(part in ("gumroad-upload", "upload") for part in out_dir.resolve().parts):
         raise ValueError("KDP interiors are private: never inside an upload folder")
-    title = title or ("Habit Tracker Journal" if kind == "habit_tracker" else "Weekly Planner Notebook")
+    if kind not in KINDS:
+        raise ValueError(f"unknown kind {kind!r}")
+    title = title or TITLES[kind]
     plan = _plan(kind, trim)
     if len(plan) > MAX_PAGES[trim]:
         raise ValueError(f"{len(plan)} pages is over KDP's {MAX_PAGES[trim]} for {trim}")
