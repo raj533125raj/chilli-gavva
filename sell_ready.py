@@ -65,8 +65,10 @@ SELLABLE_MIN_SCORE = 85
 ALMOST_MIN_SCORE = 65
 
 # Regex for detecting money / currency amounts (strictly forbidden)
+# Q1-0B: "Rs" must be its own word: "Teachers 2027" / "Business Owners 2027" read as "rs 2" (rupees) and
+# stopped every 2027 planner for those buyers. "Rs 500", "Rs.500", "Rs500", "500 Rs" are still caught.
 CURRENCY_RE = re.compile(
-    r"(?:\$|₹|\b(?:USD|INR|EUR|GBP)\b|Rs\.?)\s*\d|\d[\d,.]*\s*(?:\$|₹|\b(?:USD|INR|EUR|GBP)\b|Rs\.?)",
+    r"(?:\$|₹|\b(?:USD|INR|EUR|GBP)\b|(?<![a-z])Rs\.?)\s*\d|\d[\d,.]*\s*(?:\$|₹|\b(?:USD|INR|EUR|GBP)\b|(?<![a-z])Rs\b\.?)",
     re.IGNORECASE,
 )
 

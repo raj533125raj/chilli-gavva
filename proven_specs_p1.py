@@ -101,7 +101,9 @@ def specs(_sheet, _planner, _notion=None):
                  [("Adults", "adults building new habits in the new year"),
                   ("Students", "students building study and sleep routines")],
                  ["habit tracker", "2027 planner", "printable planner", "habit grid", "new year goals"],
-                 extra_inside=("Year overview page for 2027", "12 monthly calendar pages for 2027")),
+                 # Q1-0B: no "for 2027" here: the rules Checker reads "for <words>" as the buyer, and a 4th 2027 planner in
+                 # one week then lost 25 points as a "repeated audience phrase ('2027')".
+                 extra_inside=("2027 year overview page", "12 monthly calendar pages, January to December 2027")),
     ]
 
 

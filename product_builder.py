@@ -1139,7 +1139,13 @@ def _slug(text, maxlen=40, whole_words=False):
         # Q1-0B: buyer file names end on a whole word. "...-monthly-routine-pl-A4.pdf" made every true
         # listing title read "Routine Pl" and run past 70 characters, so autolist could never pick the pack.
         cut = cut.rsplit("-", 1)[0]
+    while whole_words and len(full) > maxlen and "-" in cut and cut.rsplit("-", 1)[1] in _SLUG_TAIL_WORDS:
+        # "...-monthly-exam-and" made the true title read "Exam and and Monday Start" (clean text gate).
+        cut = cut.rsplit("-", 1)[0]
     return cut or "product"
+
+
+_SLUG_TAIL_WORDS = {"and", "or", "of", "for", "with", "to", "the", "a", "an", "in", "on", "by"}
 
 
 def _sheet_name(text):
