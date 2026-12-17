@@ -3,7 +3,8 @@
 Read-only. Uses the prepared site (products/listed-site, the same files publish.yml ships) and plain GETs of
 OUR OWN public URLs plus the Gumroad product links on them (no login, no cookies, bounded):
 
-  pages      every sitemap URL answers 200 (not only the pages the home page links to)
+  pages      every sitemap URL answers 200 (not only the pages the home page links to); product pages counted
+  seo        Q3-A-1: the LIVE robots.txt points to sitemap.xml and blocks nothing; sitemap.xml is a valid urlset
   products   every Gumroad product link on those pages: 404 / 410 / "page not found" = broken; timeout = unknown
   required   home, privacy, contact, FAQ, licence, refund pages exist in the build
   mobile     375 px phone: viewport meta, images can shrink (max-width:100%), no fixed width wider than 375 px,
@@ -121,6 +122,51 @@ def live_tags(base, fetch, db_path=None):
     return {k: ('live' if v in head else 'missing') for k, v in tags.items()}
 
 
+def seo_files_live(base, fetch):
+    """Q3-A-1: the LIVE robots.txt + sitemap.xml are valid ([] = fine).
+    robots.txt: answers 200, has 'Sitemap: <base>/sitemap.xml', does not block the whole site.
+    sitemap.xml: answers 200, parses as a sitemaps.org <urlset> with at least one <loc>, every <loc> on our base."""
+    import xml.etree.ElementTree as ET
+    problems = []
+    try:
+        code, body = fetch(base + '/robots.txt')
+    except (OSError, ValueError):
+        code, body = 0, ''
+    lines = [line.strip() for line in str(body).splitlines()]
+    if code != 200:
+        problems.append(f'robots.txt not 200 ({code or "no answer"})')
+    else:
+        if 'Sitemap: ' + base + '/sitemap.xml' not in lines:
+            problems.append('robots.txt: no Sitemap line')
+        if any(re.fullmatch(r'Disallow:\s*/', line, re.I) for line in lines):
+            problems.append('robots.txt blocks the whole site')
+    try:
+        code, body = fetch(base + '/sitemap.xml')
+    except (OSError, ValueError):
+        code, body = 0, ''
+    if code != 200:
+        problems.append(f'sitemap.xml not 200 ({code or "no answer"})')
+        return problems
+    namespace = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+    try:
+        root = ET.fromstring(str(body).encode('utf-8'))
+    except ET.ParseError:
+        return problems + ['sitemap.xml is not valid XML']
+    if root.tag != namespace + 'urlset':
+        return problems + ['sitemap.xml has no <urlset>']
+    locs = [(loc.text or '').strip() for loc in root.iter(namespace + 'loc')]
+    if not locs:
+        problems.append('sitemap.xml lists no pages')
+    elif any(not loc.startswith(base + '/') for loc in locs):
+        problems.append('sitemap.xml has a link outside the site')
+    return problems
+
+
+def product_pages(urls):
+    """Q3-A-1: the product pages among page URLs (listed-N and sample-N pages)."""
+    return [u for u in urls if re.search(r'/(?:listed|sample)-\d+/$', u)]
+
+
 def verify_lines(db_path=None, products_dir=None):
     """Lines for /site verify (status): per engine, saved -> in the prepared site -> live -> what to click."""
     import google_verification
@@ -157,13 +203,16 @@ def run(db_path=None, fetch=None, site_dir=None, now=None):
         import site_health
         fetch = site_health.http_get
     ok, bad, broken = live_check(urls, fetch)
+    seo = seo_files_live(base, fetch)
     verify = live_tags(base, fetch, db_path)
     mobile = mobile_problems(site) if site.is_dir() else ['prepared site missing']
     missing = missing_pages(site) if site.is_dir() else list(REQUIRED)
     text = cowork_text()
+    product_urls = product_pages(urls)
     row = {'day': auto.local_day(now), 'pages_ok': len(ok), 'pages_bad': bad[:10], 'products_broken': broken[:10],
-           'mobile': mobile[:10], 'missing': missing, 'cowork_used': text['used'], 'cowork_held': text['held'],
-           'verify': verify, 'ok': not (bad or broken or mobile or missing)}
+           'product_pages': len(product_urls), 'product_pages_ok': len([u for u in product_urls if u in ok]),
+           'seo': seo, 'mobile': mobile[:10], 'missing': missing, 'cowork_used': text['used'],
+           'cowork_held': text['held'], 'verify': verify, 'ok': not (bad or broken or seo or mobile or missing)}
     auto.put(STATE_KEY, row, db_path)
     return row
 
@@ -180,12 +229,15 @@ def status_line(db_path=None):
     if not row:
         return ''
     if row.get('ok'):
-        return f"Launch check {row.get('day', '')}: ✅ {row.get('pages_ok', 0)} pages 200, phone layout OK"
+        return (f"Launch check {row.get('day', '')}: ✅ {row.get('pages_ok', 0)} pages 200 "
+                f"({row.get('product_pages_ok', 0)} product pages), sitemap + robots OK, phone layout OK")
     parts = []
     if row.get('pages_bad'):
         parts.append(f"{len(row['pages_bad'])} pages not 200")
     if row.get('products_broken'):
         parts.append(f"{len(row['products_broken'])} store links broken")
+    if row.get('seo'):
+        parts.append(row['seo'][0])
     if row.get('mobile'):
         parts.append(f"{len(row['mobile'])} phone problems")
     if row.get('missing'):
