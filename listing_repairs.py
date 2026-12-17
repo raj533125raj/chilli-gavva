@@ -658,6 +658,11 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 changed += gumroad_bundles.repair_queued(client, db_path, products_dir, now)
             except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
                 pass
+            try:   # Q2-C-1: title round 2 by real views, after every truth repair, same cap and read-back
+                import title_round2
+                changed += [pid for pid, _what in title_round2.run(client, details, db_path, products_dir, now)]
+            except (APIError, OSError, ValueError, KeyError, sqlite3.Error, ImportError):
+                pass
         save_truth_progress(details, db_path, products_dir, now)   # B12-E
         # Snapshot only counts actually read and confirmed. No hardcoded live product count.
         rows = [audit.audit_product(p, audit.local_pack(p, db_path, auto.selltest.products_root(products_dir))) for p in details]
