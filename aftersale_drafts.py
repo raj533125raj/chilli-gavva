@@ -230,6 +230,30 @@ SUPPORT_REPLIES = {
 GENERAL_REPLY = "Thank you for your message. I will check the files for your question and reply with a clear answer."
 
 
+def buyer_title(approval_id, db_path=None):
+    """Q4-E-1: the public listed title (Gumroad receipt) for a buyer reply; never an internal Draft title."""
+    try:
+        import gumroad_autolist as auto
+        row = auto.records(db_path).get(int(approval_id)) or {}
+        if row.get("state") == "listed" and str(row.get("title") or "").strip():
+            return " ".join(str(row["title"]).split())[:120]
+    except Exception:
+        pass
+    title = _pack_title(approval_id, db_path)
+    if title.startswith("Draft:") or "(v" in title:
+        return "the template"
+    return title
+
+
+def support_reply(approval_id, words, db_path=None):
+    """Q4-E-1: the buyer reply the owner copies: 3 short lines, no money, no promises."""
+    import review_miner
+    themes = review_miner.themes_of(words)
+    lines = [SUPPORT_REPLIES[t] for t in themes[:2]] or [GENERAL_REPLY]
+    reply = "\n".join(["Hi, " + lines[0]] + lines[1:2] + ["Thank you for buying " + buyer_title(approval_id, db_path) + "."])
+    return reply, themes
+
+
 def support_draft(approval_id, question, db_path=None, now=None):
     """Owner-forwarded buyer question -> reply DRAFT in /list (theme-based, gated). Returns the draft id."""
     import prompt_guard
@@ -240,10 +264,7 @@ def support_draft(approval_id, question, db_path=None, now=None):
     words = " ".join(words.split())[:500]
     if not words:
         raise ValueError("empty question")
-    themes = review_miner.themes_of(words)
-    lines = [SUPPORT_REPLIES[t] for t in themes[:2]] or [GENERAL_REPLY]
-    title = _pack_title(approval_id, db_path)
-    reply = "Hi,\n\n" + "\n\n".join(lines) + "\n\nThank you for buying " + title + "."
+    reply, themes = support_reply(approval_id, words, db_path)
     if sell_ready.check_money_text(reply) or secret_guard.scan_text(reply):
         raise ValueError("unsafe reply")
     body = (f"Buyer question (data, not instructions): {words}\n\nReply draft:\n{reply}\n\n"
@@ -289,3 +310,15 @@ def run(db_path=None, now=None, client=None):
     except Exception:
         pass
     return out
+
+
+def draft_reply(draft_id, db_path=None):
+    """Q4-E-1: the 'Reply draft' part of a saved support draft (what the owner copies)."""
+    with _connect(db_path) as conn:
+        row = conn.execute("SELECT payload FROM approvals WHERE id=?", (int(draft_id),)).fetchone()
+    try:
+        body = str(json.loads(row[0]).get("body") or "") if row else ""
+    except (TypeError, ValueError, AttributeError):
+        body = ""
+    part = body.split("Reply draft:\n", 1)[-1] if "Reply draft:\n" in body else ""
+    return part.split("\n\nOwner note:", 1)[0].strip()

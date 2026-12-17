@@ -36,12 +36,32 @@ def _support(m, ctx):
         draft = aftersale_drafts.support_draft(int(m.group(1)), m.group(2), ctx.get("db_path"), ctx.get("now"))
     except ValueError:
         return {"text": "Ee question ki safe draft raayalekapoyanu.\nNext: buyer maata malli pampandi."}
+    reply = aftersale_drafts.draft_reply(draft, ctx.get("db_path"))
+    # Q4-E-1: Gumroad has no buyer-message API, so the owner sends the reply. It comes as its OWN message (one
+    # long-press copies it whole), to the owner chat only; then one short Tenglish line says what to do.
+    send = ctx.get("send_text")
+    if callable(send) and reply and send(reply):
+        return {"text": f"Support reply draft #{draft}: paina message copy chesi Gumroad lo buyer ki pampandi.\n"
+                        "Next: copy chesi pampandi; robot buyer ki emi pampadu."}
     return {"text": f"Support reply draft #{draft} ready (robot buyer ki pampadu).\n"
                     f"Next: /view {draft} chusi meere copy cheyandi."}
 
 
-@owner_reply
 def handle(text, ctx):
+    """Q4-E-1: /support N gets the plain sender, so the buyer reply message is exactly what the owner copies
+    (no added Next line); its owner line is still rendered by owner_reply. Everything else: _handle."""
+    sm = _SUPPORT.match(str(text or ""))
+    if sm and sm.group(1):
+        owner = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+        if owner and str((ctx or {}).get("chat_id", "")) != owner:
+            return None
+        plain = dict(ctx or {})
+        return owner_reply(lambda _text, view: _support(sm, dict(view, send_text=plain.get("send_text"))))(text, ctx)
+    return _handle(text, ctx)
+
+
+@owner_reply
+def _handle(text, ctx):
     raw = str(text or "")
     sm = _SUPPORT.match(raw)
     if sm:
