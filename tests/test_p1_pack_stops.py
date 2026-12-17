@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import checker
 import draft_writer
 import guardrails
+import mockups
 import product_council
 import product_pipeline
 import p1_pack_stops
@@ -143,6 +144,16 @@ class SevenDays(World):
         self.assertTrue(all(n >= 4 for n in per_day[:days_with_supply]), per_day)
         self.assertEqual(sum(per_day), min(28, len(supply)), per_day)      # no approved Draft stopped
         self.assertEqual(listed, 14)
+
+    @unittest.skipUnless(mockups.available(),
+                         "needs poppler pdftoppm: without it week_supply leaves the PDF planner kinds out, so the "
+                         "7-day test above runs on sheets + Notion only (Q1-0B: 3 bugs hid there; see "
+                         "docs/Q1-CLOUD-TESTS.md)")
+    def test_week_supply_has_the_pdf_kinds(self):
+        """Made visible: the 7-day buffer test covers the PDF planners only where poppler exists."""
+        agents = {agent for agent, _text in week_supply()}
+        self.assertIn(AGENT_OF["planner"], agents)
+        self.assertIn(AGENT_OF["dated_planner"], agents)
 
 
 class Reproducer(unittest.TestCase):

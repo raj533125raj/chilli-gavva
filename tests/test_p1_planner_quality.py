@@ -90,7 +90,8 @@ class PlannerQuality(unittest.TestCase):
     def test_visual_qa_zero_flags(self):
         import visual_qa
         if not visual_qa.available():
-            self.skipTest("needs poppler (the robot's cloud run installs it)")
+            self.skipTest("needs poppler pdftoppm + pdftotext: visual QA renders every page to a picture and reads its "
+                          "text (cloud CI installs poppler-utils; see docs/Q1-CLOUD-TESTS.md)")
         with tempfile.TemporaryDirectory() as out:
             flags = []
             for pdf in sorted(self.folder.glob("digital_planner*.pdf")):

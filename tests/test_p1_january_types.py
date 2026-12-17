@@ -116,7 +116,8 @@ class NormalPath(unittest.TestCase):
         _aid, why = self.draft("habit_2027", "2027 Planners Agent")
         self.assertIn("2027 Habit Tracker", why)
 
-    @unittest.skipUnless(mockups.available(), "needs Pillow and poppler (the robot's cloud run installs it)")
+    @unittest.skipUnless(mockups.available(),
+                     "needs poppler pdftoppm: a PDF pack's listing pictures are real pages rendered by pdftoppm, and the kit stage stops without them (cloud CI installs poppler-utils; see docs/Q1-CLOUD-TESTS.md)")
     def test_habit_tracker_end_to_end(self):
         aid, _why = self.draft("habit_2027", "2027 Planners Agent")
         listing = self.build(aid)

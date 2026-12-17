@@ -88,7 +88,8 @@ class JanuaryProducts(unittest.TestCase):
         self.assertIn("Interview Notes", listing)
         self.assertNotRegex(listing.lower(), r"get (?:the )?job|guarantee")
 
-    @unittest.skipUnless(mockups.available(), "needs Pillow and poppler (the robot's cloud run installs it)")
+    @unittest.skipUnless(mockups.available(),
+                     "needs poppler pdftoppm: a PDF pack's listing pictures are real pages rendered by pdftoppm, and the kit stage stops without them (cloud CI installs poppler-utils; see docs/Q1-CLOUD-TESTS.md)")
     def test_new_year_2027_planner(self):
         pack, listing = self.ship("2027 Goals And Monthly Routine", "2027 Planners Agent")
         self.assertIn("2027", listing)
