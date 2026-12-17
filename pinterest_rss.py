@@ -18,6 +18,7 @@ What this module does (nothing is posted by the robot; Pinterest pulls the feed 
 
 Pin image: the owner-approved Pin design (pin_designs pin-A.png, /pics approved) when it exists; otherwise the
 approved site cover placed unchanged on a plain 1000x1500 white canvas (no new text, no new design).
+Q3-F-1: Pin design 2 (text-first, pin_text) is a second item per product ONLY when the owner approved it on /pics.
 The ADHD board is never used for a feed (no condition claims): those packs go to the worksheets board.
 """
 import datetime as dt
@@ -165,6 +166,11 @@ def build(site, models, base, db_path=None, now=None, products_dir=None):
     first = dict(state.get('first') or {})
     stamp = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc)
     approved = _approved_pins(db_path)
+    try:   # Q3-F-1: Pin design 2 (text-first) only after the owner approved that exact picture on /pics
+        import pin_text
+        text_pins = pin_text.approved_pins(db_path)
+    except Exception:
+        text_pins = {}
     visible = [m for m in models if m.get('pack_id') is not None and m.get('url') and not _hidden(m['pack_id'], db_path)]
     try:   # P3-G-1: checked Cowork pin texts, one new per product per day, as extra feed items
         import pin_queue
@@ -196,6 +202,23 @@ def build(site, models, base, db_path=None, now=None, products_dir=None):
             'guid': f'pack-{int(aid)}-{hashlib.sha256(data).hexdigest()[:12]}',
             'first': first[str(aid)], 'pubDate': format_datetime(dt.datetime.fromisoformat(first[str(aid)])),
             'image': base + '/' + FOLDER + '/' + name, 'length': len(data)})
+        if aid in text_pins:
+            name_t = f'{int(aid)}-T.png'
+            dest_t = selltest_site.safe_path(root, name_t)
+            try:
+                made = make_image(dest_t, cover if cover.is_file() else None, text_pins[aid])
+            except (OSError, ValueError, AttributeError):
+                made = ''
+            if made == 'design':
+                data_t = dest_t.read_bytes()
+                keep.add(name_t)
+                boards[slug][2].append({
+                    'title': title, 'description': desc, 'link': pin_link(model['url']),
+                    'guid': f'pack-{int(aid)}-T-{hashlib.sha256(data_t).hexdigest()[:12]}',
+                    'first': first[str(aid)], 'pubDate': format_datetime(dt.datetime.fromisoformat(first[str(aid)])),
+                    'image': base + '/' + FOLDER + '/' + name_t, 'length': len(data_t)})
+            elif dest_t.is_file():
+                dest_t.unlink()
         for (q_title, q_desc), q_day, q_i in queued.get(aid, []):
             selltest_site.public_check(q_title + ' ' + q_desc)
             stamp_q = dt.datetime.fromisoformat(q_day + 'T07:00:00+00:00')
