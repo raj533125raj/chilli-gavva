@@ -341,7 +341,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         reason=' ('+product_council.buyer_reason(reasons[0][0])+')' if reasons else ''
         lines[2]+=f"; Council {facts['council_rejected']} drafts reject chesindi{reason} — robot sari chestondi"
     names = {'draft':'Draft updates','post':'Post updates','robot':'Robot updates',
-             'trend':'Trends','proposal':'Proposals','council':'Council rejections',
+             'trend':'Trends','proposal':'Proposal updates','council':'Council rejections',
              EVENING_ONLY:'Owner choice (/todo)'}   # B11-F-1: say where to press
     summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6) and (k!=EVENING_ONLY or kind=='evening'))
     if notification_hours.local_now(now).weekday()==6:
@@ -355,7 +355,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         # B11-E-1: Sunday extras (Optional setups, Price, Season, Discover, Gumroad profile, photos, paper desk,
         # recipes) live in /more sunday; the card only points there (before the P4-G score, so it always fits).
         extras='; Sunday extras /more sunday lo undi' if sunday_extras(db_path,now,kind) else ''
-        lines.append((summary+'; ' if summary else '')+f"Sunday: Robot health {health['score']}/100"+extras+score+f"; Proposals {facts['rule_proposals']}")
+        lines.append((summary+'; ' if summary else '')+f"Sunday: Robot health {health['score']}/100"+extras+score+f"; Rule proposals {facts['rule_proposals']}")   # Q4-F-1: one name per number
     elif summary:lines.append(summary)
     if kind=='evening':
         import gumroad_retitle
