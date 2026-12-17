@@ -101,6 +101,43 @@ def text_width(s, size, bold=False, spacing=0.0):
     return sum(table[b - 32] if b >= 32 else 556 for b in data) * size / 1000.0 + spacing * len(data)
 
 
+_TEXT_OP = re.compile(r"BT /(F[12]) ([\d.]+) Tf ([\d.-]+) ([\d.-]+) Td \((.*)\) Tj ET$")
+_URL_START = re.compile(r"https?://\S+$")
+_URL_PART = re.compile(r"[A-Za-z0-9._~:/?#\[\]@!$&'*+,;=%-]+$")
+
+
+def _printed_urls(ops):
+    """[(op index, full url, rect)] for every http(s) address printed on a page as text.
+
+    A long address that wrap_text split goes on in the very next text lines: a line is a continuation when the
+    line before it was long (>= 30 characters, it was wrapped), it has no spaces and only URL characters, and it
+    sits at the same x just below."""
+    texts = []
+    for i, op in enumerate(ops):
+        m = _TEXT_OP.match(op)
+        if m:
+            raw = m[5].replace("\\(", "(").replace("\\)", ")").replace("\\\\", "\\")
+            texts.append((i, m[1], float(m[2]), float(m[3]), float(m[4]), raw))
+    found, k = [], 0
+    while k < len(texts):
+        i, font, size, x, y, raw = texts[k]
+        if not _URL_START.match(raw):
+            k += 1
+            continue
+        url, last, j = raw, raw, k + 1
+        while j < len(texts):
+            _i, f2, s2, x2, y2, nxt = texts[j]
+            if (len(last) >= 30 and f2 == font and s2 == size and abs(x2 - x) < 0.5 and y2 < y
+                    and _URL_PART.match(nxt)):
+                url, last, j = url + nxt, nxt, j + 1
+            else:
+                break
+        width = max(text_width(t[5], size, font == "F2") for t in texts[k:j])
+        found.append((i, url, (x, texts[j - 1][4] - 2, x + width, y + size)))
+        k = j
+    return found
+
+
 def wrap_text(s, size, max_width, bold=False, spacing=0.0):
     words, lines, cur = _winansi(s).split(), [], ""
     for w in words:
@@ -480,6 +517,22 @@ class Pdf:
             if links:
                 page_id = page_obj_ids[page_index]
                 objs[page_id - 1] = objs[page_id - 1][:-2] + f" /Annots [{' '.join(links)}] >>"
+
+        # Q1-0B: a web link printed on a page (wrap_text may split a long one over several lines) becomes ONE
+        # clickable link carrying the whole address, so a buyer can tap it and the file holds the full link.
+        for page_index, ops in enumerate(self.pages):
+            uri_links = []
+            for start, url, rect in _printed_urls(ops):
+                objs.append(f"<< /Type /Annot /Subtype /Link /Rect [{rect[0]:g} {rect[1]:g} {rect[2]:g} {rect[3]:g}] "
+                            f"/Border [0 0 0] /A << /S /URI /URI ({_pdf_text(url)}) >> >>")
+                uri_links.append(f"{len(objs)} 0 R")
+            if uri_links and page_index < len(page_obj_ids):
+                page_id = page_obj_ids[page_index]
+                page = objs[page_id - 1]
+                if " /Annots [" in page:
+                    objs[page_id - 1] = page.replace(" /Annots [", " /Annots [" + " ".join(uri_links) + " ", 1)
+                else:
+                    objs[page_id - 1] = page[:-2] + f" /Annots [{' '.join(uri_links)}] >>"
 
         objs[2] = pdf_fonts.embed(objs, False)
         objs[3] = pdf_fonts.embed(objs, True)
