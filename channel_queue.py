@@ -24,7 +24,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SOURCES = (ROOT / "cowork_content" / "channel_posts_first14.json", ROOT / "cowork_content" / "channel_posts.json")
+# Q4-C-1: the owner's first 14 channel posts (a tip + ONE real listed product each) go first.
+SOURCES = (ROOT / "cowork_content" / "channel_posts_q4_first14.json",
+           ROOT / "cowork_content" / "channel_posts_first14.json", ROOT / "cowork_content" / "channel_posts.json")
 LINK_EVERY = 3
 PER_DAY = 1
 MAX_CHARS = 280
@@ -59,7 +61,8 @@ def load(sources=None):
             text = " ".join(str(row["text"]).split())
             codes = [c for c in row.get("codes") or [] if re.fullmatch(r"[A-Za-z0-9_-]+", str(c))]
             key = hashlib.sha256((path.name + "\n" + text).encode("utf-8")).hexdigest()[:24]
-            out.append({"key": key, "src": path.name, "n": row.get("n"), "text": text, "codes": codes})
+            out.append({"key": key, "src": path.name, "n": row.get("n"), "text": text, "codes": codes,
+                        "always": row.get("link") == "always" and len(codes) == 1})
     return out
 
 
@@ -115,14 +118,21 @@ def plan(db_path=None, count=3, sources=None, link_for=None):
     while pool and len(out) < count:
         slot += 1
         pick = None
-        if slot % LINK_EVERY == 0:
+        # Q4-C-1: a first-14 post is a tip + its ONE product: it goes out only with that product's verified
+        # link (listed, not hidden), on any day; while the product is not listed it waits.
+        for post in pool:
+            link = link_for(post["codes"]) if post["always"] else ""
+            if link:
+                pick = (post, compose(post, link))
+                break
+        if pick is None and slot % LINK_EVERY == 0:
             for post in pool:
                 link = link_for(post["codes"]) if post["codes"] else ""
                 if link:
                     pick = (post, compose(post, link))
                     break
         if pick is None:
-            plain = next((p for p in pool if not p["codes"]), None)
+            plain = next((p for p in pool if not p["codes"] and not p["always"]), None)
             if plain is None:
                 break                       # only product posts left and no listed product yet
             pick = (plain, compose(plain))
@@ -143,6 +153,8 @@ def run(db_path=None, now=None, send=None, env=None, sources=None):
         return []
     if notification_hours.quiet(now):
         return []
+    import channel_welcome   # Q4-D-1: the owner-approved welcome post goes out (and is pinned) once, first
+    channel_welcome.run(db_path, now, env=env)
     day = auto.local_day(now)
     with connect(db_path) as conn:
         today = conn.execute("SELECT COUNT(*) FROM channel_queue WHERE day=? AND state IN ('sent','reserved','uncertain')",

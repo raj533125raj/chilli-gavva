@@ -14,6 +14,8 @@ before this point), and the first reply line is "Nenu vinnadi: <text>".
 """
 from __future__ import annotations
 
+import re
+
 ROUTER_PROMPT = (
     "Transcribe this short voice note exactly. It may be English, Telugu, or Telugu-English mix (Tenglish). "
     "Write Telugu words in English letters. Reply with ONLY the spoken words: no notes, no quotes, no summary."
@@ -134,6 +136,29 @@ def save_to_media_inbox(text, provider, item=None, db_path=None):
         return None
 
 
+# Q4-G-1: voice round 2 — 5 spoken phrase groups map to EXISTING commands (spoken Tenglish or English).
+VOICE_COMMANDS = (
+    ("/status", ("status", "robot ela undi", "robot ela unnadi", "status chupinchu", "status enti")),
+    ("/todo", ("todo", "naa pani", "naa pani enti", "naa kosam emi undi", "emi waiting")),
+    ("/pics", ("pics", "photos chupinchu", "pics chupinchu", "pictures chupinchu", "bommalu chupinchu")),
+    ("/sales", ("sales", "sales enni", "ammakalu enni", "sales chupinchu", "emaina ammindha")),
+    ("/help", ("help", "help kavali", "emi cheyyagalavu", "commands chupinchu", "commands enti")),
+)
+UNKNOWN_LINE = ("Vinnanu: \"{heard}\" — idi command ga ardham kaaledu.\n"
+                "Next: 'status', 'todo', 'pics', 'sales' leda 'help' ani cheppandi.")
+
+
+def voice_to_command(text):
+    """The command a short spoken phrase means, or '' (then the words go to the normal router as typed)."""
+    words = re.sub(r"[^a-z0-9 ]+", " ", str(text or "").lower())
+    words = " ".join(w for w in words.split() if w not in ("please", "plz", "robot", "chilli", "gavva", "ok", "okay"))
+    full = " ".join(re.sub(r"[^a-z0-9 ]+", " ", str(text or "").lower()).split())
+    for command, phrases in VOICE_COMMANDS:
+        if words in phrases or full in phrases:
+            return command
+    return ""
+
+
 def handle(token, owner_chat_id, update, msg, db_path=None, stats=None, send=None, process=None, now=None,
            download=None, opener=None, chat_audio=None):
     """Owner voice note -> text -> Media Inbox row -> the normal inbox router, like a typed message."""
@@ -150,7 +175,9 @@ def handle(token, owner_chat_id, update, msg, db_path=None, stats=None, send=Non
     if caption:
         text = f"{caption} {text}"
     save_to_media_inbox(text, provider, item, db_path=db_path)
-    box = {"line": voice_notes.heard_line(text), "used": False}
+    heard = text
+    text = voice_to_command(text) or text
+    box = {"line": voice_notes.heard_line(heard), "used": False}
     reset = voice_notes.HEARD.set(box)
     try:
         process = process or telegram_inbox.process_updates
@@ -159,5 +186,8 @@ def handle(token, owner_chat_id, update, msg, db_path=None, stats=None, send=Non
     finally:
         voice_notes.HEARD.reset(reset)
     if not box["used"]:
-        send(token, owner_chat_id, box["line"])
+        # Q4-G-1: nothing answered these words: ONE clear line with the 5 phrases that work
+        one = " ".join(str(heard).split())
+        send(token, owner_chat_id, box["line"] if handled else
+             UNKNOWN_LINE.format(heard=one if len(one) <= 80 else one[:77].rstrip() + "..."))
     return handled or 1

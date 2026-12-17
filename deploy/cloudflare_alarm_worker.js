@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "56065a7a46fd";
+const CODE_HASH = "62f47a7a8ffe";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -276,6 +276,9 @@ export async function reserveOwnerNotice(env, s, text, now, fetchFn) {
 export async function outageNotice(env, s, runs, now, fetchFn) {
   const reference = lastGood(runs) || Number(runs.firstSeen) || Number(runs.runStarted) || 0;
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !reference || now-reference <= 180*MINUTE) return;
+  // Q4-A-1: during a save incident the robot still runs (old code) and the owner already has ONE
+  // "Save aagindi" message; "Robot 3 gantalu aagindi" then was a false, confusing third message.
+  if (saveIncidentRunning(runs, now)) return;
   const text = "Robot 3 gantalu aagindi; malli start try chestondi.\nNext: /health chudandi.";
   if (!(await reserveOwnerNotice(env,s,text,now,fetchFn))) return;
   try {
@@ -294,6 +297,12 @@ export async function outageNotice(env, s, runs, now, fetchFn) {
         ref:`refs/tags/robot-message/${day}/sent-${digest}`,sha:(await head.json()).object.sha})});
     }
   } catch { /* The durable reservation remains even after an ambiguous response. */ }
+}
+
+// The robot reported a save incident on a run that ended within the last 3 hours: it is running, not stopped.
+export function saveIncidentRunning(runs, now) {
+  const ended = Number(runs.runEnded) || 0;
+  return Boolean(runs.saveIncident) && ended > 0 && now - ended <= 180 * MINUTE;
 }
 
 export function lastGood(runs) {
@@ -514,7 +523,8 @@ export async function handle(request, env, now, fetchFn = fetch, ctx = null) {
       const fresh = runs.month === month ? runs : { month, minutes: 0, runs: 0 };
       const next = { ...fresh, month, minutes: fresh.minutes + minutes, runs: (fresh.runs || 0) + 1, runEnded: now,
         runStarted: runs.runStarted, firstSeen: runs.firstSeen || runs.runStarted || now,
-        lastSuccess: body.success === true ? now : lastGood(runs) || null };
+        lastSuccess: body.success === true ? now : lastGood(runs) || null,
+        saveIncident: body.success === true ? false : body.save_incident === true };
       await env.STATE.put("runs", JSON.stringify(next));
       return json({ ok: true, month_minutes: next.minutes });
     }

@@ -74,11 +74,23 @@ def run_started(reason, **kw):
     return call("/run", {"phase": "start", "reason": str(reason)[:20]}, **kw)
 
 
-def run_finished(minutes, success=None, **kw):
+def run_finished(minutes, success=None, save_incident=False, **kw):
     payload = {"phase": "end", "minutes": int(minutes)}
     if success is not None:
         payload['success'] = success is True
+    if save_incident:
+        payload['save_incident'] = True   # Q4-A-1: the door bell keeps quiet; the owner already has one message
     return call("/run", payload, **kw)
+
+
+def save_incident_open(path=None):
+    """Q4-A-1: True while the robot's own save is failing (2+ in a row) but runs go on with the old code."""
+    try:
+        import cycle_safety
+        state = cycle_safety.read(path or cycle_safety.path_for())
+        return int(state.get('save_failures', 0)) >= 2
+    except Exception:
+        return False
 
 
 def billed_minutes(started, now=None, setup_seconds=20):
@@ -127,7 +139,7 @@ def main(argv=None, env=None):
         minutes = billed_minutes(started)
         status = env.get("CYCLE_STATUS")
         success = None if status is None else status == "success" and env.get("ROBOT_RAN") == "true"
-        reply = run_finished(minutes, success=success)
+        reply = run_finished(minutes, success=success, save_incident=success is not True and save_incident_open())
         print(f"Reported about {minutes} billed minute(s) to the alarm clock"
               + ("." if reply else " (clock not set up or not reachable)."))
         return 0
