@@ -212,7 +212,11 @@ def _store(db_path):
     import gumroad_autolist as auto
     import listing_repairs
     out, by_aid = [], {}
+    with _connect(db_path) as conn:   # done marks from before Q2-F-1 (whole pack, by day)
+        old_done = dict(conn.execute("SELECT key, day FROM todo_done WHERE kind='store'"))
     for item in auto.get(listing_repairs.STORE_TODO_KEY, [], db_path) or []:
+        if item.get('done') or str(item.get('day', '')) <= str(old_done.get(str(item.get('aid')), '')):
+            continue   # Q2-F-1: parts the owner already did never come back; a NEW part is a new row
         by_aid.setdefault(item.get('aid'), []).append(item)   # P2-D-1: one row per pack, parts merged
     for aid, parts in by_aid.items():
         whats = ', '.join(dict.fromkeys(str(i.get('what', '')) for i in parts))
@@ -326,7 +330,7 @@ def _all(db_path=None, now=None):
         listed = None
     for item in found:
         age = _age_days(item['since'], now) if item['since'] else None
-        if (item['kind'], item['key']) in done:
+        if (item['kind'], item['key']) in done and item['kind'] != 'store':   # store rows hold only open parts
             item['bucket'] = 'done'
         elif item['auto']:
             item['bucket'] = 'auto'

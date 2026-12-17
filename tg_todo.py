@@ -65,6 +65,10 @@ def handle(text, ctx):
         owner_todo.mark_done('profile', 'sections', ctx.get('db_path'), ctx.get('now'))
         return {'text': 'Sari, profile sections ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
     match = _DONE.fullmatch(word)
+    if match and match.group(1) == 'store':   # Q2-F-1: exactly the parts shown now are done
+        import listing_repairs
+        listing_repairs.close_store_items(int(match.group(2)), ctx.get('db_path'), ctx.get('now'))
+        return {'text': f'Sari, #{match.group(2)} page pani /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}
     if match:
         owner_todo.mark_done(match.group(1), match.group(2), ctx.get('db_path'), ctx.get('now'))
         return {'text': f'Sari, #{match.group(2)} ni /todo nunchi teesesanu; inkemi maarchaledu.\nNext: /todo'}

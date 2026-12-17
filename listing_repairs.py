@@ -182,6 +182,20 @@ def true_summary(folder, limit=200):
     return '' if removed else kept
 
 
+def close_store_items(aid, db_path=None, now=None):
+    """Q2-F-1: the owner did this pack's Gumroad page parts: exactly THESE parts are done (a part found later is
+    a new /todo row). Returns how many parts were closed."""
+    items = auto.get(STORE_TODO_KEY, [], db_path) or []
+    n = 0
+    for item in items:
+        if item.get('aid') == int(aid) and not item.get('done'):
+            item['done'] = auto.local_day(now)
+            n += 1
+    if n:
+        auto.put(STORE_TODO_KEY, items, db_path)
+    return n
+
+
 def summary_gap(product):
     """True only when the API shows the summary field and it is empty: then the robot can write AND confirm it."""
     return 'custom_summary' in product and not str(product.get('custom_summary') or '').strip()
