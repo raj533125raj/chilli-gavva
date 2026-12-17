@@ -37,8 +37,9 @@ class Score(unittest.TestCase):
             text = weekly_score.line(self.db, SUNDAY)
         self.assertEqual(f["sales"], (2, 1))
         self.assertEqual(f["visitors"], (None, None))
-        self.assertIn("Visitors ? (?)", text)
-        self.assertIn("Sales 2 (1)", text)
+        # Q4-H-1 (owner): "no data" is said plainly ("data ledu", never "?"); numbers keep "(mundu N)"
+        self.assertIn("Data ledu: Live, Visitors", text)
+        self.assertIn("Sales 2 (mundu 1)", text)
         self.assertLessEqual(len(text), 160)
 
     def test_visitors_counted_when_real(self):
@@ -75,7 +76,7 @@ class Score(unittest.TestCase):
                 mock.patch("product_council.precheck_counts", return_value=(0, 0)):
             message_diet.scheduled(lambda t: sent.append(t) or True, self.db, SUNDAY)
         card = "\n".join(sent)
-        self.assertIn("Vaaram: Listed 0 (mundu 0)", card)
+        self.assertIn("Vaaram: Kotha 0 (mundu 0) · Data ledu: Live, Visitors, Sales", card)   # Q4-H-1: real numbers, no data said plainly
         self.assertIn("Blocker: Autolist OFF", card)
         self.assertIn("Robot health", card)
         self.assertLessEqual(len(sent[0].splitlines()), 5)
