@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T00:10:11Z",
+ "generated_at": "2026-12-18T01:22:57Z",
  "llm": {
   "calls_today": 1,
   "cap": 500
@@ -277,12 +277,6 @@
    "title": "Draft #197"
   },
   {
-   "id": 198,
-   "ts": "2026-12-17T00:10:51.155647",
-   "kind": "public_draft",
-   "title": "Draft #198"
-  },
-  {
    "id": 199,
    "ts": "2026-12-17T18:40:01.078872",
    "kind": "site_article",
@@ -430,42 +424,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-17T23:40:34Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.233; messages today 0",
+ "robot_health": "Save 2026-12-18T00:11:28Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 0; test minutes 42.645; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-18T00:10:11Z"
+   "checked_at": "2026-12-18T01:22:57Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-18T00:10:11Z"
+   "checked_at": "2026-12-18T01:22:57Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-18T00:10:11Z"
+   "checked_at": "2026-12-18T01:22:57Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-18T00:10:11Z"
+   "checked_at": "2026-12-18T01:22:57Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-18T00:10:11Z"
+   "checked_at": "2026-12-18T01:22:57Z"
   }
  ],
  "minutes": {
@@ -719,15 +713,15 @@
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 524
+   "count": 525
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 316
+   "count": 317
   },
   {
    "reason": "Target audience unclear",
-   "count": 309
+   "count": 311
   },
   {
    "reason": "Risky or prohibited claim",
@@ -740,7 +734,7 @@
  ],
  "report": {
   "drafts_made": 0,
-  "drafts_waiting": 16,
+  "drafts_waiting": 15,
   "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
@@ -2461,10 +2455,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-18T00:10:11Z",
-  "last_run_end": "2026-12-18T00:10:11Z",
+  "last_run_start": "2026-12-18T01:22:57Z",
+  "last_run_end": "2026-12-18T01:22:57Z",
   "runner": "github-actions",
-  "run_id": "50189171527"
+  "run_id": "50193785313"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2490,12 +2484,13 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-18",
-  "summary": "4 tasks completed; 0 approvals reviewed; 0 products built.",
+  "summary": "4 tasks completed; 1 approvals reviewed; 0 products built.",
   "items_done": [
    "Draft completed",
    "Research completed",
    "Research completed",
-   "Research completed"
+   "Research completed",
+   "Approval reviewed"
   ]
  },
  "sunday_letter": null,
