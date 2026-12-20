@@ -318,6 +318,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         listing_repairs.run(db_path,products_dir,now,client)
         try:   # CTG-1: read-only, once a day: API live list vs the public profile page
             __import__('public_store').run(db_path,client,now)
+            __import__('hidden_repair').run(db_path, products_dir, now, client, send)
         except (APIError,OSError,ValueError,sqlite3.Error):
             pass
         import selltest_auto
@@ -498,12 +499,13 @@ def status(db_path=None, products_dir=None, now=None):
     return '\n'.join(lines)
 
 
-def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None, client=None, send=None):
+def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None, client=None, send=None, repair_hidden=False):
     import tg_listed
     row = records(db_path).get(aid)
     if not row or not row['product_id']:
         return 'Robot Gumroad product ID ledu; Store lo owner check cheyandi.\nNext: /autolist status'
     client = client or Client(configured_token())
+    mutated = False
     try:
         if not relist:
             client.disable(row['product_id'])
@@ -516,8 +518,14 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             return f'Pack #{aid} Gumroad lo disable chesanu ✅\nNext: /relist {aid}'
         if not enabled(db_path) or not guardrails.automation_allowed(db_path):
             return 'Autolist OFF leda robot pause ayyindi.\nNext: /autolist on'
-        if row['state'] != 'disabled':
+        expected = 'listed' if repair_hidden else 'disabled'
+        if row['state'] != expected:
             return 'Pack disabled state lo ledu.\nNext: /autolist status'
+        if repair_hidden:
+            observed = client.get_product(row['product_id'])
+            if observed.get('deleted') or observed.get('published') not in (False, 'false'):
+                return 'API publish repair avasaram ledu leda support ledu.\nNext: /setup'
+
         sample=next((s for s in __import__("gumroad_samples").rows(db_path) if s["aid"]==aid),None)
         bundle=next((b for b in __import__("gumroad_bundles").rows(db_path) if b["aid"]==aid),None)
         if bundle:
@@ -540,9 +548,10 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
                 if conn.execute('SELECT COUNT(*) FROM gumroad_daily WHERE day=?',(local_day(now),)).fetchone()[0]>=2:
                     return 'Ee roju 2 slots aipoyayi; repu try cheyandi.\nNext: /autolist status'
                 conn.execute('INSERT INTO gumroad_daily VALUES(?,?)',(local_day(now),aid))
-            changed = conn.execute("UPDATE gumroad_attempts SET state='working' WHERE aid=? AND state='disabled'",(aid,)).rowcount
+            changed = conn.execute("UPDATE gumroad_attempts SET state='working' WHERE aid=? AND state=?",(aid,expected)).rowcount
             if not changed:
                 return 'Vere run ee Pack handle chestondi.\nNext: /autolist status'
+        mutated = True
         client.enable(row['product_id'])
         saved=(__import__('gumroad_samples').save_link(pack,row['url'],db_path) if pack.sample_parent else
                __import__('gumroad_bundles').save_link(pack,row['url'],db_path) if pack.bundle_members else
@@ -556,7 +565,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
         refresh_pages(db_path, products_dir, send)
         return f'Pack #{aid} Gumroad lo malli pettanu ✅\n{row["url"]}\nUndo: /unlist {aid}\nNext: /autolist status'
     except (APIError,OSError,ValueError,sqlite3.Error) as exc:
-        if relist:
+        if relist and (not repair_hidden or mutated):
             try:
                 client.disable(row['product_id'])
                 tg_listed.remove_listed(aid,db_path)

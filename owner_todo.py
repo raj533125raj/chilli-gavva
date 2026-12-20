@@ -363,17 +363,26 @@ def _all(db_path=None, now=None):
     return sorted(found, key=lambda i: -i['value'])
 
 
+def _setup_owned(item, db_path=None):
+    if item['kind'] in ('profile', 'pinsrss'):
+        return True
+    if item['kind'] == 'hidden':
+        import gumroad_autolist as auto
+        return auto.enabled(db_path) and guardrails.automation_allowed(db_path)
+    return False
+
+
 def items(db_path=None, now=None):
     """What really waits for the owner, most valuable first (no auto-decided, stale or done rows)."""
     return merged([i for i in _all(db_path, now) if i['bucket'] == 'owner'
-                   and i['kind'] not in ('profile', 'pinsrss')])
+                   and not _setup_owned(i, db_path)])
 
 
 def counts(db_path=None, now=None):
     """B12-U4: what the waiting rows are, by kind and bucket: {'owner': {'draft': 3, ...}, 'auto': ..., 'stale': ...}."""
     out = {}
     for item in _all(db_path, now):
-        if item['kind'] in ('profile', 'pinsrss'):
+        if _setup_owned(item, db_path):
             continue  # X26-A-2: /setup owns these one-time steps
         bucket = out.setdefault(item['bucket'], {})
         bucket[item['kind']] = bucket.get(item['kind'], 0) + 1

@@ -21,7 +21,7 @@ def steps(db_path=None):
     tags = site_launch_check.saved(db_path).get('verify', {})
     feeds = [f for f in pinterest_rss.feeds(db_path) if int(f.get('items') or 0) > 0]
     hidden = (auto.get(public_store.STATE_KEY, {}, db_path) or {}).get('hidden') or []
-    manual = [e for e in hidden if not owner_todo._api_fixable(e)]
+    manual = [e for e in hidden if not str(e.get('reason', '')).startswith('unpublished')]
     rows = [
         dict(key='site', done=live, ready=True, text='Website live avvali\nhttps://github.com/raj533125raj/chilli-gavva/settings/pages\nSource → GitHub Actions; robot next run lo check chestundi.\nCopy: '+base+'/'),
         dict(key='channel', done=bool(auto.get('connected_public_channel', '', db_path) or public_channel.username(db_path)), ready=True,
