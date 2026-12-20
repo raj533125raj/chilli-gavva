@@ -38,6 +38,12 @@ def handle(text,ctx):
     if not str(text).strip().startswith('/') and value.lower()!='status':
         suggestion=value if value.lower()=='off' or public_channel.USERNAME.fullmatch(value) else '@name'
         return {'text':'Owner command pampithe chestanu.\nNext: /channel '+suggestion}
+    if value.lower()=='on':
+        name=auto.get('connected_public_channel','',db)
+        if not isinstance(name,str) or not public_channel.USERNAME.fullmatch(name):
+            return {'text':'Channel connect avvaledu.\nNext: /setup'}
+        auto.put('public_channel',name,db)
+        return {'text':'Buyer Channel ON ✅ '+public_channel.link(db)+'\nNext: /channel off (undo)'}
     if value.lower()=='off':
         auto.put('public_channel','',db)
         return {'text':'Buyer Channel OFF chesanu; kotha posts aagayi.\nNext: /channel status'}

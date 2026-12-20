@@ -497,7 +497,7 @@ def reason_buttons(approval_id):
     return [items[:3], items[3:]]
 
 
-ALLOWED_UPDATES = ["message", "edited_message", "callback_query"]   # text messages AND button presses
+ALLOWED_UPDATES = ["message", "edited_message", "callback_query", "my_chat_member"]   # text messages AND button presses
 LAST_FETCH_ERROR = None   # short reason when Telegram could not be read (never contains the token)
 
 
@@ -2472,6 +2472,13 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             acknowledge_update(token, update_id)
             set_state("update_offset", update_id + 1, db_path)
         next_offset = update_id + 1
+        if 'my_chat_member' in upd:
+            import channel_connect
+            note = channel_connect.receive(upd, owner_chat_id, db_path)
+            if note:
+                send_text(token, owner_chat_id, note)
+                handled += 1
+            continue
         cb = upd.get("callback_query")
         if cb:
             stats["button"] += 1
