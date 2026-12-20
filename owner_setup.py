@@ -55,6 +55,8 @@ def reply(db_path=None):
         return {'text': 'Setup 7/7 ✅ anni ayyayi.'}
     row = rows[0]
     text = card_line(db_path)+'\n'+row['text'] if row['ready'] else card_line(db_path)+'\n'+row['key']+' kosam site/feed check inka ready kaaledu; robot malli check chestundi.'
+    if row['key'] in ('google', 'bing') and row['ready']:
+        auto.put('setup_verification_engine', row['key'], db_path)
     result = {'text': text}
     if row['key'] in ('bio', 'pins') and row['ready']:
         result['keyboard'] = {'inline_keyboard': [[{'text': 'Done', 'callback_data': 'Setup done '+row['key']}]]}

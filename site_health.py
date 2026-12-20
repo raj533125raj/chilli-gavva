@@ -267,7 +267,7 @@ def status_lines(db_path=None):
     return lines
 
 
-def probe(db_path=None, now=None, fetch=None):
+def probe(db_path=None, now=None, fetch=None, notify_verification=True):
     """X26-C: one request per robot run; notify once from observed evidence.
 
     Daily/deploy deep audits remain available via run(); routine probes never crawl.
@@ -292,6 +292,8 @@ def probe(db_path=None, now=None, fetch=None):
     state = classify(code, body)
     row = dict(previous, state=state, code=code, url=url, day=auto.local_day(now), checked_ts=_stamp(now), why='run probe')
     if state == 'live':
+        import verification_paste
+        verification_paste.observe(body, db_path, now, notify=notify_verification)
         if previous.get('state') != 'live':
             row['live_since'] = auto.local_day(now)
         if not auto.get('site_first_live_told', False, db_path):

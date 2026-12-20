@@ -78,8 +78,12 @@ def verify(args, ctx):
     if len(args) < 2 or args[0].lower() not in ('google', 'bing'):
         return 'Ila pampandi: /site verify google CODE leda /site verify bing CODE.\nNext: /site help'
     engine, code = args[0].lower(), ' '.join(args[1:])   # a pasted whole <meta ...> tag has spaces
-    match = re.search(r'content=["\']?([^"\'\s>]+)', code)
-    code = match.group(1) if match else code
+    if code.lstrip().startswith('<'):
+        import verification_paste
+        parsed = verification_paste.extract(code)
+        if not parsed or parsed[0] != engine:
+            return 'Google/Bing verification meta tag matrame pampandi.\nNext: /site help'
+        code = parsed[1]
     try:
         if engine == 'google':
             google_verification.set_code(code, db)
