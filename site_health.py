@@ -265,3 +265,48 @@ def status_lines(db_path=None):
     if step:
         lines.append('Missing step: ' + step)
     return lines
+
+
+def probe(db_path=None, now=None, fetch=None):
+    """X26-C: one request per robot run; notify once from observed evidence.
+
+    Daily/deploy deep audits remain available via run(); routine probes never crawl.
+    A Pages-enabled timestamp may be supplied by the deploy observer; otherwise the
+    first observed 404 while auto is on starts the conservative three-day clock.
+    """
+    import gumroad_autolist as auto
+    import selltest_site
+    import site_seo
+    import message_diet
+    if fetch is None:
+        import llm_provider_state
+        if llm_provider_state.running_tests():
+            return None
+        fetch = http_get
+    url = selltest_site.base_url(db_path).rstrip('/')+'/'
+    try:
+        code, body = fetch(url)
+    except (OSError, ValueError):
+        code, body = 0, ''
+    previous = saved(db_path)
+    state = classify(code, body)
+    row = dict(previous, state=state, code=code, url=url, day=auto.local_day(now), checked_ts=_stamp(now), why='run probe')
+    if state == 'live':
+        if previous.get('state') != 'live':
+            row['live_since'] = auto.local_day(now)
+        if not auto.get('site_first_live_told', False, db_path):
+            message_diet.enqueue('Website live ✅ '+url+'\nNext: /setup', db_path, now)
+            auto.put('site_first_live_told', True, db_path)
+        row.pop('probe_off_since', None)
+    elif code == 404 and site_seo.auto_on(db_path):
+        since = previous.get('probe_off_since') or auto.get('pages_on_at', '', db_path) or _stamp(now)
+        row['probe_off_since'] = since
+        try:
+            elapsed = _now(now) - dt.datetime.fromisoformat(since.replace('Z', '+00:00'))
+        except (ValueError, TypeError):
+            elapsed = dt.timedelta(0)
+        if elapsed >= dt.timedelta(days=3) and not auto.get('site_404_three_days_told', False, db_path):
+            message_diet.enqueue('Website 3 rojulu 404: GitHub → Settings → Pages → Source = GitHub Actions; Actions → publish-content latest run check cheyandi. /setup', db_path, now)
+            auto.put('site_404_three_days_told', True, db_path)
+    auto.put(STATE_KEY, row, db_path)
+    return row

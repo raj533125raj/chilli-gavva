@@ -671,7 +671,7 @@ def main(argv=None):
     import site_seo
     site_seo.request(args.db)
     try:   # CUA-1: read-only home page check after a publish and once a day while /site auto is ON
-        __import__('site_health').run(args.db)
+        __import__('site_health').probe(args.db)
     except (OSError, ValueError, sqlite3.Error):
         pass
     try:   # CUC-1: imported how-to articles wait in /list for the owner (max 3 new a day)
