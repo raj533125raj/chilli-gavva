@@ -75,3 +75,18 @@ def reply(db_path=None, page=0):
     if row['key'] in ('bio', 'pins') and row['ready']:
         result['keyboard'] = {'inline_keyboard': [[{'text': 'Done', 'callback_data': 'Setup done '+row['key']}]]}
     return result
+
+
+def burden_line(db_path=None, now=None):
+    """One-time setup work plus distinct Todo work, with explicit rough minutes."""
+    import owner_todo
+    setup = pending(db_path)
+    todo = owner_todo.items(db_path, now)
+    # Setup owns profile/RSS; Todo's hidden rows concern API publication only.
+    # Use the canonical merged Todo rows, never raw reasons for one product.
+    minutes = {'site': 2, 'channel': 3, 'bio': 2, 'pins': 3, 'google': 2, 'bing': 2, 'hidden': 3}
+    n = len(set(r['key'] for r in setup)) + len({(r['kind'], r['key']) for r in todo})
+    if not n:
+        return ''
+    estimate = sum(minutes[r['key']] for r in setup) + sum(3 if r['kind'] == 'upgrade' else 2 for r in todo)
+    return f'Mee pani: {n} steps, ~{estimate} min — /setup'
