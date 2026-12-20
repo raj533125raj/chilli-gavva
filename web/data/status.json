@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-20T12:05:09Z",
+ "generated_at": "2026-12-20T12:11:15Z",
  "llm": {
-  "calls_today": 14,
+  "calls_today": 29,
   "cap": 500
  },
  "agents": [
@@ -371,6 +371,12 @@
    "ts": "2026-12-20T12:05:07.660080",
    "kind": "channel_post",
    "title": "Draft #215"
+  },
+  {
+   "id": 216,
+   "ts": "2026-12-20T12:05:37.247214+00:00",
+   "kind": "niche_proposal",
+   "title": "Draft #216"
   }
  ],
  "worker": {
@@ -502,42 +508,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-20T11:03:29Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 33.253; messages today 1",
+ "robot_health": "Save 2026-12-20T12:06:31Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.303; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-120b",
-   "state": "up",
-   "reason": "Latest request succeeded",
-   "checked_at": "2026-12-20T12:05:09Z"
+   "model": "openai/gpt-oss-20b",
+   "state": "down",
+   "reason": "Provider request rate exceeded",
+   "checked_at": "2026-12-20T12:11:15Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
-   "reason": "Provider request failed",
-   "checked_at": "2026-12-20T12:05:09Z"
+   "reason": "Provider request timed out",
+   "checked_at": "2026-12-20T12:11:15Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-20T12:05:09Z"
+   "checked_at": "2026-12-20T12:11:15Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T12:05:09Z"
+   "checked_at": "2026-12-20T12:11:15Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T12:05:09Z"
+   "checked_at": "2026-12-20T12:11:15Z"
   }
  ],
  "minutes": {
@@ -811,8 +817,8 @@
   }
  ],
  "report": {
-  "drafts_made": 6,
-  "drafts_waiting": 28,
+  "drafts_made": 7,
+  "drafts_waiting": 29,
   "drafts_approved": 0,
   "products_built": 19,
   "errors": 0
@@ -923,63 +929,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2533,15 +2539,15 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-20T12:05:09Z",
-  "last_run_end": "2026-12-20T12:05:09Z",
+  "last_run_start": "2026-12-20T12:11:15Z",
+  "last_run_end": "2026-12-20T12:11:15Z",
   "runner": "github-actions",
-  "run_id": "50619261224"
+  "run_id": "50622134371"
  },
  "changelog": [
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2939,8 +2945,8 @@
   "total": 0
  },
  "marketing_kits_count": {
-  "total": 45,
-  "draft": 45,
+  "total": 46,
+  "draft": 46,
   "approved": 0
  }
 }
