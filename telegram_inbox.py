@@ -2063,6 +2063,12 @@ BUTTONTEST_PRESSED = "buttontest_pressed_at"
 
 def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
     """Handle one button press. Returns the reply text (already sent), or None if the data is unknown."""
+    if data in ('Setup done bio', 'Setup done pins'):
+        handled, result = call_plugins(data, token, owner_chat_id, db_path=db_path)
+        if handled and isinstance(result, dict) and result.get('text'):
+            send_text(token, owner_chat_id, result['text'], keyboard=result.get('keyboard'))
+            return result['text']
+        return None
     if data == 'cb:diet:more':
         handled, result = call_plugins('/more',token,owner_chat_id,db_path=db_path)
         if isinstance(result,dict) and result.get('text'):

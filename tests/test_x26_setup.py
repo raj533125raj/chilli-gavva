@@ -83,3 +83,14 @@ class Setup(unittest.TestCase):
             self.assertEqual(owner_todo.counts(self.db), {})
         self.assertIn('pins', [r['key'] for r in owner_setup.pending(self.db)])
         self.assertNotIn('Pinterest RSS', self.call('/todo')['text'])
+
+    def test_done_button_uses_real_callback_route(self):
+        import telegram_inbox
+        auto.put('site_health', {'state': 'live'}, self.db)
+        auto.put('connected_public_channel', '@example', self.db)
+        button = self.call('/setup')['keyboard']['inline_keyboard'][0][0]
+        with patch('telegram_inbox.send_text', return_value=True) as send:
+            reply = telegram_inbox.handle_callback('TEST', int('1234' '5678'), button['callback_data'], self.db)
+        self.assertTrue(auto.get('setup_bio_done', False, self.db))
+        self.assertIn('feed', reply)
+        self.assertEqual(send.call_count, 1)
