@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T18:03:29Z",
+ "generated_at": "2026-12-20T18:35:22Z",
  "llm": {
   "calls_today": 29,
   "cap": 500
@@ -377,6 +377,42 @@
    "ts": "2026-12-20T12:05:37.247214+00:00",
    "kind": "niche_proposal",
    "title": "Draft #216"
+  },
+  {
+   "id": 217,
+   "ts": "2026-12-20T18:35:22.089487",
+   "kind": "site_article",
+   "title": "Draft #217"
+  },
+  {
+   "id": 218,
+   "ts": "2026-12-20T18:35:22.143596",
+   "kind": "site_article",
+   "title": "Draft #218"
+  },
+  {
+   "id": 219,
+   "ts": "2026-12-20T18:35:22.147549",
+   "kind": "site_article",
+   "title": "Draft #219"
+  },
+  {
+   "id": 220,
+   "ts": "2026-12-20T18:35:22.154186",
+   "kind": "channel_post",
+   "title": "Draft #220"
+  },
+  {
+   "id": 221,
+   "ts": "2026-12-20T18:35:22.157959",
+   "kind": "channel_post",
+   "title": "Draft #221"
+  },
+  {
+   "id": 222,
+   "ts": "2026-12-20T18:35:22.161635",
+   "kind": "channel_post",
+   "title": "Draft #222"
   }
  ],
  "worker": {
@@ -389,8 +425,8 @@
   "jobs_done": {
    "site_seo": 4,
    "pinterest": 5,
-   "short_video": 3,
-   "email_followers": 5,
+   "short_video": 1,
+   "email_followers": 4,
    "analytics": 7,
    "community_drafts": 3,
    "affiliate": 1
@@ -508,42 +544,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-20T17:35:28Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.24; messages today 2",
+ "robot_health": "Save 2026-12-20T18:04:40Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.316; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-20T18:03:29Z"
+   "checked_at": "2026-12-20T18:35:22Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-20T18:03:29Z"
+   "checked_at": "2026-12-20T18:35:22Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-20T18:03:29Z"
+   "checked_at": "2026-12-20T18:35:22Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T18:03:29Z"
+   "checked_at": "2026-12-20T18:35:22Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T18:03:29Z"
+   "checked_at": "2026-12-20T18:35:22Z"
   }
  ],
  "minutes": {
@@ -817,8 +853,8 @@
   }
  ],
  "report": {
-  "drafts_made": 7,
-  "drafts_waiting": 29,
+  "drafts_made": 13,
+  "drafts_waiting": 35,
   "drafts_approved": 0,
   "products_built": 19,
   "errors": 0
@@ -2539,10 +2575,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-20T18:03:29Z",
-  "last_run_end": "2026-12-20T18:03:29Z",
+  "last_run_start": "2026-12-20T18:35:22Z",
+  "last_run_end": "2026-12-20T18:35:22Z",
   "runner": "github-actions",
-  "run_id": "50660139235"
+  "run_id": "50663419568"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2567,20 +2603,11 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-20",
-  "summary": "3 tasks completed; 1 approvals reviewed; 19 products built.",
-  "items_done": [
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Approval reviewed",
-   "Product built"
-  ]
+  "date_ist": "2026-12-21",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
- "sunday_letter": {
-  "date_ist": "2026-12-20",
-  "summary": "45 tasks completed; 15 approvals reviewed; 20 products built."
- },
+ "sunday_letter": null,
  "cubes": [
   {
    "id": "executive",
