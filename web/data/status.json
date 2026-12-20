@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T11:02:19Z",
+ "generated_at": "2026-12-20T12:05:09Z",
  "llm": {
   "calls_today": 14,
   "cap": 500
@@ -341,6 +341,36 @@
    "ts": "2026-12-20T00:00:34.997076",
    "kind": "public_draft",
    "title": "Draft #210"
+  },
+  {
+   "id": 211,
+   "ts": "2026-12-20T12:05:07.646571",
+   "kind": "site_article",
+   "title": "Draft #211"
+  },
+  {
+   "id": 212,
+   "ts": "2026-12-20T12:05:07.649432",
+   "kind": "site_article",
+   "title": "Draft #212"
+  },
+  {
+   "id": 213,
+   "ts": "2026-12-20T12:05:07.654456",
+   "kind": "channel_post",
+   "title": "Draft #213"
+  },
+  {
+   "id": 214,
+   "ts": "2026-12-20T12:05:07.657423",
+   "kind": "channel_post",
+   "title": "Draft #214"
+  },
+  {
+   "id": 215,
+   "ts": "2026-12-20T12:05:07.660080",
+   "kind": "channel_post",
+   "title": "Draft #215"
   }
  ],
  "worker": {
@@ -472,42 +502,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-20T10:33:31Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.231; messages today 1",
+ "robot_health": "Save 2026-12-20T11:03:29Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 33.253; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-20T11:02:19Z"
+   "checked_at": "2026-12-20T12:05:09Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-20T11:02:19Z"
+   "checked_at": "2026-12-20T12:05:09Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-20T11:02:19Z"
+   "checked_at": "2026-12-20T12:05:09Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T11:02:19Z"
+   "checked_at": "2026-12-20T12:05:09Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T11:02:19Z"
+   "checked_at": "2026-12-20T12:05:09Z"
   }
  ],
  "minutes": {
@@ -781,10 +811,10 @@
   }
  ],
  "report": {
-  "drafts_made": 1,
-  "drafts_waiting": 23,
+  "drafts_made": 6,
+  "drafts_waiting": 28,
   "drafts_approved": 0,
-  "products_built": 18,
+  "products_built": 19,
   "errors": 0
  },
  "workers": [
@@ -862,7 +892,7 @@
   },
   "product_builds": {
    "plan": 2,
-   "done": 18
+   "done": 19
   },
   "promotion": {
    "plan": 2,
@@ -2503,12 +2533,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-20T11:02:19Z",
-  "last_run_end": "2026-12-20T11:02:19Z",
+  "last_run_start": "2026-12-20T12:05:09Z",
+  "last_run_end": "2026-12-20T12:05:09Z",
   "runner": "github-actions",
-  "run_id": "50616342124"
+  "run_id": "50619261224"
  },
  "changelog": [
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2527,12 +2558,11 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]"
+  "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-12-20",
-  "summary": "3 tasks completed; 1 approvals reviewed; 18 products built.",
+  "summary": "3 tasks completed; 1 approvals reviewed; 19 products built.",
   "items_done": [
    "Research completed",
    "Research completed",
@@ -2543,7 +2573,7 @@
  },
  "sunday_letter": {
   "date_ist": "2026-12-20",
-  "summary": "45 tasks completed; 15 approvals reviewed; 19 products built."
+  "summary": "45 tasks completed; 15 approvals reviewed; 20 products built."
  },
  "cubes": [
   {
