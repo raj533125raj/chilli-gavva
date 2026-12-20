@@ -1,0 +1,11 @@
+# BIG-25 test-time work
+
+The runner reads the existing chunk-times report before replacing it with the next measurements. Long recorded chunks launch first; unknown times retain discovery order.
+Launch order does not change chunk numbers, private temporary directories, output order, timeouts, assertions or failure evidence.
+The two OCG/OCH sweeps now run in one chunk so their existing process-local real-pack cache builds once. Each sweep retains its own command database.
+The original runner capacity assertion now expects that combined chunk and verifies both complete modules occur exactly once; no test was removed.
+Runner, timing serialization, parallelism, isolation, parity and mandatory guard checks: Ran 100 tests in 28.175s OK.
+The first combined sweep exposed only the newly advertised buyerready status alias; it was fixed in c08997e6 and independently checked with 33 tests.
+Combined complete command/secret sweeps plus mandatory guards: Ran 19 tests in 144.598s OK.
+Full parity timing below thirty minutes is still required before X26-K-1 can be marked DONE.
+Workflow files have not been edited.

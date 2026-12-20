@@ -22,8 +22,10 @@ class RunnerCapacity(unittest.TestCase):
         source=['tests.test_cxw_product_integration','tests.test_cce_robot_day',
                 'tests.test_ocg_all_commands_real_packs','tests.test_och_secret_sweep']
         chunks=runner.split_slow_chunks([[m] for m in source])
-        self.assertEqual(len(chunks),10)
-        self.assertIn([source[2]],chunks);self.assertIn([source[3]],chunks)
+        self.assertEqual(len(chunks),9)  # X26: both sweeps share the real-pack cache process
+        self.assertIn(source[2:],chunks)
+        self.assertEqual(sum(chunk.count(source[2]) for chunk in chunks),1)
+        self.assertEqual(sum(chunk.count(source[3]) for chunk in chunks),1)
 
     def test_four_workers_really_overlap_and_output_keeps_input_order(self):
         with tempfile.TemporaryDirectory() as temp:
