@@ -7,7 +7,7 @@ COMMANDS = [{'cmd': '/buyerready', 'words': ['buyerready'], 'help_en': 'Buyer-re
 
 
 def handle(text, ctx):
-    match = re.fullmatch(r'/buyerready(?:@\w+)?(?:\s+(on|off|status))?', str(text).strip(), re.I)
+    match = re.fullmatch(r'/?buyerready(?:@\w+)?(?:\s+(on|off|status))?', str(text).strip(), re.I)
     if not match:
         return None
     import notify
@@ -16,6 +16,8 @@ def handle(text, ctx):
         return None
     action = (match[1] or 'status').lower()
     db = ctx.get('db_path')
+    if action in ('on', 'off') and not str(text).strip().startswith('/'):
+        return {'text': 'Owner command pampithe chestanu.\nNext: /buyerready '+action}
     if action in ('on', 'off'):
         auto.put('buyer_ready_on', action == 'on', db)
     on = auto.get('buyer_ready_on', False, db) is True

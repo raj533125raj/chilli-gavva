@@ -9,6 +9,9 @@ class Switch(Setup):
     def test_switch_defaults_off_does_not_enable_autolist_and_changes_via_inbox(self):
         self.assertIs(auto.get('buyer_ready_on', False, self.db), False)
         self.assertIn('OFF', self.call('/buyerready')['text'])
+        self.assertIn('OFF', self.call('buyerready')['text'])
+        self.call('buyerready on')
+        self.assertIs(auto.get('buyer_ready_on', False, self.db), False)
         self.assertIn('ON', self.call('/buyerready on')['text'])
         self.assertFalse(auto.enabled(self.db))
         self.call('/buyerready off')
