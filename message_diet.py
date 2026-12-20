@@ -401,6 +401,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
             if len(lines)>=4:lines[-1]+='; '+action
             else:lines.append(action)
         # B11-H-1: the long 'Traffic OFF: ...' morning line is gone; the evening card shows only the count.
+    import owner_setup
+    setup_line=owner_setup.card_line(db_path)
+    if setup_line:lines[1]=setup_line+'; '+lines[1]
     lines=fit(lines,kind,db_path,now)
     try:   # B11-F-1 / B12-U4: the ONE Next is /todo: the top 5 (one per kind) + how many more in /todo all
         import owner_todo
