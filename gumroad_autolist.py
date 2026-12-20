@@ -131,6 +131,9 @@ def choices(db_path=None, products_dir=None, now=None, selection=None):
         candidates=checked()
     for pack in candidates:
         try:
+            import buyer_ready
+            if get('buyer_ready_on', False, db_path) is True and not buyer_ready.allowed(products/'upload'/pack['folder'], now=now):
+                continue
             ready.append(listing_builder.build(products/'upload'/pack['folder'], db_path, products))
         except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, zipfile.BadZipFile):
             continue
@@ -241,8 +244,11 @@ def available(db_path=None, products_dir=None, now=None):
     return sorted(samples+packs+bundles, key=lambda p: (not bool(p.sample_parent),counts.get(p.kind,0),p.aid))
 
 
-def final_buyer_check(pack, url, db_path=None, products_dir=None):
+def final_buyer_check(pack, url, db_path=None, products_dir=None, now=None):
     import title_safety
+    import buyer_ready
+    if get('buyer_ready_on', False, db_path) is True and not buyer_ready.allowed(pack.pack, now=now, kind=pack.kind, sample=bool(pack.sample_parent)):
+        raise APIError('Buyer-ready 6/6 kaadu; /ready lo missing check chudandi')
     if pack.bundle_members:
         __import__("gumroad_bundles").check(pack,db_path,products_dir)
         return
@@ -415,7 +421,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                      listing_builder.build(pack.pack,db_path,products_dir))
             if fresh != pack or hashlib.sha256(pack.zip_path.read_bytes()).digest() != digest:
                 raise APIError('Pack maarindi; malli check cheyali')
-            final_buyer_check(pack,url,db_path,products_dir)
+            final_buyer_check(pack,url,db_path,products_dir,now)
             if not enabled(db_path) or not guardrails.automation_allowed(db_path):
                 raise APIError('Autolist OFF leda robot pause ayyindi')
             gumroad_retitle.require_unique(pack.name,client,db_path,exclude_product=product_id,exclude_aid=pack.aid)
@@ -540,7 +546,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             pack = next((p for p in choices(db_path,products_dir,now) if p.aid == aid),None)
         if not pack or hashlib.sha256(pack.zip_path.read_bytes()).hexdigest() != get(f'upload_digest_{aid}',None,db_path):
             raise APIError('Uploaded Pack maarindi leda SELLABLE kaadu; /ready chudandi')
-        final_buyer_check(pack,row['url'],db_path,products_dir)
+        final_buyer_check(pack,row['url'],db_path,products_dir,now)
         with connect(db_path) as conn:
             conn.execute('BEGIN IMMEDIATE')
             present = conn.execute('SELECT 1 FROM gumroad_daily WHERE day=? AND aid=?',(local_day(now),aid)).fetchone()

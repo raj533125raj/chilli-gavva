@@ -93,7 +93,7 @@ def _count(name, data):
     return 0
 
 
-def _visual(folder, sell_report=None):
+def _visual(folder, sell_report=None, sample=False):
     folder = Path(folder)
     for name in ("visual_qa.json", "visual-qa.json"):
         path = folder / name
@@ -108,11 +108,23 @@ def _visual(folder, sell_report=None):
         import sell_ready
         deep = sell_ready.inspect_deep_qa(folder)
     if deep.get("hard_fail"):
-        return False
+        # Preview copies preserve original page numbers and one paper size. Those
+        # full-pack packaging expectations are not visual faults in a sample.
+        expected = ('Contents link points to a missing page',
+                    'Page number is missing or has the wrong position/total',
+                    'Planner/printable PDF must have both A4 and US Letter sizes; missing:')
+        issues = deep.get('issues') or []
+        if not sample or not issues or not all(any(message in str(i) for message in expected) for i in issues):
+            return False
+        try:
+            import free_sample
+            free_sample.validate(folder)
+        except Exception:
+            return False
     return not any(any(k in str(issue) for k in _VISUAL_KINDS) for issue in deep.get("issues", []))
 
 
-def score(folder, now=None, kind="", sell_report=None):
+def score(folder, now=None, kind="", sell_report=None, sample=False):
     """{'parts': {part: bool}, 'score': n, 'bar': BAR, 'passed': bool, 'fixes': [Tenglish]} for one pack folder."""
     folder = Path(folder)
     parts = dict.fromkeys(PARTS, False)
@@ -143,16 +155,16 @@ def score(folder, now=None, kind="", sell_report=None):
     zpath = folder / "product.zip"
     zip_ok = (not zpath.is_file()) or zpath.stat().st_size <= SIZE_CAP_MB * 1024 * 1024
     parts["size_cap"] = zip_ok and all(len(d) <= PDF_CAP_BYTES for n, d in buyer.items() if n.lower().endswith(".pdf"))
-    parts["visual_qa"] = _visual(folder, sell_report)
+    parts["visual_qa"] = _visual(folder, sell_report, sample=sample)
     n = sum(parts.values())
     return {"parts": parts, "score": n, "bar": BAR, "passed": n >= BAR,
             "fixes": [FIX_TE[p] for p in PARTS if not parts[p]]}
 
 
-def allowed(folder, now=None, kind=""):
+def allowed(folder, now=None, kind="", sample=False):
     """The autolist gate: True only for a pack at or over the bar. Any error in the check = not allowed."""
     try:
-        return bool(score(folder, now=now, kind=kind)["passed"])
+        return bool(score(folder, now=now, kind=kind, sample=sample)["passed"])
     except Exception:
         return False
 

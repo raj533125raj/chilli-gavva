@@ -89,7 +89,7 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
     full_title=full_copy[selltest.title_variant(aid,db_path)]
     import sample_tab   # CUE-1: one real tab from the paid workbook (Cowork J-1 spec parents only)
     tab=sample_tab.tab_for(link) if compact else ''
-    fingerprint=hashlib.sha256(('sample-copy-v3'+str(compact)+full_title+link+('|tab-v1:'+tab if tab else '')).encode())
+    fingerprint=hashlib.sha256(('sample-copy-v4-howto'+str(compact)+full_title+link+('|tab-v1:'+tab if tab else '')).encode())
     for path in sorted(source.iterdir()):
         if path.is_file() and not path.is_symlink() and path.suffix.lower() in ('.pdf','.xlsx','.docx','.html'):
             fingerprint.update(path.name.encode());fingerprint.update(path.read_bytes())
@@ -110,7 +110,7 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
         stage=Path(temp)/'kit';stage.mkdir()
         provenance=sample_pdf.make(source,stage/'sample.pdf',full_title,link,content_count=2 if compact else 3)
         count=2 if compact else 3
-        (stage/'README.txt').write_text('FREE SAMPLE\n'+pack['title']+'\n'+str(count)+' real content previews and a full-version page.\nOriginal PDF page numbering is preserved where present.\nFull version: '+full_title+'\n'+link+'\nPersonal use only.\n')
+        (stage/'README.txt').write_text('FREE SAMPLE\n'+pack['title']+'\n'+str(count)+' real content previews and a full-version page.\nOriginal PDF page numbering is preserved where present.\nFull version: '+full_title+'\n'+link+'\nPersonal use only.\n\n## Start here\n## How to use\n1. Download and unzip product.zip.\n2. Open sample.pdf and review the real preview pages.\n3. Use the Full version page link to inspect the complete pack before choosing.\n')
         (stage/'LICENSE.txt').write_text('Personal use only. Do not resell or redistribute.\n')
         tab_file=sample_tab.build(source,tab,stage/sample_tab.FILE,full_title,link) if tab else None
         if tab_file:
