@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T00:04:37Z",
+ "generated_at": "2026-12-20T00:31:59Z",
  "llm": {
   "calls_today": 9,
   "cap": 500
@@ -313,12 +313,6 @@
    "title": "Draft #204"
   },
   {
-   "id": 205,
-   "ts": "2026-12-19T00:19:25.821132",
-   "kind": "public_draft",
-   "title": "Draft #205"
-  },
-  {
    "id": 206,
    "ts": "2026-12-19T19:01:05.003237",
    "kind": "site_article",
@@ -478,42 +472,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-19T23:34:05Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.309; messages today 0",
+ "robot_health": "Save 2026-12-20T00:06:19Z; last failed tests (Failed tests: test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.327; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-20T00:04:37Z"
+   "checked_at": "2026-12-20T00:31:59Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-20T00:04:37Z"
+   "checked_at": "2026-12-20T00:31:59Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-20T00:04:37Z"
+   "checked_at": "2026-12-20T00:31:59Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T00:04:37Z"
+   "checked_at": "2026-12-20T00:31:59Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-20T00:04:37Z"
+   "checked_at": "2026-12-20T00:31:59Z"
   }
  ],
  "minutes": {
@@ -521,6 +515,18 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 205,
+   "short_title": "Exam Success Tracker for Students",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 188,
    "short_title": "Freelance translation project wo",
@@ -750,18 +756,6 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 40,
-   "short_title": "Affiliate performance tracker fo",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
@@ -788,8 +782,8 @@
  ],
  "report": {
   "drafts_made": 1,
-  "drafts_waiting": 24,
-  "drafts_approved": 0,
+  "drafts_waiting": 23,
+  "drafts_approved": 1,
   "products_built": 18,
   "errors": 0
  },
@@ -2509,10 +2503,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-20T00:04:37Z",
-  "last_run_end": "2026-12-20T00:04:37Z",
+  "last_run_start": "2026-12-20T00:31:59Z",
+  "last_run_end": "2026-12-20T00:31:59Z",
   "runner": "github-actions",
-  "run_id": "50556680705"
+  "run_id": "50559499764"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2538,17 +2532,18 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-20",
-  "summary": "3 tasks completed; 0 approvals reviewed; 18 products built.",
+  "summary": "3 tasks completed; 1 approvals reviewed; 18 products built.",
   "items_done": [
    "Research completed",
    "Research completed",
    "Research completed",
+   "Approval reviewed",
    "Product built"
   ]
  },
  "sunday_letter": {
   "date_ist": "2026-12-20",
-  "summary": "45 tasks completed; 14 approvals reviewed; 19 products built."
+  "summary": "45 tasks completed; 15 approvals reviewed; 19 products built."
  },
  "cubes": [
   {
