@@ -348,6 +348,11 @@ def _handle_files(pack_id: int, ctx: Dict[str, Any]) -> Dict[str, Any]:
     if not pack_dir:
         return {"text": f"Pack #{pack_id} ready pack dorakaledu. /packs tho chudandi."}
 
+    import replacement_delivery
+    replacement = replacement_delivery.deliver(pack_id, pack_dir, ctx)
+    if replacement is not None:
+        return replacement
+
     sent_count = 0
     zip_note_sent = False
 
@@ -771,6 +776,10 @@ def handle(text: str, ctx: dict) -> dict | None:
       {"text": "..."}: text reply to send to user.
       {"handled": True}: if plugin already handled everything and sent messages/files.
     """
+    done = re.fullmatch(r'Files done (\d+) ([a-f0-9]{12})', str(text).strip())
+    if done:
+        import replacement_delivery
+        return replacement_delivery.confirm(int(done[1]), done[2], ctx)
     import pins_today   # B12-G: '/pins today': today's one pin for hand upload
     if pins_today.wants(text):
         return pins_today.reply(ctx.get("db_path"), ctx, ctx.get("now"))
