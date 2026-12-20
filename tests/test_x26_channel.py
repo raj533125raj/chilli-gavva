@@ -57,3 +57,14 @@ class Channel(unittest.TestCase):
             self.assertEqual(self.run_event(event).call_count, 0)
             self.assertEqual(auto.get('connected_public_channel', '', self.db), '')
         self.assertIn('my_chat_member', inbox.ALLOWED_UPDATES)
+
+    def test_setup_exact_channel_taps_and_posts_remain_off(self):
+        import owner_setup
+        auto.put('site_health', {'state': 'live'}, self.db)
+        with patch.dict(os.environ, {'TELEGRAM_CHAT_ID': str(OWNER)}):
+            ok, reply = inbox.call_plugins('/setup', 'TEST', OWNER, self.db)
+        self.assertTrue(ok)
+        self.assertLessEqual(len(reply['text'].splitlines()), 5)
+        for word in ('New Channel', 'Public Channel', 'Administrators', 'Add Admin', 'Post Messages ON', '@chilligavvabot'):
+            self.assertIn(word, reply['text'])
+        self.assertEqual(auto.get('public_channel', '', self.db), '')

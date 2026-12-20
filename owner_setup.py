@@ -25,7 +25,7 @@ def steps(db_path=None):
     rows = [
         dict(key='site', done=live, ready=True, text='Website live avvali\nhttps://github.com/raj533125raj/chilli-gavva/settings/pages\nSource → GitHub Actions; robot next run lo check chestundi.\nCopy: '+base+'/'),
         dict(key='channel', done=bool(auto.get('connected_public_channel', '', db_path) or public_channel.username(db_path)), ready=True,
-             text='Public Channel create chesi @chilligavvabot ni admin cheyandi.\nhttps://t.me/chilligavvabot\nCopy: @chilligavvabot'),
+             text='Telegram → New Message → New Channel → name → Public Channel → username → Create.\nChannel name → Edit → Administrators → Add Admin → @chilligavvabot → Post Messages ON → Save.\nCopy: @chilligavvabot — https://t.me/chilligavvabot'),
         dict(key='bio', done=bool(auto.get('setup_bio_done', False, db_path)), ready=True,
              text='Store bio paste chesi Save nokkandi.\nhttps://gumroad.com/settings/profile\nCopy: '+BIO),
         dict(key='pins', done=('pinsrss', 'connect') in done, ready=live and bool(feeds),
