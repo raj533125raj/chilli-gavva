@@ -9,7 +9,7 @@ PRIORITY = 10
 
 def handle(text, ctx):
     word = ' '.join(str(text).strip().lower().split())
-    if not re.fullmatch(r'/?setup(?:@\w+)?|setup done (?:bio|pins)', word):
+    if not re.fullmatch(r'/?setup(?:@\w+)?|setup done (?:bio|pins)|setup rss \d{1,3}', word):
         return None
     import notify
     owner = os.environ.get('TELEGRAM_CHAT_ID', '').strip() or notify._telegram_configured()[2]
@@ -25,4 +25,5 @@ def handle(text, ctx):
             else:
                 import owner_todo
                 owner_todo.mark_done('pinsrss', 'connect', db, ctx.get('now'))
-    return owner_setup.reply(db)
+    page = int(word.rsplit(' ', 1)[1]) if word.startswith('setup rss ') else 0
+    return owner_setup.reply(db, page)

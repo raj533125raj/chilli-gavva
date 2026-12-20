@@ -49,12 +49,26 @@ def card_line(db_path=None):
     return f'Setup {n}/7 — /setup' if n < 7 else ''
 
 
-def reply(db_path=None):
+def reply(db_path=None, page=0):
     rows = pending(db_path)
     if not rows:
         return {'text': 'Setup 7/7 ✅ anni ayyayi.'}
     row = rows[0]
     text = card_line(db_path)+'\n'+row['text'] if row['ready'] else card_line(db_path)+'\n'+row['key']+' kosam site/feed check inka ready kaaledu; robot malli check chestundi.'
+    if row['key'] == 'pins' and row['ready']:
+        import pinterest_rss
+        feeds = [f for f in pinterest_rss.feeds(db_path) if int(f.get('items') or 0) > 0]
+        page = max(0, min(int(page), (len(feeds)-1)//2))
+        selected = feeds[page*2:page*2+2]
+        text = (card_line(db_path)+'\nBusiness account + claimed website kavali.\n'
+                'Settings → Create Pins in bulk → Auto-publish → Connect RSS feed → board → Save\n'
+                +'\n'.join('Copy: '+f['url'] for f in selected))
+        buttons = [{'text': 'Done', 'callback_data': 'Setup done pins'}]
+        if (page+1)*2 < len(feeds):
+            buttons.insert(0, {'text': 'Next feeds', 'callback_data': 'Setup rss '+str(page+1)})
+        if page:
+            buttons.insert(0, {'text': 'Previous feeds', 'callback_data': 'Setup rss '+str(page-1)})
+        return {'text': text, 'keyboard': {'inline_keyboard': [buttons]}}
     if row['key'] in ('google', 'bing') and row['ready']:
         auto.put('setup_verification_engine', row['key'], db_path)
     result = {'text': text}
