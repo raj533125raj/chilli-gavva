@@ -365,13 +365,16 @@ def _all(db_path=None, now=None):
 
 def items(db_path=None, now=None):
     """What really waits for the owner, most valuable first (no auto-decided, stale or done rows)."""
-    return merged([i for i in _all(db_path, now) if i['bucket'] == 'owner'])
+    return merged([i for i in _all(db_path, now) if i['bucket'] == 'owner'
+                   and i['kind'] not in ('profile', 'pinsrss')])
 
 
 def counts(db_path=None, now=None):
     """B12-U4: what the waiting rows are, by kind and bucket: {'owner': {'draft': 3, ...}, 'auto': ..., 'stale': ...}."""
     out = {}
     for item in _all(db_path, now):
+        if item['kind'] in ('profile', 'pinsrss'):
+            continue  # X26-A-2: /setup owns these one-time steps
         bucket = out.setdefault(item['bucket'], {})
         bucket[item['kind']] = bucket.get(item['kind'], 0) + 1
     return out

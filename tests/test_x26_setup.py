@@ -68,3 +68,18 @@ class Setup(unittest.TestCase):
         import tg_setup
         self.assertIsNone(tg_setup.handle('Setup done bio', {'chat_id': '0', 'db_path': self.db}))
         self.assertFalse(auto.get('setup_bio_done', False, self.db))
+
+    def test_todo_and_setup_have_disjoint_ownership(self):
+        import owner_todo
+        auto.put('site_health', {'state': 'live'}, self.db)
+        auto.put('site_publish_result', {'state': 'live'}, self.db)
+        auto.put('pin_rss_feeds', {'feeds': [{'url': 'https://example.com/pins/a.xml', 'items': 1}]}, self.db)
+        auto.put('public_store_check', {'hidden': [{'name': 'Planner', 'reason': 'profile layout'}]}, self.db)
+        sample = owner_todo._item('profile', 'sections', 75, 'Profile', '', '', '', '', '')
+        pins = owner_todo._item('pinsrss', 'connect', 55, 'RSS', '', '', '', '', '')
+        sample['bucket'] = pins['bucket'] = 'owner'
+        with patch('owner_todo._all', return_value=[sample, pins]):
+            self.assertEqual(owner_todo.items(self.db), [])
+            self.assertEqual(owner_todo.counts(self.db), {})
+        self.assertIn('pins', [r['key'] for r in owner_setup.pending(self.db)])
+        self.assertNotIn('Pinterest RSS', self.call('/todo')['text'])
