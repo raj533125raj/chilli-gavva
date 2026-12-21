@@ -1,9 +1,31 @@
 """Ranking, split-module accounting and honest partial evidence for the sequential probe."""
 import unittest
+import tempfile
+import subprocess
+from pathlib import Path
 from tools import flaky_slow_probe as probe
 
 
 class Probe(unittest.TestCase):
+    def test_report_checkpoint_can_resume_but_runtime_change_cannot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+            git('init', '-q'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'name@example.com')
+            (root/'app.py').write_text('initial')
+            git('add', 'app.py'); git('commit', '-qm', 'initial')
+            head = git('rev-parse', 'HEAD')
+            (root/'docs').mkdir(); (root/'docs'/'X26-FLAKY.md').write_text('actual partial measurements')
+            git('add', 'docs/X26-FLAKY.md'); git('commit', '-qm', 'report checkpoint')
+            self.assertTrue(probe.resume_allowed(head, git('rev-parse', 'HEAD'), root))
+            extra = root/'new_module.py'; extra.write_text('untracked runtime')
+            self.assertFalse(probe.resume_allowed(head, git('rev-parse', 'HEAD'), root))
+            extra.unlink()
+            (root/'app.py').write_text('changed runtime')
+            git('add', 'app.py'); git('commit', '-qm', 'runtime change')
+            self.assertFalse(probe.resume_allowed(head, git('rev-parse', 'HEAD'), root))
+
     def test_shared_and_split_modules_rank_once_and_all_thirty_selected(self):
         chunks = [dict(modules=['tests.test_case'+str(i)], seconds=i) for i in range(31)]
         chunks += [dict(modules=['tests.test_case1.First', 'tests.test_case2'], seconds=100)]

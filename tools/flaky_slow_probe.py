@@ -46,6 +46,21 @@ def markdown(state):
     return '\n'.join(lines)+'\n'
 
 
+def resume_allowed(head, current, root=ROOT):
+    # Part-by-part report commits must not force completed repetitions to be
+    # thrown away. Only the probe/report itself may differ from the snapshot.
+    result = subprocess.run(['git', 'diff', '--quiet', head, '--', '.',
+        ':(exclude)docs/X26-FLAKY.md', ':(exclude)tools/flaky_slow_probe.py',
+        ':(exclude)tests/test_x26_slow_probe.py'], cwd=root, check=False,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode:
+        return False
+    untracked = subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard'],
+                                        cwd=root, text=True).splitlines()
+    allowed = {'docs/X26-FLAKY.md', 'tools/flaky_slow_probe.py', 'tests/test_x26_slow_probe.py'}
+    return all(name in allowed for name in untracked)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--timings', type=Path, required=True)
@@ -56,7 +71,7 @@ def main(argv=None):
     args.workdir.mkdir(parents=True, exist_ok=True)
     saved = args.workdir/'results.json'
     state = json.loads(saved.read_text()) if saved.exists() else dict(head=head, plan=plan(json.loads(args.timings.read_text())), runs=[])
-    if state['head'] != head:
+    if not resume_allowed(state['head'], head):
         raise ValueError('Source changed; preserve this evidence and use a new workdir for the new snapshot')
     from atomic_state import write_text
     write_text(saved, json.dumps(state, indent=2)+'\n')
