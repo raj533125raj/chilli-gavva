@@ -1,7 +1,7 @@
 # Profile bio setup
 
 Checked the repository's official API adapter and profile notes on 20 December 2026.
-`gumroad_api.Client.check_token()` reads GET /user; the adapter has no profile/bio write method.
+`gumroad_api.Client.check_token()` reads the Gumroad API "user" endpoint (read only); the adapter has no profile/bio write method.
 `docs/GUMROAD-PROFILE-SECTIONS.md` documents product enable/disable and profile limitations.
 These sources establish no supported bio write endpoint in this robot; they do not establish that Gumroad can never add one.
 The safe fallback is one /setup step at https://gumroad.com/settings/profile.
