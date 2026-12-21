@@ -32,6 +32,9 @@ def page(title, description, url, body, image='', kind='website', extra='', base
               '<meta property="og:url" content="' + e(url) + '">'
               + ('<meta property="og:image" content="' + e(image) + '">' if image else '')
               + '<meta name="twitter:card" content="summary_large_image">'
+              + '<meta name="twitter:title" content="'+e(title)+'">'
+              + '<meta name="twitter:description" content="'+e(description)+'">'
+              + ('<meta name="twitter:image" content="'+e(image)+'">' if image else '')
               + extra + '<style>' + STYLE + '</style></head><body><header><nav>'
               '<a href="' + e(home) + '">Product packs</a>'
               '</nav></header><main><h1>' + e(title) + '</h1>' + body
@@ -102,14 +105,26 @@ def render(site, models, db_path=None, extra_urls=(), articles=()):
         'Digital product packs', 'Browse listed templates, planners and digital downloads.', base + '/', body,
         models[0]['url'] + 'cover.png' if models else '', extra=verification, base=base, db_path=db_path))
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    profile = site_trust._gumroad_profile(db_path) or base+'/'
+    selltest_site.safe_path(site, '404.html').write_text(catalog_page(
+        'Page unavailable', 'This page is unavailable. Browse the current product packs.', base+'/404.html',
+        '<p>The link may have changed. You can browse the current packs in our store.</p>'
+        '<p><a class="button" href="'+e(profile)+'">Browse the store</a></p>', base=base, db_path=db_path))
     ET.register_namespace('', namespace)
     root = ET.Element('{' + namespace + '}urlset')
     urls += [u for u in extra_urls if u not in urls]
     for url in urls:
-        ET.SubElement(ET.SubElement(root, '{' + namespace + '}url'), '{' + namespace + '}loc').text = url
+        entry = ET.SubElement(root, '{' + namespace + '}url')
+        ET.SubElement(entry, '{' + namespace + '}loc').text = url
+        if url.startswith(base+'/') and re.search(r'/(?:listed|sample)-\d+/$', url):
+            import site_sharing
+            rel = url[len(base)+1:]
+            page_path = selltest_site.safe_path(site, rel)/'index.html'
+            if page_path.is_file():
+                ET.SubElement(entry, '{'+namespace+'}lastmod').text = site_sharing.lastmod(page_path)
     ET.ElementTree(root).write(selltest_site.safe_path(site, 'sitemap.xml'), encoding='utf-8', xml_declaration=True)
     selltest_site.safe_path(site, 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n')
-    return set(groups) | {'index.html', 'sitemap.xml', 'robots.txt', 'google-site-verification.html'}
+    return set(groups) | {'index.html', '404.html', 'sitemap.xml', 'robots.txt', 'google-site-verification.html'}
 
 
 def product_meta(model):

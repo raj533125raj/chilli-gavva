@@ -78,7 +78,7 @@ def cowork_text(path=None):
     return {'used': used, 'held': [s for s in COWORK_SECTIONS if s not in used]}
 
 
-def live_check(urls, fetch):
+def live_check(urls, fetch, sharing=None):
     """(ok pages, [bad page urls with code], [broken product links]) for the given public page URLs."""
     import site_health
     ok, bad, products = [], [], []
@@ -91,6 +91,9 @@ def live_check(urls, fetch):
             bad.append(f'{url} ({code or "no answer"})')
             continue
         ok.append(url)
+        if sharing is not None and product_pages([url]):
+            import site_sharing
+            sharing.extend(site_sharing.page_problems(url, str(body)))
         for href in re.findall(r'href=["\']([^"\'#]+)', str(body)):
             target = urljoin(url, html.unescape(href).strip())
             if site_health._product_link(target) and site_health._plain(target) not in products:
@@ -154,6 +157,8 @@ def seo_files_live(base, fetch):
         return problems + ['sitemap.xml is not valid XML']
     if root.tag != namespace + 'urlset':
         return problems + ['sitemap.xml has no <urlset>']
+    import site_sharing
+    problems += site_sharing.sitemap_problems(root)
     locs = [(loc.text or '').strip() for loc in root.iter(namespace + 'loc')]
     if not locs:
         problems.append('sitemap.xml lists no pages')
@@ -202,8 +207,17 @@ def run(db_path=None, fetch=None, site_dir=None, now=None):
     if fetch is None:
         import site_health
         fetch = site_health.http_get
-    ok, bad, broken = live_check(urls, fetch)
+    sharing = []
+    ok, bad, broken = live_check(urls, fetch, sharing)
     seo = seo_files_live(base, fetch)
+    import site_sharing
+    seo += sharing + site_sharing.local_problems(site, base)
+    try:
+        code, body = fetch(base+'/404.html')
+    except (OSError, ValueError):
+        code, body = 0, ''
+    if code != 200 or 'Browse the store' not in str(body):
+        seo.append('404.html unavailable or store link missing')
     verify = live_tags(base, fetch, db_path)
     mobile = mobile_problems(site) if site.is_dir() else ['prepared site missing']
     missing = missing_pages(site) if site.is_dir() else list(REQUIRED)

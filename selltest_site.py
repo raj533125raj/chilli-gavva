@@ -119,6 +119,8 @@ def render(model, db_path=None):
                         'property="og:image" content="'+html.escape(model['url']+'cover.png', quote=True)+'"')
     page = page.replace('</head>', '<link rel="canonical" href="'+html.escape(model['url'], quote=True)+'">\n'+
                         '<script type="application/ld+json">'+schema_json+'</script>\n</head>')
+    import site_sharing
+    page = site_sharing.add(page, model)
     try:
         import site_trust
         page = site_trust.inject_footer_links(page, base_url(db_path), db_path)
@@ -276,6 +278,8 @@ def sitemap(site_dir, db_path=None):
             raise ValueError('Public Site symlink refused')
         entry = ET.SubElement(tree, '{'+namespace+'}url')
         ET.SubElement(entry, '{'+namespace+'}loc').text = base_url(db_path)+'/'+page.parent.name+'/'
+        import site_sharing
+        ET.SubElement(entry, '{'+namespace+'}lastmod').text = site_sharing.lastmod(page)
     target = safe_path(site, 'sitemap.xml')
     ET.ElementTree(tree).write(target, encoding='utf-8', xml_declaration=True)
     safe_path(site, 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+base_url(db_path)+'/sitemap.xml\n')
