@@ -93,6 +93,8 @@ def owner_text(text):
         if "Robot code: fallback" in text:
             return TENGLISH_STARTED
         last = text.rstrip().splitlines()[-1]
+        if last.startswith('Owner check: ') and last[13:] in STEPS.values():
+            return 'Run aagindi: ' + last[13:] + '. GitHub Actions lo aa step log chudandi — /health'
         return (TENGLISH_TRIED if last == AUTOFIX_STARTED or
                 last == autofix_not_started("already tried in the last 24 h") else TENGLISH_NOT_STARTED)
     return next((line for prefix, line in TENGLISH_LINES if text.startswith(prefix)), text)
@@ -418,6 +420,10 @@ def run_step(step, command, summary_path):
     import runtime_health
     runtime_health.record_step(Path(summary_path).parent/'robot-failure-state.json',step,status,detail,
                                time.monotonic()-started)
+    if status:
+        import red_run_doctor
+        red_run_doctor.record(Path(summary_path).parent/'robot-failure-state.json', step,
+                              output, read_summary(summary_path))
     return status if status > 0 else (1 if status else 0)
 
 
@@ -511,6 +517,13 @@ def links(env):
 
 
 def start_autofix(state_path, summary_path, summary, count, alerted, env, current, dispatch):
+    import red_run_doctor
+    diagnosis = red_run_doctor.for_summary(state_path, summary)
+    if diagnosis:
+        if diagnosis['kind'] in {'api_down', 'save_error', 'time_limit'}:
+            return 'Recovery: ' + diagnosis['action']
+        if diagnosis['kind'] == 'unknown':
+            return 'Owner check: ' + STEPS[diagnosis['step']]
     if workflow_failure(summary_path, summary):
         return autofix_not_started("setup/workflow problem needs a human")
     import autofix_retry
