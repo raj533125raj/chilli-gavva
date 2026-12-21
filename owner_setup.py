@@ -1,0 +1,92 @@
+"""One ordered setup list, derived from observed robot state; no publishing here."""
+import gumroad_autolist as auto
+
+BIO = 'Printable planners, trackers and worksheets. Check the preview pages and included file details before choosing.'
+GOOGLE = 'https://search.google.com/search-console'
+BING = 'https://www.bing.com/webmasters/'
+
+
+def steps(db_path=None):
+    import google_verification as verification
+    import owner_todo
+    import pinterest_rss
+    import public_channel
+    import public_store
+    import selltest_site
+    import site_health
+    import site_launch_check
+    base = selltest_site.base_url(db_path).rstrip('/')
+    live = site_health.saved(db_path).get('state') == 'live'
+    done = owner_todo._done(db_path)
+    tags = site_launch_check.saved(db_path).get('verify', {})
+    feeds = [f for f in pinterest_rss.feeds(db_path) if int(f.get('items') or 0) > 0]
+    hidden = (auto.get(public_store.STATE_KEY, {}, db_path) or {}).get('hidden') or []
+    manual = [e for e in hidden if not str(e.get('reason', '')).startswith('unpublished')]
+    rows = [
+        dict(key='site', done=live, ready=True, text='Website live avvali\nhttps://github.com/raj533125raj/chilli-gavva/settings/pages\nSource → GitHub Actions; robot next run lo check chestundi.\nCopy: '+base+'/'),
+        dict(key='channel', done=bool(auto.get('connected_public_channel', '', db_path) or public_channel.username(db_path)), ready=True,
+             text='Telegram → New Message → New Channel → name → Public Channel → username → Create.\nChannel name → Edit → Administrators → Add Admin → @chilligavvabot → Post Messages ON → Save.\nCopy: @chilligavvabot — https://t.me/chilligavvabot'),
+        dict(key='bio', done=bool(auto.get('setup_bio_done', False, db_path)), ready=True,
+             text='Store bio paste chesi Save nokkandi.\nhttps://gumroad.com/settings/profile\nCopy: '+BIO),
+        dict(key='pins', done=('pinsrss', 'connect') in done, ready=live and bool(feeds),
+             text='Pinterest → Settings → Bulk create Pins → Auto-publish → Connect RSS feed\nhttps://www.pinterest.com/settings/bulk-create-pins\nCopy: '+('\nCopy: '.join(f['url'] for f in feeds[:1]) if feeds else 'feed inka ready kaaledu')),
+        dict(key='google', done=bool(verification.meta(db_path)) and tags.get('google') == 'live', ready=live,
+             text='Google → Add property → URL prefix → HTML tag; whole tag ikkada paste cheyandi.\n'+GOOGLE+'\nCopy: '+base+'/'),
+        dict(key='bing', done=bool(verification.bing_meta(db_path)) and tags.get('bing') == 'live', ready=live,
+             text='Bing → Add site → HTML Meta Tag; whole tag ikkada paste cheyandi.\n'+BING+'\nCopy: '+base+'/'),
+        dict(key='hidden', done=not manual, ready=True,
+             text='Gumroad → Profile → Products section → products select → Save.\nhttps://gumroad.com/settings/profile\nCopy: '+', '.join(str(e.get('name') or 'Product') for e in manual)[:700])]
+    return rows
+
+
+def pending(db_path=None):
+    return [r for r in steps(db_path) if not r['done']]
+
+
+def card_line(db_path=None):
+    rows = steps(db_path)
+    n = sum(bool(r['done']) for r in rows)
+    return f'Setup {n}/7 — /setup' if n < 7 else ''
+
+
+def reply(db_path=None, page=0):
+    rows = pending(db_path)
+    if not rows:
+        return {'text': 'Setup 7/7 ✅ anni ayyayi.'}
+    row = rows[0]
+    text = card_line(db_path)+'\n'+row['text'] if row['ready'] else card_line(db_path)+'\n'+row['key']+' kosam site/feed check inka ready kaaledu; robot malli check chestundi.'
+    if row['key'] == 'pins' and row['ready']:
+        import pinterest_rss
+        feeds = [f for f in pinterest_rss.feeds(db_path) if int(f.get('items') or 0) > 0]
+        page = max(0, min(int(page), (len(feeds)-1)//2))
+        selected = feeds[page*2:page*2+2]
+        text = (card_line(db_path)+'\nBusiness account + claimed website kavali.\n'
+                'Settings → Create Pins in bulk → Auto-publish → Connect RSS feed → board → Save\n'
+                +'\n'.join('Copy: '+f['url'] for f in selected))
+        buttons = [{'text': 'Done', 'callback_data': 'Setup done pins'}]
+        if (page+1)*2 < len(feeds):
+            buttons.insert(0, {'text': 'Next feeds', 'callback_data': 'Setup rss '+str(page+1)})
+        if page:
+            buttons.insert(0, {'text': 'Previous feeds', 'callback_data': 'Setup rss '+str(page-1)})
+        return {'text': text, 'keyboard': {'inline_keyboard': [buttons]}}
+    if row['key'] in ('google', 'bing') and row['ready']:
+        auto.put('setup_verification_engine', row['key'], db_path)
+    result = {'text': text}
+    if row['key'] in ('bio', 'pins') and row['ready']:
+        result['keyboard'] = {'inline_keyboard': [[{'text': 'Done', 'callback_data': 'Setup done '+row['key']}]]}
+    return result
+
+
+def burden_line(db_path=None, now=None):
+    """One-time setup work plus distinct Todo work, with explicit rough minutes."""
+    import owner_todo
+    setup = pending(db_path)
+    todo = owner_todo.items(db_path, now)
+    # Setup owns profile/RSS; Todo's hidden rows concern API publication only.
+    # Use the canonical merged Todo rows, never raw reasons for one product.
+    minutes = {'site': 2, 'channel': 3, 'bio': 2, 'pins': 3, 'google': 2, 'bing': 2, 'hidden': 3}
+    n = len(set(r['key'] for r in setup)) + len({(r['kind'], r['key']) for r in todo})
+    if not n:
+        return ''
+    estimate = sum(minutes[r['key']] for r in setup) + sum(3 if r['kind'] == 'upgrade' else 2 for r in todo)
+    return f'Mee pani: {n} steps, ~{estimate} min — /setup'

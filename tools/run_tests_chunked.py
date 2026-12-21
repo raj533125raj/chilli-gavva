@@ -15,6 +15,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import glob
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -75,11 +76,18 @@ def chunk_list(items, chunk_size):
     return [items[i : i + chunk_size] for i in range(0, len(items), chunk_size)]
 
 
-# These units own independent fixtures. OCG/OCH retain their shared mutable
-# command DB and cached real-pack setup as one chunk; duplicating it costs more.
+# These units own independent fixtures. OCG/OCH keep separate command DBs
+# and share the cached real-pack setup in one process; duplicating it costs more.
 def split_slow_chunks(chunks):
     result = []
+    cached = ['tests.test_ocg_all_commands_real_packs', 'tests.test_och_secret_sweep']
+    share = all([module] in chunks for module in cached)
     for chunk in chunks:
+        if share and chunk == [cached[0]]:
+            result.append(cached)
+            continue
+        if share and chunk == [cached[1]]:
+            continue
         if chunk == ['tests.test_cxw_product_integration']:
             base = chunk[0]
             result += [[base+'.CoverageTests'], [base+'.EvidenceTests']]
@@ -92,6 +100,29 @@ def split_slow_chunks(chunks):
         else:
             result.append(chunk)
     return result
+
+
+def schedule_order(chunks, timings=None):
+    """Longest recorded chunks start first; unknown durations keep discovery order.
+
+    Timings influence only launch order. Every chunk keeps its original number,
+    isolated temporary directory, complete assertions and reported output.
+    """
+    measured = {}
+    if timings:
+        try:
+            data = json.loads(Path(timings).read_text())
+            for row in data.get('chunks', []):
+                seconds = float(row['seconds'])
+                modules = tuple(row['modules'])
+                if modules and all(isinstance(m, str) for m in modules) and math.isfinite(seconds) and seconds >= 0:
+                    measured[modules] = seconds
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            measured = {}
+    def duration(index):
+        modules = tuple(chunks[index])
+        return measured.get(modules, sum(measured.get((m,), 0) for m in modules))
+    return sorted(range(len(chunks)), key=lambda index: -duration(index))
 
 
 def parse_unittest_output(output):
@@ -441,7 +472,10 @@ def run_all_chunked(
         )
 
     pool = ThreadPoolExecutor(max_workers=jobs) if jobs > 1 else None
-    futures = [pool.submit(run_numbered, idx, chk) for idx, chk in enumerate(chunks, 1)] if pool else []
+    futures = {}
+    if pool:
+        for index in schedule_order(chunks, report):
+            futures[index] = pool.submit(run_numbered, index+1, chunks[index])
 
     for idx, chk in enumerate(chunks, 1):
         chunk_name = f"chunk_{idx:02d}_{chk[0].split('.')[-1]}"

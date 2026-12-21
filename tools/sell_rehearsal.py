@@ -129,7 +129,7 @@ def save_restore(root,db,products,key):
     return saved
 
 
-def rehearse(live_shape=False, test_timeout=False):
+def rehearse(live_shape=False, test_timeout=False, buyerready=False):
     import daily_receipts
     import guardrails
     import gumroad_api
@@ -149,6 +149,7 @@ def rehearse(live_shape=False, test_timeout=False):
     world=OfflineAPI();sent=[];public_posts=[];fallback_mode="current"
     with tempfile.TemporaryDirectory(prefix='sell-rehearsal-state-') as tmp,ExitStack() as stack:
         root=Path(tmp);products=root/'products';db=root/'agent_data.db'
+        if buyerready:auto.put('buyer_ready_on', True, str(db))
         stack.enter_context(patch.object(builder,'PRODUCTS_DIR',str(products)))
         stack.enter_context(patch.object(guardrails,'DB_PATH',str(db)))
         stack.enter_context(patch.object(guardrails,'KILL_FILE',str(root/'KILL_SWITCH')))

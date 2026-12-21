@@ -147,6 +147,7 @@ class Gate(unittest.TestCase):
         self.assertTrue(buyer_ready.allowed(pack, now=NOW))
         self.assertEqual(buyer_ready.lines(self.out, NOW), [f"#{aid} buyer-ready 6/6"])
         gumroad_autolist._ensure_profiles(self.out, self.db)
+        gumroad_autolist.put('buyer_ready_on', True, self.db)  # X26: gate is now explicitly opt-in
         with tempfile.TemporaryDirectory() as tmp:
             autolist = gated_autolist(tmp)
             self.assertEqual([p.aid for p in autolist.choices(self.db, self.out, NOW, {"include": {aid}})], [aid])

@@ -2,7 +2,7 @@
     "#31 buyer-ready 6/6"   or   "#31 buyer-ready 4/6 (bar 6): how-to page, size cap"
 Six parts, each read from the built pack only (nothing is changed or sent):
   files_open  - product.zip is whole and every buyer file opens as its type (PDF header+end, XLSX/DOCX parts, text)
-  pages       - every buyer PDF has pages and the pack has at least MIN_PAGES pages/tabs in total
+  pages       - every buyer PDF has pages; three content units, or two tabs for workbook-only packs
   how_to      - README has How to use (3+ steps) and the Start here guide (buyer_complaints.how_to)
   year_fresh  - no buyer-visible year older than the edition year (year_fresh.issues, P1-E)
   size_cap    - product.zip at most SIZE_CAP_MB, each PDF at most the planner's 20 MB cap
@@ -72,6 +72,18 @@ def _count(name, data):
     low = name.lower()
     if low.endswith(".pdf"):
         return len(_PAGE.findall(data))
+    if low.endswith('.docx'):
+        import io
+        import xml.etree.ElementTree as ET
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as part:
+                document = ET.fromstring(part.read('word/document.xml'))
+            ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+            # Editable DOCX pages are not fixed until rendered; count a nonempty document
+            # as one content unit, never invent a rendered page count.
+            return int(any((t.text or '').strip() for t in document.findall('.//w:t', ns)))
+        except (KeyError, zipfile.BadZipFile, ET.ParseError):
+            return 0
     if low.endswith(".xlsx"):
         import io
         with zipfile.ZipFile(io.BytesIO(data)) as part:
@@ -81,7 +93,7 @@ def _count(name, data):
     return 0
 
 
-def _visual(folder, sell_report=None):
+def _visual(folder, sell_report=None, sample=False):
     folder = Path(folder)
     for name in ("visual_qa.json", "visual-qa.json"):
         path = folder / name
@@ -96,11 +108,23 @@ def _visual(folder, sell_report=None):
         import sell_ready
         deep = sell_ready.inspect_deep_qa(folder)
     if deep.get("hard_fail"):
-        return False
+        # Preview copies preserve original page numbers and one paper size. Those
+        # full-pack packaging expectations are not visual faults in a sample.
+        expected = ('Contents link points to a missing page',
+                    'Page number is missing or has the wrong position/total',
+                    'Planner/printable PDF must have both A4 and US Letter sizes; missing:')
+        issues = deep.get('issues') or []
+        if not sample or not issues or not all(any(message in str(i) for message in expected) for i in issues):
+            return False
+        try:
+            import free_sample
+            free_sample.validate(folder)
+        except Exception:
+            return False
     return not any(any(k in str(issue) for k in _VISUAL_KINDS) for issue in deep.get("issues", []))
 
 
-def score(folder, now=None, kind="", sell_report=None):
+def score(folder, now=None, kind="", sell_report=None, sample=False):
     """{'parts': {part: bool}, 'score': n, 'bar': BAR, 'passed': bool, 'fixes': [Tenglish]} for one pack folder."""
     folder = Path(folder)
     parts = dict.fromkeys(PARTS, False)
@@ -115,7 +139,12 @@ def score(folder, now=None, kind="", sell_report=None):
         total = sum(_count(n, d) for n, d in buyer.items())
     except zipfile.BadZipFile:
         total = 0
-    parts["pages"] = pdfs_ok and total >= MIN_PAGES
+    # A usable workbook with Instructions + its working tab is not a three-page
+    # printable. DOCX templates count as content units alongside their tracker.
+    workbook_only = any(n.lower().endswith('.xlsx') for n in buyer) and not any(
+        n.lower().endswith(('.pdf', '.docx', '.md', '.csv')) for n in buyer)
+    minimum = 2 if workbook_only else MIN_PAGES
+    parts["pages"] = pdfs_ok and total >= minimum
     import buyer_complaints
     parts["how_to"] = buyer_complaints.check(folder, kind)["checks"]["how_to"]
     try:
@@ -126,16 +155,16 @@ def score(folder, now=None, kind="", sell_report=None):
     zpath = folder / "product.zip"
     zip_ok = (not zpath.is_file()) or zpath.stat().st_size <= SIZE_CAP_MB * 1024 * 1024
     parts["size_cap"] = zip_ok and all(len(d) <= PDF_CAP_BYTES for n, d in buyer.items() if n.lower().endswith(".pdf"))
-    parts["visual_qa"] = _visual(folder, sell_report)
+    parts["visual_qa"] = _visual(folder, sell_report, sample=sample)
     n = sum(parts.values())
     return {"parts": parts, "score": n, "bar": BAR, "passed": n >= BAR,
             "fixes": [FIX_TE[p] for p in PARTS if not parts[p]]}
 
 
-def allowed(folder, now=None, kind=""):
+def allowed(folder, now=None, kind="", sample=False):
     """The autolist gate: True only for a pack at or over the bar. Any error in the check = not allowed."""
     try:
-        return bool(score(folder, now=now, kind=kind)["passed"])
+        return bool(score(folder, now=now, kind=kind, sample=sample)["passed"])
     except Exception:
         return False
 
