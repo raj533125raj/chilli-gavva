@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-21T12:21:45Z",
+ "generated_at": "2026-12-21T12:51:55Z",
  "llm": {
   "calls_today": 7,
   "cap": 500
@@ -551,42 +551,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-21T12:10:03Z; last failed inbox (setup problem: Python module); fallbacks today 5; test minutes 0.36; messages today 3",
+ "robot_health": "Save 2026-12-21T12:23:19Z; last failed inbox (setup problem: Python module); fallbacks today 5; test minutes 0.29; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-21T12:21:45Z"
+   "checked_at": "2026-12-21T12:51:55Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-21T12:21:45Z"
+   "checked_at": "2026-12-21T12:51:55Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-21T12:21:45Z"
+   "checked_at": "2026-12-21T12:51:55Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-21T12:21:45Z"
+   "checked_at": "2026-12-21T12:51:55Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-21T12:21:45Z"
+   "checked_at": "2026-12-21T12:51:55Z"
   }
  ],
  "minutes": {
@@ -2582,12 +2582,14 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-21T12:21:45Z",
-  "last_run_end": "2026-12-21T12:21:45Z",
+  "last_run_start": "2026-12-21T12:51:55Z",
+  "last_run_end": "2026-12-21T12:51:55Z",
   "runner": "github-actions",
-  "run_id": "50798886280"
+  "run_id": "50804035370"
  },
  "changelog": [
+  "agent: private alarm rollback state [skip ci]",
+  "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2605,9 +2607,7 @@
   "lead: tests follow X26 design (/setup owns profile row; Telegram also asks for my_chat_member)",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "lead: docs wording so /user is not read as a bot command",
-  "lead: /setup replies end with one Next line within 5 lines; plugin count 47 (X26 setup, buyerready, verification)",
-  "agent: private alarm rollback state [skip ci]"
+  "lead: docs wording so /user is not read as a bot command"
  ],
  "daily_report": {
   "date_ist": "2026-12-21",
