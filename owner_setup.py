@@ -49,7 +49,7 @@ def card_line(db_path=None):
     return f'Setup {n}/7 — /setup' if n < 7 else ''
 
 
-def reply(db_path=None, page=0):
+def _reply(db_path=None, page=0):
     rows = pending(db_path)
     if not rows:
         return {'text': 'Setup 7/7 ✅ anni ayyayi.'}
@@ -74,6 +74,24 @@ def reply(db_path=None, page=0):
     result = {'text': text}
     if row['key'] in ('bio', 'pins') and row['ready']:
         result['keyboard'] = {'inline_keyboard': [[{'text': 'Done', 'callback_data': 'Setup done '+row['key']}]]}
+    return result
+
+
+def reply(db_path=None, page=0):
+    """lead 21 Dec: every owner reply ends with exactly one Next: line (reply style rule)."""
+    result = _reply(db_path, page)
+    lines = str(result.get('text', '')).rstrip().splitlines()
+    if not any(line.startswith('Next:') for line in lines):
+        if result['text'].startswith('Setup 7/7'):
+            nxt = 'Next: /todo'
+        elif result.get('keyboard'):
+            nxt = 'Next: step chesi Done nokkandi.'
+        else:
+            nxt = 'Next: ee step chesaka /setup — robot tick chestundi.'
+        if len(lines) + 1 > 5 and lines and lines[0].startswith('Setup '):
+            nxt += ' (' + lines[0].split(' — ')[0] + ')'   # keep <= 5 lines: the count moves into the Next line
+            lines = lines[1:]
+        result['text'] = '\n'.join(lines + [nxt])
     return result
 
 

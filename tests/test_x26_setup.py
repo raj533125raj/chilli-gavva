@@ -62,7 +62,7 @@ class Setup(unittest.TestCase):
         v.set_bing('AB'*16, self.db)
         auto.put('site_launch_check', {'verify': {'google': 'live', 'bing': 'live'}}, self.db)
         self.assertEqual(owner_setup.card_line(self.db), '')
-        self.assertEqual(self.call('/setup')['text'], 'Setup 7/7 ✅ anni ayyayi.')
+        self.assertEqual(self.call('/setup')['text'], 'Setup 7/7 ✅ anni ayyayi.\nNext: /todo')
 
     def test_other_chat_cannot_change_setup(self):
         import tg_setup
