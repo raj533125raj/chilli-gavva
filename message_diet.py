@@ -356,6 +356,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
              EVENING_ONLY:'Owner choice (/todo)'}   # B11-F-1: say where to press
     summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6) and (k!=EVENING_ONLY or kind=='evening'))
     if notification_hours.local_now(now).weekday()==6:
+        if kind == 'evening':
+            import make_next
+            lines[2] += '; ' + make_next.sunday_line(db_path, now)
         import robot_health
         health=robot_health.snapshot(db_path,now)
         try:   # P4-G-1: listed / visitors / sales vs last week + the biggest blocker (details /more sunday)
