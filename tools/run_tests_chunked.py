@@ -125,7 +125,22 @@ def schedule_order(chunks, timings=None):
             continue
     def duration(index):
         modules = tuple(chunks[index])
-        return measured.get(modules, sum(measured.get((m,), 0) for m in modules))
+        if modules in measured:
+            return measured[modules]
+        def estimate(module):
+            if (module,) in measured:
+                return measured[(module,)]
+            # Whole-module history also helps after splitting its classes or
+            # methods. Share that measured cost across its current chunks.
+            parents = [key[0] for key in measured if len(key) == 1
+                       and module.startswith(key[0] + '.')]
+            if not parents:
+                return 0
+            parent = max(parents, key=len)
+            count = sum(any(m == parent or m.startswith(parent + '.') for m in chunk)
+                        for chunk in chunks)
+            return measured[(parent,)] / count
+        return sum(estimate(m) for m in modules)
     return sorted(range(len(chunks)), key=lambda index: -duration(index))
 
 

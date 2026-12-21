@@ -13,3 +13,6 @@ Workflow files have not been edited.
 Fresh-run correction: tools/test-chunk-times.json carries the thirty measured module durations from docs/TEST-SPEED.md (43bd627a). A new CI runner now schedules from those measurements without requiring an earlier RUNNER_TEMP report. New report rows override historical rows; missing or malformed reports retain the seed. These values affect launch order only.
 Validation: Ran 33 tests in 4.386s OK (scheduler, capacity, isolation, parity and mandatory guards).
 The resumed full -cx measurement is running on the pre-correction snapshot; final parity must include this correction.
+
+Split correction: whole-module historical costs are divided among that module's current class/method chunks when exact chunk measurements are absent. Exact chunk history takes precedence. Prefix boundaries prevent similarly named modules from inheriting another module's cost.
+Validation: Ran 34 tests in 4.312s OK (scheduler, capacity, isolation, parity and mandatory guards).

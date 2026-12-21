@@ -8,6 +8,21 @@ from tools import run_tests_chunked as runner
 
 
 class Schedule(unittest.TestCase):
+    def test_whole_module_history_covers_new_class_and_method_splits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'times.json'
+            path.write_text(json.dumps({'chunks': [
+                {'modules': ['tests.whole'], 'seconds': 30},
+                {'modules': ['tests.split'], 'seconds': 100}]}))
+            chunks = [['tests.whole'], ['tests.split.First'],
+                      ['tests.split.Second.test_method'], ['tests.split_lookalike']]
+            self.assertEqual(runner.schedule_order(chunks, path), [1, 2, 0, 3])
+            path.write_text(json.dumps({'chunks': [
+                {'modules': ['tests.whole'], 'seconds': 30},
+                {'modules': ['tests.split'], 'seconds': 100},
+                {'modules': ['tests.split.First'], 'seconds': 1}]}))
+            self.assertEqual(runner.schedule_order(chunks, path), [2, 0, 1, 3])
+
     def test_fresh_ci_uses_measured_history_and_local_report_overrides(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
