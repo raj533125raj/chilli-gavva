@@ -407,6 +407,12 @@ def _short_help(text: object, limit: int = 48) -> str:
     return clean[: limit - 3].rstrip() + "..."
 
 
+def _menu_help(text):
+    """lead 21 Dec: a help of <= 25 chars stays whole; a longer one is cut to 22 so ~55 plugins still fit one page."""
+    clean = " ".join(str(text or "").split())
+    return clean if len(clean) <= 25 else _short_help(clean, 22)
+
+
 def format_grouped_menu(compact=False):
     """Build one grouped menu (Sell, Packs, Reports, Settings, plus owner shortcuts)."""
     commands = collect_all_commands()
@@ -418,7 +424,7 @@ def format_grouped_menu(compact=False):
             groups[cat] = []
         cmd = item.get("cmd", "")
         help_te = item.get("help_te") or item.get("help_en") or ""
-        groups[cat].append(cmd if compact else f"{cmd} — {_short_help(help_te, 25)}")  # CUI-1: 41 plugins fit one page
+        groups[cat].append(cmd if compact else f"{cmd} — {_menu_help(help_te)}")  # CUI-1: 41 plugins fit one page (lead 21 Dec: long help cut shorter)
 
     lines = ["📋 *Chilli Gavva Menu*:"]  # lead push132: shorter header so /todo + /traffic fit one page
     order = GROUP_ORDER + [cat for cat in groups if cat not in GROUP_ORDER]

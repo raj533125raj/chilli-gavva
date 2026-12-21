@@ -4,11 +4,14 @@ import re
 import verification_paste
 import gumroad_autolist as auto
 
-COMMANDS = []
+COMMANDS = [{'cmd': '/verifytag', 'words': ['verifytag'], 'help_en': 'How to paste a Google/Bing verify tag',
+             'help_te': 'Google/Bing verify tag ela pampali'}]
 PRIORITY = 20
 
 
 def handle(text, ctx):
+    if re.fullmatch(r'/?verifytag(?:@\w+)?', str(text).strip(), re.I):   # lead: the plugin's one command (help only)
+        return {'text': 'Google leda Bing "HTML tag" (<meta ...>) ni motham copy chesi ikkada paste cheyandi; nenu site lo pettanu.\nNext: /setup'}
     import notify
     owner = os.environ.get('TELEGRAM_CHAT_ID', '').strip() or notify._telegram_configured()[2]
     if not owner or str(ctx.get('chat_id')) != str(owner):
