@@ -59,6 +59,30 @@ SEASONS = [
 ]
 STEADY = {"label": "freelance and ADHD planners", "niches": ["niche_freelancer_trackers", "niche_adhd_planners"]}
 
+# X26-N: one dated buying plan for the first half of 2027. These are
+# planning windows, not claims of measured demand. All drafts keep normal review.
+BUYING_2027 = (
+    ('new-year', (1, 1), (1, 31), 'niche_planners_2027',
+     'January fresh-start planner for adults with a 2027 year overview, monthly dates and personal goal notes'),
+    ('valentine', (2, 14), (2, 28), 'niche_adhd_planners',
+     'Valentine celebration planner for adults with gift ideas, recipient checklist and event preparation notes'),
+    ('spring-cleaning', (3, 1), (3, 31), 'niche_adhd_planners',
+     'Spring cleaning planner for households with room checklists, supply inventory and weekly cleaning records'),
+    ('wedding', (4, 1), (5, 31), 'niche_planners_2027',
+     'Wedding preparation planner for couples with a dated ceremony calendar, guest checklist and vendor contact notes'),
+    ('school-prep', (6, 1), (6, 30), 'niche_planners_2027',
+     'School reopening preparation planner for families with a June 2027 calendar, stationery checklist and class timetable'),
+    ('mid-year-reset', (6, 15), (6, 30), 'niche_budget_sheets',
+     'Mid-year household budget records spreadsheet for adults with monthly income entries, bill records and personal category totals; record keeping only, choose your own inputs'),
+)
+
+
+def buying_ideas(niche, today=None):
+    day = _today(today)
+    return [idea for _key, start, end, owner, idea in BUYING_2027
+            if niche == owner and dt.date(2027, *start) - dt.timedelta(days=28)
+            <= day <= dt.date(2027, *end)]
+
 
 # CUJ-1: Jan-Mar buyer peaks (Cowork season calendar J-1, checked dates only). A peak's matching LIVE products
 # go to the top of the shop front, the Pin queue and the channel queue from PEAK_LEAD_DAYS (4 weeks) before the
@@ -168,7 +192,7 @@ def niche_priority(niche, today=None):
 
 def ideas_for(niche, today=None):
     """In-season product ideas for a niche agent (fixed list), most urgent season first."""
-    out = []
+    out = buying_ideas(niche, today)
     for s in active(today):
         out += s["ideas"].get(niche, [])
         if s["key"] == "new-year" and niche in s["niches"]:   # P1-C / P1-I: January products with proven
