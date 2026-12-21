@@ -9,3 +9,7 @@ The first combined sweep exposed only the newly advertised buyerready status ali
 Combined complete command/secret sweeps plus mandatory guards: Ran 19 tests in 144.598s OK.
 Full parity timing below thirty minutes is still required before X26-K-1 can be marked DONE.
 Workflow files have not been edited.
+
+Fresh-run correction: tools/test-chunk-times.json carries the thirty measured module durations from docs/TEST-SPEED.md (43bd627a). A new CI runner now schedules from those measurements without requiring an earlier RUNNER_TEMP report. New report rows override historical rows; missing or malformed reports retain the seed. These values affect launch order only.
+Validation: Ran 33 tests in 4.386s OK (scheduler, capacity, isolation, parity and mandatory guards).
+The resumed full -cx measurement is running on the pre-correction snapshot; final parity must include this correction.

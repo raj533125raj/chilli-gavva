@@ -109,16 +109,20 @@ def schedule_order(chunks, timings=None):
     isolated temporary directory, complete assertions and reported output.
     """
     measured = {}
-    if timings:
+    # A fresh GitHub runner has no RUNNER_TEMP report. Use checked-in measured
+    # history there, then let the latest local measurements override it.
+    for source in (ROOT / 'tools' / 'test-chunk-times.json', timings):
+        if source is None:
+            continue
         try:
-            data = json.loads(Path(timings).read_text())
+            data = json.loads(Path(source).read_text())
             for row in data.get('chunks', []):
                 seconds = float(row['seconds'])
                 modules = tuple(row['modules'])
                 if modules and all(isinstance(m, str) for m in modules) and math.isfinite(seconds) and seconds >= 0:
                     measured[modules] = seconds
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
-            measured = {}
+            continue
     def duration(index):
         modules = tuple(chunks[index])
         return measured.get(modules, sum(measured.get((m,), 0) for m in modules))
