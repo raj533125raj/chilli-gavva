@@ -97,7 +97,6 @@ INCIDENT_TEXT = ('Save aagindi — robot paatha code tho nadustundi, emi poledu.
                  'Nenu malli try chestunna; fix ayyaka okka message vastundi.\n'
                  'Next: /health chudandi.')
 FIXED_TEXT = 'Save malli OK ✅ — robot maamuluga nadustundi.\nNext: emi cheyyakkarledu.'
-INCIDENT_REMIND_HOURS = 24   # still broken after a day: one reminder, never one per alert
 
 
 def incident_kind(text):
@@ -140,12 +139,8 @@ def _incident(text, db_path=None, now=None):
             conn.execute("UPDATE message_incidents SET closed=? WHERE name='save'", (stamp,))
             return False, FIXED_TEXT, '|fixed:' + row[0]
         if is_open:
-            age = moment - dt.datetime.fromisoformat(row[0])
-            if age < dt.timedelta(hours=INCIDENT_REMIND_HOURS):
-                conn.execute("UPDATE message_incidents SET held=held+1 WHERE name='save'")
-                held = True
-            else:
-                held = False
+            conn.execute("UPDATE message_incidents SET held=held+1 WHERE name='save'")
+            held = True
         else:
             held = False
         if not held:
@@ -165,6 +160,12 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         return False
     if DELIVERING.get():
         return send(text)
+    import telegram_diagnostics
+    alarm = incident_kind(text) == 'open' or (category(text) != 'optional'
+            and telegram_diagnostics.looks_like_error(text))
+    if notification_hours.quiet(now) and not alarm:
+        enqueue(text, db_path, now)
+        return False
     if kind is None and not immediate(text):
         enqueue(text, db_path, now)
         return False  # Accepted for the card, but no immediate Telegram delivery.

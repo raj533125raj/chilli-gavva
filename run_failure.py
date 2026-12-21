@@ -570,6 +570,7 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
             "last_successful_run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(current)),
             "last_run_failed_step": None,
             "test_timeout_fallback_notified": False,
+            "failure_groups": {},
         }
         had_failure_alert = doc.get("had_failure_alert") is True
         if had_failure_alert:
@@ -603,9 +604,9 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
     failure_groups[group_key] = group_info
 
     last_alert_time = group_info.get("last_alert")
-    time_since_alert = current - last_alert_time if last_alert_time is not None else float("inf")
-    # Group repeated failures (same step + same failing tests) into one alert per 24 h with a count
-    should_alert = count >= 2 and (last_alert_time is None or time_since_alert >= 86400)
+    # X26-O: one incident sends one alert until recovery, even across days.
+    # Recovery clears groups so a later independent incident can alert again.
+    should_alert = count >= 2 and last_alert_time is None
 
     extra_updates = {}
     if count >= 2 or doc.get("had_failure_alert") or "failure_groups" in doc or len(doc) > 2:
