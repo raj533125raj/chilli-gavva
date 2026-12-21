@@ -56,7 +56,8 @@ class HiddenClicks(unittest.TestCase):
         self.assertTrue(all(h["reason"] == public_store.LOAD_MORE for h in result["hidden"]))
         self.save(result)
         rows = [i for i in owner_todo.items(self.db, NOW) if i["kind"] in ("profile", "hidden")]
-        self.assertEqual([i["kind"] for i in rows], ["profile"])                # ONE row for all 12
+        self.assertEqual([i["kind"] for i in rows], [])   # lead 21 Dec: X26-A-2 moved the ONE profile row to /setup (step "hidden")
+        rows = [i for i in owner_todo._all(self.db, NOW) if i["kind"] == "profile"]   # the row text still exists for /setup
         self.assertIn("12 products 'Load more' button venaka (modata 9 matrame kanipistayi)", rows[0]["what"])
         self.assertIn("Settings → Profile → section editor → Products section", rows[0]["why"])
         for aid, name, shown, _c in live.ROWS:
@@ -71,11 +72,11 @@ class HiddenClicks(unittest.TestCase):
         self.assertTrue(reasons["id57"].startswith("unpublished"))
         self.save(result)
         kinds = sorted(i["kind"] for i in owner_todo.items(self.db, NOW) if i["kind"] in ("profile", "hidden"))
-        self.assertEqual(kinds, ["hidden", "profile"])
+        self.assertEqual(kinds, ["hidden"])   # lead 21 Dec: profile row now lives in /setup (X26-A-2)
         short = public_store.compare(self.rows, profile_page(15, self.first))  # the section holds only 15 of 21
         self.assertFalse(any(h["reason"] == public_store.LOAD_MORE for h in short["hidden"]))
         self.save(short)
-        profile = next(i for i in owner_todo.items(self.db, NOW) if i["kind"] == "profile")
+        profile = next(i for i in owner_todo._all(self.db, NOW) if i["kind"] == "profile")   # lead 21 Dec: /setup owns it (X26-A-2)
         self.assertIn("Sections lo add", profile["what"])
         self.assertIn("ee products add cheyandi", public_store.profile_clicks(short))
 

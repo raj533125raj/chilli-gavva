@@ -59,9 +59,9 @@ class ProfileLayoutRows(unittest.TestCase):
 
     def test_done_profile_row_stays_out(self):
         self.save([{"id": "p1", "name": "Pack", "reason": PROFILE}])
-        self.assertEqual(owner_todo.counts(self.db, NOW)["owner"].get("profile"), 1)
+        # lead 21 Dec: X26-A-2 — /setup owns the profile step, so /todo counts never show it (before or after done).
+        self.assertNotIn("profile", owner_todo.counts(self.db, NOW).get("owner", {}))
         call("Todo done profile sections", self.db, NOW)
-        self.assertEqual(owner_todo.counts(self.db, NOW).get("done"), {"profile": 1})
         self.assertNotIn("profile", owner_todo.counts(self.db, NOW).get("owner", {}))
 
 
