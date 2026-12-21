@@ -66,10 +66,13 @@ class LiveTruthRepair(unittest.TestCase):
             today = self.run_day(day)
             self.assertLessEqual(len(today), 3)
             fixed += today
-        # Q2-B-1 (old test changed): p62 already told the truth, so its title + text stay; it had NO tags, so it now
-        # gets honest tags from its files (the only write) -> 12 products written instead of 11
-        self.assertEqual((self.remote["p62"]["name"], self.remote["p62"]["description"]),
-                         (before["p62"]["name"], before["p62"]["description"]))
+        # X26-M: p62's title stays, while its sparse truthful description now
+        # gains the actual file details and FAQs required for every live listing.
+        self.assertEqual(self.remote["p62"]["name"], before["p62"]["name"])
+        self.assertIn('WHAT YOU GET', self.remote["p62"]["description"])
+        self.assertGreaterEqual(self.remote["p62"]["description"].count('Q:'), 3)
+        for name in self.facts('p62')['buyer_files']:
+            self.assertIn(name, self.remote["p62"]["description"])
         self.assertGreaterEqual(len(self.remote["p62"]["tags"]), 3)
         self.assertEqual(len(fixed), 12)
         for pid, p in self.remote.items():

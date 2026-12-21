@@ -592,6 +592,11 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     truth_fields, reasons = {}, []
                 elif note is not None:
                     title_todo(product, folder, note, db_path, now)   # (no store change: not counted)
+                if not truth_fields and not ours:
+                    import listing_information
+                    truth_fields = listing_information.plan(product, folder, details)
+                    if truth_fields:
+                        reasons = ['buyer file details missing']
                 needs_pack = repairable(product,folder,db_path,catalog) or summary_gap(product)
                 if not truth_fields and not needs_pack:
                     continue
