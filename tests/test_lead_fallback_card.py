@@ -15,9 +15,9 @@ class FallbackCard(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             db = str(Path(tmp) / 'robot.db')
             guardrails.connect(db).close()
-            now = dt.datetime(2026, 12, 21, 14, 30, tzinfo=dt.timezone.utc)
-            for kind in ('morning', 'evening'):
-                with mock.patch.dict(sys.modules, {'owner_setup': None}):
+            monday = dt.datetime(2026, 12, 21, 14, 30, tzinfo=dt.timezone.utc)
+            for kind, now in (('morning', monday), ('evening', monday), ('evening', monday + dt.timedelta(days=6))):
+                with mock.patch.dict(sys.modules, {'owner_setup': None, 'make_next': None}):
                     text = message_diet.card(kind, db, now)
                 self.assertNotIn('/setup', text)
                 self.assertIn('Next:', text)

@@ -442,8 +442,11 @@ def card(kind, db_path=None, now=None, event_limit=None):
                   else f'Next: /todo — Mee kosam {waiting} (Yes / No buttons).') if waiting
                  else 'Next: /more pampandi; details chudandi.')
     if kind == 'evening' and notification_hours.local_now(now).weekday() == 6:
-        import make_next
-        lines[-1] += '; ' + make_next.sunday_line(db_path, now)
+        try:
+            import make_next
+            lines[-1] += '; ' + make_next.sunday_line(db_path, now)
+        except ImportError:
+            pass   # lead 23 Dec: same as owner_setup above (older code has no make_next)
     return '\n'.join(lines)
 
 
