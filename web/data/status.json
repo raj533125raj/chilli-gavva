@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-22T18:15:16Z",
+ "generated_at": "2026-12-22T18:45:46Z",
  "llm": {
   "calls_today": 7,
   "cap": 500
@@ -527,6 +527,42 @@
    "ts": "2026-12-22T06:10:56.337789",
    "kind": "selltest_landing",
    "title": "Draft #243"
+  },
+  {
+   "id": 244,
+   "ts": "2026-12-22T18:45:45.716838",
+   "kind": "site_article",
+   "title": "Draft #244"
+  },
+  {
+   "id": 245,
+   "ts": "2026-12-22T18:45:45.720099",
+   "kind": "site_article",
+   "title": "Draft #245"
+  },
+  {
+   "id": 246,
+   "ts": "2026-12-22T18:45:45.723597",
+   "kind": "site_article",
+   "title": "Draft #246"
+  },
+  {
+   "id": 247,
+   "ts": "2026-12-22T18:45:45.729182",
+   "kind": "channel_post",
+   "title": "Draft #247"
+  },
+  {
+   "id": 248,
+   "ts": "2026-12-22T18:45:45.732406",
+   "kind": "channel_post",
+   "title": "Draft #248"
+  },
+  {
+   "id": 249,
+   "ts": "2026-12-22T18:45:45.735221",
+   "kind": "channel_post",
+   "title": "Draft #249"
   }
  ],
  "worker": {
@@ -544,10 +580,10 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 4,
-   "pinterest": 4,
-   "email_followers": 3,
+   "site_seo": 3,
+   "email_followers": 2,
    "analytics": 7,
+   "pinterest": 3,
    "community_drafts": 3,
    "affiliate": 1
   },
@@ -664,42 +700,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-22T17:45:39Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins, test_cc1_telegram_e2e.BuiltInBehaviourTests.test_status_is_the_real_status, test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 1; test minutes 0.331; messages today 2",
+ "robot_health": "Save 2026-12-22T18:16:56Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins, test_cc1_telegram_e2e.BuiltInBehaviourTests.test_status_is_the_real_status, test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.247; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-22T18:15:16Z"
+   "checked_at": "2026-12-22T18:45:46Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-22T18:15:16Z"
+   "checked_at": "2026-12-22T18:45:46Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-22T18:15:16Z"
+   "checked_at": "2026-12-22T18:45:46Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T18:15:16Z"
+   "checked_at": "2026-12-22T18:45:46Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T18:15:16Z"
+   "checked_at": "2026-12-22T18:45:46Z"
   }
  ],
  "minutes": {
@@ -973,8 +1009,8 @@
   }
  ],
  "report": {
-  "drafts_made": 13,
-  "drafts_waiting": 54,
+  "drafts_made": 19,
+  "drafts_waiting": 60,
   "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
@@ -2695,10 +2731,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-22T18:15:16Z",
-  "last_run_end": "2026-12-22T18:15:16Z",
+  "last_run_start": "2026-12-22T18:45:46Z",
+  "last_run_end": "2026-12-22T18:45:46Z",
   "runner": "github-actions",
-  "run_id": "51132508087"
+  "run_id": "51139009116"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2723,19 +2759,9 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-22",
-  "summary": "7 tasks completed; 1 approvals reviewed; 1 products built.",
-  "items_done": [
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Draft completed",
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Approval reviewed",
-   "Product built"
-  ]
+  "date_ist": "2026-12-23",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
  "sunday_letter": null,
  "cubes": [
