@@ -43,6 +43,15 @@ def markdown(state):
         lines.append('| '+row['module']+f" | {row['before']:.2f} | "+' | '.join(cells+['pending']*(3-len(cells)))+' | '+outcome+' |')
     lines += ['', f"Completed repetitions: {len(state['runs'])}/90. No test is removed or weakened.",
               'Failed output is retained in the private probe evidence directory; investigate every failure before marking this task DONE.']
+    prior = state.get('prior')
+    if prior:
+        lines += ['', '## Before correction', '', 'Prior snapshot: '+prior['head']+'.']
+        if prior.get('correction'):
+            lines += ['', prior['correction']]
+        for row in prior['runs']:
+            if not row['ok']:
+                lines.append(f"- {row['module']} repetition {row['repetition']}: Ran {row['tests']} tests in {row['seconds']:.2f}s FAILED.")
+                lines += ['  '+name for name in row.get('failures', [])]
     return '\n'.join(lines)+'\n'
 
 
@@ -66,11 +75,14 @@ def main(argv=None):
     parser.add_argument('--timings', type=Path, required=True)
     parser.add_argument('--workdir', type=Path, required=True)
     parser.add_argument('--report', type=Path, default=ROOT/'docs/X26-FLAKY.md')
+    parser.add_argument('--prior-results', type=Path)
     args = parser.parse_args(argv)
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     args.workdir.mkdir(parents=True, exist_ok=True)
     saved = args.workdir/'results.json'
     state = json.loads(saved.read_text()) if saved.exists() else dict(head=head, plan=plan(json.loads(args.timings.read_text())), runs=[])
+    if args.prior_results and not saved.exists():
+        state['prior'] = json.loads(args.prior_results.read_text())
     if not resume_allowed(state['head'], head):
         raise ValueError('Source changed; preserve this evidence and use a new workdir for the new snapshot')
     from atomic_state import write_text

@@ -517,6 +517,10 @@ def links(env):
 
 
 def start_autofix(state_path, summary_path, summary, count, alerted, env, current, dispatch):
+    # Workflow/setup failures already have a safe owner route. Keep that guard
+    # ahead of log classification rather than replacing its established signal.
+    if workflow_failure(summary_path, summary):
+        return autofix_not_started("setup/workflow problem needs a human")
     import red_run_doctor
     diagnosis = red_run_doctor.for_summary(state_path, summary)
     if diagnosis:
@@ -524,8 +528,6 @@ def start_autofix(state_path, summary_path, summary, count, alerted, env, curren
             return 'Recovery: ' + diagnosis['action']
         if diagnosis['kind'] == 'unknown':
             return 'Owner check: ' + STEPS[diagnosis['step']]
-    if workflow_failure(summary_path, summary):
-        return autofix_not_started("setup/workflow problem needs a human")
     import autofix_retry
     prior = autofix_retry.saved_retry(state_path)
     if prior and prior.get('summary') == summary and prior.get('attempt', 0) >= 3 and prior.get('phase') in {'manual', 'exhausted'}:

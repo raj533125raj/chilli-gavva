@@ -45,3 +45,9 @@ class Probe(unittest.TestCase):
                          dict(module='tests.test_real', seconds=11, tests=3, ok=False)]
         self.assertIn('PASS/FAIL VARIATION', probe.markdown(state))
         self.assertIn('Ran 3 tests; FAILED', probe.markdown(state))
+        state['prior'] = dict(head='earlier', runs=[dict(module='tests.test_real', repetition=1,
+            seconds=9, tests=3, ok=False, failures=['FAIL: test_route (tests.test_real.Route)'])])
+        self.assertIn('Prior snapshot: earlier', probe.markdown(state))
+        self.assertIn('FAIL: test_route (tests.test_real.Route)', probe.markdown(state))
+        state['prior']['correction'] = 'The existing workflow guard now runs first.'
+        self.assertIn(state['prior']['correction'], probe.markdown(state))

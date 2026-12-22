@@ -7,11 +7,11 @@ The table is updated after every completed repetition. Pending cells are not tes
 | Module | Before seconds | Run 1 | Run 2 | Run 3 | Outcome |
 |---|---:|---|---|---|---|
 | tests.test_cxw_product_integration | 363.60 | 356.74s; Ran 8 tests; OK | 356.05s; Ran 8 tests; OK | 356.56s; Ran 8 tests; OK | 3/3 pass |
-| tests.test_cxac_visual_qa | 267.80 | pending | pending | pending | pending |
-| tests.test_cce_robot_day | 248.05 | pending | pending | pending | pending |
-| tests.test_p1_planner_quality | 188.23 | pending | pending | pending | pending |
-| tests.test_och_niche_sweep | 155.17 | pending | pending | pending | pending |
-| tests.test_ccf_autofix_drill | 148.87 | pending | pending | pending | pending |
+| tests.test_cxac_visual_qa | 267.80 | 262.42s; Ran 5 tests; OK | 262.37s; Ran 5 tests; OK | 262.53s; Ran 5 tests; OK | 3/3 pass |
+| tests.test_cce_robot_day | 248.05 | 242.27s; Ran 11 tests; OK | 254.63s; Ran 11 tests; OK | 275.92s; Ran 11 tests; OK | 3/3 pass |
+| tests.test_p1_planner_quality | 188.23 | 155.54s; Ran 10 tests; OK | 154.89s; Ran 10 tests; OK | 154.35s; Ran 10 tests; OK | 3/3 pass |
+| tests.test_och_niche_sweep | 155.17 | 127.93s; Ran 162 tests; OK | 126.81s; Ran 162 tests; OK | 126.73s; Ran 162 tests; OK | 3/3 pass |
+| tests.test_ccf_autofix_drill | 148.87 | 125.50s; Ran 47 tests; FAILED | 124.24s; Ran 47 tests; FAILED | 126.04s; Ran 47 tests; FAILED | failed consistently |
 | tests.test_ocg_all_commands_real_packs | 143.75 | pending | pending | pending | pending |
 | tests.test_och_secret_sweep | 143.75 | pending | pending | pending | pending |
 | tests.test_x26_buyer_switch | 125.01 | pending | pending | pending | pending |
@@ -37,5 +37,11 @@ The table is updated after every completed repetition. Pending cells are not tes
 | tests.test_ccb2_adhd_sell | 49.31 | pending | pending | pending | pending |
 | tests.test_ccg5_worksheets | 48.58 | pending | pending | pending | pending |
 
-Completed repetitions: 3/90. No test is removed or weakened.
+Completed repetitions: 18/90. No test is removed or weakened.
 Failed output is retained in the private probe evidence directory; investigate every failure before marking this task DONE.
+
+## Investigation and correction
+
+The two bad-workflow owner-routing tests failed consistently in all three repetitions; no random pass/fail variation was observed. The new classifier ran before the existing workflow/setup guard. The guard now runs first, preserving its established owner route without disabling any test or check.
+
+Focused routing/doctor/failure/guard checks: Ran 47 tests in 17.724s OK. Full affected drill plus probe/guards: Ran 64 tests in 156.410s OK (skipped=7). History-report/guard checks: Ran 17 tests in 2.214s OK. A fresh ninety-repetition run is still required; no S DONE claim.
