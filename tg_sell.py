@@ -410,8 +410,11 @@ def checklist_text(pack_id: int, files: List[Path], images: List[Path],
     return clean("\n".join(lines))
 
 
-def list_text(evaluations: List[Dict[str, Any]]) -> Tuple[str, List[int]]:
-    """Text + ids for "/sell" alone: what can be listed now."""
+MAX_LIST = 5
+
+
+def list_text(evaluations: List[Dict[str, Any]], listed=()) -> Tuple[str, List[int]]:
+    """R1-D-3: "/sell" alone: the best 5 packs that are NOT in the store yet, "inka N" for the rest, one short message."""
     import sell_ready
     ready, waiting = [], 0
     for evaluation in evaluations:
@@ -422,19 +425,36 @@ def list_text(evaluations: List[Dict[str, Any]]) -> Tuple[str, List[int]]:
             waiting += 1
     if not evaluations:
         return "Ready upload packs inka levu. Drafts approve cheste robot packs build chestundi (/list).", []
+    in_store = [item for item in ready if item[0] in listed]
+    ready = [item for item in ready if item[0] not in listed]
+    if in_store and not ready:
+        fixes = f" Inko {waiting} packs ki fixes kavali." if waiting else ""
+        return f"Ready packs anni ({len(in_store)}) already store lo unnayi ✅{fixes}\nNext: " + ("/ready" if waiting else "/listed"), []
     if not ready:
         return (f"Ippudu sell cheyadaniki ready ga unna pack ledu ({waiting} packs ki fixes kavali). "
                 "Details: /ready"), []
-    ready.sort(key=lambda item: item[0])
-    lines = ["Gumroad lo pettadaniki ready packs:", ""]
-    for number, evaluation in ready:
-        icon = "🟢" if evaluation["status"] == sell_ready.STATUS_SELLABLE else "🟡"
-        lines.append(f"{icon} /sell {number} — {owner_title(evaluation)} "
-                     f"({evaluation['status']}, {evaluation.get('score', 0)}/100)")
+    ready.sort(key=lambda item: (item[1]["status"] != sell_ready.STATUS_SELLABLE, -int(item[1].get("score") or 0), item[0]))
+    top = ready[:MAX_LIST]
+    rows = [f"{'🟢' if evaluation['status'] == sell_ready.STATUS_SELLABLE else '🟡'} /sell {number} — {owner_title(evaluation)} "
+            f"({evaluation['status']}, {evaluation.get('score', 0)}/100)" for number, evaluation in top]
+    head = "Store lo pettalsina best packs"
+    if len(ready) > len(top):
+        head += f" (inka {len(ready) - len(top)} unnayi)"
     if waiting:
-        lines += ["", f"Inko {waiting} packs ki fixes kavali: /ready"]
-    lines += ["", "Pack number tho pampandi, ila: /sell " + str(ready[0][0])]
-    return clean("\n".join(lines)), [number for number, _ in ready]
+        head += f". Inko {waiting} packs ki fixes kavali"
+    lines = [head + ":"] + ["  ".join(rows[index:index + 2]) for index in range(0, len(rows), 2)]
+    lines += [f"Next: /sell {top[0][0]}"]
+    return clean("\n".join(lines)), [number for number, _ in top]
+
+
+def _listed(ctx: Dict[str, Any]) -> set:
+    """Pack numbers already in the store; a missing private database is never created here."""
+    import guardrails
+    db_path = ctx.get("db_path") or guardrails.DB_PATH
+    if not Path(db_path).is_file():
+        return set()
+    import tg_listed
+    return set(tg_listed.listed_ids(db_path))
 
 
 # ---- sending -----------------------------------------------------------------------
@@ -523,9 +543,9 @@ def handle_list(ctx: Dict[str, Any]) -> Dict[str, Any]:
     else:
         for _number, _title, path in sell_ready.find_all_ready_packs(base):
             evaluations.append(sell_ready.evaluate_pack(path, marketing_base(Path(path), ctx)))
-    text, ids = list_text(evaluations)
-    if counts is not None:
-        text = f"Products built: {counts['built']}\nUpload packs ready: {counts['upload_ready']}\n\n" + text
+    text, ids = list_text(evaluations, _listed(ctx))
+    if counts is not None:   # one line with the packs line: the whole reply stays <= 5 lines
+        text = f"Products built: {counts['built']} · Upload packs ready: {counts['upload_ready']} · " + text
     if ids and callable(ctx.get("send_text")):
         keyboard = [[f"/sell {number}" for number in ids[row:row + 3]] for row in range(0, min(len(ids), 9), 3)]
         _send(ctx, text, keyboard=keyboard)

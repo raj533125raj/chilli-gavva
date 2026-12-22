@@ -178,13 +178,60 @@ def swap(old_id, new_id, db_path=None, products_dir=None, now=None):
     return active(db_path)
 
 
-def plan_text(run, now=None):
+def results(run, db_path=None, now=None):
+    """R1-D-2: {pack id: 'Keep' | 'Change' | 'Drop'} for the packs whose own 14 days are over.
+
+    A real sale always means Keep; else the robot's saved day-14 decision; else the same rule on the saved numbers.
+    """
+    import selltest_auto
+    done = [p for p in run['packs'] if day_number(run, now, p) > DAYS]
+    if not done:
+        return {}
+    rows = stats(db_path, now, refresh=False)
+    with selltest_auto.connect(db_path) as conn:
+        saved = dict(conn.execute("SELECT aid, action FROM selltest_decisions WHERE checkpoint=14 AND state='done'"))
+    out = {}
+    for pack in done:
+        mine = [r for r in rows if r['id'] == pack['id'] and r['day'] >= pack['start_day']]
+        sales = sum(r['sales'] for r in mine)
+        known = [r['views'] for r in mine if not r.get('views_unknown')]
+        out[pack['id']] = ('Keep' if sales else saved.get(pack['id'])
+                           or selltest_auto.decide(14, sum(known) if known else None, 0)[0])
+    return out
+
+
+def _ids(numbers, limit=8):
+    return ' '.join(f'#{n}' for n in numbers[:limit]) + (f' +{len(numbers) - limit}' if len(numbers) > limit else '')
+
+
+def result_text(run, db_path=None, now=None, listed=()):
+    """R1-D-2: five lines once any pack finished: never 'day 22/14', never /upload for a pack already in the store."""
+    import selltest_auto
+    done = results(run, db_path, now)
+    going = [p for p in run['packs'] if p['id'] not in done]
+    lines = [f"14-day Sell test poorthi ✅ ({len(done)} packs, start {run['start_day']})" if not going else
+             f"14-day Sell test: {len(done)} packs poorthi ✅, {len(going)} inka jarugutunnayi"]
+    meaning = {'Keep': 'alage unchandi', 'Change': 'title/cover marchali', 'Drop': 'aapeyali'}
+    lines.append('Result: ' + '; '.join(f"{action} ({meaning[action]}) {_ids([a for a in done if done[a] == action])}"
+                                        for action in meaning if action in done.values()))
+    if going:
+        lines.append('Jarugutunnavi: ' + ', '.join(f"#{p['id']} day {max(day_number(run, now, p), 1)}/14" for p in going))
+    missing = [p['id'] for p in run['packs'] if p['id'] not in listed]
+    if missing:
+        lines.append('Store lo inka levu: ' + _ids(missing))
+    if any(a != 'Keep' for a in done.values()):
+        step = '/selltest auto' if selltest_auto.is_on(db_path) else '/selltest auto on'
+    else:
+        step = '/listnext' if missing else '/traffic'
+    return '\n'.join(lines + ['Next: ' + step])
+
+
+def plan_text(run, now=None, listed=()):
     day = day_number(run,now)
     lines = [f"14-day Sell test: start {run['start_day']} | day {min(max(day,1),14)}/14",
              f"Ready {len(run['packs'])}/8 — kotha packs ready ayyaka auto ga add avutayi"]
-    lines += [f"{p['slot']}. {owner_title(p)} | day {day_number(run,now,p)}/14 | /upload {p['id']}" for p in run['packs']]
-    if not running(run,now):
-        lines.append('14 rojulu poorthi; saved numbers tho results chudandi.')
+    lines += [f"{p['slot']}. {owner_title(p)} | day {day_number(run,now,p)}/14 | "
+              + ('store lo undi ✅' if p['id'] in listed else f"/upload {p['id']}") for p in run['packs']]
     lines.append('Next: /selltest list; Pack marchadaniki /selltest swap A B (Pack numbers).')
     return '\n'.join(lines)
 
