@@ -51,7 +51,7 @@ def guide(db_path=None):
     return ('Google Search Console → Add property → URL prefix → ' + base + '/ → Continue.\n'
             'Other verification methods → HTML tag → content="..." lo code copy cheyandi.\n'
             '/google CODE Telegram lo pampandi; robot home page head lo tag pedutundi.\n'
-            'GitHub → Actions → publish-content green ayyaka Search Console → Verify nokkandi.\n'
+            'Tag LIVE ayyaka robot message vastundi; appudu Search Console → Verify nokkandi.\n'
             'Sitemaps → Add a new sitemap → sitemap.xml → Submit.\n'
             'Tag ni remove cheyakandi; Google tarvata malli check chestundi.\n'
             'Next: /google CODE')

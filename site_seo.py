@@ -56,6 +56,22 @@ def _stamp(now=None):
     return now.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
+def tags_mark(db_path=None):
+    """R1-B-1: fingerprint of the verification tags / file the owner gave ('' when there are none)."""
+    import hashlib
+    import google_verification
+    text = google_verification.metas(db_path) + str(auto.get(GOOGLE_FILE_KEY, '', db_path) or '')
+    return hashlib.sha256(text.encode()).hexdigest()[:16] if text else ''
+
+
+def tag_missing_live(db_path=None):
+    """True when the live home page was read after a finished publish and a saved tag is still not there."""
+    import site_launch_check
+    result = auto.get(RESULT_KEY, None, db_path)
+    return (isinstance(result, dict) and result.get('state') == 'live'
+            and 'missing' in (site_launch_check.saved(db_path).get('verify') or {}).values())
+
+
 def due(db_path=None, now=None):
     """(True, reason) when the prepared site should go live now."""
     import tg_listed
@@ -70,6 +86,13 @@ def due(db_path=None, now=None):
         return True, 'first publish'
     if listed - set(last.get('listed') or []):
         return True, 'new listing'
+    mark = tags_mark(db_path)
+    if mark and mark != last.get('tags', ''):
+        # R1-B-1: 22 Dec a pasted Google tag waited for the once-a-day slot. The owner is waiting to press Verify,
+        # and a tag changes only when the owner pastes one, so it does not wait.
+        return True, 'verify tag'
+    if mark and last.get('day') != auto.local_day(now) and tag_missing_live(db_path):
+        return True, 'verify tag live lo ledu'
     if digest != last.get('digest') and last.get('day') != auto.local_day(now):
         return True, 'site changed'
     return False, 'nothing new'
@@ -82,9 +105,22 @@ def request(db_path=None, now=None):
     if not ok:
         return None
     row = {'ts': _stamp(now), 'day': auto.local_day(now), 'digest': auto.get('pages_catalog', None, db_path),
-           'listed': sorted(tg_listed.listed_ids(db_path)), 'reason': reason}
+           'listed': sorted(tg_listed.listed_ids(db_path)), 'reason': reason, 'tags': tags_mark(db_path)}
     auto.put(REQUEST_KEY, row, db_path)
     return row
+
+
+def tag_saved_note(name, db_path=None, now=None):
+    """R1-B-1: after a tag is saved: ask for the publish (only through the owner's /site auto switch) and say
+    exactly what happens next. The owner never has to check by hand."""
+    import site_health
+    if not auto_on(db_path):
+        return ('Kani site publish switch OFF lo undi; ON cheste ne tag live avtundi.\nNext: /site auto on')
+    request(db_path, now)
+    if site_health.setup_missing(db_path):
+        return 'Kani GitHub Pages inka ON ledu; adi ayyaka tag live avtundi.\nNext: /setup'
+    return ('Site publish adigesanu ✅ ' + name + ' tag live ayyindo ledo nene chustanu.\n'
+            'Next: emi cheyakkarledu; LIVE ayyaka message pampistanu.')
 
 
 def pending_request(db_path=None, runs=()):

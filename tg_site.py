@@ -31,6 +31,7 @@ def handle(text, ctx):
         import site_seo
         on = site_seo.set_auto(args[1].lower() == 'on', ctx.get('db_path'))
         if on:
+            site_seo.request(ctx.get('db_path'), ctx.get('now'))   # R1-B-1: a tag saved while OFF goes live now
             return {'text': 'Site auto ON ✅ kotha listing tarvata (leda roju marpu unte) robot website publish chestundi.\n'
                             'Pages setup okkasari: docs/PAGES-TENGLISH.md\nNext: /site auto off (undo)'}
         return {'text': 'Site auto OFF; pages private ga ready avtayi, publish cheyanu.\nNext: /site auto on'}
@@ -104,5 +105,5 @@ def verify(args, ctx):
     name = 'Google' if engine == 'google' else 'Bing'
     first = (name + ' code save chesanu; site build home page head lo tag undi ✅.' if built else
              name + ' code save chesanu; next Site build lo home page head lo meta tag untundi.')
-    return (first + '\nWebsite publish ayyaka LIVE check: /site verify (LIVE ✅ vachaka ' + name + ' lo Verify nokkandi).'
-            '\nNext: /site verify')
+    import site_seo   # R1-B-1: ask for the publish now; LIVE is checked and told by the robot
+    return first + '\n' + site_seo.tag_saved_note(name, db, ctx.get('now'))

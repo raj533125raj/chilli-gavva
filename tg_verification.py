@@ -27,15 +27,12 @@ def handle(text, ctx):
     import tg_site
     text = tg_site.verify([engine, code], ctx)
     auto.put('setup_verification_engine', '', db)
-    # Build first, request publication only through the existing owner switch.
-    import site_seo
-    site_seo.request(db, ctx.get('now'))
+    # tg_site.verify built the page and asked for the publish, only through the existing owner switch.
     import site_health
     row = site_health.probe(db, ctx.get('now'), notify_verification=False)
     if row and row.get('state') == 'live':
         import site_launch_check
         if site_launch_check.saved(db).get('verify', {}).get(engine) == 'live':
             auto.put('verification_told_'+engine, auto.get(verification_paste.verification.KEY if engine == 'google' else verification_paste.verification.BING_KEY, '', db), db)
-            name = 'Google' if engine == 'google' else 'Bing'
-            return {'text': 'Ippudu '+name+' lo Verify nokkandi\n'+verification_paste.LINKS[engine]}
+            return {'text': verification_paste.live_text(engine)}
     return {'text': text}
