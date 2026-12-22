@@ -30,8 +30,11 @@ def connect(db_path=None):
 
 
 def needs_retitle(product, live):
+    import title_safety
     name=str(product.get('name') or '')
-    return bool(re.search(r'(?i)organizing daily records|organizing job applications|\bwork spreadsheet\b',name)
+    # R1-F-1: a live name with a doubled word or a health condition word (ADHD ...) goes through this same guarded path.
+    return bool(title_safety.doubled_words(name) or title_safety.condition_words(name)
+                or re.search(r'(?i)organizing daily records|organizing job applications|\bwork spreadsheet\b',name)
                 or sum(str(p.get('name','')).casefold()==name.casefold() for p in live)>1)
 
 

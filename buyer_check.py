@@ -16,7 +16,7 @@ TITLES={
  'job_application':'Applicants Job Application And Interview Spreadsheet',
 'sheets':'Families Monthly Budget And Bills Spreadsheet',
 'biz_sheets':'Entrepreneurs Small Business Workbook Organizing Records',
-'adhd_planner':'Adults ADHD Planner Organizing Daily Steps',
+'adhd_planner':'Adults Energy Planner Organizing Daily Steps',
 'debt_payoff':'Borrowers Debt Payoff Tracker Organizing Balances',
 'couples_budget':'Couples Budget Spreadsheet Organizing Shared Bills',
 'freelance_budget':'Freelancers Budget Spreadsheet Organizing Uneven Months',

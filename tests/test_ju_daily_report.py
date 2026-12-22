@@ -117,7 +117,7 @@ class JuDailyReportTests(unittest.TestCase):
 
         text = dr.daily_text(self.db, now=self.fixed_now, status_fn=lambda: {})
         self.assertIn("Built products (last 24h): ", text)
-        self.assertIn("Productivity Workbook for ADHD Adults"[:40], text)
+        self.assertIn("Productivity Workbook for Adults", text)   # R1-F-1: no health word in a title
         self.assertIn(f"Draft #{aid2}", text)
         self.assertNotIn("Secret Unapproved Private Draft Title", text)
         self.assertIn("A" * 60, text)

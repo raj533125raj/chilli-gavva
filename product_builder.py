@@ -1745,10 +1745,11 @@ def _buyer_listing(spec, facts, files):
         # Titles and tags stay brand-free (store rule): a "for X" phrase goes whole, a product-name brand goes.
         value = re.sub(r"\s*\b(?:for|in|with)\s+(?:" + BRAND_CHECK.pattern[2:-2] + r")\b(?:\s+users?)?", "",
                        str(value), flags=re.I)
-        value = title_safety.clean_brand_text(value)
+        value = title_safety.clean_brand_text(title_safety.neutral_condition(value))
         value = re.sub(r"\bExcel\b", "spreadsheet", value, flags=re.I)
         value = re.sub(r"\bNotion\b", "workspace", value, flags=re.I)
-        return re.sub(r"\s+", " ", title_safety.tidy(BRAND_CHECK.sub("", value))).strip(" -,")
+        # R1-F-1: "Budget Excel Spreadsheet" became "Budget spreadsheet Spreadsheet" through the two swaps above.
+        return title_safety.drop_doubled(re.sub(r"\s+", " ", title_safety.tidy(BRAND_CHECK.sub("", value)))).strip(" -,")
 
     title = plain_short(_delivery_text(listing["title"], spec, facts))
     if len(title) < 40:

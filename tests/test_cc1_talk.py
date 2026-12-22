@@ -454,7 +454,7 @@ class TalkPluginTests(TalkBase):
         self.add_draft("Draft: [ADHD Planners Agent] Focus planner")
         full = tg_talk.handle("drafts enni unnayi", self.ctx)["text"]
         self.assertNotEqual(empty, full)
-        self.assertIn("Adults ADHD Planner Organizing Daily Steps", full)
+        self.assertIn("Adults Energy Planner Organizing Daily Steps", full)
 
     def test_daily_report_is_the_real_report(self):
         reply = tg_talk.handle("ee roju em jarigindi", self.ctx)

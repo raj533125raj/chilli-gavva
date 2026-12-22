@@ -33,7 +33,7 @@ LIVE_LISTED = ["Applicants Resume Bundle Pack", "Families Budget Spreadsheet Tem
                "Social Media Optimizer Toolkit", "Adults Focus Planner Organizing Daily Tasks",
                "Freelancers Invoice Tracking Spreadsheet", "Couples Budget Spreadsheet Organizing Shared Bills",
                "Borrowers Debt Payoff Tracker Organizing Balances", "Teachers Lesson Planner Organizing Classroom Records",
-               "Students Workspace Templates Organizing Study Records", "Adults ADHD Planner Organizing Daily Steps",
+               "Students Workspace Templates Organizing Study Records", "Adults Energy Planner Organizing Daily Steps",
                "Savers Sinking Funds Tracker Organizing Goals", "Families Dated Planner Organizing Yearly Appointments"]
 LIVE_REJECTED = {153: "Applicants Resume Bundle Organizing Job Applications",
                  154: "Applicants Resume Bundle Organizing Job Applications",

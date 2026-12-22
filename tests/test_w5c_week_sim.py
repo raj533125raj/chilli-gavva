@@ -395,7 +395,7 @@ class TestW5COneWeekSimulation(unittest.TestCase):
         packs = telegram_inbox._find_ready_packs(products_dir=str(self.products_dir))
         self.assertEqual(len(packs), 1)
         self.assertEqual(packs[0][0], 1)
-        self.assertEqual(packs[0][1], "ADHD Daily Focus System Digital Download")
+        self.assertEqual(packs[0][1], "Daily Focus System Digital Download")   # R1-F-1: no health word in a title
 
     def test_07_wednesday_truth_check_verifies_pack(self):
         """Wednesday 11:30 IST: Truth check verifies readiness of upload pack."""

@@ -25,11 +25,17 @@ def _buyer_words(text):
     return tokens(buyer_phrase)-{'the','and','for','to','a','people','anyone','users'}
 
 
+DOUBLED, CONDITION = 'doubled word in title', 'health condition word in title'
+
+
 def title_reasons(title, text=''):
     """The BIG-14 title rules for one title: buyer + concrete job + format, no template filler."""
     if not title:
         return ['missing specific buyer title']
+    import title_safety
     reasons=[]
+    if title_safety.doubled_words(title):reasons.append(DOUBLED)          # R1-F-1
+    if title_safety.condition_words(title):reasons.append(CONDITION)
     if FILLER.search(title):reasons.append('template filler in title')
     if re.search(r'(?i)for remote creators',title) and not re.search(r'(?i)content|social|video|editorial|publishing',title):
         reasons.append('unrelated remote-creators suffix')
@@ -50,7 +56,7 @@ def validate(text):
 
 
 # ---- CNB-1: rewrite a template title before the council, or drop the Draft ----------------------------
-TITLE_REASONS = {'missing specific buyer title', 'template filler in title', 'unrelated remote-creators suffix',
+TITLE_REASONS = {DOUBLED, CONDITION, 'missing specific buyer title', 'template filler in title', 'unrelated remote-creators suffix',
                  'title must name the buyer', 'title must name a concrete job', 'title must name the format'}
 _FORMAT_WORDS = (('xlsx', 'Spreadsheet'), ('excel', 'Spreadsheet'), ('google sheets', 'Spreadsheet'), ('csv', 'Spreadsheet'),
                  ('docx', 'Word Template'), ('word', 'Word Template'), ('notion', 'Workspace Template'),
@@ -109,7 +115,10 @@ def fix_titles(text, strict=True):
         title = field(out, (label,))
         if (not title and not strict) or not (set(title_reasons(title, out)) & trigger):
             continue
-        new = compose_title(out, title)
+        import title_safety
+        neutral = title_safety.drop_doubled(title_safety.neutral_condition(title)).strip()
+        # R1-F-1: only the unsafe word is taken out when the rest of the owner-facing title is already fine.
+        new = neutral if neutral != title and not title_reasons(neutral, out) else compose_title(out, title)
         if not new:
             problems.append(f'{label.lower()}: ' + '; '.join(title_reasons(title, out)))
             continue
