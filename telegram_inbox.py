@@ -2031,9 +2031,8 @@ def handle_command(cmd, ids, db_path=None):
         text, _ = improver_loop.format_rules_list(db_path)
         return text
     if cmd == "cubes":
-        import cubes
-        text, _ = cubes.format_telegram_cubes_list(db_path)
-        return text
+        import robot_cubes
+        return robot_cubes.pages(db_path)[0]
     if cmd == "doctor":
         import doctor
         return doctor.format_last_cases(db_path=db_path)
@@ -2085,15 +2084,14 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
             send_text(token,owner_chat_id,result['text'],keyboard=result.get('keyboard'))
         return 'details pampanu.\nNext: /more chudandi.' if handled else None
     if data and (data.startswith("cb:cube:") or data.startswith("cube:")):
-        import cubes
-        reply = cubes.handle_telegram_callback(data, db_path)
-        if reply is not None:
-            if isinstance(reply, dict):
-                send_text(token, owner_chat_id, reply["text"], reply.get("buttons"))
-                return reply["text"]
-            else:
-                send_text(token, owner_chat_id, reply)
-                return reply
+        # Old on/off buttons use the same guarded, logged command; deletion is retired.
+        parts = data.removeprefix('cb:').split(':')
+        if len(parts) == 3 and parts[1] in ('on', 'off'):
+            handled, reply = call_plugins(f'/cube {parts[2]} {parts[1]}', token, owner_chat_id, db_path=db_path)
+            if handled and isinstance(reply, dict) and reply.get('text'):
+                send_text(token, owner_chat_id, reply['text'])
+                return reply['text']
+        return None
     if data and data.startswith("mb:"):
         import media_brain
         reply = media_brain.handle_callback(token, owner_chat_id, data, db_path)
@@ -2774,9 +2772,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 text, buttons = improver_loop.format_rules_list(db_path)
                 send_text(token, owner_chat_id, text + burst_note, buttons)
             elif cmd == "cubes":
-                import cubes
-                text, buttons = cubes.format_telegram_cubes_list(db_path)
-                send_text(token, owner_chat_id, text + burst_note, buttons)
+                call_plugins('/cubes', token, owner_chat_id, db_path=db_path)
             else:
                 plugin_handled = False
                 # If command has arguments (like /help word) or is not in builtins, check plugins first:

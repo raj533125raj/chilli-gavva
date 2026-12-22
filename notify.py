@@ -138,7 +138,8 @@ def main(argv):
         print("Sent!" if ok else "Not sent \u2014 check TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID env vars or config.json")
     elif cmd == "check":
         sent = check_and_notify()
-        print("Notification sent." if sent else "Nothing to notify (below threshold or not configured).")
+        if sent:
+            print("Notification sent.")
     elif cmd == "status":
         cfg = _cfg()
         configured, _, _ = _telegram_configured(cfg)

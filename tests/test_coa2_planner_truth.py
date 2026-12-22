@@ -145,7 +145,10 @@ class NicheRotationGetsPlanner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             db = str(Path(d) / "t.db")
             import datetime
-            quiet = datetime.datetime(2027, 3, 15, tzinfo=datetime.timezone.utc)   # no season window (COC-1)
+            # X26-N adds March wedding preparation; use an actually quiet date between old windows.
+            quiet = datetime.datetime(2027, 8, 18, tzinfo=datetime.timezone.utc)
+            import season
+            self.assertEqual(season.ideas_for('niche_planners_2027', quiet), [])
             tasks = niche_topics.fresh_tasks(recipe, db_path=db, llm=None, now=quiet)
             topics = [t["payload"]["topic"] for t in tasks]
             self.assertEqual(len(topics), 3)

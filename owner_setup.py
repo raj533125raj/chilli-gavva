@@ -36,6 +36,13 @@ def steps(db_path=None):
              text='Bing → Add site → HTML Meta Tag; whole tag ikkada paste cheyandi.\n'+BING+'\nCopy: '+base+'/'),
         dict(key='hidden', done=not manual, ready=True,
              text='Gumroad → Profile → Products section → products select → Save.\nhttps://gumroad.com/settings/profile\nCopy: '+', '.join(str(e.get('name') or 'Product') for e in manual)[:700])]
+    if auto.get('instagram_drafts_ready', 0, db_path) or auto.get('instagram_enabled', False, db_path):
+        import os
+        rows.append(dict(key='instagram',done=bool(os.environ.get('INSTAGRAM_ACCESS_TOKEN') and os.environ.get('INSTAGRAM_ACCOUNT_ID')),
+            ready=True,text='Instagram → Settings and activity → Account type and tools → Switch to professional account; Edit profile → Links → '+base+'/.\n'
+            'Meta → Create app (Business) → Instagram → API setup with Instagram business login → Generate token: https://developers.facebook.com/apps/\n'
+            'GitHub → Settings → Secrets and variables → Actions → New repository secret: INSTAGRAM_ACCOUNT_ID + INSTAGRAM_ACCESS_TOKEN.\n'
+            'Chat lo token pampakandi. Posting OFF; secrets add chesaka /setup.'))
     return rows
 
 
@@ -67,13 +74,14 @@ def owner_now(db_path=None):
 def card_line(db_path=None):
     rows = steps(db_path)
     n = sum(bool(r['done']) for r in rows)
-    return f'Setup {n}/7 — /setup' if n < 7 else ''
+    return f'Setup {n}/{len(rows)} — /setup' if n < len(rows) else ''
 
 
 def _reply(db_path=None, page=0):
     rows = pending(db_path)
     if not rows:
-        return {'text': 'Setup 7/7 ✅ anni ayyayi.'}
+        total = len(steps(db_path))
+        return {'text': f'Setup {total}/{total} ✅ anni ayyayi.'}
     row = next((r for r in rows if not robots_turn(r, db_path)), None)   # R1-E-1: never ask twice for a saved tag
     if row is None:
         return {'text': card_line(db_path) + '\nMee setup pani ayyindi ✅ migilinadi robot check chestundi.\nNext: /site'}
@@ -105,7 +113,7 @@ def reply(db_path=None, page=0):
     result = _reply(db_path, page)
     lines = str(result.get('text', '')).rstrip().splitlines()
     if not any(line.startswith('Next:') for line in lines):
-        if result['text'].startswith('Setup 7/7'):
+        if '✅ anni ayyayi.' in result['text']:
             nxt = 'Next: /todo'
         elif result.get('keyboard'):
             nxt = 'Next: step chesi Done nokkandi.'
@@ -127,7 +135,7 @@ def burden_line(db_path=None, now=None):
     todo, _rest = owner_todo.shown_and_rest(db_path, now)
     # Setup owns profile/RSS; Todo's hidden rows concern API publication only.
     # Use the canonical merged Todo rows, never raw reasons for one product.
-    minutes = {'site': 2, 'channel': 3, 'bio': 2, 'pins': 3, 'google': 2, 'bing': 2, 'hidden': 3}
+    minutes = {'site': 2, 'channel': 3, 'bio': 2, 'pins': 3, 'google': 2, 'bing': 2, 'hidden': 3, 'instagram': 5}
     n = len(set(r['key'] for r in setup)) + len({(r['kind'], r['key']) for r in todo})
     if not n:
         return ''

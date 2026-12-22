@@ -293,6 +293,18 @@ def team_stats(db_path=None, products_dir: Optional[Path | str] = None, plan_pat
         "waiting": {"to_post_today": insta_plan["today_todo"], "overdue": insta_plan["overdue"]},
         "percent": _pct(ready_with_car, len(ready)), "percent_of": "READY packs with a ready carousel",
         "next": nxt}
+    import instagram_drafts, instagram_api, design_review
+    live = design_review.live_packs(db_path)
+    if live:
+        drafts_root = instagram_drafts.root(products_dir)
+        draft_ids = [aid for aid, _pid, _url in live
+                     if (drafts_root/str(aid)/'caption.txt').is_file()
+                     and all((drafts_root/str(aid)/f'slide{i}.jpg').is_file() for i in range(1,6))]
+        stats['instagram']['made'].update(live_drafts=len(draft_ids), approved_source_slides=5*len(draft_ids))
+        stats['instagram']['percent'] = _pct(len(draft_ids),len(live))
+        stats['instagram']['percent_of'] = 'live packs with approved-source draft files'
+        stats['instagram']['next'] = (f'Instagram Drafts {len(draft_ids)}/{len(live)}; posting '
+            +('ON' if instagram_api.enabled(db_path) else 'OFF')+' — /instagram status')
 
     # Marketing (the plan the owner follows by hand)
     if not plan:

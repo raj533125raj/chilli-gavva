@@ -75,7 +75,20 @@ def immediate(text):
     return text.startswith(('Sale vachindi', 'Gumroad lo pettanu', 'Robot 3 gantalu aagindi'))
 
 
+def routine_threshold_note(text):
+    """A31 no-action score notes duplicate the card counts; real alarms stay visible."""
+    import telegram_diagnostics
+    value = str(text).strip()
+    if incident_kind(value) or telegram_diagnostics.looks_like_error(value):
+        return False
+    if value == 'Nothing to notify (below threshold or not configured).':
+        return True
+    return bool(re.match(r'^(?:draft|idea|trend|score)\b[^\n]*\bbelow\s+(?:the\s+)?threshold\b', value, re.I))
+
+
 def enqueue(text, db_path=None, now=None, group=None):
+    if routine_threshold_note(text):
+        return True  # No owner action; score/rejection facts already live in the normal card/state.
     import public_export
     text = public_export.scrub_text(str(text))[:3500]
     digest = hashlib.sha256(text.encode()).hexdigest()
@@ -97,7 +110,6 @@ INCIDENT_TEXT = ('Save aagindi — robot paatha code tho nadustundi, emi poledu.
                  'Nenu malli try chestunna; fix ayyaka okka message vastundi.\n'
                  'Next: /health chudandi.')
 FIXED_TEXT = 'Save malli OK ✅ — robot maamuluga nadustundi.\nNext: emi cheyyakkarledu.'
-INCIDENT_REMIND_HOURS = 24   # still broken after a day: one reminder, never one per alert
 
 
 def incident_kind(text):
@@ -140,12 +152,8 @@ def _incident(text, db_path=None, now=None):
             conn.execute("UPDATE message_incidents SET closed=? WHERE name='save'", (stamp,))
             return False, FIXED_TEXT, '|fixed:' + row[0]
         if is_open:
-            age = moment - dt.datetime.fromisoformat(row[0])
-            if age < dt.timedelta(hours=INCIDENT_REMIND_HOURS):
-                conn.execute("UPDATE message_incidents SET held=held+1 WHERE name='save'")
-                held = True
-            else:
-                held = False
+            conn.execute("UPDATE message_incidents SET held=held+1 WHERE name='save'")
+            held = True
         else:
             held = False
         if not held:
@@ -159,12 +167,20 @@ def _incident(text, db_path=None, now=None):
 
 def dispatch(text, send, db_path=None, now=None, kind=None):
     """Reserve before delivery; an uncertain Telegram response never repeats."""
+    if kind not in ('morning', 'evening') and routine_threshold_note(text):
+        return False
     import cycle_safety
     if (kind or ('urgent' if immediate(text) else 'queued')) != 'urgent' and cycle_safety.paused(db_path or DATABASE.get()):
         enqueue(text, db_path, now)
         return False
     if DELIVERING.get():
         return send(text)
+    import telegram_diagnostics
+    alarm = incident_kind(text) == 'open' or (category(text) != 'optional'
+            and telegram_diagnostics.looks_like_error(text))
+    if notification_hours.quiet(now) and not alarm:
+        enqueue(text, db_path, now)
+        return False
     if kind is None and not immediate(text):
         enqueue(text, db_path, now)
         return False  # Accepted for the card, but no immediate Telegram delivery.
@@ -371,6 +387,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
         import gumroad_retitle
         retitled=gumroad_retitle.evening_line(db_path,now)
         if retitled:lines[2]+='; '+retitled
+        if notification_hours.local_now(now).weekday()==6:
+            import make_next
+            lines[2] += '; ' + make_next.sunday_line(db_path, now)
         import listing_repairs
         import card_quiet   # B11-A-3: an unchanged shop line for 3 days moves to /more
         shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now),__import__('live_rebuild').evening_line(db_path)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page

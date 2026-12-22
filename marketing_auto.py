@@ -928,6 +928,12 @@ def run_ready(db_path=None, products_dir: Optional[Path | str] = None, limit: in
     # the real plan in the robot folder is never touched by a test run (tests pass their own products_dir)
     if products_dir is not None or os.environ.get("CHILLI_TEST") != "1":
         refresh_post_plan(products_dir, now, db_path=db_path)
+    try:
+        import instagram_drafts, instagram_api
+        instagram_drafts.run(db_path, products_dir)
+        instagram_api.run(db_path, products_dir, now)
+    except Exception:
+        log.warning('Instagram Draft check aagindi; next run lo malli check chestanu')
     return lines
 
 

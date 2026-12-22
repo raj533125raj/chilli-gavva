@@ -90,9 +90,11 @@ def owner_text(text):
     """Keep repair diagnostics in logs; send only plain owner instructions."""
     text = str(text or "")
     if text.startswith("Chilli Gavva: run FAILED"):
+        last = text.rstrip().splitlines()[-1]
+        if last.startswith('Owner check: ') and last[13:] in STEPS.values():
+            return 'Run aagindi: ' + last[13:] + '. GitHub Actions lo aa step log chudandi — /health'
         if "Robot code: fallback" in text:
             return TENGLISH_STARTED
-        last = text.rstrip().splitlines()[-1]
         return (TENGLISH_TRIED if last == AUTOFIX_STARTED or
                 last == autofix_not_started("already tried in the last 24 h") else TENGLISH_NOT_STARTED)
     return next((line for prefix, line in TENGLISH_LINES if text.startswith(prefix)), text)
@@ -418,6 +420,10 @@ def run_step(step, command, summary_path):
     import runtime_health
     runtime_health.record_step(Path(summary_path).parent/'robot-failure-state.json',step,status,detail,
                                time.monotonic()-started)
+    if status:
+        import red_run_doctor
+        red_run_doctor.record(Path(summary_path).parent/'robot-failure-state.json', step,
+                              output, read_summary(summary_path))
     return status if status > 0 else (1 if status else 0)
 
 
@@ -511,8 +517,17 @@ def links(env):
 
 
 def start_autofix(state_path, summary_path, summary, count, alerted, env, current, dispatch):
+    # Workflow/setup failures already have a safe owner route. Keep that guard
+    # ahead of log classification rather than replacing its established signal.
     if workflow_failure(summary_path, summary):
         return autofix_not_started("setup/workflow problem needs a human")
+    import red_run_doctor
+    diagnosis = red_run_doctor.for_summary(state_path, summary)
+    if diagnosis:
+        if diagnosis['kind'] in {'api_down', 'save_error', 'time_limit'}:
+            return 'Recovery: ' + diagnosis['action']
+        if diagnosis['kind'] == 'unknown':
+            return 'Owner check: ' + STEPS[diagnosis['step']]
     import autofix_retry
     prior = autofix_retry.saved_retry(state_path)
     if prior and prior.get('summary') == summary and prior.get('attempt', 0) >= 3 and prior.get('phase') in {'manual', 'exhausted'}:
@@ -570,6 +585,7 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
             "last_successful_run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(current)),
             "last_run_failed_step": None,
             "test_timeout_fallback_notified": False,
+            "failure_groups": {},
         }
         had_failure_alert = doc.get("had_failure_alert") is True
         if had_failure_alert:
@@ -603,9 +619,9 @@ def finish(status, state_path, summary_path, send=None, env=None, dispatch=None,
     failure_groups[group_key] = group_info
 
     last_alert_time = group_info.get("last_alert")
-    time_since_alert = current - last_alert_time if last_alert_time is not None else float("inf")
-    # Group repeated failures (same step + same failing tests) into one alert per 24 h with a count
-    should_alert = count >= 2 and (last_alert_time is None or time_since_alert >= 86400)
+    # X26-O: one incident sends one alert until recovery, even across days.
+    # Recovery clears groups so a later independent incident can alert again.
+    should_alert = count >= 2 and last_alert_time is None
 
     extra_updates = {}
     if count >= 2 or doc.get("had_failure_alert") or "failure_groups" in doc or len(doc) > 2:

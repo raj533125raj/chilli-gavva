@@ -115,18 +115,25 @@ class V5CRunFailureAlertsTests(unittest.TestCase):
         run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 3600)
         self.assertEqual(self.send.call_count, 1)
 
-    def test_16_repeated_failure_after_24h_sends_alert_with_updated_count(self):
+    def test_16_multiday_incident_waits_for_recovery_before_alerting_again(self):
         run_failure.write_summary(self.summary_file, "tests", "AssertionError: a check failed.")
         t0 = 1000000.0
         run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0)
         run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 10)
         self.assertEqual(self.send.call_count, 1)
 
-        # 4th run, 6.1 hours later (22000 seconds later)
+        # X26-O: a later day is still the same incident; recovery re-arms it.
         run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 86420)
+        self.assertEqual(self.send.call_count, 1)
+        self.summary_file.unlink()
+        run_failure.finish("success", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + 86500)
         self.assertEqual(self.send.call_count, 2)
-        second_msg = self.send.call_args.args[0]
-        self.assertIn("FAILED 3 times in a row.", second_msg)
+        self.assertEqual(self.send.call_args.args[0], run_failure.FIXED)
+        run_failure.write_summary(self.summary_file, "tests", "AssertionError: a check failed.")
+        for moment in (86600, 86610):
+            run_failure.finish("failure", self.state_file, self.summary_file, send=self.send, env=self.env, now=t0 + moment)
+        self.assertEqual(self.send.call_count, 3)
+        self.assertIn("FAILED 2 times in a row.", self.send.call_args.args[0])
 
     def test_17_alert_names_first_three_failing_tests(self):
         failing_tests = [

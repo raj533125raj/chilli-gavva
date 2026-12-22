@@ -1,0 +1,186 @@
+{
+  "source": "X26-K full -cx GitHub-like parity d7977c42: 11548 tests, 1481.71 seconds; scheduling hints only",
+  "chunks": [
+    {
+      "modules": [
+        "tests.test_cxac_visual_qa"
+      ],
+      "seconds": 267.8
+    },
+    {
+      "modules": [
+        "tests.test_p1_planner_quality"
+      ],
+      "seconds": 188.23
+    },
+    {
+      "modules": [
+        "tests.test_och_niche_sweep"
+      ],
+      "seconds": 155.17
+    },
+    {
+      "modules": [
+        "tests.test_ccf_autofix_drill"
+      ],
+      "seconds": 148.87
+    },
+    {
+      "modules": [
+        "tests.test_ocg_all_commands_real_packs",
+        "tests.test_och_secret_sweep"
+      ],
+      "seconds": 143.75
+    },
+    {
+      "modules": [
+        "tests.test_x26_buyer_switch"
+      ],
+      "seconds": 125.01
+    },
+    {
+      "modules": [
+        "tests.test_big15_throughput"
+      ],
+      "seconds": 124.79
+    },
+    {
+      "modules": [
+        "tests.test_cce_robot_day.ShortBadDayTests"
+      ],
+      "seconds": 124.27
+    },
+    {
+      "modules": [
+        "tests.test_cce_robot_day.ShortRobotDayTests"
+      ],
+      "seconds": 123.78
+    },
+    {
+      "modules": [
+        "tests.test_ccb1_theme_images"
+      ],
+      "seconds": 100.93
+    },
+    {
+      "modules": [
+        "tests.test_p1_pack_stops"
+      ],
+      "seconds": 100.74
+    },
+    {
+      "modules": [
+        "tests.test_cxw_product_integration.ImportedFormatsTests.test_formats_3"
+      ],
+      "seconds": 100.01
+    },
+    {
+      "modules": [
+        "tests.test_cxlc_channels"
+      ],
+      "seconds": 97.55
+    },
+    {
+      "modules": [
+        "tests.test_cxw_product_integration.ImportedFormatsTests.test_formats_2"
+      ],
+      "seconds": 89.12
+    },
+    {
+      "modules": [
+        "tests.test_cxw_product_integration.ImportedFormatsTests.test_formats_1"
+      ],
+      "seconds": 89.08
+    },
+    {
+      "modules": [
+        "tests.test_cxz_samples"
+      ],
+      "seconds": 87.0
+    },
+    {
+      "modules": [
+        "tests.test_cod1_title_tournament"
+      ],
+      "seconds": 84.78
+    },
+    {
+      "modules": [
+        "tests.test_ocf_owner_journey"
+      ],
+      "seconds": 83.19
+    },
+    {
+      "modules": [
+        "tests.test_cxap_buyers"
+      ],
+      "seconds": 82.72
+    },
+    {
+      "modules": [
+        "tests.test_cxw_product_integration.ImportedFormatsTests.test_formats_4"
+      ],
+      "seconds": 78.25
+    },
+    {
+      "modules": [
+        "tests.test_x25_live_rebuild"
+      ],
+      "seconds": 75.94
+    },
+    {
+      "modules": [
+        "tests.test_cxad_listings"
+      ],
+      "seconds": 75.12
+    },
+    {
+      "modules": [
+        "tests.test_cxn_builder_listings"
+      ],
+      "seconds": 72.14
+    },
+    {
+      "modules": [
+        "tests.test_cca2_money_sell_line"
+      ],
+      "seconds": 67.92
+    },
+    {
+      "modules": [
+        "tests.test_ccb2_truth_promises"
+      ],
+      "seconds": 65.26
+    },
+    {
+      "modules": [
+        "tests.test_cob1_bundles"
+      ],
+      "seconds": 64.27
+    },
+    {
+      "modules": [
+        "tests.test_cxy_selltest_posts"
+      ],
+      "seconds": 62.8
+    },
+    {
+      "modules": [
+        "tests.test_occ_sell_flow_e2e"
+      ],
+      "seconds": 59.35
+    },
+    {
+      "modules": [
+        "tests.test_ccc_sell_proof"
+      ],
+      "seconds": 56.13
+    },
+    {
+      "modules": [
+        "tests.test_cva2_shared_design"
+      ],
+      "seconds": 50.6
+    }
+  ]
+}

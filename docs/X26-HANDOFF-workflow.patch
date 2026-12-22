@@ -1,0 +1,11 @@
+--- a/.github/workflows/agent.yml
++++ b/.github/workflows/agent.yml
+@@ -337,6 +337,8 @@
+         if: steps.gate.outputs.run == 'true'
+         timeout-minutes: 6
+         env:
++          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
++          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+           # Signed office agent questions use the same guarded provider chain as workforce tasks.
+           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

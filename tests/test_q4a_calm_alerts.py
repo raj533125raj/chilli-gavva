@@ -90,13 +90,13 @@ class SaveIncidentReplay(unittest.TestCase):
         self.urgent('Save malli OK ✅\nNext: /health chudandi.', 500)
         self.assertEqual(self.phone, [message_diet.INCIDENT_TEXT, message_diet.FIXED_TEXT] * 2)
 
-    def test_still_broken_after_a_day_one_reminder_not_one_per_alert(self):
+    def test_still_broken_after_a_day_stays_one_incident(self):
         self.urgent('Save aagindi — paatha code tho nadipistunna, emi poledu', 0)
         for minutes in (60, 120, 600):
             self.urgent('Robot 3 gantalu aagindi; malli start try chestondi.', minutes)
         self.assertEqual(len(self.phone), 1)
         self.urgent('Robot 3 gantalu aagindi; malli start try chestondi.', 24 * 60 + 5)
-        self.assertEqual(len(self.phone), 2)
+        self.assertEqual(len(self.phone), 1)  # X26-O: one message until recovery, including later days
 
     def test_fixed_without_an_incident_is_an_ordinary_line(self):
         self.assertEqual(message_diet.incident_kind('Sale vachindi'), '')

@@ -109,19 +109,38 @@ def schedule_order(chunks, timings=None):
     isolated temporary directory, complete assertions and reported output.
     """
     measured = {}
-    if timings:
+    # A fresh GitHub runner has no RUNNER_TEMP report. Use checked-in measured
+    # history there, then let the latest local measurements override it.
+    for source in (ROOT / 'tools' / 'test-chunk-times.json', timings):
+        if source is None:
+            continue
         try:
-            data = json.loads(Path(timings).read_text())
+            data = json.loads(Path(source).read_text())
             for row in data.get('chunks', []):
                 seconds = float(row['seconds'])
                 modules = tuple(row['modules'])
                 if modules and all(isinstance(m, str) for m in modules) and math.isfinite(seconds) and seconds >= 0:
                     measured[modules] = seconds
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
-            measured = {}
+            continue
     def duration(index):
         modules = tuple(chunks[index])
-        return measured.get(modules, sum(measured.get((m,), 0) for m in modules))
+        if modules in measured:
+            return measured[modules]
+        def estimate(module):
+            if (module,) in measured:
+                return measured[(module,)]
+            # Whole-module history also helps after splitting its classes or
+            # methods. Share that measured cost across its current chunks.
+            parents = [key[0] for key in measured if len(key) == 1
+                       and module.startswith(key[0] + '.')]
+            if not parents:
+                return 0
+            parent = max(parents, key=len)
+            count = sum(any(m == parent or m.startswith(parent + '.') for m in chunk)
+                        for chunk in chunks)
+            return measured[(parent,)] / count
+        return sum(estimate(m) for m in modules)
     return sorted(range(len(chunks)), key=lambda index: -duration(index))
 
 

@@ -147,16 +147,19 @@ def fresh_tasks(recipe, db_path=None, llm=None, now=None):
         conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) VALUES (?, ?, 'new', "
                      "'recipe', ?)", (niche, idea, stamp))
     import season    # COC-1: in-season ideas (fixed calendar) go first while the season's window is open
+    buying = season.buying_ideas(niche, now)
     for idea in season.ideas_for(niche, now) + list(PRIORITY_SEEDS.get(niche, ())):
         conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) VALUES (?, ?, 'new', "
-                     "'priority', ?)", (niche, idea, PRIORITY_TS))
+                     "?, ?)", (niche, idea, 'season2027' if idea in buying else 'priority', PRIORITY_TS))
     conn.commit()
     done = done_topics(niche, db_path, agent)
 
     def available():
-        rows = conn.execute("SELECT idea FROM niche_topics WHERE niche = ? AND status = 'new' ORDER BY ts, rowid",
+        rows = conn.execute("SELECT idea,source FROM niche_topics WHERE niche = ? AND status = 'new' ORDER BY ts, rowid",
                             (niche,)).fetchall()
-        return [r[0] for r in rows if not any(similar(r[0], d) for d in done)]
+        ideas = [idea for idea, source in rows if (source != 'season2027' or idea in buying)
+                 and not any(similar(idea, d) for d in done)]
+        return sorted(ideas, key=lambda idea: buying.index(idea) if idea in buying else len(buying))
 
     pool = available()
     if len(pool) < PICK and llm is not None:

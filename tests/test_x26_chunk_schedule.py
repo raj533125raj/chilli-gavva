@@ -2,11 +2,45 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from tools import run_tests_chunked as runner
 
 
 class Schedule(unittest.TestCase):
+    def test_whole_module_history_covers_new_class_and_method_splits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'times.json'
+            path.write_text(json.dumps({'chunks': [
+                {'modules': ['tests.whole'], 'seconds': 30},
+                {'modules': ['tests.split'], 'seconds': 100}]}))
+            chunks = [['tests.whole'], ['tests.split.First'],
+                      ['tests.split.Second.test_method'], ['tests.split_lookalike']]
+            self.assertEqual(runner.schedule_order(chunks, path), [1, 2, 0, 3])
+            path.write_text(json.dumps({'chunks': [
+                {'modules': ['tests.whole'], 'seconds': 30},
+                {'modules': ['tests.split'], 'seconds': 100},
+                {'modules': ['tests.split.First'], 'seconds': 1}]}))
+            self.assertEqual(runner.schedule_order(chunks, path), [2, 0, 1, 3])
+
+    def test_fresh_ci_uses_measured_history_and_local_report_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'tools').mkdir()
+            seed = root/'tools'/'test-chunk-times.json'
+            seed.write_text(json.dumps({'chunks': [
+                {'modules': ['tests.slow'], 'seconds': 20},
+                {'modules': ['tests.fast'], 'seconds': 2}]}))
+            report = root/'latest.json'
+            chunks = [['tests.fast'], ['tests.slow'], ['tests.new']]
+            with patch.object(runner, 'ROOT', root):
+                self.assertEqual(runner.schedule_order(chunks, report), [1, 0, 2])
+                report.write_text('broken')
+                self.assertEqual(runner.schedule_order(chunks, report), [1, 0, 2])
+                report.write_text(json.dumps({'chunks': [
+                    {'modules': ['tests.fast'], 'seconds': 30}]}))
+                self.assertEqual(runner.schedule_order(chunks, report), [0, 1, 2])
+
     def test_longest_first_and_unknown_stable_every_chunk_once(self):
         chunks = [['tests.fast'], ['tests.long'], ['tests.unknown'], ['tests.medium']]
         with tempfile.TemporaryDirectory() as tmp:

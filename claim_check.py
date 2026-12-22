@@ -82,7 +82,7 @@ def _count_ok(n, unit, facts, phrase=""):
     buyer = facts.get("buyer_files", facts.get("files", []))
     real_files = [f for f in buyer if not re.match(r"(?i)readme|license|licence", f)]
     for word, exts in (("word", (".docx", ".doc")), ("excel", (".xlsx", ".xls")), ("pdf", (".pdf",)),
-                       ("csv", (".csv",)), ("png", (".png",))):
+                       ("csv", (".csv",)), ("png", (".png",)), ("zip", (".zip",))):
         if re.search(r"\b" + word + r"\b", phrase.lower()) and unit not in ("tab", "sheet", "worksheet", "page"):
             return n == len([f for f in real_files if f.lower().endswith(exts)])
     sheets = facts.get("sheet_count") or sum(len(v) for v in (facts.get("sheets") or {}).values()) \
@@ -114,7 +114,17 @@ def claims(sentence, facts, policy):
             continue
         if re.search(r"(?i)\b\d+[- ]day\b", m.group(0)):
             continue
-        if not _count_ok(n, m.group(2), facts, m.group(0)):
+        # A nested archive inventory is scoped to its exact filename. It must
+        # never make an unqualified top-level file count pass.
+        nested = next((scope for scope in re.finditer(
+            r'([^\s:]+\.zip):\s*ZIP archive with (\d+) files inside\b', sentence, re.I)
+            if m.start() == scope.start(2)), None)
+        if nested:
+            entries = (facts.get('nested') or {}).get(nested.group(1))
+            count_ok = entries is not None and n == len(entries)
+        else:
+            count_ok = _count_ok(n, m.group(2), facts, m.group(0))
+        if not count_ok:
             reasons.append(f"count not in files: {m.group(0)}")
     formats = set(facts.get("formats", []))
     for fmt, rx in FORMAT_WORDS.items():

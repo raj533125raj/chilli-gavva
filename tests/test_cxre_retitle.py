@@ -91,6 +91,7 @@ class LiveCopy(unittest.TestCase):
                 return True
             self.assertTrue(message_diet.scheduled(deliver,self.db,evening+dt.timedelta(days=1)))
             self.assertIn('3 listings ki kotha title',sent[0])
+            self.assertIn('/next',sent[0])  # X26: compact Sunday memo must coexist with the delivered report.
             self.assertEqual(retitle.evening_line(self.db,evening+dt.timedelta(days=1)),'2 listings ki kotha title')
 
     def test_failed_evening_delivery_preserves_pending_retitle_report(self):
