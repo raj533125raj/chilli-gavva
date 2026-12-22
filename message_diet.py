@@ -335,6 +335,12 @@ def card(kind, db_path=None, now=None, event_limit=None):
     lines = [title,
              f"Drafts {facts['drafts_waiting']} waiting; Packs {facts['built']} build ayyayi",
              f"Listed {gumroad_autolist.listed_today(db_path,now)}/2; Sales {sum(row['sales'] for row in sales if row['day']==day(now))}"]
+    try:   # R1-A-4: 'Listed 0/2 — 5 packs title same undi' (evening: ready_queue.line says it)
+        import ready_queue
+        why = ready_queue.why_not_listed(db_path, now)
+    except Exception:
+        why = ''   # older code or a broken row never stops the card
+    if why and kind == 'morning': lines[2] = lines[2].replace('/2;', '/2 — ' + why + ';', 1)
     if kind == 'evening':
         try:
             import product_repair
