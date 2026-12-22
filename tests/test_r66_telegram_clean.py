@@ -109,8 +109,9 @@ class TestR66TelegramClean(unittest.TestCase):
 
         self.assertEqual(handled, 2)
         self.assertEqual(len(self.sent), 1)
-        for command in ('/today','/menu'):
-            self.assertIn(command,self.sent[0][1])
+        # lead 22 Dec: R1-G offers the 2 closest commands; Codex's new /next can take the /menu place.
+        self.assertIn('/today',self.sent[0][1])
+        self.assertEqual(self.sent[0][1].count('• /'),2)
         self.assertLessEqual(len(self.sent[0][1].splitlines()),15)
         self.assertIn("(answered 2 messages)", self.sent[0][1])
         self.assertTrue(self.sent[0][1].splitlines()[-1].startswith("Next:"))

@@ -50,7 +50,7 @@ jobs:
   cycle:
     if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
-    timeout-minutes: 100   # lead push136: tests step 60 + the rest
+    timeout-minutes: 120   # lead push137: tests step 75 + the rest
     outputs:
       inbox_started: ${{ steps.inbox.outputs.started }}
     steps:
@@ -245,7 +245,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         # Lead fix push124: 9,500+ tests hit 28 min (#1065-#1075 timed out -> old code ran -> save failed).
         # Lead fix push136: 11,500+ tests hit 45 min after push135 (#2167 timed out); nightly passed in 65 min.
-        timeout-minutes: 60
+        timeout-minutes: 75   # lead push137: a slow GitHub machine needed 50.5 min (#2186)
         env:
           CHILLI_TEST: "1"
           TEST_SUITE: ${{ steps.test_plan.outputs.suite || 'full' }}
