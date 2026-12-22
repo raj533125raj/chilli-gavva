@@ -169,8 +169,8 @@ class TestOfficeFixture(unittest.TestCase):
 
         self.assertLess(
             elapsed,
-            10.0,
-            f"Full size generation and validation took {elapsed:.2f}s, exceeding 10.0s threshold",
+            30.0,   # lead 22 Dec: slow GitHub runners crossed 10 s (#2186) and forced the old code
+            f"Full size generation and validation took {elapsed:.2f}s, exceeding 30.0s threshold",
         )
         self.assertEqual(len(snap["teams"]), 40)
 
