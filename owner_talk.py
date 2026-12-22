@@ -182,6 +182,9 @@ def action_hint(text):
         return None  # Reading settings cannot approve a draft or change a policy.
     if question_topic(text):
         return None
+    import sales_question
+    if sales_question.asks(text):
+        return None  # R1-C-1: a count question; call_plugins answers it
     import talk_intents
     found = talk_intents.detect(text)
     if found and found['command'].split()[0] in ('sellcard','/posted'):

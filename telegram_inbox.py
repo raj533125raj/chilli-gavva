@@ -910,6 +910,9 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
     ctx = build_plugin_ctx(token, chat_id, db_path=db_path, now=now, message=message)
     if os.environ.get('TELEGRAM_CHAT_ID', '').strip() == str(chat_id):
         import owner_talk
+        import sales_question   # R1-C-1: "epati varaku enni sell chesavu" is a question, never /sell
+        if sales_question.asks(text):
+            return True, sales_question.reply(db_path, ctx['now'])
         hint = owner_talk.action_hint(text)
         if hint is not None:
             return True, hint
@@ -1100,6 +1103,9 @@ def plugins_first(text, owner_intent, plugins=None):
     low = " ".join(raw.lower().split()).rstrip("?.! ")
     if not low or owner_intent == "unknown":
         return False                      # unknown text goes to the plugins anyway
+    import sales_question
+    if sales_question.asks(raw):
+        return True                       # R1-C-1: answered with the real count in call_plugins
     if raw.startswith("/"):
         return True                       # a slash command that is not built in belongs to a plugin
     if owner_intent in OFFICE_INTENTS:
