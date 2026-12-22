@@ -22,7 +22,7 @@ The first final run used runtime `2bfd385c`. It exposed these cross-suite issues
 Correction validation: week replay/repo-clean/cube/guards Ran 96 tests in 11.835s
 OK; affected card/alerts/calendar/dispatch/docs/memo/replay/cubes/guards Ran 447
 tests in 29.032s OK. No score, approval, truth, publishing or test gate was disabled.
-The complete exact final parity must be rerun after the corrections.
+The complete exact final parity was rerun after the corrections; final proof follows below.
 
 The second diagnostic full suite ran 11630 tests in 1413.35 seconds with three
 failures and no errors. Its first clock check was stopped after preserving logs.
@@ -46,3 +46,33 @@ retitle delivery, memo, thirty-day replay, body limits, watchdog, durable receip
 live-shaped message day, weekly scores, seven-day cards and mandatory guards:
 Ran 93 tests in 53.993s OK. Existing marketing/retitle assertions remain and now
 also require the memo reference; no report expectation was removed.
+
+
+## Final proof
+
+Runtime `fda31bf4` passed the exact command:
+
+```sh
+bash scripts/ci_parity.sh --github-like --workspace /private/tmp/chilli-ci-parity-cx
+```
+
+- Full suite: 11630 tests, 0 failures, 0 errors, 20 skipped, 1470.94 seconds
+  (24.52 minutes); all 721 chunks passed across 715 modules.
+- UTC 19:45, 01:15, 07:00 and Sunday 06:30: 2817 tests each, 0 failures,
+  0 errors, 7 skipped; all four sweeps passed.
+- Planted runner state and repository database unchanged; twelve valid real
+  buyer ZIPs and listings retained.
+- Three saved-state cycles, selling rehearsal, BIG-16 normal/fallback, and
+  workflow normal/timeout/Sunday (three cycles each) all passed.
+- Final output: `CI PARITY: PASS`, exit status 0. Passing workspace removed;
+  evidence retained in /private/tmp/chilli-ci-parity-cx-evidence and parent
+  /private/tmp/x26-z-third-parity.log.
+- No X26 task commit edits reserved state, workflow or office files; none of
+  those paths differ from merged lead baseline `d7977c42`. Job files untracked.
+- Remaining blocker: U-2's actual size rule is missing. Measured sizes and split
+  plans are documented, without inventing a threshold or changing runtime.
+- Remaining handoff: lead reviews/applies the Instagram workflow Secrets mapping;
+  owner follows setup for any remaining steps. No real Instagram posts or push.
+
+The final summary/proof commit changes documentation only; runtime stays at the
+fully verified implementation above.
