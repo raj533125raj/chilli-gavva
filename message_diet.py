@@ -75,7 +75,20 @@ def immediate(text):
     return text.startswith(('Sale vachindi', 'Gumroad lo pettanu', 'Robot 3 gantalu aagindi'))
 
 
+def routine_threshold_note(text):
+    """A31 no-action score notes duplicate the card counts; real alarms stay visible."""
+    import telegram_diagnostics
+    value = str(text).strip()
+    if incident_kind(value) or telegram_diagnostics.looks_like_error(value):
+        return False
+    if value == 'Nothing to notify (below threshold or not configured).':
+        return True
+    return bool(re.match(r'^(?:draft|idea|trend|score)\b[^\n]*\bbelow\s+(?:the\s+)?threshold\b', value, re.I))
+
+
 def enqueue(text, db_path=None, now=None, group=None):
+    if routine_threshold_note(text):
+        return True  # No owner action; score/rejection facts already live in the normal card/state.
     import public_export
     text = public_export.scrub_text(str(text))[:3500]
     digest = hashlib.sha256(text.encode()).hexdigest()
@@ -154,6 +167,8 @@ def _incident(text, db_path=None, now=None):
 
 def dispatch(text, send, db_path=None, now=None, kind=None):
     """Reserve before delivery; an uncertain Telegram response never repeats."""
+    if kind not in ('morning', 'evening') and routine_threshold_note(text):
+        return False
     import cycle_safety
     if (kind or ('urgent' if immediate(text) else 'queued')) != 'urgent' and cycle_safety.paused(db_path or DATABASE.get()):
         enqueue(text, db_path, now)
