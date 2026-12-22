@@ -39,7 +39,15 @@ class SaveSafety(unittest.TestCase):
             safety.write(state,{'save_failures':2})
             sent=[]
             with patch.object(safety,'path_for',return_value=state):
-                self.assertTrue(diet.dispatch('Sale vachindi: Pack',lambda t:sent.append(t) or True,db))
+                # A sale bypasses the save pause in daytime; X26-O defers it in quiet hours.
+                daytime=dt.datetime(2026,11,29,6,30,tzinfo=dt.timezone.utc)
+                self.assertTrue(diet.dispatch('Sale vachindi: Pack',lambda t:sent.append(t) or True,db,daytime))
+                quiet=daytime.replace(hour=18)
+                alarms=[]
+                self.assertFalse(diet.dispatch('Sale vachindi: Quiet Pack',lambda t:alarms.append(t) or True,db,quiet))
+                self.assertTrue(diet.dispatch('Save failed: verified alarm',lambda t:alarms.append(t) or True,db,quiet,kind='urgent'))
+                self.assertEqual(len(alarms),1)
+                self.assertTrue(alarms[0].startswith('Save aagindi'))
                 import telegram_inbox as inbox
                 with patch.object(inbox,'_call',return_value={'ok':True}) as api:
                     inbox.send_text('fixture',int('1234' '5678'),'Manual command reply')

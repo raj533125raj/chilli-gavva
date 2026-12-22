@@ -142,6 +142,8 @@ class CaptainPlan(unittest.TestCase):
         import message_diet
         card = message_diet.card('evening', db, SUNDAY)
         self.assertIn('Marketing week: 6 pins', card)
+        self.assertIn('Next 3:', card)
+        self.assertIn('/next', card)
         self.assertLessEqual(len(card.splitlines()), 5)
         self.assertTrue(card.splitlines()[-1].startswith('Next:'))
 
