@@ -7,7 +7,7 @@ The table is updated after every completed repetition. Pending cells are not tes
 | Module | Before seconds | Run 1 | Run 2 | Run 3 | Outcome |
 |---|---:|---|---|---|---|
 | tests.test_cxw_product_integration | 363.60 | 359.01s; Ran 8 tests; OK | 361.07s; Ran 8 tests; OK | 362.44s; Ran 8 tests; OK | 3/3 pass |
-| tests.test_cxac_visual_qa | 267.80 | pending | pending | pending | pending |
+| tests.test_cxac_visual_qa | 267.80 | 264.31s; Ran 5 tests; OK | 265.35s; Ran 5 tests; OK | 263.58s; Ran 5 tests; OK | 3/3 pass |
 | tests.test_cce_robot_day | 248.05 | pending | pending | pending | pending |
 | tests.test_p1_planner_quality | 188.23 | pending | pending | pending | pending |
 | tests.test_och_niche_sweep | 155.17 | pending | pending | pending | pending |
@@ -37,7 +37,7 @@ The table is updated after every completed repetition. Pending cells are not tes
 | tests.test_ccb2_adhd_sell | 49.31 | pending | pending | pending | pending |
 | tests.test_ccg5_worksheets | 48.58 | pending | pending | pending | pending |
 
-Completed repetitions: 3/90. No test is removed or weakened.
+Completed repetitions: 6/90. No test is removed or weakened.
 Failed output is retained in the private probe evidence directory; investigate every failure before marking this task DONE.
 
 ## Before correction
