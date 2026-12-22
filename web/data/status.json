@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-22T06:05:40Z",
+ "generated_at": "2026-12-22T06:12:45Z",
  "llm": {
   "calls_today": 7,
   "cap": 500
@@ -449,6 +449,84 @@
    "ts": "2026-12-21T20:19:58.192536",
    "kind": "public_draft",
    "title": "Draft #230"
+  },
+  {
+   "id": 231,
+   "ts": "2026-12-22T06:10:55.731700",
+   "kind": "selltest_landing",
+   "title": "Draft #231"
+  },
+  {
+   "id": 232,
+   "ts": "2026-12-22T06:10:55.784718",
+   "kind": "selltest_landing",
+   "title": "Draft #232"
+  },
+  {
+   "id": 233,
+   "ts": "2026-12-22T06:10:55.837956",
+   "kind": "selltest_landing",
+   "title": "Draft #233"
+  },
+  {
+   "id": 234,
+   "ts": "2026-12-22T06:10:55.890747",
+   "kind": "selltest_landing",
+   "title": "Draft #234"
+  },
+  {
+   "id": 235,
+   "ts": "2026-12-22T06:10:55.937135",
+   "kind": "selltest_landing",
+   "title": "Draft #235"
+  },
+  {
+   "id": 236,
+   "ts": "2026-12-22T06:10:55.990023",
+   "kind": "selltest_landing",
+   "title": "Draft #236"
+  },
+  {
+   "id": 237,
+   "ts": "2026-12-22T06:10:56.038922",
+   "kind": "selltest_landing",
+   "title": "Draft #237"
+  },
+  {
+   "id": 238,
+   "ts": "2026-12-22T06:10:56.090816",
+   "kind": "selltest_landing",
+   "title": "Draft #238"
+  },
+  {
+   "id": 239,
+   "ts": "2026-12-22T06:10:56.136086",
+   "kind": "selltest_landing",
+   "title": "Draft #239"
+  },
+  {
+   "id": 240,
+   "ts": "2026-12-22T06:10:56.188211",
+   "kind": "selltest_landing",
+   "title": "Draft #240"
+  },
+  {
+   "id": 241,
+   "ts": "2026-12-22T06:10:56.237474",
+   "kind": "selltest_landing",
+   "title": "Draft #241"
+  },
+  {
+   "id": 242,
+   "ts": "2026-12-22T06:10:56.290086",
+   "kind": "selltest_landing",
+   "title": "Draft #242"
+  },
+  {
+   "id": 243,
+   "ts": "2026-12-22T06:10:56.337789",
+   "kind": "selltest_landing",
+   "title": "Draft #243"
   }
  ],
  "worker": {
@@ -586,42 +664,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-22T06:00:15Z; last failed inbox (setup problem: Python module); fallbacks today 0; test minutes 0.396; messages today 1",
+ "robot_health": "Save 2026-12-22T06:07:28Z; last failed inbox (setup problem: Python module); fallbacks today 0; test minutes 0.243; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-22T06:05:40Z"
+   "checked_at": "2026-12-22T06:12:45Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-22T06:05:40Z"
+   "checked_at": "2026-12-22T06:12:45Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-22T06:05:40Z"
+   "checked_at": "2026-12-22T06:12:45Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T06:05:40Z"
+   "checked_at": "2026-12-22T06:12:45Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T06:05:40Z"
+   "checked_at": "2026-12-22T06:12:45Z"
   }
  ],
  "minutes": {
@@ -895,8 +973,8 @@
   }
  ],
  "report": {
-  "drafts_made": 0,
-  "drafts_waiting": 41,
+  "drafts_made": 13,
+  "drafts_waiting": 54,
   "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
@@ -2617,10 +2695,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-22T06:05:40Z",
-  "last_run_end": "2026-12-22T06:05:40Z",
+  "last_run_start": "2026-12-22T06:12:45Z",
+  "last_run_end": "2026-12-22T06:12:45Z",
   "runner": "github-actions",
-  "run_id": "50985868171"
+  "run_id": "50987440659"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
