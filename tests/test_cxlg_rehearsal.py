@@ -53,6 +53,7 @@ class Rehearsal(unittest.TestCase):
         self.assertGreater(r['channels']['pinterest']['visits'], 0)
         card = r['sunday_card']
         self.assertIn('Marketing week: ', card)
+        self.assertIn('/next', card)
         self.assertIn('6 pins', card)
         self.assertIn('Best channel: Pinterest (', card + '\n' + r.get('sunday_more', ''))  # CC-BIG-11 E-1: Sunday extras in /more sunday
         self.assertIn('1 sale)', card + '\n' + r.get('sunday_more', ''))
