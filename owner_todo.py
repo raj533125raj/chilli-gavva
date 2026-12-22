@@ -313,7 +313,8 @@ STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the produc
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
               'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates',
-              'pinsrss': 'Pinterest RSS', 'health': 'store health fixes', 'dirs': 'free places'}
+              'pinsrss': 'Pinterest RSS', 'health': 'store health fixes', 'dirs': 'free places',
+              'unclear': 'listing results'}
 
 
 def _age_days(since, now):
@@ -331,7 +332,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome):
+    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome):
         try:
             found += source(db_path)
         except Exception:
@@ -361,6 +362,15 @@ def _all(db_path=None, now=None):
         else:
             item['bucket'] = 'owner'
     return sorted(found, key=lambda i: -i['value'])
+
+
+def _unclear(db_path):
+    """R1-A-3: a listing result the official API could not settle (two matches / other title); only that Pack waits."""
+    import gumroad_autolist as auto
+    return [_item('unclear', aid, 85, f'Pack #{aid}: Gumroad lo result clear ga ledu',
+                  'Gumroad Products lo ee Pack okkate unchandi, migilinavi delete cheyandi', f'Todo done unclear {aid}',
+                  'Store lo sari chesaru ani mark chestanu', '/autolist status', 'emi maaradu', since=first)
+            for aid, first in auto.owner_unclear(db_path)]
 
 
 def _setup_owned(item, db_path=None):
