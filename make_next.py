@@ -88,4 +88,4 @@ def text(db_path=None, now=None):
 
 def sunday_line(db_path=None, now=None):
     rows = recommendations(db_path, now)
-    return 'Next 3: ' + ' · '.join(' '.join(r['idea'].split()[:4]) for r in rows) + ' — /next'
+    return 'Next 3: ' + ' · '.join(' '.join(r['idea'].split()[:3])[:22].rstrip() for r in rows) + ' — /next'

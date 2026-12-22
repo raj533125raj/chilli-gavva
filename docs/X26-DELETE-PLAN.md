@@ -15,6 +15,6 @@ Sizes exclude linked targets, do not estimate APFS reclaimed space, and explicit
 flag unreadable/missing entries as incomplete. Origins are compared without
 printing credentials. No delete flag, shell command or write operation exists.
 
-The referenced `claude/mac-delete-plan.md` idea was not present in this checkout
+The referenced claude/mac-delete-plan.md idea was not present in this checkout
 or the matching Documents/Claude location. This conservative inventory implements
 the job's stated categories without guessing additional folders to remove.

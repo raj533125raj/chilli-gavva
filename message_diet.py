@@ -371,9 +371,6 @@ def card(kind, db_path=None, now=None, event_limit=None):
              EVENING_ONLY:'Owner choice (/todo)'}   # B11-F-1: say where to press
     summary = '; '.join(f'{names.get(k,k)} {v}' for k,v in sorted(events.items()) if k!='optional' and (k!='proposal' or notification_hours.local_now(now).weekday()==6) and (k!=EVENING_ONLY or kind=='evening'))
     if notification_hours.local_now(now).weekday()==6:
-        if kind == 'evening':
-            import make_next
-            lines[2] += '; ' + make_next.sunday_line(db_path, now)
         import robot_health
         health=robot_health.snapshot(db_path,now)
         try:   # P4-G-1: listed / visitors / sales vs last week + the biggest blocker (details /more sunday)
@@ -390,6 +387,9 @@ def card(kind, db_path=None, now=None, event_limit=None):
         import gumroad_retitle
         retitled=gumroad_retitle.evening_line(db_path,now)
         if retitled:lines[2]+='; '+retitled
+        if notification_hours.local_now(now).weekday()==6:
+            import make_next
+            lines[2] += '; ' + make_next.sunday_line(db_path, now)
         import listing_repairs
         import card_quiet   # B11-A-3: an unchanged shop line for 3 days moves to /more
         shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now),__import__('live_rebuild').evening_line(db_path)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page

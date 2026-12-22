@@ -607,12 +607,22 @@ class TestW5COneWeekSimulation(unittest.TestCase):
         self.assertEqual(len(replies), 1)
 
     def test_26_cubes_command_reports_department_status(self):
-        """Office/Settings: /cubes reports cube departments."""
+        """Robot settings: the complete real roster is paged within five-line messages."""
         self.bot.enqueue_owner_message("/cubes")
         telegram_inbox._run(db_path=self.db_path)
 
         replies = [m["text"] for m in self.bot.sent_messages if "Cubes" in m["text"] or "Department" in m["text"]]
-        self.assertEqual(len(replies), 1)
+        import robot_cubes
+        rows = robot_cubes.roster(self.db_path)
+        self.assertEqual(len(replies), (len(rows) + 2) // 3)
+        self.assertTrue(all(len(reply.splitlines()) <= 5 for reply in replies))
+        combined = '\n'.join(replies)
+        for row in rows:
+            self.assertIn(f"{row['id']} {row['state'].upper()}", combined)
+            for member in row['members']:
+                self.assertIn(member, combined)
+        self.assertNotIn('Delete', combined)
+        self.assertNotIn('Marketing Manager', combined)
 
     def test_27_rules_command_reports_active_rules(self):
         """Settings: /rules reports learned improver rules."""

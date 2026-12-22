@@ -8,7 +8,7 @@ Excluded tests and office modules. Sizes are facts, not token estimates.
 The job refers to an “agent size rule (70% of their limit)” but supplies neither
 a numeric limit nor its unit or agent mapping. No such rule was found in
 `.jobs/RULES.md`, `CLAUDE.md`, tracked robot instructions/docs, or the empty
-global `~/.codex/AGENTS.md`; no applicable workspace/ancestor `AGENTS.md` exists.
+global `~/.codex/AGENTS.md`; no applicable workspace/ancestor AGENTS.md exists.
 `cubes.MAX_PACK_FILE_SIZE` is a 100 KiB manifest/recipe input guard, not a Python
 module limit. Applying it to code would invent a requirement. Thus no module can
 honestly be labelled over 70% yet. Required input: the actual rule, unit and limit.

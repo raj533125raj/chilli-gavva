@@ -7,7 +7,7 @@ import run_failure as f
 
 
 class Alerts(unittest.TestCase):
-    def test_plain_fallback_daily_and_fixed_once(self):
+    def test_plain_fallback_one_incident_and_fixed_once(self):
         with tempfile.TemporaryDirectory() as d:
             state, summary = Path(d)/'state', Path(d)/'failure'
             f.write_summary(summary,'tests',f.ERRORS['AssertionError'])
@@ -20,7 +20,7 @@ class Alerts(unittest.TestCase):
                 f.finish('success',state,summary,send,env,now=now)
             self.assertEqual(out,[f.TENGLISH_STARTED])
             f.finish('success',state,summary,send,env,now=186411)
-            self.assertEqual(out,[f.TENGLISH_STARTED]*2)
+            self.assertEqual(out,[f.TENGLISH_STARTED])  # X26-O: no next-day reminder for the same incident.
             summary.unlink()
             f.finish('success',state,summary,send,env,now=186420)
             f.finish('success',state,summary,send,env,now=186430)
@@ -38,7 +38,7 @@ class Alerts(unittest.TestCase):
                 f.finish('failure',state,summary,send,{},now=now)
             self.assertEqual(send.call_count,2)
 
-    def test_recovery_does_not_reset_daily_notice_limit(self):
+    def test_recovery_allows_one_notice_for_a_new_incident(self):
         with tempfile.TemporaryDirectory() as d:
             state, summary = Path(d)/'state', Path(d)/'failure'
             out=Mock(return_value=True)
@@ -50,7 +50,7 @@ class Alerts(unittest.TestCase):
             f.write_summary(summary,'tests',f.UNKNOWN)
             for now in (100003,100004):
                 f.finish('failure',state,summary,out,{},now=now)
-            self.assertEqual(out.call_count,2)  # original notice plus recovery
+            self.assertEqual(out.call_count,3)  # original notice, recovery, then one new-incident notice
 
     def test_exhausted_problem_never_starts_a_fourth_attempt_next_day(self):
         import autofix_retry as retries

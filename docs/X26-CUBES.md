@@ -14,3 +14,8 @@ No command or button deletes/archives a cube. Old deletion callbacks are ignored
 old on/off callbacks pass through the same owner-checked plugin and audit path.
 
 The underlying shared registry/office export helpers retain their interface.
+
+Final parity exposed the week replay's obsolete one-long-message expectation.
+The test now requires the complete actual roster and states, five-line pages,
+and no deletion/planned-agent text, through the real inbox transport. Its old
+message-count assertion contradicted this job's explicit size/roster requirements.

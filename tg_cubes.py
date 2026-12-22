@@ -3,8 +3,8 @@ import os
 import re
 import robot_cubes
 
-COMMANDS = [dict(cmd='/cubes', words=['cubes'], help_en='Real robot teams and switches', help_te='Nijamaina teams on/off'),
-            dict(cmd='/cube', words=['cube'], help_en='Switch a team on/off/undo', help_te='Team on/off/undo')]
+COMMANDS = [{'cmd': '/cubes', 'words': ['cubes'], 'help_en': 'Real robot teams and switches', 'help_te': 'Nijamaina teams on/off'},
+            {'cmd': '/cube', 'words': ['cube'], 'help_en': 'Switch a team on/off/undo', 'help_te': 'Team on/off/undo'}]
 
 
 def handle(text, ctx):
