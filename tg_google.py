@@ -24,8 +24,11 @@ def handle(text, ctx):
     if re.fullmatch(r'(?:file\s+)?google[a-zA-Z0-9]{8,64}\.html', code):
         import site_seo
         site_seo.set_google_file(code.split()[-1], db)
-        return {'text': 'Google HTML file save chesanu; next Site publish lo root lo untundi.\n'
-                        'Pages green ayyaka Search Console lo Verify nokkandi.\nNext: /site status'}
+        if site_seo.auto_on(db):
+            site_seo.request(db, ctx.get('now'))
+            return {'text': 'Google HTML file save chesanu; Site publish adigesanu ✅\n'
+                            'Pages publish ayyaka (sumaru 1 ganta) Search Console lo Verify nokkandi.\nNext: /site status'}
+        return {'text': 'Google HTML file save chesanu.\n' + site_seo.tag_saved_note('Google', db, ctx.get('now'))}
     try:
         google_verification.set_code(code, db)
     except ValueError:
@@ -35,5 +38,5 @@ def handle(text, ctx):
         listed_site.prepare(db, ctx.get('products_dir'))
     except (OSError, ValueError):
         return {'text': 'Code save chesanu; Site refresh next run retry chestondi.\nNext: /google guide'}
-    return {'text': 'Google tag Site Draft lo pettanu; saved state tarvata robot Pages refresh chestundi.\n'
-                    'Pages green ayyaka Search Console lo Verify nokkandi.\nNext: /google guide'}
+    import site_seo
+    return {'text': 'Google tag Site Draft (Pages) lo pettanu.\n' + site_seo.tag_saved_note('Google', db, ctx.get('now'))}

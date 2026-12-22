@@ -454,7 +454,7 @@ class TalkPluginTests(TalkBase):
         self.add_draft("Draft: [ADHD Planners Agent] Focus planner")
         full = tg_talk.handle("drafts enni unnayi", self.ctx)["text"]
         self.assertNotEqual(empty, full)
-        self.assertIn("Adults ADHD Planner Organizing Daily Steps", full)
+        self.assertIn("Adults Energy Planner Organizing Daily Steps", full)
 
     def test_daily_report_is_the_real_report(self):
         reply = tg_talk.handle("ee roju em jarigindi", self.ctx)
@@ -849,7 +849,7 @@ class EndToEndTests(TalkBase):
     def test_unknown_chatter_keeps_the_normal_hint(self):
         _handled, texts = self.say("nenu bayataki veltunna")
         self.assertEqual(len(texts), 1)
-        for command in ('/storekit','/selltest start','/today'):
+        for command in ('/today','/menu'):
             self.assertIn(command,texts[0])
         self.assertLessEqual(len(texts[0].splitlines()),15)
         self.assertTrue(texts[0].splitlines()[-1].startswith('Next:'))

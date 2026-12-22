@@ -6,7 +6,7 @@ Tests cover:
   3. /help with no args -> Full grouped menu.
   4. /help <command> / /help <word> -> Detailed command help (Telugu & English).
   5. Typo tolerance with edit distance 1-2 for command words (e.g. /pakcs, /stats, /todey).
-  6. Suggestions fallback: 3 closest suggestions for unknown commands starting with slash or unknown text.
+  6. Suggestions fallback: 2 closest suggestions (R1-G-1) for unknown commands starting with slash or unknown text.
   7. Integration via telegram_inbox.process_updates verifying end-to-end delivery to owner.
   8. Zero money amounts, pure Tenglish house style.
 """
@@ -154,19 +154,19 @@ class TgMenuUnitTests(unittest.TestCase):
         self.assertIsNotNone(res)
         self.assertIn("Meeru '/today' anukunnara?", res["text"])
 
-    def test_unknown_slash_command_gives_3_suggestions(self):
+    def test_unknown_slash_command_gives_2_suggestions(self):
         res = tg_menu.handle("/whatisthiscommand", self.ctx)
         self.assertIsNotNone(res)
         text = res["text"]
         self.assertIn("Meeru cheppindi ardam kaaledu:", text)
         self.assertIn("Ivi try cheyandi:", text)
-        self.assertEqual(text.count("• /"), 3)
+        self.assertEqual(text.count("• /"), 2)
 
     def test_format_unknown_suggestions_helper(self):
         text = tg_menu.format_unknown_suggestions("xyz123")
         self.assertIn("Meeru cheppindi ardam kaaledu", text)
         self.assertIn("Ivi try cheyandi:", text)
-        self.assertEqual(text.count("• /"), 3)
+        self.assertEqual(text.count("• /"), 2)
 
     def test_no_currency_in_tg_menu_texts(self):
         sample_texts = [

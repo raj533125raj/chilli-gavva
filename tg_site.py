@@ -14,6 +14,8 @@ def handle(text, ctx):
     if owner and str(ctx.get('chat_id')) != owner:
         return None
     args = text.strip().split()[1:]
+    if not args:
+        return {'text': short_card(ctx.get('db_path'), ctx.get('now'))}
     if args in (['auto'], ['status'], ['auto', 'status']):
         import site_seo
         return {'text': site_seo.status_text(ctx.get('db_path'))}
@@ -31,6 +33,7 @@ def handle(text, ctx):
         import site_seo
         on = site_seo.set_auto(args[1].lower() == 'on', ctx.get('db_path'))
         if on:
+            site_seo.request(ctx.get('db_path'), ctx.get('now'))   # R1-B-1: a tag saved while OFF goes live now
             return {'text': 'Site auto ON ✅ kotha listing tarvata (leda roju marpu unte) robot website publish chestundi.\n'
                             'Pages setup okkasari: docs/PAGES-TENGLISH.md\nNext: /site auto off (undo)'}
         return {'text': 'Site auto OFF; pages private ga ready avtayi, publish cheyanu.\nNext: /site auto on'}
@@ -49,9 +52,45 @@ def handle(text, ctx):
             lines = selltest_site.prepare(aid, ctx.get('products_dir'), ctx.get('db_path'))
             return {'text': '\n'.join(lines or ['Sell test inka ledu.'])+
                     '\nNext: /view ID tho Draft chudandi; approve ayyaka publish-content ni meere run cheyandi.'}
-        return {'text': 'Landing Draft kosam /site prepare N pampandi.\nNext: /selltest list lo Pack number chudandi.'}
+        return {'text': 'Ee /site command ledu; spelling chudandi.\nNext: /site help'}
     except (OSError, ValueError, ImportError):
         return {'text': 'Landing Draft ready kaaledu.\nNext: /upload N tho Pack files check cheyandi.'}
+
+
+def short_card(db_path=None, now=None):
+    """R1-D-1: "/site" alone: is the site live, is the tag live, the last publish, one Next. Saved checks only."""
+    import google_verification
+    import selltest_site
+    import site_health
+    import site_launch_check
+    import site_seo
+    state = site_health.saved(db_path).get('state')
+    url = selltest_site.base_url(db_path) + '/'
+    first = {'live': 'Website LIVE ✅ ' + url, None: 'Website inka check cheyaledu: ' + url}.get(
+        state, 'Website ippudu open avvatledu ❌ ' + url)
+    live = site_launch_check.saved(db_path).get('verify') or {}
+    saved = {'google': google_verification.meta(db_path), 'bing': google_verification.bing_meta(db_path)}
+    words = []
+    for engine, name in (('google', 'Google'), ('bing', 'Bing')):
+        if not saved[engine]:
+            if engine == 'google':
+                words.append('Google tag inka ivvaledu')
+        elif live.get(engine) == 'live':
+            words.append(name + ' tag LIVE ✅')
+        else:
+            words.append(name + ' tag save ayyindi, live site lo inka ledu')
+    waiting = [e for e in saved if saved[e] and live.get(e) != 'live']
+    if not site_seo.auto_on(db_path):
+        step = '/site auto on'
+    elif site_health.setup_missing(db_path):
+        step = '/setup'
+    elif state != 'live':
+        step = '/site status'
+    elif waiting:
+        step = 'emi cheyakkarledu; tag LIVE ayyaka message pampistanu.'
+    else:
+        step = '/site verify' if saved['google'] else '/site help'
+    return '\n'.join([first, '; '.join(words) + '.', site_seo.result_line(db_path), 'Next: ' + step])
 
 
 def help_card(db_path=None):
@@ -104,5 +143,5 @@ def verify(args, ctx):
     name = 'Google' if engine == 'google' else 'Bing'
     first = (name + ' code save chesanu; site build home page head lo tag undi ✅.' if built else
              name + ' code save chesanu; next Site build lo home page head lo meta tag untundi.')
-    return (first + '\nWebsite publish ayyaka LIVE check: /site verify (LIVE ✅ vachaka ' + name + ' lo Verify nokkandi).'
-            '\nNext: /site verify')
+    import site_seo   # R1-B-1: ask for the publish now; LIVE is checked and told by the robot
+    return first + '\n' + site_seo.tag_saved_note(name, db, ctx.get('now'))

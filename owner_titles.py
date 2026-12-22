@@ -54,6 +54,9 @@ def owner_title(product):
     words=(clean or 'Product Pack').split()
     if len(words)<6 and is_product:
         words += 'Digital Download For Personal Use'.split()[:6-len(words)]
+    if is_product:   # R1-F-1: what the owner sees is the safe title the robot lists with
+        import title_safety
+        words=title_safety.drop_doubled(title_safety.neutral_condition(' '.join(words))).split()
     chosen=[]
     for word in words[:9]:
         chosen.append(word)

@@ -11,7 +11,7 @@ concurrency:
 jobs:
   full:
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: 140   # lead 22 Dec: 11,500+ tests + four clocks hit 80 min (#16)
     steps:
       - uses: actions/checkout@v5
         with:

@@ -43,6 +43,27 @@ def pending(db_path=None):
     return [r for r in steps(db_path) if not r['done']]
 
 
+def robots_turn(row, db_path=None):
+    """R1-E-1: True when the owner already did this step and only the robot's publish / check is left."""
+    import google_verification as verification
+    import site_health
+    import site_seo
+    if row['key'] == 'google':
+        return bool(verification.meta(db_path))
+    if row['key'] == 'bing':
+        return bool(verification.bing_meta(db_path))
+    if row['key'] == 'site':
+        result = auto.get(site_seo.RESULT_KEY, None, db_path)
+        return (isinstance(result, dict) and result.get('state') in ('started', 'running', 'live')
+                and not site_health.setup_missing(db_path))
+    return False
+
+
+def owner_now(db_path=None):
+    """Setup steps the owner can really do now: open, ready, and not waiting for the robot."""
+    return [r for r in pending(db_path) if r.get('ready', True) and not robots_turn(r, db_path)]
+
+
 def card_line(db_path=None):
     rows = steps(db_path)
     n = sum(bool(r['done']) for r in rows)
@@ -53,7 +74,9 @@ def _reply(db_path=None, page=0):
     rows = pending(db_path)
     if not rows:
         return {'text': 'Setup 7/7 ✅ anni ayyayi.'}
-    row = rows[0]
+    row = next((r for r in rows if not robots_turn(r, db_path)), None)   # R1-E-1: never ask twice for a saved tag
+    if row is None:
+        return {'text': card_line(db_path) + '\nMee setup pani ayyindi ✅ migilinadi robot check chestundi.\nNext: /site'}
     text = card_line(db_path)+'\n'+row['text'] if row['ready'] else card_line(db_path)+'\n'+row['key']+' kosam site/feed check inka ready kaaledu; robot malli check chestundi.'
     if row['key'] == 'pins' and row['ready']:
         import pinterest_rss
@@ -96,10 +119,12 @@ def reply(db_path=None, page=0):
 
 
 def burden_line(db_path=None, now=None):
-    """One-time setup work plus distinct Todo work, with explicit rough minutes."""
+    """R1-E-1: only what the owner must really do now: ready setup steps + the (max 5) rows /todo shows.
+
+    Drafts the 24 h rule decides, old rows and steps waiting for the robot are never counted as owner work."""
     import owner_todo
-    setup = pending(db_path)
-    todo = owner_todo.items(db_path, now)
+    setup = owner_now(db_path)
+    todo, _rest = owner_todo.shown_and_rest(db_path, now)
     # Setup owns profile/RSS; Todo's hidden rows concern API publication only.
     # Use the canonical merged Todo rows, never raw reasons for one product.
     minutes = {'site': 2, 'channel': 3, 'bio': 2, 'pins': 3, 'google': 2, 'bing': 2, 'hidden': 3}

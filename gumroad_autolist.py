@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import time
 import hashlib
 import zipfile
 
@@ -15,6 +16,8 @@ import listing_builder
 import selltest
 
 ROOT = Path(__file__).resolve().parent
+MAX_HELD = 25          # R1-A-2: held packs skipped in one run; the next run starts with packs not tried yet
+MAX_SKIP_SECONDS = 120 # ... and never the whole workflow step
 
 
 def configured_token():
@@ -108,23 +111,29 @@ def choices(db_path=None, products_dir=None, now=None, selection=None):
         # Every chosen pack still goes through the unmodified full gates below.
         import sell_ready
         import store_kits
+        why=selection.get('why')
+        if why is None:why={}
         sources=[]
         for aid,title,path in sell_ready.find_all_ready_packs(products):
             if aid in selection.get('exclude',()) or selection.get('include') is not None and aid not in selection['include']:
                 continue
-            if not (path/listing_builder.PROFILE).is_file():continue
+            if not (path/listing_builder.PROFILE).is_file():
+                why[aid]='files';continue
             try:
                 kind=store_kits.gumroad_product_type(path,store_kits.parse_listing_file(path/'listing.txt'))
                 if kind in selection.get('exclude_kinds',()):continue
                 sources.append((aid,path,kind))
-            except (OSError,ValueError):continue
+            except (OSError,ValueError):
+                why[aid]='files';continue
         def checked():
-            used=set();counts=selection.get('counts',{})
+            used=set();counts=selection.get('counts',{});last=selection.get('last',{})
             while sources:
                 sources.sort(key=lambda row: ((row[1]/'product.zip').stat().st_size,row[0]) if selection.get('smallest')
-                             else (counts.get(row[2],0),row[2] in used,row[0]))
+                             else (last.get(str(row[0]),''),counts.get(row[2],0),row[2] in used,row[0]))
                 aid,path,kind=sources.pop(0)
-                for pack in selltest.candidates(db_path,products,now,include={aid}):
+                found=selltest.candidates(db_path,products,now,include={aid})
+                if not found:why[aid]='quality'
+                for pack in found:
                     yield pack
                     if any(row.kind==kind for row in ready):used.add(kind)
                     if selection.get('limit') and len(ready)>=selection['limit']:return
@@ -133,9 +142,11 @@ def choices(db_path=None, products_dir=None, now=None, selection=None):
         try:
             import buyer_ready
             if get('buyer_ready_on', False, db_path) is True and not buyer_ready.allowed(products/'upload'/pack['folder'], now=now):
+                if selection is not None:why[pack['id']]='buyer'
                 continue
             ready.append(listing_builder.build(products/'upload'/pack['folder'], db_path, products))
         except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, zipfile.BadZipFile):
+            if selection is not None:why[pack['id']]='text'
             continue
     return ready
 
@@ -168,7 +179,10 @@ def probe(db_path=None, products_dir=None, now=None, client=None, send=None):
             raise APIError('SELLABLE Pack leda private listing profile ledu; /ready chudandi')
         pack = min(packs, key=lambda p: (p.zip_path.stat().st_size, p.aid))
         file_url = client.upload_file(pack.zip_path)
-        product = client.create_product(**pack.create_args(file_url))
+        args = pack.create_args(file_url)
+        if args.get('permalink'):   # R1-A-1: 'pack-N' of a pack that is already live is taken; the test Draft needs its own link
+            args['permalink'] = f"probe-{pack.aid}-{int((now or dt.datetime.now(dt.timezone.utc)).timestamp())}"
+        product = client.create_product(**args)
         keys = sorted(product)
         product_id = product.get('id')
         if not isinstance(product_id, str) or not product_id:
@@ -222,7 +236,8 @@ def listed_today(db_path=None, now=None):
         return conn.execute('SELECT COUNT(*) FROM gumroad_success WHERE day=?',(day,)).fetchone()[0]
 
 
-def available(db_path=None, products_dir=None, now=None):
+def available(db_path=None, products_dir=None, now=None, skip=(), only=None, why=None):
+    """skip: packs held in this run (R1-A-2: the next good pack is asked for). only: one pack the owner named."""
     import tg_listed
     listed = set(tg_listed.listed_ids(db_path))
     rows = records(db_path)
@@ -231,8 +246,10 @@ def available(db_path=None, products_dir=None, now=None):
     for row in rows.values():
         if row['state'] in ('listed','disabled'):
             counts[row['kind']] = counts.get(row['kind'], 0) + 1
-    excluded=listed | {aid for aid,row in rows.items() if not (row['state']=='failed' and row['tries']<2 and row['day']<local_day(now))}
-    packs = [p for p in choices(db_path,products_dir,now,{'exclude':excluded,'limit':2,'counts':counts}) if p.aid not in listed and
+    excluded=listed | {aid for aid,row in rows.items() if not (row['state']=='failed' and row['tries']<2 and row['day']<local_day(now))} | set(skip)
+    selection={'exclude':excluded,'limit':2,'counts':counts,'last':get('held_at',{},db_path) or {},'why':why}
+    if only is not None:selection['include']={only}
+    packs = [p for p in choices(db_path,products_dir,now,selection) if p.aid not in listed and p.aid not in skip and
              (p.aid not in rows or rows[p.aid]['state'] == 'failed' and rows[p.aid]['tries'] < 2 and rows[p.aid]['day'] < local_day(now))]
     import gumroad_samples
     # A continuous paid backlog must not starve samples. Leave the first day
@@ -241,7 +258,7 @@ def available(db_path=None, products_dir=None, now=None):
     # COB-1: buyer bundles of 3+ listed packs share the same slots (2/day) and the same gates below.
     import gumroad_bundles
     bundles=gumroad_bundles.choices(db_path,products_dir,now) if not packs else []
-    return sorted(samples+packs+bundles, key=lambda p: (not bool(p.sample_parent),counts.get(p.kind,0),p.aid))
+    return sorted([p for p in samples+packs+bundles if p.aid not in skip], key=lambda p: (not bool(p.sample_parent),counts.get(p.kind,0),p.aid))
 
 
 def final_buyer_check(pack, url, db_path=None, products_dir=None, now=None):
@@ -303,9 +320,131 @@ def _gate(aid, ok, reason, db_path):
         pass
 
 
+def _remember_run(day, stop, blocks, now=None, db_path=None):
+    """R1-A-4: codes and pack numbers only (no titles, no private text): why nothing was listed today."""
+    old = get('autolist_run',{},db_path) or {}
+    kept = old.get('blocks',{}) if old.get('day')==day else {}
+    kept.update({str(aid):code for aid,code in blocks.items()})
+    put('autolist_run',{'day':day,'stop':stop,'blocks':kept},db_path)
+    if blocks:   # these go to the back of the line, so a long row of held packs never hides a new good one
+        stamp=(now or dt.datetime.now(dt.timezone.utc)).isoformat()
+        last=get('held_at',{},db_path) or {}
+        last.update({str(aid):stamp for aid in blocks})
+        put('held_at',last,db_path)
+
+
+def _unclear(conn):
+    """Attempts whose store result is unknown and still being checked. A row handed to the owner stops only its own pack."""
+    owner={r[0] for r in conn.execute("SELECT key FROM gumroad_settings WHERE key LIKE 'unclear_%' AND value LIKE '%\"owner\": true%'")}
+    return [r[0] for r in conn.execute("SELECT aid FROM gumroad_attempts WHERE state IN ('working','uncertain') ORDER BY aid")
+            if f'unclear_{r[0]}' not in owner]
+
+
+def unclear(db_path=None):
+    with connect(db_path) as conn:
+        return _unclear(conn)
+
+
+def owner_unclear(db_path=None):
+    """[(aid, first seen)] the official API could not settle: ONE /todo row each."""
+    out=[]
+    for aid,row in sorted(records(db_path).items()):
+        note=get(f'unclear_{aid}',{},db_path) or {}
+        if row['state'] in ('working','uncertain') and note.get('owner') is True:out.append((aid,note.get('first','')))
+    return out
+
+
+def owner_settled(aid, db_path=None):
+    """The owner cleaned the store page by hand: never retried, so never a second product."""
+    with connect(db_path) as conn:
+        conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=? AND state IN ('working','uncertain')",(aid,))
+        conn.execute('DELETE FROM gumroad_settings WHERE key=?',(f'unclear_{aid}',))
+
+
+def settle_unclear(db_path=None, products_dir=None, now=None, client=None):
+    """R1-A-3: re-check exactly the unclear product with the official API (reads only; never create, enable or delete).
+
+    live on the store -> listed; Draft there -> normal retry of the SAME Draft; not there in two full checks 6 hours
+    apart -> a normal retry; two matches or another title -> the owner decides. Returns the settled pack numbers."""
+    import tg_listed
+    now=now or dt.datetime.now(dt.timezone.utc)
+    rows=[r for r in records(db_path).values() if r['state'] in ('working','uncertain')]
+    if not rows:return []
+    client=client or Client(configured_token())
+    try:
+        catalog=client.list_products()
+    except APIError:
+        return []
+    if not isinstance(catalog,list) or any(not isinstance(p,dict) for p in catalog):return []
+    settled=[]
+    for row in rows:
+        aid,pid,key=row['aid'],row['product_id'],f"unclear_{row['aid']}"
+        note=get(key,{},db_path) or {}
+        note.setdefault('first',now.isoformat())
+        def hours(name):
+            return (now-dt.datetime.fromisoformat(note[name])).total_seconds()/3600 if note.get(name) else 0
+        if row['state']=='working' and hours('first')<1:   # another run may still be working on it
+            put(key,note,db_path);continue
+        def link(p):
+            return str(p.get('short_url') or p.get('url') or '')
+        found=[p for p in catalog if not p.get('deleted') and (str(p.get('id'))==str(pid) if pid else
+               p.get('custom_permalink')==f'pack-{aid}' or link(p).split('?')[0].rstrip('/').endswith(f'/l/pack-{aid}'))]
+        state,product='',None
+        if len(found)==1 and (pid or found[0].get('name')==row['title']):
+            try:
+                product=client.get_product(str(found[0].get('id')))
+            except APIError:
+                put(key,note,db_path);continue
+            published=product.get('published')
+            url,_reason=tg_listed.validate_url(link(product))
+            if published in (True,'true') and url:state='listed'
+            elif published in (False,'false'):state='disabled' if row['url'] else 'failed'
+        elif not found:
+            if hours('absent')<6:
+                note.setdefault('absent',now.isoformat());put(key,note,db_path);continue
+            state='disabled' if row['url'] else 'failed'
+        if found:note.pop('absent',None)
+        if state=='listed' and not _record_live(row,url,db_path,products_dir,now):state=''
+        if not state:
+            note['owner']=True;put(key,note,db_path);continue
+        with connect(db_path) as conn:
+            conn.execute('UPDATE gumroad_attempts SET state=?,product_id=?,url=COALESCE(?,url) WHERE aid=? AND state=?',
+                         (state,str(product['id']) if product else None,url if state=='listed' else None,aid,row['state']))
+            if state=='listed':
+                conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)',(row['day'],aid))
+                notice(conn,f"listed:{aid}:{row['day']}",listing_notice(aid,row['title'],url))
+            conn.execute('DELETE FROM gumroad_settings WHERE key=?',(key,))
+        settled.append(aid)
+    if not unclear(db_path) and (get('probe',{},db_path) or {}).get('ok') is not True:
+        # The switch went OFF because of this unclear result: allow today's normal probe instead of another day's wait.
+        put('probe',None,db_path);put('automatic_probe_at',None,db_path)
+    return settled
+
+
+def _record_live(row, url, db_path, products_dir, now):
+    """Save the receipt of a product that is already live (its checks passed before the publish call)."""
+    import tg_listed
+    import gumroad_samples
+    import gumroad_bundles
+    from types import SimpleNamespace
+    aid=row['aid']
+    sample=next((s for s in gumroad_samples.rows(db_path) if s['aid']==aid),None)
+    if sample:
+        return gumroad_samples.save_link(SimpleNamespace(aid=aid,name=row['title'],sample_parent=sample['parent']),url,db_path)['ok']
+    if any(b['aid']==aid for b in gumroad_bundles.rows(db_path)):
+        return gumroad_bundles.save_link(SimpleNamespace(aid=aid),url,db_path)['ok']
+    if not tg_listed.set_listed(aid,url,db_path,now)['ok']:return False
+    try:
+        selltest.start_listed(aid,db_path,products_dir,now)
+    except (OSError,ValueError,sqlite3.Error):
+        pass
+    return True
+
+
 def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_id=None):
     import tg_listed
     flush_notices(db_path,send)
+    if only_id is None:put('autolist_started',local_day(now),db_path)   # a run cut by the step time limit leaves this mark
     import listing_discovery
     listing_discovery.weekly_check(db_path,now,client)
     if not enabled(db_path) or not guardrails.automation_allowed(db_path):
@@ -337,31 +476,42 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         except (APIError,OSError,ValueError,sqlite3.Error):
             pass
     day = local_day(now)
-    results, niches, blocked_titles = [], set(), set()
+    results, niches, blocks, skipped, queue, live = [], set(), {}, 0, [], None
+    stop, began = '', time.monotonic()
     while enabled(db_path):
         with connect(db_path) as conn:
-            if conn.execute("SELECT COUNT(*) FROM gumroad_daily WHERE day=?",(day,)).fetchone()[0]>=2:break
-        packs = [p for p in available(db_path,products_dir,now) if p.aid not in blocked_titles]
-        packs.sort(key=lambda p: (p.kind in niches,))
-        if only_id is not None:
-            packs = [p for p in packs if p.aid == only_id]
-        if not packs:
-            break
-        pack = packs[0]
+            if conn.execute("SELECT COUNT(*) FROM gumroad_daily WHERE day=?",(day,)).fetchone()[0]>=2:
+                stop='slots';break
+        queue = [p for p in queue if p.aid not in blocks]
+        if not queue:   # R1-A-2: every ask leaves out the packs held in this run, so it always moves forward
+            if skipped>=MAX_HELD or time.monotonic()-began>MAX_SKIP_SECONDS:
+                stop='bounded';break
+            dropped = {}
+            queue = [p for p in available(db_path,products_dir,now,skip=set(blocks),only=only_id,why=dropped) if p.aid not in blocks]
+            blocks.update({aid:code for aid,code in dropped.items() if aid is not None})
+            queue.sort(key=lambda p: (p.kind in niches,))
+            if only_id is not None:
+                queue = [p for p in queue if p.aid == only_id]
+        if not queue:
+            stop='empty';break
+        pack = queue[0]
         import gumroad_retitle
         try:   # CTH-1: TB + TC + TD before every new listing and free sample; fail = held, reason in /why N
-            held = truth_hold(pack,gumroad_retitle.live_products(client),db_path,now)
+            if live is None:live = gumroad_retitle.live_products(client)
+            held = truth_hold(pack,live,db_path,now)
         except APIError:
-            break
+            stop='api';break
         if held:
-            blocked_titles.add(pack.aid)
+            skipped += 1
+            blocks[pack.aid] = 'title' if held[0]=='same title as another listing' else 'truth'
             continue
         try:
-            gumroad_retitle.require_unique(pack.name,client,db_path,exclude_aid=pack.aid)
+            gumroad_retitle.require_unique(pack.name,client,db_path,exclude_aid=pack.aid,live=live)
         except APIError as exc:
             if 'specific title' not in exc.reason:
-                break
-            blocked_titles.add(pack.aid)
+                stop='api';break
+            skipped += 1
+            blocks[pack.aid] = 'title'
             put(f'retitle_needed_{pack.aid}',True,db_path)
             continue
         put(f'retitle_needed_{pack.aid}',False,db_path)
@@ -369,15 +519,17 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             conn.execute('BEGIN IMMEDIATE')
             # Persist a reservation before network calls; a crash can never reuse it.
             if conn.execute('SELECT COUNT(*) FROM gumroad_daily WHERE day=?',(day,)).fetchone()[0] >= 2:
-                break
+                stop='slots';break
             prior = conn.execute('SELECT tries,day,state,product_id FROM gumroad_attempts WHERE aid=?',(pack.aid,)).fetchone()
             if prior and (prior[0] >= 2 or prior[1] >= day or prior[2] != 'failed'):
-                break
-            if conn.execute("SELECT 1 FROM gumroad_attempts WHERE state IN ('working','uncertain')").fetchone():
-                break
+                blocks[pack.aid]='tried';continue
+            if _unclear(conn):
+                stop='unclear';break
             conn.execute('INSERT INTO gumroad_daily VALUES(?,?)',(day,pack.aid))
+            conn.execute('DELETE FROM gumroad_settings WHERE key=?',(f'unclear_{pack.aid}',))
             conn.execute('INSERT OR REPLACE INTO gumroad_attempts VALUES(?,?,?,?,?,?,?,?)',
                          (pack.aid,(prior[0] if prior else 0)+1,day,'working',prior[3] if prior else None,None,pack.kind,pack.name))
+        queue, live = [], None   # the shelf and the live catalog change with every attempt
         product_id = prior[3] if prior else None
         uncertain = False
         try:
@@ -459,12 +611,14 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             with connect(db_path) as conn:
                 conn.execute('UPDATE gumroad_attempts SET state=? WHERE aid=?',(state,pack.aid))
             _gate(pack.aid,False,safe,db_path)
+            put('last_fail',{'day':day,'aid':pack.aid,'reason':safe},db_path)
             if state == 'uncertain' or isinstance(exc,APIError) and exc.status in (401,403,404):
                 put('enabled',False,db_path)
                 put('probe',{'ok':False,'reason':safe},db_path)
             report(f'Pack #{pack.aid}: {safe}\nNext: /autolist status',send)
         if only_id is not None:
             break
+    if only_id is None:_remember_run(day,stop,blocks,now,db_path)
     if results:
         __import__('gumroad_offers').sync(db_path,products_dir,now,client,send)
         refresh_pages(db_path, products_dir, send)
@@ -492,14 +646,13 @@ def status(db_path=None, products_dir=None, now=None):
         packs = available(db_path,products_dir,now)
     except Exception:  # lead fix push128: one bad pack must never crash the owner's /autolist status (1 Dec 13:00)
         packs = None
-    pending = next((row for row in records(db_path).values() if row['state'] in ('working','uncertain')),None)
+    import ready_queue
+    why = ready_queue.why_not_listed(db_path,now)
     lines = ['Autolist: '+('ON' if switch else 'OFF'),
              'Probe: '+str(proof.get('reason') or 'inka run cheyaledu'),
-             f'Robot list chesindi: {listed_today(db_path,now)} (ee roju, max 2)',
+             f'Robot list chesindi: {listed_today(db_path,now)} (ee roju, max 2)'+(' — '+why if why else ''),
              'Next Pack: '+('check ayyaledu; robot next run lo malli chustundi' if packs is None else
                             f'#{packs[0].aid} {packs[0].name}' if packs else 'SELLABLE private profile tho kotha Pack ledu')]
-    if pending:
-        lines.append(f"Pack #{pending['aid']}: result confirm kaaledu; Store draft chudandi.")
     lines.append('Next: '+('/autolist off' if switch else '/autolist on' if proof.get('ok') else
                            'Gumroad setup tarvata probe run cheyandi.'))
     return '\n'.join(lines)
@@ -578,7 +731,9 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
                 with connect(db_path) as conn:
                     conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
             except (APIError,sqlite3.Error):
+                # R1-A-1: OFF with an old 'probe OK' never came back by itself; the row stays unclear until it is settled.
                 put('enabled',False,db_path)
+                put('probe',{'ok':False,'reason':'Relist result confirm kaaledu','at':(now or dt.datetime.now(dt.timezone.utc)).isoformat()},db_path)
         if isinstance(exc,APIError) and exc.status in (401,403,404):
             put('enabled',False,db_path);put('probe',{'ok':False,'reason':exc.reason},db_path)
         reason = exc.reason if isinstance(exc,APIError) else 'Pack check fail ayindi'
@@ -620,8 +775,9 @@ def maybe_start(db_path=None, products_dir=None, now=None, client=None, send=Non
     now=now or dt.datetime.now(dt.timezone.utc)
     if not configured_token() or get('owner_off',False,db_path) is True or not guardrails.automation_allowed(db_path):
         return False
-    if any(row['state'] in {'working','uncertain'} for row in records(db_path).values()):
-        return False
+    if unclear(db_path):
+        settle_unclear(db_path,products_dir,now,client)
+        if unclear(db_path):return False
     prior=get('probe',None,db_path)
     if prior is not None and not isinstance(prior,dict):prior=None
     was_enabled=get('enabled',None,db_path)
@@ -673,6 +829,7 @@ def main(argv=None):
     maybe_start(args.db,args.products)
     process_requests(args.db,args.products)
     run(args.db,args.products)
+    print(__import__('ready_queue').log_line(args.db),flush=True)   # R1-A-4: numbers and reason codes only
     __import__("gumroad_offers").sync(args.db,args.products)
     import gumroad_sales
     gumroad_sales.watch(args.db)

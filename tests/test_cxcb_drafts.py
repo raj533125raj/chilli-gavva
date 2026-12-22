@@ -104,7 +104,7 @@ class Backlog(unittest.TestCase):
             conn.execute('UPDATE approvals SET ts=? WHERE id=?',((NOW-dt.timedelta(hours=30)).isoformat(),aid))
         decisions=auto_approve.auto_decide_drafts(self.db,NOW)
         line=next(row['line'] for row in decisions if row['id']==aid)
-        self.assertIn('Adults ADHD Planner Organizing Daily Steps',line)
+        self.assertIn('Adults Energy Planner Organizing Daily Steps',line)
         self.assertNotIn('Agent',line)
 
     def test_report_and_writer_share_the_same_active_draft_limit(self):

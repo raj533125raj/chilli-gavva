@@ -121,7 +121,7 @@ class AdviceOnlyTests(unittest.TestCase):
         q.rescore_old_reviews(self.db)
         card = ti.draft_card(guardrails.pending(self.db)[0], db_path=self.db)
         lines = card.splitlines()
-        self.assertEqual(lines[0], f"#{a} Adults ADHD Planner Organizing Daily Steps")
+        self.assertEqual(lines[0], f"#{a} Adults Energy Planner Organizing Daily Steps")
         self.assertEqual(lines[1], "Checker: 5/100")
         self.assertEqual(lines[2:-1], ["- Contents not listed", "- No buyer named"])
         self.assertTrue(lines[-1].startswith("Next:"))

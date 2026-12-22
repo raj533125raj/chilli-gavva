@@ -174,6 +174,23 @@ def _is_allowed_brand(match, text):
     return False
 
 
+# R1-F-1: "Budget spreadsheet Spreadsheet", "Planner Planners": the same word twice in a row (any case, plural too).
+DOUBLED_RX = re.compile(r"\b(?!bye\b|knock\b)([A-Za-z]{3,})(s?)((?:[ \t\-/|:,&]+)\1s?\b)+", re.I)
+
+
+def doubled_words(text):
+    """['spreadsheet Spreadsheet'] for a word repeated back to back; [] when the title reads clean."""
+    return [m.group(0) for m in DOUBLED_RX.finditer(str(text or ""))]
+
+
+def drop_doubled(text):
+    """Keep one of the doubled words, in the later spelling when only that one starts with a capital."""
+    def one(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        return next((w for w in words if w[:1].isupper()), words[0])
+    return DOUBLED_RX.sub(one, str(text or ""))
+
+
 def title_issues(title):
     issues = []
     text = str(title or "")
@@ -186,6 +203,8 @@ def title_issues(title):
         issues.append("hype/guaranteed claim")
     if condition_words(text):
         issues.append("condition word as a promise (neutral wording only)")
+    if doubled_words(text):
+        issues.append("doubled word: " + doubled_words(text)[0])
     return issues
 
 
@@ -208,7 +227,7 @@ def rewrite_title(title):
     text = MEDICAL_RX.sub("", text)
     text = HYPE_RX.sub("", text)
     text = tidy(re.sub(r"\s{2,}", " ", text)).strip(" -:|,")
-    return text
+    return drop_doubled(text)
 
 
 def sanitize_title(title):
@@ -266,7 +285,9 @@ def neutral_condition(text):
     sub(_COND_PEOPLE, lambda m: m.group(0).split()[0])
     sub(_COND_TRAILING, lambda m: "")
     sub(_COND_BEFORE_FOCUS, lambda m: "")
-    sub(_COND_BEFORE_NOUN, lambda m: word("focus", m) + " ")
+    # R1-F-1: "ADHD Daily Focus System" -> "Daily Focus System", not "Focus Daily Focus System".
+    sub(_COND_BEFORE_NOUN, lambda m: "" if re.match(r"[^.!?\n]{0,40}\bfocus\b", out[m.end():], re.I)
+        else word("focus", m) + " ")
     sub(_COND_BEFORE_WORD, lambda m: "")
     if out == src:
         return out

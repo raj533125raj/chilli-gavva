@@ -182,6 +182,9 @@ def action_hint(text):
         return None  # Reading settings cannot approve a draft or change a policy.
     if question_topic(text):
         return None
+    import sales_question
+    if sales_question.asks(text):
+        return None  # R1-C-1: a count question; call_plugins answers it
     import talk_intents
     found = talk_intents.detect(text)
     if found and found['command'].split()[0] in ('sellcard','/posted'):
@@ -253,13 +256,13 @@ def memory(ctx, owner=None, robot=None, clear=False):
     return rows
 
 
-def template_answer(facts):
-    """B12-H: the non-AI answer when every AI helper is slow or empty: today's measured numbers + where to look."""
-    facts = facts if isinstance(facts, dict) else {}
-    numbers = (f"Ready packs {facts.get('ready_packs', 0)} · listed {facts.get('listed', 0)} · "
-               f"Drafts {facts.get('drafts', 0)} waiting · needs fix {facts.get('needs_fix', 0)}")
-    return ('AI ippudu busy; ee lopu mana numbers:\n' + numbers +
-            '\n• /status — robot ela undi\n• /todo — mee kosam waiting\nNext: konchem sepu tarvata malli adagandi.')
+def template_answer(text=''):
+    """B12-H: the non-AI answer when every AI helper is slow or empty. R1-G-1: the 2 closest commands, no status dump."""
+    import tg_menu
+    near = tg_menu.closest_commands(text)
+    return ('AI ippudu busy. Mee prashna ki daggara unna commands:\n'
+            + '\n'.join(f'• {cmd} — {help_text}' for cmd, help_text in near)
+            + '\nNext: ' + (near[0][0] if near else '/menu') + ' pampandi.')
 
 
 def answer(text, ctx):
@@ -296,6 +299,6 @@ def answer(text, ctx):
         clean = short_answer(result)
         memory(ctx, text, clean)
         return {'text': clean}
-    reply = template_answer(facts)
+    reply = template_answer(text)
     memory(ctx,text,reply)
     return {'text':reply}

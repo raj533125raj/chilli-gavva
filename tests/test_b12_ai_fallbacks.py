@@ -81,14 +81,15 @@ class Fallbacks(Base):
                 mock.patch("owner_talk.rule_answer", return_value=None), \
                 mock.patch("owner_talk.local_answer", return_value=None):
             reply = owner_talk.answer("Mana robot ki ippudu emi kavali ani nuvvu anukuntunnavu?", ctx)
-        self.assertIn("AI ippudu busy; ee lopu mana numbers:", reply["text"])
-        self.assertIn("Ready packs", reply["text"])
+        self.assertIn("AI ippudu busy", reply["text"])
+        self.assertEqual(reply["text"].count("• /"), 2)          # R1-G-1: two commands, no status dump
+        self.assertNotIn("Ready packs", reply["text"])
         self.assertIn("Next:", reply["text"])
         self.assertLessEqual(len(self.calls), 4)                                  # the short owner budget
 
     def test_template_answer_without_facts(self):
         import owner_talk
-        self.assertIn("Ready packs 0", owner_talk.template_answer(None))
+        self.assertIn("Next: /today", owner_talk.template_answer(None))
 
 
 class HealthDownToday(Base):

@@ -39,7 +39,9 @@ def handle(text,ctx):
             import selltest_learning
             return {'text':selltest.report_block(db,now,products) or (selltest_learning.text(db,products,now) if selltest.active(db) else 'Sell test start cheyandi.\nNext: /selltest pampandi.')}
         elif not args or args == ['start']:
-            run = selltest.start(db,products,now)
+            run = selltest.active(db)
+            if not (run and not selltest.running(run,now) and selltest.results(run,db,now)):   # R1-D-2: finished = result only
+                run = selltest.start(db,products,now)
         elif len(words)==4 and args[0]=='sample' and re.fullmatch(r'\d{1,9}',args[1]):
             import free_sample
             url=free_sample.set_link(int(args[1]),words[3],db)
@@ -63,6 +65,11 @@ def handle(text,ctx):
             run = selltest.swap(int(args[1]),int(args[2]),db,products,now)
         else:
             return {'text':'Command sarigga ivvandi.\nNext: /selltest, /selltest list leda /selltest swap A B pampandi.'}
+        import tg_listed
+        listed = set(tg_listed.listed_ids(db))
+        finished = args[:1] != ['swap'] and selltest.results(run,db,now)
+        if finished:
+            return {'text':selltest.result_text(run,db,now,listed)}
         sample_note=''
         if not args or args[0] in ('start','swap'):
             import free_sample
@@ -78,7 +85,7 @@ def handle(text,ctx):
             sample_note+=f" Listing copy {sum(not value.startswith('Blocked:') for value in copies.values())}/{len(copies)} ready."
             import post_planner
             post_planner.refresh_ready_plan(selltest.products_root(products),now=now,db_path=db)
-        lines = selltest.plan_text(run,now).splitlines()
+        lines = selltest.plan_text(run,now,listed).splitlines()
         if not args or args == ['start']:
             lines[-1] = 'Next: /today pampandi; ee roju pani chudandi.'
         if sample_note:

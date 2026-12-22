@@ -259,7 +259,7 @@ class SaveTests(Base):
         self.assertEqual(tg_listed.get_listed(pack, self.db)["listed_ts"], "2026-01-02T03:04:05Z")
 
     def test_clean_title(self):
-        self.assertEqual(tg_listed.clean_title("Draft: ADHD planner (v3, llm)"), "Adults ADHD Planner Organizing Daily Steps")
+        self.assertEqual(tg_listed.clean_title("Draft: ADHD planner (v3, llm)"), "Adults Energy Planner Organizing Daily Steps")
         self.assertEqual(tg_listed.clean_title("Budget Sheet"), "Budget Sheet Digital Download For Personal")
         self.assertEqual(tg_listed.clean_title(None), "Product Pack Digital Download For Personal")
         self.assertEqual(tg_listed.clean_title("x" * 300), "Product Pack Digital Download For Personal")
