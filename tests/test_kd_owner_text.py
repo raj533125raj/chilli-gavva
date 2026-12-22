@@ -227,7 +227,7 @@ class KdOwnerTextTests(unittest.TestCase):
         chat, text, buttons = self.sent[0]
         self.assertEqual(chat, OWNER)
         self.assertIn("ardam kaaledu", text.lower())
-        for command in ('/storekit','/selltest start','/today'):
+        for command in ('/today','/menu'):
             self.assertIn(command,text)
         self.assertLessEqual(len(text.splitlines()),15)
         self.assertTrue(text.splitlines()[-1].startswith('Next:'))

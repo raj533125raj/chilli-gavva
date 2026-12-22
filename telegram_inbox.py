@@ -949,6 +949,10 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
             return True, res
     if crash_note:     # the plugin that owned the text crashed: say so instead of a "did not understand" guess
         return True, {"text": crash_note}
+    if str(text).strip().startswith('/'):
+        import newer_code   # R1-G-1: a command added after this run started is not a typo
+        if newer_code.has(text, db_path, ctx.get('now')):
+            return True, {'text': newer_code.TEXT}
     if fallback is not None and 'anukunnara?' in str(fallback.get('text','')):
         return True, fallback  # A recognized command typo belongs to tg_menu.
     if full_registry and not str(text).strip().startswith("/") and not any(

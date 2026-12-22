@@ -516,22 +516,40 @@ def find_suggestions(text: str, max_suggestions=3, commands=None):
     return scored[:max_suggestions]
 
 
-def format_unknown_suggestions(text: str, max_suggestions=3, commands=None) -> str:
-    """Format 3 closest suggestions for unknown text instead of only 'Ardam kaaledu'."""
-    suggs = find_suggestions(text, max_suggestions=max_suggestions, commands=commands)
-    if len(text.split())>1 or not re.search(r'[a-zA-Z]', text) or not suggs or suggs[0][0] > 2:
-        return ('Meeru cheppindi ardam kaaledu:\nIvi try cheyandi:\n'
-                '• /storekit — Store setup Draft techukondi\n'
-                '• /selltest start — READY Packs tho test modalupettandi\n'
-                '• /today — Ee roju pani chudandi\n'
-                'Next: /storekit pampandi; Store setup chudandi.')
-    s_lines = [f"• {cmd} — {desc}" for _, cmd, desc in suggs]
-    return (
-        f"Meeru cheppindi ardam kaaledu: '{text[:50]}'.\n"
-        f"Ivi try cheyandi:\n"
-        + "\n".join(s_lines)
-        + "\n\nMothaniki `/menu` ani pampithe commands anni kanipisthayi."
-    )
+# Commands that change something are offered only for a clear typo, never for loose chatter.
+_CHANGES_STATE = {'/undo', '/approve', '/reject', '/pause', '/resume', '/unlist', '/relist', '/posted', '/forget', '/kill'}
+
+
+def closest_commands(text: str, count=2, commands=None):
+    """R1-G-1: the commands closest to an unknown text: [(cmd, help)]. Any word of a sentence may be the near one."""
+    import difflib
+    commands = collect_all_commands() if commands is None else commands
+    phrase = re.sub(r"[^\w\s]", " ", str(text or "").casefold()).split()
+    words = [w for w in phrase if len(w) >= 3] or phrase
+    scored, seen = [], set()
+    for order, item in enumerate(commands):
+        cmd = item.get("cmd", "")
+        if not cmd or cmd in seen:
+            continue
+        seen.add(cmd)
+        names = {cmd.lstrip("/").casefold()} | {str(w).casefold() for w in item.get("words", [])}
+        tries = words + [" ".join(phrase)]
+        best = max((difflib.SequenceMatcher(None, w, name).ratio() for w in tries for name in names), default=0)
+        scored.append((-best, order, cmd, item.get("help_te") or item.get("help_en") or ""))
+    scored.sort()
+    near = [row for row in scored if -row[0] >= (0.85 if row[2] in _CHANGES_STATE else 0.75)][:count]
+    if len(near) < count:   # nothing looks alike: the two commands that always help
+        helpful = [row for name in ("/today", "/menu", "/todo") for row in scored if row[2] == name and row not in near]
+        near += helpful[:count - len(near)]
+    return [(cmd, _short_help(help_text)) for _score, _order, cmd, help_text in near[:count]]
+
+
+def format_unknown_suggestions(text: str, max_suggestions=2, commands=None) -> str:
+    """R1-G-1: unknown text -> the 2 closest commands and one Next; never a status dump or a long list."""
+    near = closest_commands(text, max_suggestions, commands)
+    return ("Meeru cheppindi ardam kaaledu: '" + " ".join(str(text or "").split())[:50] + "'. Ivi try cheyandi:\n"
+            + "\n".join(f"• {cmd} — {help_text}" for cmd, help_text in near)
+            + f"\nNext: {near[0][0] if near else '/menu'} pampandi.")
 
 
 @owner_reply

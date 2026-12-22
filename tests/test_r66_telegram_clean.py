@@ -91,7 +91,7 @@ class TestR66TelegramClean(unittest.TestCase):
         self.assertEqual(handled, 1)
         self.assertEqual(len(self.sent), 1)
         chat, text = self.sent[0]
-        for command in ('/storekit','/selltest start','/today'):
+        for command in ('/today','/menu'):
             self.assertIn(command,text)
         self.assertLessEqual(len(text.splitlines()),15)
         self.assertTrue(text.splitlines()[-1].startswith('Next:'))
@@ -109,7 +109,7 @@ class TestR66TelegramClean(unittest.TestCase):
 
         self.assertEqual(handled, 2)
         self.assertEqual(len(self.sent), 1)
-        for command in ('/storekit','/selltest start','/today'):
+        for command in ('/today','/menu'):
             self.assertIn(command,self.sent[0][1])
         self.assertLessEqual(len(self.sent[0][1].splitlines()),15)
         self.assertIn("(answered 2 messages)", self.sent[0][1])

@@ -437,7 +437,7 @@ class GreetingAndUnknownTests(Inbox):
     def test_unknown_slash_command_gets_suggestions(self):
         _handled, texts = self.say("/nosuchcommand")
         self.assertEqual(len(texts), 1)
-        for command in ("/storekit","/selltest start","/today"):
+        for command in ("/today","/menu"):
             self.assertIn(command,texts[0])
         self.assertLessEqual(len(texts[0].splitlines()),15)
         self.assertTrue(texts[0].splitlines()[-1].startswith("Next:"))
