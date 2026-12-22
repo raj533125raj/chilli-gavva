@@ -167,6 +167,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
     except (OSError,ValueError,KeyError) as exc:
         import logging;logging.getLogger('listed_site').warning('pin feeds skipped: %s',type(exc).__name__)
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
+    import instagram_drafts
+    instagram_drafts.host(site, models, products)
     try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand
         __import__('shop_front').write_plan(models, products/'shop-front', db_path)
     except (OSError, ValueError):
