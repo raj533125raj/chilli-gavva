@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-22T02:52:33Z",
+ "generated_at": "2026-12-22T03:23:53Z",
  "llm": {
-  "calls_today": 1,
+  "calls_today": 7,
   "cap": 500
  },
  "agents": [
@@ -68,7 +68,7 @@
     "review"
    ],
    "state": "idle",
-   "tasks_done": 104
+   "tasks_done": 105
   },
   {
    "name": "Review Worker",
@@ -90,10 +90,19 @@
   }
  ],
  "task_counts": {
-  "done": 325,
+  "done": 326,
   "failed": 47
  },
  "recent_tasks": [
+  {
+   "id": 373,
+   "kind": "review",
+   "status": "done",
+   "agent": "QA Checker",
+   "attempts": 1,
+   "ts": "2026-12-22T03:20:39.378660",
+   "finished_ts": "2026-12-22T03:20:59.251650"
+  },
   {
    "id": 372,
    "kind": "review",
@@ -192,15 +201,6 @@
    "attempts": 1,
    "ts": "2026-12-20T20:01:44.872494",
    "finished_ts": "2026-12-20T20:09:36.316348"
-  },
-  {
-   "id": 361,
-   "kind": "draft",
-   "status": "failed",
-   "agent": "Draft Worker",
-   "attempts": 1,
-   "ts": "2026-12-20T20:01:43.148083",
-   "finished_ts": "2026-12-20T20:09:15.116292"
   }
  ],
  "pending_approvals": [
@@ -565,7 +565,7 @@
    {
     "name": "QA Checker",
     "team": "Quality Assurance Department",
-    "activity": "off_duty"
+    "activity": "idle"
    },
    {
     "name": "Review Worker",
@@ -586,42 +586,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-22T02:47:21Z; last failed inbox (setup problem: Python module); fallbacks today 0; test minutes 0.309; messages today 0",
+ "robot_health": "Save 2026-12-22T02:54:08Z; last failed inbox (setup problem: Python module); fallbacks today 0; test minutes 0.404; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-22T02:52:33Z"
+   "checked_at": "2026-12-22T03:23:53Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-22T02:52:33Z"
+   "checked_at": "2026-12-22T03:23:53Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-22T02:52:33Z"
+   "checked_at": "2026-12-22T03:23:53Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T02:52:33Z"
+   "checked_at": "2026-12-22T03:23:53Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T02:52:33Z"
+   "checked_at": "2026-12-22T03:23:53Z"
   }
  ],
  "minutes": {
@@ -879,19 +879,19 @@
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 334
+   "count": 335
   },
   {
    "reason": "Target audience unclear",
-   "count": 315
+   "count": 316
   },
   {
    "reason": "Risky or prohibited claim",
-   "count": 112
+   "count": 114
   },
   {
    "reason": "Unclear value over free template",
-   "count": 63
+   "count": 64
   }
  ],
  "report": {
@@ -942,7 +942,7 @@
    "name": "QA Checker",
    "state": "off",
    "last_action": "Idle",
-   "last_seen": "2026-12-21T23:52:40.268806"
+   "last_seen": "2026-12-22T03:20:59.251650"
   },
   {
    "name": "Review Worker",
@@ -972,7 +972,7 @@
   },
   "review": {
    "plan": 3,
-   "done": 0
+   "done": 1
   },
   "product_builds": {
    "plan": 2,
@@ -1007,63 +1007,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 1,
+   "calls_used_today": 7,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -1371,6 +1371,12 @@
   }
  ],
  "activity_events": [
+  {
+   "id": "task:373",
+   "agent": "QA Checker",
+   "label": "Task completed",
+   "at": "2026-12-22T03:20:59.251650Z"
+  },
   {
    "id": "task:372",
    "agent": "QA Checker",
@@ -2564,12 +2570,6 @@
    "agent": "Research Worker",
    "label": "Task completed",
    "at": "2026-11-15T22:26:32.197078Z"
-  },
-  {
-   "id": "task:173",
-   "agent": "QA Checker",
-   "label": "Task completed",
-   "at": "2026-11-06T22:02:32.007830Z"
   }
  ],
  "schedules": [],
@@ -2617,10 +2617,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-22T02:52:33Z",
-  "last_run_end": "2026-12-22T02:52:33Z",
+  "last_run_start": "2026-12-22T03:23:53Z",
+  "last_run_end": "2026-12-22T03:23:53Z",
   "runner": "github-actions",
-  "run_id": "50957411592"
+  "run_id": "50961960587"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2646,8 +2646,9 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-22",
-  "summary": "6 tasks completed; 1 approvals reviewed; 1 products built.",
+  "summary": "7 tasks completed; 1 approvals reviewed; 1 products built.",
   "items_done": [
+   "Review completed",
    "Review completed",
    "Review completed",
    "Draft completed",
