@@ -10,7 +10,7 @@ The table is updated after every completed repetition. Pending cells are not tes
 | tests.test_cxac_visual_qa | 267.80 | 264.31s; Ran 5 tests; OK | 265.35s; Ran 5 tests; OK | 263.58s; Ran 5 tests; OK | 3/3 pass |
 | tests.test_cce_robot_day | 248.05 | 243.83s; Ran 11 tests; OK | 245.33s; Ran 11 tests; OK | 245.51s; Ran 11 tests; OK | 3/3 pass |
 | tests.test_p1_planner_quality | 188.23 | 187.57s; Ran 10 tests; OK | 188.20s; Ran 10 tests; OK | 188.11s; Ran 10 tests; OK | 3/3 pass |
-| tests.test_och_niche_sweep | 155.17 | pending | pending | pending | pending |
+| tests.test_och_niche_sweep | 155.17 | 157.15s; Ran 162 tests; OK | 157.82s; Ran 162 tests; OK | 157.32s; Ran 162 tests; OK | 3/3 pass |
 | tests.test_ccf_autofix_drill | 148.87 | pending | pending | pending | pending |
 | tests.test_ocg_all_commands_real_packs | 143.75 | pending | pending | pending | pending |
 | tests.test_och_secret_sweep | 143.75 | pending | pending | pending | pending |
@@ -37,7 +37,7 @@ The table is updated after every completed repetition. Pending cells are not tes
 | tests.test_ccb2_adhd_sell | 49.31 | pending | pending | pending | pending |
 | tests.test_ccg5_worksheets | 48.58 | pending | pending | pending | pending |
 
-Completed repetitions: 12/90. No test is removed or weakened.
+Completed repetitions: 15/90. No test is removed or weakened.
 Failed output is retained in the private probe evidence directory; investigate every failure before marking this task DONE.
 
 ## Before correction
