@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-22T20:44:35Z",
+ "generated_at": "2026-12-22T21:15:14Z",
  "llm": {
   "calls_today": 13,
   "cap": 500
@@ -687,42 +687,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-22T20:15:39Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins, test_cc1_telegram_e2e.BuiltInBehaviourTests.test_status_is_the_real_status, test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.242; messages today 0",
+ "robot_health": "Save 2026-12-22T20:46:03Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins, test_cc1_telegram_e2e.BuiltInBehaviourTests.test_status_is_the_real_status, test_office_fixture.TestOfficeFixture.test_full_size_generation_under_10_seconds); fallbacks today 0; test minutes 0.344; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-22T20:44:35Z"
+   "checked_at": "2026-12-22T21:15:14Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-22T20:44:35Z"
+   "checked_at": "2026-12-22T21:15:14Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-22T20:44:35Z"
+   "checked_at": "2026-12-22T21:15:14Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T20:44:35Z"
+   "checked_at": "2026-12-22T21:15:14Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-22T20:44:35Z"
+   "checked_at": "2026-12-22T21:15:14Z"
   }
  ],
  "minutes": {
@@ -1176,6 +1176,18 @@
    "agent": "Unknown agent",
    "kind": "error",
    "label": "Recovery check",
+   "at": "2026-12-22T21:12:39Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-22T21:12:39Z"
+  },
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
    "at": "2026-12-22T20:43:39Z"
   },
   {
@@ -1459,18 +1471,6 @@
    "kind": "error",
    "label": "Task failed",
    "at": "2026-12-16T20:29:37.602045Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-16T00:02:08Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-15T21:02:37Z"
   }
  ],
  "activity_events": [
@@ -2720,10 +2720,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-22T20:44:35Z",
-  "last_run_end": "2026-12-22T20:44:35Z",
+  "last_run_start": "2026-12-22T21:15:14Z",
+  "last_run_end": "2026-12-22T21:15:14Z",
   "runner": "github-actions",
-  "run_id": "51164589656"
+  "run_id": "51170861728"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2732,8 +2732,8 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
