@@ -90,11 +90,11 @@ def owner_text(text):
     """Keep repair diagnostics in logs; send only plain owner instructions."""
     text = str(text or "")
     if text.startswith("Chilli Gavva: run FAILED"):
-        if "Robot code: fallback" in text:
-            return TENGLISH_STARTED
         last = text.rstrip().splitlines()[-1]
         if last.startswith('Owner check: ') and last[13:] in STEPS.values():
             return 'Run aagindi: ' + last[13:] + '. GitHub Actions lo aa step log chudandi — /health'
+        if "Robot code: fallback" in text:
+            return TENGLISH_STARTED
         return (TENGLISH_TRIED if last == AUTOFIX_STARTED or
                 last == autofix_not_started("already tried in the last 24 h") else TENGLISH_NOT_STARTED)
     return next((line for prefix, line in TENGLISH_LINES if text.startswith(prefix)), text)

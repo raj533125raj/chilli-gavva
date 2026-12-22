@@ -12,6 +12,15 @@ import run_failure as failure
 
 
 class RedDoctor(unittest.TestCase):
+    def test_unknown_step_stays_explicit_when_fallback_code_is_running(self):
+        for mode in ('current', 'fallback'):
+            message = ('Chilli Gavva: run FAILED 2 times in a row.\nRobot code: '+mode+
+                       '\nOwner check: '+failure.STEPS['build'])
+            text = failure.owner_text(message)
+            self.assertIn(failure.STEPS['build'], text)
+            self.assertEqual(len(text.splitlines()), 1)
+            self.assertNotIn('Auto-fix try', text)
+
     def test_malformed_or_stale_diagnosis_never_selects_recovery(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)/'state.json'
