@@ -24,5 +24,23 @@ class GigTexts(unittest.TestCase):
                 self.assertEqual((Path(temp) / name).read_text('utf-8'), (gig_pages.FOLDER / name).read_text('utf-8'), name)
 
 
+class GigPictures(unittest.TestCase):
+    def test_every_picture_is_there_in_the_right_size(self):
+        from PIL import Image
+        names = [f'{g["slug"]}-{k}.jpg' for g in gig_pages.GIGS for k in (1, 2, 3)] + [f'samples/sample-{k}.jpg' for k in range(1, 7)]
+        for name in names:
+            path = gig_pages.FOLDER / name
+            with Image.open(path) as picture:
+                self.assertEqual(picture.size, (1280, 769), name)
+            self.assertLess(path.stat().st_size, 400_000, name)
+
+    def test_a_sample_is_really_built_and_proven(self):
+        import gig_pictures
+        with tempfile.TemporaryDirectory() as temp:
+            _client, order, _built, result, _place = gig_pictures._one((6, temp))
+        self.assertTrue(result['ok'])
+        self.assertEqual(order['service'], 'planner')
+
+
 if __name__ == '__main__':
     unittest.main()
