@@ -115,6 +115,11 @@ def _all_specs(module):
         out += proven_specs_q1.specs(module._sheet, module._planner, getattr(module, "_notion", None))
     except ImportError:
         pass
+    try:                                             # T1-K-1: five January workbooks
+        import proven_specs_t1
+        out += proven_specs_t1.specs(module._sheet)
+    except ImportError:
+        pass
     return out
 
 

@@ -188,7 +188,7 @@ def build_zip(spec, aid, root):
             keep = path.suffix.lower() in ('.pdf', '.xlsx') or path.name in wanted or path.name in (
                 'README.md', 'README.txt', 'LICENSE.txt')
             if path != target and keep and not path.name.startswith(('cover', 'preview')):
-                archive.write(path, path.name)
+                pb.zip_file(archive, path)
     return target
 
 

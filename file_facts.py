@@ -13,6 +13,15 @@ import zipfile
 from pathlib import Path
 
 DELIVERY_ZIP = "product.zip"
+
+
+def workbook_guides(names):
+    """The PDF guides that explain a workbook of the same pack: "<name>-guide-A4.pdf" beside "<name>.xlsx" (T1-B-6).
+    An install guide or an import guide of another product is that product's own PDF and is not in this list."""
+    names = [str(n) for n in names]
+    return [n for n in names if (m := re.fullmatch(r"(.+)-guide-(?:A4|Letter)\.pdf", n)) and m[1] + ".xlsx" in names]
+
+
 FORMAT_NAMES = {
     "xlsx": "Excel workbook (.xlsx)", "xls": "Excel workbook (.xls)", "csv": "CSV file", "docx": "Word document (.docx)",
     "pdf": "PDF", "png": "PNG image", "jpg": "JPG image", "jpeg": "JPG image", "md": "Markdown text",
@@ -94,6 +103,17 @@ def _base_stem(name):
     return stem
 
 
+def companion(name, names):
+    """T1-B-6: the PDF guide and the CSV copies of a workbook explain or repeat it; they are not the product itself."""
+    match = re.fullmatch(r"(?i)(.+?)-(?:csv-tabs\.zip|guide-(?:a4|letter)\.pdf|letter\.xlsx)", str(name))
+    return bool(match) and any(str(n).lower() == match.group(1).lower() + ".xlsx" for n in names)
+
+
+def _main_files(facts):
+    names = facts.get("buyer_files", [])
+    return [n for n in names if not companion(n, names)]
+
+
 def _topic_words(name):
     import title_safety   # lead ADD-ON: a condition word in a file name is never a topic word
     stem = re.sub(r"[-_.]+", " ", _base_stem(name)).lower()
@@ -112,7 +132,7 @@ def read(pack):
     if zpath.is_symlink() or not zpath.is_file():
         raise ValueError("product.zip ledu")
     facts = {"delivery": zpath.name, "files": [], "buyer_files": [], "formats": [], "sheets": {}, "sheet_count": 0,
-             "pages": {}, "pdf_sizes": [], "headings": {}, "nested": {}, "has_readme": False, "has_license": False,
+             "pages": {}, "pdf_sizes": [], "paper": {}, "headings": {}, "nested": {}, "has_readme": False, "has_license": False,
              "license_personal": False, "topic": "", "product_name": "", "buyer": ""}
     folders = set()
     with zipfile.ZipFile(zpath) as archive:
@@ -145,23 +165,32 @@ def read(pack):
             try:
                 if ext == "xlsx":
                     facts["sheets"][base] = _sheet_names(data)
+                    facts["depth"] = max(facts.get("depth") or {}, _depth(data), key=lambda d: d.get("rows", 0))
                 elif ext == "docx":
                     facts["pages"][base] = _docx_pages(data)
                     facts["headings"][base] = _docx_headings(data)
                 elif ext == "pdf":
                     count, sizes = _pdf_facts(data)
                     facts["pages"][base] = count
+                    facts["paper"][base] = sizes
                     facts["pdf_sizes"] = sorted(set(facts["pdf_sizes"]) | set(sizes))
                 elif ext == "zip":
                     with zipfile.ZipFile(_bytes_io(data)) as inner:
                         facts["nested"][base] = sorted(Path(n).name for n in inner.namelist() if not n.endswith("/"))
             except (KeyError, zipfile.BadZipFile, ValueError):
                 pass
-    facts["formats"].sort()
+    # What the product IS: a workbook with a PDF guide and CSV copies stays a spreadsheet ("printable" is not its word).
+    facts["extra_formats"] = sorted({Path(n).suffix.lower().lstrip(".") for n in facts["buyer_files"]
+                                     if companion(n, facts["buyer_files"])} - {Path(n).suffix.lower().lstrip(".") for n in _main_files(facts)})
+    # Every real format stays a fact; the product's own formats come first, so the title is named after them.
+    facts["extra_formats"] = sorted(set(facts["extra_formats"]) | {
+        "csv" for n, inner in facts["nested"].items() if companion(n, facts["buyer_files"]) and "csv" not in facts["formats"]
+        and any(i.lower().endswith(".csv") for i in inner)})
+    facts["formats"] = sorted(set(facts["formats"]) - set(facts["extra_formats"])) + facts["extra_formats"]
     facts["folders"] = sorted(folders)
     facts["sheet_count"] = sum(len(v) for v in facts["sheets"].values())
     words = []
-    for name in facts["buyer_files"]:
+    for name in _main_files(facts):
         words += [w for w in _topic_words(name) if w not in words]
     facts["topic"] = " ".join(words)
     if pack.is_dir():
@@ -174,6 +203,45 @@ def read(pack):
         except (OSError, ValueError, ImportError):
             pass
     return facts
+
+
+def _depth(data):
+    """T1-J-1: {'rows': ready rows of the shortest log tab, 'charts': charts on the Dashboard, 'example': bool}."""
+    import posixpath
+    with zipfile.ZipFile(_bytes_io(data)) as book:
+        names = set(book.namelist())
+        targets = {m[1]: posixpath.normpath(m[2].lstrip("/") if m[2].startswith("/") else "xl/" + m[2])
+                   for tag in re.findall(r"<Relationship\b[^>]*>", book.read("xl/_rels/workbook.xml.rels").decode("utf-8", "ignore"))
+                   for m in [{1: (re.search(r'\bId="([^"]+)"', tag) or [0, ""])[1], 2: (re.search(r'\bTarget="([^"]+)"', tag) or [0, ""])[1]}]}
+        rows, charts, example = [], 0, False
+        for tag in re.findall(r"<(?:\w+:)?sheet\s[^>]*>", book.read("xl/workbook.xml").decode("utf-8", "ignore")):
+            title = re.search(r'\bname="([^"]*)"', tag)
+            target = targets.get((re.search(r'\br?\w*:?id="([^"]+)"', tag) or [0, ""])[1], "")
+            if not title or target not in names:
+                continue
+            low = title[1].lower()
+            example = example or low == "example"
+            if low in GENERIC_TABS and low != "dashboard":
+                continue
+            if low == "dashboard":
+                rels = posixpath.join(posixpath.dirname(target), "_rels", posixpath.basename(target) + ".rels")
+                drawing = re.search(r"drawings/(drawing\d+\.xml)", book.read(rels).decode("utf-8", "ignore")) if rels in names else None
+                rel = f"xl/drawings/_rels/{drawing[1]}.rels" if drawing else ""
+                charts = book.read(rel).count(b"charts/chart") if rel in names else 0
+                continue
+            count = len(re.findall(rb"<(?:\w+:)?row\b", book.read(target))) - 1
+            if count >= 100:
+                rows.append(count)
+    return {"rows": min(rows, default=0), "charts": charts, "example": example}
+
+
+def depth_words(facts):
+    """"300 ready rows in every log, a dashboard with 2 charts and a filled example"; '' for a simple workbook."""
+    depth = facts.get("depth") or {}
+    parts = [f"{depth['rows'] // 10 * 10} ready rows in every log"] if depth.get("rows") else []
+    parts += [f"a dashboard with {depth['charts']} chart{'s' * (depth['charts'] != 1)}"] if depth.get("charts") else []
+    parts += ["a filled example"] if depth.get("example") else []
+    return _join(parts)
 
 
 def buyer_words(product_name, buyer_line=""):
@@ -245,7 +313,8 @@ def file_line(name, facts):
         return f"{name}: {kind} with {len(sheets)} tab{'s' if len(sheets) != 1 else ''} ({_join(sheets)})"
     pages = facts.get("pages", {}).get(name)
     if pages:
-        size = f", {_join(facts['pdf_sizes'])}" if ext == "pdf" and facts.get("pdf_sizes") else ""
+        paper = facts.get("paper", {}).get(name, facts.get("pdf_sizes")) if ext == "pdf" else ()   # this file's own size
+        size = f", {_join(paper)}" if paper else ""
         return f"{name}: {kind}, {pages} page{'s' if pages != 1 else ''}{size}"
     nested = facts.get("nested", {}).get(name)
     if nested:
@@ -255,7 +324,7 @@ def file_line(name, facts):
 
 def thing_name(facts):
     """Plain words for what the pack is, from its own file names ("subscription cost monitor")."""
-    main = [n for n in facts.get("buyer_files", []) if Path(n).suffix.lower() in (".xlsx", ".pdf", ".docx", ".csv", ".zip")]
+    main = [n for n in _main_files(facts) if Path(n).suffix.lower() in (".xlsx", ".pdf", ".docx", ".csv", ".zip")]
     if not main:
         return facts.get("topic", "") or "files"
     stems = list(dict.fromkeys(" ".join(_topic_words(n)) for n in main))
@@ -314,7 +383,7 @@ def qualifier(facts):
 def opening(facts):
     """A first sentence only THIS pack can have: it names its own files and tabs."""
     name = thing_name(facts)
-    main = [n for n in facts.get("buyer_files", []) if Path(n).suffix.lower() not in (".md", ".txt")]
+    main = [n for n in _main_files(facts) if Path(n).suffix.lower() not in (".md", ".txt")]
     distinct = list(dict.fromkeys(_base_stem(n).lower() for n in main))
     sheets = [s for s in sum(facts.get("sheets", {}).values(), []) if s.lower() not in ("instructions", "read me")]
     if len(distinct) > 1:
@@ -333,8 +402,10 @@ def opening(facts):
     if sheets:
         # B12-U1: "Budget Spreadsheet spreadsheet" is a repeated word the store gate rejects.
         noun = "" if name.split() and name.split()[-1].lower() in ("spreadsheet", "spreadsheets", "workbook") else " spreadsheet"
+        depth = depth_words(facts)
+        own = [s for s in sheets if s.lower() not in GENERIC_TABS] if depth else sheets
         return (f"{_a(name).capitalize()} {name}{noun} with {facts['sheet_count']} tabs, "
-                f"including {_join(sheets[:3])}.")
+                f"including {_join((own or sheets)[:3])}." + (f" It has {depth}." if depth else ""))
     pages = [p for p in facts.get("pages", {}).values() if p]
     if pages:
         sizes = f", in {_join(facts['pdf_sizes'])} size" if facts.get("pdf_sizes") else ""
@@ -368,7 +439,9 @@ def sections(facts, buyer="", job=""):
         steps.append("Open the spreadsheet, read the Instructions tab if there is one, and replace the sample rows.")
     if "docx" in formats:
         steps.append("Open the Word documents and replace the placeholder text with your own.")
-    if "pdf" in formats:
+    if "pdf" in facts.get("extra_formats", ()):
+        steps.insert(1, "Look at the PDF guide: it shows each tab with made-up sample rows.")
+    elif "pdf" in formats:
         steps.append("Open the PDF on screen or print the pages you need"
                      + (f" ({_join(facts['pdf_sizes'])})." if facts.get("pdf_sizes") else "."))
     steps.append("Save your own copy and keep the original download as a backup.")
@@ -404,7 +477,7 @@ def description(facts, buyer="", job=""):
 
 
 GENERIC_TABS = {'instructions', 'dashboard', 'summary', 'notes', 'categories', 'template', 'how-to-use', 'how to use',
-                'start here', 'readme', 'settings', 'lists', 'setup', 'contents'}
+                'start here', 'readme', 'example', 'settings', 'lists', 'setup', 'contents'}
 FORMAT_TAGS = (('xlsx', 'spreadsheet'), ('pdf', 'printable pdf'), ('docx', 'document template'),
                ('gsheet', 'google sheets template'))
 
@@ -415,9 +488,9 @@ def honest_tags(facts, existing=(), limit=10):
     Dashboard left out). A bundle adds each member's topic and 'bundle'. Brand / money words are dropped by
     listing_audit.clean_tags. Old tags stay first only when they are still backed by the files."""
     import listing_audit
-    formats = set(facts.get('formats') or [])
+    formats = set(facts.get('formats') or []) - set(facts.get('extra_formats') or [])
     found = []
-    members = [_topic_words(name) for name in facts.get('buyer_files') or [] if not name.upper().startswith('CONTENTS')]
+    members = [_topic_words(name) for name in _main_files(facts) if not name.upper().startswith('CONTENTS')]
     if facts.get('folders'):
         found += [' '.join(m) for m in members if m]
         found.append('bundle')
@@ -454,7 +527,7 @@ def tag_backed(tag, facts, found=()):
     or one of the honest tags built from them."""
     evidence = (evidence_text(facts) + ' ' + str(facts.get('buyer') or '')).lower()
     extra = ' '.join(found).lower()
-    formats = set(facts.get('formats') or [])
+    formats = set(facts.get('formats') or []) - set(facts.get('extra_formats') or [])   # T1-J-1: a PDF guide is no printable
     allowed = {'template', 'bundle'} | ({'document'} if 'docx' in formats else set())
     allowed |= {'spreadsheet'} if formats & {'xlsx', 'gsheet'} else set()
     allowed |= {'printable', 'pdf'} if 'pdf' in formats else set()

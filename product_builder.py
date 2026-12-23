@@ -315,7 +315,7 @@ def fallback_spec(niche, draft):
     fallback = draft_listing(draft)
     title = _clean(fallback.get("title") or fallback.get("name") or f"{info['buyer'].split(',')[0].strip()} pack", 140)
     description = _clean(fallback.get("description") or
-                         f"A simple {info['kind'].replace('_', ' ')} for {info['buyer'].lower()}.", 3000)
+                         f"A simple {'spreadsheet' if info['kind'] == 'sheets' else info['kind'].replace('_', ' ')} for {info['buyer'].lower()}.", 3000)
     tags = [t for t in (fallback.get("tags") or []) if _clean(t, 40)][:5]
     tags = (tags + [t for t in info.get("tags", []) if t not in tags])[:5]
     spec = {
@@ -625,7 +625,16 @@ def extract_json_object(text):
     return found[0], None
 
 
-_DRAFT_LABEL_RX = r"(?im)^\s*\**\s*{label}\s*\**\s*:\s*(.*?)(?=^\s*\**\s*(?:PRODUCT NAME|BUYER|PRICE|PLATFORM|WHAT'S INSIDE|HOW TO USE|LISTING TITLE|LISTING DESCRIPTION|SEARCH TAGS)\s*\**\s*:|\Z)"
+_DRAFT_LABEL_RX = r"(?im)^\s*\**\s*{label}\s*\**\s*:\s*(.*?)(?=^\s*\**\s*(?:PRODUCT NAME|PRODUCT TITLE|PROBLEM|CORE IDEA|BUYER|PRICE|PLATFORM|WHAT'S INSIDE|HOW TO USE|LISTING TITLE|LISTING DESCRIPTION|SEARCH TAGS)\s*\**\s*:|\Z)"
+
+
+def _whole(words, limit):
+    """Whole sentences inside the limit; a text without one is cut between two words."""
+    if len(words) <= limit:
+        return words
+    cut = words[:limit + 1]
+    end = max(cut.rfind(mark) for mark in (". ", "! ", "? "))
+    return cut[:end + 1] if end > 0 else cut.rsplit(" ", 1)[0].rstrip(" ,;:-")
 
 
 def draft_listing(draft):
@@ -637,7 +646,7 @@ def draft_listing(draft):
     tags = [_clean(t.strip(" #-*"), 40) for t in re.split(r"[,\n]", section("SEARCH TAGS")) if t.strip(" #-*")]
     return {"title": _clean(title, 140), "description": section("LISTING DESCRIPTION")[:3000],
             "tags": tags[:5], "name": _clean(clean_draft_title(section("PRODUCT NAME")), 80),
-            "buyer": _clean(section("BUYER"), 160)}
+            "buyer": _whole(_clean(section("BUYER"), 600), 160)}
 
 
 def _as_list(value):
@@ -1198,6 +1207,20 @@ _XLSX_STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY, S_TOTAL_NUM = 1, 2, 3, 4, 5, 6, 7, 8
 
 
+def _xml(root):
+    """The element as text with its own namespace as the plain one. ElementTree keeps ONE prefix list for the whole
+    process and other modules (site map, catalogue) change it: a workbook made after them had "ns0:sheet" tags."""
+    space = root.tag[1:].split("}")[0] if root.tag.startswith("{") else ""
+    kept = dict(ET._namespace_map)
+    try:
+        if space:
+            ET.register_namespace("", space)
+        return ET.tostring(root, encoding="unicode")
+    finally:
+        ET._namespace_map.clear()
+        ET._namespace_map.update(kept)
+
+
 def _xlsx_styles(locale="us"):
     """A grey-filled twin for each base style, retaining money/date/font formats.
 
@@ -1214,7 +1237,7 @@ def _xlsx_styles(locale="us"):
         formula.set("applyFill", "1")
         xfs.append(formula)
     xfs.set("count", str(len(xfs)))
-    return ET.tostring(root, encoding="unicode")
+    return _xml(root)
 
 
 def _col(n):
@@ -1335,9 +1358,12 @@ class Workbook:
 
 
 def _write_zip(path, files):
+    """T1-L-1: a fixed date inside, so the same product always gives the same file."""
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in files.items():
-            z.writestr(name, data)
+            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+            info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+            z.writestr(info, data)
 
 
 def _instructions_sheet(wb, spec, extra=()):
@@ -1521,6 +1547,15 @@ from pdf_design import (BOTTOM, PAGE_SIZES, PLANNER_YEAR, STYLES, TODAY_PAGE, WE
 
 
 # ---- product folders -------------------------------------------------------------------
+_AN = re.compile(r"\b([Aa])n (?=[\"'“]?(?!hour|honest|hono|heir)(?:[b-df-hj-np-tv-z][a-z]|[B-DF-HJ-NP-TV-Z][a-z]))")
+_A = re.compile(r"\b([Aa]) (?=(?!one\b|once\b|eu)[aeio][a-z]|(?:un(?!i|a?nim)|up|ug|um|hour|honest)[a-z]*\b)")
+
+
+def _articles(text):
+    """T1-J-1: "an job tracker" -> "a job tracker", "a invoice" -> "an invoice"; capital letters alone stay as written."""
+    return _A.sub(r"\1n ", _AN.sub(r"\1 ", text))
+
+
 def _delivery_text(text, spec, facts):
     """Final buyer text uses built evidence; leave the general spec sanitizer compatible."""
     text = _sanitize_text(text, spec, facts=facts)
@@ -1528,6 +1563,7 @@ def _delivery_text(text, spec, facts):
         text = re.sub(r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)\s+"
                       r"(?:(?:printable|pdf|a4|us|letter|and|or|in|total)\s+)*pages?\b",
                       "the included files", text, flags=re.I)
+    text = _articles(text)
     for label, pattern in (("A4", r"\bA4\b"), ("Letter", r"(?<!cover )(?<!cover-)\b(?:US\s+)?Letter\b(?!\s+to\b)")):
         if label not in facts.get("pdf_sizes", []):
             text = re.sub(pattern, "the supplied format", text, flags=re.I)
@@ -1603,7 +1639,9 @@ def _delivery_facts(folder):
         ext = os.path.splitext(name)[1].lower()
         if not os.path.isfile(path):
             continue
-        if ext == ".pdf":
+        if name in facts.get("guides", ()):
+            contents.append(f"`{name}` — PDF guide with pictures of the workbook")   # its pages are not the product's
+        elif ext == ".pdf":
             count, size = _verified_pdf(path)
             verified = {size} if size else set()
             sizes.update(verified)
@@ -1627,6 +1665,8 @@ def _delivery_facts(folder):
         elif ext == ".png" and not name.startswith(LISTING_IMAGE_PREFIXES):
             size = _png_size(path)
             contents.append(f"`{name}` — PNG image" + (f", {size[0]} x {size[1]} px" if size else ""))
+        elif name.endswith("-csv-tabs.zip"):
+            contents.append(f"`{name}` — every tab as a CSV file, in a ZIP archive")
         elif ext in (".docx", ".zip") or name in {"README.md", "README.txt", "README", "LICENSE.txt", "HOW_TO_IMPORT.md"}:
             label = {".docx": "Word document", ".zip": "ZIP archive", ".md": "Markdown", ".txt": "plain text"}.get(ext, "plain text")
             contents.append(f"`{name}` — {label}")
@@ -1680,7 +1720,8 @@ def _proof_lines(folder, facts, counts):
                     break
     sheets = list(facts.get("sheets") or [])
     if sheets and len(sheets) <= 99:
-        named = [name for name in (_plain_tab_name(tab, facts.get("kind")) for tab in sheets) if name]
+        real = bool(facts.get("charts") and facts.get("formulas")) and facts.get("kind") != "resume"   # a Dashboard that works is named too
+        named = [name for name in (_plain_tab_name(tab, facts.get("kind")) or (tab if real and tab == "Dashboard" else None) for tab in sheets) if name]
         line = f"{len(sheets)} sheets in the Excel workbook"
         if named:
             line += ": " + ", ".join(f"{name} tab" for name in named)
@@ -1761,11 +1802,24 @@ def _buyer_listing(spec, facts, files):
     topic = " ".join(title.split()[:2])[:20].strip()
     tags = [topic] + [plain_short(_delivery_text(tag, spec, facts)) for tag in listing.get("tags", [])]
     tags += ["digital files", "personal use", "download guide"]
+    if facts.get("kind") == "sheets" and not facts.get("pages"):      # T1-J-1: a workbook is no printable and no planner
+        paper = re.compile(r"\b(printables?|planners?|worksheets?|checklists?|journals?|pdf)\b", re.I)
+        tags = [t for t in tags if not paper.search(t) or t.casefold() in title.casefold()]
     listing["tags"] = list(dict.fromkeys(tag.casefold() for tag in tags if 0 < len(tag) <= 20))[:10]
     details = [plain(line.split(" — ", 1)[-1].replace("`", "")) for line in facts.get("contents", [])]
+    if len(facts.get("guides", ())) > 1:                                     # T1-J-1: one sentence for the A4 and the Letter guide
+        guide = "PDF guide with pictures of the workbook"
+        details = list(dict.fromkeys(guide + " in A4 and US Letter" if d == guide else d for d in details))
+    if facts.get("sheets") and facts.get("kind") != "resume":
+        details.append(f"{len(facts['sheets'])} sheets in the workbook")
+    elif facts.get("pages") and not re.search(r"\b(?:A4|Letter)\b", " ".join(details)):
+        counts = sorted({int(n) for n in re.findall(r"page count: (\d+)", " ".join(details))}) or [facts["pages"]]
+        details = [d for d in details if "paper size unspecified" not in d]           # a tablet planner: its pages, said once
+        details.append((f"{counts[0]} to " if len(counts) > 1 else "") + f"{counts[-1]} pages in each PDF")
+    details = list(dict.fromkeys(details))
     # KLB: mention week-start and paper-size variants clearly when present.
     variant_notes = []
-    names = [str(f) for f in files]
+    names = [str(f) for f in files if f not in facts.get("guides", ())]       # the paper sizes of the product itself
     if any("monday-start" in n.lower() for n in names) and any(re.search(r"-A4\.pdf$", n, re.I) for n in names) and any("monday-start" not in n.lower() and n.lower().endswith('.pdf') for n in names):
         variant_notes.append("Includes both Sunday-start and Monday-start calendar versions.")
     if any(re.search(r"-A4\.pdf$", n, re.I) for n in names) and any(re.search(r"-Letter\.pdf$", n, re.I) for n in names):
@@ -1778,12 +1832,11 @@ def _buyer_listing(spec, facts, files):
         steps = ["Open the included files (if you downloaded product.zip, unzip it first). Read the guide before using them."]
     spec["instructions"] = steps
     description = plain(_delivery_text(listing["description"], spec, facts))
-    evidence = " Files included: " + "; ".join(details[:6]) + ". "
-    # Archive size is an actual file size even for formats without paper pages.
-    size = sum(os.path.getsize(os.path.join(facts["folder"], name)) for name in files
-               if os.path.isfile(os.path.join(facts["folder"], name))) if facts.get("folder") else 0
-    if size:
-        evidence += f"Download files total {max(1, (size + 1023) // 1024)} KB. "
+    if {"Example", "Dashboard"} <= set(facts.get("sheets") or []):            # T1-J-1: the new workbooks have one filled tab, the rest is empty
+        for old, new in (("Example rows on every tab to replace with your own entries", "an Example tab with filled rows"),
+                         ("then replace the example with your own record", "then type your own rows")):
+            description = description.replace(old, new)
+    evidence = " Files included: " + "; ".join(d.rstrip(".") for d in details[:7]) + ". "   # T1-J-1: no KB: buyers do not ask
     instructions = " How to use: " + " ".join(steps) + " Personal use only; do not resell or share the files."
     # Keep original buyer benefits and leave room for concrete evidence and instructions.
     listing["description"] = description[:max(0, 2900-len(evidence)-len(instructions))].rstrip() + evidence + instructions
@@ -1792,7 +1845,10 @@ def _buyer_listing(spec, facts, files):
 def _readme_md(spec, files, how_to, facts=None):
     import buyer_use
     steps = spec["instructions"] or how_to
-    start_here = buyer_use.markdown(spec)
+    start_here = _workbook_start(spec, facts) or buyer_use.markdown(spec)
+    if facts and facts.get("contents"):          # T1-J-1: exactly the files of the download, nothing of the robot's own
+        inside = [m.group(1) for m in (re.match(r"`([^`]+)`", line) for line in facts["contents"]) if m]
+        files = list(dict.fromkeys(inside + [n for n in ("LICENSE.txt", "README.md") if n not in inside]))
     return "\n".join([
         "# " + (_delivery_text(spec["name"], spec, facts) if facts is not None else _sanitize_text(spec["name"], spec)), "", "## What's inside", "", *[f"- `{f}`" for f in files], "",
         "## How to use", "", *[f"{i}. {s}" for i, s in enumerate(steps, 1)], "",
@@ -1802,9 +1858,26 @@ def _readme_md(spec, files, how_to, facts=None):
         "- Sample rows and placeholder text are examples: replace them with your own.", ""])
 
 
+def _workbook_start(spec, facts):
+    """T1-J-1: the README of a workbook with an Example tab names the tabs that are really there."""
+    import buyer_use
+    tabs = list((facts or {}).get("sheets") or [])
+    if "Example" not in tabs or "Dashboard" not in tabs:
+        return ""
+    own = [t for t in tabs if t not in ("Start Here", "Instructions", "Dashboard", "Settings", "Example", "Lists", "Summary")]
+    use = buyer_use.guide(spec)
+    example = spec.get("readme_example") or "The Example tab shows made-up rows, so you can see how a filled workbook looks."
+    return "\n".join(["## Start here", "", "### Who it is for", use["buyer"], "", "### Three-step workflow",
+                      "1. Save a copy of the workbook before entering your own records.",
+                      f"2. Look at the Example tab, then type your own rows in {own[0] if own else 'the first tab'}.",
+                      "3. Open the Dashboard: it adds up what you typed.", "", "### Filled example", example, "",
+                      "Use the example as a guide; replace it with your own entry.", ""])
+
+
 def _printing_md(files):
     """Q1-C-1: a short Printing section for packs with paper PDFs (buyers' top complaint: wrong printed size)."""
-    if not _printable_pdfs(files):
+    import file_facts
+    if not _printable_pdfs(files) and not file_facts.workbook_guides(files):
         return []
     lines = ["## Printing", "", "- In the print window choose Actual Size (Scale 100%), not Fit to page.",
              "- A4 paper: print the A4 PDF. US Letter paper: print the Letter PDF."]
@@ -2417,6 +2490,14 @@ def complete_buyer_zip(product_folder, pack_dir):
     return extras
 
 
+def zip_file(archive, path, name=None):
+    """T1-L-1: add one file to an open ZIP without the clock time, so the same product always gives the same ZIP."""
+    info = zipfile.ZipInfo(name or os.path.basename(path), (2026, 1, 1, 0, 0, 0))
+    info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+    with open(path, 'rb') as source:
+        archive.writestr(info, source.read())
+
+
 def build_product(spec, approval_id, out_dir=None, folder_name=None):
     """Write all files for one spec. Returns the folder name."""
     out_dir = out_dir or PRODUCTS_DIR
@@ -2484,8 +2565,10 @@ PRINT_TEST_DEFAULT = False
 
 def _printable_pdfs(files):
     """Buyer PDFs meant for paper (not the tablet planner, not a Notion import guide)."""
+    import file_facts
+    guides = file_facts.workbook_guides(files)
     return [f for f in files if str(f).lower().endswith(".pdf") and "digital_planner" not in str(f)
-            and "portrait" not in str(f) and "import-guide" not in str(f) and str(f) != PRINT_TEST_NAME]
+            and "portrait" not in str(f) and "import-guide" not in str(f) and str(f) not in guides and str(f) != PRINT_TEST_NAME]
 
 
 def buyer_checks(folder, kind=None):
@@ -2721,7 +2804,8 @@ def spec_from_folder(folder):
         pass
     recorded = recorded_theme(folder)
     extra = {"theme": recorded} if recorded else {}
-    pdfs = [n for n in names if n.endswith(".pdf")]
+    import file_facts
+    pdfs = [n for n in names if n.endswith(".pdf") and n not in file_facts.workbook_guides(names)]
     if pdfs:
         pdf = next((n for n in pdfs if n.endswith("-A4.pdf")), pdfs[0])
         return dict({"kind": "planner", "name": name,

@@ -28,7 +28,7 @@ LIVE_TITLES = {
 # Functions that work the same in Excel 2019+/365 and Google Sheets.
 ALLOWED = {"IF", "SUM", "SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "N", "MAX", "MIN", "ROUND", "ROUNDUP", "OR",
            "AND", "NOT", "ISNUMBER", "IFERROR", "NPER", "INDEX", "MATCH", "SUMPRODUCT", "REPT", "DATE", "EDATE",
-           "TEXT", "AVERAGEIF", "SMALL", "COUNT", "TODAY", "YEAR", "MONTH", "LEN"}  # X23 isolated worked examples use LEN.
+           "TEXT", "AVERAGEIF", "SMALL", "LARGE", "COUNT", "TODAY", "YEAR", "MONTH", "LEN"}  # X23 isolated worked examples use LEN.
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 
@@ -99,7 +99,13 @@ class MoneySheetsBuildTests(unittest.TestCase):
                 tabs, xml = sheets_of(self.built[fmt][1] / f"{fmt}.xlsx")
                 formulas = []
                 for tab, body in xml.items():
-                    self.assertNotIn("<v>", body, f"{tab}: a typed number")
+                    # T1-B: a formula may carry its own stored result; a number without a formula is a typed one.
+                    typed = re.sub(r"</f><v>[^<]*</v>", "</f>", body)
+                    if tab == "Dashboard":           # the year choice is the only number that is there from the start
+                        typed, years = re.subn(r'<c r="B4"[^>]*><v>20\d\d</v></c>', "", typed)
+                        self.assertEqual(years, 1)
+                    if tab != "Example":             # the Example tab is made of sample rows and enters no total
+                        self.assertNotIn("<v>", typed, f"{tab}: a typed number")
                     formulas += re.findall(r"<f>(.*?)</f>", body)
                 summary = re.findall(r"<f>(.*?)</f>", xml["Summary"])
                 self.assertGreaterEqual(len(summary), 10)

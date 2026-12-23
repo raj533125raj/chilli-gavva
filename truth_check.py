@@ -59,7 +59,7 @@ def _content_streams(data):
         if size and m.start(2) + int(size.group(1)) <= len(data):
             # CVA-2: the exact byte count; a compressed stream may itself end in "\r" (was cut off -> page lost)
             body = data[m.start(2):m.start(2) + int(size.group(1))]
-        if "/Length1" in head:
+        if "/Length1" in head or re.search(r"/Subtype\s*/Image\b", head):      # T1-B: a picture inside a page is not a page
             continue
         if "/FlateDecode" in head:
             try:
@@ -155,7 +155,10 @@ def facts(folder):
     f = {"files": names, "kind": "unknown", "pages": 0, "titles": [], "headings": [], "texts": [],
          "pdf_sizes": [], "sheets": [], "formulas": 0, "charts": 0, "validations": 0, "csv": {}, "md": {},
          "page_items": []}
-    pdfs = [n for n in names if n.endswith(".pdf")]
+    # T1-B-6: "<workbook>-guide-A4.pdf" explains a workbook; the product stays a spreadsheet, not a PDF of 6 pages.
+    import file_facts
+    f["guides"] = file_facts.workbook_guides(names)
+    pdfs = [n for n in names if n.endswith(".pdf") and n not in f["guides"]]
     if pdfs:
         f["kind"] = "pdf"
         f["pdf_sizes"] = [n.rsplit("-", 1)[-1][:-4] for n in pdfs]
@@ -194,7 +197,7 @@ def facts(folder):
             f["kind"] = "sheets" if f["kind"] == "unknown" else f["kind"]
             with zipfile.ZipFile(path) as z:
                 wb = z.read("xl/workbook.xml").decode("utf-8", "ignore")
-                f["sheets"] += re.findall(r'<sheet [^>]*name="([^"]+)"', wb)
+                f["sheets"] += [t for t in re.findall(r'<sheet [^>]*name="([^"]+)"', wb) if t not in f["sheets"]]   # A4 + Letter copy: same tabs
                 for member in z.namelist():
                     if member.startswith("xl/worksheets/"):
                         body = z.read(member).decode("utf-8", "ignore")
@@ -265,8 +268,8 @@ def _proven(claim, f):
     names = _names(f)
     kind = f["kind"]
     if claim == "dashboard":
-        if kind == "sheets" and any("dashboard" in s.lower() for s in f["sheets"]):
-            return True, "a Dashboard sheet exists"
+        if any("dashboard" in s.lower() for s in f["sheets"]) and (kind == "sheets" or (f["formulas"] and f["charts"])):
+            return True, "a Dashboard sheet exists"     # T1-B: also in a planner or kit whose workbook has a real one
         if kind == "pdf" and any("dashboard" in t.lower() for t in f["titles"]):
             return True, "a Dashboard page exists"
         return False, "no real dashboard in the files (a page that only describes one is not a dashboard)"
@@ -562,7 +565,7 @@ def check(folder, with_images=True):
             continue
         if claim.startswith("size: "):
             size = claim[len("size: "):]
-            ok = size in f["pdf_sizes"]
+            ok = size in f["pdf_sizes"] or any(n.endswith(f"-guide-{size}.pdf") for n in f.get("guides", []))
             (met if ok else unmet).append((claim, where, f"{size} file present" if ok else f"no {size} file"))
             continue
         if claim == "format: Excel (.xlsx)":

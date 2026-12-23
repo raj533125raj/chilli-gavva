@@ -234,7 +234,7 @@ def _check_pdf_pure_python(filepath: str, filename: str) -> Tuple[List[Dict[str,
     streams = []
     # COA-1: read page content streams only; inflate FlateDecode ones, skip embedded font files (/Length1)
     for head, body in re.findall(r"(<<[^\n]*>>)\s*stream\r?\n(.*?)\r?\nendstream", data, re.S):
-        if "/Length1" in head:
+        if "/Length1" in head or re.search(r"/Subtype\s*/Image\b", head):   # T1-B: a picture is not a page
             continue
         if "/FlateDecode" in head:
             try:

@@ -85,6 +85,8 @@ def criterion(value, target):
             op, target = match.groups()
             try:
                 target = float(target)
+                if op in ('<', '>', '<=', '>=') and (isinstance(value, bool) or not isinstance(value, (int, float))):
+                    return False                     # Excel and Google Sheets skip text and empty cells here
                 value = number(value)
             except (ValueError, FormulaError):
                 if isinstance(target, float):
@@ -352,7 +354,10 @@ class Book:
         args = [self.evaluate(n, sheet) for n in nodes]
         flat = list(flatten(args))
         nums = [n for n in flat if isinstance(n, (int, float)) and not isinstance(n, bool)]
-        if name == 'N': return vector(lambda x: int(x) if isinstance(x, bool) else x if isinstance(x, (int, float)) else 0, args[0])
+        if name == 'N':                          # like Excel and Google Sheets: of a range, only its first cell
+            while isinstance(args[0], list):
+                args[0] = args[0][0]
+            return vector(lambda x: int(x) if isinstance(x, bool) else x if isinstance(x, (int, float)) else 0, args[0])
         if name == 'ISNUMBER': return vector(lambda x: isinstance(x, (int, float)) and not isinstance(x, bool), args[0])
         if name == 'SUM': return sum(nums)
         if name == 'COUNT': return len(nums)
@@ -374,10 +379,12 @@ class Book:
             return vector(rounding, args[0])
         if name == 'INT': return math.floor(number(args[0]))
         if name == 'REPT': return str(args[0]) * min(10000, max(0, int(number(args[1]))))
-        if name == 'SMALL':
+        if name in ('SMALL', 'LARGE'):
             k = int(args[1])
-            if k < 1 or k > len(args[0]): raise FormulaError('#NUM!')
-            return sorted(number(x) for x in args[0])[k - 1]
+            found = sorted((x for x in flatten([args[0]]) if isinstance(x, (int, float)) and not isinstance(x, bool)),
+                           reverse=name == 'LARGE')     # text and empty cells are skipped, as in Excel and Google Sheets
+            if k < 1 or k > len(found): raise FormulaError('#NUM!')
+            return found[k - 1]
         if name == 'SUMPRODUCT':
             lists = [x if isinstance(x, list) else [x] for x in args]
             if len({len(x) for x in lists}) != 1: raise FormulaError('#VALUE!')
@@ -458,6 +465,15 @@ class Book:
                     problems.append(f'{key[0]}!{key[1]}: {exc}')
         return values, problems
 
+    def is_input(self, data):
+        """A cell the buyer types in: the shared blue styles 18-26, or any later style that is not locked."""
+        style = data['style']
+        if style < 27:
+            return style >= 18
+        xf = self.styles[style] if style < len(self.styles) else None
+        protection = xf.find(NS + 'protection') if xf is not None else None
+        return protection is not None and protection.get('locked') == '0'
+
     def is_date(self, data):
         style = self.styles[data['style']] if data['style'] < len(self.styles) else None
         fmt = int(style.get('numFmtId', 0)) if style is not None else 0
@@ -513,15 +529,18 @@ def check_workbook(path, today=None):
                     problems.append(f'{sheet}!{ref}: hard-coded total needs a formula')
                 if guide or row < 2:
                     continue
+                named = data['style'] >= 27           # a heading, key number or note of the newer layouts
+                if named and not book.is_input(data):
+                    continue
                 header_cell = book.cells.get((sheet, column(c) + '1'), {})
-                if data['style'] >= 18 and header_cell.get('style') == 1 and row > 4:
+                if book.is_input(data) and header_cell.get('style') == 1 and row > 4:
                     seed[sheet, ref] = None
                     continue
-                if c == 2 and data['style'] >= 18 and re.fullmatch(r'year', str(left), re.I):
+                if c == 2 and book.is_input(data) and re.fullmatch(r'year', str(left), re.I):
                     seed[sheet, ref] = 2027
                 elif date:
                     seed[sheet, ref] = (dt.date(2027, 1, 8) - book.epoch).days
-                elif (isinstance(value, (int, float)) or data['style'] % 9 in (2, 7, 8)
+                elif (isinstance(value, (int, float)) or not named and data['style'] % 9 in (2, 7, 8)
                       or data['style'] >= 18 and re.search(r'amount|balance|payment|rate|income|budget|spent|cost|saved|goal|added|taken|target|due day', str(header), re.I)):
                     seed[sheet, ref] = 11
                     numeric_inputs.append((sheet, ref))

@@ -320,8 +320,9 @@ def make(product_folder, out_dir):
         stage = Path(temp) / source.name
         stage.mkdir()
         with zipfile.ZipFile(stage / "product.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+            import product_builder
             for path in buyers:
-                archive.write(path, arcname=path.name)
+                product_builder.zip_file(archive, path)                      # T1-L-1: same files, same ZIP
         (stage / "listing.txt").write_text(listing, encoding="utf-8")
         (stage / "checklist.txt").write_text(checklist, encoding="utf-8")
         if cover:

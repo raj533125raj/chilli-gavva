@@ -224,17 +224,17 @@ class SheetTests(unittest.TestCase):
 
     def test_sheet_count_and_named_tabs(self):
         folder = built("sheets")
-        self.assertIn("- 2 sheets in the Excel workbook: Instructions tab, Income Log tab", what_you_get(folder))
+        self.assertIn("- 6 sheets in the Excel workbook: Start Here tab, Dashboard tab, Income Log tab, Settings tab, Example tab, Instructions tab", what_you_get(folder))
         proven = check(folder)["proven"]
-        for claim in ("count: 2 sheets", "named part: Instructions tab", "named part: Income Log tab"):
+        for claim in ("count: 6 sheets", "named part: Instructions tab", "named part: Income Log tab"):
             self.assertIn(claim, proven)
 
     def test_resume_job_tracker_tabs(self):
         folder = built("resume")
         self.assertIn("2 sheets in the Excel workbook: Instructions tab, Job Applications tab", what_you_get(folder))
 
-    def test_old_tab_line_is_kept_unchanged(self):
-        self.assertIn("— spreadsheet (.xlsx); tabs: Instructions, Income Log", what_you_get(built("sheets")))
+    def test_tab_line_names_every_real_tab(self):
+        self.assertIn("— spreadsheet (.xlsx); tabs: Start Here, Dashboard, Income Log, Settings, Example, Instructions", what_you_get(built("sheets")))
 
     def test_tabs_that_are_feature_claims_are_not_named(self):
         for tab in ("Dashboard", "Charts", "Calendar View", "Kanban"):
