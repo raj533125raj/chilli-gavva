@@ -198,7 +198,7 @@ def real_titles(titles):
     for page in titles[1:]:
         for t in page[:2]:
             t = t.strip()
-            if t and t.lower() not in ("how to use", "quick start checklist") and not t.endswith("(cont.)") \
+            if t and t.lower() not in ("how to use", "quick start checklist", "contents", "more pages", "start here") and not t.endswith("(cont.)") \
                     and not t.startswith("Page ") and len(t) <= 40 and t not in out and not t.isupper():
                 out.append(t)
                 break

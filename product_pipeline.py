@@ -662,6 +662,14 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
             stage = "upload"
             # CUE-1 kit stage: maker prepare_upload, checker = its own checks (upload_pack, store_kits raise on
             # a bad kit); one fix = a clean rebuild of the kit; the third fail in total parks the Draft.
+            deep, thin = stage_gate.deep_enough(os.path.join(out_dir, folder))   # T1-A-2: held BEFORE an upload kit exists
+            if not deep:
+                kit_state = stage_gate.record(aid, "kit", False, thin[0], db_path)
+                results.append(_stuck(aid, stage, thin[0], db_path, folder, gate=False))
+                if kit_state == "parked":
+                    _park_gate(aid, db_path)
+                    results[-1]["status"] = PARKED
+                continue
             _kit, kit_state, kit_why = stage_gate.gate(
                 aid, "kit", lambda: prepare_upload(folder, out_dir) or True, lambda made: (bool(made), []),
                 fixer=lambda _prev, _why: prepare_upload(folder, out_dir) or True, db_path=db_path)

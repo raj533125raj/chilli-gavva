@@ -49,7 +49,7 @@ class Repairs(unittest.TestCase):
         def upload(pid,path,thumbnail=False):
             self.assertTrue(Path(path).is_file())
             if thumbnail:
-                with Image.open(path) as image:self.assertEqual(image.size,(600,600))
+                with Image.open(path) as image:self.assertEqual(image.size,(1200,1200))   # T3: whole name, not a cut
                 self.remote[pid]['thumbnail_url']='https://example.com/thumb.jpg'
             else:self.remote[pid]['covers'].append(dict(url=f'https://example.com/{pid}-{len(self.remote[pid]["covers"])}.png',type='image'))
         self.client.update_listing.side_effect=update; self.client.upload_image.side_effect=upload

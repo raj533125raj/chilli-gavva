@@ -176,6 +176,7 @@ def http_get(url, timeout=15):
     from urllib.request import Request, urlopen
     if not url.startswith("https://"):
         raise OSError("https only")
+    __import__('robot_visits').note(url, 'store_check')   # T5-K-1: our own reads are told apart from buyers
     with urlopen(Request(url, headers={"User-Agent": USER_AGENT}), timeout=timeout) as response:
         return response.read(3 * 1024 * 1024).decode("utf-8", "replace")
 

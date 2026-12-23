@@ -120,6 +120,11 @@ def _all_specs(module):
         out += proven_specs_t1.specs(module._sheet)
     except ImportError:
         pass
+    try:                                             # T2-J-1: four January planners
+        import proven_specs_t2
+        out += proven_specs_t2.specs(module._planner)
+    except ImportError:
+        pass
     return out
 
 

@@ -123,6 +123,16 @@ def gate(aid, stage, maker, checker, fixer=None, db_path=None, now=None):
         make = lambda previous=previous, why=why: fixer(previous, why)
 
 
+def deep_enough(folder):
+    """T1-A-2: (ok, reasons) from depth_gate for a NEW pack; packs that are live already are only reported."""
+    import os
+    import depth_gate
+    if not os.path.isdir(folder):
+        return True, []                 # no files: the kit step itself reports that
+    ok, why = depth_gate.check(folder)
+    return ok, ["Depth: " + "; ".join(why[:3])] if why else []
+
+
 def pass_rates(db_path=None, now=None, days=7):
     """{stage: (passed, checked)} over the last `days` days (stages without checks are left out)."""
     since = ((now or dt.datetime.now(dt.timezone.utc)) - dt.timedelta(days=days)).astimezone(dt.timezone.utc)

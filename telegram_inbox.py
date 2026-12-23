@@ -2361,6 +2361,9 @@ def _link_belongs_to_command(message_text):
     if text.startswith("/"):
         return True
     try:
+        import channel_check
+        if channel_check.parse_name(text):
+            return True                       # T5-A-1: a t.me channel link alone connects the buyer channel
         import tg_listed
         return tg_listed.parse(text) is not None
     except Exception:
@@ -2543,6 +2546,16 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
         if not msg:
             stats["other"] += 1
             continue
+
+        # T5-A-1: a channel post forwarded by the owner connects the buyer channel (channel_check asks Telegram).
+        if "edited_message" not in upd and str((msg.get("chat") or {}).get("id", "")) == str(owner_chat_id):
+            import channel_check
+            note = channel_check.forwarded(msg, token, db_path)
+            if note:
+                stats["text"] += 1
+                send_text(token, owner_chat_id, note)
+                handled += 1
+                continue
 
         if "text" in msg or "photo" in msg or "voice" in msg or "audio" in msg or "document" in msg:
             stats["text"] += 1

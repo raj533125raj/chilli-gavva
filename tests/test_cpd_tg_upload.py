@@ -220,7 +220,7 @@ class TelegramUploadTests(unittest.TestCase):
         archive_path = self.sent_files()[0][2]
         with zipfile.ZipFile(io.BytesIO(self.sent_files()[0][3])) as archive:
             self.assertIsNone(archive.testzip())
-            self.assertEqual(set(archive.namelist()), {"tracker.xlsx", "README.md", "LICENSE.txt"})
+            self.assertEqual(set(archive.namelist()), {"tracker.xlsx", "README.md", "LICENSE.txt", "START-HERE.txt"})
         self.assertEqual(archive_path.name, "product.zip")
 
     def test_generated_listing_is_price_free_and_has_fields(self):

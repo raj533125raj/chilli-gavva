@@ -667,11 +667,10 @@ def _guarded_write(client, product, fields, images, thumb, db_path=None, now=Non
         check_switch()
         client.upload_image(str(product['id']), image)
     if thumb:
-        from PIL import Image, ImageOps
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp)/'thumbnail.jpg'
-            with Image.open(thumb) as image:
-                ImageOps.fit(image.convert('RGB'), (600,600)).save(target, quality=90)
+            # T3: the whole name stays readable (ImageOps.fit cut it: "esume / e")
+            import shop_pictures
+            target = shop_pictures.square_from_cover(thumb, product.get('name'), Path(tmp)/'thumbnail.png')
             check_switch()
             client.upload_image(str(product['id']), target, thumbnail=True)
     actual = client.get_product(str(product['id']))

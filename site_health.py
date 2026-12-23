@@ -38,6 +38,7 @@ def http_get(url, timeout=15):
     """(status code, body text). One plain https GET, bounded; HTTP errors return their code."""
     if not str(url).startswith('https://'):
         raise OSError('https only')
+    __import__('robot_visits').note(url, 'site_check')   # T5-K-1: our own reads are told apart from buyers
     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -97,7 +98,10 @@ def link_check(base, fetch):
                     queue.append(clean)
     for url in products[:MAX_PRODUCT_LINKS]:
         try:
-            code, body = fetch(url)
+            # T5-K-1: the small data address is enough to see that the product exists; the page only when that says no
+            code, body = fetch(__import__('robot_visits').json_url(url) or url)
+            if code != 200:
+                code, body = fetch(url)
         except (OSError, ValueError):
             continue            # timeout: unknown, never called broken
         if code == 404 or code == 410 or (code == 200 and 'page not found' in str(body).lower()[:4000]):

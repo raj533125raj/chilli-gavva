@@ -58,7 +58,8 @@ class UploadReadyTests(unittest.TestCase):
         with zipfile.ZipFile(pack / "product.zip") as archive:
             self.assertIsNone(archive.testzip())
             self.assertEqual(set(archive.namelist()), {p.name for p in folder.iterdir()
-                             if p.suffix in (".pdf", ".xlsx", ".zip") or p.name in ("README.md", "LICENSE.txt")})
+                             if p.suffix in (".pdf", ".xlsx", ".zip") or p.name in ("README.md", "LICENSE.txt")}
+                             | {"START-HERE.txt"})
         self.assertIn("Price: set by owner", (pack / "checklist.txt").read_text())
         self.assertNotIn("Price:", (pack / "listing.txt").read_text())
 

@@ -134,10 +134,10 @@ def build(pack, db_path=None, products_dir=None):
         best = title_tournament.run(pack, kind, aid, title, db_path).get('A')
     except (OSError, ValueError, KeyError, sqlite3.Error):
         best = None
-    if best and not title_safety.title_issues(best) and not keyword_bank.contains_brand_or_money(best) \
-            and not re.search(r'[™®©]', best):
-        title = best
     import title_truth   # CSB-1: never list a title that names another product (live #57 / #32)
+    if best and not title_safety.title_issues(best) and not keyword_bank.contains_brand_or_money(best) \
+            and not re.search(r'[™®©]', best) and not title_truth.truth_reasons(best, pack):   # T1: else keep its own title
+        title = best
     wrong = title_truth.truth_reasons(title, pack)
     if wrong:
         raise ValueError('Title pack lo unna files tho match kaaledu: ' + '; '.join(wrong))

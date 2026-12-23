@@ -328,6 +328,10 @@ def make(product_folder, out_dir):
             import product_builder
             for path in buyers:
                 product_builder.zip_file(archive, path)                      # T1-L-1: same files, same ZIP
+            if not any(path.name.lower() == "start-here.txt" for path in buyers):   # T5-F-2: open, copy, print, help, rating
+                import receipts
+                title = re.sub(r"(?i)^title:\s*", "", listing.splitlines()[0]) if listing.strip() else source.name
+                product_builder.zip_text(archive, "START-HERE.txt", receipts.start_here(title, [path.name for path in buyers]))
         (stage / "listing.txt").write_text(listing, encoding="utf-8")
         (stage / "checklist.txt").write_text(checklist, encoding="utf-8")
         if cover:

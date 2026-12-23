@@ -38,8 +38,15 @@ class StoreHealth(unittest.TestCase):
         self.fetched.append(url)
         if url.endswith("/robots.txt"):
             return "User-agent: *\nAllow: /\n"
-        if url not in self.pages:
+        page = url[:-5] if url.endswith(".json") else url
+        if page not in self.pages:
             raise OSError("404")
+        if page != url:   # T5-K-1: the public data address holds the same product fields as the page
+            import html
+            import json
+            import re
+            data = html.unescape(re.search(r'data-page="([^"]+)"', self.pages[page])[1])
+            return json.dumps(json.loads(data)["props"]["product"])
         return self.pages[url]
 
     def run_check(self, now=NOW):
@@ -60,7 +67,8 @@ class StoreHealth(unittest.TestCase):
         self.assertNotIn("year", groups)          # no past year on 17 Dec
         self.assertNotIn("page", groups)          # every page opened
         self.assertNotIn("sample", groups)        # no sample links saved in this db
-        self.assertEqual(len(self.fetched), 21)   # one GET per product page, nothing else
+        self.assertEqual(len(self.fetched), 21)   # one GET per product, nothing else
+        self.assertTrue(all(url.endswith(".json") for url in self.fetched))   # T5-K-1: no product page is opened
         self.assertIsNotNone(self.run_check())
         self.assertEqual(len(self.fetched), 21)   # once a day
 

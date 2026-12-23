@@ -157,6 +157,11 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
             stamp=dt.datetime.fromisoformat(receipt['listed_ts'].replace('Z','+00:00'))
             if auto.local_day(stamp)>=auto.local_day(now):continue
         parents.setdefault(parent.kind,parent)
+    import sample_plan   # T5-J-1: more than one sample per kind, only while the owner has the plan ON
+    wanted=[aid for aid in sample_plan.next_parents(db_path,now) if aid in listed and aid not in {p.aid for p in parents.values()}]
+    if wanted:
+        for parent in sorted(auto.choices(db_path,products_dir,now,{'include':set(wanted)}),key=lambda p:wanted.index(p.aid) if p.aid in wanted else 99):
+            if parent.aid in wanted and parent.price>0:parents.setdefault(parent.kind+':'+str(parent.aid),parent)
     result=[]
     for niche,parent in parents.items():
         with auto.connect(db_path) as conn:

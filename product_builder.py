@@ -2485,7 +2485,7 @@ def complete_buyer_zip(product_folder, pack_dir):
     shutil.copyfile(archive_path, temp)
     with zipfile.ZipFile(temp, "a", zipfile.ZIP_DEFLATED) as archive:
         for name in extras:
-            archive.write(os.path.join(product_folder, name), arcname=name)
+            zip_file(archive, os.path.join(product_folder, name), name)      # no clock time: same input, same ZIP
     os.replace(temp, archive_path)
     return extras
 
@@ -2496,6 +2496,13 @@ def zip_file(archive, path, name=None):
     info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
     with open(path, 'rb') as source:
         archive.writestr(info, source.read())
+
+
+def zip_text(archive, name, text):
+    """The same for a text the robot writes itself (START-HERE.txt)."""
+    info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+    info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+    archive.writestr(info, text.encode('utf-8'))
 
 
 def build_product(spec, approval_id, out_dir=None, folder_name=None):

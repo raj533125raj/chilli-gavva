@@ -40,11 +40,12 @@ YEAR_RX = re.compile(r'\b(20[2-3]\d)\b')
 
 def page_facts(page):
     """The buyer-facing parts of one public product page (Gumroad's Inertia page data), or None when missing."""
-    match = DATA_PAGE_RX.search(str(page or ''))
-    if not match:
+    text = str(page or '').lstrip()
+    match = None if text.startswith('{') else DATA_PAGE_RX.search(text)
+    if not match and not text.startswith('{'):
         return None
-    try:
-        product = json.loads(html.unescape(match.group(1))).get('props', {}).get('product') or {}
+    try:   # T5-K-1: the product's public .json address holds the same fields as the page data
+        product = json.loads(html.unescape(match.group(1))).get('props', {}).get('product') or {} if match else json.loads(text)
     except (ValueError, AttributeError):
         return None
     if not isinstance(product, dict) or not product.get('name'):
@@ -95,9 +96,14 @@ def check(rows, fetch, now=None, samples=None, aids=None):
     for row in rows[:MAX_PAGES]:
         url = str(row.get('short_url') or row.get('url') or '')
         try:
-            facts = page_facts(fetch(url)) if url.startswith('https://') else None
+            facts = page_facts(fetch(__import__('robot_visits').json_url(url) or url)) if url.startswith('https://') else None
         except (OSError, ValueError):
             facts = None
+        if facts is None and url.startswith('https://'):   # no data address: read the page itself
+            try:
+                facts = page_facts(fetch(url))
+            except (OSError, ValueError):
+                facts = None
         aid = next((aids[c] for c in (_code(url), str(row.get('custom_permalink') or ''), str(row.get('permalink') or ''))
                     if c in aids), None)
         twins = [i for i in names.get(' '.join(str(row.get('name') or '').lower().split()), []) if i != str(row.get('id'))]

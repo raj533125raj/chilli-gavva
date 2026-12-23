@@ -128,6 +128,14 @@ class PipelineTests(Base):
         self.assertEqual(rates, {"idea": (1, 1), "draft": (1, 1), "spec": (1, 1), "build": (1, 1),
                                  "truth": (1, 1), "kit": (1, 1)})
 
+    def test_a_thin_spreadsheet_is_held_before_the_kit(self):
+        (self.out / "41-budget").mkdir()
+        with mock.patch("depth_gate.check", return_value=(False, ["4 tabs, needs 6"])):
+            rows = [self.run_once({"status": "ready", "folder": "41-budget"}, day)[0]
+                    for day in ("2026-12-08", "2026-12-09", "2026-12-10")]
+        self.assertEqual([row["status"] for row in rows], ["retry", "retry", "parked"])
+        self.assertEqual(stage_gate.parked(41, self.db), ("kit", "Depth: 4 tabs, needs 6"))
+
     def test_health_card_shows_stage_rates(self):
         stage_gate.record(41, "idea", True, "", self.db)
         import tg_health

@@ -96,9 +96,9 @@ class UploadPackTests(unittest.TestCase):
                          {"product.zip", "listing.txt", "checklist.txt", "cover.png"})
         with zipfile.ZipFile(output / "product.zip") as archive:
             self.assertEqual(set(archive.namelist()),
-                             {"focus-A4.pdf", "focus-Letter.pdf", "README.md", "LICENSE.txt"})
+                             {"focus-A4.pdf", "focus-Letter.pdf", "README.md", "LICENSE.txt", "START-HERE.txt"})
             self.assertIsNone(archive.testzip())
-            for name in archive.namelist():
+            for name in set(archive.namelist()) - {"START-HERE.txt"}:
                 self.assertEqual(archive.read(name), before[name])
         self.assertEqual((output / "cover.png").read_bytes(), PNG)
         self.assertEqual(before, {p.name: p.read_bytes() for p in self.folder.iterdir()})
