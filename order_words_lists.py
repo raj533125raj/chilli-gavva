@@ -97,7 +97,7 @@ SHEET_TOPICS = {
     'debt': (r'debts?|loans?|credit cards?|pay ?off', 'Debt tracker', [
         ('Debts', r'debts?|loans?', ['Debt', 'Balance:money', 'Minimum payment:money']),
         ('Payments', r'payments?', ['Date:date', 'Debt', 'Amount:money'])]),
-    'rent': (r'tenants?|landlord|rental|rents?|apartments?|properties', 'Rent tracker', [
+    'rent': (r'renting|flats|my flat|tenants?|landlord|rental|rents?|apartments?|properties', 'Rent tracker', [
         ('Rent', r'rent|payments?', ['Month:date', 'Tenant', 'Rent amount:money', 'Due date:date', 'Status:Open/Paid']),
         ('Tenants', r'tenants?', ['Tenant', 'Apartment', 'Phone', 'Start date:date', 'Notes']),
         ('Repairs', r'repairs?|maintenance', ['Date:date', 'Apartment', 'What', 'Cost:money', 'Status:Open/Done'])]),

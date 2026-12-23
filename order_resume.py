@@ -134,6 +134,9 @@ NOT_A_FACT = re.compile(r"(?i)^(?:(?:in |on |paper:? ?|i (?:need|want|use) |plea
                         r"|(?:can|could|would|will) you .*|(?:do|need) .*(?:cv|resume)\b.*|(?:urgent|asap|today|fast)\b.*|please (?:make|write|help|do|send|keep) .*|(?:how much|how long|when can|what do you) .*|(?:please|i need|i want|it|send|can|is it|must)\b.*\b(?:by|until|before|on) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight)\b.*|(?:please )?make it .*|.*\?)[.!?]*$")
 
 
+LETTER_FOR = re.compile(r"(?i)\b(?:cover|application) letters? for (?:the |an? )?(?:job|position|role)?\s*(?:of |as )?(?:an? )?(?!(?:my|this|that|it|each|every|me|him|her|two|three|both|application|job)\b)([^.;]{4,90})")
+
+
 def read(text):
     """The person as the client describes himself. Nothing is guessed: an empty place stays empty."""
     text = str(text).replace('\r', '')
@@ -145,15 +148,17 @@ def read(text):
         raw = raw.strip()
         if not raw:
             continue
-        raw = re.sub(r'(?i)(?<=[.!?])\s+(?=(?:name|experience|work experience|skills|education|languages|email|phone)\s*:)', '\n', raw)
-        if '\n' in raw:
-            first, raw = raw.rsplit('\n', 1)
-            lines += first.split('\n')
+        raw = re.sub(r'(?i)(?<=[.!?])\s+(?=(?:name|experience|work experience|skills|education|schools?|courses?|certificates?|languages|email|phone|projects|volunteering|interests|hobbies)\s*:)', '\n', raw)
         # a long line of prose is read sentence by sentence; short lines and lists stay whole
-        lines += [s for s in re.split(r'(?<=[a-z0-9)][.!?])(?<!\bSt\.)(?<!\b[MD]r\.)(?<!\bMrs\.)(?<!\bNo\.)(?<!\bCo\.)(?<!\bLtd\.)(?<!\bInc\.)\s+(?=[A-Z])', raw)] if not re.match(r'^[-•*]', raw) else [raw]
+        for raw in raw.split('\n'):
+            lines += [s for s in re.split(r'(?<=[a-z0-9)][.!?])(?<!\bSt\.)(?<!\b[MD]r\.)(?<!\bMrs\.)(?<!\bNo\.)(?<!\bCo\.)(?<!\bLtd\.)(?<!\bInc\.)\s+(?=[A-Z])', raw)] if not re.match(r'^[-•*]', raw) else [raw]
     for line in lines:
         point = bool(re.match(r'^[-•*·]\s*', line))
         plain = _tidy(line)
+        asked = None if point else LETTER_FOR.search(plain)
+        if asked:
+            person['targets'].append(_target(asked[1]))
+            continue
         if not point and NOT_A_FACT.match(plain) and not MAIL.search(plain):                           # a wish for the paper or a greeting is no line of a resume
             person['left'].append(plain)
             continue

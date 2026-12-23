@@ -22,6 +22,8 @@ STATE = {'asked': 'client reply kosam', 'open': 'build ki ready', 'building': 'b
          'paid': 'dabbulu vachayi', 'refused': 'vaddu annamu', 'stopped': 'aagindi'}
 KIND = {'sheet': 'spreadsheet', 'planner': 'printable', 'resume': 'resume', '': 'inka teliyadu'}
 SIGNS = [(r'€|\beur(?:os?)?\b', '€'), (r'£|\b(?:gbp|pounds?)\b', '£'), (r'₹|\b(?:inr|rs\.?|rupees?|rupayalu)(?!\w)', '₹'), (r'\$|\b(?:usd|dollars?)\b', '$')]
+WHY_NOT = {'homework': 'homework leda exam', 'false': 'abaddham papers', 'medical': 'health advice', 'legal': 'legal advice', 'tax': 'tax advice', 'invest': 'investment advice',
+           'password': 'client password kavali', 'copy': 'vere vaalla file copy', 'personal': 'vere vaalla private data'}
 ASK_EMAIL = 'Client e-mail nenu save cheyanu. Build appudu ivvandi.'
 
 
@@ -82,13 +84,25 @@ def _table(ctx, rec, folder):
     return (None, 'Client file chadavalekapoyanu: ' + table['problem']) if table['problem'] else (table, '')
 
 
+def _order(rec, ctx):
+    """(order, problem): read together with the table that the client sent."""
+    if not rec['file']:
+        return desk.read(rec), ''
+    with tempfile.TemporaryDirectory() as home:
+        table, problem = _table(ctx, rec, home)
+    return desk.read(rec, table), problem
+
+
 # ---- cards for the owner --------------------------------------------------------------------------------------------
 def _can(order):
     if order['refused']:
-        return 'Cheyagalama: kaadu. ' + order['reason']
+        return f'Cheyagalama: kaadu. Karanam: {WHY_NOT.get(order["refused"], "mana pani kaadu")}.'
     if order['can'] == 'yes':
         return 'Cheyagalama: avunu.'
-    return 'Cheyagalama: konchem matrame. ' + order['reason'][:140]
+    other = next((r['text'] for r in order['reqs'] if r['kind'] == 'other'), '')
+    why = 'chala pedda pani, mundu chinna part cheddam' if order.get('too_big') else 'idi cheyalemu: ' + ', '.join(order['cannot']) if order['cannot'] else f'idi meere chudali: "{other[:80]}"' if other \
+        else 'emi kavalo inka cheppaledu' if not order['service'] else 'rows ekkuva, years ga split cheddam'
+    return f'Cheyagalama: konchem matrame ({why}).'
 
 
 def _card(rec, order, extra=''):
@@ -146,10 +160,11 @@ def _new(text, ctx):
         rec['logo' if name.lower().endswith(('.png', '.jpg', '.jpeg')) and order['service'] == 'planner' else 'file'] = file_id
         rec['file_name'] = name if rec['file'] else ''
         rec['had_file'] = bool(rec['file'])
+    order, problem = _order(rec, ctx)
     rec['kind'] = order['service']
     rec['state'] = 'refused' if order['refused'] else 'asked' if order['questions'] or not desk.ready_to_build(order) or order['flags']['no_ai'] or order.get('too_big') else 'open'
     desk.save(rec, db, now)
-    extra = ''
+    extra = problem
     if order['also'] and not order['refused']:
         second = desk.get(desk.add(text, db, now, order['also'][0], number), db)
         other = desk.read(second)
@@ -173,7 +188,14 @@ def _answer(rec, rest, ctx):
     if rec['state'] not in ('asked', 'open', 'building'):
         return _say(f'Order {rec["id"]} ki answer ippudu avasaram ledu ({STATE[rec["state"]]}).', _next(rec))
     rec['answers'].append(desk.private(rest))
-    order = desk.read(rec)
+    order, _problem = _order(rec, ctx)
+    if order['flags']['no_ai'] and not order['refused']:
+        said = desk.ai_answer(rec)
+        if said != 'yes':
+            rec['state'], rec['kind'] = 'stopped' if said == 'no' else 'asked', order['service']
+            desk.save(rec, db, now)
+            _to_client(ctx, order_words.goodbye(order) if said == 'no' else order_words.NO_AI)
+            return _say(f'Order {rec["id"]}: client ki AI vaddu. ' + ('Aapesamu; paina message pampandi.' if said == 'no' else 'Inka OK cheppaledu; paina message pampandi.'), _next(rec))
     if order['refused']:
         rec['state'] = 'refused'
         desk.save(rec, db, now)
@@ -224,6 +246,8 @@ def _build(rec, rest, ctx):
         if problem:
             return _say(f'Order {n}: {problem}', f'file ki caption /order {n} file tho malli pampandi')
         order = desk.read(rec, table)
+        if order['flags']['no_ai'] and desk.ai_answer(rec) != 'yes':
+            return _say(f'Order {n}: client AI vaddu annaru. Mundu vaalla OK kavali.', f'/order {n} answer <client reply>')
         if not desk.ready_to_build(order):
             return _say(f'Order {n}: inka idi teliyali: {order["questions"][0] if order["questions"] else "client ki emi kavalo"}', f'/order {n} answer <client reply>')
         source = desk.source(rec)
@@ -268,7 +292,7 @@ def _build(rec, rest, ctx):
         _to_client(ctx, order_words.changed(order) if rec['sent'] else order_words.delivery(order, built['files']))
         left = f' Vadani mata: "{order["left"][0][:70]}"' if order.get('left') else ''
         return _say(f'Order {n}: {len(rows)}/{len(rows)} points OK, {len(built["files"])} files, {max(1, round(built["seconds"]))} sec.'
-                    + ('' if shown else ' Check picture raledu.') + f'\nFiles + last message client ki pampandi.{left}', f'/order {n} sent')
+                    + ('' if shown else ' Check picture raledu.') + f'\n' + ('Check picture, files' if shown else 'Files') + f', last message: anni client ki pampandi.{left}', f'/order {n} sent')
 
 
 def _change(rec, rest, ctx):
@@ -316,7 +340,7 @@ def _one(rec, verb, rest, ctx):
         return _points(rec, rest, ctx, 'skipped' if verb == 'skip' else 'looked')
     if verb == 'forget':
         desk.forget(n, db)
-        return _say(f'Order {n}: client data anni delete ayyayi. Count matrame undi.', '/orders')
+        return _say(f'Order {n}: robot daggara client data anta delete ayyindi.\nEe chat lo unna messages, files meere delete cheyandi.', '/orders')
     if verb in ('file', 'logo'):
         file_id, name = _attached(ctx)
         if not file_id:
@@ -336,7 +360,7 @@ def _one(rec, verb, rest, ctx):
             rec['state'] = 'open'
         desk.save(rec, db, now)
         return _say(f'Order {n}: {note}', f'/order {n} build' if desk.ready_to_build(order) else _next(rec))
-    order = desk.read(rec)
+    order, _problem = _order(rec, ctx)
     if verb == 'show' or not verb:
         extra = '; '.join(p for p in (f'Price {_money(rec["agreed"], rec["sign"])}' if rec['agreed'] else '', f'marpulu {len(rec["changes"])}' if rec['changes'] else '') if p)
         return _say(_card(rec, order, extra), _next(rec))
@@ -353,9 +377,10 @@ def _one(rec, verb, rest, ctx):
     if verb == 'sent':
         if rec['state'] not in ('ready', 'sent'):
             return _say(f'Order {n} inka ready kaadu ({STATE[rec["state"]]}).', _next(rec))
+        had_file = bool(rec['file'])
         rec.update(state='sent', sent=desk.moment(now).isoformat(), file='', file_name='')      # nothing of his own file stays after delivery
         desk.save(rec, db, now)
-        return _say(f'Order {n}: client ki pampamu. Client file reference delete ayyindi.', _next(rec))
+        return _say(f'Order {n}: client ki pampamu.' + (' Client file robot daggara ledu; chat lo unnadi meere delete cheyandi.' if had_file else ''), _next(rec))
     if verb == 'paid':
         value, sign = _amount(rest)
         if rec['state'] not in ('sent', 'ready', 'paid'):

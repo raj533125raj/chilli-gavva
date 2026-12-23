@@ -108,12 +108,16 @@ def read(rec, table=None):
     import order_change
     import order_read
     day = dt.datetime.fromisoformat(rec['created']).date()
-    text = '\n'.join([rec['text']] + [re.sub(r'(?m)^\s*\d+\s*[.):-]\s*', '', a) for a in rec['answers']])
+    answers = [re.sub(r'(?m)^\s*\d+\s*[.):-]\s*', '', a) for a in rec['answers']]
+    text = '\n'.join([rec['text']] + [order_change.ONLY.sub('', a) for a in answers])
     order = order_read.read(text, day, rec['service'])
     if order['refused']:
         return order
     if table and order['service'] == 'sheet':
         order_build.use_table(order, table)
+        order['questions'] = [q for q in order['questions'] if not re.match('Do you have an old list|What do you want to keep track of|Which columns do you need', q)]
+    if order['service'] == 'sheet':
+        order_change.start_small(order, answers)
     if order['service']:
         for hint in rec.get('hints') or ():
             order_change.apply(order, 'add a column ' + hint, day)
@@ -123,6 +127,19 @@ def read(rec, table=None):
         order['asked'], order['questions'] = order['questions'], [q for q in order['questions'] if _needed(order, q)]
     order['skipped'], order['looked'] = list(rec['skipped']), list(rec['looked'])
     return order
+
+
+def ai_answer(rec):
+    """He asked for work without AI and we told him how we work: 'yes', 'no' or '' (he did not say)."""
+    said = ''
+    for text in rec['answers']:
+        if re.search(r"(?i)\b(?:do(?:es)? not|don't|doesn't) (?:mind|matter)|no problem|(?:is|that's|it's) (?:ok(?:ay)?|fine)(?! \w+ not)", text):
+            said = 'yes'
+        elif re.search(r"(?i)\bnot (?:ok(?:ay)?|fine|good|for me)|isn't (?:ok(?:ay)?|fine)|rather not|(?:do not|don't) want|no,? thank|no,? sorry|without (?:any )?ai|(?:only|want) a human|^\W*no\W*$", text):
+            said = 'no'
+        elif re.search(r'(?i)\b(?:yes|yeah|ok(?:ay)?|sure|go ahead|your choice)\b', text):
+            said = 'yes'
+    return said
 
 
 def _needed(order, question):

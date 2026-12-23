@@ -134,6 +134,57 @@ class WholeOrder(unittest.TestCase):
             chat.say('/order ' + text + ' No AI please.')
 
 
+class FromTheDrill(unittest.TestCase):
+    """Mistakes that only a whole conversation showed."""
+
+    def test_only_these_tabs_makes_a_big_order_small(self):
+        chat = Chat(self)
+        chat.say('/order Excel system for my company with these tabs: customers, orders, invoices, stock, suppliers, purchases, employees, holidays, vehicles, projects, budget, expenses.')
+        self.assertIn('Is step 1 right for you?', chat.texts[0])
+        self.assertNotIn('Suppliers"', chat.texts[0])
+        chat.say('/order 1 answer Yes, start small. Only these tabs: customers, orders, stock. Dollars.')
+        order = order_desk.read(order_desk.get(1, chat.db))
+        self.assertEqual([t['name'] for t in order['spec']['tabs']], ['Customers', 'Orders', 'Stock'])
+        self.assertNotIn('Invoices', chat.texts[0])
+
+    def test_no_ai_is_respected(self):
+        for answer, state in (('No, that is not okay for me.', 'stopped'), ('hmm what do you mean', 'asked'), ("Yes, I don't mind", 'open'), ('No problem, go ahead', 'open')):
+            chat = Chat(self)
+            chat.say('/order Excel for my orders: date, customer, price in euro. No AI please.')
+            self.assertIn('AI vaddu', chat.say('/order 1 build'))
+            chat.say('/order 1 answer ' + answer)
+            self.assertEqual(order_desk.get(1, chat.db)['state'], state, answer)
+            self.assertEqual('Shall I start' in chat.texts[0], state == 'open')
+
+    def test_his_file_is_read_with_the_first_message(self):
+        chat = Chat(self)
+        path = chat.home / 'old.csv'
+        path.write_text('Date,Client,Work,Amount\n2027-01-05,Asha Vale,Garden,120\n')
+        chat.say('/order Please turn this list into an Excel. Euro.', file=path)
+        self.assertIn('Date, Client, Work, Amount', chat.texts[0])
+        self.assertNotIn('old list', chat.texts[0])
+
+    def test_a_greeting_is_no_wish_and_a_name_before_the_colon_is_the_tab(self):
+        chat = Chat(self)
+        chat.say('/order hi can you help me')
+        chat.say('/order 1 answer Excel please. Expenses: date, shop, category, amount.')
+        order = order_desk.read(order_desk.get(1, chat.db))
+        self.assertEqual([r for r in order['reqs'] if r['kind'] == 'other'], [])
+        self.assertEqual([t['name'] for t in order['spec']['tabs']], ['Expenses'])
+
+    def test_resume_on_one_line_keeps_every_job_school_and_the_letter(self):
+        from tests.u2_drill import RESUME
+        person = order_read.read(RESUME)['spec']['person']
+        have = {name: rows for _k, name, rows in person['sections']}
+        self.assertEqual([job[0] for job in have['Experience']], ['Receptionist', 'Barista'])
+        self.assertEqual(have['Education'][0][:2], ('Easton School', '2017'))
+        self.assertEqual(have['Languages'], ['English', 'Welsh'])
+        self.assertEqual(person['targets'], [{'role': 'office assistant', 'firm': 'Northgate School'}])
+
+    def test_boxes_of_a_printable_are_in_the_first_answer(self):
+        self.assertIn('Date, Book, Pages', order_words.first_answer(order_read.read('Printable reading log, columns date, book, pages. One page per week, A4')))
+
+
 class Desk(unittest.TestCase):
     def test_reminders_once_and_only_to_the_owner(self):
         import notify

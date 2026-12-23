@@ -235,6 +235,30 @@ def _resume(order, text):
 
 
 # ---- all ------------------------------------------------------------------------------------------------------------
+ONLY = re.compile(r'(?i)\bonly\s+(?:with\s+)?(?:these|those|the|my)?\s*(?:(?:\w+\s+)?(?:tabs?|sheets?|parts?))?\s*(?:are|is)?\s*:?\s*([^.;\n]+)')
+
+
+def start_small(order, answers):
+    """'Only customers, orders, stock' -> these tabs stay. A big order and any other yes -> its first three tabs."""
+    tabs = order['spec'].get('tabs') or []
+    keep = []
+    for answer in answers:
+        for found in ONLY.finditer(answer):
+            names = [n for n in (R._tab_name(p) for p in R.split_list(found[1])) if n]
+            keep += [t for t in tabs if t not in keep and any(_same(t['name'], n[0]) or _same(t['en'], n[1]) for n in names)]
+    if not keep and order.get('too_big') and answers and not re.search(r'(?i)\b(?:all of (?:it|them)|everything|all tabs|not small|the whole)\b', ' '.join(answers)):
+        keep = tabs[:3]
+    if not keep or len(keep) == len(tabs):
+        return
+    names = {t['name'] for t in keep}
+    order['spec']['tabs'] = [t for t in tabs if t in keep]
+    order['reqs'] = [r for r in order['reqs'] if not r.get('tab') or r['tab'] in names]
+    if order.pop('too_big', None):
+        order.update(can='yes', reason='Everything on the list can be built.')
+    _number(order)
+    R.measure(order, len(keep))
+
+
 def apply(order, text, today=None):
     """Changes the order in place. Returns the parts that no rule understood (they are in the list as 'other' now)."""
     today = today or dt.date.today()

@@ -29,10 +29,13 @@ def _hello(order):
 def _points(order):
     """What the client wants, as short points. Our own ideas are marked as ideas."""
     out = []
+    for page in order['spec'].get('pages', [])[:4] if order['service'] == 'planner' else []:
+        boxes = [n for s in page['sections'] for n in (s['columns'] or [s['heading']]) if n]
+        out.append(f'{page["title"]}: ' + ', '.join({'Week': 'a box for every day', 'Hours': 'the hours of the day'}.get(b, b) for b in boxes))
     for tab in order['spec'].get('tabs', [])[:5] if order['service'] == 'sheet' else []:
         out.append(f'{tab["name"]}: ' + ', '.join(c['name'] for c in tab['columns']) + (' (my idea)' if tab.get('ours') and all(c['ours'] for c in tab['columns']) else ''))
     if order['service'] == 'planner':
-        out += [r['text'] for r in order['reqs'] if r['kind'] in ('title', 'page', 'start', 'paper', 'count', 'logo')]
+        out += [r['text'] for r in order['reqs'] if r['kind'] in ('title', 'start', 'paper', 'count', 'logo')]
     if order['service'] == 'resume':
         person = order['spec']['person']
         jobs = next((c for k, _n, c in person['sections'] if k == 'jobs'), [])
@@ -65,9 +68,13 @@ def first_answer(order):
         out += ['', 'I am not sure about this wish yet: "' + others[0].strip('. ') + '". Can you tell me a little more?']
     if order['flags']['no_ai']:
         out += ['', NO_AI]
-    if order['questions']:
-        out += ['', 'Before I start, please answer in one message:' if len(order['questions']) > 1 else 'One question before I start:']
-        out += [f'{n}. {q}' for n, q in enumerate(order['questions'], 1)] if len(order['questions']) > 1 else order['questions']
+    asks = list(order['questions'])
+    if order.get('too_big') and order['service'] == 'sheet':
+        later = [t['name'] for t in order['spec']['tabs'][3:]]
+        asks = ['Is step 1 right for you? If other parts are more important, write: only these tabs, and their names.'] + [q for q in asks if not any(f'"{name}"' in q for name in later)][:4]
+    if asks:
+        out += ['', 'Before I start, please answer in one message:' if len(asks) > 1 else 'One question before I start:']
+        out += [f'{n}. {q}' for n, q in enumerate(asks, 1)] if len(asks) > 1 else asks
         out += ['If you do not know an answer, write "your choice".']
     if order['flags']['rush']:
         out += ['', f'You need it fast. My normal time is {_days(order["days"])}. I will try to be faster, but I do not want to promise it.']
@@ -110,7 +117,7 @@ def delivery(order, files):
         steps = ['Read every line. All facts come from your message, so please check names and years.', 'Choose the layout you like: "classic" or "modern".',
                  'Send the PDF. Use the Word file when you want to change something.' if any(f.endswith('.pdf') for f in files) else 'Change the Word file whenever you like and save it as PDF.']
     out = [f'Hi! Your {THING[order["service"]]} is ready.'] + [f'{n}. {s}' for n, s in enumerate(steps, 1)]
-    return '\n'.join(out + ['Every point of your list was checked in the finished files.', 'One round of changes is free. Just tell me what you would like different.'])
+    return '\n'.join(out + ['The picture shows your list. Every point was checked in the finished files.', 'One round of changes is free. Just tell me what you would like different.'])
 
 
 def changed(order):
@@ -122,6 +129,11 @@ def nudge(order):
     count = len(order['questions'])
     ask = 'I still need your answers to my questions, then I can start.' if count > 1 else f'I still need one answer: {order["questions"][0]}' if count else 'Shall I start with your order?'
     return f'Hi! A short reminder about your {THING[order["service"]]}.\n{ask}\nIf you do not need it any more, that is fine too. Just tell me.'
+
+
+def goodbye(order):
+    """He wants work without any AI: that is respected."""
+    return 'Thank you for the clear answer. I respect that, so I will not start.\nI hope you find the right person for it. I wish you all the best.'
 
 
 def late(order):
@@ -153,7 +165,7 @@ def polite_no(order):
     return '\n'.join([_hello(order), f'I cannot help with this one: I do not do {line}.'] + ([other + ' Would that help you?'] if other else []) + ['I wish you all the best.'])
 
 
-ALL = {'first answer': first_answer, 'offer': offer, 'start small': too_big, 'changed': changed, 'reminder': nudge, 'late': late, 'unhappy': unhappy, 'refund': refund, 'thank you': thanks, 'polite no': polite_no}
+ALL = {'first answer': first_answer, 'offer': offer, 'start small': too_big, 'changed': changed, 'reminder': nudge, 'late': late, 'unhappy': unhappy, 'goodbye': goodbye, 'refund': refund, 'thank you': thanks, 'polite no': polite_no}
 BANNED = re.compile(r'(?i)\b(?:guarantee\w*|100 ?% (?:sure|safe|satisf\w*)|best (?:in the world|price)|act now|hurry|last chance|only today|limited|risk[- ]free|you will (?:get the job|earn|save money)|5[- ]star|five stars?)\b')
 
 

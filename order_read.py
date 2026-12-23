@@ -181,6 +181,13 @@ def _tabs_and_columns(text, planner=False):
             if len(cols) >= 2 and _tab_name(found[1]) and not re.search(r'(?i)google\s*$|\bspread\s*$', plain(found[1])):
                 add(_tab_name(found[1]), cols)
                 continue
+        # 'Expenses: date, shop, category, amount': one short name in front of a list of columns is the name of the tab
+        head = re.match(r'^([^:,.]{3,24}):\s*(.+)$', body)
+        if head and not planner and not bullet and len(head[1].split()) <= 2 and not re.search(rf'(?i)\b(?:columns?|fields?|sections?|boxes|headings?|{TAB}|excel|need\w*|want\w*|with|track\w*|list|please|hi|hello|following|this|these|totals?|menu|status|currency|colou?rs?)\b', plain(head[1])):
+            cols = columns(head[2])
+            if len(cols) >= max(3, .6 * len(split_list(head[2]))) and _tab_name(head[1]):
+                add(_tab_name(head[1]), cols)
+                continue
         found = re.search(rf'(?i)\b(?:{TAB})\s*(?:for|called|named|:|are|like)\s*:?\s*(.+)$', body)
         each = None if planner else re.search(rf'(?i)\b(?:one|a|an|another|separate|second|third|extra|first)\s+(?:separate\s+)?{TAB}\s+(?:for|with|called|named)\s+(?!(?:the\s+|these\s+)?(?:columns?|fields?)\b)(?:the\s+|my\s+|all\s+)?', body)
         if each:                                              # 'one tab for orders and one for stock'
@@ -636,7 +643,7 @@ def read_planner(text, order, today):
     if not pages:
         ask.append('What is the planner or log book for, and what do you want to write in it?')
     if pages and all(s.get('ours') for p in pages for s in p['sections']):
-        shown = [{'Week': 'a box for every day', 'Hours': 'the hours of the day'}.get(n, n) for s in pages[0]['sections'] for n in ([s['heading']] if s['heading'] else []) + s['columns']][:7]
+        shown = [{'Week': 'a box for every day', 'Hours': 'the hours of the day'}.get(n, n) for s in pages[0]['sections'] for n in (s['columns'] or [s['heading']]) if n][:7]
         ask.append('Which boxes or columns should be on a page? My idea: ' + ', '.join(shown) + '. What should change?')
     if not own_title:
         ask.append(f'Which title should be on the cover? My idea: {spec["title"]}.')
@@ -764,7 +771,7 @@ def leftovers(text, reqs):
 
 
 COMMON = set('must should have need needs want would like also make sure important with that this from your please could them they will when where what which only just very each every '
-             'spreadsheet excel google sheets sheet planner page pages printable file simple easy nice clean good hello workbook template tracker look looks work works open able something'.split())
+             'help spreadsheet excel google sheets sheet planner page pages printable file simple easy nice clean good hello workbook template tracker look looks work works open able something'.split())
 
 
 def read(text, today=None, service=''):
@@ -806,8 +813,7 @@ def read(text, today=None, service=''):
         req['n'] = n
     order['reqs'], order['title'] = reqs, order['spec'].get('title') or ''
     order['questions'] = ask[:MAX_QUESTIONS]
-    size = 'small' if parts <= 2 and len(reqs) <= 22 else 'medium' if parts <= 4 and len(reqs) <= 45 else 'large'
-    order['size'], order['days'] = size, DAYS[size]
+    measure(order, parts)
     too_big = order['service'] == 'sheet' and parts > MAX_TABS or order['service'] == 'planner' and _pages(order['spec']) > 400
     if too_big:
         order.update(can='partly', reason='This is too big for one order: we start with the most important part.', too_big=True)
@@ -822,6 +828,12 @@ def read(text, today=None, service=''):
         order['reason'] = 'Everything on the list can be built.'
     order['wants'] = wants(order)
     return order
+
+
+def measure(order, parts):
+    count = len(order['reqs'])
+    order['size'] = 'small' if parts <= 2 and count <= 22 else 'medium' if parts <= 4 and count <= 45 else 'large'
+    order['days'] = DAYS[order['size']]
 
 
 def _pages(spec):
