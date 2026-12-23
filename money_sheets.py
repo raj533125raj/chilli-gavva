@@ -28,11 +28,14 @@ except ImportError:  # pragma: no cover - CI installs Pillow
     Image = ImageDraw = ImageFont = None
     HAS_PILLOW = False
 
-from product_builder import _col, S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY
+from product_builder import _col, _write_zip, S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY
+import sheet_polish as look
 from sheet_polish import Workbook
 
 TEXT, MONEY, DATE, NUMBER = "text", "money", "date", "number"
-_STYLE = {TEXT: 0, MONEY: S_MONEY, DATE: S_DATE, NUMBER: 0}
+MONTH, PCT, WHOLE = "month", "percent", "whole"          # calculated columns only
+_STYLE = {TEXT: 0, MONEY: S_MONEY, DATE: S_DATE, NUMBER: 0, MONTH: look.S_MONTH, PCT: look.S_PCT, WHOLE: look.S_INT}
+ROLE_COLOURS = {'start': '#1F2933', 'calculated': '#8A949E', 'example': '#D98E32', 'settings': '#6B7A8F'}   # input tabs: the pack colour
 
 
 def col(name: str, kind: str = TEXT, width: int = 16, formula=None, options=None, validation=None) -> Dict[str, Any]:
@@ -41,17 +44,39 @@ def col(name: str, kind: str = TEXT, width: int = 16, formula=None, options=None
             'validation': validation}
 
 
-def table_tab(name: str, columns: List[Dict[str, Any]], rows: int, note: str = "") -> Dict[str, Any]:
+def table_tab(name: str, columns: List[Dict[str, Any]], rows: int, note: str = "", role: str = "") -> Dict[str, Any]:
     """An entry tab: header row 1, empty white entry cells, grey formula columns, rows 2..rows+1."""
-    return {"type": "table", "name": name, "columns": columns, "rows": rows, "note": note}
+    return {"type": "table", "name": name, "columns": columns, "rows": rows, "note": note, "role": role}
 
 
-def form_tab(name: str, lines: List[tuple], widths=(34, 18, 18, 18, 18, 30)) -> Dict[str, Any]:
+def cells_tab(name: str, cells: Dict[tuple, tuple], widths, role: str = "", **sheet) -> Dict[str, Any]:
+    """A freely laid out tab (dashboard, settings, example). cells: {(row, column): (value, style, formula)}.
+    sheet: charts, merges, conditions, validations, formula_validations, heights ... of the workbook writer."""
+    return {"type": "cells", "name": name, "cells": cells, "widths": list(widths), "role": role, "sheet": sheet}
+
+
+def _tab_role(tab: Dict[str, Any]) -> str:
+    low = tab['name'].lower()
+    if tab.get('role'):
+        return tab['role']
+    if low in ('start here', 'instructions'):
+        return 'start'
+    if low.startswith('example'):
+        return 'example'
+    if low in ('settings', 'lists'):
+        return 'settings'
+    return 'input' if tab['type'] == 'table' and any(not c['formula'] for c in tab['columns']) else 'calculated'
+
+
+def form_tab(name: str, lines: List[tuple], widths=None) -> Dict[str, Any]:
     """A label/value tab. lines: (label, value_kind, formula_or_None[, extra cells...]).
 
     value_kind "input" = empty white cell for the buyer, "head" = a bold section heading row,
     "row" = a table row: (label, "row", [(kind, formula), ...]).
     """
+    if widths is None:                             # wide enough for the longest label; a tab of plain sentences reads like a page
+        labels = [len(str(line[0])) for line in lines if line[1] in ('row', 'input')]
+        widths = [min(48, max([34] + [int(size * 1.1) + 2 for size in labels])) if labels else 90, 18, 18, 18, 18, 30]
     return {"type": "form", "name": name, "lines": lines, "widths": list(widths)}
 
 
@@ -77,6 +102,9 @@ def progress_bar(cell: str, width: int = 20) -> str:
     return f'=IF({cell}="","",REPT("█",{filled})&REPT("░",{width}-{filled}))'
 
 
+YEAR_CELL = 'Dashboard!$B$4'                   # one yellow cell sets the year of every monthly table
+
+
 def month_bounds(year: int, month: int) -> tuple:
     start = f"DATE({year},{month},1)"
     return start, f"EDATE({start},1)"
@@ -95,16 +123,25 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 def _write_table(wb: Workbook, tab: Dict[str, Any]):
     sheet = wb.add_sheet(tab["name"], widths=[c["width"] for c in tab["columns"]], freeze=True)
     for i, c in enumerate(tab["columns"]):
-        Workbook.put(sheet, 1, i, c["name"], S_HEADER)
+        Workbook.put(sheet, 1, i, c["name"], look.S_CALC_HEADER if c["formula"] else S_HEADER)
+    if tab['rows'] >= 20:
+        sheet['filter'] = f"A1:{_col(len(tab['columns']) - 1)}{last_row(tab)}"
+    if max(len(c['name']) / max(1, c['width'] - 2) for c in tab['columns']) > 1:
+        sheet['heights'] = {1: 32}
     for r in range(2, last_row(tab) + 1):
         for i, c in enumerate(tab["columns"]):
-            if c["formula"]:
-                Workbook.put(sheet, r, i, None, _STYLE[c["kind"]], c["formula"](r))
+            formula = c['total'](r) if c.get('total') and r == last_row(tab) else c['formula'](r) if c['formula'] else None
+            if formula:
+                Workbook.put(sheet, r, i, None, _STYLE[c["kind"]], formula)
             else:
                 Workbook.input(sheet, r, i, _STYLE[c['kind']])
     for i, c in enumerate(tab["columns"]):
         if c["options"] and not c["formula"]:
             sheet["validations"].append((f"{_col(i)}2:{_col(i)}{last_row(tab)}", c["options"]))
+        if c.get('source') and not c['formula']:      # a menu that reads its words from another tab (plain range: also in Sheets)
+            sheet.setdefault('formula_validations', []).append((f'{_col(i)}2:{_col(i)}{last_row(tab)}', c['source']))
+        if c.get('limits') and not c['formula']:
+            sheet.setdefault('number_limits', []).append((f'{_col(i)}2:{_col(i)}{last_row(tab)}', *c['limits']))
         if c.get('validation') and not c['formula']:
             name = re.sub(r'[^A-Za-z0-9_]', '_', tab['name']) + f'_{i}_options'
             wb.names[name] = c['validation']
@@ -117,6 +154,20 @@ def _write_table(wb: Workbook, tab: Dict[str, Any]):
                                                   f'AND(ISNUMBER({_col(actual)}2),{_col(actual)}2>{_col(planned)}2)'))
     sheet.setdefault('conditions', []).extend(tab.get('conditions', []))
     rows = [[c["name"] for c in tab["columns"]]] + [["" for _ in tab["columns"]] for _ in range(tab["rows"])]
+    return rows
+
+
+def _write_cells(wb: Workbook, tab: Dict[str, Any]):
+    sheet = wb.add_sheet(tab['name'], widths=tab['widths'], freeze=True)
+    sheet['gridlines'] = tab['sheet'].get('gridlines', False)
+    for key, value in tab['sheet'].items():
+        sheet[key] = (sheet.get(key) or []) + list(value) if key == 'validations' else value
+    rows: List[List[str]] = []
+    for (r, c), (value, style, formula) in sorted(tab['cells'].items()):
+        sheet['cells'][r, c] = (value, style + 9 if formula and style < 9 else style, formula)
+        while len(rows) < r:
+            rows.append([])
+        rows[r - 1] += [''] * (c - len(rows[r - 1])) + [str(value) if value not in (None, '') else '']
     return rows
 
 
@@ -166,6 +217,27 @@ def _write_form(wb: Workbook, tab: Dict[str, Any]):
     return rows
 
 
+def store_values(wb: Workbook, path) -> bool:
+    """Write each formula's own result into the file, so a phone preview shows zeros and words instead of empty cells.
+    Cells that depend on today's date are left to the app that opens the file (same input = same file)."""
+    import sheet_check
+    book = sheet_check.Book(path)
+    changing = set()
+    for sheet in wb.sheets:
+        for (r, c), (_value, _style, formula) in sheet['cells'].items():
+            if formula and 'TODAY(' in formula:
+                changing.add((sheet['name'], _col(c) + str(r)))
+    values, _problems = book.calculate()
+    later = {}
+    if changing:                                      # a second day tells which results really move with the calendar
+        import datetime
+        later, _problems = sheet_check.Book(path, datetime.date(2031, 7, 9)).calculate()
+    for sheet in wb.sheets:
+        sheet['values'] = {ref: value for (name, ref), value in values.items() if name == sheet['name']
+                           and value is not None and not isinstance(value, list) and later.get((name, ref), value) == value}
+    return bool(values)
+
+
 def _csv_name(tab_name: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", tab_name).strip("_") + ".csv"
 
@@ -212,6 +284,35 @@ def _canvas(accent: str, band: str):
     draw.rectangle([24, 24, w - 24, 112], fill=accent)
     draw.text((56, 50), band, fill="#ffffff", font=_fit(draw, band, 1080, 26, True))
     return im, draw
+
+
+def _real_cover(path: Path, design: Dict[str, Any], shots) -> None:
+    """The cover shows the buyer's own Dashboard with made-up rows, not empty boxes."""
+    im, draw = _canvas(design["accent"], design["band"])
+    draw.text((56, 130), design["title"], fill="#1f2d33", font=_fit(draw, design["title"], 1080, 40, True))
+    draw.text((56, 184), design["tagline"], fill=design["accent"], font=_fit(draw, design["tagline"], 1080, 22))
+    _paste(im, draw, shots["Dashboard"], (56, 230, 1144, 728))
+    draw.text((56, 738), _KEY, fill="#5b6770", font=_fit(draw, _KEY, 1080, 17))
+    im.save(str(path), format="PNG", optimize=True)
+
+
+_KEY = "Real tab of the workbook, shown with made-up sample rows. Your copy starts empty."
+
+
+def _paste(im, draw, picture, box) -> None:
+    x0, y0, x1, y1 = box
+    share = min((x1 - x0) / picture.width, (y1 - y0) / picture.height)
+    size = (max(1, int(picture.width * share)), max(1, int(picture.height * share)))
+    x = x0 + (x1 - x0 - size[0]) // 2
+    im.paste(picture.convert("RGB").resize(size, Image.LANCZOS), (x, y0))
+    draw.rectangle([x, y0, x + size[0], y0 + size[1]], outline="#b7c9c6", width=1)
+
+
+def _real_preview(path: Path, design: Dict[str, Any], preview: Dict[str, Any], picture) -> None:
+    im, draw = _canvas(design["accent"], preview["caption"].upper())
+    _paste(im, draw, picture, (48, 132, 1152, 728))
+    draw.text((56, 738), _KEY, fill="#5b6770", font=_fit(draw, _KEY, 1080, 17))
+    im.save(str(path), format="PNG", optimize=True)
 
 
 def _cover(path: Path, design: Dict[str, Any]) -> None:
@@ -302,10 +403,10 @@ def _readme(design: Dict[str, Any], csv_names: List[str]) -> str:
     lines = [design["title"], "=" * min(72, max(20, len(design["title"]))), "", "WHAT YOU GET",
              f"- Two print-ready copies of the Excel workbook ({design['format']}.xlsx and {design['format']}-letter.xlsx), each with {len(tabs)} tabs: " + ", ".join(tabs),
              f"- {design['format']}-csv-tabs.zip: a CSV copy of every tab (" + ", ".join(csv_names) + ")",
-             "- Cover and three preview images", ""]
+             "- Cover and three preview images"] + (["- A PDF guide in A4 and US Letter with pictures of the real tabs"] if design.get("guide") else []) + [""]
     lines += ["WHAT THE FORMULAS DO"] + [f"- {item}" for item in design["features"]] + [""]
     lines += ["HOW TO OPEN IN EXCEL",
-              f"1. Double-click {design['format']}.xlsx (Excel 2019, Excel 2021 or Microsoft 365).",
+              f"1. Double-click {design['format']}.xlsx (Microsoft Excel 2019, 2021 or Microsoft 365).",
               "2. Start on the Start Here tab and follow the steps in order.",
               "", "HOW TO OPEN IN GOOGLE SHEETS",
               "1. Go to Google Drive, choose New > File upload and upload the .xlsx file.",
@@ -343,41 +444,66 @@ def build(design: Dict[str, Any], out_dir: Union[str, Path], spec=None) -> List[
     """Write every file for one money-sheet design. Returns the sorted file names."""
     if not HAS_PILLOW:
         raise RuntimeError(f"Pillow is required for {design['format']} preview images")
-    design = copy.deepcopy(design)
+    guide, shots = design.get('guide'), design.get('shots')
+    design = copy.deepcopy(dict(design, guide=None, shots=None))
+    design.update(guide=guide, shots=shots)
     if not any(t['name'] == 'Dashboard' for t in design['tabs']):
         dashboard = dashboard_tab(design)
         if dashboard:
-            design['tabs'].append(dashboard)
+            at = next((i for i, t in enumerate(design['tabs']) if t['name'] == 'Start Here'), -1) + 1
+            design['tabs'].insert(at, dashboard)
     if not any(t['name'] == 'Example' for t in design['tabs']):
         design['tabs'].append(example_tab(design))
     out_path = Path(out_dir).resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix=f"{design['format']}_build_"))
+    base = design.get('base') or design['format']
     try:
-        wb = Workbook(design['title'], locale=(spec or {}).get('locale', 'us'))   # Q1-D-1 India edition
+        wb = Workbook(design['title'], locale=(spec or {}).get('locale', 'us'), accent=design['accent'])   # Q1-D-1 India edition
         csv_names = []
+        writers = {'table': _write_table, 'form': _write_form, 'cells': _write_cells}
         for tab in design["tabs"]:
-            rows = _write_table(wb, tab) if tab["type"] == "table" else _write_form(wb, tab)
+            rows = writers[tab['type']](wb, tab)
+            wb.sheets[-1]['tab_color'] = ROLE_COLOURS.get(_tab_role(tab), design['accent'])
             name = _csv_name(tab["name"])
             with (temp_dir / name).open("w", encoding="utf-8", newline="") as handle:
                 csv.writer(handle).writerows(rows)
             csv_names.append(name)
-        workbook = f"{design['format']}.xlsx"
+        workbook = f"{base}.xlsx"
         wb.save(str(temp_dir / workbook))
-        letter_workbook = f"{design['format']}-letter.xlsx"
+        if store_values(wb, temp_dir / workbook):
+            wb.save(str(temp_dir / workbook))
+        if design.get('files_only'):                  # product_builder makes the pictures, the README and the licence
+            names = [workbook]
+            csv_zip = f"{base}-csv-tabs.zip"
+            _write_zip(temp_dir / csv_zip, {name: (temp_dir / name).read_bytes() for name in csv_names})
+            names.append(csv_zip)
+            names += design['guide'](temp_dir, workbook) if design.get('guide') else []
+            out_path.mkdir(parents=True, exist_ok=True)
+            for name in names:
+                shutil.copyfile(temp_dir / name, out_path / name)
+            return names
+        letter_workbook = f"{base}-letter.xlsx"
         wb.paper = 'Letter'
         wb.save(str(temp_dir / letter_workbook))
         # The buyer download lists .xlsx/.zip files, so the CSV copies also travel as one listed ZIP.
-        csv_zip = f"{design['format']}-csv-tabs.zip"
-        with zipfile.ZipFile(temp_dir / csv_zip, "w", zipfile.ZIP_DEFLATED) as archive:
-            for name in csv_names:
-                archive.write(temp_dir / name, name)
-        _cover(temp_dir / "cover.png", design)
+        csv_zip = f"{base}-csv-tabs.zip"
+        _write_zip(temp_dir / csv_zip, {name: (temp_dir / name).read_bytes() for name in csv_names})
+        import sheet_samples
+        shots = design["shots"](temp_dir / workbook) if design.get("shots") else sheet_samples.shots(design, temp_dir / workbook)
+        if "Dashboard" in shots:
+            _real_cover(temp_dir / "cover.png", design, shots)
+        else:
+            _cover(temp_dir / "cover.png", design)
         for i, preview in enumerate(design["previews"], 1):
-            _preview(temp_dir / f"preview_{i}.png", design, preview)
+            if preview["tab"] in shots:
+                _real_preview(temp_dir / f"preview_{i}.png", design, preview, shots[preview["tab"]])
+            else:
+                _preview(temp_dir / f"preview_{i}.png", design, preview)
         (temp_dir / "README.txt").write_text(_readme(design, csv_names), encoding="utf-8")
         (temp_dir / "LICENSE.txt").write_text(_license(design["title"]), encoding="utf-8")
         names = [workbook, letter_workbook, csv_zip] + csv_names + ["cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
                                           "README.txt", "LICENSE.txt"]
+        names += design['guide'](temp_dir, workbook) if design.get('guide') else []
         if design.get('printable', True):
             import pdf_design
             import pdf_themes
@@ -434,66 +560,105 @@ def start_here(title: str, steps: List[str], extra: Optional[List[str]] = None) 
 
 
 def example_tab(design):
-    """A separate, reproducible worked example; no amounts typed into buyer inputs."""
-    source = next((t for t in design['tabs'] if t['type'] == 'table'), None)
-    if source is None:
-        return form_tab('Example', [('Sample only - not your records', 'title'),
-                                    ('Main input tabs start blank. Make a copy before entering your records.', 'text')])
-    lines = [('Sample only - not your records', 'title'),
-             ('These made-up rows demonstrate ' + source['name'] + '. Main input tabs are blank.', 'text'),
-             (' | '.join(c['name'] for c in source['columns']), 'head')]
-    # Form cells start at column B; each sample shows the actual column name and
-    # the corresponding entered type. The example remains isolated from totals.
-    for c in source['columns']:
-        if c['formula']:
-            continue
-        if c['kind'] == DATE:
-            formula = '=DATE(2027,1,8)'
-        elif c['kind'] in (MONEY, NUMBER):
-            formula = '=LEN("Sample")'
-        else:
-            sample = c['options'][0] if c['options'] else 'Sample ' + c['name']
-            formula = '="' + sample.replace('"', '""') + '"'
-        lines.append(('Sample ' + c['name'], 'row', [(c['kind'], formula)]))
-    lines += [('Sample calculation (length of sample text)', 'row', [(NUMBER, '=LEN("Sample")*2')]),
-              ('Sample cells are examples only and are excluded from all main totals.', 'text')]
-    return form_tab('Example', lines, widths=(60, 24))
+    """A filled copy of the main log: made-up rows, the same formulas, never part of a total."""
+    import sheet_samples
+    made = sheet_samples.example_tab(design)
+    return made or form_tab('Example', [('Sample only - not your records', 'title'),
+                                        ('Main input tabs start blank. Make a copy before entering your records.', 'text')])
 
 
 def dashboard_tab(design):
-    """A real date-filtered dashboard over this pack's transaction input table."""
-    tables = [t for t in design['tabs'] if t['type'] == 'table' and t['rows'] >= 100
-              and any(c['kind'] == DATE for c in t['columns'])
-              and any(c['kind'] == MONEY and not c['formula'] for c in t['columns'])]
+    """Month and year choice, key numbers, the year by month, top five names and two charts over this pack's own log."""
+    import deep_sheets
+    import sheet_polish as look
+    logs = [t for t in design['tabs'] if t['type'] == 'table' and t['rows'] >= 100 and any(c['kind'] == DATE for c in t['columns'])]
+    tables = [t for t in logs if any(c['kind'] == MONEY and not c['formula'] for c in t['columns'])]
     if not tables:
         return None
-    source = tables[0]
-    date = rng(source, next(c['name'] for c in source['columns'] if c['kind'] == DATE))
-    amounts = [c['name'] for c in source['columns'] if c['kind'] == MONEY and not c['formula']][:3]
-    lines = [('Dashboard', 'title'), ('', 'blank'), ('Month', 'input', MONTHS), ('Year', 'input'),
-             ('Type a year and choose a month. The chart shows all months in that year.', 'text'),
-             ('All records - ' + source['name'], 'head', ['Total'])]
-    for name in amounts:
-        lines.append((name, 'row', [(MONEY, '=SUM(' + rng(source, name) + ')')]))
-    lines.append(('Selected month - ' + source['name'], 'head', ['Total']))
-    # MATCH must receive cells, not a comma-delimited scalar string. A visible
-    # month table below doubles as the validated chart's category source.
-    selected = len(lines) + 1
-    lines.append((amounts[0], 'row', [(MONEY, '')]))
-    lines.append(('Month', 'head', [amounts[0]]))
-    first = len(lines) + 1
-    last = first + 11
-    month_range = f'$A${first}:$A${last}'
-    start = f'DATE($B$4,MATCH($B$3,{month_range},0),1)'
-    amount = rng(source, amounts[0])
-    formula = f'=IF(OR($B$3="",N($B$4)<=0),"",SUMIFS({amount},{date},">="&{start},{date},"<"&EDATE({start},1)))'
-    lines[selected - 1] = (amounts[0], 'row', [(MONEY, formula)])
+    source, cells, merges = tables[0], {}, ['A1:F1', 'A2:F2']
+    put = lambda r, c, value, style, formula=None: cells.__setitem__((r, c), (value, style, formula))
+    dates = lambda t: rng(t, next(c['name'] for c in t['columns'] if c['kind'] == DATE and not c['formula']))
+    typed = [(t, c['name']) for t in tables for c in t['columns'] if c['kind'] == MONEY and not c['formula']]
+    shown = [x for x in typed if x[0] is source][:3]      # the log first, then one amount of each other log
+    for t in tables[1:]:
+        own = [c for c in typed if c[0] is t and not re.search(r'(?i)budget|plan', c[1])]
+        shown += own[:1] if len(shown) < 4 else []
+    count = {}
+    for _, name in shown:
+        count[name] = count.get(name, 0) + 1
+    short = lambda words: re.sub(r'^Amount (?=\w)', '', words)
+    label = lambda x: short(x[1]) if count[x[1]] == 1 and x[0] is source else f'{x[0]["name"]}' if count[x[1]] > 1 or x[1] in ('Amount', 'Actual') else short(x[1])
+    total = lambda x, start, end: f'SUMIFS({rng(*x)},{dates(x[0])},">="&{start},{dates(x[0])},"<"&{end})'
+    first, last = 11, 22
+    pick = f'MATCH($B$3,$A${first}:$A${last},0)'
+    chosen = f'DATE($B$4,{pick},1)'
+    ready = lambda formula: f'IF(OR($B$3="",N($B$4)<=0),"",{formula})'
+    put(1, 0, 'Dashboard', look.S_BAND)
+    put(2, 0, 'Choose the month and type the year in the yellow cells. Everything else fills in by itself.', look.S_NOTE)
+    put(3, 0, 'Month', S_BOLD); put(3, 1, 'January', look.S_CHOICE)
+    put(4, 0, 'Year', S_BOLD); put(4, 1, deep_sheets.default_year({'name': design['title']}), look.S_CHOICE)
+    main = shown[0]
+    cards = [(f'{label(main)}: this month', look.S_KPI_MONEY, ready(total(main, chosen, f'EDATE({chosen},1)'))),
+             (f'{label(main)}: all years', look.S_KPI_MONEY, f'SUM({rng(*main)})'),
+             (f'{label(main)}: this year', look.S_KPI_MONEY, f'SUM($B${first}:$B${last})'),
+             ('Best month', look.S_KPI_TEXT, f'IF(MAX($B${first}:$B${last})<=0,"None yet",INDEX($A${first}:$A${last},MATCH(MAX($B${first}:$B${last}),$B${first}:$B${last},0)))')]
+    if len(shown) > 1:
+        cards.append((f'{label(shown[1])}: this year', look.S_KPI_MONEY, f'SUM($C${first}:$C${last})'))
+    cards.append((f'Rows in {source["name"]}', look.S_KPI_NUM, f'COUNT({dates(source)})'))
+    cards += [(None, look.S_KPI_NUM, None)] * (6 - len(cards))
+    for c, (words, style, formula) in enumerate(cards):
+        put(6, c, words, look.S_KPI_LABEL); put(7, c, None, style, formula)
+
+    def section(r, words):
+        for c in range(6):
+            put(r, c, words if not c else None, look.S_SECTION)
+        merges.append(f'A{r}:F{r}')
+    section(9, 'The year by month')
+    for c, head in enumerate(['Month'] + [label(x) for x in shown]):
+        put(10, c, head, look.S_CALC_HEADER)
     for m, month in enumerate(MONTHS, 1):
-        lines.append((month, 'row', [(MONEY, f'=IF(N($B$4)<=0,"",' + sum_in_month(amount, date, '$B$4', m) + ')')]))
-    tab = form_tab('Dashboard', lines, widths=(40, 22))
-    tab['chart'] = {'title': source['name'] + ' by month', 'categories': f'Dashboard!$A${first}:$A${last}',
-                    'values': f'Dashboard!$B${first}:$B${last}', 'row': last + 2}
-    return tab
+        put(first + m - 1, 0, month, look.S_SHOW_TEXT)
+        for c, x in enumerate(shown, 1):
+            put(first + m - 1, c, None, S_MONEY, f'IF(N($B$4)<=0,"",{total(x, f"DATE($B$4,{m},1)", f"DATE($B$4,{m + 1},1)")})')
+    put(last + 1, 0, 'Whole year', look.S_SHOW_BOLD)
+    for c in range(1, len(shown) + 1):
+        put(last + 1, c, None, S_MONEY, f'SUM({_col(c)}{first}:{_col(c)}{last})')
+    charts = [{'title': f'{label(main)} by month', 'categories': f'Dashboard!$A${first}:$A${last}', 'values': f'Dashboard!$B${first}:$B${last}',
+               'col': 7, 'row': 2, 'to_col': 15, 'to_row': 15}]
+    menus = [(x, c) for x in shown for c in x[0]['columns'] if c['options'] or c['validation']]
+    group = max(menus, key=lambda g: (len(g[1]['options']) or 9) > 3) if menus else None      # two words make no top five
+    if group:
+        x, column = group
+        names = [f'"{o}"' for o in column['options']][:20]
+        if not names:
+            sheet, area = column['validation'].split('!')
+            letter_, start, end = re.fullmatch(r'\$?([A-Z]+)\$?(\d+):\$?[A-Z]+\$?(\d+)', area).groups()
+            names = [f'{sheet}!${letter_}${r}' for r in range(int(start), min(int(end), int(start) + 39) + 1)]
+        top, full = 27, 36
+        end = full + len(names) - 1
+        section(top - 2, f'Top 5: {column["name"]} ({label(x)}, this year)')
+        section(full - 2, f'All: {column["name"]}')
+        for r in (top - 1, full - 1):
+            for c, head in enumerate((column['name'], label(x), 'Share')):
+                put(r, c, head, look.S_CALC_HEADER)
+        put(full - 1, 3, 'Order', look.S_CALC_HEADER)
+        order = f'$D${full}:$D${end}'
+        for k, name in enumerate(names):
+            r = full + k
+            put(r, 0, None, look.S_CALC_TEXT, name if name[0] == '"' else f'IF({name}="","",{name})')
+            put(r, 1, None, S_MONEY, f'IF(OR($A{r}="",N($B$4)<=0),"",SUMIFS({rng(*x)},{rng(x[0], column["name"])},$A{r},{dates(x[0])},">="&DATE($B$4,1,1),{dates(x[0])},"<"&DATE($B$4+1,1,1)))')
+            put(r, 2, None, look.S_PCT, f'IF(OR($A{r}="",SUM($B${full}:$B${end})<=0),"",N($B{r})/SUM($B${full}:$B${end}))')
+            put(r, 3, None, look.S_NOTE, f'IF(N($B{r})<=0,"",$B{r}-{k + 1}/10000000)')
+        for k in range(5):
+            for c, (letter_, style) in enumerate((('A', look.S_CALC_TEXT), ('B', S_MONEY), ('C', look.S_PCT))):
+                put(top + k, c, None, style, f'IFERROR(INDEX(${letter_}${full}:${letter_}${end},MATCH(LARGE({order},{k + 1}),{order},0)),"")')
+        charts.append({'title': f'Top 5: {column["name"]}', 'categories': f'Dashboard!$A${top}:$A${top + 4}', 'values': f'Dashboard!$B${top}:$B${top + 4}',
+                       'bars': True, 'col': 7, 'row': 16, 'to_col': 15, 'to_row': 30})
+    elif len(shown) > 1:
+        charts.append({'title': f'{label(shown[1])} by month', 'categories': f'Dashboard!$A${first}:$A${last}', 'values': f'Dashboard!$C${first}:$C${last}',
+                       'col': 7, 'row': 16, 'to_col': 15, 'to_row': 30})
+    return cells_tab('Dashboard', cells, [24, 20, 20, 20, 20, 20, 3], 'calculated', validations=[('B3', MONTHS)], merges=merges, charts=charts,
+                     number_limits=[('B4', 1901, 2199)], heights={1: 30, 7: 28})
 
 
 def row_of(tab: Dict[str, Any], label: str) -> int:

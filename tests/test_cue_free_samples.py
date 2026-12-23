@@ -32,7 +32,8 @@ class CoworkSamples(ReadyPacksFixture):
         self.client.create_product.side_effect = lambda **kw: {'id': kw['permalink'], 'url': 'https://example.gumroad.com/l/' + kw['permalink']}
         source = next(p for p in self.products.iterdir() if p.is_dir() and list(p.glob('*.xlsx')))
         names = [n for n, _rows in mockups._xlsx_sheets(next(source.glob('*.xlsx')))]
-        self.tab = next(n for n in names if n.lower() != 'instructions')
+        helpers = {'start here', 'dashboard', 'settings', 'example', 'instructions'}      # T1-B: pages without a buyer's table
+        self.tab = next(n for n in names if n.lower() not in helpers)
 
     def sample(self):
         with patch.dict(sample_tab.SPECS, {'pack-31': self.tab}):

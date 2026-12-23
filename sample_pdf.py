@@ -151,7 +151,10 @@ def content_pages(source):
 
 def make(source,destination,title,link='',content_count=3):
     source=Path(source)
-    pdfs=sorted(source.glob('*.pdf'),key=lambda p:(not p.name.endswith('-A4.pdf'),p.name))
+    # T1-B-6: the PDF guide of a workbook explains it; the sample shows the workbook's own tabs.
+    from file_facts import workbook_guides
+    guides=workbook_guides(p.name for p in source.iterdir())
+    pdfs=sorted((p for p in source.glob('*.pdf') if p.name not in guides),key=lambda p:(not p.name.endswith('-A4.pdf'),p.name))
     if pdfs:
         pages=pdf_pages(pdfs[0])
         if len(pages)<3:raise ValueError('Source PDF has fewer than three pages')

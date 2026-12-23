@@ -15,7 +15,8 @@ def design(spec=None):
     def quarter(row):
         return f'=IF(ISNUMBER(A{row}),"Q"&ROUNDUP(MONTH(A{row})/3,0),"")'
     income = ms.table_tab('Income', [ms.col('Date received', ms.DATE), ms.col('Client', width=24),
-        ms.col('Description', width=30), ms.col('Amount', ms.MONEY), ms.col('Quarter', formula=quarter)], ROWS)
+        ms.col('Description', width=30), ms.col('Amount', ms.MONEY), ms.col('Quarter', formula=quarter),
+        ms.col('Paid by', options=['Bank transfer', 'Card', 'Cash', 'Other'])], ROWS)
     expenses = ms.table_tab('Expenses', [ms.col('Date paid', ms.DATE), ms.col('Payee', width=24),
         ms.col('Category', options=CATEGORIES), ms.col('Amount', ms.MONEY), ms.col('Quarter', formula=quarter)], ROWS)
     settings = ms.form_tab('Settings', [('Settings', 'title'), ('', 'blank'),

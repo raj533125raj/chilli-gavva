@@ -116,8 +116,9 @@ class FallbackSpecs(unittest.TestCase):
         clients = [t for t in texts.values() if ">Email<" in t]
         self.assertTrue(clients)
         self.assertNotIn(">TOTAL<", clients[0])
-        invoices = [t for t in texts.values() if ">Client<" in t and ">Amount<" in t]
-        self.assertIn(">TOTAL<", invoices[0])      # money tables keep their real SUM row
+        # T1-B: no TOTAL row in the way of new rows any more; the Dashboard adds the money table up.
+        dashboard = [t for t in texts.values() if ">Dashboard<" in t and "SUMIFS(" in t]
+        self.assertTrue(any("'Invoices'!" in t for t in dashboard), "money tables keep their real sums")
 
 
 class StuckItemsMoveBack(Base):

@@ -142,18 +142,19 @@ class FileTypeTests(Base):
         self.assert_common_files(folder)
         parts = xml_parts(os.path.join(folder, "freelancer-budget.xlsx"))
         names = [s.get("name") for s in parts["xl/workbook.xml"].iter(f"{{{NS['m']}}}sheet")]
-        self.assertEqual(names, ["Instructions", "Dashboard", "Income Log", "Bills"])
+        # T1-B: the deep workbook; the draft's own tabs keep their names, 300 rows are ready for the buyer.
+        self.assertEqual(names, ["Start Here", "Dashboard", "Income Log", "Bills", "Settings", "Example", "Instructions"])
         income = parts["xl/worksheets/sheet3.xml"]
         formulas = [f.text for f in income.iter(f"{{{NS['m']}}}f")]
-        self.assertIn("SUM(C2:C3)", formulas)
         self.assertTrue(any("OVERDUE" in f and "TODAY()" in f for f in formulas))
-        self.assertTrue(any(f.startswith("N(F2)+") for f in formulas))  # running balance
+        self.assertIn('IF(C301="","",SUM(C$2:C301))', formulas)  # running total down to the last row
         self.assertIsNotNone(income.find(".//m:pane[@state='frozen']", NS))
         self.assertIsNotNone(income.find(".//m:dataValidation", NS))
         dash = [f.text for f in parts["xl/worksheets/sheet2.xml"].iter(f"{{{NS['m']}}}f")]
-        self.assertIn("'Income Log'!C5", dash)
-        values = [v.text for v in income.iter(f"{{{NS['m']}}}v")]
-        self.assertIn("1200.0", values)  # "1,200" became a real number
+        self.assertTrue(any(f.startswith("SUMIFS('Income Log'!$C$2:$C$301") for f in dash))
+        example = parts["xl/worksheets/sheet6.xml"]
+        numbers = [c for c in example.iter(f"{{{NS['m']}}}c") if c.get("t") is None and c.find("m:v", NS) is not None]
+        self.assertGreater(len(numbers), 12)  # dates and amounts of the filled rows are real numbers
 
     def test_planner_pdfs_a4_and_letter(self):
         folder = self.build_one("ADHD Planners Agent")

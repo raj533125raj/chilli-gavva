@@ -36,8 +36,8 @@ class Built(unittest.TestCase):
         folder = self.build("Budget Sheets Agent", "Wedding Budget Planner")
         report = buyer_complaints.check(folder, "sheets")
         self.assertTrue(buyer_complaints.passed(report), report)
-        self.assertEqual(set(report["checks"]), {"how_to", "no_extra_app", "sheets_file"})
-        self.assertEqual(buyer_complaints.line(report), "complaints 3/3")
+        self.assertEqual(set(report["checks"]), {"how_to", "no_extra_app", "sheets_file", "print_note", "print_test", "sizes"})
+        self.assertEqual(buyer_complaints.line(report), "complaints 5/5")
 
     def test_planner_pack_passes_with_printing_line(self):
         folder = self.build("2027 Planners Agent", "2027 Self-Care Habit Tracker")

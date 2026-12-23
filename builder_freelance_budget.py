@@ -15,6 +15,7 @@ KEYWORDS = [
 DEFAULT_TITLE = "Freelancer Irregular Income Budget Spreadsheet"
 ENTRIES = 300
 EXPENSE_TYPES = ["Business", "Personal"]
+EXPENSE_CATEGORIES = ["Software", "Equipment", "Travel", "Groceries", "Housing", "Transport", "Health", "Fun", "Other"]
 
 
 def normalize_spec(spec: Any) -> Dict[str, Any]:
@@ -42,32 +43,32 @@ def design(spec: Any = None) -> Dict[str, Any]:
         ms.col("After Tax", ms.MONEY, 14, lambda r: f'=IF(D{r}="","",N(D{r})-N(E{r}))')], ENTRIES)
     expenses = ms.table_tab("Expenses", [
         ms.col("Date", ms.DATE, 14), ms.col("Type", ms.TEXT, 12, options=EXPENSE_TYPES),
-        ms.col("Category", ms.TEXT, 20), ms.col("Description", ms.TEXT, 28), ms.col("Amount", ms.MONEY, 14)],
+        ms.col("Category", ms.TEXT, 20, options=EXPENSE_CATEGORIES), ms.col("Description", ms.TEXT, 28), ms.col("Amount", ms.MONEY, 14)],
         ENTRIES)
     buffer = ms.table_tab("Buffer Fund", [
         ms.col("Date", ms.DATE, 14), ms.col("Added", ms.MONEY, 14), ms.col("Taken Out", ms.MONEY, 14),
         ms.col("Note", ms.TEXT, 30),
         ms.col("Balance", ms.MONEY, 14,
-               lambda r: f'=IF(AND(B{r}="",C{r}=""),"",SUM($B$2:B{r})-SUM($C$2:C{r}))')], 200)
+               lambda r: f'=IF(AND(B{r}="",C{r}=""),"",SUM($B$2:B{r})-SUM($C$2:C{r}))')], ENTRIES)
 
     inc_amt, inc_date = ms.rng(income, "Amount Received"), ms.rng(income, "Date Received")
     inc_tax, inc_after = ms.rng(income, "Set Aside for Tax"), ms.rng(income, "After Tax")
     exp_amt, exp_date, exp_type = ms.rng(expenses, "Amount"), ms.rng(expenses, "Date"), ms.rng(expenses, "Type")
 
     month_lines = [("Monthly", "title"), ("", "blank"),
-                   ("Month (2027)", "head", ["Income", "Tax Set Aside", "Business Costs", "Personal Spending",
+                   ("Month", "head", ["Income", "Tax Set Aside", "Business Costs", "Personal Spending",
                                              "Left Over"])]
     first = len(month_lines) + 1
     for m, month in enumerate(ms.MONTHS, 1):
         r = first + m - 1
         month_lines.append((month, "row", [
-            (ms.MONEY, "=" + ms.sum_in_month(inc_amt, inc_date, 2027, m)),
-            (ms.MONEY, "=" + ms.sum_in_month(inc_tax, inc_date, 2027, m)),
-            (ms.MONEY, "=" + ms.sum_in_month(exp_amt, exp_date, 2027, m, f',{exp_type},"Business"')),
-            (ms.MONEY, "=" + ms.sum_in_month(exp_amt, exp_date, 2027, m, f',{exp_type},"Personal"')),
+            (ms.MONEY, "=" + ms.sum_in_month(inc_amt, inc_date, ms.YEAR_CELL, m)),
+            (ms.MONEY, "=" + ms.sum_in_month(inc_tax, inc_date, ms.YEAR_CELL, m)),
+            (ms.MONEY, "=" + ms.sum_in_month(exp_amt, exp_date, ms.YEAR_CELL, m, f',{exp_type},"Business"')),
+            (ms.MONEY, "=" + ms.sum_in_month(exp_amt, exp_date, ms.YEAR_CELL, m, f',{exp_type},"Personal"')),
             (ms.MONEY, f"=B{r}-C{r}-D{r}-E{r}")]))
     last = first + 11
-    month_lines.append(("Change 2027 in these formulas to reuse the sheet next year.", "text"))
+    month_lines.append(("The year comes from the yellow Year cell on the Dashboard tab.", "text"))
     monthly = ms.form_tab("Monthly", month_lines, widths=(18, 16, 16, 16, 18, 16))
     inc_months = f"Monthly!$B${first}:$B${last}"
 

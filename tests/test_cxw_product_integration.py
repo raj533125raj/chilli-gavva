@@ -76,11 +76,11 @@ class EvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             builder_biz_sheets.build({}, temp)
             with zipfile.ZipFile(Path(temp)/'biz_sheets.xlsx') as book:
-                root = ET.fromstring(book.read('xl/worksheets/sheet6.xml'))
+                root = ET.fromstring(book.read('xl/worksheets/sheet7.xml'))     # Monthly Summary
             formulas = {c.get('r'): c.find('{*}f').text for c in root.findall('.//{*}c') if c.find('{*}f') is not None}
             for row in range(2, 14):
-                self.assertIn('Orders!G', formulas['D'+str(row)])
-                self.assertIn('Expenses!D', formulas['D'+str(row)])
+                self.assertIn("'Orders'!$G", formulas['D'+str(row)])
+                self.assertIn("'Expenses'!$D", formulas['D'+str(row)])
                 # OOXML stores formulas without the leading "=" (CCA-1 fixed the writer; Excel needs it so)
                 self.assertEqual(formulas['E'+str(row)], 'C'+str(row)+'-D'+str(row))
 

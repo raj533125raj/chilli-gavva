@@ -28,7 +28,7 @@ def design(spec=None):
         return ms.table_tab(name, [ms.col('Name', width=28), ms.col('Target', ms.MONEY), ms.col('Target Date', ms.DATE),
                                   ms.col('Saved', ms.MONEY, formula=lambda r: f'=IF(A{r}="","",SUMIFS({amount},{names},A{r},{types},"{kind}"))'),
                                   ms.col('Remaining', ms.MONEY, formula=lambda r: f'=IF(A{r}="","",MAX(0,N(B{r})-N(D{r})))'),
-                                  ms.col('Progress %', ms.NUMBER, formula=lambda r: f'=IF(N(B{r})<=0,"",MIN(100,MAX(0,N(D{r})/B{r}*100)))')], 20)
+                                  ms.col('Progress %', ms.NUMBER, formula=lambda r: f'=IF(N(B{r})<=0,"",MIN(100,MAX(0,N(D{r})/B{r}*100)))')], 200)
     sinking, saving = goals('Sinking Funds', 'Sinking fund'), goals('Savings Goals', 'Savings goal')
     annual = [('Annual Overview', 'title'), ('', 'blank'),
               ('Month', 'head', ['Income', 'Bills planned', 'Bills actual', 'Spending planned', 'Spending actual', 'Saved', 'Left'])]

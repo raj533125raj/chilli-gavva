@@ -44,14 +44,15 @@ class DashboardTests(unittest.TestCase):
                     seed[source, column + '3'] = 43
                     book.reset(seed)
                     self.assertEqual(book.cell('Dashboard', selected_ref), 43)
-                    book.reset()
-                    self.assertIn(book.cell('Dashboard', selected_ref), (None, ''))
+                    book.reset()                     # an empty workbook opens with a clean zero, never an error
+                    self.assertIn(book.cell('Dashboard', selected_ref), (None, '', 0))
                     for name in (fmt + '.xlsx', fmt + '-letter.xlsx'):
                         self.assertIn(name, files)
                         with zipfile.ZipFile(Path(tmp) / name) as archive:
                             chart = ET.fromstring(archive.read('xl/charts/chart1.xml'))
                             formulas = [n.text for n in chart.iter(Q + 'f')]
                             self.assertEqual(len(formulas), 2)
+                            self.assertIn('xl/charts/chart2.xml', archive.namelist())
                             self.assertTrue(all(f.startswith('Dashboard!') for f in formulas))
                             for f in formulas:
                                 owner, cells = f.split('!')

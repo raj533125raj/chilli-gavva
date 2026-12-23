@@ -61,12 +61,13 @@ class SheetPolishTests(unittest.TestCase):
                 start = [c['value'] for (s, _), c in book.cells.items() if s == 'Start Here' and isinstance(c['value'], str)]
                 self.assertEqual(sum(t[:2] in ('1.', '2.', '3.') for t in start), 3)
                 self.assertTrue(any('Sample' in str(c['value']) for (s, _), c in book.cells.items() if s == 'Example'))
-                for (s, _), cell in book.cells.items():
-                    if s != 'Example' and cell['style'] >= 18:
+                choices = {('Dashboard', 'B3'), ('Dashboard', 'B4')}     # the month and the year to look at, never an amount
+                for (s, ref), cell in book.cells.items():
+                    if s != 'Example' and (s, ref) not in choices and book.is_input(cell):
                         self.assertIsNone(cell['value'], (fmt, s, cell))
                 values, errors = book.calculate()
                 self.assertEqual(errors, [], (fmt, errors))
-                self.assertTrue(any(s == 'Example' for s, _ in values))
+                self.assertGreaterEqual(sum(s == 'Example' and c['value'] is not None for (s, _), c in book.cells.items()), 40)
 
 
 if __name__ == '__main__':

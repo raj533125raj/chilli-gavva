@@ -45,11 +45,11 @@ class UploadReadyTests(unittest.TestCase):
         folder = self.build(spec)
         self.assertEqual(spec, original, "Building must not mutate caller-owned specs")
         self.assertEqual(len(list((self.root / "builds").iterdir())), 1)
-        self.assertEqual(len(list(folder.glob("*.pdf"))), 2)
+        self.assertEqual(len([p for p in folder.glob("*.pdf") if "-guide-" not in p.name]), 2)
         self.assertEqual(len(list(folder.glob("*.xlsx"))), 1)
         body = (folder / "listing.md").read_text()
         self.assertIn("## What you get", body)
-        self.assertIn("tabs: Instructions, Ledger, Bills", body)
+        self.assertIn("tabs: Start Here, Dashboard, Ledger, Bills", body)
         self.assertNotIn("Price:", body)
         upload_pack._check_money(body, "listing")
         verdict = truth_check.check(str(folder))
@@ -58,7 +58,7 @@ class UploadReadyTests(unittest.TestCase):
         with zipfile.ZipFile(pack / "product.zip") as archive:
             self.assertIsNone(archive.testzip())
             self.assertEqual(set(archive.namelist()), {p.name for p in folder.iterdir()
-                             if p.suffix in (".pdf", ".xlsx") or p.name in ("README.md", "LICENSE.txt")})
+                             if p.suffix in (".pdf", ".xlsx", ".zip") or p.name in ("README.md", "LICENSE.txt")})
         self.assertIn("Price: set by owner", (pack / "checklist.txt").read_text())
         self.assertNotIn("Price:", (pack / "listing.txt").read_text())
 
@@ -78,16 +78,16 @@ class UploadReadyTests(unittest.TestCase):
                 self.assertTrue((upload_pack.make(folder, self.root / "packs") / "product.zip").is_file())
 
     def test_single_formats_stay_single(self):
-        for name, extensions in (("weekly-planner", {".pdf"}), ("pricing-calculator", {".xlsx"})):
+        for name, extensions in (("weekly-planner", {".pdf"}), ("pricing-calculator", {".xlsx"})):      # T1-B: beside its own PDF guide
             with self.subTest(name=name):
                 folder = self.build(bible(name))
-                self.assertEqual({p.suffix for p in folder.iterdir() if p.suffix in (".pdf", ".xlsx")}, extensions)
+                self.assertEqual({p.suffix for p in folder.iterdir() if p.suffix in (".pdf", ".xlsx") and "-guide-" not in p.name}, extensions)
 
     def test_sheets_primary_spec_with_pages_also_builds_both(self):
         spec = bible()
         spec["kind"] = "sheets"
         folder = self.build(spec)
-        self.assertEqual(len(list(folder.glob("*.pdf"))), 2)
+        self.assertEqual(len([p for p in folder.glob("*.pdf") if "-guide-" not in p.name]), 2)
         self.assertEqual(len(list(folder.glob("*.xlsx"))), 1)
         self.assertEqual(truth_check.check(str(folder))["verdict"], "ready")
 
@@ -156,6 +156,8 @@ class UploadReadyTests(unittest.TestCase):
         facts = pb._delivery_facts(str(folder))
         for body in ((folder / "listing.md").read_text(), launch_pack._format_launch_listing(spec, facts["files"], facts)):
             self.assertNotIn("999", body)
+            for guide in ("-guide-A4.pdf", "PDF guide with pictures of the workbook in A4 and US Letter"):     # true: these two files exist
+                body = body.replace(guide, "")
             self.assertNotIn("A4", body)
             self.assertNotIn("US Letter", body)
         self.assertEqual(facts["pdf_sizes"], [])
@@ -188,7 +190,7 @@ class UploadReadyTests(unittest.TestCase):
         folder = self.root / "builds" / result["folder"]
         body = (folder / "listing.md").read_text()
         self.assertIn("## What you get", body)
-        self.assertIn("tabs: Instructions, Ledger, Bills", body)
+        self.assertIn("tabs: Start Here, Dashboard, Ledger, Bills", body)
         self.assertIn(".xlsx", body)
         self.assertIn(".pdf", body)
         self.assertEqual(truth_check.check(str(folder))["verdict"], "ready")

@@ -29,6 +29,14 @@ def https_url(value):
         return False
 
 
+def has_file(product, name, size):
+    """True when the store's own list shows exactly one file with this name (with or without .zip) and size."""
+    files = product.get('files') if isinstance(product, dict) else None
+    if not isinstance(files, list) or len(files) != 1 or not isinstance(files[0], dict):
+        return False
+    return files[0].get('name') in (name, Path(name).stem) and files[0].get('size') == size
+
+
 class Client:
     def __init__(self, token, *, opener=None, sleep=time.sleep, timeout=30):
         self._token = str(token or '').strip()
@@ -200,6 +208,29 @@ class Client:
         suffix = '/thumbnail' if thumbnail else '/covers'
         return self._request('POST', '/products/' + parse.quote(product_id, safe='') + suffix,
                              {'signed_blob_id': signed_id}, retry=False)
+
+    def replace_files(self, product_id, path, name):
+        """T1-H-1: the product's whole file list becomes this one file; returns the product as it is read back.
+
+        The write is sent once. When its answer is lost the error carries `sent = True`: the file may already be
+        live, so the caller looks again later and never repeats it blindly."""
+        path = Path(path)
+        if not isinstance(product_id, str) or not product_id.strip() or not name or '/' in name:
+            raise APIError('Product id leda file name ledu')
+        file_url = self.upload_file(path)
+        size = path.stat().st_size
+        try:
+            self._request('PUT', '/products/' + parse.quote(product_id, safe=''),
+                          {'files': [{'url': file_url, 'display_name': name}]}, retry=False)
+            product = self.get_product(product_id)
+        except APIError as exc:
+            exc.sent = exc.status is None or exc.status >= 500 or exc.status == 429
+            raise
+        if not has_file(product, name, size):
+            failure = APIError('Kotha file name/size match kaaledu')
+            failure.sent = True
+            raise failure
+        return product
 
     def add_cover(self, product_id, url):
         if not https_url(url):

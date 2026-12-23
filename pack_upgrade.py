@@ -266,7 +266,9 @@ def draw_page(kind, size, style, footer, number, total, steps=(), titles=()):
 
 def _pdf_pairs(folder):
     names = sorted(n for n in os.listdir(folder) if n.endswith(".pdf"))
-    return [n for n in names if re.search(r"-(A4|Letter)\.pdf$", n)]
+    import file_facts
+    guides = file_facts.workbook_guides(os.listdir(folder))              # a workbook's guide is not a planner
+    return [n for n in names if re.search(r"-(A4|Letter)\.pdf$", n) and n not in guides]
 
 
 def recorded_style(data):
@@ -382,12 +384,13 @@ def upgrade_upload_pack(pack_dir):
         if (inner / "listing.txt").is_file():
             shutil.copy2(inner / "listing.txt", pack_dir / "listing.txt")
             (inner / "listing.txt").unlink()
+        import product_builder
         new_zip = pack_dir / "product.zip.new"
         with zipfile.ZipFile(new_zip, "w", zipfile.ZIP_DEFLATED) as z:
             for name in names:
                 if name.endswith("/"):
                     continue
-                z.write(tmp / name, name)
+                product_builder.zip_file(z, tmp / name, name)
         os.replace(new_zip, archive)
         return result
     finally:

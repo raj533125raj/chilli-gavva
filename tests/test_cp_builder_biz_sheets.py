@@ -41,8 +41,9 @@ class BizSheetsBuilderTests(unittest.TestCase):
 
     def test_all_expected_files_exist(self):
         expected = {
-            "biz_sheets.xlsx", "Start_Here.csv", "Orders.csv", "Inventory.csv",
-            "Customers.csv", "Expenses.csv", "Monthly_Summary.csv",
+            "biz_sheets.xlsx", "biz_sheets-letter.xlsx", "biz_sheets-csv-tabs.zip", "biz_sheets-guide-A4.pdf",
+            "biz_sheets-guide-Letter.pdf", "Start_Here.csv", "Dashboard.csv", "Orders.csv", "Inventory.csv",
+            "Customers.csv", "Expenses.csv", "Monthly_Summary.csv", "Settings.csv", "Example.csv", "Instructions.csv",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }
@@ -60,7 +61,7 @@ class BizSheetsBuilderTests(unittest.TestCase):
                 self.assertIn(f'name="{tab}"', workbook)
             sheet_xml = "\n".join(
                 archive.read(f"xl/worksheets/sheet{i}.xml").decode("utf-8")
-                for i in range(1, 7)
+                for i in range(1, 11)
             )
             self.assertIn("<f>", sheet_xml)
             self.assertIn("Stock Left", sheet_xml)
@@ -68,7 +69,7 @@ class BizSheetsBuilderTests(unittest.TestCase):
 
     def test_inventory_formula_references_stock_columns(self):
         with zipfile.ZipFile(self.tmp / "biz_sheets.xlsx") as archive:
-            xml = archive.read("xl/worksheets/sheet3.xml").decode("utf-8")
+            xml = archive.read("xl/worksheets/sheet4.xml").decode("utf-8")
             self.assertIn("B2", xml)
             self.assertIn("C2", xml)
             self.assertIn("D2", xml)
@@ -76,9 +77,9 @@ class BizSheetsBuilderTests(unittest.TestCase):
 
     def test_monthly_summary_profit_formula_references_sales_and_costs(self):
         with zipfile.ZipFile(self.tmp / "biz_sheets.xlsx") as archive:
-            xml = archive.read("xl/worksheets/sheet6.xml").decode("utf-8")
-            self.assertIn("Orders!F", xml)
-            self.assertIn("Orders!G", xml)
+            xml = archive.read("xl/worksheets/sheet7.xml").decode("utf-8")
+            self.assertIn("'Orders'!$F", xml)
+            self.assertIn("'Orders'!$G", xml)
             self.assertIn("<f>C2-D2</f>", xml)   # OOXML formulas carry no leading "=" (CCA-1)
 
     def test_registry_classifies_bakery_spreadsheet(self):
@@ -102,9 +103,10 @@ class BizSheetsBuilderTests(unittest.TestCase):
         manifest = json.loads((self.tmp / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["format"], builder_biz_sheets.FORMAT)
         self.assertEqual(manifest["tabs"], [
-            "Start Here", "Orders", "Inventory", "Customers", "Expenses", "Monthly Summary",
+            "Start Here", "Dashboard", "Orders", "Inventory", "Customers", "Expenses", "Monthly Summary",
+            "Settings", "Example", "Instructions",
         ])
-        self.assertEqual(len(manifest["csv_tabs"]), 6)
+        self.assertEqual(len(manifest["csv_tabs"]), 10)
 
     def test_readme_opens_in_excel_and_sheets(self):
         text = (self.tmp / "README.txt").read_text(encoding="utf-8")
@@ -113,7 +115,7 @@ class BizSheetsBuilderTests(unittest.TestCase):
 
     def test_every_tab_has_a_matching_csv_header(self):
         csv_headers = {
-            "Start_Here.csv": "Small Business Workbook",
+            "Start_Here.csv": "Small Business Order",
             "Orders.csv": "Order Date",
             "Inventory.csv": "Item",
             "Customers.csv": "Customer",
@@ -126,8 +128,8 @@ class BizSheetsBuilderTests(unittest.TestCase):
 
     def test_formula_cells_exist_for_inventory_and_monthly_profit(self):
         with zipfile.ZipFile(self.tmp / "biz_sheets.xlsx") as archive:
-            inventory = archive.read("xl/worksheets/sheet3.xml").decode("utf-8")
-            monthly = archive.read("xl/worksheets/sheet6.xml").decode("utf-8")
+            inventory = archive.read("xl/worksheets/sheet4.xml").decode("utf-8")
+            monthly = archive.read("xl/worksheets/sheet7.xml").decode("utf-8")
             self.assertGreaterEqual(inventory.count("<f>"), 100)
             self.assertGreaterEqual(monthly.count("<f>"), 48)
 

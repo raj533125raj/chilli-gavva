@@ -40,13 +40,12 @@ def design(spec: Any = None) -> Dict[str, Any]:
 
     def snowball(r):   # smallest balance left first; paid-off debts drop out; ties keep row order
         g = f"$G$2:$G${n}"
-        return (f'=IF(OR(A{r}="",N(G{r})<=0),"",SUMPRODUCT(ISNUMBER({g})*({g}>0)*({g}<G{r}))'
-                f'+SUMPRODUCT(ISNUMBER($G$2:G{r})*($G$2:G{r}>0)*($G$2:G{r}=G{r})))')
+        return f'=IF(OR(A{r}="",N(G{r})<=0),"",COUNTIFS({g},">0",{g},"<"&G{r})+COUNTIFS($G$2:G{r},G{r}))'
 
     def avalanche(r):  # highest interest rate first (an empty rate counts as 0); ties keep row order
-        g, c = f"$G$2:$G${n}", f"$C$2:$C${n}"
-        return (f'=IF(OR(A{r}="",N(G{r})<=0),"",SUMPRODUCT(ISNUMBER({g})*({g}>0)*(({c}+0)>N(C{r})))'
-                f'+SUMPRODUCT(ISNUMBER($G$2:G{r})*($G$2:G{r}>0)*(($C$2:C{r}+0)=N(C{r}))))')
+        g, c, upto_g, upto_c = f"$G$2:$G${n}", f"$C$2:$C${n}", f"$G$2:G{r}", f"$C$2:C{r}"
+        return (f'=IF(OR(A{r}="",N(G{r})<=0),"",COUNTIFS({g},">0",{c},">"&N(C{r}))+IF(N(C{r})>0,COUNTIFS({upto_g},">0",{upto_c},N(C{r})),'
+                f'COUNTIFS({upto_g},">0")-COUNTIFS({upto_g},">0",{upto_c},">0")))')
 
     def months(r):     # months left paying only the minimum (NPER), or a clear note
         return (f'=IF(OR(A{r}="",N(G{r})<=0),"",IF(N(D{r})<=0,"add a minimum payment",'
@@ -80,7 +79,7 @@ def design(spec: Any = None) -> Dict[str, Any]:
     plan_lines += [("", "blank"),
                    ("When order 1 is paid off it drops out and the next debt moves up: add its old minimum "
                     "to your extra payment (the snowball).", "text")]
-    plan = ms.form_tab("Payoff Plan", plan_lines, widths=(12, 28, 16, 16, 16, 24))
+    plan = ms.form_tab("Payoff Plan", plan_lines, widths=(36, 28, 16, 16, 16, 24))
 
     bal, left_r = f"Debts!$B$2:$B${n}", f"Debts!$G$2:$G${n}"
     summary_lines = [("Summary", "title"), ("", "blank"), ("Totals", "head", ["Value"]),
@@ -99,11 +98,11 @@ def design(spec: Any = None) -> Dict[str, Any]:
                      ("Next debt to focus on (your method)", "row",
                       [(ms.TEXT, "='Payoff Plan'!B7")]),
                      ("", "blank"), ("Paid per month", "head", ["Paid"])]
-    year = 2027
+    year = ms.YEAR_CELL
     for m, month in enumerate(ms.MONTHS, 1):
         summary_lines.append((month, "row", [(ms.MONEY, "=" + ms.sum_in_month(
             pay_amount, ms.rng(payments, "Date"), year, m))]))
-    summary_lines.append(("Change the year in these formulas to reuse the sheet next year.", "text"))
+    summary_lines.append(("The year comes from the yellow Year cell on the Dashboard tab.", "text"))
     summary = ms.form_tab("Summary", summary_lines, widths=(40, 26))
 
     start = ms.start_here(title, [
@@ -147,12 +146,14 @@ def _projection(method):
     """Monthly amortization with capped minimums, ordered extra payments and rollover.
 
     Columns B:U closing balances, V:AO minimums, AP:BI allocated extra,
-    BJ available extra after all minimums. Helper sheet is inspectable via Unhide.
+    BJ available extra after all minimums, BK:CD what is still owed after the minimum. Plain formulas only: a range
+    inside N() or an array inside SUMPRODUCT is read differently by Excel, Google Sheets and Numbers. Helper sheet is inspectable via Unhide.
     """
     from product_builder import _col
     rank = 'I' if method == 'Snowball' else 'J'
     headings = [f'Debt {i + 1}' for i in range(DEBTS)]
     headings += [f'Minimum {i + 1}' for i in range(DEBTS)] + [f'Extra {i + 1}' for i in range(DEBTS)] + ['Extra available']
+    headings += [f'Owed after minimum {i + 1}' for i in range(DEBTS)]
     lines = [('Month', 'head', headings)]
     lines.append(('Order', 'row', [(ms.NUMBER, f'=N(Debts!{rank}{i + 2})') for i in range(DEBTS)]))
     lines.append(('APR and starting minimums', 'row',
@@ -161,17 +162,19 @@ def _projection(method):
     lines.append(('Starting balance', 'row', [(ms.MONEY, f'=MAX(0,N(Debts!G{i + 2}))') for i in range(DEBTS)]))
     for month in range(1, PROJECTION_MONTHS + 1):
         row, previous = month + 4, month + 3
-        closing, minimum, extra = [], [], []
+        closing, minimum, extra, owed = [], [], [], []
         for i in range(DEBTS):
             balance, low, additional = _col(i + 1), _col(i + 21), _col(i + 41)
+            rest = _col(i + 62)
             need = f'N({balance}{previous})*(1+N({balance}$3)/1200)'
             minimum.append((ms.MONEY, f'=MIN(MAX(0,{need}),MAX(0,N({low}$3)))'))
-            ahead = f'SUMPRODUCT(($B$2:$U$2<{balance}$2)*($B$2:$U$2>0)*(N($B{previous}:$U{previous})*(1+N($B$3:$U$3)/1200)-N($V{row}:$AO{row})))'
-            extra.append((ms.MONEY, f'=IF(N({balance}$2)<=0,0,MIN(MAX(0,{need}-N({low}{row})),MAX(0,$BJ{row}-{ahead})))'))
+            owed.append((ms.MONEY, f'=MAX(0,{need}-N({low}{row}))'))
+            ahead = f'SUMIFS($BK{row}:$CD{row},$B$2:$U$2,"<"&{balance}$2,$B$2:$U$2,">0")'     # debts before this one
+            extra.append((ms.MONEY, f'=IF(N({balance}$2)<=0,0,MIN({rest}{row},MAX(0,$BJ{row}-{ahead})))'))
             closing.append((ms.MONEY, f'=MAX(0,{need}-N({low}{row})-N({additional}{row}))'))
         available = (ms.MONEY, f'=MAX(0,SUM($V$3:$AO$3)+MAX(0,N(\'Payoff Plan\'!$B$4))-SUM(V{row}:AO{row}))')
-        lines.append((str(month), 'row', closing + minimum + extra + [available]))
-    tab = ms.form_tab(method + ' Projection', lines, widths=[26] + [14] * 61)
+        lines.append((str(month), 'row', closing + minimum + extra + [available] + owed))
+    tab = ms.form_tab(method + ' Projection', lines, widths=[26] + [14] * 81)
     tab['hidden'] = True
     return tab
 
@@ -192,7 +195,7 @@ def _comparison():
                       [(ms.NUMBER, f'=Debts!K{debt_row}'), (ms.TEXT, ms.progress_bar(f'Debts!H{debt_row}'))],
                       f'=IF(Debts!A{debt_row}="","",Debts!A{debt_row})'))
     lines.append(('The hidden Projection tabs can be unhidden to inspect monthly balances, minimums and extra allocations.', 'text'))
-    return ms.form_tab('Comparison', lines, widths=(22, 28, 28, 24, 24))
+    return ms.form_tab('Comparison', lines, widths=(30, 28, 28, 24, 30))
 
 
 def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:

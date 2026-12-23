@@ -73,21 +73,21 @@ def design(spec: Any = None) -> Dict[str, Any]:
         r = first + i
         lines.append((name, "row", [(ms.MONEY, f'=SUMIF({cat},A{r},{amt})'),
                                     (ms.NUMBER, f'=IF($B$10=0,"",ROUND(B{r}/$B$10*100,0))')]))
-    summary = ms.form_tab("Summary", lines, widths=(52, 22, 16))
+    summary = ms.form_tab("Summary", lines, widths=(56, 36, 16))
 
     month_lines = [("Monthly", "title"), ("", "blank"),
-                   ("Month (2027)", "head", ["Income", "Shared Spending", "Left Over", "Partner A Paid",
+                   ("Month", "head", ["Income", "Shared Spending", "Left Over", "Partner A Paid",
                                              "Partner B Paid"])]
     first = len(month_lines) + 1
     for m, month in enumerate(ms.MONTHS, 1):
         r = first + m - 1
         month_lines.append((month, "row", [
-            (ms.MONEY, "=" + ms.sum_in_month(inc_amt, inc_date, 2027, m)),
-            (ms.MONEY, "=" + ms.sum_in_month(amt, date_col, 2027, m)),
+            (ms.MONEY, "=" + ms.sum_in_month(inc_amt, inc_date, ms.YEAR_CELL, m)),
+            (ms.MONEY, "=" + ms.sum_in_month(amt, date_col, ms.YEAR_CELL, m)),
             (ms.MONEY, f"=B{r}-C{r}"),
-            (ms.MONEY, "=" + ms.sum_in_month(amt, date_col, 2027, m, f',{paid_by},"Partner A"')),
-            (ms.MONEY, "=" + ms.sum_in_month(amt, date_col, 2027, m, f',{paid_by},"Partner B"'))]))
-    month_lines.append(("Change 2027 in these formulas to reuse the sheet next year.", "text"))
+            (ms.MONEY, "=" + ms.sum_in_month(amt, date_col, ms.YEAR_CELL, m, f',{paid_by},"Partner A"')),
+            (ms.MONEY, "=" + ms.sum_in_month(amt, date_col, ms.YEAR_CELL, m, f',{paid_by},"Partner B"'))]))
+    month_lines.append(("The year comes from the yellow Year cell on the Dashboard tab.", "text"))
     monthly = ms.form_tab("Monthly", month_lines, widths=(18, 16, 18, 16, 16, 16))
 
     start = ms.start_here(title, [

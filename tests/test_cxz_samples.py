@@ -50,7 +50,8 @@ class SampleTests(unittest.TestCase):
                             self.assertTrue(archive.read('sample.pdf').startswith(b'%PDF'))
                         sampled=sample_pdf.pdf_pages(folder/'sample.pdf');self.assertEqual(len(sampled),4)
                         self.assertTrue(any('FULL VERSION' in line for line in sampled[3][1]))
-                        pdfs=sorted((products/pack['folder']).glob('*.pdf'),key=lambda p:(not p.name.endswith('-A4.pdf'),p.name))
+                        guides=__import__('file_facts').workbook_guides(p.name for p in (products/pack['folder']).iterdir())     # T1-B-6: a workbook's guide is not its content
+                        pdfs=sorted((p for p in (products/pack['folder']).glob('*.pdf') if p.name not in guides),key=lambda p:(not p.name.endswith('-A4.pdf'),p.name))
                         if pdfs:self.assertEqual(sampled[:3],sample_pdf.pdf_pages(pdfs[0])[:3])
                         self.assertIsNone(__import__('sell_ready').check_money_text((folder/'listing.txt').read_text()))
                         self.assertEqual(free_sample.build(pack['id'],products,db),folder)

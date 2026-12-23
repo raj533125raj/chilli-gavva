@@ -1,25 +1,11 @@
-"""Small-business order and profit workbook builder."""
+"""Small-business order and profit workbook: orders, stock, customers, expenses and a monthly profit that adds itself up.
 
+The engine is deep_sheets; this file says what a small shop needs on top: cancelled orders never count, stock goes down
+with every order, each customer shows orders, total and last order, and profit is sales minus order costs minus expenses.
+"""
 from __future__ import annotations
 
-import csv
-import json
-import shutil
-import tempfile
-import zipfile
-from pathlib import Path
-from typing import Any, Dict, List, Union
-
-try:
-    from PIL import Image, ImageDraw, ImageFont
-    HAS_PILLOW = True
-except ImportError:
-    Image = None
-    ImageDraw = None
-    ImageFont = None
-    HAS_PILLOW = False
-
-from product_builder import Workbook, _col
+import money_sheets as ms
 
 FORMAT = "biz_sheets"
 KEYWORDS = [
@@ -30,11 +16,13 @@ KEYWORDS = [
     "etsy shop tracker",
     "bakery order spreadsheet",
 ]
-
 DEFAULT_TITLE = "Small Business Order & Profit Workbook"
+CANCELLED = "Cancelled"
+STATUSES = ["New", "In progress", "Ready", "Sent", "Done", CANCELLED]
+EXPENSES = ["Materials", "Packaging", "Shipping", "Shop fees", "Marketing", "Tools", "Rent", "Other"]
 
 
-def normalize_spec(spec: Any) -> Dict[str, Any]:
+def normalize_spec(spec):
     if spec is None:
         spec = {}
     if not isinstance(spec, dict):
@@ -44,230 +32,145 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
     return {"title": title or DEFAULT_TITLE, "business": business or "My Small Business"}
 
 
-def _font(size: int, bold: bool = False):
-    try:
-        import mockups
-        face = mockups.font("bold" if bold else "regular", size)
-        if face is not None:
-            return face
-    except Exception:
-        pass
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
+def _draft(norm):
+    def column(name, kind="text", options=()):
+        return {"name": name, "type": kind, "options": list(options)}
+    tabs = {
+        "Orders": [column("Order Date", "date"), column("Customer"), column("Item"), column("Quantity", "number"),
+                   column("Status", options=STATUSES), column("Sales", "money"), column("Cost", "money")],
+        "Inventory": [column("Item"), column("Opening Stock", "number"), column("Added", "number"), column("Used", "number"),
+                      column("Reorder Level", "number")],
+        "Customers": [column("Customer"), column("Email"), column("Phone"), column("First Order", "date"), column("Notes")],
+        "Expenses": [column("Date", "date"), column("Category", options=EXPENSES), column("Description"), column("Amount", "money")],
+        "Monthly Summary": [column("Month"), column("Orders", "number"), column("Sales", "money"), column("Costs", "money"),
+                            column("Profit", "money")],
+    }
+    return {"name": norm["title"], "short_name": FORMAT, "kind": "sheets", "niche": "Budget Sheets Agent",
+            "listing": {"title": norm["title"], "buyer": "small shop owners who take orders and buy materials"},
+            "instructions": ["Type the customer on Customers and the item on Inventory first; Orders then offers both in a menu.",
+                             "Set a cancelled order to Cancelled. It stays in your list but leaves every total.",
+                             "For a refund, add a row with the refund date and a negative amount in Sales."],
+            "sheets": [{"name": n, "columns": c, "rows": []} for n, c in tabs.items()]}
 
 
-def _image(path: Path, norm: Dict[str, Any], preview: int) -> None:
-    if not HAS_PILLOW:
-        raise RuntimeError("Pillow is required for spreadsheet preview images")
-    w, h = 1200, 800
-    im = Image.new("RGB", (w, h), "#f7faf9")
-    draw = ImageDraw.Draw(im)
-    accent = "#287d78"
-    draw.rounded_rectangle([24, 24, w - 24, h - 24], radius=18, fill="#ffffff", outline=accent, width=5)
+def _rules(book):
+    """What a shop needs and a general workbook cannot know."""
+    import deep_sheets as deep
+    import sheet_presets
+    tabs = {t.name: t for t in book["tabs"]}
+    orders, stock, people, costs, months = (tabs[n] for n in ("Orders", "Inventory", "Customers", "Expenses", "Monthly Summary"))
+    by = lambda tab, name: next(c for c in tab.columns if c.name == name)
+    span = lambda tab, name: tab.range(by(tab, name))
+    valid = f'{span(orders, "Status")},"<>{CANCELLED}"'
+    book["preset"] = dict(sheet_presets.PRESETS["orders"], questions=[("What is the profit this month?", "left_month"),
+                                                                  ("How many items must I buy again?", "low")])
+    book["preset"]["words"] = {r"^description$": ["Wax blocks", "Packing tape", "Courier pick-up", "Listing fees", "Flyer print", "Clay bags", "Cutter blades", "Stall for a day"],
+                               **book["preset"]["words"]}
+    book["net"] = "Profit"
+    by(orders, "Status").help = f'Choose from the menu. "{CANCELLED}" leaves the row out of every total: keep that word.'
+    by(orders, "Cost").help = "What this order costs you: material, packaging, postage."
+    by(stock, "Used").help = "Broken, lost or used by yourself. Orders are taken off by themselves."
 
-    if preview == 0:
-        draw.rectangle([24, 24, w - 24, 118], fill=accent)
-        draw.text((55, 48), "CHILLI GAVVA · SMALL BUSINESS WORKBOOK", fill="#ffffff", font=_font(22, True))
-        draw.text((55, 145), norm["title"][:48], fill="#23343d", font=_font(38, True))
-        draw.text((55, 198), norm["business"][:40], fill=accent, font=_font(22))
-        tabs = ["START HERE", "ORDERS", "INVENTORY", "CUSTOMERS", "EXPENSES", "MONTHLY"]
-        for i, tab in enumerate(tabs):
-            x = 55 + (i % 3) * 375
-            y = 300 + (i // 3) * 170
-            draw.rounded_rectangle([x, y, x + 330, y + 120], radius=12, fill="#edf6f5", outline="#b9cbd0", width=3)
-            draw.text((x + 24, y + 42), tab, fill="#23343d", font=_font(18, True))
-        draw.text((55, 720), "One Excel workbook · six working tabs", fill=accent, font=_font(16, True))
-    else:
-        titles = {
-            1: ("ORDERS TAB · REAL WORKSHEET", ["Order Date", "Customer", "Item", "Qty", "Status", "Sales", "Cost"]),
-            2: ("INVENTORY TAB · REAL WORKSHEET", ["Item", "Opening", "Added", "Used", "Stock Left"]),
-            3: ("MONTHLY SUMMARY · REAL WORKSHEET", ["Month", "Orders", "Sales", "Costs", "Profit"]),
-        }
-        title, headers = titles[preview]
-        draw.rectangle([24, 24, w - 24, 100], fill=accent)
-        draw.text((55, 48), title, fill="#ffffff", font=_font(24, True))
-        left, top = 55, 150
-        widths = [1090 // len(headers)] * len(headers)
-        widths[-1] += 1090 - sum(widths)
-        x = left
-        for i, header in enumerate(headers):
-            draw.rectangle([x, top, x + widths[i], top + 58], fill="#edf6f5", outline="#b9cbd0")
-            draw.text((x + 10, top + 18), header, fill="#23343d", font=_font(14, True))
-            x += widths[i]
-        for r in range(8):
-            y = top + 58 + r * 58
-            x = left
-            for width in widths:
-                draw.rectangle([x, y, x + width, y + 58], outline="#b9cbd0")
-                x += width
-    im.save(str(path), format="PNG", optimize=True)
+    def add(tab, name, kind, formula, help_line, tag="", at=None):
+        column = deep.Column(name, "calc", kind, formula, help=help_line, added=True)
+        tab.columns.insert(len(tab.columns) if at is None else at, column)
+        tab.made[tag or name.lower()] = column
+        return column
 
+    def drop(tab):                                   # the general calculated columns make room for the shop rules
+        tab.columns[:] = [c for c in tab.columns if not c.added]
+        tab.made, tab.conditions = {}, [c for c in tab.conditions if c[0].startswith("A2:")]
+    for tab in (orders, stock, people):
+        drop(tab)
+    at = lambda tab, name, r: tab.at(by(tab, name), r)
+    add(orders, "Order Profit", ms.MONEY, lambda r: f'IF({at(orders, "Order Date", r)}="","",IF({at(orders, "Status", r)}="{CANCELLED}",0,'
+        f'N({at(orders, "Sales", r)})-N({at(orders, "Cost", r)})))', "Sales minus cost of this order. A cancelled order counts as zero.", "net")
+    orders.conditions += [("H2:H301", "AND(ISNUMBER(H2),H2<0)", 0), ("A2:I301", f'$E2="{CANCELLED}"', 1)]
+    once = lambda tab, r, formula: deep._once(tab, r, formula)
+    sold = lambda r: f'SUMIFS({span(orders, "Quantity")},{span(orders, "Item")},$A{r},{valid})'
+    add(stock, "Stock Left", ms.WHOLE, lambda r: once(stock, r, f"N(B{r})+N(C{r})-N(D{r})-{sold(r)}"),
+        "Opening stock plus added, minus used, minus everything ordered.", "stock_now")
+    add(stock, "Low Stock?", ms.TEXT, lambda r: f'IF($A{r}="","",IF(AND(N(E{r})>0,N(F{r})<=N(E{r})),"BUY AGAIN",""))',
+        "Says BUY AGAIN at or under your reorder level.", "low")
+    stock.conditions.append(("G2:G301", 'G2="BUY AGAIN"', 0))
+    whose = f'{span(orders, "Customer")},$A{{r}},{valid}'
+    add(people, "Orders", ms.WHOLE, lambda r: once(people, r, f"COUNTIFS({whose.format(r=r)})"), "Counts this customer's orders, without cancelled ones.")
+    add(people, "Orders Total", ms.MONEY, lambda r: once(people, r, f'SUMIFS({span(orders, "Sales")},{whose.format(r=r)})'),
+        "Adds up Sales of this customer.")
+    # The latest date without array formulas: Orders marks each customer's newest order, Customers reads the mark.
+    newest = add(orders, "Latest?", ms.TEXT, lambda r: f'IF(OR(NOT(ISNUMBER(A{r})),B{r}="",E{r}="{CANCELLED}"),"",IF(COUNTIFS('
+        f'{span(orders, "Customer")},B{r},{span(orders, "Order Date")},">"&A{r},{valid})=0,"Latest",""))', "Marks the newest order of each customer.")
+    marked = lambda r: f'{span(orders, "Customer")},$A{r},{orders.range(newest)},"Latest"'
+    add(people, "Last Order", ms.DATE, lambda r: f'IF($A{r}="","",IF(COUNTIFS({marked(r)})=0,"",SUMIFS({span(orders, "Order Date")},{marked(r)})'
+        f'/COUNTIFS({marked(r)})))', "The newest order date of this customer.")
 
-def _tab(name: str, headers: List[str], widths: List[int]) -> Dict[str, Any]:
-    return {"name": name, "headers": headers, "widths": widths}
+    import datetime as dt
+    price = {"Cedar candle": 18, "Fern print": 24, "Canvas tote": 32, "Speckled mug": 28, "Linen pouch": 15, "Gift box": 45}
+    by(orders, "Quantity").sample = lambda k, row, year: 1 + (k * 7) % 4
+    by(orders, "Sales").sample = lambda k, row, year: row["Quantity"] * price.get(row["Item"], 20)
+    by(orders, "Cost").sample = lambda k, row, year: round(row["Sales"] * (.28 + .03 * (k % 4)), 2)
+    by(costs, "Amount").sample = lambda k, row, year: 6 + (k * 11) % 23
+    by(stock, "Opening Stock").sample = lambda k, row, year: 30 + (k * 9) % 25
+    by(stock, "Added").sample = lambda k, row, year: (k % 3) * 10
+    by(stock, "Used").sample = lambda k, row, year: k % 2
+    by(stock, "Reorder Level").sample = lambda k, row, year: 40 if k == 1 else 10
+    by(people, "First Order").sample = lambda k, row, year: dt.date(year - 1, 9 + k % 4, 3 + 2 * k)
+    by(people, "Phone").sample = lambda k, row, year: f"555-01{10 + k}"
 
-
-def _put_headers(wb: Workbook, tab: Dict[str, Any]) -> Any:
-    sheet = wb.add_sheet(tab["name"], widths=tab["widths"], freeze=True)
-    for col, header in enumerate(tab["headers"]):
-        Workbook.put(sheet, 1, col, header, 1)
-    return sheet
-
-
-def _add_csv(path: Path, headers: List[str], rows: List[List[str]], name: str) -> None:
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(headers)
-        for row in rows:
-            writer.writerow(row)
-
-
-def _readme(norm: Dict[str, Any]) -> str:
-    return "\n".join([
-        norm["title"],
-        "=" * 52,
-        "",
-        "WHAT YOU GET",
-        "- One Excel workbook",
-        "- Start Here, Orders, Inventory, Customers, Expenses, and Monthly Summary tabs",
-        "- A CSV copy of every tab",
-        "- Formula-based stock and monthly profit calculations",
-        "- Cover and three tab preview images",
-        "",
-        "HOW TO OPEN",
-        "1. Open the .xlsx file in Microsoft Excel or Google Sheets.",
-        "2. In Google Sheets, choose File, Import, and upload the workbook.",
-        "3. Type dates as real spreadsheet dates in the white entry cells.",
-        "4. Keep formula cells grey and let the workbook calculate.",
-        "5. Use the CSV files if you need one tab at a time.",
-        "",
-        "LICENSE",
-        "Personal use only. Do not resell or redistribute the files.",
-    ]) + "\n"
-
-
-def _license(norm: Dict[str, Any]) -> str:
-    return "\n".join([
-        f"LICENSE - {norm['title']}",
-        "",
-        "This spreadsheet template is for personal use only.",
-        "You may use copies for your own business records.",
-        "You may not resell, redistribute, share, or claim the files as your own.",
-        "",
-    ])
+    class Shop(deep.Measure):
+        def criteria(self, *pairs):
+            return super().criteria(*pairs, (span(orders, "Status"), f'"<>{CANCELLED}"'))
+    date = by(orders, "Order Date")
+    sales, spent = Shop(orders, by(orders, "Sales"), date, {"sale"}), Shop(orders, by(orders, "Cost"), date, {"cost"})
+    out = deep.Measure(costs, by(costs, "Amount"), by(costs, "Date"), {"expens"})
+    sales.label, spent.label, out.label = "Sales", "Order costs", "Expenses"
+    book["measures"] = [sales, spent, out]
+    month = lambda r: (f"$A{r}", f"EDATE($A{r},1)")
+    count = Shop(orders, None, date, set())
+    formulas = {"Orders": (ms.WHOLE, lambda r: count.between(*month(r)), "Counts the orders of the month, without cancelled ones."),
+                "Sales": (ms.MONEY, lambda r: sales.between(*month(r)), "Adds up Sales of the Orders tab."),
+                "Costs": (ms.MONEY, lambda r: spent.between(*month(r)) + "+" + out.between(*month(r)), "Order costs plus the Expenses tab."),
+                "Profit": (ms.MONEY, lambda r: f"C{r}-D{r}", "Sales minus costs.")}
+    months.columns[:] = months.columns[:5]
+    for column in months.columns:
+        if column.name == "Month":
+            column.kind, column.formula, column.role = ms.MONTH, (lambda r: f"EDATE({deep.START},{r - 2})"), "calc"
+            column.total, column.help = (lambda r: '"Whole year"'), "The twelve months of the year on the Settings tab."
+            continue
+        column.kind, column.formula, column.help = formulas[column.name]
+        column.role, column.words, column.source = "calc", None, None
+        column.total = lambda r, c=column: f"SUM({months.at(c, 2)}:{months.at(c, r - 1)})"
+    months.kind, months.rows, months.conditions = "month", 13, [("E2:E14", "AND(ISNUMBER(E2),E2<0)", 0)]
 
 
-def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
-    if not HAS_PILLOW:
-        raise RuntimeError("Pillow is required for biz_sheets previews")
+def design(spec=None, today=None):
+    """(plan, engine design) of the workbook."""
+    import deep_sheets
     norm = normalize_spec(spec)
-    out_path = Path(out_dir).resolve()
-    temp_dir = Path(tempfile.mkdtemp(prefix="biz_sheets_build_"))
-    names: List[str] = []
-    try:
-        wb = Workbook()
+    book, made = deep_sheets.design(dict(_draft(norm), **{k: spec[k] for k in ('theme', 'niche') if (spec or {}).get(k)}), today, _rules)
+    made.update(
+        format=FORMAT, base=FORMAT, files_only=False, printable=False, title=norm["title"], band="SMALL BUSINESS WORKBOOK",
+        tagline="Orders, stock, customers, expenses and monthly profit in one workbook",
+        previews=[{"tab": "Orders", "caption": "Orders with status and profit"},
+                  {"tab": "Inventory", "caption": "Stock left and what to buy again"},
+                  {"tab": "Monthly Summary", "caption": "Sales, costs and profit by month"}],
+        features=["Stock goes down with every order; BUY AGAIN shows at your reorder level",
+                  "Each customer shows number of orders, total and last order date",
+                  "Profit by month: sales minus order costs minus expenses",
+                  "Cancelled orders stay in the list and leave every total",
+                  "Dashboard with month choice, two charts and your top 5"])
+    made["shots"] = lambda path: _shots(path, book)
+    return book, made
 
-        start = _tab("Start Here", ["Small Business Workbook"], [40])
-        sheet = _put_headers(wb, start)
-        Workbook.put(sheet, 2, 0, "1. Enter orders in the Orders tab.", 0)
-        Workbook.put(sheet, 3, 0, "2. Update stock in the Inventory tab.", 0)
-        Workbook.put(sheet, 4, 0, "3. Keep customer details in the Customers tab.", 0)
-        Workbook.put(sheet, 5, 0, "4. Record costs in the Expenses tab.", 0)
-        Workbook.put(sheet, 6, 0, "5. Review totals in Monthly Summary.", 0)
-        Workbook.put(sheet, 8, 0, "Grey formula cells update automatically.", 0)
-        _add_csv(temp_dir / "Start_Here.csv", ["Small Business Workbook"], [
-            ["1. Enter orders in the Orders tab."],
-            ["2. Update stock in the Inventory tab."],
-            ["3. Keep customer details in the Customers tab."],
-            ["4. Record costs in the Expenses tab."],
-            ["5. Review totals in Monthly Summary."],
-        ], "Start Here")
 
-        orders_headers = ["Order Date", "Customer", "Item", "Quantity", "Status", "Sales", "Cost"]
-        orders = _tab("Orders", orders_headers, [16, 24, 24, 12, 16, 14, 14])
-        sheet = _put_headers(wb, orders)
-        for row in range(2, 102):
-            for col in range(7):
-                Workbook.put(sheet, row, col, "")
-        _add_csv(temp_dir / "Orders.csv", orders_headers, [[""] * 7 for _ in range(100)], "Orders")
+def _shots(path, book):
+    import sheet_picture
+    filled = sheet_picture.filled(path, book)
+    return {name: sheet_picture.render(filled, name, rows=rows, scale=1.5)
+            for name, rows in (("Dashboard", 31), ("Orders", 26), ("Inventory", 16), ("Monthly Summary", 15))}
 
-        inventory_headers = ["Item", "Opening Stock", "Added", "Used", "Stock Left"]
-        inventory = _tab("Inventory", inventory_headers, [24, 16, 14, 14, 16])
-        sheet = _put_headers(wb, inventory)
-        for row in range(2, 102):
-            for col in range(4):
-                Workbook.put(sheet, row, col, "")
-            Workbook.put(sheet, row, 4, None, 0,
-                         f'=IF(A{row}="","",N(B{row})+N(C{row})-N(D{row}))')
-        _add_csv(temp_dir / "Inventory.csv", inventory_headers, [[""] * 5 for _ in range(100)], "Inventory")
 
-        customer_headers = ["Customer", "Email", "Phone", "First Order", "Notes"]
-        customers = _tab("Customers", customer_headers, [24, 28, 18, 16, 30])
-        sheet = _put_headers(wb, customers)
-        for row in range(2, 102):
-            for col in range(5):
-                Workbook.put(sheet, row, col, "")
-        _add_csv(temp_dir / "Customers.csv", customer_headers, [[""] * 5 for _ in range(100)], "Customers")
-
-        expense_headers = ["Date", "Category", "Description", "Amount"]
-        expenses = _tab("Expenses", expense_headers, [16, 22, 36, 14])
-        sheet = _put_headers(wb, expenses)
-        for row in range(2, 102):
-            for col in range(4):
-                Workbook.put(sheet, row, col, "")
-        _add_csv(temp_dir / "Expenses.csv", expense_headers, [[""] * 4 for _ in range(100)], "Expenses")
-
-        summary_headers = ["Month", "Orders", "Sales", "Costs", "Profit"]
-        summary = _tab("Monthly Summary", summary_headers, [18, 14, 14, 14, 14])
-        sheet = _put_headers(wb, summary)
-        month_names = ["January", "February", "March", "April", "May", "June",
-                       "July", "August", "September", "October", "November", "December"]
-        for month_index, month_name in enumerate(month_names, 1):
-            row = month_index + 1
-            Workbook.put(sheet, row, 0, month_name, 0)
-            Workbook.put(sheet, row, 1, None, 0,
-                         f'=COUNTIFS(Orders!A$2:A$101,">="&DATE(2027,{month_index},1),Orders!A$2:A$101,"<"&EDATE(DATE(2027,{month_index},1),1))')
-            Workbook.put(sheet, row, 2, None, 0,
-                         f'=SUMIFS(Orders!F$2:F$101,Orders!A$2:A$101,">="&DATE(2027,{month_index},1),Orders!A$2:A$101,"<"&EDATE(DATE(2027,{month_index},1),1))')
-            Workbook.put(sheet, row, 3, None, 0,
-                         f'=SUMIFS(Orders!G$2:G$101,Orders!A$2:A$101,">="&DATE(2027,{month_index},1),Orders!A$2:A$101,"<"&EDATE(DATE(2027,{month_index},1),1))+SUMIFS(Expenses!D$2:D$101,Expenses!A$2:A$101,">="&DATE(2027,{month_index},1),Expenses!A$2:A$101,"<"&EDATE(DATE(2027,{month_index},1),1))')
-            Workbook.put(sheet, row, 4, None, 0, f'=C{row}-D{row}')
-        _add_csv(temp_dir / "Monthly_Summary.csv", summary_headers,
-                 [[month_name, "", "", "", ""] for month_name in month_names], "Monthly Summary")
-
-        workbook_name = "biz_sheets.xlsx"
-        wb.save(str(temp_dir / workbook_name))
-        names.extend([
-            workbook_name,
-            "Start_Here.csv", "Orders.csv", "Inventory.csv", "Customers.csv",
-            "Expenses.csv", "Monthly_Summary.csv",
-            "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
-            "README.txt", "LICENSE.txt",
-        ])
-        _image(temp_dir / "cover.png", norm, 0)
-        for index in range(1, 4):
-            _image(temp_dir / f"preview_{index}.png", norm, index)
-        (temp_dir / "README.txt").write_text(_readme(norm), encoding="utf-8")
-        (temp_dir / "LICENSE.txt").write_text(_license(norm), encoding="utf-8")
-        manifest = {
-            "format": FORMAT,
-            "title": norm["title"],
-            "business": norm["business"],
-            "tabs": ["Start Here", "Orders", "Inventory", "Customers", "Expenses", "Monthly Summary"],
-            "csv_tabs": [
-                "Start_Here.csv", "Orders.csv", "Inventory.csv",
-                "Customers.csv", "Expenses.csv", "Monthly_Summary.csv",
-            ],
-            "files": sorted(names + ["manifest.json"]),
-        }
-        (temp_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        names.append("manifest.json")
-
-        out_path.mkdir(parents=True, exist_ok=True)
-        for name in names:
-            shutil.copy2(temp_dir / name, out_path / name)
-    finally:
-        shutil.rmtree(temp_dir, ignore_errors=True)
-    return sorted(names)
+def build(spec, out_dir):
+    if not ms.HAS_PILLOW:
+        raise RuntimeError("Pillow is required for biz_sheets previews")
+    return ms.build(design(spec)[1], out_dir, spec=spec)

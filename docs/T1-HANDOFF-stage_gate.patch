@@ -1,0 +1,59 @@
+diff --git a/product_pipeline.py b/product_pipeline.py
+index f8424422..2ef6a4eb 100644
+--- a/product_pipeline.py
++++ b/product_pipeline.py
+@@ -662,6 +662,14 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
+             stage = "upload"
+             # CUE-1 kit stage: maker prepare_upload, checker = its own checks (upload_pack, store_kits raise on
+             # a bad kit); one fix = a clean rebuild of the kit; the third fail in total parks the Draft.
++            deep, thin = stage_gate.deep_enough(os.path.join(out_dir, folder))   # T1-A-2: held BEFORE an upload kit exists
++            if not deep:
++                kit_state = stage_gate.record(aid, "kit", False, thin[0], db_path)
++                results.append(_stuck(aid, stage, thin[0], db_path, folder, gate=False))
++                if kit_state == "parked":
++                    _park_gate(aid, db_path)
++                    results[-1]["status"] = PARKED
++                continue
+             _kit, kit_state, kit_why = stage_gate.gate(
+                 aid, "kit", lambda: prepare_upload(folder, out_dir) or True, lambda made: (bool(made), []),
+                 fixer=lambda _prev, _why: prepare_upload(folder, out_dir) or True, db_path=db_path)
+diff --git a/stage_gate.py b/stage_gate.py
+index 65f6d9db..fe7ba71e 100644
+--- a/stage_gate.py
++++ b/stage_gate.py
+@@ -113,6 +113,16 @@ def gate(aid, stage, maker, checker, fixer=None, db_path=None, now=None):
+         make = lambda previous=previous, why=why: fixer(previous, why)
+ 
+ 
++def deep_enough(folder):
++    """T1-A-2: (ok, reasons) from depth_gate for a NEW pack; packs that are live already are only reported."""
++    import os
++    import depth_gate
++    if not os.path.isdir(folder):
++        return True, []                 # no files: the kit step itself reports that
++    ok, why = depth_gate.check(folder)
++    return ok, ["Depth: " + "; ".join(why[:3])] if why else []
++
++
+ def pass_rates(db_path=None, now=None, days=7):
+     """{stage: (passed, checked)} over the last `days` days (stages without checks are left out)."""
+     since = ((now or dt.datetime.now(dt.timezone.utc)) - dt.timedelta(days=days)).astimezone(dt.timezone.utc)
+diff --git a/tests/test_cue1_stage_gate.py b/tests/test_cue1_stage_gate.py
+index 1d87b094..f00a97a2 100644
+--- a/tests/test_cue1_stage_gate.py
++++ b/tests/test_cue1_stage_gate.py
+@@ -128,6 +128,14 @@ class PipelineTests(Base):
+         self.assertEqual(rates, {"idea": (1, 1), "draft": (1, 1), "spec": (1, 1), "build": (1, 1),
+                                  "truth": (1, 1), "kit": (1, 1)})
+ 
++    def test_a_thin_spreadsheet_is_held_before_the_kit(self):
++        (self.out / "41-budget").mkdir()
++        with mock.patch("depth_gate.check", return_value=(False, ["4 tabs, needs 6"])):
++            rows = [self.run_once({"status": "ready", "folder": "41-budget"}, day)[0]
++                    for day in ("2026-12-08", "2026-12-09", "2026-12-10")]
++        self.assertEqual([row["status"] for row in rows], ["retry", "retry", "parked"])
++        self.assertEqual(stage_gate.parked(41, self.db), ("kit", "Depth: 4 tabs, needs 6"))
++
+     def test_health_card_shows_stage_rates(self):
+         stage_gate.record(41, "idea", True, "", self.db)
+         import tg_health
