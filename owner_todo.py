@@ -283,6 +283,12 @@ def _autofiles(db_path):
     return file_upgrade.todo_rows(db_path)
 
 
+def _golive(db_path):
+    """Lead push139: ONE row for everything that is ready but still OFF (golive.todo_rows)."""
+    import golive
+    return golive.todo_rows(db_path)
+
+
 def _health(db_path):
     """Q2-A-1: store health of the live product pages, ONE row per problem type (store_health.todo_rows)."""
     import store_health
@@ -340,7 +346,8 @@ KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'desi
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
               'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates',
               'pinsrss': 'Pinterest RSS', 'health': 'store health fixes', 'dirs': 'free places',
-              'unclear': 'listing results', 'articles': 'website articles', 'offshop': 'shop questions'}
+              'unclear': 'listing results', 'articles': 'website articles', 'offshop': 'shop questions',
+              'autofiles': 'better files', 'golive': 'start card'}
 
 
 def _age_days(since, now):
@@ -358,7 +365,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome, _articles, _autofiles):
+    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome, _articles, _autofiles, _golive):
         try:
             found += source(db_path)
         except Exception:
@@ -367,6 +374,9 @@ def _all(db_path=None, now=None):
         found += _drafts(db_path, now)
     except Exception:
         pass
+    if any(i['kind'] == 'golive' for i in found):      # that one yes already covers these rows
+        import golive
+        found = [i for i in found if i['kind'] not in golive.COVERS]
     ruled = {i['key'] for i in found if i['kind'] == 'draft' and i['auto']}
     for item in found:
         if item['kind'] == 'board' and item['key'] in ruled:

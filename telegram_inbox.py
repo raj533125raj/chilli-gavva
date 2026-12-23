@@ -2882,12 +2882,13 @@ def send_morning_sell_card(token, owner_chat_id, db_path=None, now=None):
     if sent:   # P2-G-1: waiting designs as ONE album (once per design) + Approve all / per design; 7-day reminder once
         try:
             import design_review
-            album = design_review.morning_album(db_path, now)
+            import golive   # push139: one card with one yes comes before the single design questions
+            album = golive.morning_album(db_path, now) or design_review.morning_album(db_path, now)
             if album:
                 ok = (not album["paths"] or send_media_group(token, owner_chat_id, album["paths"], "")) and \
                     send_text(token, owner_chat_id, album["caption"], keyboard=album["keyboard"])
                 if ok:
-                    design_review.mark_album_sent(album, db_path, now)
+                    (golive if album["kind"] == "golive" else design_review).mark_album_sent(album, db_path, now)
         except Exception as exc:   # the album never breaks the card
             print(f"pics album skipped: {type(exc).__name__}", file=sys.stderr)
     return sent

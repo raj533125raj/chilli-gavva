@@ -1,0 +1,43 @@
+"""/golive: one card, one yes for everything that is ready but still OFF (golive.py)."""
+import os
+import re
+
+from tg_menu import owner_reply
+
+COMMANDS = [{'cmd': '/golive', 'category': 'Sell', 'words': ['golive', 'anni on cheyyi'],
+             'help_en': '/golive - pictures and one yes for photos, website, channel, videos; /golive off undoes it',
+             'help_te': '/golive - ready ga unnavi anni okka OK tho ON; /golive off tho malli OFF'}]
+TEXT = re.compile(r'/?golive(?:@\w+)?(?:\s+(yes|no|off)((?:[\s,]+#?\d{1,2})*))?', re.I)
+PRIORITY = 5
+
+
+@owner_reply
+def handle(text, ctx):
+    import golive
+    words = ' '.join(str(text or '').split())
+    button = words == golive.BUTTON or words.lower() in ('anni on cheyyi', 'anni on')
+    match = TEXT.fullmatch(words)
+    if not match and not button:
+        return None
+    import notify
+    owner = os.environ.get('TELEGRAM_CHAT_ID', '').strip() or notify._telegram_configured()[2]
+    if not owner or str(ctx.get('chat_id')) != str(owner):
+        return None
+    answer = 'yes' if button else (match[1] or '').lower()
+    numbers = tuple(int(n) for n in re.findall(r'\d+', match[2] or '')) if match else ()
+    if any(not 1 <= n <= len(golive.PARTS) for n in numbers):
+        return {'text': f'Number 1 nunchi {len(golive.PARTS)} varaku ivvandi.\nNext: /golive'}
+    if answer == 'yes':
+        return {'text': golive.result_text(golive.apply(ctx, True, numbers))}
+    if answer == 'off':
+        return {'text': golive.result_text(golive.apply(ctx, False, numbers), on=False)}
+    if answer == 'no':
+        if not numbers:
+            return {'text': 'Edi vaddo number ivvandi, udaharana: /golive no 4\nNext: /golive'}
+        golive.refuse(ctx, numbers)
+        return {'text': 'Sari, idi OFF lone untundi, malli adaganu: ' + ', '.join(map(str, numbers)) + '.\nNext: /golive'}
+    paths = golive.pictures(ctx.get('db_path'), ctx.get('products_dir'))
+    if paths and callable(ctx.get('send_media_group')):
+        ctx['send_media_group'](paths, caption='Left = ippudu, right = kotha (sample packs)')
+    ctx['send_text'](golive.card_text(ctx.get('db_path')), keyboard=golive.KEYBOARD)
+    return {'handled': True}

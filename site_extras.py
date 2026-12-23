@@ -24,7 +24,9 @@ ASSETS = Path(__file__).resolve().parent / 'site_assets'
 SHOP_NAME = 'Chilli Gavva'
 LEFT_OUT_KEY = 'site_extras_left_out'
 # (module, its folder on the site). A module that does not exist yet is skipped.
-PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('topic_pages', ''))
+PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('topic_pages', ''),
+         # 24 Dec jobs, each used as soon as its file exists: U3 calendars, U2 custom work, U5 partners
+         ('calendar_pages', 'calendar-2027'), ('custom_page', 'made-for-you'), ('partner_page', 'partners'))
 # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
 TOPICS = {
     'job-search': ('Job search', ('resume', 'job', 'cover letter', 'interview', 'career')),

@@ -38,14 +38,23 @@ PARTS = (("channel_check", "daily"),      # is the channel still connected? sile
          ("tg_shorts", "daily"),         # one short video a day in the owner's chat (default OFF)
          ("receipts", "run"),            # words after buying (default OFF, 3 products a day)
          ("newyear_offer", "run"),       # only after the owner's yes; the store starts and ends the code
-         ("refund_choice", "run"))       # only after the owner chose a refund rule
+         ("refund_choice", "run"),       # only after the owner chose a refund rule
+         # Plug points for the six money jobs of 24 Dec (U1-U6): used as soon as the module exists, silent until then.
+         ("kdp_books", "run"),           # U1: Amazon books that wait for an upload
+         ("order_desk", "run"),          # U2: reminders for custom orders
+         ("pin_factory", "run"),         # U3: new pins for the feeds
+         ("social_week", "run"),         # U4: the weekly video pack
+         ("partners", "run"),            # U5: follow-ups for partners
+         ("keep_or_stop", "run"))        # U6: the weekly decision per product
 
 
 def robot_day(db_path=None, now=None):
     """Run every part; a problem in one part never stops the others or the listings."""
-    import importlib
+    import importlib.util
     failed = []
     for module, function in PARTS:
+        if importlib.util.find_spec(module) is None:
+            continue
         try:
             getattr(importlib.import_module(module), function)(db_path, now)
         except Exception as exc:
