@@ -17,6 +17,7 @@ COMMANDS = [{'cmd': '/shorts', 'category': 'Posts', 'words': ['shorts'],
              'help_en': '/shorts daily on|off - one ready short video a day in this chat; /shorts N now - video of product N',
              'help_te': '/shorts daily on - rojuki okka ready short video ee chat ki; /shorts 12 now - Pack 12 video ippude'}]
 SWITCH = 'shorts_daily'
+WANTED = 'shorts_wanted'   # "/shorts N now" that met a run without the video tool: the next run installs it and sends the video
 TEXT = re.compile(r'/?shorts(?:@\w+)?(?:\s+(?:daily\s+(on|off)|#?(\d{1,9})\s+now|status))?', re.I)
 SHARE = 'Video open chesi Share nokkandi → YouTube Shorts leda Reels.'
 
@@ -115,16 +116,52 @@ def deliver(aid, senders, db_path=None, products_dir=None, now=None, automatic=F
     return kind if ok else ''
 
 
+def due(db_path=None, now=None):
+    """May this run send a video? GitHub's Ubuntu image has no ffmpeg, so the workflow installs it only when this is true."""
+    import guardrails
+    import notification_hours
+    if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now):
+        return False
+    if auto.get(WANTED, None, db_path):
+        return True
+    if not is_on(db_path):
+        return False
+    with connect(db_path) as conn:
+        return not conn.execute('SELECT 1 FROM shorts_sent WHERE day=? AND automatic=1', (auto.local_day(now),)).fetchone()
+
+
+def _tool(env=None):
+    from tools import short_video
+    return bool(short_video.ffmpeg_path(env))
+
+
+def _wanted(senders, db_path=None, products_dir=None, now=None, env=None, runner=None):
+    """The one video the owner asked for in a run without the video tool. Tried once, then forgotten."""
+    aid = auto.get(WANTED, None, db_path)
+    if not aid or not _tool(env):
+        return None
+    auto.put(WANTED, None, db_path)
+    try:
+        return aid if deliver(int(aid), senders, db_path, products_dir, now, False, env, runner) else None
+    except (OSError, ValueError, KeyError, RuntimeError):
+        return None
+
+
 def daily(db_path=None, now=None, senders=None, products_dir=None, env=None, runner=None):
     """One automatic video a day while the switch is ON. Returns the product number or None."""
     import guardrails
     import notification_hours
-    if not is_on(db_path) or not guardrails.automation_allowed(db_path) or notification_hours.quiet(now):
+    if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now):
+        return None
+    if not is_on(db_path) and not auto.get(WANTED, None, db_path):
         return None
     if senders is None:
         senders = _senders() if guardrails._TEST_DATABASE is None else None
         if senders is None:
             return None
+    asked = _wanted(senders, db_path, products_dir, now, env, runner)
+    if not is_on(db_path):
+        return asked
     with connect(db_path) as conn:
         if conn.execute('SELECT 1 FROM shorts_sent WHERE day=? AND automatic=1', (auto.local_day(now),)).fetchone():
             return None
@@ -169,6 +206,10 @@ def handle(text, ctx):
     if match[2]:
         aid = int(match[2])
         senders = _senders(ctx)
+        env = ctx.get('env') or os.environ
+        if senders and not _tool(env) and env.get('GITHUB_ACTIONS') == 'true' and link(aid, db):
+            auto.put(WANTED, aid, db)
+            return {'text': f'#{aid} video tayaru chestunna; next round lo vastundi (~30 nimishalu).\nNext: /shorts'}
         try:
             kind = deliver(aid, senders, db, root, now, False, ctx.get('env'), ctx.get('ffmpeg_runner')) if senders else ''
         except ValueError:
@@ -182,3 +223,8 @@ def handle(text, ctx):
                             'GitHub robot lo ayithe video vastundi.\nNext: /shorts'}
         return {'text': f'#{aid} video pampadam kudaraledu.\nNext: /shorts {aid} now'}
     return {'text': status_text(db, root, now)}
+
+
+if __name__ == '__main__':   # agent.yml: "python3 tg_shorts.py --due" (exit 0 = install the video tool in this run)
+    import sys
+    sys.exit(0 if sys.argv[1:] == ['--due'] and due() else 1)

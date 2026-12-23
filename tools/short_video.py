@@ -5,8 +5,8 @@ Scenes (short_motion, Pillow):
   2..4   the real preview pages, moving slowly, each with one short line
   last   end card: "Free sample — link in bio" (only when a free sample exists, else "See every page — link in bio")
 No music and no audio track at all (-an), so there is never a licence question. At most 15 MB.
-The video is encoded with ffmpeg when it is installed (GitHub's Ubuntu runner has it); without ffmpeg the
-still pictures and the caption are saved and the result says why there is no video.
+The video is encoded with ffmpeg when it is there. GitHub's Ubuntu image has none: agent.yml fetches a small copy in a
+run that may send a video (tg_shorts.due) and names it in SHORT_VIDEO_FFMPEG. Without ffmpeg the still pictures and the caption are saved and the result says why there is no video.
 
     python3 tools/short_video.py PACK_DIR OUT_DIR [--sample]
 """
@@ -38,7 +38,7 @@ def ffmpeg_path(env=None):
     configured = env.get('SHORT_VIDEO_FFMPEG', '').strip()
     if configured:
         return configured if Path(configured).is_file() and os.access(configured, os.X_OK) else ''
-    # Lead fix push128: honour the given env's PATH (an empty PATH means 'no ffmpeg'); GitHub runners do have ffmpeg.
+    # Lead fix push128: honour the given env's PATH (an empty PATH means 'no ffmpeg').
     return shutil.which('ffmpeg', path=env.get('PATH', os.defpath)) or ''
 
 

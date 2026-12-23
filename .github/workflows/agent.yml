@@ -221,9 +221,10 @@ jobs:
             --event "$EVENT" --reason "$REASON" --force "$FULL_TESTS"
 
       # Preserve image-test coverage on full test runs, even without a pending build.
+      # Usually 20 s. Run #2302 (23 Dec 2026) met the old 4-minute limit on a slow Ubuntu mirror and failed as a whole.
       - name: Install test dependencies
         if: steps.gate.outputs.run == 'true'
-        timeout-minutes: 4
+        timeout-minutes: 8
         run: |
           python3 tools/ci_install.py || python3 -m pip install --quiet --disable-pip-version-check -r .agent-image-requirements.txt
           # Product/launch-pack tests need poppler (PDF page pictures) and the URW fonts, same as real builds.
@@ -333,6 +334,19 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 run_failure.py run cycle -- python3 cloud_runner.py
+
+      # GitHub's Ubuntu image has no ffmpeg (runner-images list, 23 Dec 2026), so short videos were only pictures.
+      # A small ready-made copy (about 30 MB, no apt) is fetched only in a run that may really send a video.
+      - name: Get the free video tool when a short video is due
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if python3 tg_shorts.py --due; then
+            python3 -m pip install --quiet --disable-pip-version-check imageio-ffmpeg==0.6.0
+            tool=$(python3 -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
+            if [ -x "$tool" ]; then echo "SHORT_VIDEO_FFMPEG=$tool" >> "$GITHUB_ENV"; echo "Video tool ready."; fi
+          fi
 
       - name: Telegram inbox (buttons, commands, new draft alerts, daily report)
         id: inbox

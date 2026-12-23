@@ -347,6 +347,34 @@ def overflow_lines(db_path=None, now=None):
         return [row[0] for row in conn.execute('SELECT text FROM card_overflow WHERE day=? ORDER BY rowid',(day(now),))]
 
 
+# T3-T5: one short evening line each, said once. This file stays the newest one even when the robot falls back to older
+# code (last_green INFRA), so a part that is not there yet, or breaks, is left out and never stops the card (#2186).
+EVENING_PARTS=('shop_pictures','shop_page','receipts','refund_choice','newyear_offer','discover_goal','sample_plan','site_visits')
+
+
+def evening_parts(db_path=None,now=None):
+    """{module: line} of the parts that have news tonight."""
+    found={}
+    for name in EVENING_PARTS:
+        try:
+            line=__import__(name).evening_line(db_path,now)
+        except Exception:
+            continue
+        if line:found[name]=str(line)
+    return found
+
+
+def parts_reported(names,db_path=None,now=None):
+    """After the card was delivered: the same news is not told again tomorrow."""
+    import inspect
+    for name in names:
+        try:
+            mark=__import__(name).mark_reported
+            mark(db_path,now) if len(inspect.signature(mark).parameters)>1 else mark(db_path)
+        except Exception:
+            continue
+
+
 def card(kind, db_path=None, now=None, event_limit=None):
     """Short scheduled summary from real saved facts, with one owner action."""
     import daily_report
@@ -422,7 +450,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         if retitled:lines[2]+='; '+retitled
         import listing_repairs
         import card_quiet   # B11-A-3: an unchanged shop line for 3 days moves to /more
-        shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now),__import__('live_rebuild').evening_line(db_path)) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page
+        shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now),__import__('live_rebuild').evening_line(db_path),*evening_parts(db_path,now).values()) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page; T3-T5 parts
         if shop:lines[2]+='; '+shop
         try:
             from marketing import captain
@@ -532,6 +560,7 @@ def scheduled(send, db_path=None, now=None):
     shop_rendered=set(); shop_token=listing_repairs.RENDERED.set(shop_rendered); import selltest_auto; decided=set(); decided_token=selltest_auto.RENDERED.set(decided)
     rendered=set(); token=gumroad_retitle.RENDERED.set(rendered); traffic_token=traffic_switches.RENDERED.set(set())
     import card_reminders; reminded=set(); reminder_token=card_reminders.RENDERED.set(reminded)
+    told_parts=list(evening_parts(db_path,now)) if build=='evening' else []
     try:
         text=card(build,db_path,now,limit)
         sent=traffic_switches.delivered(dispatch(_late(text,bool(card_day)) if late else text, send, db_path, now, kind),db_path)
@@ -543,7 +572,7 @@ def scheduled(send, db_path=None, now=None):
             card_reminders.mark_delivered(reminded,db_path)   # B11-E-1: the week starts only when it was sent
             if build=='evening':
                 gumroad_retitle.mark_reported(rendered,db_path)
-                listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('live_rebuild').mark_reported(db_path); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1
+                listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('live_rebuild').mark_reported(db_path); parts_reported(told_parts,db_path,now); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1
             with connect(db_path) as conn:
                 conn.execute('UPDATE message_events SET carded=1 WHERE rowid<=? AND (category NOT IN (?,?) OR ?) AND (category!=? OR ?)',
                              (limit,'optional','proposal',local.weekday()==6,EVENING_ONLY,build=='evening'))
