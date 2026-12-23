@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T03:13:59Z",
+ "generated_at": "2026-12-23T04:14:09Z",
  "llm": {
   "calls_today": 1,
   "cap": 500
@@ -705,42 +705,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-23T02:45:41Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 1; test minutes 0.219; messages today 1",
+ "robot_health": "Save 2026-12-23T03:15:09Z; last failed tests (Failed tests: test_cc1_talk.CallPluginsTests.test_robot_ela_undi_through_call_plugins, test_cub1_voice.InboxTests.test_voice_talk_same_as_typed, test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 1; test minutes 30.207; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-23T03:13:59Z"
+   "checked_at": "2026-12-23T04:14:09Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T03:13:59Z"
+   "checked_at": "2026-12-23T04:14:09Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T03:13:59Z"
+   "checked_at": "2026-12-23T04:14:09Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T03:13:59Z"
+   "checked_at": "2026-12-23T04:14:09Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T03:13:59Z"
+   "checked_at": "2026-12-23T04:14:09Z"
   }
  ],
  "minutes": {
@@ -2738,12 +2738,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-23T03:13:59Z",
-  "last_run_end": "2026-12-23T03:13:59Z",
+  "last_run_start": "2026-12-23T04:14:09Z",
+  "last_run_end": "2026-12-23T04:14:09Z",
   "runner": "github-actions",
-  "run_id": "51235153175"
+  "run_id": "51239911209"
  },
  "changelog": [
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2762,8 +2763,7 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]"
+  "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-12-23",
