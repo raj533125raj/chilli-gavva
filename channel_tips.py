@@ -95,7 +95,7 @@ def run(db_path=None, now=None, send=None, folder=None, env=None):
     channel = public_channel.username(db_path)
     if not channel or not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
         return None
-    if notification_hours.quiet(now):
+    if notification_hours.quiet(now) or __import__("channel_plan").active(db_path):   # T5-B-1: the plan sends instead
         return None
     day = auto.local_day(now)
     with connect(db_path) as conn:

@@ -218,6 +218,8 @@ def daily(db_path=None, now=None, token=None, call=None, tell=None):
     auto.put(DAY, today, db_path)
     linked = connected(db_path) == name
     _save(found, db_path)
+    if found['state'] == 'ready' and call is None:
+        __import__('channel_page').apply(db_path, now)       # T5-B-2: parts the owner said yes to, once the right is there
     if found['state'] == before or (found['state'] == 'ready' and linked):
         return ''
     text = owner_text(found, was_on and found['state'] == 'ready')
