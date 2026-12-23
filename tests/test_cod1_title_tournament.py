@@ -32,7 +32,7 @@ class SixPacks(ReadyPacksFixture):
                 self.assertEqual(top[0]['points'], next(r['points'] for r in result['scores'] if r['title'] == result['A']))
                 for title in (result['A'], result['B']):
                     self.assertIsNone(BAD.search(title), title)
-                    self.assertLessEqual(len(title.split()), 6)
+                    self.assertLessEqual(len([w for w in title.split() if w != 'for']), 6)
                 logged = tt.get(aid, self.db)
                 self.assertEqual((logged['A'], logged['B']), (result['A'], result['B']))
                 self.assertEqual(len(logged['scores']), 5)
@@ -44,7 +44,7 @@ class SixPacks(ReadyPacksFixture):
         for title in ('Best Families Budget Spreadsheet', 'Families Excel Budget Spreadsheet',
                       'Families Budget Spreadsheet That Treats Anxiety', 'Budget Thing'):
             self.assertEqual(tt.score(title, pack, 'sheets', 'Families', terms)[0], 0, title)
-        self.assertGreater(tt.score('Families Budget Spreadsheet', pack, 'sheets', 'Families', terms)[0], 0)
+        self.assertGreater(tt.score('Budget Spreadsheet for Families', pack, 'sheets', 'Families', terms)[0], 0)
 
     def test_ai_ideas_join_but_are_scored_by_the_rules(self):
         pack = self.packs()[73]

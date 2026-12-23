@@ -69,6 +69,8 @@ def unbacked_words(title, facts):
     evidence = " ".join([file_facts.evidence_text(facts), file_facts.core_evidence(facts),
                          str(facts.get("buyer") or ""), str(facts.get("product_name") or "")]).lower()
     have = {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", evidence)}
+    if "income" in have:   # S1-C-1: an income log is a log of payments received; "income" itself is never written
+        have |= {"payment", "received"}
     return [w for w in dict.fromkeys(re.findall(r"[A-Za-z0-9]+", title))
             if w.lower() not in PLAIN_WORDS and w.lower().rstrip("s") not in have]
 

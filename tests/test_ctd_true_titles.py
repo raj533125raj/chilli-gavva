@@ -41,7 +41,7 @@ class TrueTitles(Base):
         self.assertEqual(titles[31], "Pet Care Expense Tracker Spreadsheet for Pet Owners")
         self.assertEqual(titles[32], "Subscription Cost Monitor Spreadsheet for Busy Parents")
         self.assertEqual(titles[16], "College Textbook Expense Tracker Spreadsheet for Students")
-        self.assertEqual(titles[35], "Event Planner Budget Tracker Spreadsheet for Event Planners")
+        self.assertEqual(titles[35], "Event Planner Budget Tracker Spreadsheet")
         self.assertEqual(titles[62], "Habit Tracker Printable PDF for Adults")
         self.assertIn("Job Application Tracker", titles[90])   # research keyword, backed by the Job Applications tab
 

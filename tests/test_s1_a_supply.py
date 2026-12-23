@@ -241,7 +241,7 @@ class ListingTextTests(unittest.TestCase):
         self.assertEqual(listing_truth.natural_title(listing_truth.full_name(sheet)), 'Pet Care Expense Tracker Spreadsheet for Families')
         facts = {'product_name': 'Homeowners Room By Room Declutter Planner',
                  'buyer_files': ['homeowners-room-by-room-declutter-A4.pdf', 'homeowners-room-by-room-declutter-Letter.pdf']}
-        self.assertEqual(listing_truth.full_name(facts), 'Homeowners Room By Room Declutter Planner')
+        self.assertEqual(listing_truth.full_name(facts), 'Homeowners Room by Room Declutter Planner')
         self.assertEqual(listing_truth.full_name(dict(facts, buyer_files=['social-media-resume.docx'])), '')
 
     def test_two_buyer_bundles_never_share_a_title(self):

@@ -19,7 +19,12 @@ def _short(text, limit=60):
 def fixes_text(db_path=None):
     """Tenglish, at most 5 lines per fix: what was wrong, old title -> new title, new first line."""
     import listing_repairs
+    import gumroad_retitle
     rows = listing_repairs.last_fixes(db_path, 5)
+    names = [f"{r['day']} · peru marindi: {_short(r['old_title'], 45)} -> {_short(r['new_title'], 45)}"
+             for r in gumroad_retitle.rename_receipts(db_path, 3)]   # S1-C-2: undo receipt (old text kept in the DB)
+    if not rows and names:
+        return '\n'.join(names) + '\nPaata text save chesi undi, kavalante venakki pettochu.\nNext: /listed'
     if not rows:
         return 'Listing fixes inka levu. Robot live listings ni files tho check chestundi.\nNext: /listed'
     blocks = []
@@ -31,6 +36,8 @@ def fixes_text(db_path=None):
         lines.append('Mundu: ' + _short(row['old_text']))
         lines.append('Ippudu: ' + _short(row['new_text']))
         blocks.append('\n'.join(lines[:5]))
+    if names:
+        blocks.append('\n'.join(names))
     return '\n\n'.join(blocks) + '\nNext: /listed'
 
 

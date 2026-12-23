@@ -79,7 +79,7 @@ def _fixed_title_choice(pack,kind):
     """Keep real Freelancer/Student topics when the broad format profile differs."""
     import product_builder
     source=sell_ready.truth_source(Path(pack))
-    title=TITLES[kind];buyer=title.split()[0]
+    title=TITLES[kind];buyer='Job Seekers' if title.startswith('Applicants ') else title.split()[0]   # S1-C-1: whose applicants?
     if source!=Path(pack) and (source/'listing.md').is_file():
         body=(source/'listing.md').read_text()
         match=re.search(r'\*\*Buyer:\*\*\s*([^\n]+)',body,re.I)
@@ -111,7 +111,7 @@ def short_title(title,kind,buyer=None,pack=None):
     if facts:
         import listing_truth   # CTD-1: <= 70 chars, no buyer / type word the files do not back
         return bool(title) and not listing_truth.wrong_words(title,facts)
-    words=re.findall(r"[\w'-]+",title)
+    words=[w for w in re.findall(r"[\w'-]+",title) if w.lower()!='for']   # S1-C-1: "... for Writers"
     buyer=buyer or TITLES[kind].split()[0]
     terms={selltest_listings.PROFILES[kind][0].split()[0].lower()}
     if kind=='sheets':terms.add('spreadsheet')

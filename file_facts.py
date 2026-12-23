@@ -89,8 +89,11 @@ def _pdf_facts(data):
 def _base_stem(name):
     """File stem without a trailing paper size: habit-tracker-A4.pdf and habit-tracker-Letter.pdf are one thing."""
     stem = Path(name).stem
-    if Path(name).suffix.lower() == ".pdf":
-        stem = re.sub(r"(?i)[-_ ](?:a4|a5|us[-_ ]?letter|letter)$", "", stem)
+    # S1-C-1: the Letter-size sheet, the CSV copy of the tabs and a Monday-start file are the same thing in another
+    # form, never one more product ("Family Budget, Letter and CSV Tabs"). A cover letter stays a cover letter.
+    if Path(name).suffix.lower() in (".pdf", ".xlsx", ".zip"):
+        stem = re.sub(r"(?i)(?<!cover)[-_ ](?:a4|a5|us[-_ ]?letter|letter|csv[-_ ]tabs)$", "", stem)
+        stem = re.sub(r"(?i)[-_ ](?:monday|sunday)[-_ ]start$", "", stem)
     return stem
 
 

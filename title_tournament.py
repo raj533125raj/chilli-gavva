@@ -92,6 +92,8 @@ def rule_candidates(pack, kind, base_title=""):
              f"{buyer} {keyword}",
              f"{buyer} {job} {keyword}" if job else "",
              f"{keyword} for {buyer}",
+             # S1-C-1: "Resume Template Pack for Job Seekers", never "Resume Bundle Template Pack"
+             f"{re.sub(r'(?i) (?:bundle|pack|kit|set)$', '', keyword)} {fmt} for {buyer}",
              f"{buyer} {job} {keyword} {fmt}" if job else "",
              f"{buyer} {job} {keyword} Template" if job else "",
              f"{buyer} {keyword} Pack"]
@@ -107,8 +109,9 @@ def ai_candidates(llm, kind, base_title, buyer, keyword, n=3):
     if llm is None:
         return []
     prompt = (f"Write {n} different product titles for a digital download. Product: {keyword}. Buyer: {buyer}. "
-              f"Current title: {base_title}. Each title: at most 6 words, starts with the buyer, names the product "
-              "and its format, no brand names, no health claims, no hype words. One title per line, nothing else.")
+              f"Current title: {base_title}. Each title: at most 8 words, names the product and its "
+              f"format first and ends with 'for {buyer}', the way a person writes it, "
+              "no brand names, no health claims, no hype words. One title per line, nothing else.")
     try:
         try:
             reply = llm(prompt, size="small")
@@ -153,7 +156,8 @@ def score(title, pack, kind, buyer, terms):
     if title_truth.core_nouns(pack):
         # CSB-1: the real core noun replaces the store type's keyword (a 'resume' type pack of social media
         # templates must not need the word Resume); still buyer + product in at most 6 words.
-        if len(re.findall(r"[\w'-]+", title)) > 6 or not _names_buyer(title, buyer):
+        # S1-C-1: the small word "for" of the natural order is not one of the six.
+        if len([w for w in re.findall(r"[\w'-]+", title) if w.lower() != "for"]) > 6 or not _names_buyer(title, buyer):
             reasons.append("buyer check: buyer + product in 6 words")
     elif not buyer_check.short_title(title, kind, buyer):
         reasons.append("buyer check: buyer + product in 6 words")

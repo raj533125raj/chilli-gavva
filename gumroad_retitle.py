@@ -26,14 +26,55 @@ def connect(db_path=None):
                  'old_title TEXT, new_title TEXT, description TEXT, url TEXT, state TEXT)')
     if 'reported' not in {row[1] for row in conn.execute('PRAGMA table_info(listing_retitles)')}:
         conn.execute('ALTER TABLE listing_retitles ADD COLUMN reported INTEGER NOT NULL DEFAULT 0')
+    if 'again' not in {row[1] for row in conn.execute('PRAGMA table_info(listing_retitles)')}:   # S1-C-2
+        conn.execute('ALTER TABLE listing_retitles ADD COLUMN again INTEGER NOT NULL DEFAULT 0')
+    # S1-C-2: one receipt per rename with the whole old page text, so a rename can be undone word for word.
+    conn.execute('CREATE TABLE IF NOT EXISTS listing_rename_receipts(id INTEGER PRIMARY KEY, product_id TEXT, aid INTEGER, '
+                 'day TEXT, old_title TEXT, new_title TEXT, old_description TEXT, url TEXT, reason TEXT, state TEXT)')
     return conn
+
+
+def shape_reasons(name):
+    """S1-C-1: why a live name does not read like a person wrote it ([] = fine)."""
+    import listing_truth
+    return listing_truth.title_shape(str(name or ''))
+
+
+def may_rename(conn, product, day):
+    """A product is renamed once; once more on a later day only when its live name still fails the name check."""
+    row = conn.execute('SELECT day,state,again FROM listing_retitles WHERE product_id=?', (str(product['id']),)).fetchone()
+    return row is None or bool(row[1] == 'done' and not row[2] and str(row[0]) < day and shape_reasons(product.get('name')))
+
+
+def fact_title(title, folder, taken):
+    """The tournament title when the files back it and it passes the name check, else the true title made from the files."""
+    import file_facts
+    import listing_truth
+    try:
+        facts = file_facts.read(folder)
+    except (OSError, ValueError, KeyError):   # nothing to compare with: only the already gated tournament title may pass
+        return title if title and not listing_truth.title_shape(title) else ''
+    if title and all(title_overlap(title, other) < 0.8 for other in taken) and not (listing_truth.wrong_words(title, facts) or listing_truth.title_shape(title)
+                      or listing_truth.topic_mismatch(title, facts)):
+        return title
+    return listing_truth.true_title(facts, taken)
+
+
+def rename_receipts(db_path=None, limit=5):
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():
+        return []
+    keys = ('product_id', 'day', 'old_title', 'new_title', 'old_description', 'url', 'reason')
+    with connect(db_path) as conn:
+        return [dict(zip(keys, row)) for row in conn.execute(
+            f"SELECT {','.join(keys)} FROM listing_rename_receipts WHERE state='done' ORDER BY id DESC LIMIT ?", (limit,))]
 
 
 def needs_retitle(product, live):
     import title_safety
     name=str(product.get('name') or '')
     # R1-F-1: a live name with a doubled word or a health condition word (ADHD ...) goes through this same guarded path.
-    return bool(title_safety.doubled_words(name) or title_safety.condition_words(name)
+    return bool(shape_reasons(name) or title_safety.doubled_words(name) or title_safety.condition_words(name)
                 or re.search(r'(?i)organizing daily records|organizing job applications|\bwork spreadsheet\b',name)
                 or sum(str(p.get('name','')).casefold()==name.casefold() for p in live)>1)
 
@@ -79,6 +120,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             remote=next((p for p in live if str(p.get('id'))==pid),{})
             if remote.get('name')==title and remote.get('description')==description and (remote.get('short_url') or remote.get('url'))==url:
                 conn.execute("UPDATE listing_retitles SET state='done' WHERE product_id=?",(pid,))
+                conn.execute("UPDATE listing_rename_receipts SET state='done' WHERE product_id=? AND new_title=?",(pid,title))
             else:
                 # A previous write may have succeeded. Do not spend another slot or issue it twice.
                 return changed
@@ -97,8 +139,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             pack=auto.listing_builder.build(paths[0],db_path,products)
             excluded=[p.get('name','') for p in live]
             result=title_tournament.run(pack.pack,pack.kind,aid,pack.name,db_path,now=now,excluded_titles=excluded)
-            title=result.get('A')
-            if not title:
+            title=fact_title(result.get('A'),paths[0],[p.get('name','') for p in live if p is not product])
+            if not title or title==product.get('name'):
                 continue
             description='<p>'+html.escape(title)+'</p>\n'+pack.description
             url=product.get('short_url') or product.get('url')
@@ -108,10 +150,17 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 conn.execute('BEGIN IMMEDIATE')
                 if len(__import__('listing_repairs').used_products(conn,day))>=3:
                     break
-                if conn.execute('SELECT 1 FROM listing_retitles WHERE product_id=?',(str(product['id']),)).fetchone():
+                if not may_rename(conn,product,day):
                     continue
-                conn.execute('INSERT INTO listing_retitles(product_id,aid,day,old_title,new_title,description,url,state) VALUES(?,?,?,?,?,?,?,?)',
+                conn.execute('INSERT INTO listing_retitles(product_id,aid,day,old_title,new_title,description,url,state) VALUES(?,?,?,?,?,?,?,?) '
+                             'ON CONFLICT(product_id) DO UPDATE SET aid=excluded.aid, day=excluded.day, old_title=excluded.old_title, '
+                             'new_title=excluded.new_title, description=excluded.description, url=excluded.url, state=excluded.state, '
+                             'reported=0, again=1',
                              (str(product['id']),aid,day,product['name'],title,description,url,'reserved'))
+                conn.execute('INSERT INTO listing_rename_receipts(product_id,aid,day,old_title,new_title,old_description,url,reason,state) '
+                             'VALUES(?,?,?,?,?,?,?,?,?)',
+                             (str(product['id']),aid,day,product['name'],title,str(product.get('description') or ''),url,
+                              '; '.join(shape_reasons(product['name'])[:3]),'reserved'))
             if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
                 break
             # Official update endpoint; copy fields only. Neither delete nor enable is called.
@@ -121,6 +170,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 break
             with connect(db_path) as conn:
                 conn.execute("UPDATE listing_retitles SET state='done' WHERE product_id=?",(str(product['id']),))
+                conn.execute("UPDATE listing_rename_receipts SET state='done' WHERE product_id=? AND new_title=?",(str(product['id']),title))
             try:   # W6-C-1: bundles that hold this pack get their description queued for the guarded repair
                 __import__('gumroad_bundles').queue_member_change(aid,db_path,now)
             except (OSError,ValueError,sqlite3.Error):
