@@ -1,0 +1,21 @@
+--- a/sheet_polish.py
++++ b/sheet_polish.py
+@@ -109,6 +109,8 @@
+         return ET.tostring(xml, encoding='unicode')
+ 
+     def save(self, path):
++        # one list of short names for the whole program: a sitemap written before turned <sheet> into <ns0:sheet>
++        ET.register_namespace('', NS)
+         # Reuse packaging from the shared stdlib writer; only presentation is replaced.
+         super().save(path)
+         with zipfile.ZipFile(path) as archive:
+--- a/product_builder.py
++++ b/product_builder.py
+@@ -1214,6 +1214,7 @@
+         formula.set("applyFill", "1")
+         xfs.append(formula)
+     xfs.set("count", str(len(xfs)))
++    ET.register_namespace("", "http://schemas.openxmlformats.org/spreadsheetml/2006/main")
+     return ET.tostring(root, encoding="unicode")
+ 
+ 

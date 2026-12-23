@@ -78,6 +78,20 @@ class Writer(unittest.TestCase):
             self.assertEqual(one.read_bytes(), two.read_bytes())
             self.assertIsNone(zipfile.ZipFile(one).testzip())
 
+    def test_a_workbook_after_a_sitemap_is_still_plain(self):
+        # a sitemap written in the same run changed the short XML names; the tabs of the workbook were then not found
+        import xml.etree.ElementTree as ET
+        import deep_docs
+        import deep_social
+        with tempfile.TemporaryDirectory() as temp:
+            for name, make in (('kit-job-tracker.xlsx', lambda: deep_docs._tracker(temp, 'kit', {})),
+                               ('posts-content-calendar.xlsx', lambda: deep_social.build(temp, {'name': 'Posts', 'short_name': 'posts'}))):
+                ET.register_namespace('', 'http://www.sitemaps.org/schemas/sitemap/0.9')
+                make()
+                book = zipfile.ZipFile(Path(temp) / name).read('xl/workbook.xml').decode()
+                self.assertIn('<sheet ', book)
+                self.assertNotIn('ns0:', book)
+
 
 if __name__ == '__main__':
     unittest.main()

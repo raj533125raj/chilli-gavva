@@ -298,3 +298,10 @@ class Doc:
                 info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
                 archive.writestr(info, parts[name].encode("utf-8"))
         return path
+
+
+def plain_sheet_names():
+    """Call before a workbook is written. Python keeps ONE list of XML short names for the whole program; after a
+    sitemap was written, workbooks came out with <ns0:sheet> instead of <sheet>, which some readers do not open."""
+    import xml.etree.ElementTree as ET
+    ET.register_namespace("", "http://schemas.openxmlformats.org/spreadsheetml/2006/main")

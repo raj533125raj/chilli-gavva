@@ -20,7 +20,7 @@ import resume_help
 import resume_letters
 import resume_words
 import pdf_design
-from docx_writer import LOOKS, Doc
+from docx_writer import LOOKS, Doc, plain_sheet_names
 from pdf_design import BOTTOM
 
 LAYOUTS = {"classic": "classic", "modern": "modern", "first job": "fresh", "career change": "bridge"}
@@ -408,6 +408,7 @@ def _tracker(folder, base, spec):
     tabs = [tab["name"] for tab in design["tabs"]]
     if "Applications" in tabs and "Job Applications" not in tabs:
         design = _named_tab(design, "Applications", "Job Applications")
+    plain_sheet_names()
     with tempfile.TemporaryDirectory() as temp:
         money_sheets.build(design, temp, spec={"locale": spec.get("locale", "us")})
         shutil.copyfile(os.path.join(temp, f"{design['format']}.xlsx"), os.path.join(folder, f"{base}-job-tracker.xlsx"))
