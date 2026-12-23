@@ -33,7 +33,7 @@ def handle(text, ctx):
         return {'text': golive.result_text(golive.apply(ctx, False, numbers), on=False)}
     if answer == 'no':
         if not numbers:
-            return {'text': 'Edi vaddo number ivvandi, udaharana: /golive no 4\nNext: /golive'}
+            return {'text': 'Edi vaddo number ivvandi. Ila: /golive no 4\nNext: /golive'}
         golive.refuse(ctx, numbers)
         return {'text': 'Sari, idi OFF lone untundi, malli adaganu: ' + ', '.join(map(str, numbers)) + '.\nNext: /golive'}
     paths = golive.pictures(ctx.get('db_path'), ctx.get('products_dir'))

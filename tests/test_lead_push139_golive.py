@@ -49,6 +49,10 @@ class GoLive(unittest.TestCase):
     def ready(self):
         """A shop where the style sheet, the shop page and articles are waiting for the owner."""
         import cover_shop
+        auto.put('enabled', True, self.db)
+        auto.put('probe', {'ok': True}, self.db)
+        with auto.connect(self.db) as conn:
+            conn.execute("INSERT INTO gumroad_attempts VALUES(1,1,'2026-12-20','listed','p1','https://gumroad.com/l/p1','sheets','Pack')")
         auto.put(design_review.STYLE_KEY, {'version': cover_shop.STYLE, 'state': 'waiting'}, self.db)
         auto.put(site_articles.STATE_KEY, {'ready': 9, 'titles': ['How to plan a month']}, self.db)
         patcher = mock.patch('shop_page.saved', side_effect=lambda db=None: dict(rows=[1], **(auto.get('t_shop', {}, db) or {})))
@@ -129,6 +133,10 @@ class GoLive(unittest.TestCase):
         kinds = [r['kind'] for r in owner_todo._all(self.db, NOW)]
         self.assertNotIn('golive', kinds)                       # answered: never asked again as one row
         self.assertIn('articles', kinds)
+
+    def test_a_robot_that_sells_nothing_yet_asks_nothing(self):
+        self.assertEqual(golive.todo_rows(self.db), [])
+        self.assertIsNone(golive.morning_album(self.db, NOW))
 
     def test_morning_album_once_then_one_reminder(self):
         self.ready()

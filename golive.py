@@ -206,10 +206,23 @@ def pictures(db_path=None, products_dir=None):
     return [str(p) for p in paths if p.is_file()]
 
 
+def _shop_runs(db_path=None):
+    """Nothing to switch on while the robot does not sell yet."""
+    return auto.enabled(db_path) and any(row['state'] == 'listed' for row in auto.records(db_path).values())
+
+
+def _ask(db_path=None):
+    """Numbers of the parts to ask for ([] = answered already, too few, or no shop yet)."""
+    if saved(db_path).get('answered') or not _shop_runs(db_path):
+        return []
+    waiting = [n for n, _k, _w, state in states(db_path) if state == 'off']
+    return waiting if len(waiting) >= 2 else []
+
+
 def todo_rows(db_path=None):
     """ONE /todo row, on top, while two or more parts are OFF and the owner has not answered."""
-    waiting = [n for n, _k, _w, state in states(db_path) if state == 'off']
-    if saved(db_path).get('answered') or len(waiting) < 2:
+    waiting = _ask(db_path)
+    if not waiting:
         return []
     import owner_todo
     return [owner_todo._item('golive', 'all', 95, f'{len(waiting)} ready panulu inka OFF',
@@ -220,7 +233,7 @@ def todo_rows(db_path=None):
 def morning_album(db_path=None, now=None):
     """Once with the morning card (and one reminder after 3 days) while nothing was answered."""
     row = saved(db_path)
-    if row.get('answered') or sum(state == 'off' for *_x, state in states(db_path)) < 2:
+    if not _ask(db_path):
         return None
     today = auto.local_day(now)
     if row.get('shown'):

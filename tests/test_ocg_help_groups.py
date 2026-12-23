@@ -40,8 +40,9 @@ class HelpGroupsTests(unittest.TestCase):
             try:
                 with mock.patch.object(tg_menu.glob, "glob", return_value=[str(plugin_path)]):
                     text = tg_menu.format_grouped_menu()
-                self.assertIn("/ocgdemo", text)
-                self.assertIn("Kotha plugin demo command", text)
+                    help_text = tg_menu.handle("/help ocgdemo", {})["text"]
+                self.assertIn("/ocgdemo", text)                       # push139: names in the menu, the words in /help
+                self.assertIn("Kotha plugin demo command", help_text)
             finally:
                 sys.path.remove(tmp)
                 sys.modules.pop("tg_ocg_demo_plugin", None)

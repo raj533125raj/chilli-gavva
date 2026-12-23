@@ -413,25 +413,32 @@ def _menu_help(text):
     return clean if len(clean) <= 25 else _short_help(clean, 22)
 
 
+# Lead push139: 110+ commands with descriptions cut after 20 letters told the owner nothing and no longer fit one page.
+# So: the ten he needs, each with a full short sentence; every other command by name (/help <command> explains it).
+EVERY_DAY = (("/golive", "ready panulu anni okka OK tho ON"), ("/todo", "mee kosam waiting"), ("/sales", "sales entha"),
+             ("/setup", "migilina setup"), ("/autolist", "robot listing"), ("/pics", "shop photos"),
+             ("/channel", "channel posts"), ("/shorts", "roju video"), ("/site", "website"), ("/more", "ee roju details"))
+
+
 def format_grouped_menu(compact=False):
-    """Build one grouped menu (Sell, Packs, Reports, Settings, plus owner shortcuts)."""
+    """Build one grouped menu: the everyday commands with their use, then every command by group."""
     commands = collect_all_commands()
     groups = {name: [] for name in GROUP_ORDER}
-
+    known = set()
     for item in commands:
-        cat = item.get("category", "Settings")
-        if cat not in groups:
-            groups[cat] = []
         cmd = item.get("cmd", "")
-        help_te = item.get("help_te") or item.get("help_en") or ""
-        groups[cat].append(cmd if compact else f"{cmd} — {_menu_help(help_te)}")  # CUI-1: 41 plugins fit one page (lead 21 Dec: long help cut shorter)
+        known.add(cmd)
+        groups.setdefault(item.get("category", "Settings"), []).append(cmd)
 
-    lines = ["📋 *Chilli Gavva Menu*:"]  # lead push132: shorter header so /todo + /traffic fit one page
+    lines = ["📋 *Chilli Gavva Menu*:"]
+    daily = [f"{cmd} — {use}" for cmd, use in EVERY_DAY if cmd in known]
+    if daily and not compact:
+        lines.append("*Roju*: " + " · ".join(daily))
     order = GROUP_ORDER + [cat for cat in groups if cat not in GROUP_ORDER]
     for cat in order:
-        cmd_lines = groups.get(cat, [])
-        if cmd_lines:
-            lines.append(f"*{cat}*: " + " · ".join(cmd_lines[:4] if compact else cmd_lines))
+        names = groups.get(cat, [])
+        if names:
+            lines.append(f"*{cat}*: " + " · ".join(names[:4] if compact else names))
 
     lines.append("Help: `/help <command>`")
     return "\n".join(lines).strip()
