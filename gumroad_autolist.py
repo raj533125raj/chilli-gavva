@@ -85,6 +85,7 @@ def listing_notice(aid, name, url):
 
 
 def flush_notices(db_path=None,send=None):
+    import message_diet
     if send is None:
         import notify
         send=notify.send
@@ -93,7 +94,8 @@ def flush_notices(db_path=None,send=None):
     delivered=0
     for key,text in pending:
         try:
-            if send(text) is False:continue
+            # S1-L-1: False also means "queued for the card" or "Telegram gave no answer"; both are told once, never daily.
+            if send(text) is False and not message_diet.accepted(text,db_path):continue
         except Exception:
             continue
         with connect(db_path) as conn:conn.execute('UPDATE gumroad_notices SET sent=1 WHERE event_key=?',(key,))
@@ -296,6 +298,16 @@ def final_buyer_check(pack, url, db_path=None, products_dir=None, now=None):
     result = buyer_check.prepare(pack.pack,pack.kind,pack.aid,db_path,products,paid_url=url)
     if result['after']['score'] != 100 or not all(result['after']['checks'].values()):
         raise APIError('Buyer check full pass kaaledu; /buyercheck chudandi')
+
+
+def _last_word(pack, db_path=None):
+    """S1-L-1: the owner may switch OFF, pause or hold / reject this pack while its files upload: then no publish."""
+    import product_builder
+    if not enabled(db_path) or not guardrails.automation_allowed(db_path):
+        raise APIError('Autolist OFF leda robot pause ayyindi')
+    saved = guardrails.get_approval(pack.aid,db_path)
+    if product_builder.is_held(pack.aid,db_path) or saved and saved['status'] == 'rejected':
+        raise APIError('Pack hold lo undi; list cheyaledu')
 
 
 def truth_hold(pack, live, db_path=None, now=None):
@@ -574,9 +586,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             if fresh != pack or hashlib.sha256(pack.zip_path.read_bytes()).digest() != digest:
                 raise APIError('Pack maarindi; malli check cheyali')
             final_buyer_check(pack,url,db_path,products_dir,now)
-            if not enabled(db_path) or not guardrails.automation_allowed(db_path):
-                raise APIError('Autolist OFF leda robot pause ayyindi')
             gumroad_retitle.require_unique(pack.name,client,db_path,exclude_product=product_id,exclude_aid=pack.aid)
+            _last_word(pack,db_path)   # after every slow call: nothing may come between this and the publish call
             client.enable(product_id)
             saved = (gumroad_samples.save_link(pack,url,db_path) if pack.sample_parent else
                      gumroad_bundles.save_link(pack,url,db_path) if pack.bundle_members else
@@ -711,6 +722,7 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
             if not changed:
                 return 'Vere run ee Pack handle chestondi.\nNext: /autolist status'
         mutated = True
+        _last_word(pack,db_path)
         client.enable(row['product_id'])
         saved=(__import__('gumroad_samples').save_link(pack,row['url'],db_path) if pack.sample_parent else
                __import__('gumroad_bundles').save_link(pack,row['url'],db_path) if pack.bundle_members else
