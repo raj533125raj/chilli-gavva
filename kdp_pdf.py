@@ -120,7 +120,7 @@ class Canvas:
         self.poly([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], color)
 
     def disc(self, cx, cy, r, color, ry=None):
-        self.poly(circle(cx, cy, r, ry), color)
+        self.poly(circle(cx, cy, r, ry, n=int(max(16, min(96, r * 6)))), color)
 
     def line(self, x1, y1, x2, y2, color="#8c8c8c", w=0.75):
         if self.clip:
@@ -249,7 +249,9 @@ def write(path, pages, colour=False):
         refs = []
         for i, picture in enumerate(images, 1):
             if colour:                     # a grey picture as pure black ink on a CMYK cover
-                data = b"".join(b"\0\0\0" + bytes((255 - v,)) for v in picture.tobytes())
+                from PIL import Image, ImageChops
+                none = Image.new("L", picture.size, 0)
+                data = Image.merge("CMYK", (none, none, none, ImageChops.invert(picture))).tobytes()
                 space = "DeviceCMYK"
             else:
                 data, space = picture.tobytes(), "DeviceGray"

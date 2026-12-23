@@ -273,18 +273,18 @@ def month_grid(year=None, month=None, share=1, least=260, big=False):
     return make
 
 
-def small_year(year, share=1, least=420, cols=3):
+def small_year(year, share=1, least=420, cols=3, months=range(12)):
     def make(k, room):
         def draw(c, x0, x1, top, h):
-            rows = 12 // cols
+            rows = len(months) // cols
             wide, high = (x1 - x0) / cols, h / rows
-            for m in range(12):
-                x, y = x0 + (m % cols) * wide, top - (m // cols) * high
+            for place, m in enumerate(months):
+                x, y = x0 + (place % cols) * wide, top - (place // cols) * high
                 cell, s = (wide - 16) / 7, min(9.5 * k.big, (high - 30) / 8.6)
                 c.text(x, y - s * 1.4, MONTHS[m], s * 1.25, True, INK)
                 step = (high - s * 1.4 - 14) / 7.6
                 for i in range(7):
-                    c.center(x + (i + 0.5) * cell, y - s * 1.4 - step, "MTWTFSS"[i], s * 0.9, True, GREY)
+                    c.center(x + (i + 0.5) * cell, y - s * 1.4 - step, "MTWTFSS"[i], s if k.big > 1.8 else s * 0.9, True, GREY)
                 for r, week in enumerate(calendar.Calendar(0).monthdayscalendar(year, m + 1)):
                     for i, d in enumerate(week):
                         if d:
@@ -464,12 +464,13 @@ def draw_page(page, number, trim, m, k):
         raise ValueError(f"page {number} {page['kind']!r}: {exc}") from None
     if number > 1:
         label = str(number)
+        s = 16.2 if k.big > 1.8 else 8.5            # a large print book has no small print at all
         if number % 2:
-            c.right(x1, y0 + 3, label, 8.5, True, GREY)
-            c.text(x0, y0 + 3, page["foot"], 8, False, GREY)
+            c.right(x1, y0 + 3, label, s, True, GREY)
+            c.text(x0, y0 + 3, page["foot"], s - 0.5 if s < 9 else s, False, GREY)
         else:
-            c.text(x0, y0 + 3, label, 8.5, True, GREY)
-            c.right(x1, y0 + 3, page["foot"], 8, False, GREY)
+            c.text(x0, y0 + 3, label, s, True, GREY)
+            c.right(x1, y0 + 3, page["foot"], s - 0.5 if s < 9 else s, False, GREY)
     return c
 
 

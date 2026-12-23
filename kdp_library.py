@@ -56,7 +56,7 @@ def _day_rows(days, year):
                 c.rect(x0, y - each + 7, x1 - x0, each - 7, LINE, 1)
                 c.text(x0 + 8, y - 25, DAYS[d.weekday()], 17, True, INK)
                 c.text(x0 + 8, y - 66, str(d.day), 36, True, INK)
-                c.text(x0 + 8, y - 86, MONTHS[d.month - 1], 14, False, INK)
+                c.text(x0 + 8, y - 86, MONTHS[d.month - 1], 16.2, False, INK)
                 yy = y - 34
                 while yy > y - each + 12:
                     c.line(x0 + 122, yy, x1 - 8, yy, LINE)
@@ -67,8 +67,8 @@ def _day_rows(days, year):
 
 def planner(year):
     pages = [
-        P("year", f"{year} at a glance", small_year(year), part="The year"),
-        P("year next", f"{year + 1} at a glance", small_year(year + 1), part="The year"),
+        *[P("year", f"{y}: {name}", small_year(y, cols=2, months=half), part="The year")
+          for y in (year, year + 1) for name, half in (("January to June", range(6)), ("July to December", range(6, 12)))],
         P("dates", "Important dates", table(["Date", "What", "Who"], [1.1, 3, 1.6]), part="The year"),
         P("birthdays", "Birthdays", table(["Name", "Day", "Card or call"], [2.4, 1.2, 1.4]), part="The year"),
         P("people", "People and numbers", table(["Name", "Phone", "Notes"], [2, 2, 1.6]), part="The year"),

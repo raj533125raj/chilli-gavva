@@ -313,7 +313,8 @@ def check_book(folder):
         front = cover_parts(trim, pages, listing.get("paper", "white"))["front"]
         texts = [i for i in sheet[0]["items"] if i[0] == "text" and i[1][0] >= front[0]]
         squash = lambda s: re.sub(r"[^a-z0-9]+", " ", s.lower()).split()
-        if not set(squash(listing["title"])) <= set(squash(" ".join(i[3] for i in texts))):
+        said = " ".join(i[3] for i in texts)      # a title may stand on the cover in pieces ("20" and "27")
+        if "".join(squash(listing["title"])) not in "".join(squash(said)):
             bad.append("the title on the front cover is not the title of the listing")
     if listing.get("low_content") is not True:
         bad.append("the low-content box is not ticked in the listing")
