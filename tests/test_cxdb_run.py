@@ -31,6 +31,7 @@ class Run(unittest.TestCase):
         self.final=self.enterContext(patch.object(auto,'final_buyer_check'))
         self.enterContext(patch.object(auto,'truth_hold',return_value=[]))   # CTH-1 gate: own tests in test_cth; fake zips here
         self.start=self.enterContext(patch.object(selltest,'start_listed'))
+        self.enterContext(patch('shop_pictures.before_publish'))   # T3-A-1: fake packs here have no pictures; that gate has its own tests
         auto.put('probe',{'ok':True},self.db);auto.put('enabled',True,self.db)
     def run_auto(self,now=NOW,**kwargs):
         return auto.run(self.db,self.products,now,self.client,self.messages.append,**kwargs)
@@ -104,7 +105,9 @@ class RealRun(ReadyPacksFixture):
             (pack/PROFILE).write_text(json.dumps({'price_cents':int('3'+'00')}))
         auto.put('probe',{'ok':True},self.db);auto.put('enabled',True,self.db)
         client=Mock();client.list_products.return_value=[];client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'url':'https://gumroad.com/l/'+kw['permalink']}
+        from tests.t3_store import keep_pictures;keep_pictures(client)
         def enable(pid):
+            self.assertGreaterEqual(len(client.get_product(pid)['covers']),4)   # T3-A-1
             aid=int(pid.split('-')[-1]);pack=next((self.products/'upload').glob(f'{aid}-*'))
             result=json.loads((pack/'buyer-review/check.json').read_text())
             self.assertEqual(result['after']['score'],100)

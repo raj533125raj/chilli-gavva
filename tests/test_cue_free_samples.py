@@ -30,6 +30,8 @@ class CoworkSamples(ReadyPacksFixture):
         self.client = Mock()
         self.client.list_products.return_value = []
         self.client.create_product.side_effect = lambda **kw: {'id': kw['permalink'], 'url': 'https://example.gumroad.com/l/' + kw['permalink']}
+        from tests.t3_store import keep_pictures
+        keep_pictures(self.client)   # T3-A-1
         source = next(p for p in self.products.iterdir() if p.is_dir() and list(p.glob('*.xlsx')))
         names = [n for n, _rows in mockups._xlsx_sheets(next(source.glob('*.xlsx')))]
         self.tab = next(n for n in names if n.lower() != 'instructions')

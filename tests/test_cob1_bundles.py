@@ -75,6 +75,8 @@ class Bundles(ReadyPacksFixture):
     def test_listed_through_autolist_counts_in_daily_two_and_links_back(self):
         # free samples have their own test; here they are off so the bundle meets the daily cap
         import gumroad_samples
+        from tests.t3_store import keep_pictures
+        keep_pictures(self.client)   # T3-A-1: the bundle goes live only with its pictures
         self.enterContext(__import__('unittest.mock').mock.patch.object(gumroad_samples, 'choices', return_value=[]))
         day = auto.local_day(self.ctx['now'])
         with auto.connect(self.db) as conn:   # one slot already used today by another pack
