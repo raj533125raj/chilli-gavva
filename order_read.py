@@ -21,7 +21,7 @@ RESUME_SIGNS = (r"(?i)\b(work experience|education:|skills:|languages:|job i wan
                 r'(?:19|20)\d\d ?(?:-|–|to) ?(?:now|today|present|(?:19|20)\d\d))\b')
 RESUME_SIGNS = RESUME_SIGNS.replace(':|', '(?=:)|')
 MONTHS = 'january february march april may june july august september october november december'.split()
-STRIP = re.compile(r'(?i)^(?:and|or|also|plus|then|etc\.?|the|an?|my|our|their|its|his|her|some|all|each|every|with|for|maybe|optionally|a column for|columns? for|how many|what the)\s+')
+STRIP = re.compile(r'(?i)^(?:(?:an? )?column|and|or|also|plus|then|etc\.?|the|an?|my|our|their|its|his|her|some|all|each|every|with|for|maybe|optionally|a column for|columns? for|how many|what the)\s+')
 BAD_ITEM = re.compile(r'(?i)^(?:etc\.?|so on|more|things?|stuff|everything|it|that|this|please|thanks?(?: you)?|hello|hi|hey|ok|yes|no|fast|asap|urgent|today|sent to me|and sent|me|you|i|we|us|by|if|when|not much|simple|nice|easy|clean)$|'
                       r"\b(?:printed|hardcover|sent to)\b|\bcolou?rs?\b.|.\bcolou?r$|\b(?:i|we|you|it|is|are|was|per|starting|please|\d{3,}|want|need|would|should|please|can|must|has|have|that|which|because|don't|like)\b")
 MARK = re.compile(r'([^\s⟦⟧]+(?: [^\s⟦⟧]+)*?)⟦([^⟧]*)⟧')
@@ -102,6 +102,7 @@ def item(raw):
         raw = raw[:found.start()]
         if len(options) < 2:
             options = []
+    raw = re.sub(r'(?i)\s+(?:too|as well|also|please)\W*$', '', raw)
     for _ in range(3):
         raw = STRIP.sub('', raw.strip(' .:!?-–*"\'') + ('?' if raw.strip().endswith('?') else ''))
     english = ' '.join(plain(raw).split())
@@ -309,6 +310,11 @@ def read_sheet(text, order):
         for base in [t for t in templates if t is not first]:
             if has(base[1], rest):
                 tabs.append({'name': said(base[0]), 'en': base[0], 'columns': [column(c) for c in base[2]], 'ours': True, 'base': base[0]})
+    elif tabs and loose and templates:                        # 'Excel for my orders: date, customer. One tab for stock too.'
+        rest = re.sub('|'.join(re.escape(n) for t in tabs for n in (t['en'],)) + '|' + '|'.join(re.escape(c[1]) for c in loose), ' ', english, flags=re.I)
+        base = next((t for t in templates if any(':date' in c for c in t[2]) and has(t[1], rest)), None)
+        if base and base[0] not in {t['base'] for t in tabs} | {t['en'] for t in tabs}:
+            tabs.insert(0, {'name': said(base[0]), 'en': base[0], 'columns': [], 'ours': True, 'base': base[0]})
     elif not tabs and loose:
         tabs.append({'name': 'My List', 'en': 'My List', 'columns': [], 'ours': True, 'base': ''})
     if loose and tabs:                                        # columns without a tab belong to the main tab
@@ -630,7 +636,7 @@ def read_planner(text, order, today):
     if not pages:
         ask.append('What is the planner or log book for, and what do you want to write in it?')
     if pages and all(s.get('ours') for p in pages for s in p['sections']):
-        shown = [n for s in pages[0]['sections'] for n in ([s['heading']] if s['heading'] else []) + s['columns']][:7]
+        shown = [{'Week': 'a box for every day', 'Hours': 'the hours of the day'}.get(n, n) for s in pages[0]['sections'] for n in ([s['heading']] if s['heading'] else []) + s['columns']][:7]
         ask.append('Which boxes or columns should be on a page? My idea: ' + ', '.join(shown) + '. What should change?')
     if not own_title:
         ask.append(f'Which title should be on the cover? My idea: {spec["title"]}.')
@@ -655,7 +661,19 @@ def _span_of(name):
 def read_resume(text, order):
     import order_resume
     person = order_resume.read(text)
-    order['spec'] = {'person': person, 'paper': 'A4' if has(r'a4', text) else 'Letter', 'letters': max(1, len(person['targets'])) if person['targets'] else 0, 'title': 'Resume ' + person['name'] if person['name'] else 'Resume'}
+    paper = 'A4' if has(r'a4', text) else 'Letter'
+    order['spec'] = {'person': person, 'paper': paper, 'letters': max(1, len(person['targets'])) if person['targets'] else 0, 'title': 'Resume ' + person['name'] if person['name'] else 'Resume'}
+    reqs, ask, parts = resume_reqs(person, order, paper)
+    if has(r'cover letters?|application letter', text) and not person['targets']:
+        reqs.append(dict(kind='letter', text='A cover letter', role='', firm=''))
+    if not has(r'a4|us letter|letter (?:size|paper)', text):
+        ask.append('Do you need US Letter or A4 paper?')
+    return reqs, ask, parts
+
+
+def resume_reqs(person, order, paper):
+    """(requirements, questions, parts) of a person's facts."""
+    import order_resume
     reqs = []
     add = lambda kind, line, **more: reqs.append(dict(more, kind=kind, text=line))
     if person['name']:
@@ -673,16 +691,11 @@ def read_resume(text, order):
                 add('fact', f'{name}: {row}', words=[row])
     add('layouts', 'Two layouts, in Word and PDF')
     add('only_facts', 'Every line comes from your own words')
-    add('paper', 'Paper ' + ('A4' if order['spec']['paper'] == 'A4' else 'US Letter'), paper=order['spec']['paper'])
+    add('paper', 'Paper ' + ('A4' if paper == 'A4' else 'US Letter'), paper=paper)
     for target in person['targets']:
         add('letter', f'A cover letter for: {target["role"]}' + (f', {target["firm"]}' if target['firm'] else ''), role=target['role'], firm=target['firm'])
-    if has(r'cover letters?|application letter', text) and not person['targets']:
-        add('letter', 'A cover letter', role='', firm='')
     order['left'] = [line for line in person['left'] if len(line) > 12]       # sentences that are on no page: the owner sees them
-    ask = order_resume.ask(person)
-    if not has(r'a4|us letter|letter (?:size|paper)', text):
-        ask.append('Do you need US Letter or A4 paper?')
-    return reqs, ask, 1 + len(person['targets'])
+    return reqs, order_resume.ask(person), 1 + len(person['targets'])
 
 
 # ---- the whole message --------------------------------------------------------------------------------------------------------

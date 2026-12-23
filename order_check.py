@@ -390,7 +390,8 @@ def check(order, folder, built, source='', others=(), table=None, today=None):
             continue
         try:
             if req['kind'] == 'other':
-                ok, where = False, 'please look at this yourself'
+                seen = req['n'] in set(order.get('looked') or ())
+                ok, where = seen, 'the owner looked at it' if seen else 'please look at this yourself'
             elif sheet:
                 ok, where = _sheet_row(sheet, req, order, table)
             elif order['service'] == 'planner':
