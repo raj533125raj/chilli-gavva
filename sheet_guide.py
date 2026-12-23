@@ -138,13 +138,20 @@ def _guide(path, plan, shots, accent, size, style):
         for line in ('1. Add the new rows of the week, one line each.', '2. Change the status of everything that is finished.',
                      '3. Open the Dashboard and look at the red and yellow marks first.', '4. Save the file, and keep one copy in another place.'):
             words(line, 10.5, gap=2)
-        state['y'] = min(state['y'] - 8, pdf.h / 2 + 20)
+        state['y'] -= 10
         words('When something looks wrong', 14, True)
         for line in ('A total stays at zero: check that the date is a real date and lies in the year on the Settings tab.',
                      'A row is not counted: the name must be the same in both tabs, so choose it from the menu.',
                      'A formula is gone: copy the cell above it and paste it into the empty grey cell.',
                      'You see #### in a cell: make the column a little wider.'):
             words(line, 10.5, gap=2)
+    if state['y'] > 200:                              # and what is left are lines for the buyer's own notes
+        state['y'] -= 10
+        words('My notes', 14, True)
+        state['y'] -= 12
+        while state['y'] > 84:                        # stays clear of the footer
+            pdf.fill(MARGIN, state['y'], width, .7, '#C9D1D8')
+            state['y'] -= 24
     outlines = []
     for number, ops in enumerate(pdf.pages):
         found = next((re.search(r'Td \((.*)\) Tj', op) for op in ops if ' /F2 ' in op or 'BT /F2' in op), None)
