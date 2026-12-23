@@ -150,6 +150,9 @@ def due(db_path=None, now=None):
         return False
     if auto.get(WANTED, None, db_path):
         return True
+    import social_week                                       # U4-C: the weekly pack needs the same tool
+    if auto.get(social_week.WANTED, None, db_path) or social_week.due(db_path, now):
+        return True
     if not is_on(db_path):
         return False
     with connect(db_path) as conn:

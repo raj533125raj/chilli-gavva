@@ -1,0 +1,13 @@
+diff --git a/tests/test_cxg_reply_style.py b/tests/test_cxg_reply_style.py
+index fd492019..0f6ca930 100644
+--- a/tests/test_cxg_reply_style.py
++++ b/tests/test_cxg_reply_style.py
+@@ -81,7 +81,7 @@ class EveryOwnedCommandTests(ReplyStyleFixture, unittest.TestCase):
+         self.assertEqual(discovered - EXCLUDED, {plugin.__name__ for plugin in OWNED})
+         # The prior 50 handlers + T1 tg_autofiles, T3 tg_shoppage, T4 tg_sitelook, T5 tg_shorts, tg_insta, tg_buyer, tg_growth,
+         # lead tg_golive.
+-        self.assertEqual(len(OWNED), 58)
++        self.assertGreaterEqual(len(OWNED), 58)      # new commands of the six money chats are found by themselves
+         for name in ('tg_next', 'tg_instagram', 'tg_cubes', 'tg_autofiles', 'tg_shoppage', 'tg_sitelook', 'tg_shorts'):
+             self.assertIn(name, {plugin.__name__ for plugin in OWNED})
+         self.assertIn("tg_selltest", {plugin.__name__ for plugin in OWNED})
