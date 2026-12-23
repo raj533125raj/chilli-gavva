@@ -17,6 +17,7 @@ import tempfile
 
 REVISION = 'x25-polish-1'
 DEEP_REVISION = 't1-deep-1'          # spreadsheet packs only: a planner PDF has nothing new to offer its buyers
+DOC_REVISION = 't2-docs-1'           # the seven live document packs whose new files chat T2 wrote (live_doc_packs.py)
 MAX_PER_DAY = 2
 
 
@@ -211,6 +212,63 @@ def _stage(spec, aid, folder, source, pack, root):
     return 'ready', ''
 
 
+def has_new_documents(aid, folder):
+    """True for one of the seven live document packs, and only when this really is that pack (its folder name says so)."""
+    import live_doc_packs
+    if int(aid) not in live_doc_packs.NUMBERS:
+        return False
+    words = lambda text: {w for w in re.split(r'[^a-z]+', str(text).lower()) if len(w) > 3}
+    return bool(words(folder) & words(live_doc_packs.spec(aid)['short_name']))
+
+
+def documents_waiting(aid, db_path=None):
+    """The waiting files of this pack are T2's documents: its own checks decided, not the page-by-page comparison."""
+    with connect(db_path) as conn:
+        return bool(conn.execute("SELECT 1 FROM live_rebuilds WHERE aid=? AND revision=? AND state='ready'",
+                                 (int(aid), DOC_REVISION)).fetchone())
+
+
+def _has_buyers(aid, db_path=None):
+    """Did anybody buy this pack? When the robot cannot tell, the answer is yes (the careful one)."""
+    import sqlite3
+    import gumroad_sales
+    try:
+        with connect(db_path) as conn:
+            gumroad_sales.schema(conn)
+            return bool(conn.execute('SELECT 1 FROM gumroad_sales WHERE aid=? LIMIT 1', (int(aid),)).fetchone())
+    except (sqlite3.Error, ValueError):
+        return True
+
+
+def _stage_documents(aid, folder, pack, root, db_path=None):
+    """Lead push139: build and prove T2's new files, then park them where file_upgrade and /files look for them."""
+    import live_doc_packs
+    import product_pipeline as pipeline
+    import sell_ready
+    # Old file names matter only to somebody who already has the old files.
+    made = live_doc_packs.build(aid, root, pack / 'product.zip' if _has_buyers(aid, db_path) else None)
+    if made['state'] not in ('ready', 'confirmed'):
+        return 'blocked', 'New files are not ready: ' + str((made.get('problems') or ['unknown'])[0])
+    source = root / 'next' / str(aid) / made['folder']
+    waiting = root / NEW_FILES
+    waiting.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.live-rebuild-', dir=root) as temp:
+        fresh = Path(temp) / 'fresh'
+        fresh.mkdir()
+        shutil.copytree(source, fresh / folder)
+        new_pack = pipeline.prepare_upload(folder, str(fresh))
+        if sell_ready.evaluate_pack(new_pack)['status'] != sell_ready.STATUS_SELLABLE:
+            return 'blocked', 'Replacement ZIP failed sell-ready checks'
+        home = waiting / str(aid)
+        if home.is_symlink():
+            return 'blocked', 'Unsafe folder'
+        if home.exists():
+            os.replace(home, Path(temp) / 'older')
+        os.replace(fresh, home)
+    shutil.rmtree(root / 'next' / str(aid), ignore_errors=True)      # it waits in new-files/ now; one copy is enough
+    return 'ready', ''
+
+
 def _reserve(aid, day, db_path, limit, revision=REVISION):
     with connect(db_path) as conn:
         conn.execute('BEGIN IMMEDIATE')
@@ -273,11 +331,19 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
         if source.is_symlink() or pack.is_symlink() or not source.is_dir() or not (pack / 'product.zip').is_file():
             continue  # restored robot files are required; never guess from encrypted data
         sheet = depth_gate.is_sheet_pack(source)
-        revision = f'edition-{stale[aid]}' if aid in stale else DEEP_REVISION if sheet else REVISION
+        documents = not sheet and has_new_documents(aid, folder)      # also when its year is queued: the new files are of this year
+        revision = (DOC_REVISION if documents else f'edition-{stale[aid]}' if aid in stale else
+                    DEEP_REVISION if sheet else REVISION)
         if not pipeline._allowed(db_path) or not _reserve(aid, day, db_path, min(MAX_PER_DAY, max(0, limit)), revision):
             continue
         state, reason = 'blocked', ''
         try:
+            if documents:
+                pipeline._inventory(str(source))
+                state, reason = _stage_documents(aid, folder, pack, root, db_path)
+                _done(aid, revision, state, reason, stale, db_path)
+                results.append({'id': aid, 'state': state, 'reason': reason})
+                continue
             niche = pb.niche_for_draft(saved['title'], saved['payload'])
             spec, why = pb.fallback_spec(niche, saved['payload'])
             if spec is None:

@@ -56,6 +56,7 @@ class WorkflowScriptTests(unittest.TestCase):
             # Missing token is a real refused probe, never a fake successful listing.
             'gumroad_autolist.py': [(['probe'], 1), (['run'], 0)],
             'export_status.py': [([], 0)],
+            'tg_shorts.py': [(['--due'], 1)],          # OFF by default: no video tool is fetched
             'backup_check.py': [(['drill'], 0), ([], 0), (['--saved-products'], 0)],
             'cycle_safety.py': [(['--outcome', 'success', '--mode', 'current'], 0)],
             'sanitize_state.py': [([], 0)],

@@ -291,7 +291,9 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         published = _upload_folder(aid, products_dir)    # what buyers have now; the new files wait beside it
         old = published / FILE_NAME if published and published != folder else None
         try:
-            why = bundle_problems(aid, folder, db_path, products_dir) if _is_bundle(aid, db_path) else problems(folder, old)
+            # T2's documents were compared with the old pack while they were built (live_doc_packs.problems)
+            why = (bundle_problems(aid, folder, db_path, products_dir) if _is_bundle(aid, db_path) else
+                   problems(folder, None if live_rebuild.documents_waiting(aid, db_path) else old))
         except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
             why = [f'new files cannot be read ({type(exc).__name__})']
         try:
