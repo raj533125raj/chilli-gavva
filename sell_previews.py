@@ -251,6 +251,9 @@ def _ruled_lines(pdf, number):
 
 
 SAMPLE_SETS = [
+    (("chore",), ["Make the bed", "Feed the cat", "Set the table", "Tidy the toys", "Water the plants", "Pack the bag"]),
+    (("countdown", "checklist"), ["Call the venue", "Order flowers", "Send invitations", "Book the music", "Taste the menu",
+                                  "Confirm the times"]),
     (("student", "roster", "guest", "name", "contact", "client", "customer", "rsvp"),
      ["Alex Morgan", "Sam Rivera", "Priya Shah", "Jordan Lee", "Maya Chen", "Chris Novak"]),
     (("budget", "expense", "bill", "spend", "debt", "income", "fund", "saving"),
@@ -271,6 +274,40 @@ def sample_words(text):
         if any(k in low for k in keys):
             return words
     return SAMPLE_WORDS
+
+
+def written_page(pdf, number, height=1100):
+    """(picture, True) of a real page with made-up handwriting on its ruled lines; (picture, False) when it has none."""
+    from PIL import ImageDraw
+    import truth_check
+    lines, page_h = _ruled_lines(pdf, number)
+    pic = mockups.render_pdf_page(pdf, number, height)
+    if len(lines) < 4:
+        return pic, False
+    items = truth_check._pdf_pages(pdf)[number - 1]["items"]
+    words = sample_words(" ".join(t for f_, size, _, _, t in items if f_ == "F2"))
+    scale = pic.height / page_h
+    d = ImageDraw.Draw(pic)
+    ys = sorted({round(y) for _, _, y in lines}, reverse=True)
+    gaps = [a - b for a, b in zip(ys, ys[1:]) if a - b > 4]
+    spacing = min(max(min(gaps), 14), 26) if gaps else 20
+    f = mockups.font("regular", max(14, int(spacing * 0.62 * scale)))
+    used, k = [], 0
+    for x1, x2, y in lines:
+        if k >= 8:
+            break
+        if any(abs(y - u) < 1.6 * spacing and abs(x1 - v) < 40 for u, v in used):   # every other line, like real use
+            continue
+        text = words[k % len(words)]
+        # never over printed words, and not in a small labelled field ("Date ____")
+        if any(x1 - 80 < x < x2 and -4 < ty - y < spacing for _, _, x, ty, t in items if t.strip()) or y > page_h * 0.86 \
+                or page_h - y > 0.74 * pic.width / scale:                 # only the part the picture shows
+            continue
+        if mockups.text_w(text, f) < (x2 - x1) * scale - 10:
+            d.text((x1 * scale + 6, (page_h - y) * scale - mockups._line_h(f) - 1), text, font=f, fill=(34, 74, 140))
+            used.append((y, x1))
+            k += 1
+    return pic, k >= 3
 
 
 def example_page(src):
