@@ -18,5 +18,5 @@ Pictures: `docs/t5-pictures/` (03 is the video frame set).
   `T5-HANDOFF-start-here.patch` (T1/T2), `T5-HANDOFF-refund-page.patch` and `T5-HANDOFF-visits.patch` (T4 and the owner of the store checks).
   `tests/test_t5_handoffs.py` wakes up for each patch.
 - Evening lines to connect (`evening_line(db_path, now)` and `mark_reported(db_path)`): receipts, refund_choice, newyear_offer, discover_goal, sample_plan.
-- Everything new is OFF until the owner turns it on. T4's `share_items.json` was not there yet; the channel uses the live free tools until then.
+- Everything new is OFF until the owner turns it on. T4's list of things to share was not there yet; the channel uses the live free tools until then.
 - Whether Gumroad counts a plain read of a product page as a view is not proven for our shop. Compare the numbers after one week.
