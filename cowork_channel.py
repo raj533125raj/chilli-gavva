@@ -35,6 +35,10 @@ def _schema(conn):
 
 def queue(db_path=None, now=None, path=None):
     """Put up to QUEUE_PER_DAY posts that are not queued yet into /list as drafts. Returns the approval ids."""
+    try:   # T5-A-2: once per robot day ask Telegram whether the channel is connected (silent when nothing changed)
+        __import__("channel_check").daily(db_path, now)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     day = auto.local_day(now)
     with guardrails.connect(db_path) as conn:
         _schema(conn)
