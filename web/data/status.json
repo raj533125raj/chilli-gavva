@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T12:44:49Z",
+ "generated_at": "2026-12-23T13:15:00Z",
  "llm": {
   "calls_today": 1,
   "cap": 500
@@ -706,42 +706,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-23T12:18:13Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 3; test minutes 0.256; messages today 2",
+ "robot_health": "Save 2026-12-23T12:46:53Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 3; test minutes 0.306; messages today 2",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-23T12:44:49Z"
+   "checked_at": "2026-12-23T13:15:00Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T12:44:49Z"
+   "checked_at": "2026-12-23T13:15:00Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T12:44:49Z"
+   "checked_at": "2026-12-23T13:15:00Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T12:44:49Z"
+   "checked_at": "2026-12-23T13:15:00Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T12:44:49Z"
+   "checked_at": "2026-12-23T13:15:00Z"
   }
  ],
  "minutes": {
@@ -997,19 +997,19 @@
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 538
+   "count": 526
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 335
+   "count": 327
   },
   {
    "reason": "Target audience unclear",
-   "count": 316
+   "count": 307
   },
   {
    "reason": "Risky or prohibited claim",
-   "count": 114
+   "count": 98
   },
   {
    "reason": "Unclear value over free template",
@@ -2739,10 +2739,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-23T12:44:49Z",
-  "last_run_end": "2026-12-23T12:44:49Z",
+  "last_run_start": "2026-12-23T13:15:00Z",
+  "last_run_end": "2026-12-23T13:15:00Z",
   "runner": "github-actions",
-  "run_id": "51334685288"
+  "run_id": "51340476209"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
