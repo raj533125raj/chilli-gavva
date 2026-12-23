@@ -143,6 +143,11 @@ def _logo(path):
     if not path:
         return None
     from PIL import Image
+    try:
+        with Image.open(path) as image:
+            image.verify()
+    except (OSError, SyntaxError, ValueError) as exc:
+        raise ValueError('the logo file could not be opened: please send a PNG or JPG') from exc
     with Image.open(path) as image:
         image.load()
         picture = image.convert('RGBA')

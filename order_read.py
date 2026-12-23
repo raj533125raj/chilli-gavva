@@ -17,7 +17,7 @@ SERVICE_WORDS = {
     'resume': r'resumes?|cv|curriculum(?: vitae)?|cover letters?|application letter|job application (?:letter|documents?)|work history',
     'planner': r'printables?|print(?:ed|ing)?|planners?|log ?books?|pdf|journals?|notebooks?|to print|paper pages',
     'sheet': r'spread ?sheets?|excel|google sheets?|sheets?|xlsx|csv|workbook|tracker|formulas?|columns?|tabs?|dashboard|budget|calculat\w+|track|database|table'}
-RESUME_SIGNS = (r"(?i)\b(work experience|education:|skills:|languages:|job i want|apply(?:ing)? (?:for|to)|i am working as|i work as|i worked (?:as|at)|before that i was|new job|employers?|"
+RESUME_SIGNS = (r"(?i)\b(work experience|education:|skills:|languages:|job i want|apply(?:ing)? (?:for|to)|i am working as|i work as|i worked (?:as|at)|before that i was|new job|employers?|never had a job|i want to become|i finished [\w ]{0,20}school|"
                 r'(?:19|20)\d\d ?(?:-|–|to) ?(?:now|today|present|(?:19|20)\d\d))\b')
 RESUME_SIGNS = RESUME_SIGNS.replace(':|', '(?=:)|')
 MONTHS = 'january february march april may june july august september october november december'.split()
@@ -678,6 +678,7 @@ def read_resume(text, order):
         add('letter', f'A cover letter for: {target["role"]}' + (f', {target["firm"]}' if target['firm'] else ''), role=target['role'], firm=target['firm'])
     if has(r'cover letters?|application letter', text) and not person['targets']:
         add('letter', 'A cover letter', role='', firm='')
+    order['left'] = [line for line in person['left'] if len(line) > 12]       # sentences that are on no page: the owner sees them
     ask = order_resume.ask(person)
     if not has(r'a4|us letter|letter (?:size|paper)', text):
         ask.append('Do you need US Letter or A4 paper?')
@@ -691,7 +692,11 @@ def services(text):
     points = {}
     for service, words in W_SERVICE:
         points[service] = len(re.findall(rf'(?i)(?<![^\W_])(?:{words})(?![^\W_])', english))
-    if len({m.lower() for m in re.findall(RESUME_SIGNS, english)}) >= 2 and not has(r'spread ?sheets?|excel|google sheets?|planners?|log ?books?|printables?', english):
+    signs = len({re.sub(r'\d', '9', m.lower()) for m in re.findall(RESUME_SIGNS, english)})
+    if signs >= 3 and not has(r'(?:need|want|make|build|create|like|in|as) (?:me )?(?:an?|the|my)? ?(?:new )?(?:excel|google sheets?|spread ?sheets?)', english):
+        points['resume'] += 6                                 # Excel stands there as something he can do
+        points['sheet'] = points['planner'] = 0
+    elif signs >= 2 and not has(r'spread ?sheets?|excel|google sheets?|planners?|log ?books?|printables?', english):
         points['resume'] += 3                                 # his work life without the word 'resume'
     if points['resume'] and has(r'resumes?|cv|curriculum(?: vitae)?|cover letters?', english):
         points['resume'] += 2
@@ -727,7 +732,7 @@ def leftovers(text, reqs):
     """Sentences with a wish that no requirement covers: they stay visible as 'other'."""
     if not reqs:
         return []
-    known = ' '.join(r['text'] + ' ' + ' '.join(str(w) for w in r.get('words', [])) for r in reqs).lower()
+    known = {w.rstrip('s') for r in reqs for w in re.findall(r'[a-z]+', (r['text'] + ' ' + ' '.join(str(w) for w in r.get('words', []))).lower())}
     out = []
     for clause in _clauses(text):
         english = plain(clause)
@@ -739,7 +744,7 @@ def leftovers(text, reqs):
         topic = any(has(w, english) for w, *_r in list(W.SHEET_TOPICS.values()) + list(W.PLANNER_TOPICS.values()))
         if topic and len(words) <= 4 and not re.search(r'(?i)\b(?:must|should|has to|make sure|important|also)\b', english):
             continue                                          # 'Hello, I would like a budget workbook.'
-        if not words or sum(w in known or w.rstrip('s') in known for w in words) >= len(words) / 2:
+        if not words or sum(w.rstrip('s') in known for w in words) >= .6 * len(words):
             continue
         out.append(' '.join(own(clause).split())[:160])
     return out[:4]
@@ -767,7 +772,7 @@ def read(text, today=None, service=''):
     if order['also']:
         named = sorted([order['service']] + order['also'], key=lambda s: _place(marked, s))
         order['service'], order['also'] = named[0], named[1:]
-    if order['also'] or service:
+    if order['also'] or service and any(_really_two(english, service, s) for s in found if s != service):
         marked = _own_part(marked, order['service'])
         raw = own(marked)
         english = plain(marked)

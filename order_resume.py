@@ -90,10 +90,16 @@ def _job(line):
     rest = re.sub(r'(?i)^(?:before that|after that|then|now|currently|earlier|at the moment)[, ]+', '', rest.rstrip('. '))
     rest = re.sub(r"(?i)^(?:i\s+(?:am|was|have been|have worked|worked|work)\s+(?:working\s+)?)(?:as\s+)?(?:an?\s+|the\s+)?", '', rest)
     rest = re.sub(r'(?i)^(?:at|for)\s+(.+?)\s+as\s+(?:an?\s+)?(.+)$', r'\2 at \1', rest)
-    split = re.split(r'(?i)\s+(?:at|for|in|with)\s+(?:the\s+)?|\s*[|–—]\s*|\s+-\s+|,\s*', rest, maxsplit=1)
+    split = re.split(r'(?i)\s+(?:at|for|in|with|en|bei|chez|presso)\s+(?:the\s+)?|\s*[|–—]\s*|\s+-\s+|,\s*', rest, maxsplit=1)
     role, firm = _tidy(split[0]), _tidy(split[1]) if len(split) > 1 else ''
     if not role or len(role) > 70:
         return None
+    if re.match(r'(?i)^i\s+[a-z]+', role):                    # 'I helped at the animal shelter since 2024': a place and what he did, no invented title
+        if not firm:
+            return None
+        place = re.split(r'(?i)\s+(?:every|each|on|most|twice|once)\b', firm)[0]
+        return [place[0].upper() + place[1:], '', dates, [_sentence(re.sub(r'(?i)\s+\.', '.', rest))]]
+    firm = firm.strip(' |')
     return [role[0].upper() + role[1:], firm, dates, [_sentence(points)] if points else []]
 
 
@@ -125,7 +131,7 @@ ORDER = ('Summary', 'Experience', 'Education', 'Skills', 'Languages', 'Projects'
 NOT_A_FACT = re.compile(r"(?i)^(?:(?:in |on |paper:? ?|i (?:need|want|use) |please )*(?:a4|us letter|letter (?:size|paper)|word|pdf|docx)(?: (?:and|or) (?:a4|us letter|word|pdf))*(?: (?:paper|format|size|file|please|thanks?))*"
                         r"|(?:many |ok(?:ay)?,? )?(?:thanks?|thank you|please|regards|best regards|kind regards|cheers|hi|hello|hey|hi there|hello there|good (?:morning|evening|day))(?: (?:a lot|in advance|so much|very much|you|there))*"
                         r"|(?:i|we) (?:need|want|would like|am looking for|'d like) (?:an? |my |a new |the |to (?:get|have) (?:an? )?)*(?:new |good |professional |simple |modern )*(?:resume|cv|cover letter)\b.*"
-                        r"|(?:can|could|would|will) you .*|(?:do|need) .*(?:cv|resume)\b.*|(?:urgent|asap|today|fast)\b.*|please (?:make|write|help|do|send|keep) .*|(?:how much|how long|when can|what do you) .*|.*\b(?:by|until|before) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight)\b.*)[.!?]*$")
+                        r"|(?:can|could|would|will) you .*|(?:do|need) .*(?:cv|resume)\b.*|(?:urgent|asap|today|fast)\b.*|please (?:make|write|help|do|send|keep) .*|(?:how much|how long|when can|what do you) .*|(?:please|i need|i want|it|send|can|is it|must)\b.*\b(?:by|until|before|on) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight)\b.*|(?:please )?make it .*|.*\?)[.!?]*$")
 
 
 def read(text):
@@ -144,11 +150,12 @@ def read(text):
             first, raw = raw.rsplit('\n', 1)
             lines += first.split('\n')
         # a long line of prose is read sentence by sentence; short lines and lists stay whole
-        lines += [s for s in re.split(r'(?<=[a-z0-9)][.!?])\s+(?=[A-Z])', raw)] if len(raw) > 60 and not re.match(r'^[-•*]', raw) else [raw]
+        lines += [s for s in re.split(r'(?<=[a-z0-9)][.!?])(?<!\bSt\.)(?<!\b[MD]r\.)(?<!\bMrs\.)(?<!\bNo\.)(?<!\bCo\.)(?<!\bLtd\.)(?<!\bInc\.)\s+(?=[A-Z])', raw)] if not re.match(r'^[-•*]', raw) else [raw]
     for line in lines:
         point = bool(re.match(r'^[-•*·]\s*', line))
         plain = _tidy(line)
-        if NOT_A_FACT.match(plain):                           # a wish for the paper or a greeting is no line of a resume
+        if not point and NOT_A_FACT.match(plain) and not MAIL.search(plain):                           # a wish for the paper or a greeting is no line of a resume
+            person['left'].append(plain)
             continue
         found = MAIL.search(plain)
         if found:
@@ -177,7 +184,7 @@ def read(text):
         if place:
             contact.setdefault('city', _tidy(place[1]))
             continue
-        wants = re.search(r"(?i)\b(?:i (?:want|would like|need|am looking) to (?:apply|send it) (?:for|to)|i(?:'m| am) applying (?:for|to)|i want to (?:become|work as)|apply(?:ing)? for)\s+(.+)$", plain)
+        wants = re.search(r"(?i)\b(?:i (?:want|would like|need|am looking) to (?:apply|send it) (?:for|to)|i(?:'m| am) applying (?:for|to)|i want to (?:become|work as)|apply(?:ing)? for)\s*:?\s+(.+)$", plain)
         if wants:
             person['targets'].append(_target(re.split(r'(?i)[.;]|\s+(?:and|but) i\b', wants[1])[0]))
             continue
@@ -204,10 +211,10 @@ def read(text):
                 parts.setdefault('Languages', ('list', []))
                 parts['Languages'][1].extend(_items(can[2].rstrip('.')))
                 continue
-            can = re.match(r'(?i)^i(?:\s+am|\'m)\s+good\s+(?:at|with)\s+(.+)$|^i can\s+(.+)$', plain)
+            can = re.match(r'(?i)^(?:i(?:\s+am|\'m)\s+)?(?:good\s+at\s+(.+)|(good\s+with\s+.+))$|^i can\s+(.+)$', plain)
             if can:
                 parts.setdefault('Skills', ('list', []))
-                parts['Skills'][1].extend(_items((can[1] or can[2]).rstrip('.')))
+                parts['Skills'][1].extend(_items((can[1] or can[2] or can[3]).rstrip('.')))
                 continue
         if current is None:
             if plain and not (found or phone):
@@ -228,8 +235,15 @@ def read(text):
             rows.append(_facts(plain.rstrip('.')))
         elif plain:
             rows.append(_sentence(plain))
+    if 'Experience' in parts:                             # the newest job stands first, as every reader expects
+        year = lambda text: [9999] if text.endswith('present') else [int(y) for y in re.findall(r'(?:19|20)\d\d', text)] or [0]
+        parts['Experience'][1].sort(key=lambda job: (max(year(job[2])), max([int(y) for y in re.findall(r'(?:19|20)\d\d', job[2])] or [0])), reverse=True)
     if not person['name']:                                # a first line of two or three capital words is a name
-        first = next((l.strip() for l in text.split('\n') if l.strip()), '')
+        head = [l.strip() for l in text.split('\n') if l.strip()][:2]
+        first = head[0] if head else ''
+        if len(head) > 1 and NOT_A_FACT.match(first):
+            first = head[1]
+        first = re.sub(r"(?i)^(?:(?:hi|hello|hey|please|cv|resume|for|my|a|new)\b[ ,.!:]*)+", '', first).strip(' .')
         if re.fullmatch(r"[A-Z][\w'’-]+(?: [A-Z][\w'’.-]*){1,3}", first) and not _heading(first):
             person['name'] = first
             person['left'] = [l for l in person['left'] if l != first]
@@ -244,7 +258,7 @@ def read(text):
     person['targets'] = [t for t in person['targets'] if t['role']]
     if not person['headline']:                            # his own newest job title, else the job he wants is NOT claimed
         jobs = next((c for k, _n, c in person['sections'] if k == 'jobs'), [])
-        person['headline'] = jobs[0][0] if jobs else ''
+        person['headline'] = jobs[0][0] if jobs and jobs[0][1] else ''
     return person
 
 

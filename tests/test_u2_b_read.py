@@ -39,6 +39,16 @@ class FortyMessages(unittest.TestCase):
         self.assertTrue(any(r['kind'] == 'other' and 'melody' in r['text'] for r in order['reqs']), order['reqs'])
         self.assertEqual(order['can'], 'partly')
 
+    def test_a_wish_beside_a_long_list_stays_visible(self):
+        order = order_read.read('Excel for my shop. Orders: date, customer, item, price. Warn me when stock is low, profit per month. It should also play a sound when an order comes in.', DAY)
+        self.assertIn('sound', ' '.join(r['text'] for r in order['reqs'] if r['kind'] == 'other'))
+
+    def test_excel_as_a_skill_is_still_a_resume(self):
+        from tests.test_u2_d_resume import PEOPLE
+        for text in PEOPLE + [PEOPLE[0].replace('Excel', 'Excel, Google Sheets')]:
+            self.assertEqual(order_read.read(text, DAY)['service'], 'resume', text[:50])
+        self.assertEqual(order_read.read('I work as a cleaner since 2020 and need an Excel for my invoices. Skills: none', DAY)['service'], 'sheet')
+
     def test_column_lists_in_every_shape(self):
         self.assertEqual(columns('A sheet for reading: title, author, pages, started, finished, rating'), [['Title', 'Author', 'Pages', 'Started', 'Finished', 'Rating']])
         self.assertEqual(columns('Google Sheets task list:\n- Task\n- Owner\n- Deadline\n- Status')[0], ['Task', 'Owner', 'Deadline', 'Status'])

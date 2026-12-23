@@ -429,6 +429,8 @@ def build_planner(order, folder, logo=''):
 def build_resume(order, folder, today=None):
     import order_resume
     spec, today = order['spec'], today or dt.date.today()
+    if not spec['person']['name'] or not spec['person']['sections']:
+        raise ValueError('the name and the facts of the client are still missing')
     date = f'{today.day} {today:%B} {today.year}'
     return order_resume.build(folder, spec['person'], spec['paper'], date, letters=max(1, spec.get('letters') or 1))
 
