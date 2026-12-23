@@ -84,7 +84,7 @@ def cowork_texts(link, facts):
     return out if out["titles"] or out["descriptions"] else {}
 
 
-def texts(title, link, cowork=None):
+def texts(title, link, cowork=None, printable=True, filled=True):
     """The three Pins' words: two title options each (A/B), description with keyword + call to action.
     Checked Cowork titles / descriptions (cowork_texts) replace the cover and inside Pins' words."""
     short = pin_ready.cut(pin_ready.clean(title), 60) or "Printable pack"
@@ -93,15 +93,19 @@ def texts(title, link, cowork=None):
     cowork = cowork or {}
     titles, descriptions = list(cowork.get("titles") or []), list(cowork.get("descriptions") or [])
     for design, heads, desc, alt in (
-            ("cover", (short, f"{short}: ready to print"),
-             f"{short}: a printable {kw} you can start using today. Download and print the pages you need.",
+            ("cover", (short, f"{short}: ready to print" if printable else f"{short}: ready to fill in"),
+             f"{short}: a printable {kw} you can start using today. Download and print the pages you need." if printable else
+             f"{short}: a ready-made {kw} you can start using today. Download the files and fill in your own copy.",
              f"Cover of {short}"),
             ("inside", (f"See the pages inside {short}", f"{short}: every page shown"),
              f"Look inside the {kw}: the real pages, as they come in the file. Visit the link to see them all.",
              f"Real inside pages of {short}"),
             ("example", (f"{short}: a filled example page", f"How a {kw} page looks in use"),
              f"An example page of the {kw}, filled in to show the idea. Your copy comes blank. Get it at the link.",
-             f"Example filled page of {short}, marked example")):
+             f"Example filled page of {short}, marked example") if filled else
+            ("example", (f"{short}: a real page, close up", f"A close look at the {kw}"),
+             f"One real page of the {kw}, close up, as it comes in the file. Visit the link to see all of it.",
+             f"One real page of {short}, close up")):
         if design in ("cover", "inside"):   # the example Pin keeps its own "filled example" words
             n = 0 if design == "cover" else 1
             mine = titles[2 * n:2 * n + 2]
@@ -147,6 +151,9 @@ def write(folder, title, link, now=None, cowork=None):
     """Make the three Pins of one pack folder (its premium/ set must exist). Returns pins.json data."""
     folder = Path(folder)
     premium = folder / "premium"
+    look = _new_look(premium)
+    if look:
+        return _write_new(folder, look, title, link, now, cowork)
     images = _images(premium)
     missing = [p.name for p in images.values() if not p.is_file()]
     if missing:
@@ -163,10 +170,14 @@ def write(folder, title, link, now=None, cowork=None):
         cv.image.save(out / name, "PNG", optimize=True)
         pins.append(dict(meta, file=name, board=meta.get("board") or "Printable planners",
                          width=pin_ready.PIN_W, height=pin_ready.PIN_H, layout=cv.blocks))
+    return _save_pins(folder, out, pins, now, cowork)
+
+
+def _save_pins(folder, out, pins, now, cowork, look=""):
     problems = [p for i, pin in enumerate(pins, 1)
                 for p in pin_ready.check_ready_pin(pin, out / pin["file"], label=f"Pin {FILES[i - 1][4]}")]
     data = {"pack": folder.name, "made_at": (now or dt.datetime.now(dt.timezone.utc)).isoformat(timespec="seconds"),
-            "pins": pins, "check": {"ok": not problems, "problems": problems}, "cowork": bool(cowork)}
+            "pins": pins, "check": {"ok": not problems, "problems": problems}, "cowork": bool(cowork), "look": look}
     (out / "pins.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     sheet = [f"Pinterest Pins (A/B/C): {folder.name}", "Token + Board ID + Autolist ON unte robot post chestundi; "
              "lekapothe chethiga post cheyochu.", ""]
@@ -175,6 +186,30 @@ def write(folder, title, link, now=None, cowork=None):
                   f"Description: {pin['description']}", f"Link: {pin['link']}", f"Alt text: {pin['alt']}", ""]
     (out / "PINS.txt").write_text("\n".join(sheet), encoding="utf-8")
     return data
+
+
+def _new_look(premium):
+    """T3-M-1: the three finished pins of the approved look (cover_shop.write), or None for an older set."""
+    import cover_shop
+    try:
+        look = json.loads((Path(premium) / cover_shop.PINS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    files = [Path(premium) / n for n in (cover_shop.FILES["pin"], "pin-inside.png", "pin-example.png")]
+    return dict(look, files=files) if all(f.is_file() for f in files) and len(look.get("layouts") or []) == 3 else None
+
+
+def _write_new(folder, look, title, link, now=None, cowork=None):
+    import shutil
+    out = Path(folder) / "premium" / FOLDER
+    out.mkdir(parents=True, exist_ok=True)
+    pins = []
+    for name, source, layout, meta in zip(FILES, look["files"], look["layouts"], texts(title, link, cowork, look.get("printable", True),
+                                                                                        look.get("filled", True))):
+        shutil.copyfile(source, out / name)
+        pins.append(dict(meta, file=name, board=meta.get("board") or "Printable planners", width=pin_ready.PIN_W, height=pin_ready.PIN_H,
+                         layout=layout))
+    return _save_pins(folder, out, pins, now, cowork, look["style"])
 
 
 # ------------------------------------------------------------------ live packs
@@ -203,10 +238,11 @@ def prepare(db_path=None, now=None):
         saved = folder / "premium" / FOLDER / "pins.json"
         if saved.is_file():
             try:
-                had = json.loads(saved.read_text(encoding="utf-8")).get("cowork")
+                old = json.loads(saved.read_text(encoding="utf-8"))
             except (OSError, ValueError):
-                had = None
-            if had or not cowork:
+                old = {}
+            had, look = old.get("cowork"), _new_look(folder / "premium")
+            if (had or not cowork) and (not look or old.get("look") == look["style"]):
                 continue                                        # remade once when checked Cowork words exist
         title = (auto.records(db_path).get(aid) or {}).get("title") or folder.name
         try:

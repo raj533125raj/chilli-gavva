@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import os
 import re
 import tempfile
@@ -28,6 +29,7 @@ STYLE = "shelf-1"
 COVER, SQUARE, PIN = (1280, 720), (1200, 1200), (1000, 1500)
 FILES = {"cover": "cover-premium.png", "thumb": "thumb-premium.png", "pin": "pin-premium.png"}
 NAMES = ["1-best.png", "2-inside.png", "3-example.png", "4-how.png", "5-files.png"]
+PINS = "pin-layouts.json"
 ART = "art-page.png"                 # the best page alone: the pins use it
 MAX_BYTES = 500 * 1024
 SAFE = 0.06                          # nothing important inside the outer 6 %
@@ -422,7 +424,7 @@ class Board:
     def __init__(self, size, color):
         from PIL import Image
         self.im = Image.new("RGBA", size, tuple(color) + (255,))
-        self.color, self.texts = color, []
+        self.color, self.texts, self.layout = color, [], []      # layout: the same lines as pin_ready re-measures them
 
     @property
     def d(self):
@@ -434,6 +436,9 @@ class Board:
         mockups.draw_text(self.d, (x, y), words, font, ink)
         x0, y0, x1, y1 = font.getbbox(words)
         self.texts.append((kind, words, size, (x + x0, y + y0, x + x1, y + y1), contrast(ink, bg)))
+        self.layout.append({"role": {"name": "title", "head": "title"}.get(kind, "note"), "text": words, "lines": [words], "weight": weight,
+                            "size": int(size), "x": int(x), "y": int(y), "w": int(x1 - x0) + 2, "align": "left", "line_h": int(size * 1.2),
+                            "fill": "#%02x%02x%02x" % tuple(ink[:3]), "bg": "#%02x%02x%02x" % tuple(bg[:3])})
         return font.getlength(words)
 
     def block(self, x, y, w, words, weight, sizes, lines, ink, bg, kind="text", lead=1.12):
@@ -889,8 +894,8 @@ def inside(product):
     return b
 
 
-def example(product):
-    """A page with made-up entries, clearly marked; a page that cannot be filled is shown as a real page."""
+def _example_page(product):
+    """(picture, filled): a page with made-up entries; a page that cannot be filled comes as it is."""
     import sell_previews
     first = product["members"][0] if product["type"] == "bundle" else product
     shots, filled, pic = first["shots"], False, None
@@ -910,6 +915,13 @@ def example(product):
         pic, filled = shots[0].draw(700, 540), True
     if pic is None:
         pic = shots[0].draw(700, 540)
+    return pic, filled
+
+
+def example(product):
+    """The example page, clearly marked; a page that cannot be filled is shown as a real page."""
+    first = product["members"][0] if product["type"] == "bundle" else product
+    pic, filled = _example_page(product)
     head = "A filled example" if filled else "A real page, close up"
     b, accent, paper = _sheet_board(product, head)
     if pic.width > pic.height:
@@ -1103,6 +1115,77 @@ def pin(product, art=None):
     return b
 
 
+def _pin_board(product, head):
+    """The calm frame of the second and third pin: a headline, the product's whole name, one fact."""
+    color, tone, _, form, ink = _look(product)
+    W, H = PIN
+    b = Board(PIN, color)
+    shape(b, form, tone, 760, 300, 420)
+    m = 70
+    y = b.block(m, 84, W - 2 * m, head, "bold", range(92, 60, -4), 2, ink, color, "head", 1.08) + 34
+    top, y = y, H - 70 - 60
+    b.block(m, y - 4, W - 2 * m, product["fact"], "semibold", (48, 44, 40), 1, ink, color, "fact")
+    probe = Board(PIN, color)
+    tall = probe.block(m, 0, W - 2 * m, product["title"], "bold", (64, 60, 56, 52, 48), 3, ink, color, "name", 1.1)
+    b.block(m, y - 26 - tall, W - 2 * m, product["title"], "bold", (64, 60, 56, 52, 48), 3, ink, color, "name", 1.1)
+    return b, m, top, W - 2 * m, y - 26 - tall - 36 - top
+
+
+def pin_inside(product):
+    """Pin 2: four real pages or tabs (a bundle: its products)."""
+    b, x, y, w, h = _pin_board(product, "See the pages inside" if product["type"] != "bundle" else "See what is in the bundle")
+    shots = _varied(product["shots"], 4)
+    gap = 26
+    cols = 1 if len(shots) == 1 or (len(shots) == 2 and shots[0].kind in ("tab", "table")) else 2
+    rows = -(-len(shots) // cols)
+    cw, ch = (w - gap * (cols - 1)) // cols, int((h - gap * (rows - 1)) // rows)
+    for i, s in enumerate(shots):
+        wide = i == len(shots) - 1 and cols == 2 and len(shots) % 2
+        b.paste(s.draw(w if wide else cw, ch), x + (0 if wide else (i % cols) * (cw + gap)), y + (i // cols) * (ch + gap), 14, 16)
+    return b
+
+
+def pin_example(product):
+    """Pin 3: the filled example, marked EXAMPLE on the picture."""
+    page, filled = _example_page(product)
+    b, x, y, w, h = _pin_board(product, "A filled example" if filled else "A real page, close up")
+    if page.width > page.height:
+        page = page.resize((w, int(w * page.height / page.width)))
+        h, y = min(h, page.height), y + max(0, (h - page.height) // 2)
+    b.paste(_crop_top(page, w, int(h)), x, y, 18)
+    if filled:
+        size = 48
+        width = mockups.font("bold", size).getlength("EXAMPLE") + 1.1 * size
+        b.pill(x + w - width - 22, y + h - 100, "EXAMPLE", size, DARK, WHITE, "stamp")
+    b.filled = filled
+    return b
+
+
+def make_free_pin(title, picture, out, kind="Free printable", line="Open it on our site", shelf_name="Free samples"):
+    """A 1000x1500 pin for ONE free printable or free tool: its real name, its real picture, one plain line.
+    picture = a picture file or image of the real thing. Returns {"file", "layout"} (pin_ready re-measures the layout)."""
+    from PIL import Image
+    color, tone, _, form = SHELVES[shelf_name]
+    ink = DARK if luminance(color) > 0.4 else WHITE
+    W, H = PIN
+    b, m = Board(PIN, color), 70
+    shape(b, form, tone, 700, 420, 460)
+    b.pill(m, 74, kind, 44, DARK, WHITE)
+    y = b.block(m, 172, W - 2 * m, real_name(title), "bold", range(104, 56, -4), 4, ink, color, "name", 1.08) + 30
+    with (picture.copy() if isinstance(picture, Image.Image) else Image.open(picture)) as image:
+        image = image.convert("RGB")
+        w, h = W - 2 * m, int(H - 200 - y)
+        if image.width >= image.height:                # a wide picture whole; a page from its top
+            image = image.resize((w, max(1, round(w * image.height / image.width))), Image.LANCZOS)
+            image = image.crop((0, 0, w, min(h, image.height)))
+            y += (h - image.height) // 2
+        else:
+            image = _crop_top(image, w, h)
+    b.paste(image, m, int(y), 20)
+    b.block(m, H - 150, W - 2 * m, line, "semibold", (52, 48, 44, 40), 1, ink, color, "fact")
+    return {"file": str(save(b.done(), out)), "layout": b.layout}
+
+
 def boards(product):
     """{file name: Board} of the whole set, previews in 'previews/'."""
     out = {FILES["cover"]: cover(product)}
@@ -1110,6 +1193,7 @@ def boards(product):
         out["previews/" + name] = make(product)
     out[FILES["thumb"]] = square(product)
     out[FILES["pin"]] = pin(product)
+    out["pin-inside.png"], out["pin-example.png"] = pin_inside(product), pin_example(product)
     return out
 
 
@@ -1134,7 +1218,12 @@ def write(folder, out, name="", members=(), sample=False):
     out = Path(out)
     with tempfile.TemporaryDirectory(prefix="chilli-shop-art-") as tmp:
         product = read(folder, name, members, sample, tmp)
-        made = {n: save(b.done(), out / n) for n, b in boards(product).items()}
+        drawn = boards(product)
+        made = {n: save(b.done(), out / n) for n, b in drawn.items()}
+        group = product["members"] or [product]
+        (out / PINS).write_text(json.dumps({
+            "style": STYLE, "printable": any(m["facts"].get("pdfs") for m in group), "filled": drawn["pin-example.png"].filled,
+            "layouts": [drawn[n].layout for n in (FILES["pin"], "pin-inside.png", "pin-example.png")]}), encoding="utf-8")
         save(product["shots"][0].draw(900, 1050), out / ART)
     return {"style": STYLE, "covers": [made[FILES["cover"]]] + [made["previews/" + n] for n in NAMES],
             "thumb": made[FILES["thumb"]], "pin": made[FILES["pin"]]}

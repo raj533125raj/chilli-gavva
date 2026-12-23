@@ -676,7 +676,7 @@ def todo(details, db_path=None, now=None, products_dir=None):
     return sorted(rows, key=lambda r: (str(r[1]["id"]) not in used, r[0], r[2]))
 
 
-def run(db_path=None, products_dir=None, now=None, client=None):
+def run(db_path=None, products_dir=None, now=None, client=None, fetch=None):
     """Once per robot run, behind the owner's /autolist switch and the robot pause. Returns the pack numbers done."""
     import gumroad_autolist as auto
     import gumroad_retitle
@@ -716,6 +716,9 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             break
     after = [client.get_product(str(p["id"])) if done else p for p in details]
     _remember(after, db_path, now, missing, waiting)
+    import llm_provider_state
+    if fetch or not llm_provider_state.running_tests():      # tests never reach the real shop
+        photo_check(after, db_path, now, fetch)
     return done
 
 
@@ -736,6 +739,80 @@ def _remember(details, db_path, now, missing=(), waiting=()):
                                "live": sorted(rows, key=lambda r: r["aid"])}, db_path)
 
 
+# ------------------------------------------------------------------ the daily look at the public shop
+
+CHECK_KEY = "shop_photo_check"      # {"day", "seen", "none", "square", "few", "names", "told"}
+
+
+def public_json(link):
+    """https://<shop>.gumroad.com/l/<code>.json of a product link, or '' for any other link."""
+    found = re.match(r"^(https://[a-z0-9-]+\.gumroad\.com/l/[A-Za-z0-9_-]+)/?(?:\?.*)?$", str(link or ""))
+    return found.group(1) + ".json" if found else ""
+
+
+def photo_check(details, db_path=None, now=None, fetch=None, wait=0.3):
+    """Once a day, what a visitor's browser gets for every live product (public JSON, no login, read-only): no
+    picture, no square, fewer than 4 pictures, two products with one name. A product the store API also shows with a
+    gap is repaired by run(); what the API cannot see becomes one line for the card."""
+    import time
+    import gumroad_autolist as auto
+    import gumroad_retitle
+    import public_store
+    day, last = _day(now), auto.get(CHECK_KEY, {}, db_path) or {}
+    if last.get("day") == day:
+        return last
+    fetch = fetch or public_store.http_get
+    out = {"day": day, "seen": 0, "none": [], "square": [], "few": [], "names": [], "told": last.get("told")}
+    names, allowed = {}, {}
+    for product in details:
+        link = public_json(product.get("short_url") or product.get("url"))
+        if not link or product.get("published") not in (True, "true") or product.get("deleted") or _is_owner_product(product):
+            continue
+        aid = gumroad_retitle.matching_aid(product, db_path)
+        host = link.split("/l/")[0]
+        if host not in allowed:
+            allowed[host] = public_store.allowed_by_robots(link, fetch)
+        if aid is None or not allowed[host]:
+            continue
+        try:
+            data = json.loads(fetch(link))
+            data = data.get("product") if isinstance(data.get("product"), dict) else data
+            covers = [c for c in data["covers"] if isinstance(c, dict)]
+            name = str(data["name"]).strip()
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue                                       # unreadable today: nothing is claimed about this product
+        out["seen"] += 1
+        names.setdefault(re.sub(r"\W+", " ", name.lower()).strip(), []).append(aid)
+        kind = "none" if not covers else "square" if not data.get("thumbnail_url") else "few" if len(covers) < MIN_COVERS else ""
+        if kind:
+            out[kind].append(aid)
+        if wait:
+            time.sleep(wait)
+    out["names"] = sorted(sorted(a) for n, a in names.items() if n and len(a) > 1)
+    for kind in ("none", "square", "few"):
+        out[kind].sort()                                   # the store's own order must not look like a new list
+    if out["seen"]:
+        auto.put(CHECK_KEY, out, db_path)
+    return out
+
+
+def _check_line(db_path=None):
+    """One line when the public shop shows a gap: said once, again only when the list changes."""
+    import gumroad_autolist as auto
+    info = auto.get(CHECK_KEY, {}, db_path) or {}
+    if info.get("told") == _check_mark(info):
+        return ""
+    short = lambda aids: ", ".join(f"#{a}" for a in aids[:5]) + (f" +{len(aids) - 5}" if len(aids) > 5 else "")  # noqa: E731
+    parts = [f"{word}: {short(info[key])}" for key, word in (("none", "shop lo photo ledu"), ("square", "square photo ledu"),
+                                                            ("few", "photos takkuva")) if info.get(key)]
+    parts += [f"okate peru: {short(pair)}" for pair in (info.get("names") or [])[:2]]
+    return "; ".join(parts)
+
+
+def _check_mark(info):
+    return json.dumps([info.get(k) or [] for k in ("none", "square", "few", "names")])
+
+
 def evening_line(db_path=None, now=None):
     """'Shop photos: #35, #90 sari; inka 8 products ki photo ledu' ('' when nothing new)."""
     import gumroad_autolist as auto
@@ -745,8 +822,9 @@ def evening_line(db_path=None, now=None):
     except sqlite3.Error:
         return ""
     info = auto.get("shop_pictures", {}, db_path) or {}
+    seen = _check_line(db_path)
     if not rows and not info.get("older_file"):
-        return ""
+        return seen
     good = [f"#{a}" for a, s in rows if s == "done"]
     bad = [f"#{a}" for a, s in rows if s == "failed"]
     none = info.get("none")
@@ -754,7 +832,7 @@ def evening_line(db_path=None, now=None):
     parts = (["Shop photos pettanu: " + ", ".join(good)] if good else []) + \
         ([f"photo ledu: {none} products (roju {MAX_A_DAY})"] if none else []) + \
         ([f"kotha photos mundu kotha file kosam agayi: #{', #'.join(map(str, old[:6]))}"] if old else []) + \
-        (["photo confirm kaaledu, malli try: " + ", ".join(bad)] if bad else [])
+        (["photo confirm kaaledu, malli try: " + ", ".join(bad)] if bad else []) + ([seen] if seen else [])
     return "; ".join(parts)
 
 
@@ -762,6 +840,9 @@ def mark_reported(db_path=None):
     with connect(db_path) as conn:
         conn.execute("UPDATE shop_picture_sets SET reported=1")
     import gumroad_autolist as auto
+    check = auto.get(CHECK_KEY, {}, db_path) or {}
+    if check:
+        auto.put(CHECK_KEY, dict(check, told=_check_mark(check)), db_path)
     info = auto.get("shop_pictures", {}, db_path) or {}
     if info.get("older_file") and info.get("older_told") != info["older_file"]:
         auto.put("shop_pictures", dict(info, older_told=info["older_file"]), db_path)
