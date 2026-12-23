@@ -69,8 +69,9 @@ def docx_paragraphs(data):
 
 
 def _is_resume(paragraphs):
-    heads = " | ".join(text.lower() for style, text in paragraphs if style.startswith("Heading"))
-    return "education" in heads and any(word in heads for word in ("experience", "projects"))
+    """A name on top, at least four sections, one of them about education."""
+    heads = [text.lower() for style, text in paragraphs if style == "Heading1"]
+    return any(style == "Title" for style, _text in paragraphs) and len(heads) >= 4 and any("education" in h for h in heads)
 
 
 def _layout_key(data, paragraphs):
@@ -115,19 +116,26 @@ def measure(source):
            "letters": 0, "help_pages": 0, "workspace_pages": 0, "tables": 0, "rows_per_table": 0, "linked_tables": 0}
     files = _files(source)
     out["files"] = len(files)
-    pdfs, layouts = [], set()
+    pdfs, layouts, seen = [], set(), set()
+
+    def word_file(data):
+        paragraphs = docx_paragraphs(data)
+        if tuple(paragraphs) in seen:                    # the same text in the other paper size counts once
+            return
+        seen.add(tuple(paragraphs))
+        out["words"] += sum(len(text.split()) for _style, text in paragraphs)
+        out["letters"] += _letters(paragraphs)
+        if _is_resume(paragraphs):
+            layouts.add(_layout_key(data, paragraphs))
+            out["resume_examples"] += int(sum("[" in text for _style, text in paragraphs) == 0)
+
     for name, data in files.items():
         ext = os.path.splitext(name)[1].lower()
         if ext == ".pdf":
             numbers = pdf_numbers(data)
             pdfs.append((name, numbers))
         elif ext == ".docx":
-            paragraphs = docx_paragraphs(data)
-            out["words"] += sum(len(text.split()) for _style, text in paragraphs)
-            out["letters"] += _letters(paragraphs)
-            if _is_resume(paragraphs):
-                layouts.add(_layout_key(data, paragraphs))
-                out["resume_examples"] += int(sum("[" in text for _style, text in paragraphs) == 0)
+            word_file(data)
         elif ext == ".zip":
             tables = {}
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -135,6 +143,8 @@ def measure(source):
                     if member.endswith(".md"):
                         out["workspace_pages"] += 1
                         out["words"] += len(archive.read(member).decode("utf-8").split())
+                    elif member.endswith(".docx"):
+                        word_file(archive.read(member))
                     elif member.endswith(".csv"):
                         tables[member] = list(csv.reader(io.StringIO(archive.read(member).decode("utf-8-sig"))))
             if tables and name.endswith("-workspace-import.zip"):
@@ -148,7 +158,7 @@ def measure(source):
         _name, best = max(one_size, key=lambda row: row[1]["pages"])
         out.update(pages=best["pages"], different_pages=best["different"])
         out["words"] += best["words"]
-        out["help_pages"] = max([n["pages"] for name, n in one_size if "help-guide" in name] or [0])
+        out["help_pages"] = max([n["pages"] for name, n in one_size if re.search(r"-guide(-|\.)", name)] or [0])
     return out
 
 

@@ -12,9 +12,10 @@ class Depth(unittest.TestCase):
     def test_a_thin_resume_pack_is_named(self):
         with tempfile.TemporaryDirectory() as temp:
             product_builder.build_docx(str(Path(temp) / 'x-resume.docx'),
-                                       [('Title', '[Your Name]'), ('Heading1', 'Experience'), ('Heading1', 'Education')])
+                                       [('Title', '[Your Name]'), ('Heading1', 'Summary'), ('Heading1', 'Experience'),
+                                        ('Heading1', 'Skills'), ('Heading1', 'Education')])
             numbers = doc_depth.measure(temp)
-            self.assertEqual((numbers['resume_layouts'], numbers['resume_examples'], numbers['words']), (1, 0, 4))
+            self.assertEqual((numbers['resume_layouts'], numbers['resume_examples'], numbers['words']), (1, 0, 6))
             found = doc_depth.problems(temp)
         self.assertIn('needs 6 complete cover letters, has 0', found)
         self.assertEqual(len(found), 4)
