@@ -1,0 +1,14 @@
+diff --git a/site_trust.py b/site_trust.py
+index 095a8eab..697b37cb 100644
+--- a/site_trust.py
++++ b/site_trust.py
+@@ -82,7 +82,9 @@ def page_html(slug, base, db_path=None):
+         )
+         description = 'Personal-use licence for digital downloads: what is allowed and not allowed.'
+     elif slug == 'refund':
++        rule = __import__('refund_choice').public_text(db_path)   # T5-H-1: only once the shop itself shows the same rule
+         body = (
++            ('<p><strong>' + _e(rule) + '</strong></p>' if rule else '') +
+             '<p>Payments and refunds are handled by Gumroad under its own policies at checkout.</p>'
+             '<p>If something is wrong with your download, please contact us through the store profile first so we can help.</p>'
+             '<p><a rel="noopener" href="https://gumroad.com/help/article/51-what-is-gumroads-refund-policy">Gumroad refund policy</a></p>'
