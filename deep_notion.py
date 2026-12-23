@@ -12,6 +12,7 @@ import os
 import re
 
 import notion_systems
+from docx_writer import steady_zip
 
 ROWS = 12
 IMPORT_STEPS = [
@@ -311,6 +312,7 @@ def build_notion(folder, spec):
         writer.writerows(table["rows"])
         files[f"{slug(table['name'])}.csv"] = buffer.getvalue()
     product_builder._write_zip(os.path.join(folder, zip_name), files)
+    steady_zip(os.path.join(folder, zip_name))
     how = [f"# How to import {spec['name']}", "", HONEST, ""] + [f"{n}. {step}" for n, step in enumerate(IMPORT_STEPS, 1)] + \
           ["", f"The import file is `{zip_name}`. The import guide (PDF) shows every page, every table and the example lines on paper.", ""]
     with open(os.path.join(folder, "HOW_TO_IMPORT.md"), "w", encoding="utf-8") as handle:

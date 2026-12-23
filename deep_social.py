@@ -5,7 +5,7 @@ results log. No platform names, no promise of reach or followers.
 """
 import os
 
-from docx_writer import LOOKS, Doc, plain_sheet_names
+from docx_writer import LOOKS, Doc, plain_sheet_names, steady_zip
 
 # day: (goal, post idea, form, frame group)
 DAYS = [
@@ -331,6 +331,7 @@ def build(folder, spec):
         files.append(f"{base}-planner-{size}.pdf")
     plain_sheet_names()
     workbook(os.path.join(folder, f"{base}-content-calendar.xlsx"), spec)
+    steady_zip(os.path.join(folder, f"{base}-content-calendar.xlsx"))
     text_doc("Letter", spec).save(os.path.join(folder, f"{base}-caption-frames.docx"))
     return files + [f"{base}-content-calendar.xlsx", f"{base}-caption-frames.docx"], [
         "Open the planner PDF and fill in the page My people and my topics.",

@@ -20,7 +20,7 @@ import resume_help
 import resume_letters
 import resume_words
 import pdf_design
-from docx_writer import LOOKS, Doc, plain_sheet_names
+from docx_writer import LOOKS, Doc, plain_sheet_names, steady_zip
 from pdf_design import BOTTOM
 
 LAYOUTS = {"classic": "classic", "modern": "modern", "first job": "fresh", "career change": "bridge"}
@@ -412,6 +412,7 @@ def _tracker(folder, base, spec):
     with tempfile.TemporaryDirectory() as temp:
         money_sheets.build(design, temp, spec={"locale": spec.get("locale", "us")})
         shutil.copyfile(os.path.join(temp, f"{design['format']}.xlsx"), os.path.join(folder, f"{base}-job-tracker.xlsx"))
+    steady_zip(os.path.join(folder, f"{base}-job-tracker.xlsx"))
     return f"{base}-job-tracker.xlsx"
 
 

@@ -300,6 +300,20 @@ class Doc:
         return path
 
 
+def steady_zip(path):
+    """Write a finished ZIP (also .xlsx) again with one fixed date, so the same input gives the same file every day."""
+    import os
+    with zipfile.ZipFile(path) as archive:
+        parts = [(info.filename, archive.read(info)) for info in archive.infolist()]
+    fresh = f"{path}.new"
+    with zipfile.ZipFile(fresh, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in parts:
+            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+            archive.writestr(info, data)
+    os.replace(fresh, path)
+
+
 def plain_sheet_names():
     """Call before a workbook is written. Python keeps ONE list of XML short names for the whole program; after a
     sitemap was written, workbooks came out with <ns0:sheet> instead of <sheet>, which some readers do not open."""

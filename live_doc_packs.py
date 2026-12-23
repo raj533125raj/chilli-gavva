@@ -57,6 +57,7 @@ def problems(number, folder, new_zip, old_zip=None):
 def build(number, products_dir, old_zip=None):
     """Build and prove the new version of one pack. Returns its receipt; a finished one is not built twice."""
     import product_builder as pb
+    from docx_writer import steady_zip
     data = spec(number)
     target = _place(products_dir) / str(number)
     kept = receipt(number, products_dir)
@@ -67,6 +68,8 @@ def build(number, products_dir, old_zip=None):
         folder = pb.build_product(data, number, out_dir=temp, folder_name=f"{number}-{data['short_name']}")
         pb.truth_check_folder(number, folder, db_path=os.path.join(temp, "scratch.db"), out_dir=temp, notify_fn=lambda _text: True)
         new_zip = Path(temp) / "upload" / folder / "product.zip"
+        if new_zip.is_file():
+            steady_zip(new_zip)
         found = problems(number, Path(temp) / folder, new_zip, old_zip) if new_zip.is_file() else ["no product.zip: the pack was refused"]
         info = {"number": number, "revision": data["revision"], "state": "needs fix" if found else "ready", "problems": found[:8],
                 "sha256": "" if found else _sha(new_zip), "folder": folder, "title": data["listing"]["title"]}
