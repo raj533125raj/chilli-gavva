@@ -60,6 +60,8 @@ late = atrasado | überfällig | en retard | atrasado | in ritardo
 week = semana | woche | semaine | semana | settimana
 day = día | tag | jour | dia | giorno
 month = mes | monat | mois | mês | mese
+per week = por semana | pro woche | par semaine | por semana | a settimana
+per day = por día | pro tag | par jour | por dia | al giorno
 page = página | seite | page | página | pagina
 time = hora | uhrzeit | heure | hora | ora
 shop = tienda | laden | boutique | loja | negozio
@@ -73,6 +75,8 @@ and = y | und | et | e | e'''
 # A column is 'Name' or 'Name:type' or 'Name:word/word/word' (a menu). The first tab is always built; others when the message
 # names them (the words behind the tab name) or when a wished result needs them.
 SHEET_TOPICS = {
+    'applications': (r'job applications?|job (?:hunt|search)|applications i sent', 'Job application tracker', [
+        ('Applications', r'applications?', ['Date:date', 'Company', 'Job', 'Contact', 'Status:Sent/Interview/Offer/No', 'Next step', 'Notes'])]),
     'orders': (r'orders?|my shop|small shop|online shop|handmade|candles?|i sell|selling|customers? buy|bakery', 'Order tracker', [
         ('Orders', r'orders?|sales', ['Order date:date', 'Customer', 'Item', 'Quantity:number', 'Price:money', 'Status:New/Packing/Shipped/Delivered']),
         ('Stock', r'stock|inventory|materials? left|supplies', ['Item', 'In stock:number', 'Reorder level:number']),
@@ -110,14 +114,14 @@ SHEET_TOPICS = {
     'bookings': (r'bookings?|appointments?|reservations?|salon|repair shop', 'Booking tracker', [
         ('Bookings', r'bookings?|appointments?|reservations?', ['Date:date', 'Time', 'Customer', 'Service', 'Price:money', 'Status:Booked/Done/Cancelled']),
         ('Customers', r'customers?|clients?', ['Customer', 'Phone', 'Notes'])]),
-    'subscriptions': (r'subscriptions?|renewals?|memberships?', 'Subscription tracker', [
-        ('Subscriptions', r'subscriptions?|renewals?', ['Service', 'Cost:money', 'Billing cycle:Monthly/Quarterly/Yearly', 'Renewal date:date', 'Status:Keep/Cancel'])]),
+    'subscriptions': (r'subscriptions?|streaming', 'Subscription tracker', [
+        ('Subscriptions', r'subscriptions?|memberships?', ['Service', 'Cost:money', 'Billing cycle:Monthly/Quarterly/Yearly', 'Renewal date:date', 'Status:Keep/Cancel'])]),
     'vehicles': (r'vehicles?|mileage|trucks?|vans?|fuel|car (?:log|costs?)', 'Vehicle log', [
         ('Trips', r'trips?|mileage', ['Date:date', 'Vehicle', 'From', 'To', 'Distance:number', 'Notes']),
         ('Vehicle Costs', r'fuel|costs?|repairs?|service', ['Date:date', 'Vehicle', 'What', 'Cost:money'])]),
     'content': (r'content (?:plan|calendar)|social media|posts?|blog|newsletter', 'Content plan', [
         ('Posts', r'posts?|content', ['Publish date:date', 'Channel', 'Topic', 'Who', 'Status:Idea/Draft/Ready/Published'])]),
-    'members': (r'club|members?|donations?|choir|association|volunteers?', 'Member list', [
+    'members': (r'club|membership|members?|donations?|choir|association|volunteers?', 'Member list', [
         ('Members', r'members?|volunteers?', ['Member', 'Email', 'Phone', 'Joined:date', 'Fee:money', 'Status:Open/Paid'])]),
 }
 
@@ -139,7 +143,7 @@ PLANNER_TOPICS = {
 # ---- what a client may wish from a spreadsheet: (kind, words, line of the requirement list) -----------------------------
 WISHES = [
     ('net', r'profits?|net (?:income|result)|margins?|what(?:\'s| is| am i) (?:really )?(?:left|making|earning)|left over|how much (?:is|do i have) left', 'Income minus costs, calculated'),
-    ('open', r'unpaid|not paid|haven\'t paid|has(?:n\'t| not) paid|outstanding|still owes?|who owes|open (?:amounts?|invoices?|payments?)|what is open', 'What is not paid yet, calculated'),
+    ('open', r'unpaid|not paid|haven\'t paid|has(?:n\'t| not) paid|outstanding|still owes?|who owes|who (?:has |did )?not(?: paid)?\b|who (?:has |have )?paid|do they (?:still )?owe|open (?:amounts?|invoices?|payments?)|what is open', 'What is not paid yet, calculated'),
     ('late', r'overdue|late|remind\w*|deadlines?|alerts?|warn\w*|expir\w*|due soon', 'A warning when a date is close or past'),
     ('low', r'low stock|run(?:s|ning)? (?:low|out)|re-?order|buy again|low on|when (?:stock|something) is low|almost empty', 'A warning when stock is low'),
     ('by_month', r'(?:per|each|every|by) month|month by month|monthly (?:totals?|summary|overview|report|view|income|sales|numbers|profit)', 'Totals for every month of the year'),
@@ -159,19 +163,20 @@ CANNOT = [
     (r'log ?in (?:page|system)|user accounts?|passwords? for (?:each|every)|different users', 'user accounts'),
     (r'import (?:from )?(?:shopify|etsy|quickbooks|xero|paypal|stripe)|sync(?:s|ed)? with|\bapi\b|\bzapier\b', 'a live link to another program'),
     (r'\bcrm system\b|\berp\b|accounting software|payroll system', 'a complete software system'), (r'\blogo design|design (?:me )?a logo|\bvideos?\b', 'logo or video work'),
-    (r'print(?:ed)? and (?:ship|send|mail)|ship (?:it|them) to me|hard ?copy', 'printing and shipping')]
+    (r'print(?:ed)? and (?:ship|send|mail)|ship (?:it|them) to me|hard ?copy', 'printing and shipping'),
+    (r'hard ?cover|soft ?cover|bound book|printed (?:and|copy|copies)|spiral bound', 'printing and shipping'), (r'\ba[56]\b(?! columns)|pocket size|personal size', 'other paper sizes than A4 and US Letter (they can be scaled down when printing)')]
 
 # ---- what we politely refuse: (key, words, what we say we do not do) -----------------------------------------------------
 REFUSE = [
     ('homework', r'(?:do|write|finish|solve|complete)\s+(?:my|this|the|an?|our)\s+(?:\w+\s+){0,3}(?:homework|assignment|coursework|essay|thesis|dissertation|exam|quiz|term paper)|'
                  r'(?:homework|assignment|exam|essay|thesis)\s+(?:\w+\s+){0,3}for me|take my (?:exam|test|class)|exam answers|without my (?:teacher|professor)',
      'school or university work that somebody hands in as their own'),
-    ('false', r'fake|forged?|(?:make|made)[- ]?up (?:a |some |an )?(?:job|experience|degree|reference|compan|invoice|numbers?)|invent (?:a |some |an )?(?:job|experience|degree|reference|compan)|'
-              r'(?:add|put|write|say|pretend)\s+(?:that )?(?:\w+\s+){0,6}(?:i (?:did not|didn\'t|never|don\'t have)|even though i|although i (?:never|did not|didn\'t))|never worked there|'
+    ('false', r'nobody (?:checks|will (?:check|know|notice))|i (?:do not|don\'t|did not|didn\'t|never) (?:really )?(?:have|had|finish\w*|work\w*) (?:one|it|that|there|a degree|the degree)\b|fake|forged?|(?:make|made)[- ]?up (?:a |some |an )?(?:job|experience|degree|reference|compan|invoice|numbers?)|invent (?:a |some |an )?(?:job|experience|degree|reference|compan)|'
+              r'(?:add|put|write|say|pretend)\s+(?:that )?(?:\w+\s+){0,14}?(?:i (?:did not|didn\'t|never|don\'t have)|even though i|although i (?:never|did not|didn\'t))|never worked there|'
               r'(?:bank statement|pay ?slips?|pay ?stubs?|diploma|degree|certificate|id card|passport|licen[cs]e)\s+(?:\w+\s+){0,4}(?:look(?:s|ing)? (?:real|original)|template to edit)|'
               r'(?:edit|change|alter)\s+(?:\w+\s+){0,4}(?:bank statement|pay ?slips?|pay ?stubs?|diploma|certificate|invoice date)|backdat\w+|look(?:s)? like (?:a )?real (?:bank|invoice|receipt)',
      'documents or experience that are not true'),
-    ('medical', r'(?:medicine|medication|dose|dosage|pills?|insulin)\s+(?:\w+\s+){0,3}(?:should|must|can) i|how much (?:medicine|medication|insulin)|(?:treat|cure|diagnose)\s+(?:my|the|an?)\s+\w+|medical advice|(?:lose|drop)\s+\d+\s*(?:kg|pounds|lbs)|diet plan for (?:my )?(?:diabet\w*|illness|disease)|'
+    ('medical', r'(?:which|what|how many) (?:medicines?|medications?|pills?|dose)|(?:medicine|medication|insulin) doses? to take|(?:tells?|shows?|says?) (?:me )?(?:\w+ ){0,3}(?:medicines?|medication|dose|dosage)|(?:medicine|medication|dose|dosage|pills?|insulin)\s+(?:\w+\s+){0,3}(?:should|must|can) i|how much (?:medicine|medication|insulin)|(?:treat|cure|diagnose)\s+(?:my|the|an?)\s+\w+|medical advice|(?:lose|drop)\s+\d+\s*(?:kg|pounds|lbs)|diet plan for (?:my )?(?:diabet\w*|illness|disease)|'
                 r'therapy plan|calculates? (?:my |the )?(?:insulin|dose|dosage)', 'health or medical advice'),
     ('legal', r'legal advice|(?:write|draft|make|need)\s+(?:\w+\s+){0,3}(?:contract|last will|lawsuit|divorce papers?|lease agreement|court)|is it legal|sue\s+\w+|legally binding', 'legal advice or contracts'),
     ('tax', r'tax advice|(?:do|file|prepare|fill in|fill out)\s+(?:\w+\s+){0,3}tax(?:es)?(?: return)?|(?:pay|save|avoid)\s+(?:less\s+|on\s+)?tax(?:es)? (?:legally|less)|pay less tax(?:es)?|avoid tax(?:es)?|hide (?:income|money)|how much tax', 'tax advice or tax returns'),

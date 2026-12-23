@@ -125,7 +125,7 @@ ORDER = ('Summary', 'Experience', 'Education', 'Skills', 'Languages', 'Projects'
 NOT_A_FACT = re.compile(r"(?i)^(?:(?:in |on |paper:? ?|i (?:need|want|use) |please )*(?:a4|us letter|letter (?:size|paper)|word|pdf|docx)(?: (?:and|or) (?:a4|us letter|word|pdf))*(?: (?:paper|format|size|file|please|thanks?))*"
                         r"|(?:many |ok(?:ay)?,? )?(?:thanks?|thank you|please|regards|best regards|kind regards|cheers|hi|hello|hey|hi there|hello there|good (?:morning|evening|day))(?: (?:a lot|in advance|so much|very much|you|there))*"
                         r"|(?:i|we) (?:need|want|would like|am looking for|'d like) (?:an? |my |a new |the |to (?:get|have) (?:an? )?)*(?:new |good |professional |simple |modern )*(?:resume|cv|cover letter)\b.*"
-                        r"|(?:can|could|would|will) you .*|please (?:make|write|help|do|send|keep) .*|(?:how much|how long|when can|what do you) .*|.*\b(?:by|until|before) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight)\b.*)[.!?]*$")
+                        r"|(?:can|could|would|will) you .*|(?:do|need) .*(?:cv|resume)\b.*|(?:urgent|asap|today|fast)\b.*|please (?:make|write|help|do|send|keep) .*|(?:how much|how long|when can|what do you) .*|.*\b(?:by|until|before) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight)\b.*)[.!?]*$")
 
 
 def read(text):
@@ -139,6 +139,10 @@ def read(text):
         raw = raw.strip()
         if not raw:
             continue
+        raw = re.sub(r'(?i)(?<=[.!?])\s+(?=(?:name|experience|work experience|skills|education|languages|email|phone)\s*:)', '\n', raw)
+        if '\n' in raw:
+            first, raw = raw.rsplit('\n', 1)
+            lines += first.split('\n')
         # a long line of prose is read sentence by sentence; short lines and lists stay whole
         lines += [s for s in re.split(r'(?<=[a-z0-9)][.!?])\s+(?=[A-Z])', raw)] if len(raw) > 60 and not re.match(r'^[-•*]', raw) else [raw]
     for line in lines:

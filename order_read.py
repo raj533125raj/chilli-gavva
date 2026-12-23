@@ -22,8 +22,8 @@ RESUME_SIGNS = (r"(?i)\b(work experience|education:|skills:|languages:|job i wan
 RESUME_SIGNS = RESUME_SIGNS.replace(':|', '(?=:)|')
 MONTHS = 'january february march april may june july august september october november december'.split()
 STRIP = re.compile(r'(?i)^(?:and|or|also|plus|then|etc\.?|the|an?|my|our|their|its|his|her|some|all|each|every|with|for|maybe|optionally|a column for|columns? for|how many|what the)\s+')
-BAD_ITEM = re.compile(r'(?i)^(?:etc\.?|so on|more|things?|stuff|everything|it|that|this|please|thanks?(?: you)?|hello|hi|hey|ok|yes|no|me|you|i|we|us|by|if|when|not much|simple|nice|easy|clean)$|'
-                      r"\bcolou?rs?\b.|.\bcolou?r$|\b(?:i|we|you|it|is|are|was|per|starting|started|please|\d{3,}|want|need|would|should|please|can|must|has|have|that|which|because|don't|like)\b")
+BAD_ITEM = re.compile(r'(?i)^(?:etc\.?|so on|more|things?|stuff|everything|it|that|this|please|thanks?(?: you)?|hello|hi|hey|ok|yes|no|fast|asap|urgent|today|sent to me|and sent|me|you|i|we|us|by|if|when|not much|simple|nice|easy|clean)$|'
+                      r"\b(?:printed|hardcover|sent to)\b|\bcolou?rs?\b.|.\bcolou?r$|\b(?:i|we|you|it|is|are|was|per|starting|please|\d{3,}|want|need|would|should|please|can|must|has|have|that|which|because|don't|like)\b")
 MARK = re.compile(r'([^\s⟦⟧]+(?: [^\s⟦⟧]+)*?)⟦([^⟧]*)⟧')
 
 
@@ -48,7 +48,7 @@ def _pairs(lang):
 
 
 # Words that steer a sentence are translated without a mark; only words that can become a name keep the client's own one.
-GRAMMAR = {'spreadsheet', 'planner', 'printable', 'log book', 'resume', 'cover letter', 'columns', 'tab', 'tabs', 'track', 'with', 'and', 'called', 'starting', 'per month', 'monthly',
+GRAMMAR = {'spreadsheet', 'planner', 'printable', 'log book', 'resume', 'cover letter', 'columns', 'tab', 'tabs', 'track', 'with', 'and', 'called', 'starting', 'per month', 'per week', 'per day', 'monthly',
            'dashboard', 'chart', 'unpaid', 'late', 'page', 'week', 'day', 'month', 'monday', 'sunday', 'shop'}
 
 
@@ -105,6 +105,8 @@ def item(raw):
     for _ in range(3):
         raw = STRIP.sub('', raw.strip(' .:!?-–*"\'') + ('?' if raw.strip().endswith('?') else ''))
     english = ' '.join(plain(raw).split())
+    if re.fullmatch(r'(?i)thank[- ]?you (?:sent|card|note|written)', english):
+        return english[0].upper() + english[1:], english, options
     if not english or len(english) > 34 or len(english.split()) > 5 or BAD_ITEM.search(english) or not re.search(r'[^\W\d_]', english):
         return None
     name = ' '.join(own(raw).split())
@@ -122,6 +124,8 @@ def _kind(english):
     low = english.lower()
     if re.search(r'\bdate\b|\bdeadline\b|\bday\b(?! rate)|\bwhen\b|renews? on|birthday|^joined$', low) and 'due day' not in low:
         return 'date'
+    if re.search(r'^(?:fuel|petrol|gas|repairs?|insurance|tolls?|parking|groceries|electricity|water bill|bought for|sold for|earned|spent)$', low):
+        return 'money'
     if re.search(r'\b(?:price|cost|amount|paid amount|fee|total|deposit|rent|salary|budget|income|expenses?|balance|tax|discount|payment|value|wage|rate)s?$', low):
         return 'money'
     if re.search(r'\b(?:quantity|qty|hours|minutes|pieces|units|number of \w+|stock|km|miles|distance|weight|age|score|count|size|guests|adults|children|kids)$', low):
@@ -177,11 +181,13 @@ def _tabs_and_columns(text, planner=False):
                 add(_tab_name(found[1]), cols)
                 continue
         found = re.search(rf'(?i)\b(?:{TAB})\s*(?:for|called|named|:|are|like)\s*:?\s*(.+)$', body)
-        each = None if planner else re.search(rf'(?i)\b(?:one|a|an|another|separate|second|third|extra|first)\s+(?:separate\s+)?{TAB}\s+(?:for|with|called|named)\s+(?:the\s+|my\s+|all\s+)?', body)
+        each = None if planner else re.search(rf'(?i)\b(?:one|a|an|another|separate|second|third|extra|first)\s+(?:separate\s+)?{TAB}\s+(?:for|with|called|named)\s+(?!(?:the\s+|these\s+)?(?:columns?|fields?)\b)(?:the\s+|my\s+|all\s+)?', body)
         if each:                                              # 'one tab for orders and one for stock'
             rest = body[each.end():]
             for part in re.split(rf'(?i)\s*(?:,|and|;)\s*(?:then\s+)?(?:one|a|an|another|the other|second|third)\s+(?:(?:extra\s+)?{TAB}\s+)?(?:for|with|called|named)\s+(?:the\s+|my\s+|all\s+)?', rest):
                 head, _, tail = re.sub(r'(?i)\s+(?:with|showing|where i (?:can )?(?:see|enter|write)|that (?:has|shows))\s+(?:the\s+)?(?:columns?\s*:?\s*)?', '\x00', part, count=1).partition('\x00')
+                if not tail and ':' in head:
+                    head, _, tail = head.partition(':')
                 names = [n for n in (_tab_name(p) for p in split_list(head)) if n]
                 if len(names) == 1:
                     add(names[0], columns(tail))
@@ -206,6 +212,9 @@ def _tabs_and_columns(text, planner=False):
         # 'columns: date, item, price' | 'with date, item, price' | 'track date, item and price'
         found = re.search(r'(?i)\b(?:columns?|fields?|headings?|sections?|boxes|areas)\s*(?:for|are|should be|like|with|needed|i need|:)?\s*:?\s*(.+)$', body) or \
             re.search(r'(?i)\b(?:with|track(?:s|ing)?|record|enter|write(?: down)?|note(?: down)?|log|list|save|see|store|includ(?:e|es|ing)|contain(?:s|ing)?|showing|like|needs?|for)\b\s*(?:the\s+|my\s+|each\s+|:\s*)*(.+)$', body)
+        after = body.split(':', 1)[1] if ':' in body else ''
+        if after and len(columns(after)) >= max(3, .6 * len(split_list(after))):      # 'Inventory: item, bought for, sold for'
+            found = re.search(r'(?s):\s*(.+)$', body)
         cols = columns(found[1]) if found else []
         if not cols and not bullet and ':' in body:
             cols = columns(body.split(':', 1)[1])
@@ -213,6 +222,8 @@ def _tabs_and_columns(text, planner=False):
             bullets.append(item(body))
             continue
         raw = split_list(found[1]) if found else split_list(body)
+        if not cols and not bullet and len(raw) >= 3 and all(len(plain(p).split()) <= 3 for p in raw):       # 'fuel, repairs, km'
+            cols = columns(body)
         named = bool(found and re.match(r'(?i)columns?|fields?|headings?|sections?|boxes|areas', found[0]))
         if len(cols) >= (1 if named else 3) and len(cols) >= .6 * len(raw):
             loose += [c for c in cols if c[1].lower() not in {k[1].lower() for k in loose}]
@@ -240,7 +251,9 @@ def _as_column(made):
         return {'name': 'Paid?', 'en': 'Paid?', 'type': '', 'options': [], 'ours': False}
     if not options and re.fullmatch(r'(?i)paid', english):    # a yes or no column
         english = 'Paid?'
-    return {'name': name, 'en': english, 'type': '' if options else _kind(english), 'options': options, 'ours': False}
+    kind = _kind(english)
+    english = {'bought for': 'Cost', 'sold for': 'Price'}.get(english.lower(), english)
+    return {'name': name, 'en': english, 'type': '' if options else kind, 'options': options, 'ours': False}
 
 
 def _merge(columns, wanted):
@@ -288,10 +301,13 @@ def read_sheet(text, order):
         found = re.search(rf'(?i)(?<![^\W_]){re.escape(name)}⟦([^⟧]+)⟧', text)
         return found[1][0].upper() + found[1][1:] if found else name
     if not tabs and templates:
-        first = templates[0]
+        listed = '; '.join(c[1] for c in loose)
+        rest = re.sub('|'.join(re.escape(c[1]) for c in loose), ' ', english) if loose else english      # a word of his column list asks for no extra tab
+        dated = any(_kind(c[1]) == 'date' for c in loose)
+        first = max(templates, key=lambda t: (not dated or any(':date' in c for c in t[2]), 3 * bool(has(t[1], rest)) + len(re.findall(rf'(?i)\b(?:{t[1]})\b', listed)), -templates.index(t))) if loose else templates[0]
         tabs.append({'name': said(first[0]), 'en': first[0], 'columns': [column(c) for c in first[2]], 'ours': True, 'base': first[0]})
-        for base in templates[1:]:
-            if has(base[1], english):
+        for base in [t for t in templates if t is not first]:
+            if has(base[1], rest):
                 tabs.append({'name': said(base[0]), 'en': base[0], 'columns': [column(c) for c in base[2]], 'ours': True, 'base': base[0]})
     elif not tabs and loose:
         tabs.append({'name': 'My List', 'en': 'My List', 'columns': [], 'ours': True, 'base': ''})
@@ -302,6 +318,10 @@ def read_sheet(text, order):
     empty = [t for t in tabs if not t['columns']]
     for tab in empty:                                         # a tab we know nothing about: a question, and a simple list until then
         tab['columns'], tab['guess'] = [column(c) for c in ('Date:date', 'Name', 'Notes')], True
+    if key == 'budget' and not any(re.search(SIDE['in'], t['en']) for t in tabs) and all(t['ours'] for t in tabs):
+        base = next((t for t in templates if t[0] == 'Income'), None)     # a budget has two sides
+        if base:
+            tabs.insert(0, {'name': said(base[0]), 'en': base[0], 'columns': [column(c) for c in base[2]], 'ours': True, 'base': base[0]})
     # ---- wished results
     wishes = []
     for kind, words, line in W.WISHES:
@@ -317,14 +337,17 @@ def read_sheet(text, order):
         if len(money) == 1 and re.fullmatch(r'(?i)(?:\w+ )?fees?', money[0]['en']) and not re.search(SIDE['out'], tab['en']):
             money[0]['en'] = 'Amount'
     groups = []
-    for found in re.finditer(r'(?i)\b(?:by|per|for each|for every|each|every)\s+(category|customer|client|product|item|person|project|supplier|student|tenant|vehicle|channel|service|group|member|room|property|apartment)s?\b', english):
+    for found in re.finditer(r'(?i)\b(?<!to )(?:by|per|for each|for every|each|every)\s+(category|customer|client|product|item|person|project|supplier|student|tenant|vehicle|channel|service|group|member|room|property|apartment)s?\b', english):
         if found[1].lower() not in groups:
             groups.append(found[1].lower())
     base_tab = lambda want: next((t for _k, (_w, _t, all_tabs) in ([(key, W.SHEET_TOPICS[key])] if key else []) + [('orders', W.SHEET_TOPICS['orders']), ('budget', W.SHEET_TOPICS['budget'])] for t in all_tabs if re.search(want, t[0])), None)
 
     def new_tab(base):
         tabs.append({'name': base[0], 'en': base[0], 'columns': [column(c) for c in base[2]], 'ours': True, 'base': base[0]})
-    if 'net' in kinds and tabs:
+    pair = any({'cost', 'price'} <= {c['en'].lower() for c in t['columns']} for t in tabs)      # bought for and sold for stand in one row
+    if pair:
+        groups = [g for g in groups if g not in ('item', 'product')]
+    if 'net' in kinds and tabs and not pair:
         for side in ('in', 'out'):
             if not any(re.search(SIDE[side], t['en']) and _money(t) for t in tabs) and not any(re.search(r'(?i)cost|expense|fee|material', c['en']) for t in tabs for c in _money(t) if side == 'out'):
                 base = base_tab(r'^(?:Expenses|Costs|Repairs|Vehicle Costs)$' if side == 'out' else r'^(?:Income|Orders|Invoices)$')
@@ -527,6 +550,9 @@ def read_planner(text, order, today):
                 break
     elif has(r'monthly|(?:per|each|every) month', english) and key is None:
         span = 'month'
+    if key is None and span == '' and has(r'(?:per|each|every|a) (?:day|week)', english):       # 'one page per week' and no subject
+        key = 'weekly' if has(r'(?:per|each|every|a) week', english) else 'daily'
+        title, span, template = W.PLANNER_TOPICS[key][1:]
     named, loose = _tabs_and_columns(text, planner=True)
     pages = []
     for name, _en, cols in named:
@@ -557,7 +583,7 @@ def read_planner(text, order, today):
         start = None
     count = re.search(r'(?i)(\d{1,3})\s+(?:\w+\s+)?(?:pages|sheets|days|copies)', english)
     weeks, months = re.search(r'(?i)(\d{1,2})\s+weeks', english), re.search(r'(?i)(\d{1,2})\s+months', english)
-    if has(r'(?:full|whole|entire|one|a) year|year ?long|12 months|365 days|52 weeks|all year', english) or start and not (count or weeks or months) and re.search(r'(?i)\bfor (?:the year )?20\d\d|20\d\d planner', english):
+    if has(r'(?:full|whole|entire|one|a) year|year ?long|12 months|365[ -]days?|52 weeks|all year', english) or start and not (count or weeks or months) and re.search(r'(?i)\bfor (?:the year )?20\d\d|20\d\d planner', english):
         amount = 365
     elif weeks:
         amount = 7 * int(weeks[1])
@@ -738,6 +764,13 @@ def read(text, today=None, service=''):
         order.update(can='no', refused=no[0], reason=f'We do not do {no[1]}.', wants=[_short(raw)])
         return order
     order['also'] = [s for s in found if s != order['service'] and _really_two(english, order['service'], s)] if not service else []
+    if order['also']:
+        named = sorted([order['service']] + order['also'], key=lambda s: _place(marked, s))
+        order['service'], order['also'] = named[0], named[1:]
+    if order['also'] or service:
+        marked = _own_part(marked, order['service'])
+        raw = own(marked)
+        english = plain(marked)
     if order['service'] == 'sheet':
         reqs, ask, parts = read_sheet(marked, order)
     elif order['service'] == 'planner':
@@ -786,6 +819,27 @@ def _really_two(english, first, second):
         return bool(has({'sheet': r'spread ?sheets?|excel|google sheets?|tracker', 'planner': r'planners?|log ?books?|printables?'}[other], english))
     return bool(has(r'spread ?sheets?|excel|google sheets?', english) and has(r'planners?|log ?books?|printables?', english)
                 and has(r'and (?:also )?(?:an?|one|the|my)?\s*(?:\w+\s+){0,3}(?:planner|log ?book|printable|spread ?sheet|excel|google sheet)|also|second|two things|both|plus', english))
+
+
+OWN_WORDS = {'sheet': r'spread ?sheets?|excel|google sheets?|xlsx|workbook|tracker', 'planner': r'planners?|log ?books?|printables?', 'resume': r'resumes?|cv|cover letters?'}
+
+
+def _place(text, service):
+    found = has(OWN_WORDS[service], text)
+    return found.start() if found else len(text)
+
+
+def _own_part(text, service):
+    """Only the parts of a message with two wishes that belong to this service; what names no service stays for both."""
+    parts = re.split(r'(?i)(?<=[.!?;\n])\s+|\s*,?\s+(?=(?:and (?:also|then)|also|plus|and (?:a|an|one|the|my)\s+(?:\w+\s+){0,3}(?:planner|log ?book|printable|spread ?sheet|excel|google sheet|resume|cv|cover letter|tracker))\b)', text)
+    mine, owner = [], service
+    for part in parts:
+        named = [s for s, words in OWN_WORDS.items() if has(words, part)]
+        if named:
+            owner = service if service in named else named[0]
+        if owner == service:
+            mine.append(part)
+    return '\n'.join(mine) or text
 
 
 def _short(text, limit=150):
