@@ -95,6 +95,10 @@ def format_word(facts):
         return "Templates"
     if "docx" in formats:
         return "Word Template"
+    if (facts.get("measured") or {}).get("workspace_pages"):
+        return "Workspace Template"
+    if set(formats) & {"xlsx", "csv"}:      # a workbook with a printable copy is a workbook
+        return "Spreadsheet"
     for f in formats:
         if f in FORMAT_WORD:
             return FORMAT_WORD[f]
@@ -110,8 +114,9 @@ def candidates(facts):
     for thing in _things(facts):
         has = set(thing.lower().split())
         tail = " ".join(w for w in fmt.split() if w.lower() not in has)
-        if "spreadsheet" in has and "Spreadsheet" not in fmt:
-            tail = ""     # "... Spreadsheet Printable PDF" names two formats
+        if "spreadsheet" in has and "Spreadsheet" not in fmt or "workbook" in has and fmt == "Spreadsheet" \
+                or fmt == "Printable PDF" and has & {"pdf", "print", "prints"}:
+            tail = ""     # "... Spreadsheet Printable PDF" names two formats, "Workbook Spreadsheet" says it twice
         noun = re.sub(r"(?i)(?<=\S)\s+sheets?$", "", thing) if tail == "Spreadsheet" else thing   # not "Budget Sheet Spreadsheet"
         base = f"{noun} {tail}".strip()
         if qual:
@@ -151,7 +156,7 @@ def full_name(facts):
     declutter" of "Homeowners Room By Room Declutter Planner"). "" for any other pack: its files name it."""
     name = re.split(r"\s+[–—-]\s+|[:(|]", facts.get("product_name") or "", maxsplit=1)[0].strip()
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    main = [file_facts._base_stem(f).lower() for f in facts.get("buyer_files", [])]
+    main = [file_facts._base_stem(f).lower() for f in file_facts._main_files(facts) if not f.lower().endswith((".txt", ".md"))]
     if not name or not main or not PRODUCT_NOUNS.search(name):
         return ""
     if len(set(main)) != 1 or not (slug + "-").startswith(main[0] + "-") or len(main[0]) < 12:
@@ -212,7 +217,7 @@ PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|wo
                            r"registers?|inventor(?:y|ies)|worksheets?|flashcards|cards|resumes?|cvs?|letters?|"
                            r"invoices?|receipts?|binders?|notebooks?|diar(?:y|ies)|guides?|toolkits?|routines?|"
                            r"charts?|monitors?|records?|signatures?|plans?|reports?|books?|workspaces?|"
-                           r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?)\b")
+                           r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?|sets?|prints?)\b")
 SHARED_OPENINGS = {
     "scattered records make your next financial check harder than it needs to be.",
     "starting each job application from scattered documents takes extra effort.",
@@ -332,7 +337,8 @@ def fit_title(title, facts, low=40):
 def true_title(facts, taken=()):
     """The first truthful candidate that is short enough and unlike every taken title ("" = none fits)."""
     import title_safety
-    for title in candidates(facts):
+    own = (facts.get("written") or {}).get("title")       # a person wrote it for exactly these files (live_doc_packs)
+    for title in ([own] if own else []) + candidates(facts):
         if len(title) > TITLE_MAX or wrong_words(title, facts) or title_safety.title_issues(title) \
                 or title_shape(title):
             continue

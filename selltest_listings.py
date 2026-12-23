@@ -69,6 +69,8 @@ def make(pack,kind=None,db_path=False):
     body=title_safety.fix_known_swaps(info['description']).strip()
     titles=None
     if facts:
+        own=file_facts.honest_tags(facts)      # words from the files first; "personal use" or "checklist" on a resume kit goes
+        tags=list(dict.fromkeys(own+[t for t in tags if file_facts.tag_backed(t,facts)]))[:10] if len(own)>=3 else tags
         body=claim_check.check(body,facts)[0]
         # S1-D: the size a buyer sees on the store is the ZIP's, so the page says that one.
         if 'Download size:' not in body and facts.get('zip_kb'):

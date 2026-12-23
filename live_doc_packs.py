@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import zipfile
@@ -22,6 +23,28 @@ RECEIPT = "next.json"
 
 def spec(number):
     return json.loads((SPECS / f"{int(number)}.json").read_text(encoding="utf-8"))
+
+
+# A file that only the new pack has: its presence proves that the texts below are about these files.
+PROOF = {22: "-ink-saving-A4.pdf", 57: "-content-calendar.xlsx"}
+
+
+def written(pack, facts):
+    """Lead push139: what a person wrote about one of the seven packs (title, first sentence, who it is for, what is inside),
+    or {} for every other pack and for the old files. file_facts.read puts it into the facts of the pack."""
+    number = re.match(r"(\d+)-", Path(pack).name)
+    if not number or int(number[1]) not in NUMBERS:
+        return {}
+    data = spec(number[1])
+    if data["short_name"] + PROOF.get(int(number[1]), "-layouts.zip") not in facts.get("buyer_files", ()):
+        return {}
+    listing = data["listing"]
+    first, *middle, last = listing["description"].split("\n\n")
+    return {"title": listing["title"], "opening": first, "who": listing["buyer"],
+            "thing": re.split(r",| with | for ", listing["title"])[0].lower().replace(" printable", ""),
+            "points": [line[2:] for block in middle for line in block.split("\n") if line.startswith("- ")],
+            "note": last.replace("Personal use only.", "").strip(),
+            "tags": [t for t in listing.get("tags", ()) if 2 <= len(t) <= 19]}      # the shop's limit for one tag
 
 
 def _place(products_dir):

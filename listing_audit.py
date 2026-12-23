@@ -44,7 +44,9 @@ class Description(HTMLParser):
             self.anchor[1] += data
 
 
-def clean_tags(value):
+def clean_tags(value, limit=10):
+    """Search tags the shop accepts: 2-20 letters (its own tag picker's limit; one longer tag and it refuses the whole
+    update), no brand or money word, each once."""
     import keyword_bank
     if not isinstance(value, (tuple, list)):
         return []
@@ -53,12 +55,12 @@ def clean_tags(value):
         if not isinstance(tag, str):
             continue
         tag = ' '.join(tag.split())
-        if (2 <= len(tag) <= 40 and re.search('[a-zA-Z]', tag)
+        if (2 <= len(tag) <= 20 and re.search('[a-zA-Z]', tag)
                 and not keyword_bank.contains_brand_or_money(tag)
                 and tag.casefold() not in {'digital', 'product', 'download', 'sale', 'best'}
                 and tag.casefold() not in {t.casefold() for t in result}):
             result.append(tag)
-    return result[:10]
+    return result[:limit]
 
 
 def image_urls(product):

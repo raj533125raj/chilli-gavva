@@ -85,7 +85,7 @@ def _count_ok(n, unit, facts, phrase=""):
     buyer = facts.get("buyer_files", facts.get("files", []))
     real_files = [f for f in buyer if not re.match(r"(?i)readme|license|licence", f)]
     for word, exts in (("word", (".docx", ".doc")), ("excel", (".xlsx", ".xls")), ("pdf", (".pdf",)),
-                       ("csv", (".csv",)), ("png", (".png",)), ("zip", (".zip",))):
+                       ("csv", (".csv",)), ("png", (".png",)), ("zip", (".zip",)), ("html", (".html", ".htm"))):
         if re.search(r"\b" + word + r"\b", phrase.lower()) and unit not in ("tab", "sheet", "worksheet", "page"):
             return n == len([f for f in real_files if f.lower().endswith(exts)])
     sheets = facts.get("sheet_count") or sum(len(v) for v in (facts.get("sheets") or {}).values()) \
@@ -95,9 +95,12 @@ def _count_ok(n, unit, facts, phrase=""):
         counts = {sheets} | {len(v) for v in (facts.get("sheets") or {}).values()} if isinstance(facts.get("sheets"), dict) else {sheets}
         return n in counts
     if unit == "page":
-        values = {p for p in pages.values() if p}
+        values = {p for p in pages.values() if p} | {(facts.get("measured") or {}).get("workspace_pages")} - {None, 0}
         return n in values or (values and n == sum(values)) or n in {sum(v for k, v in pages.items() if v and size in k)
                                                                     for size in ("A4", "Letter")}
+    kit = facts.get("measured") or {}
+    if unit == "layout" and kit.get("resume_layouts"):      # counted in the Word files inside the layouts ZIP (doc_depth)
+        return n == min(kit["resume_layouts"], kit.get("resume_examples", 0))
     # templates / files / documents / designs / layouts / spreadsheets / workbooks
     if unit in ("spreadsheet", "workbook"):
         return n == len([f for f in real_files if f.lower().endswith((".xlsx", ".xls", ".csv"))])

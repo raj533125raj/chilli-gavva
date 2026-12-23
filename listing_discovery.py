@@ -80,7 +80,8 @@ def fields(product, pack, client, rows=None):
     result = category_fields(product, pack, categories(client) if rows is None else rows)
     # Checked pack tags already reflect its actual buyer files; retain useful existing tags too.
     tags = audit.clean_tags(list(pack.tags) + list(product.get('tags') or []))
-    if tags and tags != product.get('tags'):
+    small = lambda values: {str(t).casefold() for t in values or ()}      # the shop keeps its own order
+    if tags and small(tags) != small(product.get('tags')):
         result['tags'] = tags
     return result
 

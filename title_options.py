@@ -66,6 +66,8 @@ def unbacked_words(title, facts):
     """P2-B-1: content words of the title the real files do not back (the notes wrote titles from the public page
     without opening the files: "for Dog or Cat Owners", "for Loans and Cards" must not reach the store)."""
     import file_facts
+    if title == (facts.get("written") or {}).get("title"):      # a person wrote it for exactly these files (live_doc_packs)
+        return []
     evidence = " ".join([file_facts.evidence_text(facts), file_facts.core_evidence(facts),
                          str(facts.get("buyer") or ""), str(facts.get("product_name") or "")]).lower()
     have = {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", evidence)}
@@ -101,7 +103,8 @@ def reasons(title, facts, taken=()):
 
 
 def gated(aid, facts, taken=()):
-    return [t for t in options(aid) if not reasons(t, facts, taken)]
+    own = (facts.get("written") or {}).get("title")
+    return [t for t in ([own] if own else []) + options(aid) if not reasons(t, facts, taken)]
 
 
 def best(aid, facts, taken=()):

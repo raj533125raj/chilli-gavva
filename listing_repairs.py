@@ -27,7 +27,7 @@ def connect(db_path=None):
 def used_products(conn, day):
     used = set()
     if conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_repairs'").fetchone():
-        used.update(r[0] for r in conn.execute('SELECT product_id FROM listing_repairs WHERE day=?', (day,)))
+        used.update(r[0] for r in conn.execute("SELECT product_id FROM listing_repairs WHERE day=? AND state!='refused'", (day,)))
     if conn.execute("SELECT 1 FROM sqlite_master WHERE name='listing_retitles'").fetchone():
         used.update(r[0] for r in conn.execute('SELECT product_id FROM listing_retitles WHERE day=?', (day,)))
     if conn.execute("SELECT 1 FROM sqlite_master WHERE name='design_reviews'").fetchone():   # B12-A: /pics uploads
@@ -210,6 +210,18 @@ def files_polish(product, folder, db_path=None, catalog=None):
 
 STORE_TODO_KEY = 'store_todo'
 TAGS_MIN = 5     # Q2-B-1: fewer honest tags than this -> the files give more
+
+
+def more_tags(product, folder):
+    """{'tags': [...]} when the real files back more search words than the live page has (the shop takes ten), else {}."""
+    import file_facts
+    import zipfile
+    have = [t for t in product.get('tags') or [] if isinstance(t, str)]
+    try:
+        tags = file_facts.honest_tags(file_facts.read(folder), have)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return {}
+    return {'tags': tags} if len(tags) > len(have) else {}
 
 
 def true_summary(folder, limit=200):
@@ -662,7 +674,16 @@ def _guarded_write(client, product, fields, images, thumb, db_path=None, now=Non
             raise APIError('Autolist OFF leda robot pause ayyindi')
     check_switch()
     if fields:
-        client.update_listing(str(product['id']), **fields)
+        try:
+            client.update_listing(str(product['id']), **fields)
+        except APIError as exc:
+            if not getattr(exc, 'refused', False):
+                raise
+            # Lead push139: a clear "no" from the shop changed nothing. It used to look like a lost answer and stopped every
+            # page repair for two days; now this exact text is not sent again and the next product goes on.
+            with connect(db_path) as conn:
+                conn.execute("UPDATE listing_repairs SET state='refused' WHERE key=?", (key,))
+            return False
     for image in images:
         check_switch()
         client.upload_image(str(product['id']), image)
@@ -674,7 +695,7 @@ def _guarded_write(client, product, fields, images, thumb, db_path=None, now=Non
             check_switch()
             client.upload_image(str(product['id']), target, thumbnail=True)
     actual = client.get_product(str(product['id']))
-    if invariant(actual) != invariant(product) or any(actual.get(k) != v for k,v in fields.items()) or len(audit.image_urls(actual)) < expected['covers'] or (thumb and not actual.get('thumbnail_url')):
+    if invariant(actual) != invariant(product) or not _shown(actual, fields) or len(audit.image_urls(actual)) < expected['covers'] or (thumb and not actual.get('thumbnail_url')):
         return None
     with connect(db_path) as conn:
         conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
@@ -792,6 +813,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                         truth_fields['description'] + '\n<p>' + sample[0] + '</p>'   # keep the sample link
                 if not fields and not images and thumb is None:
                     continue
+                if fields and 'tags' not in fields:      # the page changes anyway: its missing search words travel along
+                    fields.update(more_tags(product, folder))
                 if fields.get('name'):   # P2-A-2: a taken title never stops the queue for every other product
                     name = unique_name(product, folder, fields['name'], details, client, db_path,
                                        pack.aid if pack else int(folder.name.split('-', 1)[0]))
@@ -858,10 +881,19 @@ def _age(day, now=None):
         return STUCK_DAYS
 
 
+def _shown(actual, fields):
+    """True when the shop shows what was written. It keeps tags in small letters and in its own order."""
+    def plain(key, value):
+        if key == 'tags' and isinstance(value, (list, tuple)):
+            return sorted({' '.join(str(tag).split()).casefold() for tag in value})
+        return value
+    return all(plain(k, actual.get(k)) == plain(k, v) for k, v in fields.items())
+
+
 def _matches(actual, expected):
     if 'before' not in expected:   # S1-B-2: an old bundle-text record; it used to stop the shop check every day
         return False
-    return (invariant(actual) == expected['before'] and all(actual.get(k) == v for k, v in expected['fields'].items())
+    return (invariant(actual) == expected['before'] and _shown(actual, expected['fields'])
             and len(audit.image_urls(actual)) >= expected['covers'] and (not expected['thumbnail'] or actual.get('thumbnail_url')))
 
 

@@ -103,13 +103,21 @@ def _base_stem(name):
     if Path(name).suffix.lower() in (".pdf", ".xlsx", ".zip"):
         stem = re.sub(r"(?i)(?<!cover)[-_ ](?:a4|a5|us[-_ ]?letter|letter|csv[-_ ]tabs)$", "", stem)
         stem = re.sub(r"(?i)[-_ ](?:monday|sunday)[-_ ]start$", "", stem)
+        stem = re.sub(r"(?i)[-_ ](?:ink[-_ ]saving|workspace[-_ ]import)$", "", stem)   # deep_planner's plain copy; deep_notion
     return stem
 
 
 def companion(name, names):
-    """T1-B-6: the PDF guide and the CSV copies of a workbook explain or repeat it; they are not the product itself."""
-    match = re.fullmatch(r"(?i)(.+?)-(?:csv-tabs\.zip|guide-(?:a4|letter)\.pdf|letter\.xlsx)", str(name))
-    return bool(match) and any(str(n).lower() == match.group(1).lower() + ".xlsx" for n in names)
+    """T1-B-6: a file that explains or repeats the product and is not the product itself: the PDF guide and the CSV copies
+    of a workbook, the help guide and the layouts ZIP of a resume kit, the import guide of a workspace, a cover page."""
+    name, names = str(name).lower(), {str(n).lower() for n in names}
+    for end, mains in ((r"-csv-tabs\.zip|-letter\.xlsx", (".xlsx",)), (r"-guide-(?:a4|letter)\.pdf", (".xlsx", "-resume.docx")),
+                       (r"-layouts\.zip", ("-resume.docx",)), (r"-import-guide-(?:a4|letter)\.pdf", ("-workspace-import.zip",)),
+                       (r"-cover-(?:a4|letter)\.pdf", ("-a4.pdf",))):
+        match = re.fullmatch(f"(.+?)(?:{end})", name)
+        if match and any(match[1] + main in names for main in mains):
+            return True
+    return False
 
 
 def _main_files(facts):
@@ -191,6 +199,8 @@ def read(pack):
         "csv" for n, inner in facts["nested"].items() if companion(n, facts["buyer_files"]) and "csv" not in facts["formats"]
         and any(i.lower().endswith(".csv") for i in inner)})
     facts["formats"] = sorted(set(facts["formats"]) - set(facts["extra_formats"])) + facts["extra_formats"]
+    if any(n.lower().endswith(("-layouts.zip", "-workspace-import.zip")) for n in facts["buyer_files"]):
+        facts["measured"] = _measured(zpath)
     facts["folders"] = sorted(folders)
     facts["sheet_count"] = sum(len(v) for v in facts["sheets"].values())
     words = []
@@ -206,7 +216,27 @@ def read(pack):
                 buyer_words(facts["product_name"], title_truth.buyer_line(pack)) or title_truth.buyer_for(pack))
         except (OSError, ValueError, ImportError):
             pass
+        import live_doc_packs
+        written = live_doc_packs.written(pack, facts)
+        if written:
+            facts["written"] = written
     return facts
+
+
+_COUNTED = {}
+
+
+def _measured(path):
+    """doc_depth's numbers of one ZIP; the same file is counted once per run (a page set takes a moment to read)."""
+    import doc_depth
+    stat = Path(path).stat()
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    if key not in _COUNTED:
+        try:
+            _COUNTED[key] = doc_depth.measure(path)
+        except (OSError, KeyError, ValueError, IndexError, zipfile.BadZipFile):
+            _COUNTED[key] = {}
+    return dict(_COUNTED[key])
 
 
 def _depth(data):
@@ -242,6 +272,13 @@ def _depth(data):
 def depth_words(facts):
     """"300 ready rows in every log, a dashboard with 2 charts and a filled example"; '' for a simple workbook."""
     depth = facts.get("depth") or {}
+    kit = facts.get("measured") or {}            # a resume kit: counted in its own Word files and guide (doc_depth)
+    layouts = min(kit.get("resume_layouts", 0), kit.get("resume_examples", 0))
+    if layouts > 1:
+        parts = [f"{layouts} resume layouts, each with a filled example"]
+        parts += [f"{kit['letters']} complete cover letters"] if kit.get("letters", 0) > 1 else []
+        parts += [f"a {kit['help_pages']}-page help guide"] if kit.get("help_pages") else []
+        return _join(parts)
     parts = [f"{depth['rows'] // 10 * 10} ready rows in every log"] if depth.get("rows") else []
     parts += [f"a dashboard with {depth['charts']} chart{'s' * (depth['charts'] != 1)}"] if depth.get("charts") else []
     parts += ["a filled example"] if depth.get("example") else []
@@ -326,14 +363,48 @@ def file_line(name, facts):
     return f"{name}: {kind}"
 
 
+_FORMAT_END = re.compile(r"(?i)[\s,]+(?:printable|pdf|spreadsheet|template|google sheets|excel)s?$")
+
+
+def own_words(facts, stems):
+    """Lead push139: the pack's own name in plain words when its files are named after it. File
+    "subscription-cost-monitor-for-busy" (cut short) of "Subscription Cost Monitor for Busy Parents" is a "subscription cost
+    monitor", "couples_budget" of "Couples Shared Budget Spreadsheet" is a "couples shared budget". "" when a single file
+    says a word that the name does not have: then only the files themselves name the product."""
+    name = re.split(r"\s+[–—-]\s+|[:(|]", facts.get("product_name") or "", maxsplit=1)[0].strip()
+    said, mine = (re.findall(r"[a-z0-9]+", text.lower()) for text in (name, " ".join(stems)))
+    cut = "-".join(mine)
+    short = [w for w in mine if w not in ("biz", "sheet", "sheets", "printable", "pack")]      # "biz_sheets.xlsx"
+    tabs = " ".join(n for names in (facts.get("sheets") or {}).values() for n in names).lower()
+    if len(stems) > 1:                          # many parts of one product: planner, planner dark, planner portrait
+        fits = any(w in said for w in mine if len(w) > 3)
+    elif short:
+        fits = len(cut) >= 12 and ("-".join(said) + "-").startswith(cut + "-") or set(short) <= set(said)
+    else:
+        fits = any(w.rstrip("s") in tabs for w in said if len(w) > 4)
+    if not fits:
+        return ""
+    buyer = str(facts.get("buyer") or "").strip()
+    tries = (lambda t: re.split(r"(?i)\s+for\s+", t, maxsplit=1)[0], lambda t: _FORMAT_END.sub("", t),
+             lambda t: _FORMAT_END.sub("", t),
+             lambda t: re.sub(r"(?i)^" + re.escape(buyer) + r"\s+", "", t) if buyer else t)
+    for shorter in tries:                       # who it is for and the format have their own places in every sentence
+        if len(shorter(name).split()) >= 2:
+            name = shorter(name)
+    return _lower_words(name)
+
+
 def thing_name(facts):
     """Plain words for what the pack is, from its own file names ("subscription cost monitor")."""
+    written = facts.get("written") or {}        # the seven live document packs: a person wrote it (live_doc_packs)
+    if written.get("thing"):
+        return written["thing"]
     main = [n for n in _main_files(facts) if Path(n).suffix.lower() in (".xlsx", ".pdf", ".docx", ".csv", ".zip")]
     if not main:
         return facts.get("topic", "") or "files"
     stems = list(dict.fromkeys(" ".join(_topic_words(n)) for n in main))
     if len(stems) == 1:
-        return stems[0]
+        return own_words(facts, stems) or stems[0]
     # A kit: common prefix of the file names + each part ("resume", "cover letter", "job tracker").
     first = stems[0].split()
     prefix = []
@@ -342,8 +413,11 @@ def thing_name(facts):
             prefix.append(word)
         else:
             break
-    parts = [" ".join(s.split()[len(prefix):]) or s for s in stems]
-    return _join(dict.fromkeys(parts)) or stems[0]
+    parts = list(dict.fromkeys(" ".join(s.split()[len(prefix):]) or s for s in stems))
+    order = ("resume", "cover letter", "job tracker")
+    if set(parts) == set(order):                # the way a person says it, not the order in the ZIP
+        return _join(order)
+    return (not {"resume", "cover letter"} & set(parts) and own_words(facts, stems)) or _join(parts) or stems[0]
 
 
 def core_evidence(facts):
@@ -368,7 +442,7 @@ def qualifier(facts):
     "Skill Showcase Visual"). Topic words the files do not support ("Social Media") are never used."""
     import title_truth
     name = re.split(r"\s+(?:for|–|—|-)\s+|[,:(|]", facts.get("product_name") or "", maxsplit=1)[0]
-    have = set(re.findall(r"[a-z]+", thing_name(facts).lower()))
+    have = set(re.findall(r"[a-z]+", (thing_name(facts) + " " + str(facts.get("buyer") or "")).lower()))   # who it is for: no style
     core = core_evidence(facts)
     bad = set()
     for kind, rx in title_truth.PRODUCT_TYPES.items():
@@ -386,6 +460,8 @@ def qualifier(facts):
 
 def opening(facts):
     """A first sentence only THIS pack can have: it names its own files and tabs."""
+    if (facts.get("written") or {}).get("opening"):
+        return facts["written"]["opening"]
     name = thing_name(facts)
     main = [n for n in _main_files(facts) if Path(n).suffix.lower() not in (".md", ".txt")]
     distinct = list(dict.fromkeys(_base_stem(n).lower() for n in main))
@@ -400,9 +476,16 @@ def opening(facts):
         parts = [f"{k} {label.get(e, (e.upper() + ' file', e.upper() + ' files'))[k != 1]}" for e, k in kinds.items()]
         tail = f", with tabs for {_join(sheets[:3])}" if sheets else ""
         style = qualifier(facts)
+        depth = depth_words(facts)
+        depth = f" It has {depth}." if depth else ""
         if style:
-            return f"The {style} set: {_a(name)} {name} in {_join(parts)}{tail}."
-        return f"{_a(name).capitalize()} {name} set: {_join(parts)}{tail}."
+            return f"The {style} set: {_a(name)} {name} in {_join(parts)}{tail}.{depth}"
+        one = "" if re.search(r"(?i)\b(?:set|pack|kit|bundle)$", name) else " set"
+        return f"{_a(name).capitalize()} {name}{one}: {_join(parts)}{tail}.{depth}"
+    kit = facts.get("measured") or {}
+    if kit.get("workspace_pages"):
+        return (f"{_a(name).capitalize()} {name} workspace template with {kit['workspace_pages']} pages and {kit['tables']} linked "
+                f"tables, each with example rows, and an import guide as PDF.")
     if sheets:
         # B12-U1: "Budget Spreadsheet spreadsheet" is a repeated word the store gate rejects.
         noun = "" if name.split() and name.split()[-1].lower() in ("spreadsheet", "spreadsheets", "workbook") else " spreadsheet"
@@ -413,26 +496,39 @@ def opening(facts):
     pages = [p for p in facts.get("pages", {}).values() if p]
     if pages:
         sizes = f", in {_join(facts['pdf_sizes'])} size" if facts.get("pdf_sizes") else ""
-        fmt = " PDF" if "pdf" in facts.get("formats", []) and not name.lower().endswith("pdf") else ""
-        return f"{_a(name).capitalize()} {name}{fmt} with {max(pages)} pages{sizes}."
+        fmt = " PDF" if "pdf" in facts.get("formats", []) and not re.search(r"(?i)\bpdf\b", name) else ""
+        plain = any("-ink-saving-" in n.lower() for n in facts.get("buyer_files", []))
+        return (f"{_a(name).capitalize()} {name}{fmt} with {max(pages)} pages{sizes}."
+                + (" The ink-saving copy has the same pages without coloured areas." if plain else ""))
     formats = _join(FORMAT_NAMES.get(f, f) for f in facts.get("formats", []) if f not in ("md", "txt"))
     return f"{_a(name).capitalize()} {name} ({formats})."
 
 
 def _lower_words(text):
     """'Small Business Owners' -> 'small business owners' inside a sentence; SaaS, ATS and PDF keep their shape."""
-    return " ".join(w if sum(c.isupper() for c in w) > 1 else w.lower() for w in str(text).split())
+    plain = lambda w: w if sum(c.isupper() for c in w) > 1 else w.lower()
+    return " ".join("-".join(plain(part) for part in w.split("-")) for w in str(text).split())      # "Set-Aside" too
 
 
 def who_line(facts, buyer=""):
     buyer = buyer or facts.get("buyer") or ""
-    thing = _lower_words(thing_name(facts))
-    return f"For {_lower_words(buyer)} who want a ready {thing}." if buyer else f"For anyone who wants a ready {thing}."
+    thing = _ready(_lower_words(thing_name(facts)))
+    who = (facts.get("written") or {}).get("who")
+    if who:
+        return f"For {who}."
+    return f"For {_lower_words(buyer)} who want {thing}." if buyer else f"For anyone who wants {thing}."
+
+
+def _ready(thing):
+    """"a ready pet budget", but "ready alphabet flashcards"."""
+    return ("ready " if re.search(r"[^s]s$", thing) else "a ready ") + thing
 
 
 def use_line(facts):
     """How it is used, in one line, only from the formats that are really in the download."""
     formats, steps = facts.get("formats", []), []
+    if (facts.get("measured") or {}).get("workspace_pages"):
+        return "Follow the import guide to bring the workspace into your own account, then keep the original download as a backup."
     if "docx" in formats:
         steps.append("replace the sample text in the Word documents with your own")
     if "xlsx" in formats:
@@ -461,7 +557,9 @@ def sections(facts, buyer="", job=""):
     if facts.get("has_license"):
         what.append("LICENSE file (personal use)" if facts.get("license_personal") else "LICENSE file")
     thing = thing_name(facts)
-    who = [f"{buyer} who want a ready {thing}." if buyer else f"Anyone who wants a ready {thing}."]
+    who = [f"{buyer} who want {_ready(thing)}." if buyer else f"Anyone who wants {_ready(thing)}."]
+    if (facts.get("written") or {}).get("who"):
+        who = [who_line(facts)]
     if job:
         who.append(f"For {job}.")
     delivery = facts.get("delivered") or {"mode": "zip", "names": [facts.get("delivery", DELIVERY_ZIP)]}
@@ -499,7 +597,11 @@ def sections(facts, buyer="", job=""):
 
 def description(facts, buyer="", job=""):
     parts = sections(facts, buyer, job)
-    blocks = ["\n".join(intro(facts, buyer)),
+    written = facts.get("written") or {}
+    inside = ["WHAT IS INSIDE\n" + "\n".join("- " + line for line in written["points"])] if written.get("points") else []
+    if written.get("note"):
+        inside.append("GOOD TO KNOW\n" + written["note"])
+    blocks = ["\n".join(intro(facts, buyer)), *inside,
               "WHAT YOU GET\n" + "\n".join("- " + line for line in parts["what_you_get"]),
               "WHO IT IS FOR\n" + "\n".join("- " + line for line in parts["who_for"]),
               "HOW IT WORKS\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(parts["how_it_works"], 1))]
@@ -519,32 +621,57 @@ FORMAT_TAGS = (('xlsx', 'spreadsheet'), ('pdf', 'printable pdf'), ('docx', 'docu
                ('gsheet', 'google sheets template'))
 
 
+TAG_LONGEST = 19     # Gumroad's own tag picker takes 2-20 letters; a longer one makes it refuse the whole update
+_TAG_SMALL = {"and", "of", "the", "a", "with", "for", "in", "to", "from", "small", "busy", "new", "simple", "big"}
+_TAG_HOLDERS = {"tracker", "log", "monitor", "kit", "set", "pack", "list", "schedule", "checklist", "organizer", "workbook"}
+_TAG_NO_HEADING = re.compile(r"\b(?:you|your|it|its|this|that|the|a|an|before|after|how|what|when|why|who|page|part|step)\b")
+
+
+def _tag_phrases(thing, form=""):
+    """The two or three words a buyer types, cut from the product's own name: "college textbook expense tracker" ->
+    "expense spreadsheet", "expense tracker", "college textbook", "textbook tracker"."""
+    words = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(thing).lower())
+    real = [i for i, w in enumerate(words) if w not in _TAG_SMALL]
+    if not real:
+        return []
+    last = words[real[-1]]
+    pieces = [(real[0], real[-1])] + [(real[-n], real[-1]) for n in (3, 2) if len(real) >= n]
+    pieces += [(real[0], real[n - 1]) for n in (3, 2) if len(real) >= n]
+    out = [" ".join(words[i:j + 1]) for i, j in pieces]          # "work from home" keeps its small word
+    if form and form.split()[-1] not in words:
+        topic = words[real[-2]] if len(real) > 1 and last in _TAG_HOLDERS else last       # "expense spreadsheet", not "tracker ..."
+        out.insert(2, f"printable {last}" if form == "printable pdf" else f"{topic} {form.split()[-1]}")
+    out += [f"{words[i]} {last}" for i in real[:-2][::-1]]
+    return [t for t in dict.fromkeys(out) if 2 <= len(t) <= TAG_LONGEST and len(set(t.split())) == len(t.split())]
+
+
 def honest_tags(facts, existing=(), limit=10):
     """Q2-B-1 / Q2-E-1: up to 10 search tags, every one taken from the real files: the product's own topic (file
     names), the format(s) it really has, the buyer line, and the real tab names (generic tabs like Instructions /
     Dashboard left out). A bundle adds each member's topic and 'bundle'. Brand / money words are dropped by
-    listing_audit.clean_tags. Old tags stay first only when they are still backed by the files."""
+    listing_audit.clean_tags. Old tags stay first only when they are still backed by the files.
+    Lead push139: never longer than the shop allows; a long name gives its short search words instead."""
     import listing_audit
     formats = set(facts.get('formats') or []) - set(facts.get('extra_formats') or [])
-    found = []
-    members = [_topic_words(name) for name in _main_files(facts) if not name.upper().startswith('CONTENTS')]
+    found = list((facts.get('written') or {}).get('tags') or [])
+    forms = [tag for fmt, tag in FORMAT_TAGS if fmt in formats and not (fmt == 'xlsx' and 'docx' in formats)]
+    members = [_topic_words(name) for name in _main_files(facts)
+               if not name.upper().startswith('CONTENTS') and not name.lower().endswith(('.txt', '.md'))]
+    thing = ' '.join(thing_name(facts).lower().split())
     if facts.get('folders'):
-        found += [' '.join(m) for m in members if m]
+        found += [phrase for m in members for phrase in _tag_phrases(' '.join(m))[:2]]
         found.append('bundle')
-    else:
-        thing = ' '.join(thing_name(facts).lower().split())
-        if ',' in thing or ' and ' in thing:   # a kit of several files: each file's own topic, no list-as-tag
-            found += [' '.join(m) for m in members if m]
-        else:
-            found.append(thing)
-    found += [tag for fmt, tag in FORMAT_TAGS if fmt in formats]
-    if not facts.get('folders') and found and ',' not in thing_name(facts) and ' and ' not in thing_name(facts):
-        main = next((tag for fmt, tag in FORMAT_TAGS if fmt in formats), '')
-        if main and main.split()[-1] not in found[0]:
-            found.insert(1, f'{found[0]} {main}')
+    elif ',' in thing or ' and ' in thing and len(members) > 1:   # a kit of several files: each file's own topic, no list-as-tag
+        parts = [p.strip() for p in re.split(r',| and ', thing) if p.strip()]
+        found += [f'{parts[0]} template'] if 'docx' in formats and parts[0] == 'resume' else []
+        found += parts + [phrase for m in members for phrase in _tag_phrases(' '.join(m))[:1]]
+    elif not found:                                # hand-written tags need no cut-up name beside them
+        found += _tag_phrases(thing, forms[0] if forms else '')[:5]
+    found += forms
     buyer = ' '.join(str(facts.get('buyer') or '').lower().split())
     if buyer:
         found.append(buyer)
+    found += [w for w in re.findall(r"[a-z]+", thing) if len(w) > 5 and w not in _TAG_HOLDERS][-3:]      # "budget", "invoice"
     for tabs in (facts.get('sheets') or {}).values():
         for tab in tabs:
             name = ' '.join(re.sub(r'\s+\d+$', '', str(tab)).lower().split())
@@ -553,15 +680,18 @@ def honest_tags(facts, existing=(), limit=10):
     for headings in (facts.get('headings') or {}).values():
         for h in headings:
             words = str(h).lower().split()
-            if 2 <= len(words) <= 4 and len(set(words)) == len(words):
+            if 2 <= len(words) <= 4 and len(set(words)) == len(words) and re.fullmatch(r'[a-z][a-z -]+', ' '.join(words)) \
+                    and not _TAG_NO_HEADING.search(' '.join(words)):
                 found.append(' '.join(words))
     kept = [t for t in existing or () if isinstance(t, str) and t.strip() and tag_backed(t, facts, found)]
-    return listing_audit.clean_tags(kept + found)[:limit]
+    return [t for t in listing_audit.clean_tags(kept + found, 50) if len(t) <= TAG_LONGEST][:limit]
 
 
 def tag_backed(tag, facts, found=()):
     """Q2-E-1: every word of a tag is in the files (names, tabs, headings), a format word the files really have,
     or one of the honest tags built from them."""
+    if tag in ((facts.get('written') or {}).get('tags') or ()):       # a person wrote it for exactly these files
+        return True
     evidence = (evidence_text(facts) + ' ' + str(facts.get('buyer') or '')).lower()
     extra = ' '.join(found).lower()
     formats = set(facts.get('formats') or []) - set(facts.get('extra_formats') or [])   # T1-J-1: a PDF guide is no printable

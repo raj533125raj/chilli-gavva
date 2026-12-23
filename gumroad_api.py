@@ -11,8 +11,10 @@ PART_SIZE = 100 * 1024 * 1024
 
 
 class APIError(Exception):
-    def __init__(self, reason, status=None):
+    def __init__(self, reason, status=None, refused=False):
         self.reason, self.status = reason, status
+        # The shop gave a clear "no" (it understood the request and changed nothing); a lost answer is never this.
+        self.refused = bool(refused or status in (400, 404, 409, 413, 415, 422))
         super().__init__(reason)
 
 
@@ -67,7 +69,7 @@ class Client:
                         return etag
                     result = json.loads(response.read())
                 if not isinstance(result, dict) or (not unwrapped and result.get('success') is not True):
-                    raise APIError('API success confirm kaaledu')
+                    raise APIError('API success confirm kaaledu', refused=isinstance(result, dict) and result.get('success') is False)
                 return result
             except error.HTTPError as exc:
                 status = exc.code
@@ -174,6 +176,8 @@ class Client:
             raise APIError('Listing fields sari levu')
         if 'tags' in fields and (not isinstance(fields['tags'], list) or not 1 <= len(fields['tags']) <= 10):
             raise APIError('Useful tags kavali')
+        if any(not 2 <= len(str(tag)) <= 20 for tag in fields.get('tags', ())):      # the shop would refuse every field
+            raise APIError('Tag 2-20 aksharalu undali')
         product = self._request('PUT', '/products/' + parse.quote(product_id, safe=''), fields).get('product')
         if not isinstance(product, dict) or str(product.get('id')) != product_id:
             raise APIError('Updated listing confirm kaaledu')
