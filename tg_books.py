@@ -42,7 +42,8 @@ def overview(db, now):
     if by["uploaded"] or by["live"]:
         lines.append(" | ".join(f"{STATE[s]}: {_short(by[s])}" for s in ("live", "uploaded") if by[s]))
     if todo:
-        lines.append("Upload order: " + _short(todo))
+        more = f"; inka {len(todo) - 8} books tarvata" if len(todo) > 8 else ""
+        lines.append("Upload order: " + _short(todo[:8]) + more)
     if todo and left:
         why = f" ({todo[0]['why']})" if todo[0]["why"] else ""
         lines.append(f"Ee vaaram inka {left} upload cheyochu, Amazon rule: vaaraniki 2 kotha books. Check ki 3-4 vaaralu padutundi.")
