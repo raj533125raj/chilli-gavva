@@ -300,6 +300,7 @@ def sitemap(site_dir, db_path=None):
     target = safe_path(site, 'sitemap.xml')
     ET.ElementTree(tree).write(target, encoding='utf-8', xml_declaration=True)
     safe_path(site, 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+base_url(db_path)+'/sitemap.xml\n')
+    __import__('site_finish').sitemap(site, base_url(db_path), db_path)   # T4-I: dates and pictures
 
 
 def preview(aid, sample=False, products_dir=None, db_path=None):

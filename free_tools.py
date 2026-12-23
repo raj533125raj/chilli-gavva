@@ -460,7 +460,7 @@ def sitemap_urls(base_url: str) -> list[str]:
     return [f"{base}/{p}" for p in TOOL_PAGES]
 
 
-def append_to_sitemap(site_dir, base_url: str) -> str:
+def append_to_sitemap(site_dir, base_url: str, db_path=None) -> str:
     """Append free tool URLs to sitemap.xml if present. Creates minimal sitemap if missing."""
     import xml.etree.ElementTree as ET
     sitemap_path = Path(site_dir) / "sitemap.xml"
@@ -477,6 +477,8 @@ def append_to_sitemap(site_dir, base_url: str) -> str:
         if url not in existing and (Path(site_dir) / url[len(base_url.rstrip("/")) + 1:] / "index.html").is_file():
             ET.SubElement(ET.SubElement(root, f"{{{ns}}}url"), f"{{{ns}}}loc").text = url
     ET.ElementTree(root).write(sitemap_path, encoding="utf-8", xml_declaration=True)
+    import site_finish
+    site_finish.sitemap(site_dir, base_url, db_path)
     return str(sitemap_path)
 
 
@@ -487,7 +489,7 @@ def build(site_dir, base_url: str, models=(), db_path=None) -> dict:
         build_pages({"site": site, "models": list(models), "base": base_url.rstrip("/"), "db": db_path,
                      "products": None, "skip": set(), "items": []})
     copied = sorted(str(p.relative_to(site)) for p in (site / "tools").rglob("*") if p.is_file())
-    return {"copied": copied, "sitemap": append_to_sitemap(site, base_url), "tools": list(TOOL_PAGES)}
+    return {"copied": copied, "sitemap": append_to_sitemap(site, base_url, db_path), "tools": list(TOOL_PAGES)}
 
 
 if __name__ == "__main__":

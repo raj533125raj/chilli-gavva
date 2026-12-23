@@ -136,7 +136,10 @@ class LandingTests(unittest.TestCase):
         ids = self.drafts()
         for aid in ids: guardrails.decide(aid, True, self.db)
         slugs = site_builder.build(self.db, self.site, self.products)
-        urls = [element.text for element in ET.parse(self.site/'sitemap.xml').getroot().iter() if element.tag.endswith('}loc')]
+        locs = [element for element in ET.parse(self.site/'sitemap.xml').getroot().iter() if element.tag.endswith('}loc')]
+        urls = [element.text for element in locs if 'sitemap-image' not in element.tag]
+        for picture in (element.text for element in locs if 'sitemap-image' in element.tag):   # T4: pictures are real files too
+            self.assertTrue((self.site/picture[len('https://example.com/shop/'):]).is_file(), picture)
         import site_extras   # T4: free tools, printables and topic pages; every one of them is a real page
         extra = {u for u in urls if u[len('https://example.com/shop/'):].split('/')[0] in site_extras.owned_names()}
         for url in extra:

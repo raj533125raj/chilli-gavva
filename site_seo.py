@@ -589,6 +589,7 @@ def check_site(site, base):
     problems += product_page_problems(site, host_base)
     problems += article_link_problems(site, host_base)
     problems += sitemap_problems(site, host_base)
+    problems += __import__('site_finish').problems(site, host_base)   # T4-I/K: search details, scripts, size
     for kind, seen in (('title', titles), ('description', descriptions)):
         for value, pages in seen.items():
             if value and len(pages) > 1:
