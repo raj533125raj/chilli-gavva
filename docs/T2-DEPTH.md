@@ -25,6 +25,32 @@ Measured with doc_depth.py from the real product.zip of one test build per type 
 | teacher_planner | 5 | 49 | 10 | 2299 | 0 | 0 | 0 | no |
 | wall_art | 19 | 3 | 3 | 73 | 0 | 0 | 0 | no |
 
+## After (same measuring, 23 Dec, all 18 types "ready")
+
+| Type | Files | Pages | Different pages | Words | Resume layouts | Letters | Tables | Under the minimum |
+|---|---|---|---|---|---|---|---|---|
+| adhd_planner | 5 | 25 | 9 | 1439 | 0 | 0 | 0 | no |
+| baby_tracker | 5 | 41 | 7 | 1889 | 0 | 0 | 0 | no |
+| dated_planner | 6 | 15 | 4 | 1329 | 0 | 0 | 0 | no |
+| digital_planner | 9 | 458 | 12 | 26265 | 0 | 0 | 0 | no |
+| email_signature | 16 | 7 | 7 | 789 | 0 | 0 | 0 | no |
+| event_planner | 4 | 14 | 13 | 2193 | 0 | 0 | 0 | no |
+| fitness_planner | 5 | 24 | 13 | 967 | 0 | 0 | 0 | no |
+| flashcards | 13 | 9 | 9 | 805 | 0 | 0 | 0 | no |
+| habit_tracker | 5 | 26 | 26 | 2112 | 0 | 0 | 0 | no |
+| kids_chore_reward | 5 | 24 | 14 | 650 | 0 | 0 | 0 | no |
+| notion | 6 | 17 | 17 | 4408 | 0 | 0 | 4 | no |
+| planner | 6 | 33 | 32 | 2021 | 0 | 0 | 0 | no |
+| recipe_book | 5 | 25 | 25 | 1664 | 0 | 0 | 0 | no |
+| resume | 8 | 23 | 23 | 9717 | 5 | 6 | 0 | no |
+| small_business_log | 5 | 35 | 8 | 898 | 0 | 0 | 0 | no |
+| study_planner | 5 | 32 | 31 | 1742 | 0 | 0 | 0 | no |
+| teacher_planner | 5 | 49 | 10 | 2299 | 0 | 0 | 0 | no |
+| wall_art | 19 | 3 | 3 | 71 | 0 | 0 | 0 | no |
+
+The fifth resume layout is the simple empty resume on top of the pack. The workspace pack has 8 pages and 12 example rows in each table.
+Before | after pictures: docs/t2-pictures/.
+
 ## The minimum (data: doc_depth.MINIMUM)
 
 - Resume kit: 4 complete layouts with a filled example each, 6 complete letters, 20 pages of help.
