@@ -19,7 +19,8 @@ def plan(product, folder, live=()):
     if not expected:
         return {}
     if ('what you get' in plain.casefold() and plain.count('Q:') >= 3
-            and all(listing_truth._plain(line) in plain for line in expected)):
+            and all(listing_truth._plain(line) in plain for line in expected)
+            and all(line in plain[:900] for line in file_facts.intro(facts)[1:])):   # S1-D-1: the first 3 lines
         return {}
     facts['delivered'] = file_facts.delivered(product)
     text = file_facts.description(facts)

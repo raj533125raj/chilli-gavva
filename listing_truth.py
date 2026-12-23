@@ -215,7 +215,15 @@ PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|wo
                            r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?)\b")
 SHARED_OPENINGS = {
     "scattered records make your next financial check harder than it needs to be.",
+    "starting each job application from scattered documents takes extra effort.",
 }
+
+
+def shared_line(text):
+    """S1-D: True when a page line or summary is a per-format template sentence that many products carried."""
+    import selltest_listings
+    known = SHARED_OPENINGS | {str(row[3]).strip().casefold() for row in selltest_listings.PROFILES.values()}
+    return first_sentence(text) in known
 
 
 def natural_title(title):
@@ -297,7 +305,7 @@ def title_shape(title):
 
 def shared_opening(description):
     """The listing opens with a shop-wide template sentence (same words on every pack)."""
-    return ["shared template first sentence"] if first_sentence(description) in SHARED_OPENINGS else []
+    return ["shared template first sentence"] if shared_line(description) else []
 
 
 def fit_title(title, facts, low=40):

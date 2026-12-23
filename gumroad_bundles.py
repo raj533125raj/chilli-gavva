@@ -209,7 +209,10 @@ def description_text(label, members, links, titles=None, folders_ok=True, format
     titles = titles or {}
     promise = " in its own folder inside the ZIP" if folders_ok else ""
     lines = [clean(f"{len(members)} {label.lower()} packs in one download. Each pack is the same set of files "
-                   f"that is sold on its own page{promise}."), "",
+                   f"that is sold on its own page{promise}."),
+             # S1-D-1: line 2 = who it helps, line 3 = how it is used
+             f"For anyone who needs all {len(members)} packs and wants one download.",
+             "Unzip it, open CONTENTS.txt and start with the pack you need today.", "",
              "WHAT YOU GET"]
     for n, m in enumerate(members, 1):
         lines.append(f"{n}. {clean(titles.get(m.aid) or m.name)} - single pack page: {links[m.aid]}")

@@ -70,8 +70,9 @@ class SixListings(unittest.TestCase):
 
     def test_three_a_day_all_six_within_the_store_page_days(self):
         self.assertTrue(all(len(d) <= 3 for d in self.days))                  # cap unchanged
-        first3 = {int(pid[1:]) for d in self.days[:3] for pid in d}
-        self.assertLessEqual(SIX, first3)                                     # all six are on the store page: days 1-3
+        # S1-D: 57 and 58 (promises nobody keeps) are repaired first, so the six are ready one day later: days 1-4
+        first = {int(pid[1:]) for d in self.days[:4] for pid in d}
+        self.assertLessEqual(SIX, first)
         for call in self.client.update_listing.call_args_list:
             self.assertLessEqual(set(call.kwargs), {"name", "description", "tags"})
         for pid, p in self.remote.items():

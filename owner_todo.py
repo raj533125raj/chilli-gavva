@@ -226,6 +226,12 @@ def _store(db_path):
             continue   # Q2-F-1: parts the owner already did never come back; a NEW part is a new row
         by_aid.setdefault(item.get('aid'), []).append(item)   # P2-D-1: one row per pack, parts merged
     for aid, parts in by_aid.items():
+        off = [i for i in parts if i.get('what') == 'offshop']
+        if off:   # S1-D: ONE question; the page parts of a product that may leave the shop are not asked
+            out.append(_item('store', aid, 20, f"Pack #{aid}: shop nunchi teeseyyala? Page lo cheppinadi files lo ledu",
+                             _short(off[0].get('click'), 200), f'Todo done store {aid}', 'Gumroad lo Unpublish chesaru',
+                             f'Todo done store {aid}', 'alage untundi; malli adaganu', since=str(off[0].get('day', ''))))
+            continue
         whats = ', '.join(dict.fromkeys(str(i.get('what', '')) for i in parts))
         click = ' | '.join(_short(i.get('click'), 120) for i in parts)
         out.append(_item('store', aid, 40, f"Pack #{aid} Gumroad page: {whats} meeru pettali",

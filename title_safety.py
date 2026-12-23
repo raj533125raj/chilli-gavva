@@ -115,6 +115,21 @@ def tidy(text):
     return out.strip()
 
 
+# "an" stays right before a silent h and before letters that are said as words (an XLSX, an MP3).
+_AN_OK = r"(?:hour|honest|honou?r|heir|html|xlsx|xml|svg|rsvp|sms|mp3|nda)"
+
+
+def fix_known_swaps(text):
+    """S1-D: repair the broken wording an earlier word cleaner left in listing files ("an job tracker",
+    "Opens in Microsoft spreadsheet", "document editor processor", "import a copy into a spreadsheet file")."""
+    out = str(text or "")
+    out = re.sub(r"\b(a)n(\s+)(?!" + _AN_OK + r"\w*)(?=[bcdfghjklmnpqrstvwxyz][a-z]{2,})", r"\1\2", out, flags=0)
+    out = re.sub(r"\bdocument editor processor(s?)\b", r"word processor\1", out, flags=re.I)
+    out = re.sub(r",? or import a copy into (?:a )?spreadsheet(?: \(\.xlsx\))?(?: file)?"
+                 r"(?: and check the layout(?: and formulas)?(?: after import)?)?", "", out, flags=re.I)
+    return re.sub(r"\bMicrosoft spreadsheet\b", "Microsoft Excel", out, flags=re.I)
+
+
 def clean_brand_text(text):
     """CTB-1: buyer text keeps honest compatibility lines ("Works in Microsoft Word", "Open in Google Sheets");
     a brand is removed only where it is OUR product name, a store name becomes nothing (the buyer is already
@@ -133,12 +148,16 @@ def clean_brand_text(text):
             repl = "" if re.match(r"\s+(?:receipt|library|account|page|profile|store|shop|product|email|download)", nxt, re.I) else "the store"
         else:
             repl = ""
-        pieces.append(out[last:m.start()])
+        before = out[last:m.start()]
+        if not repl:   # S1-D: "an Excel job tracker" -> "a job tracker", never "an job tracker"
+            before = re.sub(r"\b([Aa])n(\s+)$", r"\1\2", before) if re.match(
+                r"\s*(?!" + _AN_OK + r")[bcdfghjklmnpqrstvwxyz]", out[m.end():], re.I) else before
+        pieces.append(before)
         pieces.append(repl)
         last = m.end()
     pieces.append(out[last:])
     out = "".join(pieces)
-    out = re.sub(r"\b(the|your|a|an)\s+the store\b", r"\1 store", out, flags=re.I)
+    out = re.sub(r"\b(the|your|a)n?\s+the store\b", r"\1 store", out, flags=re.I)
     return tidy(out)
 
 

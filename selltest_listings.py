@@ -65,10 +65,14 @@ def make(pack,kind=None,db_path=False):
         facts=file_facts.read(pack)
     except (OSError,ValueError,KeyError,zipfile.BadZipFile):
         facts=None
-    body=info['description'].strip()
+    import title_safety
+    body=title_safety.fix_known_swaps(info['description']).strip()
     titles=None
     if facts:
         body=claim_check.check(body,facts)[0]
+        # S1-D: the size a buyer sees on the store is the ZIP's, so the page says that one.
+        if 'Download size:' not in body and facts.get('zip_kb'):
+            body=(body.rstrip()+f" Download size: {facts['zip_kb']} KB (product.zip).").strip()
         true=listing_truth.true_title(facts)
         if true:
             problem=file_facts.opening(facts)
