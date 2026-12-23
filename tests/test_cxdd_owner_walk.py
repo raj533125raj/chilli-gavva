@@ -25,6 +25,7 @@ class OwnerWalk(ReadyPacksFixture):
         client.list_products.return_value=[]
         client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'short_url':'https://gumroad.com/l/'+kw['permalink'],'published':False}
         client.get_product.side_effect=lambda pid:{'id':pid,'published':False}
+        from tests.t3_store import keep_pictures;keep_pictures(client)   # T3-A-1
         self.assertTrue(auto.probe(self.db,self.products,self.ctx['now'],client,send))
         client.enable.assert_not_called();client.delete.assert_called_once()
         self.assertFalse(auto.enabled(self.db))

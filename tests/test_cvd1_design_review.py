@@ -115,8 +115,9 @@ class FlowTests(unittest.TestCase):
         self.addCleanup(draw.stop)
 
     def test_prepare_then_nothing_changes_until_approve(self):
-        self.assertEqual(design_review.prepare(self.db, self.products, NOW), [12])
-        self.assertEqual(design_review.prepare(self.db, self.products, NOW), [])      # one open review per pack
+        self.assertTrue(self.ask())
+        self.assertTrue(self.ask())
+        self.assertEqual(len(design_review.pending(self.db)), 1)      # one open review per pack
         self.assertEqual(design_review.evening_line(self.db, NOW), "1 kotha designs ready — /pics 12")
         client = FakeClient()
         self.assertEqual(design_review.apply_approved(self.db, client, NOW), [])       # pending: nothing uploaded
@@ -132,15 +133,15 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(design_review.evening_line(self.db, NOW), "")
 
     def test_reject_is_final_for_the_same_designs(self):
-        design_review.prepare(self.db, self.products, NOW)
+        self.ask()
         self.assertEqual(design_review.decide(12, False, self.db, NOW), "rejected")
         client = FakeClient()
         self.assertEqual(design_review.apply_approved(self.db, client, NOW), [])
         self.assertEqual(client.uploads, [])
-        self.assertEqual(design_review.prepare(self.db, self.products, NOW + dt.timedelta(days=1)), [])
+        self.assertFalse(self.ask(now=NOW + dt.timedelta(days=1)))
 
     def test_guard_stops_when_the_listing_changes_or_switch_is_off(self):
-        design_review.prepare(self.db, self.products, NOW)
+        self.ask()
         design_review.decide(12, True, self.db, NOW)
         auto.put("enabled", False, self.db)                                             # /autolist off
         client = FakeClient()
@@ -152,29 +153,19 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(design_review.review(12, self.db)["state"], "failed")
         self.assertIn("photos update aagindi: #12", design_review.evening_line(self.db, NOW))
 
-    def test_max_three_a_day(self):
-        with auto.connect(self.db) as conn:
-            for aid in (13, 14, 15, 16):
-                conn.execute("INSERT INTO gumroad_attempts VALUES (?,1,'2026-12-01','listed','p12',"
-                             "'https://example.gumroad.com/l/calm','planner','T')", (aid,))
-                (self.products / "upload" / f"{aid}-pack").mkdir(parents=True)
-        made = design_review.prepare(self.db, self.products, NOW)
-        self.assertEqual(len(made), 3)
-        for aid in made:
-            design_review.decide(aid, True, self.db, NOW)
-        client = FakeClient()
-        self.assertEqual(len(design_review.apply_approved(self.db, client, NOW)), 3)
-        more = design_review.prepare(self.db, self.products, NOW + dt.timedelta(days=1))
-        self.assertEqual(len(more), 2)
+    def ask(self, aid=12, now=NOW):
+        """A sell test asks for new designs of one pack (the whole shop is asked with one sheet: test_t3_i_one_yes)."""
+        return design_review.queue(aid, "p12", "https://example.gumroad.com/l/calm",
+                                   next((self.products / "upload").glob(f"{aid}-*")), self.db, now)
 
     def test_files_changed_after_the_owner_saw_them(self):
-        design_review.prepare(self.db, self.products, NOW)
+        self.ask()
         Image.new("RGB", (1280, 720), (1, 2, 3)).save(self.folder / "premium" / "cover-premium.png")
         self.assertEqual(design_review.decide(12, True, self.db, NOW), "changed")
         self.assertEqual(design_review.review(12, self.db)["state"], "pending")
 
     def test_plugin_before_after_and_buttons_through_call_plugins(self):
-        design_review.prepare(self.db, self.products, NOW)
+        self.ask()
         import telegram_inbox
         sent = {"text": [], "albums": [], "photos": []}
         fake_ctx = {

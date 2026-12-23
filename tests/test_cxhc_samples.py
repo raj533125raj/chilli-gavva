@@ -22,6 +22,7 @@ class FreeSamples(ReadyPacksFixture):
         self.client=Mock()
         self.client.list_products.return_value=[]
         self.client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'url':'https://gumroad.com/l/'+kw['permalink']}
+        from tests.t3_store import keep_pictures;keep_pictures(self.client)   # T3-A-1
 
     def test_real_sample_three_pages_link_zero_price_shared_cap_and_no_repeat(self):
         found=samples.choices(self.db,self.products,self.ctx['now'])

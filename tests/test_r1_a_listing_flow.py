@@ -68,6 +68,7 @@ class Shelf(unittest.TestCase):
         self.enterContext(patch('gumroad_samples.choices', return_value=[]))
         self.enterContext(patch('gumroad_bundles.choices', return_value=[]))
         self.enterContext(patch.object(auto, '_ensure_profiles'))
+        self.enterContext(patch('shop_pictures.before_publish'))   # T3-A-1: fake packs here have no pictures; that gate has its own tests
         auto.put('probe', {'ok': True}, self.db)
         auto.put('enabled', True, self.db)
 

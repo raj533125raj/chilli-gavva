@@ -123,6 +123,7 @@ class RealListingChannel(ReadyPacksFixture):
         client=Mock()
         client.list_products.return_value=[]
         client.create_product.side_effect=lambda **kw:{'id':kw['permalink'],'url':'https://gumroad.com/l/'+kw['permalink']}
+        from tests.t3_store import keep_pictures;keep_pictures(client)   # T3-A-1
         with patch('notify._telegram_configured',return_value=(True,'fixture','owner')), patch.object(
                 telegram_inbox,'send_photo',return_value=True) as photos:
             listed=auto.run(self.db,self.products,self.ctx['now'],client,self.texts.append)
