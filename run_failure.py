@@ -61,6 +61,8 @@ TIMEOUT_SUFFIX = " (timed out)"
 SETUP_SUFFIX = " (setup failed)"
 FILE_SUFFIXES = (LOAD_SUFFIX, TIMEOUT_SUFFIX, SETUP_SUFFIX)
 FIXTURES = ("setUpClass", "tearDownClass", "setUpModule", "tearDownModule")
+# tools/run_tests_chunked.py prints one such line for a test that failed once and passed when run again alone.
+FLAKY_LINE = re.compile(r"FLAKY (?:(?:test_\w+|" + "|".join(FIXTURES) + r") \(tests\.[\w.]+\)|tests\.test_\w+(?:\.\w+)*)")
 
 
 def autofix_not_started(reason):
@@ -397,6 +399,9 @@ def run_step(step, command, summary_path):
             if match and (match.group(1) in ERRORS or match.group(1) == "URLError"
                           or re.fullmatch(r"HTTP [1-5][0-9]{2}", match.group(1))
                           or match.group(1) == "HTTP 403 - check API token has Workers KV Storage Edit"):
+                print(line)
+            # push138: a test that failed once and passed when run again alone is named even on a green run.
+            if step == "tests" and FLAKY_LINE.fullmatch(line):
                 print(line)
         status, detail = result.returncode, problem(output) if result.returncode else None
     except OSError as error:

@@ -1,6 +1,7 @@
 """Q4-G-1: voice round 2 — 5 more spoken phrases (status, todo, pics, sales, help) run the EXISTING commands;
 words no command and no reply understands -> ONE clear line naming the 5 phrases. Fake Telegram + fake AI."""
 import os
+import re
 import unittest
 from unittest import mock
 
@@ -32,7 +33,9 @@ class Phrases(unittest.TestCase):
 
 class VoiceRound2(Base):
     def body(self, texts):
-        return [t.split("\n", 1)[1] if t.startswith("Nenu vinnadi:") and "\n" in t else t for t in texts]
+        # /status holds the current clock: it can tick between the spoken and the typed call, so leave it out.
+        return [re.sub(r"Last run: [^·\n]*", "Last run: <time> ", t.split("\n", 1)[1]
+                       if t.startswith("Nenu vinnadi:") and "\n" in t else t) for t in texts]
 
     def test_spoken_status_runs_the_status_command(self):
         spoken = self.run_voice(GEM, said_router="Robot ela undi?")

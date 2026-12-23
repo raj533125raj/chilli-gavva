@@ -176,8 +176,9 @@ RISKY = [("draft 5 approve chey", "/approve 5"), ("approve 7", "/approve 7"), ("
 
 
 def _no_clock(text):
-    """Status text without the "Last run:" time (it can tick between two calls in CI)."""
-    return re.sub(r"(?m)^Last run:.*$", "Last run: <time>", text)
+    """Status text without the "Last run:" time (it can tick between two calls in CI). The time may sit in the
+    MIDDLE of a joined line ("... · Last run: 10:47:56 IST · Last card: ..."), so only that part is replaced."""
+    return re.sub(r"Last run: [^·\n]*", "Last run: <time> ", text)
 
 class NumberTests(unittest.TestCase):
     def test_digits(self):

@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -168,7 +169,9 @@ class InboxTests(Base):
             _, texts = self.run_voice(said)
             typed = self.run_typed(said)
             self.assertEqual(texts[0].splitlines()[0], "Nenu vinnadi: " + said)
-            self.assertEqual([texts[0].split("\n", 1)[1]] + texts[1:], typed, said)
+            # /status holds the current clock: it can tick between the spoken and the typed call (GitHub, 23 Dec).
+            no_clock = lambda rows: [re.sub(r"Last run: [^·\n]*", "Last run: <time> ", row) for row in rows]
+            self.assertEqual(no_clock([texts[0].split("\n", 1)[1]] + texts[1:]), no_clock(typed), said)
 
     def test_no_key_one_honest_line(self):
         _, texts = self.run_voice("x", keys=False)

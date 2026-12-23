@@ -36,6 +36,10 @@ DEFAULT_CHUNK_SIZE = 1
 
 DEFAULT_TIMEOUT_PER_CHUNK = 900  # 15 min per chunk: the product-builder chunk took 246 s on a fast machine (2026-11-16), GitHub is ~2x slower
 MAX_JOBS = 4  # most chunk processes side by side
+# Lead fix push138: 23 Dec 2026, three clock-dependent tests sent two GitHub runs back to the old robot code
+# (3 and 1 failures out of 11,700). A failed test file now runs once more, alone, and only then counts:
+MAX_RETRY_CHUNKS = 3     # more failed files than this is a real break: nothing is run again
+MAX_RETRY_SECONDS = 300  # a file slower than this (or stopped at its time limit) is never run twice
 JOBS_ENV = "CHILLI_TEST_JOBS"
 TIMEOUT_ENV = "CHILLI_TEST_CHUNK_TIMEOUT"
 
@@ -361,10 +365,12 @@ def format_summary(
     chunk_timings,
     all_failing_tests,
     failed=False,
+    flaky=(),
 ):
     """Format the final chunked runner summary string.
 
-    failed: a chunk failed even though no single test could be named (never print PASSED then)."""
+    failed: a chunk failed even though no single test could be named (never print PASSED then).
+    flaky: names that failed once and passed when their file ran again alone (shown, never hidden)."""
     lines = []
     lines.append("=" * 70)
     lines.append("CHUNKED TEST RUNNER SUMMARY")
@@ -385,6 +391,12 @@ def format_summary(
     for name, dur in slowest_10:
         lines.append(f"  {dur:6.2f}s - {name}")
     lines.append("-" * 70)
+
+    if flaky:
+        lines.append(f"Flaky tests ({len(flaky)}): failed once, passed when run again alone:")
+        for name in flaky:
+            lines.append(f"  {name}")
+        lines.append("-" * 70)
 
     # Failing tests list
     if all_failing_tests:
@@ -412,11 +424,13 @@ def run_all_chunked(
     jobs=None,
     suite="full",
     report=None,
+    retry=None,
 ):
     """Discover all tests, run in chunks, print per-chunk status and final summary.
 
     jobs: chunk processes side by side. None = default_jobs() for real runs, and 1 when a fake
     runner is passed in (unit tests of this tool stay strictly in order).
+    retry: run at most MAX_RETRY_CHUNKS failed files once more, alone. None = only in real runs.
 
     Returns:
         int: exit code (0 if all passed, non-zero if any failed or timed out)
@@ -464,9 +478,11 @@ def run_all_chunked(
     measured_chunks = []
 
     start_total = time.time()
-    any_failed = False
+    failed_chunks = []
 
     real_run = runner is subprocess.run
+    if retry is None:
+        retry = real_run
     if jobs is None:
         jobs = default_jobs(run_env) if real_run else 1
     jobs = max(1, min(int(jobs), total_chunks))
@@ -512,7 +528,7 @@ def run_all_chunked(
         total_skipped += parsed["skipped"]
 
         if res["returncode"] != 0 or res["timed_out"] or parsed["failures"] > 0 or parsed["errors"] > 0:
-            any_failed = True
+            failed_chunks.append((idx, chk, res))
             log_func(
                 f"[Chunk {idx}/{total_chunks}] FAILED in {res['elapsed']:.2f}s "
                 f"(rc={res['returncode']}, timed_out={res['timed_out']}, "
@@ -527,12 +543,39 @@ def run_all_chunked(
                 f"[Chunk {idx}/{total_chunks}] OK in {res['elapsed']:.2f}s "
                 f"({parsed['run']} tests, {parsed['skipped']} skipped)"
             )
-
-        if parsed["failing_tests"]:
-            all_failing_tests.extend(parsed["failing_tests"])
+            if parsed["failing_tests"]:   # a FAIL/ERROR line in a file that says OK still stops the run
+                failed_chunks.append((idx, chk, res))
 
     if pool:
         pool.shutdown(wait=True)
+
+    # A test that fails only when a clock ticks or the machine is busy must not send the robot back to old code.
+    # Real breaks fail again; every rescued test is named in the log and in the report, so it gets repaired.
+    flaky = []
+    still_failed = []
+    for idx, chk, res in failed_chunks:
+        parsed = res["parsed"]
+        if (retry and len(failed_chunks) <= MAX_RETRY_CHUNKS and not res["timed_out"]
+                and res["elapsed"] <= MAX_RETRY_SECONDS):
+            again = run_numbered(total_chunks + idx, chk)
+            passed = (again["returncode"] == 0 and not again["timed_out"] and again["parsed"]["run"] > 0
+                      and not again["parsed"]["failures"] and not again["parsed"]["errors"]
+                      and not again["parsed"]["failing_tests"])
+            log_func(f"[Chunk {idx}/{total_chunks}] Second run, alone: {'OK' if passed else 'FAILED again'} "
+                     f"in {again['elapsed']:.2f}s")
+            if passed:
+                total_failures -= parsed["failures"]
+                total_errors -= parsed["errors"]
+                total_tests += again["parsed"]["run"] - parsed["run"]
+                names = [line.split(": ", 1)[1] for line in parsed["failing_tests"]] or list(chk)
+                flaky.extend(names)
+                measured_chunks[idx - 1].update(returncode=0, flaky=names)
+                continue
+        still_failed.append((idx, chk, res))
+        all_failing_tests.extend(parsed["failing_tests"])
+    any_failed = bool(still_failed)
+    for name in flaky:
+        log_func(f"FLAKY {name}")
     if temp_root:
         shutil.rmtree(temp_root, ignore_errors=True)
 
@@ -546,12 +589,13 @@ def run_all_chunked(
         chunk_timings=chunk_timings,
         all_failing_tests=all_failing_tests,
         failed=any_failed,
+        flaky=flaky,
     )
     log_func(summary_text)
     if report:
         from atomic_state import write_text
         write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":total_tests,
-            "passed":not any_failed and not all_failing_tests,"chunks":measured_chunks}, indent=2))
+            "passed":not any_failed and not all_failing_tests,"flaky":flaky,"chunks":measured_chunks}, indent=2))
 
     # For run_failure compatibility: print explicit FAIL: and ERROR: lines so regex picks them up
     if all_failing_tests:

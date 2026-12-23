@@ -94,6 +94,8 @@ def clean_env(work, python):
     return dict(HOME=str(home), TMPDIR=str(tmp), PATH=os.pathsep.join(
         [str(python.parent), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin']),
         TZ='UTC', CHILLI_TEST='1', GITHUB_ACTIONS='true', CI='true',
+        # push138: without these two the robot thinks it is NOT on GitHub, and clock texts behaved differently there.
+        RUNNER_ENVIRONMENT='github-hosted', GITHUB_RUN_ID='1',
         PYTHONNOUSERSITE='1', PYTHONUNBUFFERED='1', PYTHONHASHSEED='0', CHILLI_TEST_JOBS='4', LANG='en_US.UTF-8')
 
 
