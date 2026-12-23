@@ -117,12 +117,18 @@ def companion(name, names):
         match = re.fullmatch(f"(.+?)(?:{end})", name)
         if match and any(match[1] + main in names for main in mains):
             return True
-    return False
+    return "install-guide" in name and any(n.endswith(".html") for n in names)      # the signatures are the product
 
 
 def _main_files(facts):
     names = facts.get("buyer_files", [])
     return [n for n in names if not companion(n, names)]
+
+
+def _main_tabs(facts):
+    """Tab names of the product's own workbooks, without the same workbook in the other paper size."""
+    sheets, names = facts.get("sheets") or {}, facts.get("buyer_files") or list(facts.get("sheets") or {})
+    return [tab for name, tabs in sheets.items() if not companion(name, names) for tab in tabs]
 
 
 def _topic_words(name):
@@ -202,7 +208,7 @@ def read(pack):
     if any(n.lower().endswith(("-layouts.zip", "-workspace-import.zip")) for n in facts["buyer_files"]):
         facts["measured"] = _measured(zpath)
     facts["folders"] = sorted(folders)
-    facts["sheet_count"] = sum(len(v) for v in facts["sheets"].values())
+    facts["sheet_count"] = len(_main_tabs(facts))      # the Letter-size workbook has the same tabs; they count once
     words = []
     for name in _main_files(facts):
         words += [w for w in _topic_words(name) if w not in words]
@@ -363,6 +369,8 @@ def file_line(name, facts):
     return f"{name}: {kind}"
 
 
+_BRAND_WORD = re.compile(r"(?i)\b(?:notion|canva|good ?notes|excel|google sheets|google|cricut|procreate|etsy|gumroad|"
+                         r"instagram|pinterest|linkedin|tiktok|youtube)\b")
 _FORMAT_END = re.compile(r"(?i)[\s,]+(?:printable|pdf|spreadsheet|template|google sheets|excel)s?$")
 
 
@@ -373,13 +381,15 @@ def own_words(facts, stems):
     says a word that the name does not have: then only the files themselves name the product."""
     name = re.split(r"\s+[–—-]\s+|[:(|]", facts.get("product_name") or "", maxsplit=1)[0].strip()
     said, mine = (re.findall(r"[a-z0-9]+", text.lower()) for text in (name, " ".join(stems)))
+    name = " ".join(_BRAND_WORD.sub(" ", name).split())      # "Notion Job Board" is a job board; the app has its own line
     cut = "-".join(mine)
     short = [w for w in mine if w not in ("biz", "sheet", "sheets", "printable", "pack")]      # "biz_sheets.xlsx"
     tabs = " ".join(n for names in (facts.get("sheets") or {}).values() for n in names).lower()
     if len(stems) > 1:                          # many parts of one product: planner, planner dark, planner portrait
         fits = any(w in said for w in mine if len(w) > 3)
-    elif short:
-        fits = len(cut) >= 12 and ("-".join(said) + "-").startswith(cut + "-") or set(short) <= set(said)
+    elif short:                                 # the name cut short, the name and its sub-title, or only words of the name
+        fits = (len(cut) >= 12 and ("-".join(said) + "-").startswith(cut + "-")
+                or len(said) > 1 and (cut + "-").startswith("-".join(said) + "-") or set(short) <= set(said))
     else:
         fits = any(w.rstrip("s") in tabs for w in said if len(w) > 4)
     if not fits:
@@ -400,11 +410,12 @@ def thing_name(facts):
     if written.get("thing"):
         return written["thing"]
     main = [n for n in _main_files(facts) if Path(n).suffix.lower() in (".xlsx", ".pdf", ".docx", ".csv", ".zip")]
+    main = main or [n for n in _main_files(facts) if Path(n).suffix.lower() == ".html"]
     if not main:
         return facts.get("topic", "") or "files"
     stems = list(dict.fromkeys(" ".join(_topic_words(n)) for n in main))
     if len(stems) == 1:
-        return own_words(facts, stems) or stems[0]
+        return own_words(facts, stems) or " ".join(_BRAND_WORD.sub(" ", stems[0]).split()) or stems[0]
     # A kit: common prefix of the file names + each part ("resume", "cover letter", "job tracker").
     first = stems[0].split()
     prefix = []
@@ -465,7 +476,7 @@ def opening(facts):
     name = thing_name(facts)
     main = [n for n in _main_files(facts) if Path(n).suffix.lower() not in (".md", ".txt")]
     distinct = list(dict.fromkeys(_base_stem(n).lower() for n in main))
-    sheets = [s for s in sum(facts.get("sheets", {}).values(), []) if s.lower() not in ("instructions", "read me")]
+    sheets = [s for s in _main_tabs(facts) if s.lower() not in ("instructions", "read me")]
     if len(distinct) > 1:
         kinds = {}
         for n in main:
@@ -480,7 +491,7 @@ def opening(facts):
         depth = f" It has {depth}." if depth else ""
         if style:
             return f"The {style} set: {_a(name)} {name} in {_join(parts)}{tail}.{depth}"
-        one = "" if re.search(r"(?i)\b(?:set|pack|kit|bundle)$", name) else " set"
+        one = "" if re.search(r"(?i)\b(?:set|pack|kit|bundle)$| with ", name) else " set"
         return f"{_a(name).capitalize()} {name}{one}: {_join(parts)}{tail}.{depth}"
     kit = facts.get("measured") or {}
     if kit.get("workspace_pages"):
@@ -504,9 +515,14 @@ def opening(facts):
     return f"{_a(name).capitalize()} {name} ({formats})."
 
 
+_PROPER = set("indian english spanish french german american british christmas easter halloween thanksgiving diwali ramadan eid "
+              "hanukkah january february march april june july august september october november december monday tuesday "
+              "wednesday thursday friday saturday sunday".split())
+
+
 def _lower_words(text):
     """'Small Business Owners' -> 'small business owners' inside a sentence; SaaS, ATS and PDF keep their shape."""
-    plain = lambda w: w if sum(c.isupper() for c in w) > 1 else w.lower()
+    plain = lambda w: w if sum(c.isupper() for c in w) > 1 or w.lower() in _PROPER and w[:1].isupper() else w.lower()
     return " ".join("-".join(plain(part) for part in w.split("-")) for w in str(text).split())      # "Set-Aside" too
 
 
@@ -521,7 +537,7 @@ def who_line(facts, buyer=""):
 
 def _ready(thing):
     """"a ready pet budget", but "ready alphabet flashcards"."""
-    return ("ready " if re.search(r"[^s]s$", thing) else "a ready ") + thing
+    return ("ready " if re.search(r"[^s]s$", thing.split(" with ")[0]) else "a ready ") + thing
 
 
 def use_line(facts):
@@ -529,14 +545,20 @@ def use_line(facts):
     formats, steps = facts.get("formats", []), []
     if (facts.get("measured") or {}).get("workspace_pages"):
         return "Follow the import guide to bring the workspace into your own account, then keep the original download as a backup."
+    guide = "pdf" in (facts.get("extra_formats") or ())          # the PDF only explains the files; nothing in it to print
+    if "html" in formats and guide:
+        return "Follow the install guide with the file you like, then keep the original download as a backup."
+    if guide and not (facts.get("written") or {}):
+        steps.append("read the short PDF guide")
     if "docx" in formats:
         steps.append("replace the sample text in the Word documents with your own")
     if "xlsx" in formats:
         steps.append("type your own entries in the workbook")
     elif "csv" in formats:
         steps.append("import the CSV into your spreadsheet")
-    if "pdf" in formats:
-        steps.append("print the PDF pages you need")
+    if "pdf" in formats and not guide:
+        steps.append("open the PDF in your note app or print the pages you need" if re.search(r"(?i)\btablet\b", thing_name(facts))
+                     else "print the PDF pages you need")
     if not steps:
         steps.append("open the files listed below")
     line = _join(steps[:2])
@@ -575,7 +597,11 @@ def sections(facts, buyer="", job=""):
     if "docx" in formats:
         steps.append("Open the Word documents and replace the placeholder text with your own.")
     if "pdf" in facts.get("extra_formats", ()):
-        steps.insert(1, "Look at the PDF guide: it shows each tab with made-up sample rows.")
+        steps.insert(1, "Open the help guide first: it shows the way from the job notice to the finished application."
+                     if (facts.get("measured") or {}).get("resume_layouts") else
+                     "Follow the PDF guide: it shows how to put the files into your own account."
+                     if (facts.get("measured") or {}).get("workspace_pages") or "html" in formats else
+                     "Look at the PDF guide: it shows each tab with made-up sample rows.")
     elif "pdf" in formats:
         steps.append("Open the PDF on screen or print the pages you need"
                      + (f" ({_join(facts['pdf_sizes'])})." if facts.get("pdf_sizes") else "."))

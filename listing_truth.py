@@ -25,6 +25,7 @@ KEYWORD_SWAPS = (
     ("job tracker", "Job Application Tracker", r"\bjob applications?\b"),
     # S1-C-1: the robot never writes "income" in a title (safety rule); a log of it is a log of payments received.
     ("income log", "Payments Received Log", r"\bincome\b"),
+    ("income and", "Payments Received and", r"\bincome\b"),
 )
 FORMAT_WORD = {"xlsx": "Spreadsheet", "csv": "Spreadsheet", "pdf": "Printable PDF", "docx": "Word Template"}
 FOREIGN_TOPICS = {
@@ -91,6 +92,7 @@ def _things(facts):
 
 def format_word(facts):
     formats = [f for f in facts.get("formats", []) if f not in ("md", "txt")]
+    formats = [f for f in formats if f not in (facts.get("extra_formats") or ())] or formats      # a help guide is not the product
     if "docx" in formats and len(set(formats)) > 1:
         return "Templates"
     if "docx" in formats:
@@ -115,7 +117,7 @@ def candidates(facts):
         has = set(thing.lower().split())
         tail = " ".join(w for w in fmt.split() if w.lower() not in has)
         if "spreadsheet" in has and "Spreadsheet" not in fmt or "workbook" in has and fmt == "Spreadsheet" \
-                or fmt == "Printable PDF" and has & {"pdf", "print", "prints"}:
+                or fmt == "Printable PDF" and has & {"pdf", "print", "prints"} or fmt == "Template" and PRODUCT_NOUNS.search(thing):
             tail = ""     # "... Spreadsheet Printable PDF" names two formats, "Workbook Spreadsheet" says it twice
         noun = re.sub(r"(?i)(?<=\S)\s+sheets?$", "", thing) if tail == "Spreadsheet" else thing   # not "Budget Sheet Spreadsheet"
         base = f"{noun} {tail}".strip()

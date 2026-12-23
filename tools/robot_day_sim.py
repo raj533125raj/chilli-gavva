@@ -13,7 +13,8 @@ the alarm clock Worker and the GitHub API. Every other host is refused. Secrets 
 with the right shape, made fresh for each simulation.
 
 What the simulated owner does during the day:
-  * starts three niche agents by hand before the first run (budget sheets, ADHD planners, 2027 planners)
+  * allows the most Drafts a day and starts three niche agents by hand before the first run (budget sheets, ADHD
+    planners, 2027 planners)
   * presses the Approve button the robot sent for one draft of each niche (so 3 product types build),
     and Reject on one other draft
   * sends every owner command (core + every tg_*.py plugin), some with a product number once
@@ -392,7 +393,10 @@ def fresh_runner_temp(folder: Path, keep=("robot-failure-state.json",)) -> None:
 
 
 def seed(paths: Dict[str, Path], env: Dict[str, str], py: str, sim_now: float, timeout: int) -> List[Dict]:
-    results = []
+    # S1-A-2 starts only as many Drafts as can still be decided that day (two, unless the owner allows more). The simulated
+    # owner allows the most, as with /autoapprove limit N, so a short day holds several decisions and two builds.
+    limit = {"name": "seed:limit", "cmd": [py, "-c", "import auto_approve; auto_approve.set_daily_limit(auto_approve.MAX_DAILY_LIMIT)"]}
+    results = [run_step(limit, paths, env, sim_now, timeout)]
     for niche in SEED_NICHES:
         step = {"name": f"seed:{niche}", "cmd": [py, "recipe_runner.py", f"recipes/{niche}.yaml"]}
         results.append(run_step(step, paths, env, sim_now, timeout))

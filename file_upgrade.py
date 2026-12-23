@@ -282,7 +282,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         used = listing_repairs.used_products(conn, day)
     packs = [p for p in waiting(db_path, products_dir)
              if states.get((p[0], p[4]), {}).get('state') in (None, 'retry')]
-    for pack in sorted(packs, key=lambda p: (p[1] not in used, p[0])):
+    for pack in sorted(packs, key=lambda p: (p[1] not in used, live_rebuild.turn(p[0]), p[0])):
         aid, product_id, url, folder, new_hash = pack
         if not enabled(db_path) or not listing_repairs.allowed(db_path):
             break

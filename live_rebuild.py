@@ -18,7 +18,14 @@ import tempfile
 REVISION = 'x25-polish-1'
 DEEP_REVISION = 't1-deep-1'          # spreadsheet packs only: a planner PDF has nothing new to offer its buyers
 DOC_REVISION = 't2-docs-1'           # the seven live document packs whose new files chat T2 wrote (live_doc_packs.py)
-MAX_PER_DAY = 2
+MAX_PER_DAY = 3                      # the shop takes three changed products a day (listing_repairs), so three are made
+# Whose page promises most what the old files do not hold comes first: 57 sold a social media toolkit and held a resume.
+FIRST = (57, 89, 90, 56, 58, 30, 22)
+
+
+def turn(aid):
+    """The place of a pack in the queue for new files (building and uploading)."""
+    return FIRST.index(int(aid)) if int(aid) in FIRST else len(FIRST)
 
 
 def connect(db_path=None):
@@ -319,7 +326,7 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
         stale = dict(conn.execute("SELECT aid,year FROM dated_rebuild_queue WHERE state='queued'"))
     results = []
     builds = {b['approval_id']: b for b in pb.builds(db_path)}
-    for aid, _pid, _url in design_review.live_packs(db_path):
+    for aid, _pid, _url in sorted(design_review.live_packs(db_path), key=lambda row: turn(row[0])):
         saved = guardrails.get_approval(aid, db_path)
         row = builds.get(aid)
         if not saved or saved['status'] != 'approved' or pb.is_held(aid, db_path) or not row:
