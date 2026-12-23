@@ -141,15 +141,25 @@ def book(n):
     return SHELF[int(n) - 1]
 
 
+def for_year(item, year):
+    """The same book for another year (dated books only)."""
+    if not item.get("year") or item["year"] == year:
+        return item
+    old, new = str(item["year"]), str(year)
+    return {**item, "idea": item.get("idea", item["key"]), "key": item["key"].replace(old, new), "year": year,
+            "title": item["title"].replace(old, new), "subtitle": item["subtitle"].replace(old, new)}
+
+
 def draw_cover(item, pages=None, sheets=None):
     pages = pages or pages_of(item)
     sheets = sheets or kdp_pages.draw_book(pages, item["trim"], item["look"])
     return kdp_covers.draw(item, len(pages), kdp_listing.points(item, pages), [sheets[i] for i in kdp_listing.shown(item, pages)])
 
 
-def build(n, out_dir):
+def build(n, out_dir, year=None):
     """Write <out_dir>/<nn>-<key>/ and return the folder; everything is read back first and a broken rule stops it."""
     item, out_dir = book(n), Path(out_dir)
+    item = for_year(item, year) if year else item
     pages = pages_of(item)
     sheets = kdp_pages.draw_book(pages, item["trim"], item["look"])
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -172,3 +182,20 @@ def build(n, out_dir):
     finally:
         shutil.rmtree(temp, ignore_errors=True)
     return folder
+
+
+# ---- plug points of the robot (cowork_channel.PARTS, message_diet.EVENING_PARTS) ----------------------------
+
+def run(db_path=None, now=None):
+    import kdp_desk
+    return kdp_desk.run(db_path, now)
+
+
+def evening_line(db_path=None, now=None):
+    import kdp_desk
+    return kdp_desk.evening_line(db_path, now)
+
+
+def mark_reported(db_path=None, now=None):
+    import kdp_desk
+    return kdp_desk.mark_reported(db_path, now)

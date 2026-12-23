@@ -70,7 +70,7 @@ def _glasses(p, b):
     navy, red = "#16324f", "#d8432b"
     p.title(50, p.H - 9, [("Large Print", 17)], navy, 86, "center")
     y = p.H * 0.50
-    for x, s in ((27, "20"), (73, "27")):
+    for x, s in ((27, str(b["year"])[:2]), (73, str(b["year"])[2:])):
         p.disc(x, y, 23, navy)
         p.disc(x, y, 18.6, "#ffffff")
         p.text(x, y - 8.6, s, 24, red, "center")
@@ -83,7 +83,7 @@ def _glasses(p, b):
 
 def _scissors(p, b):
     white, coral, dark = "#ffffff", "#ff7a59", "#0a3f42"
-    y = p.title(8, p.H - 8, [("2027", 22, "#ffd27a"), ("Appointment", 14.6), ("Book", 14.6)], white, 84)
+    y = p.title(8, p.H - 8, [(str(b["year"]), 22, "#ffd27a"), ("Appointment", 14.6), ("Book", 14.6)], white, 84)
     p.small(8, y - 2, b["subtitle"], 2.8, white, 84)
     cx, cy, r = 50, 26.5, 29
     p.disc(cx, cy, r + 3, dark)
@@ -101,7 +101,7 @@ def _scissors(p, b):
 
 def _boots(p, b):
     ink = "#3b2a1a"
-    y = p.title(8, p.H - 8, [("2027", 20, "#c8371f"), ("Family", 22), ("Planner", 21)], ink, 84, lead=0.98)
+    y = p.title(8, p.H - 8, [(str(b["year"]), 20, "#c8371f"), ("Family", 22), ("Planner", 21)], ink, 84, lead=0.98)
     p.small(8, y - 2, b["subtitle"], 2.8, ink, 80)
     p.fill(-5, -5, 110, 16, "#c98a1b")
     p.fill(-5, 10.4, 110, 1.2, "#a56f12")
@@ -126,7 +126,7 @@ def _receipt(p, b):
     zig = [(right - (right - left) * i / (2 * n), low + (3 if i % 2 else 0)) for i in range(2 * n + 1)]
     p.poly([(left + 2, p.H + 9), (right + 2, p.H + 9)] + [(x + 2, y - 1.6) for x, y in zig], "#0c4a2f")
     p.poly([(left, p.H + 9), (right, p.H + 9)] + zig, "#ffffff")
-    y = p.title(18, p.H - 8, [("2027", 20, green), ("Bill and", 13), ("Budget", 13), ("Planner", 13)], ink, 64)
+    y = p.title(18, p.H - 8, [(str(b["year"]), 20, green), ("Bill and", 13), ("Budget", 13), ("Planner", 13)], ink, 64)
     y = p.small(18, y - 1.5, b["subtitle"], 2.8, ink, 62) - 4.5
     step = (y - 15.5) / 5
     for i, w in enumerate((30, 22, 34, 18)):

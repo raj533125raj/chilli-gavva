@@ -84,6 +84,16 @@ def ideas():
     return {i["key"]: i for i in (data if isinstance(data, list) else data["ideas"])}
 
 
+def for_year(value, book):
+    """The words were written for 2027; a book for another year says its own year."""
+    year = book.get("year") or 2027
+    if isinstance(value, str):
+        return value.replace("2027", str(year))
+    if isinstance(value, (list, tuple)):
+        return [for_year(v, book) for v in value]
+    return {k: for_year(v, book) for k, v in value.items()} if isinstance(value, dict) else value
+
+
 def _filled(text, counts):
     def number(m):
         if not counts.get(m.group(1)):
@@ -102,7 +112,7 @@ def kinds(pages):
 def points(book, pages):
     """The five points of the back cover; the last one is size and page count."""
     counts = kinds(pages)
-    return [_filled(p, counts) for p in TEXT[book["make"]]["points"]] + [
+    return for_year([_filled(p, counts) for p in TEXT[book["make"]]["points"]], book) + [
         f"{len(pages)} pages, {INCHES[book['trim']]}, black print on white paper"]
 
 
@@ -114,7 +124,7 @@ def shown(book, pages):
 
 def listing(book, pages):
     """Everything the KDP screens ask for, as plain data. pages: the finished page list."""
-    text, idea = TEXT[book["make"]], ideas()[book["key"]]
+    text, idea = for_year(TEXT[book["make"]], book), for_year(ideas()[book.get("idea", book["key"])], book)
     five = points(book, pages)
     description = "\n\n".join([text["about"], "What is on the pages:\n" + "\n".join("- " + p for p in five[:4]),
                                f"Size and paper: {five[4]}, soft matte cover.", "Good to know: " + text["not"]])
