@@ -21,22 +21,33 @@ def live(aid, db):
     return next((r for r in design_review.live_packs(db) if r[0] == aid), None)
 
 
+def _pack(aid, folder, ctx):
+    """The folder to send from: a richer pack that waits for the store first, else the ready pack."""
+    import live_rebuild
+    import tg_files
+    products = tg_files._get_base_dirs(ctx)[0]
+    return live_rebuild.staged(aid, products) or folder
+
+
 def deliver(aid, folder, ctx):
     db = ctx.get('db_path')
     row = live(aid, db)
     if not row or not pending(aid, db):
         return None
     import tg_files
-    path = Path(folder)/'product.zip'
+    path = Path(_pack(aid, folder, ctx))/'product.zip'
     if path.is_symlink() or not path.is_file() or not tg_files._is_safe_exported_path(path, ctx):
         return {'text': 'Kotha ZIP safe ga dorakaledu.\nNext: /files '+str(aid)}
+    import file_upgrade
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if file_upgrade.confirmed(aid, digest, db):     # T1-H-3: the store already has this file: no upload steps any more
+        return None
     size = path.stat().st_size
     if size > tg_files.MAX_ZIP_SIZE_BYTES:
         return {'text': 'Kotha ZIP Telegram size limit kanna peddadi; pampaledu.\nNext: /files '+str(aid)}
     slug = urlsplit(row[2]).path.rstrip('/').rsplit('/', 1)[-1]
     if not re.fullmatch(r'[A-Za-z0-9_-]+', slug):
         return {'text': 'Exact Product edit link confirm kaaledu.\nNext: /listed'}
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     send = ctx.get('send_document')
     if not callable(send) or send(str(path), caption=f'Pack #{aid} kotha buyer ZIP') is False:
         return {'text': 'Kotha ZIP send avvaledu; row open ga undi.\nNext: /files '+str(aid)}
@@ -52,7 +63,7 @@ def confirm(aid, version, ctx):
     if not saved or not row or row[1] != saved.get('product_id') or saved.get('digest', '')[:12] != version:
         return {'text': 'Ee ZIP confirmation paatadi; current ZIP teesukondi.\nNext: /files '+str(aid)}
     import tg_files
-    folder = tg_files.find_ready_pack_dir(aid, ctx)
+    folder = _pack(aid, tg_files.find_ready_pack_dir(aid, ctx), ctx)
     path = Path(folder)/'product.zip' if folder else None
     if not path or path.is_symlink() or not tg_files._is_safe_exported_path(path, ctx) or hashlib.sha256(path.read_bytes()).hexdigest() != saved['digest']:
         return {'text': 'Kotha ZIP maarindi; current file malli teesukondi.\nNext: /files '+str(aid)}
@@ -78,5 +89,6 @@ def confirm(aid, version, ctx):
     with live_rebuild.connect(db) as conn:
         conn.execute("UPDATE live_rebuilds SET reported=1 WHERE aid=? AND state='ready'", (aid,))
     auto.put('replacement_confirmed_'+str(aid), dict(digest=saved['digest'], checked=checked), db)
+    live_rebuild.adopt(aid, tg_files._get_base_dirs(ctx)[0])
     detail = 'API lo file name/size match ayyayi; file bytes check cheyalenu.' if checked else 'API file details ivvaledu; meeru Done annaru ani close chesanu, file verify cheyalenu.'
     return {'text': detail+'\nNext: /todo'}

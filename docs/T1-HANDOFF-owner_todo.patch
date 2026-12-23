@@ -1,0 +1,26 @@
+diff --git a/owner_todo.py b/owner_todo.py
+index d6c23d72..e49b6464 100644
+--- a/owner_todo.py
++++ b/owner_todo.py
+@@ -257,6 +257,12 @@ def _welcome(db_path):
+     return channel_welcome.todo_rows(db_path)
+ 
+ 
++def _autofiles(db_path):
++    """T1-H-3: ONE row, asked once: may the robot put the finished better files on the store? (file_upgrade.todo_rows)"""
++    import file_upgrade
++    return file_upgrade.todo_rows(db_path)
++
++
+ def _health(db_path):
+     """Q2-A-1: store health of the live product pages, ONE row per problem type (store_health.todo_rows)."""
+     import store_health
+@@ -332,7 +338,7 @@ def _all(db_path=None, now=None):
+     'stale' (older than 14 days or its product is not on the store) or 'done'."""
+     done = _done(db_path)
+     found = []
+-    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome):
++    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome, _autofiles):
+         try:
+             found += source(db_path)
+         except Exception:

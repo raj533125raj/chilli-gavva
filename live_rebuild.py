@@ -1,16 +1,22 @@
 """Private, bounded live-pack refreshes in the existing product cycle.
 
-Only the ZIP offered by /files changes. Listing text and live API state never do.
-A changed file contract is retained privately as a handoff for listing maintenance.
+Only the files offered by /files and /autofiles change. Listing text and live API state never do.
+T1-I: a live spreadsheet pack is rebuilt at today's depth from its own approved draft and its own tab names. Richer
+files wait in new-files/<pack>/ beside the old ones; the robot's folder (and with it every listing text and picture)
+moves to them only after the store has confirmed the new ZIP (adopt). A pack that would lose something a buyer was
+promised is never offered: it is retained privately as a handoff.
 """
+import copy
 import datetime as dt
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 
 REVISION = 'x25-polish-1'
+DEEP_REVISION = 't1-deep-1'          # spreadsheet packs only: a planner PDF has nothing new to offer its buyers
 MAX_PER_DAY = 2
 
 
@@ -39,6 +45,172 @@ def contract(folder):
     return result
 
 
+NEW_FILES = 'new-files'
+
+
+def staged(aid, root):
+    """The upload folder of a richer pack that the store does not have yet, or None."""
+    found = [p for p in (Path(root) / NEW_FILES / str(int(aid)) / 'upload').glob(f'{int(aid)}-*')
+             if p.is_dir() and not p.is_symlink() and (p / 'product.zip').is_file()]
+    return found[0] if len(found) == 1 else None
+
+
+def adopt(aid, root):
+    """The store has the new ZIP: the robot's own folders now become the new ones. True when something moved."""
+    root, new = Path(root), staged(aid, root)
+    if new is None:
+        return False
+    home = new.parent.parent
+    if not (home / new.name).is_dir():           # a bundle: gumroad_bundles keeps its own folder, only the ZIP travelled
+        shutil.rmtree(home, ignore_errors=True)
+        return True
+    with tempfile.TemporaryDirectory(prefix='.replaced-', dir=root) as temp:
+        for number, (source, target) in enumerate(((home / new.name, root / new.name), (new, root / 'upload' / new.name))):
+            previous = Path(temp) / str(number)
+            if not source.is_dir() or target.is_symlink():
+                continue
+            if target.exists():
+                os.replace(target, previous)
+            try:
+                os.replace(source, target)
+            except OSError:
+                if previous.exists():
+                    os.replace(previous, target)
+                raise
+            _keep_private(previous, target)
+    shutil.rmtree(home, ignore_errors=True)
+    return True
+
+
+def _keep_private(previous, target):
+    """What the robot stored beside the old files (the private price profile, design candidates) stays with the pack."""
+    import listing_builder
+    if not previous.is_dir():
+        return
+    for item in previous.iterdir():
+        old_product_file = item.is_file() and item.suffix.lower() in ('.xlsx', '.csv', '.pdf', '.docx', '.zip', '.md', '.txt')
+        kept = target / item.name
+        if item.is_symlink() or old_product_file or (kept.exists() and item.name != listing_builder.PROFILE):
+            continue
+        if item.is_dir():
+            shutil.copytree(item, kept, dirs_exist_ok=True)
+        else:
+            shutil.copy2(item, kept)
+
+
+def _plain_tab(name):
+    return re.sub(r' \d$', '', name).strip().lower()             # "Dashboard 2" was only a second copy of "Dashboard"
+
+
+def broken_promises(before, after):
+    """T1-I-1: what a buyer had before and would miss now ([] = the new files only add). More tabs, rows, formulas,
+    charts, pages or paper sizes are welcome; a tab, a file, a format or a page that goes away is not."""
+    tabs = {_plain_tab(n) for n in after['sheets']}
+    if 'start here' in tabs:                                     # the same page under its new name
+        tabs.add('instructions')
+    lost = [f'tab "{name}"' for name in before['sheets'] if _plain_tab(name) not in tabs]
+    lost += [f'page "{name}"' for name in before['titles'] if name not in after['titles']]
+    for suffix in sorted({Path(n).suffix.lower() for n in before['files']}):
+        had, has = (sum(Path(n).suffix.lower() == suffix for n in side['files']) for side in (before, after))
+        if has < had:
+            lost.append(f'{suffix} files: {had} before, {has} now')
+    if sum(after['pdfs'].values()) < sum(before['pdfs'].values()):
+        lost.append('PDF pages')
+    for key in ('formulas', 'charts', 'validations'):
+        if _count(after[key]) < _count(before[key]):
+            lost.append(f'{key}: {_count(before[key])} before, {_count(after[key])} now')
+    if before['csv'] and not after['csv']:
+        lost.append('CSV files')
+    return lost
+
+
+def _count(value):
+    return value if isinstance(value, (int, float)) else len(value or ())
+
+
+def old_tabs(folder):
+    """[{'name', 'columns'}] of the workbook buyers have now, so the new one keeps every tab and column name."""
+    import product_builder as pb
+    import sheet_check
+    books = sorted(p for p in Path(folder).glob('*.xlsx') if not p.stem.endswith('-letter'))
+    if not books:
+        return []
+    book, tabs = sheet_check.Book(books[0]), []
+    for name in book.sheets:
+        if _plain_tab(name) in ('instructions', 'start here', 'dashboard', 'settings', 'example', 'read me'):
+            continue
+        rows = {}
+        for (sheet, ref), cell in book.cells.items():
+            place = re.fullmatch(r'([A-Z]+)(\d+)', ref)
+            if sheet == name and place and int(place[2]) <= 12 and isinstance(cell['value'], str) and cell['value'].strip():
+                rows.setdefault(int(place[2]), []).append(((len(place[1]), place[1]), cell['value'].strip()))
+        head = next((sorted(cells) for _row, cells in sorted(rows.items()) if len(cells) > 1), [])
+        columns = list(dict.fromkeys(text[:60] for _place, text in head))
+        if len(columns) > 1:
+            tabs.append(pb._norm_sheet({'name': name, 'columns': [
+                {'name': c, 'type': 'money' if pb._MONEY_WORDS.search(c) else 'date' if pb._DATE_WORDS.search(c) else 'text'}
+                for c in columns]}))
+    return tabs
+
+
+def deeper_pack(spec, aid, folder, source, staging):
+    """Build the pack from its draft; when that would drop a tab buyers have, build it again around their own tabs.
+    Returns (candidate folder, what is still lost)."""
+    import product_builder as pb
+    before, lost = contract(source), []
+    kept = old_tabs(source)
+    tries = [spec]
+    if kept:
+        named = {_plain_tab(t['name']) for t in kept}
+        more = [t for t in spec.get('sheets') or [] if _plain_tab(str(t.get('name'))) not in named]
+        plain = {k: v for k, v in spec.items() if k != 'format'}
+        tries += [dict(plain, kind='sheets', sheets=kept + more), dict(plain, kind='sheets', sheets=kept)]
+    for number, attempt in enumerate(tries):
+        target = Path(staging) / str(number)
+        target.mkdir()
+        try:
+            name = pb.build_product(copy.deepcopy(attempt), aid, str(target), folder_name=folder)
+        except (ValueError, KeyError) as exc:
+            lost = [f'cannot be built ({type(exc).__name__})']
+            continue
+        lost = broken_promises(before, contract(target / name))
+        if not lost:
+            return target / name, []
+    return None, lost
+
+
+def _stage(spec, aid, folder, source, pack, root):
+    """Build, check and park a richer pack. The published files stay as they are."""
+    import depth_gate
+    import product_pipeline as pipeline
+    import sell_ready
+    import truth_check
+    waiting = root / NEW_FILES
+    waiting.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.live-rebuild-', dir=root) as temp:
+        candidate, lost = deeper_pack(spec, aid, folder, source, temp)
+        if lost:
+            handoff = root / 'rebuild-handoffs'
+            handoff.mkdir(exist_ok=True)
+            (handoff / f'{aid}.json').write_text(json.dumps({'aid': aid, 'lost': lost}, indent=2), encoding='utf-8')
+            return 'listing_handoff', 'Buyers would lose ' + lost[0]
+        if truth_check.check(str(candidate), with_images=False)['verdict'] != 'ready':
+            return 'blocked', 'New files failed truth checks'
+        new_pack = pipeline.prepare_upload(folder, str(candidate.parent))
+        if sell_ready.evaluate_pack(new_pack)['status'] != sell_ready.STATUS_SELLABLE:
+            return 'blocked', 'Replacement ZIP failed sell-ready checks'
+        deep, why = depth_gate.check(new_pack)
+        if not deep:
+            return 'blocked', 'Not deep enough: ' + why[0]
+        home = waiting / str(aid)
+        if home.is_symlink():
+            return 'blocked', 'Unsafe folder'
+        if home.exists():
+            os.replace(home, Path(temp) / 'older')
+        os.replace(candidate.parent, home)
+    return 'ready', ''
+
+
 def _reserve(aid, day, db_path, limit, revision=REVISION):
     with connect(db_path) as conn:
         conn.execute('BEGIN IMMEDIATE')
@@ -50,7 +222,27 @@ def _reserve(aid, day, db_path, limit, revision=REVISION):
     return True
 
 
+def _done(aid, revision, state, reason, stale, db_path):
+    with connect(db_path) as conn:
+        conn.execute('UPDATE live_rebuilds SET state=?,reason=? WHERE aid=? AND revision=?', (state, reason, aid, revision))
+        if aid in stale:
+            conn.execute('UPDATE dated_rebuild_queue SET state=? WHERE aid=? AND year=?', (state, aid, stale[aid]))
+
+
+def due(aid, db_path=None, products_dir=None):
+    """True while a live spreadsheet pack still waits for its one deep rebuild (a bundle that holds it waits too)."""
+    import depth_gate
+    import product_builder as pb
+    folder = next((b['folder'] for b in pb.builds(db_path) if b['approval_id'] == int(aid)), '') or ''
+    source = Path(products_dir or pb.PRODUCTS_DIR) / folder
+    if not folder or not source.is_dir() or not depth_gate.is_sheet_pack(source) or pb.is_held(aid, db_path):
+        return False
+    with connect(db_path) as conn:
+        return not conn.execute('SELECT 1 FROM live_rebuilds WHERE aid=? AND revision=?', (int(aid), DEEP_REVISION)).fetchone()
+
+
 def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
+    import depth_gate
     import design_review
     import guardrails
     import product_builder as pb
@@ -80,7 +272,8 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
         source, pack = root / folder, root / 'upload' / folder
         if source.is_symlink() or pack.is_symlink() or not source.is_dir() or not (pack / 'product.zip').is_file():
             continue  # restored robot files are required; never guess from encrypted data
-        revision = f'edition-{stale[aid]}' if aid in stale else REVISION
+        sheet = depth_gate.is_sheet_pack(source)
+        revision = f'edition-{stale[aid]}' if aid in stale else DEEP_REVISION if sheet else REVISION
         if not pipeline._allowed(db_path) or not _reserve(aid, day, db_path, min(MAX_PER_DAY, max(0, limit)), revision):
             continue
         state, reason = 'blocked', ''
@@ -89,6 +282,12 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
             spec, why = pb.fallback_spec(niche, saved['payload'])
             if spec is None:
                 raise ValueError(why)
+            if sheet:
+                pipeline._inventory(str(source))
+                state, reason = _stage(spec, aid, folder, source, pack, root)
+                _done(aid, revision, state, reason, stale, db_path)
+                results.append({'id': aid, 'state': state, 'reason': reason})
+                continue
             with tempfile.TemporaryDirectory(prefix='.live-rebuild-', dir=root) as temp:
                 staged = Path(temp)
                 name = pb.build_product(spec, aid, str(staged), folder_name=folder)
@@ -126,11 +325,7 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
             if pb.disk_full(exc):
                 raise
             reason = str(exc)[:200] if isinstance(exc, ValueError) else type(exc).__name__
-        with connect(db_path) as conn:
-            conn.execute('UPDATE live_rebuilds SET state=?,reason=? WHERE aid=? AND revision=?',
-                         (state, reason, aid, revision))
-            if aid in stale:
-                conn.execute('UPDATE dated_rebuild_queue SET state=? WHERE aid=? AND year=?', (state, aid, stale[aid]))
+        _done(aid, revision, state, reason, stale, db_path)
         results.append({'id': aid, 'state': state, 'reason': reason})
     return results
 
