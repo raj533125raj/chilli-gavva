@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T17:44:44Z",
+ "generated_at": "2026-12-23T18:46:38Z",
  "llm": {
   "calls_today": 1,
   "cap": 500
@@ -575,6 +575,42 @@
    "ts": "2026-12-23T00:15:44.693112",
    "kind": "public_draft",
    "title": "Draft #252"
+  },
+  {
+   "id": 253,
+   "ts": "2026-12-23T18:46:38.027459",
+   "kind": "site_article",
+   "title": "Draft #253"
+  },
+  {
+   "id": 254,
+   "ts": "2026-12-23T18:46:38.033648",
+   "kind": "site_article",
+   "title": "Draft #254"
+  },
+  {
+   "id": 255,
+   "ts": "2026-12-23T18:46:38.039961",
+   "kind": "site_article",
+   "title": "Draft #255"
+  },
+  {
+   "id": 256,
+   "ts": "2026-12-23T18:46:38.048198",
+   "kind": "channel_post",
+   "title": "Draft #256"
+  },
+  {
+   "id": 257,
+   "ts": "2026-12-23T18:46:38.053757",
+   "kind": "channel_post",
+   "title": "Draft #257"
+  },
+  {
+   "id": 258,
+   "ts": "2026-12-23T18:46:38.058778",
+   "kind": "channel_post",
+   "title": "Draft #258"
   }
  ],
  "worker": {
@@ -585,12 +621,12 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 4,
-   "email_followers": 3,
+   "email_followers": 2,
    "analytics": 7,
    "pinterest": 3,
    "community_drafts": 3,
    "affiliate": 1,
+   "site_seo": 3,
    "short_video": 1
   },
   "channels": {}
@@ -706,42 +742,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-23T16:47:41Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 3; test minutes 0.24; messages today 3",
+ "robot_health": "Save 2026-12-23T17:46:15Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 31.63; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-23T17:44:44Z"
+   "checked_at": "2026-12-23T18:46:38Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T17:44:44Z"
+   "checked_at": "2026-12-23T18:46:38Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T17:44:44Z"
+   "checked_at": "2026-12-23T18:46:38Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T17:44:44Z"
+   "checked_at": "2026-12-23T18:46:38Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T17:44:44Z"
+   "checked_at": "2026-12-23T18:46:38Z"
   }
  ],
  "minutes": {
@@ -1017,8 +1053,8 @@
   }
  ],
  "report": {
-  "drafts_made": 3,
-  "drafts_waiting": 62,
+  "drafts_made": 9,
+  "drafts_waiting": 68,
   "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
@@ -2739,10 +2775,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-23T17:44:44Z",
-  "last_run_end": "2026-12-23T17:44:44Z",
+  "last_run_start": "2026-12-23T18:46:38Z",
+  "last_run_end": "2026-12-23T18:46:38Z",
   "runner": "github-actions",
-  "run_id": "51397198380"
+  "run_id": "51403352951"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2767,16 +2803,9 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-23",
-  "summary": "5 tasks completed; 1 approvals reviewed; 0 products built.",
-  "items_done": [
-   "Draft completed",
-   "Draft completed",
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Approval reviewed"
-  ]
+  "date_ist": "2026-12-24",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
  "sunday_letter": null,
  "cubes": [
