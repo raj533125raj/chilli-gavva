@@ -141,7 +141,10 @@ def free_items(db_path=None, files=None):
             continue
         raw = data if isinstance(data, list) else data.get('items', []) if isinstance(data, dict) else []
         break
-    raw = raw or [{'title': t, 'line': line, 'link': base.rstrip('/') + '/' + slug} for slug, (t, line) in TOOLS.items()]
+    if not raw:                                              # U4-H-1: every free printable of the site is one post, then the tools
+        import free_printables
+        raw = [{'title': p['short'], 'line': p['line'], 'link': f"{base.rstrip('/')}/printables/{p['slug']}/"} for p in free_printables.PRINTABLES]
+        raw += [{'title': t, 'line': line, 'link': base.rstrip('/') + '/' + slug} for slug, (t, line) in TOOLS.items()]
     out = []
     for item in raw:
         if not isinstance(item, dict):
@@ -224,7 +227,7 @@ def make(db_path=None, products_dir=None, now=None, days=DAYS, share_files=None)
         day, pick = start + dt.timedelta(days=offset), None
         if offset % 3 == 2 and goods:
             pick = goods.pop(0)
-        elif offset % 3 == 1 and free:
+        elif free and (offset % 3 == 1 or offset % 6 == 3 or offset % 3 == 2):   # also every second tip place, and a free product place
             pick = free.pop(0)
         if pick is None:
             good = [t for t in tips if in_season(t['text'], day) and not any(near(t['text'], old) for old in used)]
@@ -247,6 +250,26 @@ def caption(item):
     return item['text'] + ('\n' + item['link'] if item['link'] else '')
 
 
+def printable_picture(slug, text, target):
+    """The real page with entries written in (made up), or the empty page; None without the picture tools."""
+    import channel_art
+    import short_pages
+    title, line = text[len('Free: '):].split('. ', 1)
+    try:
+        if slug in short_pages.FILLS:
+            import short_kinds
+            import social_sets
+            topic = {'habit-grid': 'habits', 'cleaning-list': 'habits', 'debt-payoff-chart': 'debt', 'job-application-list': 'resume',
+                     'study-timetable': 'study', 'week-planner': 'calendar', 'goal-page': 'calendar'}.get(slug, 'budget')
+            return social_sets.page_picture(short_kinds.Page(slug), topic, line, target)
+        import mockups
+        sheet = Path(target).with_suffix('.page.png')
+        mockups.render_pdf_page(str(short_pages.path(slug)), 1, 1400).convert('RGB').save(sheet)
+        return channel_art.page_card(title + ': free to print', sheet, target, label='FREE PAGE', about=title)
+    except Exception:                                        # no Poppler here, or a page that cannot be drawn: the normal card is used
+        return None
+
+
 def images(item, folder, products_dir=None, db_path=None):
     """The picture files of one post ([] = no picture tool here)."""
     import channel_art
@@ -257,6 +280,11 @@ def images(item, folder, products_dir=None, db_path=None):
         if (ROOT / 'site').resolve() in path.parents and path.is_file() and path.suffix.lower() in ('.png', '.jpg', '.jpeg'):
             return [str(path)]
     target = Path(folder) / f"post-{item['n']}.png"
+    printable = re.search(r'/printables/([\w-]+)/$', item['link'])
+    if item['kind'] == 'free' and printable:
+        made = printable_picture(printable[1], item['text'], target)
+        if made:
+            return [made]
     try:
         if item['kind'] == 'free':
             title, line = item['text'][len('Free: '):].split('. ', 1)

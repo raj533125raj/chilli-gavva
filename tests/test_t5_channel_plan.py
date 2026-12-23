@@ -64,7 +64,7 @@ class Plan(Base):
         self.assertEqual(plan.make(self.db, None, NOW), 30)
         items = plan.rows(self.db)
         kinds = [i['kind'] for i in items]
-        self.assertEqual((kinds.count('product'), kinds.count('free')), (10, 4))
+        self.assertEqual((kinds.count('product'), kinds.count('free')), (10, 15))      # U4-H: 12 printables, then the tools
         for a, b, c in zip(kinds, kinds[1:], kinds[2:]):
             self.assertLessEqual([a, b, c].count('product'), 1)
         self.assertEqual(len({i['ref'] for i in items}), 30)
@@ -72,7 +72,10 @@ class Plan(Base):
         for n, text in enumerate(tips):
             self.assertTrue(channel_queue.truth_ok(text), text)
             self.assertFalse(any(plan.near(text, other) for other in tips[:n]), text)
-        self.assertTrue(all(i['link'].startswith(BASE + '/tools/') for i in items if i['kind'] == 'free'))
+        self.assertTrue(all(i['link'].startswith((BASE + '/tools/', BASE + '/printables/')) for i in items if i['kind'] == 'free'))
+        import free_printables
+        links = {i['link'] for i in items}
+        self.assertTrue(all(f"{BASE}/printables/{p['slug']}/" in links for p in free_printables.PRINTABLES))
 
     def test_season_words(self):
         for text, month, ok in (('Start your year-end money check', 12, True), ('Start your year-end money check', 2, False),

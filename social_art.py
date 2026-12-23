@@ -126,3 +126,16 @@ def round_picture(path):
     channel_art._sheet(ImageDraw.Draw(canvas), (390, 270, 1120, 1190), GREEN, (225, 244, 234), 'plan')
     canvas.resize((800, 800), Image.LANCZOS).save(Path(path), optimize=True)
     return str(path)
+
+
+def facebook_cover(path, name='Chilli Gavva Planners', line='Planners, budgets and lists that keep it simple'):
+    """1702x630 (twice 851x315). Words in the middle, nothing important left below, where the profile picture sits."""
+    rf, Image, ImageDraw = _tools()
+    canvas = Image.new('RGB', (1702, 630), GREEN)
+    draw = ImageDraw.Draw(canvas)
+    draw.ellipse((1250, -420, 2000, 330), fill=(33, 114, 78))
+    _phone(rf, draw, (1290, 120, 1550, 540), (156, 62, 30), (.8, .55, .7, .35))
+    for text, weight, px, y, colour in ((name, 'bold', 84, 250, 'white'), (line, 'semibold', 40, 345, YELLOW)):
+        draw.text((760, y), text, font=rf.get_font(weight, px), fill=colour, anchor='mm')
+    canvas.save(Path(path), optimize=True)
+    return str(path)

@@ -45,8 +45,33 @@ def _set(no, db_path=None, **fields):
         conn.execute(f'UPDATE social_week SET {names} WHERE no=?', (*fields.values(), int(no)))
 
 
+def score(db_path=None):
+    """{kind: middle number of views}, only when there are enough numbers: 6 videos, and 2 of every kind that is compared."""
+    seen = {}
+    for r in rows(db_path, 'views IS NOT NULL'):
+        seen.setdefault(r['kind'], []).append(r['views'])
+    if sum(map(len, seen.values())) < 6:
+        return {}
+    import statistics
+    fair = {kind: statistics.median(v) for kind, v in seen.items() if len(v) >= 2}
+    return fair if len(fair) >= 2 else {}
+
+
+def winner(db_path=None):
+    """The kind of video that is clearly seen more (half as much again as the next one), or ''."""
+    ranked = sorted(score(db_path).items(), key=lambda x: -x[1])
+    return ranked[0][0] if ranked and ranked[0][1] >= 1.5 * max(1, ranked[1][1]) else ''
+
+
 def choose(day, used, last_topic='', db_path=None):
-    """The plan's entry for this day; when it is used up, the first unused one with another topic."""
+    """The plan's entry for this day; when it is used up, the first unused one with another topic.
+    With a clear winner five of seven days show that kind, as long as there are videos of it."""
+    best = winner(db_path)
+    if best and day.weekday() not in (2, 6):
+        near = plan.number_of(day)
+        good = [n for n in range(1, plan.DAYS + 1) if n not in used and plan.PLAN[n - 1]['kind'] == best and plan.PLAN[n - 1]['topic'] != last_topic]
+        if good:
+            return min(good, key=lambda n: abs(n - near))
     number = plan.number_of(day)
     if 1 <= number <= plan.DAYS and number not in used and plan.PLAN[number - 1]['topic'] != last_topic:
         return number
