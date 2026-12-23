@@ -295,7 +295,7 @@ def _chapter_page(pdf: Any, norm: Dict[str, Any]) -> None:
     cell_w = (right - left - label_w) / chapters
     row_h = min(46.0, (top - 100) / max(1, len(norm["subjects"])))
     for day in range(1, chapters + 1):
-        pdf.text_center(left + label_w + (day - 1) * cell_w + cell_w / 2, top + 10, str(day), 6.5, color=_col("muted"))
+        pdf.text_center(left + label_w + (day - 1) * cell_w + cell_w / 2, top + 10, str(day), 8, color=_col("muted"))
     for r, subject in enumerate(norm["subjects"]):
         y = top - (r + 1) * row_h
         pdf.text(left + 2, y + row_h / 2 - 4, subject[:18], 8.5, color=_col("ink"))
@@ -367,13 +367,17 @@ def _checklist_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.text(left, 66, "Reach the centre early. Read every instruction twice. Breathe.", 9, color=_col("muted"))
 
 
-def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
+def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> int:
     size = PAPER_SIZES[paper]
     pdf = pdf_design.Pdf(size, footer=f"{norm['title']} · {norm['exam_label']} Study Planner", style=_STYLE["name"])
+    pdf.style = dict(pdf.style, page=None)               # white paper: a tinted page only costs the buyer ink
     for page_fn in (_title_page, _timetable_page, _chapter_page, _mock_page, _pomodoro_page, _checklist_page):
         pdf.new_page()
         page_fn(pdf, norm)
-    pdf.save(str(path), title=norm["title"])
+    import deep_planner
+    outlines, links = deep_planner.extend(pdf, norm["title"], _STYLE["name"], ("study", "week", "month", "review"))
+    pdf.save(str(path), title=norm["title"], outlines=outlines, page_links=links)
+    return len(pdf.pages)
 
 
 def _readme(norm: Dict[str, Any]) -> str:
@@ -388,6 +392,8 @@ def _readme(norm: Dict[str, Any]) -> str:
         f"- Chapter tracker with {norm['chapters_per_subject']} chapters per subject",
         "- Mock-test log and pomodoro sheet",
         "- Exam-day checklist",
+        "- More pages: class timetable, assignments, project steps, group work, class notes, repeat plan, countdown",
+        "- Week and month pages with a Monday and a Sunday start",
         "- cover.png and three preview images",
         "",
         "HOW TO PRINT",
@@ -430,7 +436,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     try:
         for paper in PAPER_SIZES:
             name = f"study_planner_{paper}.pdf"
-            _build_pdf(temp_dir / name, paper, norm)
+            pages = _build_pdf(temp_dir / name, paper, norm)
             names.append(name)
 
         names.append("cover.png")
@@ -455,7 +461,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             "exam_date": norm["exam_date"],
             "checklist": norm["checklist"],
             "paper_sizes": list(PAPER_SIZES),
-            "pages_per_pdf": 6,
+            "pages_per_pdf": pages,
             "files": sorted(names + ["manifest.json"]),
         }
         (temp_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -265,7 +265,7 @@ def _start_here_box(pdf: Any, norm: Dict[str, Any], top: float) -> None:
         x = left + 14 + (index % 2) * col_w
         row_y = bottom + 54 - (index // 2) * 26
         pdf.text(x, row_y, page, 8.5, bold=True, color=_col("ink"))
-        pdf.text(x, row_y - 11, note, 7.5, color=_col("muted"))
+        pdf.text(x, row_y - 11, note, 8, color=_col("muted"))
 
 
 def _tracker_page(pdf: Any, norm: Dict[str, Any]) -> None:
@@ -287,7 +287,7 @@ def _tracker_page(pdf: Any, norm: Dict[str, Any]) -> None:
         weekday = (norm["first_weekday"] + day - 1) % 7
         if weekday >= 5:
             pdf.fill(x, top - row_h * len(rows), day_w, row_h * len(rows), _col("soft"))
-        pdf.text_center(x + day_w / 2, top + 8, str(day), 6.5, color=_col("muted"))
+        pdf.text_center(x + day_w / 2, top + 8, str(day), 8, color=_col("muted"))
 
     for r, habit in enumerate(rows):
         y = top - (r + 1) * row_h
@@ -322,7 +322,7 @@ def _mood_page(pdf: Any, norm: Dict[str, Any]) -> None:
         row = index % rows
         cx = pdf_design.MARGIN + col * col_w
         cy = top - (row + 1) * row_h
-        pdf.text(cx, cy + 4, f"{index + 1:02d}", 7, color=_col("muted"))
+        pdf.text(cx, cy + 4, f"{index + 1:02d}", 8, color=_col("muted"))
         for m in range(5):
             bx = cx + 24 + m * (col_w - 34) / 5
             pdf.rect(bx, cy, (col_w - 34) / 5 - 3, row_h - 2, color=_col("line"), width=0.5)
@@ -367,16 +367,20 @@ def _year_page(pdf: Any, norm: Dict[str, Any]) -> None:
             for di, day in enumerate(week):
                 if day:
                     pdf.text_center(x + 6 + di * cell_w + cell_w / 2,
-                                    y + row_h - 28 - wi * cell_h, str(day), 5.2, color=_col("muted"))
+                                    y + row_h - 28 - wi * cell_h, str(day), 8, color=_col("muted"))
 
 
-def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
+def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> int:
     size = PAPER_SIZES[paper]
     pdf = pdf_design.Pdf(size, footer=f"{norm['title']} · {norm['month_name']} {norm['year']}", style=_STYLE["name"])
+    pdf.style = dict(pdf.style, page=None)               # white paper: a tinted page only costs the buyer ink
     for page_fn in (_title_page, _tracker_page, _mood_page, _reflection_page, _year_page):
         pdf.new_page()
         page_fn(pdf, norm)
-    pdf.save(str(path), title=norm["title"])
+    import deep_planner
+    outlines, links = deep_planner.extend(pdf, norm["title"], _STYLE["name"], ("habit", "goal", "review"))
+    pdf.save(str(path), title=norm["title"], outlines=outlines, page_links=links)
+    return len(pdf.pages)
 
 
 def _readme(norm: Dict[str, Any]) -> str:
@@ -389,6 +393,8 @@ def _readme(norm: Dict[str, Any]) -> str:
         "- Monthly habit grid with automatic day count",
         "- Streak boxes and a five-mood colour legend",
         "- Monthly reflection prompts and a yearly overview",
+        "- More pages: cue cards, week grids, 100-day page, start again plan, goal steps and reviews",
+        "- A filled example for the month grid and for goal steps",
         "- cover.png and three preview images",
         "",
         "HOW TO PRINT",
@@ -435,7 +441,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     try:
         for paper in PAPER_SIZES:
             name = f"habit_tracker_{paper}.pdf"
-            _build_pdf(temp_dir / name, paper, norm)
+            pages = _build_pdf(temp_dir / name, paper, norm)
             names.append(name)
 
         cover_name = "cover.png"
@@ -460,7 +466,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             "habits": norm["habits"],
             "moods": norm["moods"],
             "paper_sizes": list(PAPER_SIZES),
-            "pages_per_pdf": 5,
+            "pages_per_pdf": pages,
             "files": sorted(names + ["manifest.json"]),
         }
         _write_text(temp_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")

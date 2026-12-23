@@ -216,7 +216,7 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
     aisles = _clean_list(spec.get("aisles"), DEFAULT_AISLES, 8)
     pantry = _clean_list(
         spec.get("pantry_items"),
-        ["Rice", "Flour", "Pasta", " lentils".strip(), "Cooking oil", "Salt", "Sugar", "Tea", "Coffee", "Spices"],
+        ["Rice", "Flour", "Pasta", "Lentils", "Cooking oil", "Salt", "Sugar", "Tea", "Coffee", "Spices"],
         16,
     )
     return {
@@ -334,19 +334,33 @@ def _recipe_index(pdf: Any, norm: Dict[str, Any], top: float) -> None:
 def _recipe_card(pdf: Any, x: float, y: float, w: float, h: float, recipe: Dict[str, Any], number: int) -> None:
     pdf.rect(x, y, w, h, color=_col("line"), width=0.8)
     pdf.text(x + 10, y + h - 20, recipe["title"][:52], 13, bold=True, color=_col("ink"))
-    pdf.text(x + 10, y + h - 36, f"{recipe['category']} · {recipe['diet']} · {recipe['prep']}", 7.5, color=_col("accent"))
-    pdf.text(x + 10, y + h - 54, "Ingredients", 8, bold=True, color=_col("warm"))
-    line_y = y + h - 68
-    for ingredient in recipe["ingredients"][:6]:
-        pdf.text(x + 12, line_y, f"• {ingredient[:42]}", 7, color=_col("ink"))
-        line_y -= 10
-    method_y = line_y - 6
-    pdf.text(x + 10, method_y, "Method", 8, bold=True, color=_col("warm"))
-    method_y -= 14
-    for step in recipe["method"][:5]:
-        pdf.text(x + 12, method_y, f"{step[:56]}", 7, color=_col("ink"))
-        method_y -= 10
-    pdf.text(x + w - 42, y + 8, f"No. {number:02d}", 7, color=_col("muted"))
+    pdf.text(x + 10, y + h - 36, f"{recipe['category']} · {recipe['diet']} · {recipe['prep']}", 8, color=_col("accent"))
+    pdf.text(x + w - 42, y + 8, f"No. {number:02d}", 8, color=_col("muted"))
+    wide = w > 400                                       # ingredients beside the method, else above it
+    left_w = w * 0.36 if wide else w - 20
+    for size in (9.5, 9, 8.5, 8):
+        parts = []
+        for heading, items, room in (("Ingredients", [f"• {i}" for i in recipe["ingredients"]], left_w - 10),
+                                     ("Method", [f"{n}. {step}" for n, step in enumerate(recipe["method"], 1)], (w - left_w - 30) if wide else w - 24)):
+            parts.append((heading, [line for item in items for line in pdf_design.wrap_text(item, size, room)]))
+        heights = [18 + len(lines) * (size + 3.5) for _heading, lines in parts]
+        if (max(heights) if wide else sum(heights) + 6) <= h - 66:
+            break
+    top = y + h - 54
+    for index, (heading, lines) in enumerate(parts):
+        at = x + 10 + (left_w + 10 if wide and index else 0)
+        pdf.text(at, top, heading, 9, bold=True, color=_col("warm"))
+        for n, line in enumerate(lines, 1):
+            pdf.text(at + 2, top - 4 - n * (size + 3.5), line, size, color=_col("ink"))
+        if not wide:
+            top -= heights[0] + 6
+    low = y + 24                                         # what is left becomes room for the cook's own notes
+    end = min(top - height for height in heights) if wide else top + 6
+    rows = int((end - low - 14) / 18)
+    if rows >= 2:
+        pdf.text(x + 10, end - 12, "My notes", 8, bold=True, color=_col("muted"))
+        for n in range(1, rows):
+            pdf.line(x + 10, end - 14 - n * 18, x + w - 10, end - 14 - n * 18, color=_col("line"), width=0.5)
 
 
 def _recipe_pages(pdf: Any, norm: Dict[str, Any]) -> None:
@@ -415,9 +429,9 @@ def _grocery_page(pdf: Any, norm: Dict[str, Any]) -> None:
         y = top - (row + 1) * box_h - row * gap
         pdf.rect(x, y, box_w, box_h, color=_col("line"), width=0.7)
         pdf.text(x + 8, y + box_h - 16, aisle, 10, bold=True, color=_col("accent"))
-        for line in range(max(0, int((box_h - 30) // 15))):
-            pdf.line(x + 20, y + box_h - 30 - line * 15, x + box_w - 8, y + box_h - 30 - line * 15, color=_col("line"))
-            pdf.rect(x + 8, y + box_h - 34 - line * 15, 6, 6, color=_col("box"), width=0.4)
+        for line in range(max(0, int((box_h - 30) // 18))):
+            pdf.line(x + 20, y + box_h - 30 - line * 18, x + box_w - 8, y + box_h - 30 - line * 18, color=_col("line"))
+            pdf.rect(x + 8, y + box_h - 34 - line * 18, 6, 6, color=_col("box"), width=0.4)
 
 
 def _pantry_page(pdf: Any, norm: Dict[str, Any]) -> None:
@@ -444,16 +458,20 @@ def _pantry_page(pdf: Any, norm: Dict[str, Any]) -> None:
             pdf.text(left + 4, y + row_h / 2 - 4, item[:40], 8, color=_col("ink"))
 
 
-def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
+def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> int:
     size = PAPER_SIZES[paper]
     pdf = pdf_design.Pdf(size, footer=f"{norm['title']} · Recipe & Meal Planner", style=_STYLE["name"])
+    pdf.style = dict(pdf.style, page=None)               # white paper: a tinted page only costs the buyer ink
     pdf.new_page()
     _title_page(pdf, norm)
     _recipe_pages(pdf, norm)
     _meal_plan_page(pdf, norm)
     _grocery_page(pdf, norm)
     _pantry_page(pdf, norm)
-    pdf.save(str(path), title=norm["title"])
+    import deep_planner
+    outlines, links = deep_planner.extend(pdf, norm["title"], _STYLE["name"], ("kitchen",))
+    pdf.save(str(path), title=norm["title"], outlines=outlines, page_links=links)
+    return len(pdf.pages)
 
 
 def _readme(norm: Dict[str, Any]) -> str:
@@ -467,6 +485,7 @@ def _readme(norm: Dict[str, Any]) -> str:
         "- Weekly meal plan page",
         "- Grocery list by aisle",
         "- Pantry inventory page",
+        "- More pages: menu for guests, freezer list, kitchen measures, empty recipe cards in three sizes, season list",
         "- cover.png and three preview images",
         "",
         "HOW TO PRINT",
@@ -509,7 +528,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     try:
         for paper in PAPER_SIZES:
             name = f"recipe_book_{paper}.pdf"
-            _build_pdf(temp_dir / name, paper, norm)
+            pages = _build_pdf(temp_dir / name, paper, norm)
             names.append(name)
 
         names.append("cover.png")
@@ -534,7 +553,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             "recipes": [recipe["title"] for recipe in norm["recipes"]],
             "aisles": norm["aisles"],
             "paper_sizes": list(PAPER_SIZES),
-            "pages_per_pdf": 1 + recipe_pages + 3,
+            "pages_per_pdf": pages,
             "files": sorted(names + ["manifest.json"]),
         }
         (temp_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
