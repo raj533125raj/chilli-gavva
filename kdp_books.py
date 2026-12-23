@@ -9,14 +9,16 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import kdp_covers
 import kdp_library
+import kdp_listing
 import kdp_pages
 import kdp_pdf
 import kdp_rules
 from kdp_pages import INK, GREY, Look, P, fields, gap, words
 
 SHELF = [   # number = place in this list + 1. dated books carry the year in the title.
-    {"key": "planner_2027", "make": "planner", "trim": "8.5x11", "year": 2027, "look": Look("bar", 1.5),
+    {"key": "planner_2027", "make": "planner", "trim": "8.5x11", "year": 2027, "look": Look("bar", 1.9),
      "title": "Large Print 2027 Planner", "subtitle": "Weekly and Monthly Pages with Big Letters and Wide Lines, January to December, Monday Start",
      "tips": ["Every month starts with a month page, then come its weeks, two pages for each week.", "Write fixed appointments on the month page first, then copy them into the week.", "Keep the box To do short: five things are enough.", "After three months, take ten minutes for the look back."]},
     {"key": "appointments_2027", "make": "appointments", "trim": "8.5x11", "year": 2027, "look": Look("double"),
@@ -63,7 +65,7 @@ def _title_page(book):
     big = 26 if book["trim"] == "6x9" else 34
     owner = "This book belongs to" if book["key"] != "order_book" else "Shop"
     return P("title", "", gap(70, 1), words(book["title"], big, True, INK, middle=True), gap(10), kdp_pages.picture(rule, 24), gap(4),
-             words(book["subtitle"], big * 0.42, middle=True), gap(40, 2), fields(owner, [("From", 1), ("To", 1)], h=36), gap(30, 0.6))
+             words(book["subtitle"], max(16.2 if book["look"].big > 1.8 else 0, big * 0.42), middle=True), gap(40, 2), fields(owner, [("From", 1), ("To", 1)], h=36), gap(30, 0.6))
 
 
 def _contents_page(entries, tips):
@@ -71,8 +73,8 @@ def _contents_page(entries, tips):
         s = k.body + 1
 
         def draw(c, x0, x1, top, h):
-            tips_high = sum(len(kdp_pdf.wrap(t, s, room - 22)) * s * 1.35 + 7 for t in tips) + 48 * k.big
-            step = min(25 * max(1, k.big * 0.9), (h - 10 - tips_high) / max(1, len(entries)))
+            tips_high = sum(len(kdp_pdf.wrap(t, s, room - 22)) * s * 1.35 + 7 for t in tips) + s + 26
+            step = min(25 * max(1, k.big * 0.9), (h - 26 - tips_high) / max(1, len(entries)))
             y = top - step + 4
             for name, page in entries:
                 c.text(x0, y, name, s, False, INK)
@@ -82,7 +84,7 @@ def _contents_page(entries, tips):
                     c.fill(x, y, 1.2, 1.2, GREY)
                     x += 6
                 y -= step
-            y = top - h + tips_high - 6
+            y = top - h + tips_high - s - 2
             c.text(x0, y, "How to use this book", s + 2.5, True, INK)
             y -= 8
             for number, tip in enumerate(tips, 1):
@@ -124,3 +126,49 @@ def pages_of(book):
 
 def draw_inside(book):
     return kdp_pages.draw_book(pages_of(book), book["trim"], book["look"])
+
+
+FILES = ("interior.pdf", "cover.pdf", "front.png", "listing.json", "UPLOAD.txt")
+
+
+class BookError(ValueError):
+    """A book that breaks a KDP rule is never handed out."""
+
+
+def book(n):
+    if not 1 <= int(n) <= len(SHELF):
+        raise BookError(f"there is no book {n}; the shelf has 1 to {len(SHELF)}")
+    return SHELF[int(n) - 1]
+
+
+def draw_cover(item, pages=None, sheets=None):
+    pages = pages or pages_of(item)
+    sheets = sheets or kdp_pages.draw_book(pages, item["trim"], item["look"])
+    return kdp_covers.draw(item, len(pages), kdp_listing.points(item, pages), [sheets[i] for i in kdp_listing.shown(item, pages)])
+
+
+def build(n, out_dir):
+    """Write <out_dir>/<nn>-<key>/ and return the folder; everything is read back first and a broken rule stops it."""
+    item, out_dir = book(n), Path(out_dir)
+    pages = pages_of(item)
+    sheets = kdp_pages.draw_book(pages, item["trim"], item["look"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=".kdp-", dir=str(out_dir)))
+    try:
+        kdp_pdf.write(temp / "interior.pdf", sheets)
+        cover = draw_cover(item, pages, sheets)
+        kdp_pdf.write(temp / "cover.pdf", [cover], colour=True)
+        kdp_covers.front_picture(cover, item["trim"], len(pages), 900).save(temp / "front.png", optimize=True)
+        data = kdp_listing.listing(item, pages)
+        (temp / "listing.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (temp / "UPLOAD.txt").write_text(kdp_listing.upload_text(data), encoding="utf-8")
+        problems = kdp_rules.check_book(temp)
+        if problems:
+            raise BookError(f"{item['title']}: {problems[:4]}")
+        folder = out_dir / f"{int(n):02d}-{item['key']}"
+        folder.mkdir(exist_ok=True)
+        for name in FILES:
+            shutil.move(str(temp / name), str(folder / name))
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
+    return folder
