@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T22:44:59Z",
+ "generated_at": "2026-12-23T23:15:40Z",
  "llm": {
   "calls_today": 14,
   "cap": 500
@@ -742,42 +742,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-23T22:16:04Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 1; test minutes 0.341; messages today 0",
+ "robot_health": "Save 2026-12-23T22:47:13Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 1; test minutes 0.384; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-23T22:44:59Z"
+   "checked_at": "2026-12-23T23:15:40Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-23T22:44:59Z"
+   "checked_at": "2026-12-23T23:15:40Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-23T22:44:59Z"
+   "checked_at": "2026-12-23T23:15:40Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T22:44:59Z"
+   "checked_at": "2026-12-23T23:15:40Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T22:44:59Z"
+   "checked_at": "2026-12-23T23:15:40Z"
   }
  ],
  "minutes": {
@@ -2775,10 +2775,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-23T22:44:59Z",
-  "last_run_end": "2026-12-23T22:44:59Z",
+  "last_run_start": "2026-12-23T23:15:40Z",
+  "last_run_end": "2026-12-23T23:15:40Z",
   "runner": "github-actions",
-  "run_id": "51455599589"
+  "run_id": "51460739114"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2797,10 +2797,10 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "Lead push138: the flaky-test drill follows the second try in the same run; Save state gets 8 minutes"
+  "Merge remote-tracking branch 'origin/main' into HEAD",
+  "agent: private alarm rollback state [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-12-24",
