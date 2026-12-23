@@ -123,7 +123,7 @@ class PaperSizeTests(unittest.TestCase):
     def test_returned_and_listed_file_names_follow_the_rename(self):
         folder = built("habit_tracker")
         text = what_you_get(folder)
-        self.assertIn("`habit-tracker-A4.pdf` — PDF, page count: 5, A4", text)
+        self.assertIn("`habit-tracker-A4.pdf` — PDF, page count: 26, A4", text)
         self.assertNotIn("habit_tracker_a4.pdf", text)
         with open(os.path.join(folder, "README.md"), encoding="utf-8") as handle:
             readme = handle.read()
@@ -197,8 +197,12 @@ class PageCountTests(unittest.TestCase):
 
     def test_planner_page_count_is_stated_and_proven(self):
         folder = built("planner")
-        self.assertIn("- 4 printable pages in every PDF", what_you_get(folder))
-        self.assertIn("count: 4 pages", check(folder)["proven"])
+        # T2-E: the deep planner has 24 or more pages; the listing states exactly the pages of the file
+        import truth_check
+        pages = len(truth_check._pdf_pages(os.path.join(folder, next(n for n in sorted(os.listdir(folder)) if n.endswith("-A4.pdf")))))
+        self.assertGreaterEqual(pages, 24)
+        self.assertIn(f"- {pages} printable pages in every PDF", what_you_get(folder))
+        self.assertIn(f"count: {pages} pages", check(folder)["proven"])
 
     def test_unequal_page_counts_say_at_least(self):
         facts = {"pages": 17}
@@ -231,7 +235,7 @@ class SheetTests(unittest.TestCase):
 
     def test_resume_job_tracker_tabs(self):
         folder = built("resume")
-        self.assertIn("2 sheets in the Excel workbook: Instructions tab, Job Applications tab", what_you_get(folder))
+        self.assertIn("8 sheets in the Excel workbook: Start Here tab, Instructions tab, Job Applications tab", what_you_get(folder))
 
     def test_tab_line_names_every_real_tab(self):
         self.assertIn("— spreadsheet (.xlsx); tabs: Start Here, Dashboard, Income Log, Settings, Example, Instructions", what_you_get(built("sheets")))

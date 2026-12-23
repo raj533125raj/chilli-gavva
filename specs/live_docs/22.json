@@ -1,0 +1,107 @@
+{
+ "approval_id": 22,
+ "kind": "planner",
+ "niche": "ADHD Planners Agent",
+ "name": "Student Project Planner",
+ "short_name": "student-project-planner",
+ "revision": 1,
+ "listing": {
+  "title": "Student Project Planner Printable, 30+ Pages for School Projects",
+  "tags": [
+   "student planner",
+   "project planner",
+   "study planner",
+   "assignment tracker",
+   "printable planner"
+  ],
+  "buyer": "students with projects, papers and exams",
+  "platform": "Gumroad",
+  "description": "Take a school project from the first idea to the day you hand it in.\n\nWhat you get:\n- A printable PDF planner in A4 and US Letter with more than 24 different pages: project steps, source notes, weekly pages, study rounds, an exam countdown and month plans.\n- Filled examples, marked EXAMPLE, beside the empty pages.\n- Weekly pages that begin on Monday and weekly pages that begin on Sunday.\n- An ink-saving copy of the whole planner in both paper sizes.\n\nThe pages have no printed year, so you can start in any week. Print them as often as you like for yourself. Personal use only."
+ },
+ "instructions": [
+  "Print the A4 or the US Letter file at 100 % (actual size).",
+  "Write all fixed dates of the project on the first page.",
+  "Break the project into steps, from the last day back to today."
+ ],
+ "cover_image_idea": "A printed project page on a desk with a pencil.",
+ "pages": [
+  {
+   "title": "My project on one page",
+   "subtitle": "Fill this in first.",
+   "sections": [
+    {
+     "heading": "What I hand in",
+     "type": "lines",
+     "count": 2
+    },
+    {
+     "heading": "Important dates",
+     "type": "schedule",
+     "items": [
+      "Topic is fixed",
+      "First version",
+      "Feedback",
+      "Hand in"
+     ]
+    },
+    {
+     "heading": "What a good result needs",
+     "type": "checklist",
+     "items": [
+      "The task is answered",
+      "Sources are listed",
+      "Someone else has read it"
+     ]
+    },
+    {
+     "heading": "Who can help",
+     "type": "lines",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "title": "Project steps",
+   "subtitle": "From the last day back to today.",
+   "sections": [
+    {
+     "heading": "Steps",
+     "type": "table",
+     "columns": [
+      "Step",
+      "Days",
+      "Done by",
+      "Finished"
+     ],
+     "count": 12
+    },
+    {
+     "heading": "What could slow me down",
+     "type": "lines",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "title": "Sources and notes",
+   "subtitle": "Write it down while you read.",
+   "sections": [
+    {
+     "heading": "Sources",
+     "type": "table",
+     "columns": [
+      "Title and author",
+      "Page",
+      "What I use it for"
+     ],
+     "count": 10
+    },
+    {
+     "heading": "Open questions",
+     "type": "lines",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}

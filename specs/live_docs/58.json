@@ -1,0 +1,72 @@
+{
+ "approval_id": 58,
+ "kind": "resume",
+ "niche": "Resume Bundle Agent",
+ "name": "Resume Builder Pro",
+ "short_name": "resume-builder-pro",
+ "revision": 1,
+ "listing": {
+  "title": "Resume Builder Set for Graduates and Career Changers",
+  "tags": [
+   "first job resume",
+   "career change resume",
+   "graduate resume",
+   "cover letter template",
+   "resume worksheets"
+  ],
+  "buyer": "graduates and career changers",
+  "platform": "Gumroad",
+  "description": "For a first job, or a new field, when you have more to show than you think.\n\nWhat you get:\n- Four resume layouts as Word files. Each one comes as a filled example of an invented person and as an empty version with a hint in every bracket.\n- Six complete cover letters, and the same six empty with hints.\n- Short emails for every step and a word bank with result lines and skills.\n- A 23-page help guide as PDF in A4 and US Letter. It has worksheets that turn study, side jobs and earlier work into proof.\n- A job tracker workbook with follow-up dates.\n\nAll Word files are single column and lie in the layouts ZIP in US Letter and in A4. Every person and firm in the examples is invented. The kit helps you write and keep track. It does not promise interviews or a job. Personal use only."
+ },
+ "instructions": [
+  "Open the guide first and read the page about the way from the notice to the application.",
+  "Write in the empty resume and the empty cover letter.",
+  "Open the layouts ZIP for the other layouts, the examples, the emails and the word bank.",
+  "Write each application into the job tracker."
+ ],
+ "cover_image_idea": "A clean one-column resume beside a printed guide.",
+ "resume": [
+  {
+   "heading": "Professional Summary",
+   "bullets": [
+    "[Two sentences: what you do, for how long, your strongest result]"
+   ]
+  },
+  {
+   "heading": "Experience",
+   "bullets": [
+    "[What you did] + [how] + [result with a number]"
+   ]
+  },
+  {
+   "heading": "Education",
+   "bullets": [
+    "[Course], [School], [Year]"
+   ]
+  },
+  {
+   "heading": "Skills",
+   "bullets": [
+    "[Skill from the notice]"
+   ]
+  }
+ ],
+ "cover_letter": [
+  "Dear [name of the person],",
+  "I am moving from [present field] to [new field] and have finished [course or project] to be ready for it.",
+  "What I bring from my earlier work is [strength], for example when I [short true story].",
+  "Sincerely,",
+  "[Your Name]"
+ ],
+ "tracker": {
+  "name": "Job Applications",
+  "columns": [
+   "Company",
+   "Role",
+   "Applied",
+   "Follow up",
+   "Status"
+  ],
+  "rows": []
+ }
+}

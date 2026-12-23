@@ -104,7 +104,7 @@ class PdfTests(unittest.TestCase):
         self.assertEqual(truth_check.facts(str(folder))["pages"], n + 1)
         pages = titles(next(folder.glob("*-A4.pdf")))
         self.assertEqual(pages[-1][0], "Quick start checklist")
-        self.assertIn("Try the 'Today' page once", pages[-1])              # real page titles only
+        self.assertIn("Try the 'Brain Dump' page once", pages[-1])              # real page titles only
         listing = (folder / "listing.md").read_text(encoding="utf-8")
         self.assertIn(f"{n + 1} printable pages", listing)
         self.assertNotIn(f"- {n} printable pages", listing)
@@ -139,7 +139,9 @@ class LiveTests(unittest.TestCase):
             for p in sorted(src.iterdir()):
                 if p.suffix in (".pdf", ".md", ".txt"):
                     z.write(p, f"adhd/{p.name}")
-        (upload / "listing.txt").write_text("Title: ADHD planner\n4 printable pages\n", encoding="utf-8")
+        # T2-E: the deep planner has more pages than the old four; the count comes from the file itself
+        self.pages = len(titles(next(src.glob("*-A4.pdf"))))
+        (upload / "listing.txt").write_text(f"Title: ADHD planner\n{self.pages} printable pages\n", encoding="utf-8")
         with auto.connect(self.db) as conn:
             conn.execute("INSERT INTO gumroad_attempts VALUES (12,1,'2026-12-01','listed','p12',"
                          "'https://example.gumroad.com/l/x','planner','ADHD planner')")
@@ -155,10 +157,10 @@ class LiveTests(unittest.TestCase):
             tmp = self.tmp / "a4.pdf"
             tmp.write_bytes(z.read(a4))
         self.assertEqual(titles(tmp)[-1][0], "Quick start checklist")
-        self.assertIn("5 printable pages", (self.upload / "listing.txt").read_text(encoding="utf-8"))
+        self.assertIn(f"{self.pages + 1} printable pages", (self.upload / "listing.txt").read_text(encoding="utf-8"))
         self.assertEqual(pu.upgrade_live(self.db, self.products, NOW), [])  # once per pack
         line = pu.evening_line(self.db, NOW)
-        self.assertEqual(line, "Kotha page: #12 Quick start checklist (5 pages) — /files 12 tho kotha zip teesukoni Gumroad lo file marchandi")
+        self.assertEqual(line, f"Kotha page: #12 Quick start checklist ({self.pages + 1} pages) — /files 12 tho kotha zip teesukoni Gumroad lo file marchandi")
         pu.mark_reported(self.db)
         self.assertEqual(pu.evening_line(self.db, NOW), "")
 

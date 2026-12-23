@@ -318,12 +318,13 @@ def _year_overview_page(pdf: Any, norm: Dict[str, Any]) -> None:
         r = i // cols
         x = left + c * (col_w + gap)
         y = top - (r + 1) * row_h - r * gap
-        pdf.rect(x, y, col_w, row_h, color=_col("line"), width=0.7)
         pdf.fill(x, y + row_h - 18, col_w, 18, _col("soft"))
+        pdf.rect(x, y, col_w, row_h, color=_col("line"), width=0.7)
         pdf.text(x + 6, y + row_h - 13, month, 9, bold=True, color=_col("accent"))
-        for ln in range(3):
-            ly = y + row_h - 34 - ln * 18
+        ly = y + row_h - 36
+        while ly > y + 8:
             pdf.line(x + 6, ly, x + col_w - 6, ly, color=_col("line"), width=0.5)
+            ly -= 18
 
 
 def _weekly_lesson_page(pdf: Any, norm: Dict[str, Any], week_no: int) -> None:
@@ -334,7 +335,7 @@ def _weekly_lesson_page(pdf: Any, norm: Dict[str, Any], week_no: int) -> None:
     left = pdf_design.MARGIN
     right = pdf.w - pdf_design.MARGIN
     top = pdf.h - 136
-    bottom = 96
+    bottom = 112
     cols = ["Period"] + WEEK_DAYS
     p_w = 64
     day_w = (right - left - p_w) / 5
@@ -349,7 +350,7 @@ def _weekly_lesson_page(pdf: Any, norm: Dict[str, Any], week_no: int) -> None:
         y = top - 22 - (r + 1) * row_h
         pdf.rect(left, y, right - left, row_h, color=_col("line"), width=0.6)
         pdf.line(left + p_w, y, left + p_w, y + row_h, color=_col("line"), width=0.6)
-        pdf.text(left + 4, y + row_h / 2 - 4, period[:10], 7.5, color=_col("ink"))
+        pdf.text(left + 4, y + row_h / 2 - 4, period[:10], 8, color=_col("ink"))
         for i in range(5):
             x = left + p_w + i * day_w
             pdf.line(x, y, x, y + row_h, color=_col("line"), width=0.5)
@@ -358,10 +359,10 @@ def _weekly_lesson_page(pdf: Any, norm: Dict[str, Any], week_no: int) -> None:
                 ly = y + row_h * ln
                 pdf.line(x + 4, ly, x + day_w - 4, ly, color=_col("line"), width=0.3)
     # bottom notes area fills remaining space
-    pdf.text(left, bottom - 10, "Notes / homework / reminders:", 8, bold=True, color=_col("accent"))
+    pdf.text(left, bottom - 14, "Notes / homework / reminders:", 8, bold=True, color=_col("accent"))
     for ln in range(3):
-        ly = bottom - 24 - ln * 14
-        if ly > 58:
+        ly = bottom - 32 - ln * 18
+        if ly > 60:
             pdf.line(left, ly, right, ly, color=_col("line"), width=0.5)
 
 
@@ -399,7 +400,7 @@ def _roster_attendance_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(18):
         y = top - 22 - (r + 1) * row_h
@@ -424,7 +425,7 @@ def _grade_tracker_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(18):
         y = top - 22 - (r + 1) * row_h
@@ -449,7 +450,7 @@ def _parent_contact_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(14):
         y = top - 22 - (r + 1) * row_h
@@ -496,7 +497,7 @@ def _student_notes_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(14):
         y = top - 22 - (r + 1) * row_h

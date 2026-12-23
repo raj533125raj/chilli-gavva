@@ -50,8 +50,8 @@ class TruthSourceBugFixTests(unittest.TestCase):
     def test_a_bad_product_still_fails_through_the_upload_pack(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder, pack, _result = staged("planner", tmp)
-            a4 = next(folder.glob("*-A4.pdf"))
-            a4.unlink()                                   # the listing still promises an A4 file
+            for a4 in folder.glob("*-A4.pdf"):            # T2-E: the normal and the ink-saving copy
+                a4.unlink()                                # the listing still promises an A4 file
             check = sell_ready.inspect_truth_check(pack)
             self.assertEqual(check["verdict"], "needs fix")
             self.assertTrue(check["hard_fail"])
@@ -135,9 +135,10 @@ class NotionGuideTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / pb.build_product(sell_proof.spec_for("notion"), 3, out_dir=tmp)
             pages = truth_check._pdf_pages(str(folder / "client-crm-import-guide-A4.pdf"))
-            self.assertEqual(len(pages), 1 + 2 + 2)
+            # T2-F: cover, contents, 3 setup pages, 4 text pages, a help page and an example page for each of the 4 tables
+            self.assertEqual(len(pages), 2 + 3 + 4 + 4 + 4)
             texts = " | ".join(t for page in pages for *_rest, t in page["items"])
-            for word in ("Import Guide", "Start Here", "Weekly Review", "Database: Clients", "Database: Projects",
+            for word in ("IMPORT AND SETUP GUIDE", "Start Here", "Weekly Review", "Table: Clients", "Table: Projects",
                          "Select", "Date", "Client A"):
                 self.assertIn(word, texts)
 

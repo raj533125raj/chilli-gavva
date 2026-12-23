@@ -192,7 +192,7 @@ def _table_page(pdf: Any, title: str, subtitle: str, headers: List[str], rows: i
     for i, header in enumerate(headers):
         x = left + i * col_w
         pdf.fill(x, top - 24, col_w, 24, _COLORS["soft"])
-        pdf.text(x + 5, top - 16, header[:18], 7.5, bold=True, color=_COLORS["accent"])
+        pdf.text(x + 5, top - 16, header[:18], 8, bold=True, color=_COLORS["accent"])
         pdf.line(x, top - 24, x, top - 24 - rows * 30, color=_COLORS["line"], width=0.5)
     pdf.line(right, top - 24, right, top - 24 - rows * 30, color=_COLORS["line"], width=0.5)
     row_h = 30
@@ -215,7 +215,7 @@ def _monthly_review(pdf: Any) -> None:
         x = pdf_design.MARGIN + col * ((pdf.w - 2 * pdf_design.MARGIN) / 2)
         yy = y - row * 145
         _lined_box(pdf, x + 8, yy - 105, (pdf.w - 2 * pdf_design.MARGIN) / 2 - 24, 105, label)
-        pdf.text(x + 18, yy - 49, unit, 8, color=_COLORS["muted"])
+        pdf.text(x + 18, yy - 41, unit, 8, color=_COLORS["muted"])
 
 
 PAGES = [
@@ -268,7 +268,7 @@ def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
             x = pdf_design.MARGIN + col * ((pdf.w - 2 * pdf_design.MARGIN) / 2)
             yy = y - row * 145
             _lined_box(pdf, x + 8, yy - 105, (pdf.w - 2 * pdf_design.MARGIN) / 2 - 24, 105, label)
-            pdf.text(x + 18, yy - 49, unit, 8, color=_COLORS["muted"])
+            pdf.text(x + 18, yy - 41, unit, 8, color=_COLORS["muted"])
     pdf.save(str(path), title=norm["title"])
 
 

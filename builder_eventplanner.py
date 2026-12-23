@@ -363,7 +363,7 @@ class EventPlannerPdfBuilder:
 
     def _draw_table_header(self, y: float, columns: List[Tuple[str, float]], height: float = 22.0) -> float:
         """Draws filled table column header row (white names on the primary colour)."""
-        fitted = [pdf_design.fit_text(name, 9, max(12, width - 16), True, max_lines=2, min_size=7.5)
+        fitted = [pdf_design.fit_text(name, 9, max(12, width - 16), True, max_lines=2, min_size=8)
                   for name, width in columns]
         height = max(height, max(len(lines) * (size * 1.3) + 10 for lines, size in fitted))
         self.pdf.fill(self.margin, y - height, self.content_w, height, self.c_primary)
@@ -382,7 +382,7 @@ class EventPlannerPdfBuilder:
                         cell_texts: Optional[List[str]] = None) -> float:
         """Draws a table row with subtle border and optional text."""
         fitted = [pdf_design.fit_text(cell_texts[index] if cell_texts and index < len(cell_texts) else '',
-                                     8.5, max(12, width - 16), max_lines=2, min_size=7.5)
+                                     8.5, max(12, width - 16), max_lines=2, min_size=8)
                   for index, (_, width) in enumerate(columns)]
         height = max(height, max(len(lines) * (size * 1.3) + 10 for lines, size in fitted))
         if row_bg:
@@ -407,8 +407,9 @@ class EventPlannerPdfBuilder:
         """Page 1: Elegant front cover with decorative border, title, event details, and contents index."""
         self.pdf.new_page()
         # Double decorative frame
-        self.pdf.rect(self.margin - 8, self.margin - 8, self.content_w + 16, self.h - 2 * self.margin + 16, color=self.c_accent, width=1.2)
-        self.pdf.rect(self.margin - 4, self.margin - 4, self.content_w + 8, self.h - 2 * self.margin + 8, color=self.c_line, width=0.6)
+        low = 60                                         # the frame ends above the footer line
+        self.pdf.rect(self.margin - 8, low, self.content_w + 16, self.h - self.margin + 8 - low, color=self.c_accent, width=1.2)
+        self.pdf.rect(self.margin - 4, low + 4, self.content_w + 8, self.h - self.margin - low, color=self.c_line, width=0.6)
 
         # Header emblem & label
         y = self.h - 110
@@ -480,7 +481,7 @@ class EventPlannerPdfBuilder:
             iy -= 16
 
         # Footer note
-        self.pdf.text_center(self.w / 2.0, self.margin + 14, "Print at 100% scale for binder filing · Personal use only", size=8, color=self.c_muted)
+        self.pdf.text_center(self.w / 2.0, 76, "Print at 100% scale for binder filing · Personal use only", size=8, color=self.c_muted)
 
     def render_event_overview(self):
         """Page 2: Vision, Themes, Color Palette, and VIP Key Roles."""
@@ -804,7 +805,7 @@ class EventPlannerPdfBuilder:
             self.pdf.round_rect(self.margin, y - 36, self.content_w, 36, 4, fill=self.c_bg_soft, stroke=self.c_accent, width=1.0)
             self.pdf.text(self.margin + 12, y - 16, "★ AUSPICIOUS MUHURTHAM TIME SLOT:", size=9, bold=True, color=self.c_primary)
             self.pdf.text(self.margin + 230, y - 16, "Start: ________ AM/PM   |   End: ________ AM/PM", size=9, bold=True, color=self.c_dark)
-            self.pdf.text(self.margin + 12, y - 30, "Primary Priest / Officiant: _____________________________ | Venue Mandap / Altar: _____________________________", size=7.5, color=self.c_muted)
+            self.pdf.text(self.margin + 12, y - 30, "Primary Priest / Officiant: _____________________________ | Venue Mandap / Altar: _____________________________", size=8, color=self.c_muted)
             y -= 46
         else:
             self.pdf.round_rect(self.margin, y - 26, self.content_w, 26, 4, fill=self.c_bg_soft, stroke=self.c_accent, width=0.8)
@@ -880,7 +881,7 @@ class EventPlannerPdfBuilder:
             self.pdf.round_rect(self.margin, y - 24, self.content_w, 24, 6, fill=self.c_primary)
             self.pdf.text(self.margin + 12, y - 17, title_rit, size=9.5, bold=True, color=(1.0, 1.0, 1.0))
             # Description on its own line under the bar (it ran into the page edge on the right)
-            self.pdf.text(self.margin + 12, y - 38, desc_rit, size=7.5, bold=False, color=self.c_muted)
+            self.pdf.text(self.margin + 12, y - 38, desc_rit, size=8, bold=False, color=self.c_muted)
 
             # Left column: Details; Right column: Task checklist
             col_half = (self.content_w - 30) / 2.0

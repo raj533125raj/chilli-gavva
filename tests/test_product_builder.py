@@ -181,7 +181,8 @@ class FileTypeTests(Base):
         self.assert_common_files(folder)
         self.assertTrue(os.path.isfile(os.path.join(folder, "HOW_TO_IMPORT.md")))
         with zipfile.ZipFile(os.path.join(folder, "client-crm-workspace-import.zip")) as z:
-            self.assertEqual(sorted(z.namelist()), ["clients.csv", "start-here.md"])
+            # T2-F: the draft's page and table are in the pack, more pages and tables stand around them
+            self.assertLessEqual({"clients.csv", "start-here.md"}, set(z.namelist()))
             rows = list(csv.reader(io.StringIO(z.read("clients.csv").decode())))
             self.assertTrue(z.read("start-here.md").decode().startswith("# Start Here"))
         self.assertEqual(rows[0], ["Name", "Status", "Next Follow-up"])
@@ -201,7 +202,8 @@ class FileTypeTests(Base):
         names = [s.get("name") for s in tracker["xl/workbook.xml"].iter(f"{{{NS['m']}}}sheet")]
         self.assertIn("Job Applications", names)
         formulas = [f.text for f in tracker["xl/worksheets/sheet3.xml"].iter(f"{{{NS['m']}}}f")]
-        self.assertTrue(any("OVERDUE" in f for f in formulas))  # default tracker used when spec has none
+        # T2-C: the deep tracker shows "Due" from the follow-up day on (the old one said OVERDUE one day later)
+        self.assertTrue(any('"Due"' in f and "TODAY()" in f for f in formulas))  # default tracker used when spec has none
 
 
 class FlowTests(Base):
@@ -370,8 +372,10 @@ class OldProductImageTests(Base):
         pdf = next(n for n in os.listdir(folder) if n.endswith("-A4.pdf"))
         pages = pb.planner_pages_from_pdf(os.path.join(folder, pdf))
         spec = SPECS["ADHD Planners Agent"]
-        self.assertEqual([p["title"] for p in pages], [p["title"] for p in spec["pages"]])
-        first = pages[0]["sections"][0]
+        # T2-E: the draft's pages are all there and in order, the page sets of the planner stand around them
+        wanted = [p["title"] for p in spec["pages"]]
+        self.assertEqual([p["title"] for p in pages if p["title"] in wanted], wanted)
+        first = next(p for p in pages if p["title"] == wanted[0])["sections"][0]
         self.assertEqual(first["heading"].lower(), spec["pages"][0]["sections"][0]["heading"].lower())
 
     def test_ai_down_does_not_use_up_tries(self):

@@ -541,7 +541,7 @@ class TestPdfStructureAndIntegrity(BasePdfMetaTest):
     def test_29_product_builder_build_planner_generates_metadata(self):
         spec = self.make_sample_planner_spec("Product Builder Daily")
         files, notes = pb._build_planner(self.temp_dir, spec)
-        self.assertEqual(len(files), 2)
+        self.assertEqual(len(files), 4)                                   # T2-E: an ink-saving copy in both paper sizes
         for fname in files:
             fpath = os.path.join(self.temp_dir, fname)
             with open(fpath, "rb") as f:

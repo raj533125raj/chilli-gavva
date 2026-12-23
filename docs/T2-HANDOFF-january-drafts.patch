@@ -1,0 +1,14 @@
+--- a/proven_specs_p1.py
++++ b/proven_specs_p1.py
+@@ -115,6 +115,11 @@
+         out += proven_specs_q1.specs(module._sheet, module._planner, getattr(module, "_notion", None))
+     except ImportError:
+         pass
++    try:
++        import proven_specs_t2
++        out += proven_specs_t2.specs(module._planner)
++    except ImportError:
++        pass
+     return out
+ 
+ 

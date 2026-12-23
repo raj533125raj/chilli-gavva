@@ -27,10 +27,10 @@ WEEKDAYS_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 STYLES = {
     "A": {"name": "Clean Accent", "page": None, "accent": "#2f7d78", "bar": "#e6f2f1", "line": "#c9d3d6",
-          "weekend": "#f1f6f6", "ink": "#1f2933", "muted": "#5f6b73", "faded": "#b4bec3", "on_accent": "#ffffff",
+          "weekend": "#f1f6f6", "ink": "#1f2933", "muted": "#5f6b73", "faded": "#87939a", "on_accent": "#ffffff",
           "on_accent_soft": "#d3e8e6", "round": False, "boxes": None, "cell": "#c9d3d6"},
     "B": {"name": "Soft Pastel", "page": "#fffaf3", "accent": "#c4657a", "bar": None, "line": "#e2cfc5",
-          "weekend": "#fcebea", "ink": "#3d2c3e", "muted": "#7b6b78", "faded": "#cbbcc1", "on_accent": "#ffffff",
+          "weekend": "#fcebea", "ink": "#3d2c3e", "muted": "#7b6b78", "faded": "#9c8790", "on_accent": "#ffffff",
           "on_accent_soft": "#ffffff", "round": True, "boxes": ["#fbe3e1", "#ece6f6", "#e8f0e3"],
           "cell": "#e6d3ca", "pill": "#e8f0e3", "header": "#fbe3e1", "lavender": "#ece6f6"},
 }
@@ -169,13 +169,16 @@ def wrap_counted(s, size, max_width, bold=False):
     "outside safe margin" and the pack stopped (a 2027 self-care planner's 'Who it is for' step). Only
     such long lines wrap a few words earlier; every other line is exactly as before."""
     cap = max(1, int(max_width / (size * 0.5)))
-    out = []
-    for line in wrap_text(s, size, max_width, bold):
-        while len(line) > cap and " " in line[:cap + 1]:
-            cut = line[:cap + 1].rfind(" ")
-            out.append(line[:cut])
-            line = line[cut + 1:]
-        out.append(line)
+    lines = wrap_text(s, size, max_width, bold)
+    if all(len(line) <= cap for line in lines):
+        return lines
+    out = []                                             # both limits at once, so no single word stands alone
+    for word in " ".join(lines).split():
+        trial = f"{out[-1]} {word}" if out else word
+        if out and len(trial) <= cap and text_width(trial, size, bold) <= max_width:
+            out[-1] = trial
+        else:
+            out.append(word)
     return out
 
 
@@ -389,10 +392,10 @@ class Pdf:
     def _draw_footer(self, number, total):
         st = self.style or STYLES["A"]
         right = f"Page {number} of {total}"
-        self.line(MARGIN, 44, self.w - MARGIN, 44, color=st["line"], width=0.6)
+        self.line(MARGIN, 49, self.w - MARGIN, 49, color=st["line"], width=0.6)
         self.text_right(self.w - MARGIN, FOOTER_Y, right, 8, color=st["muted"])
         room = self.w - 2 * MARGIN - text_width(right, 8) - 24
-        lines, size = fit_text(self.footer, 8, room, max_lines=1, min_size=6.5)
+        lines, size = fit_text(self.footer, 8, room, max_lines=1, min_size=8)
         for i, line in enumerate(lines[:2] if len(lines) <= 2 else lines):
             self.text(MARGIN, FOOTER_Y + 4 * (len(lines) - 1) - 8 * i, line, size, color=st["muted"])
 
@@ -425,7 +428,21 @@ class Pdf:
             finally:
                 self.pages, self._current = saved, None
 
-    def save(self, path, title="", meta=None, outlines=None):
+    def headings(self):
+        """[(largest bold text of the page, page index)]: bookmarks for builders that name none."""
+        found = []
+        for index, ops in enumerate(self.pages):
+            candidates = []
+            for op in ops:
+                match = re.search(r'BT /F2 ([\d.]+) Tf [\d.-]+ ([\d.-]+) Td \((.*?)\) Tj ET', op)
+                if match and float(match[1]) >= 14:
+                    candidates.append((float(match[2]), match[3]))
+            heading = max(candidates)[1] if candidates else 'Page ' + str(index + 1)
+            found.append((heading.replace('\\(', '(').replace('\\)', ')'), index))
+        return found
+
+    def save(self, path, title="", meta=None, outlines=None, page_links=None):
+        """page_links = [(page index, (x0, y0, x1, y1), target page index)]: extra tap areas inside the file."""
         if self.footer is None:
             self.footer = f'{title or "Personal records"} · {self.size} · for personal use'
         if self.auto_notes:
@@ -454,15 +471,7 @@ class Pdf:
         # Older format builders already draw a contents list on their cover.
         # Infer real page headings when the builder has not supplied bookmarks.
         if outlines is None and len(self.pages) > 1:
-            outlines = []
-            for index, ops in enumerate(self.pages):
-                candidates = []
-                for op in ops:
-                    match = re.search(r'BT /F2 ([\d.]+) Tf [\d.-]+ ([\d.-]+) Td \((.*?)\) Tj ET', op)
-                    if match and float(match[1]) >= 14:
-                        candidates.append((float(match[2]), match[3]))
-                heading = max(candidates)[1] if candidates else 'Page ' + str(index + 1)
-                outlines.append((heading.replace('\\(', '(').replace('\\)', ')'), index))
+            outlines = self.headings()
 
         # Outlines (bookmarks)
         outline_items = []
@@ -535,6 +544,18 @@ class Pdf:
             if links:
                 page_id = page_obj_ids[page_index]
                 objs[page_id - 1] = objs[page_id - 1][:-2] + f" /Annots [{' '.join(links)}] >>"
+
+        by_page = {}
+        for page_index, rect, target in page_links or ():
+            if 0 <= page_index < len(page_obj_ids) and 0 <= target < len(page_obj_ids):
+                objs.append(f'<< /Type /Annot /Subtype /Link /Rect [{" ".join(f"{v:.1f}" for v in rect)}] '
+                            f'/Border [0 0 0] /Dest [{page_obj_ids[target]} 0 R /Fit] >>')
+                by_page.setdefault(page_index, []).append(f"{len(objs)} 0 R")
+        for page_index, refs in by_page.items():
+            page_id = page_obj_ids[page_index]
+            page = objs[page_id - 1]
+            objs[page_id - 1] = (page.replace(" /Annots [", " /Annots [" + " ".join(refs) + " ", 1)
+                                 if " /Annots [" in page else page[:-2] + f" /Annots [{' '.join(refs)}] >>")
 
         # Q1-0B: a web link printed on a page (wrap_text may split a long one over several lines) becomes ONE
         # clickable link carrying the whole address, so a buyer can tap it and the file holds the full link.
@@ -778,7 +799,7 @@ class _Block:
             rows = [("blocks", size, 2 * size + 10)]
             note = sec.get("note")
             if note:
-                rows += [("caption", line, 11) for line in wrap_text(note, 7.5, iw)]
+                rows += [("caption", line, 11) for line in wrap_text(note, 8, iw)]
         else:
             rows = [("line", None, ROW)] * count
         return rows
@@ -890,7 +911,7 @@ class _Block:
             elif kind == "notes_label":
                 pdf.text(ix, y - 15, "NOTES", 8.5, True, accent, 0.8)
             elif kind == "caption":
-                pdf.text(ix, y - 9, data, 7.5, color=st["muted"])
+                pdf.text(ix, y - 9, data, 8, color=st["muted"])
             elif kind == "trow":
                 cell_width = self.inner / max(1, len(data))
                 pdf.rect(ix, bottom, self.inner, h, color=line_c)
@@ -1438,7 +1459,7 @@ def _year_page(pdf, months, first_weekday=6):
         gx, gw = x0 + pad, cw - 2 * pad
         colw = gw / 7
         for i, day in enumerate(names):
-            pdf.text_center(gx + i * colw + colw / 2, y0 - 30, day[0], 6.5, True, st["muted"])
+            pdf.text_center(gx + i * colw + colw / 2, y0 - 30, day[0], 8, True, st["muted"])
         row_h = (ch - 40) / 6
         for wr, week in enumerate(month_cells(year, m, first_weekday)):
             for wc, (day, here) in enumerate(week):
@@ -1447,7 +1468,7 @@ def _year_page(pdf, months, first_weekday=6):
                 cy = y0 - 36 - (wr + 1) * row_h
                 if wc in weekend_cols:
                     pdf.fill(gx + wc * colw + 1, cy + 1, colw - 2, row_h - 1, st["weekend"])
-                pdf.text_center(gx + wc * colw + colw / 2, cy + row_h / 2 - 2.5, str(day), 7, False, st["ink"])
+                pdf.text_center(gx + wc * colw + colw / 2, cy + row_h / 2 - 2.5, str(day), 8, False, st["ink"])
 
 
 def build_dated_planner_pdf(path, spec, size, year=PLANNER_YEAR):
