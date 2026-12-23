@@ -57,6 +57,52 @@ def weekly(db_path=None, now=None):
             'store_views': store_views(db_path, now)}
 
 
+def visitors(db_path=None, now=None):
+    """S1-J-1: {'views','clicks','sales'} of the last 7 days (None = unknown) and 'missing': {name: why}."""
+    import gumroad_sales
+    since, until = _window(now)
+    data = weekly(db_path, now)
+    missing = {}
+    views = data['store_views']
+    if views is None:
+        from marketing import pack_numbers
+        with auto.connect(db_path) as conn:
+            pack_numbers.schema(conn)
+            seen = conn.execute('SELECT 1 FROM pack_numbers WHERE views IS NOT NULL LIMIT 1').fetchone()
+        missing['views'] = '2 rojula numbers kavali' if seen else 'Gumroad API views ivvaledu'
+    known = [v['visits'] for v in data['sources'].values() if v['visits'] is not None]
+    clicks = sum(known) if known else None
+    if clicks is None:
+        missing['clicks'] = 'site counter / Pinterest token ledu'
+    sales = None
+    if auto.get('sales_cursor', None, db_path) or auto.get('sales_read_day', None, db_path):
+        sales = sum(int(r['sales'] or 0) for r in gumroad_sales.counts(db_path) if since <= r['day'] <= until)
+    else:
+        missing['sales'] = 'Gumroad sales inka chadavaledu'
+    return {'views': views, 'clicks': clicks, 'sales': sales, 'missing': missing}
+
+
+def visitors_advice(data):
+    """What to do first: traffic while nobody looks, the product page when people look but do not buy."""
+    if data['sales']:
+        return 'ammina product laanti packs penchandi (/selltest list)'
+    if data['views']:
+        return 'chustunnaru kani konatledu: product page marchandi — cover, modati 3 lines (/pics, /fixes)'
+    if data['views'] == 0:
+        return 'evaru chudaledu: traffic kavali, price marchakandi (/traffic)'
+    return 'views teliyavu, anduke price marchakandi; mundu free traffic (/traffic)'
+
+
+def visitors_line(db_path=None, now=None):
+    """S1-J-1: '7 rojulu: store views N, site clicks M, sales K → advice'. '?' always says which source is missing."""
+    data = visitors(db_path, now)
+    parts = []
+    for key, label in (('views', 'store views'), ('clicks', 'site clicks'), ('sales', 'sales')):
+        why = data['missing'].get(key)
+        parts.append(f'{label} ? ({why})' if data[key] is None else f'{label} {data[key]}')
+    return '7 rojulu: ' + ', '.join(parts) + ' → ' + visitors_advice(data)
+
+
 def sunday_line(db_path=None, now=None):
     """'Traffic 7 rojulu: Pins 34 clicks/0 sales · Site ?/0 · ...' — '' when no number is known at all."""
     data = weekly(db_path, now)

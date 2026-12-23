@@ -79,29 +79,30 @@ class ThirtyNineWaiting(unittest.TestCase):
     def test_todo_shows_five_kinds_one_line_each(self):
         reply = call("/todo", self.db, NOW)
         lines = reply["text"].splitlines()
-        self.assertEqual(len(lines), 5)                      # 4 kinds wait for the owner + Next
+        self.assertEqual(len(lines), 4)                      # 3 kinds wait for the owner + Next (holds: /todo robot)
         self.assertTrue(lines[0].startswith("1. Pet Expense Tracker"))
         self.assertIn("(+1 inka hidden products)", lines[0])
-        self.assertIn("(+3 inka repair holds)", lines[3])
-        self.assertEqual(lines[-1], "Next: Yes / No button nokkandi — Mee kosam 4 (inka 6 /todo all).")
-        self.assertEqual(len(reply["keyboard"]), 4)
+        self.assertEqual(call("/todo robot", self.db, NOW)["text"].count("marchali ante"), 4)     # S1-I-1
+        self.assertEqual(lines[-1], "Next: Yes / No button nokkandi — Mee kosam 3 (anni rows: /todo all).")
+        self.assertEqual(len(reply["keyboard"]), 3)
         self.assertNotIn("Draft #", reply["text"])           # the 24 h rule decides the Drafts
         self.assertNotIn("#14", reply["text"])
 
     def test_todo_all_lists_every_owner_row_and_what_the_robot_does(self):
         text = call("/todo all", self.db, NOW)["text"]
-        self.assertEqual(text.count(" — Yes: "), 10)       # every owner row (the reply joins them into <= 5 lines)
+        self.assertEqual(text.count(" — Yes: "), 6)        # every owner row (the reply joins them into <= 5 lines)
         self.assertLessEqual(len(text.splitlines()), 5)
         self.assertIn("25 Drafts robot ee roju rules tho decide chestundi", text)
         self.assertIn("4 paatha items", text)
+        self.assertIn("4 repair hold packs ammadu", text)
         self.assertIn("Next: /todo", text)
 
     def test_evening_card_line(self):
-        self.assertEqual(owner_todo.card_part(self.db, NOW), "Mee kosam 4 (inka 6 /todo all)")
+        self.assertEqual(owner_todo.card_part(self.db, NOW), "Mee kosam 3 — /todo")
         import message_diet
         with mock.patch("message_diet.fit", side_effect=lambda lines, *a: lines):
             card = message_diet.card("evening", self.db, NOW)
-        self.assertIn("Next: /todo — Mee kosam 4 (inka 6 /todo all).", card)
+        self.assertIn("Next: /todo — Mee kosam 3 (Yes / No buttons).", card)
 
     def test_auto_approve_off_makes_drafts_owner_rows(self):
         with mock.patch("auto_approve.effective_settings", return_value={"enabled": False}):
@@ -109,7 +110,7 @@ class ThirtyNineWaiting(unittest.TestCase):
             self.assertEqual(found["owner"]["draft"], 25)
             self.assertNotIn("auto", found)
             lines = owner_todo.reply(self.db, NOW)["text"].splitlines()
-        self.assertEqual(len(lines), 6)                      # max 5 kinds + Next
+        self.assertEqual(len(lines), 5)                      # 4 kinds + Next
         self.assertTrue(any("(+24 inka Drafts)" in line for line in lines))
 
     def test_done_items_stay_out(self):

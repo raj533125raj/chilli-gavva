@@ -151,7 +151,7 @@ class Replay(unittest.TestCase):
                     self.assertTrue(all(int(n) <= 14 for n in re.findall(r"day (\d+)/14", reply)), reply)
 
     def test_21_december_evening_work_count(self):
-        rows = [dict(owner_todo._item("hold", n, 30, f"Pack #{n}", "", "", "", "", ""), bucket="owner") for n in range(38)]
+        rows = [dict(owner_todo._item("designs", n, 30, f"Pack #{n}", "", "", "", "", ""), bucket="owner") for n in range(38)]
         with mock.patch("owner_todo._all", return_value=rows):
             line = owner_setup.burden_line(self.db, ist(21, "20:00"))
         steps = int(re.search(r"Mee pani: (\d+) steps", line).group(1))

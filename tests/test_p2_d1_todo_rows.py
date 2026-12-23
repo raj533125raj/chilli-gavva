@@ -83,7 +83,8 @@ class OneRowPerProduct(unittest.TestCase):
         shown, rest = owner_todo.shown_and_rest(self.db, NOW)
         self.assertLessEqual(len(shown), owner_todo.MAX_SHOWN)
         self.assertLessEqual(len(owner_todo.reply(self.db, NOW)["text"].splitlines()), owner_todo.MAX_SHOWN + 1)
-        self.assertEqual(len(shown) + rest, 7)     # 7 packs -> 7 rows (57 and 89 merged with their store parts)
+        self.assertEqual(len(owner_todo.items(self.db, NOW)), 7)   # 7 packs -> 7 rows (57 and 89 merged with their store parts)
+        self.assertEqual((len(shown), rest), (2, 0))               # S1-I-1: one line per kind, each with "+N inka"
 
 
 if __name__ == "__main__":

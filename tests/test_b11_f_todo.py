@@ -80,19 +80,19 @@ class Todo(unittest.TestCase):
         reply = call("/todo", self.db)
         text = reply["text"]
         # B12-U4: the fresh Draft (under 24 h, auto-approve ON) is decided by today's rules: not an owner row.
-        self.assertIn("Mee kosam 5.", text)
-        pos = [text.index(f"{n}. ") for n in range(1, 6)]
+        # S1-I-1: the repair hold (never sold) and the board pack (its Draft follows the 24 h rule) are not owner rows.
+        self.assertIn("Mee kosam 3.", text)
+        pos = [text.index(f"{n}. ") for n in range(1, 4)]
         self.assertEqual(pos, sorted(pos))
         self.assertTrue(text[pos[0]:].startswith("1. Pet Expense Tracker"))       # hidden product first
         self.assertTrue(text[pos[1]:].startswith("2. Pack #12"))                  # file replacement
         self.assertTrue(text[pos[2]:].startswith("3. Pack #16"))                  # new designs
-        self.assertTrue(text[pos[3]:].startswith(f"4. Pack #{self.board_draft}")) # board choice
-        self.assertTrue(text[pos[4]:].startswith("5. Pack #44"))                  # repair hold
-        self.assertEqual(len(reply["keyboard"]), 5)
+        self.assertNotIn(f"Pack #{self.board_draft}", text)
+        self.assertIn("Pack #44", call("/todo robot", self.db)["text"])           # the hold is kept, not lost
+        self.assertEqual(len(reply["keyboard"]), 3)
         self.assertEqual(reply["keyboard"][0], ["Store lo chupinchu 1", "Hidden unlist 1"])
         self.assertEqual(reply["keyboard"][1], ["/files 12", "Todo done upgrade 12"])
         self.assertEqual(reply["keyboard"][2], ["/pics approve 16", "/pics reject 16"])
-        self.assertEqual(reply["keyboard"][3], [f"/approve {self.board_draft}", f"/reject {self.board_draft}"])
         self.assertIn("Yes:", text)
         self.assertIn("No:", text)
         self.assertNotIn("Self-improvement", text)         # proposals are not drafts
@@ -115,11 +115,13 @@ class Todo(unittest.TestCase):
         self.assertNotIn("designs", [i["kind"] for i in owner_todo.items(self.db, NOW)])
 
     def test_board_item_with_pending_draft_offers_approve_reject(self):
-        board = [i for i in owner_todo.items(self.db, NOW) if i["kind"] == "board"][0]
+        self.assertNotIn("board", [i["kind"] for i in owner_todo.items(self.db, NOW)])     # S1-I-1: the 24 h rule decides
+        with mock.patch("auto_approve.effective_settings", return_value={"enabled": False}):
+            board = [i for i in owner_todo.items(self.db, NOW) if i["kind"] == "board"][0]
         self.assertEqual((board["yes"], board["no"]), (f"/approve {self.board_draft}", f"/reject {self.board_draft}"))
 
     def test_card_part_counts_everything(self):
-        self.assertEqual(owner_todo.card_part(self.db, NOW), "Mee kosam 5 — /todo")
+        self.assertEqual(owner_todo.card_part(self.db, NOW), "Mee kosam 3 — /todo")
 
     def test_empty(self):
         tmp = tempfile.TemporaryDirectory()
@@ -149,7 +151,8 @@ class TwentyFourHourRule(Todo):
                 mock.patch("auto_approve.is_similar_to_recent_draft", return_value=(False, 0, None)):
             owner_todo.auto_decide(self.db, NOW + dt.timedelta(days=2))
         kinds = {i["kind"] for i in owner_todo.items(self.db, NOW + dt.timedelta(days=2))}
-        self.assertTrue({"hidden", "upgrade", "designs", "hold"} <= kinds)
+        self.assertTrue({"hidden", "upgrade", "designs"} <= kinds)
+        self.assertEqual([i["key"] for i in owner_todo.robot_rows(self.db, NOW + dt.timedelta(days=2)) if i["kind"] == "hold"], ["44"])
         self.assertEqual(design_review.pending(self.db)[0]["aid"], 16)
         self.assertEqual(len((auto.get(public_store.STATE_KEY, {}, self.db) or {})["hidden"]), 1)
 

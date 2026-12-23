@@ -147,7 +147,7 @@ def release(models, db_path=None, products_dir=None, now=None, folder=None):
             if guardrails.decide(aid, True, db_path, reason='owner yes: articles 3 a day'):
                 out.append(article['slug'])
     auto.put(STATE_KEY, {'day': day, 'released': today + out, 'ready': len(ready) - len(out), 'held': held,
-                         'titles': [a['title'] for a in ready if a['slug'] not in out][:12]}, db_path)
+                         'titles': [a['title'] for a in ready if a['slug'] not in out][:60]}, db_path)
     return out
 
 
