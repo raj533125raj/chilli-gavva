@@ -1,0 +1,31 @@
+{
+ "approval_id": 57,
+ "kind": "resume",
+ "niche": "Resume Bundle Agent",
+ "name": "Social Media Content Planner",
+ "short_name": "social-media-optimizer",
+ "revision": 1,
+ "new_topic": "The page sold a social media toolkit, the files were a resume. The new files are what the name says.",
+ "listing": {
+  "title": "Social Media Content Planner, 30-Day Calendar and Caption Frames",
+  "tags": [
+   "content calendar",
+   "content planner",
+   "caption templates",
+   "hashtag worksheet",
+   "small business"
+  ],
+  "buyer": "small shops, makers and freelancers",
+  "platform": "Gumroad",
+  "description": "Plan thirty days of posts without staring at an empty page.\n\nWhat you get:\n- A 24-page planner as PDF in A4 and US Letter: 30-day content calendar, weekly pages, post planners, a short video planner, a hashtag worksheet, a results page and one filled example.\n- An Excel workbook with the tabs Content Calendar, Caption Frames, Opening Lines, Hashtags, Results and Summary. Type the first date and the other 29 dates follow by formula.\n- A Word file with 60 caption frames and 50 opening lines to copy and change.\n\nThe toolkit plans and records. It does not post for you and it promises no reach, followers or sales. Personal use only."
+ },
+ "instructions": [
+  "Open the planner PDF and fill in the page for your topics.",
+  "Type the first date into the workbook; the other 29 dates follow.",
+  "Copy a caption frame, change it and give it a date."
+ ],
+ "cover_image_idea": "A printed content calendar beside a phone.",
+ "resume": [],
+ "cover_letter": [],
+ "tracker": null
+}

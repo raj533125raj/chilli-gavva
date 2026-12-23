@@ -1,0 +1,72 @@
+{
+ "approval_id": 56,
+ "kind": "resume",
+ "niche": "Resume Bundle Agent",
+ "name": "Professional Resume Tracker",
+ "short_name": "professional-resume-tracker",
+ "revision": 1,
+ "listing": {
+  "title": "Professional Resume Set with Job Tracker for Specialists",
+  "tags": [
+   "professional resume",
+   "resume for managers",
+   "job tracker",
+   "cover letter set",
+   "result stories"
+  ],
+  "buyer": "specialists and team leads",
+  "platform": "Gumroad",
+  "description": "For people with experience whose results deserve more than one line.\n\nWhat you get:\n- Four resume layouts as Word files. Each one comes as a filled example of an invented person and as an empty version with a hint in every bracket.\n- Six complete cover letters, and the same six empty with hints.\n- Short emails for every step and a word bank with result lines and skills.\n- A 23-page help guide as PDF in A4 and US Letter. It has worksheets for result stories and for the talk about pay.\n- A job tracker workbook with follow-up dates.\n\nAll Word files are single column and lie in the layouts ZIP in US Letter and in A4. Every person and firm in the examples is invented. The kit helps you write and keep track. It does not promise interviews or a job. Personal use only."
+ },
+ "instructions": [
+  "Open the guide first and read the page about the way from the notice to the application.",
+  "Write in the empty resume and the empty cover letter.",
+  "Open the layouts ZIP for the other layouts, the examples, the emails and the word bank.",
+  "Write each application into the job tracker."
+ ],
+ "cover_image_idea": "A clean one-column resume beside a printed guide.",
+ "resume": [
+  {
+   "heading": "Professional Summary",
+   "bullets": [
+    "[Two sentences: what you do, for how long, your strongest result]"
+   ]
+  },
+  {
+   "heading": "Experience",
+   "bullets": [
+    "[What you did] + [how] + [result with a number]"
+   ]
+  },
+  {
+   "heading": "Education",
+   "bullets": [
+    "[Course], [School], [Year]"
+   ]
+  },
+  {
+   "heading": "Skills",
+   "bullets": [
+    "[Skill from the notice]"
+   ]
+  }
+ ],
+ "cover_letter": [
+  "Dear [name of the person],",
+  "your notice asks for someone who [main task]. At [firm] I led [project or team] and reached [result with a number and a year].",
+  "In a first talk I would like to hear which goal matters most in the next six months.",
+  "Sincerely,",
+  "[Your Name]"
+ ],
+ "tracker": {
+  "name": "Job Applications",
+  "columns": [
+   "Company",
+   "Role",
+   "Applied",
+   "Follow up",
+   "Status"
+  ],
+  "rows": []
+ }
+}
