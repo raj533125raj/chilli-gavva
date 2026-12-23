@@ -34,6 +34,17 @@ def look(theme_slug):
     return style
 
 
+def split_rows(rows, is_heading, space):
+    """Rows of the first of two columns; a heading never ends that column (a space may be put before it)."""
+    per = -(-len(rows) // 2)
+    if is_heading(rows[per - 1]):
+        if len(rows) % 2:                                 # room is left in the second column
+            rows.insert(per - 1, space())
+        else:                                              # one more row on both sides: the heading gets its first page
+            per += 1
+    return per
+
+
 class Book:
     def __init__(self, size, name, theme="ocean", saver=False, footer=None):
         self.size, self.name = size, name
@@ -110,11 +121,11 @@ class Book:
         radius = 6 if st.get("round") else 2
         if heading:
             lines, size = fit_text(heading, 10.5, width - 18, True, max_lines=2, min_size=8)
-            strip = 10 + 12 * len(lines)
+            strip = 8 + 14 * len(lines)
             if st.get("soft"):
                 pdf.round_rect(x, top - strip, width, strip, radius, fill=st["soft"])
             for i, line in enumerate(lines):
-                pdf.text(x + 9, top - 15 - 12 * i, line, size, True, st["accent"])
+                pdf.text(x + 9, top - 15 - 14 * i, line, size, True, st["accent"])
             pdf.line(x, top - strip, x + width, top - strip, color=st["accent"], width=0.8)
             inner = top - strip
         else:
@@ -393,7 +404,7 @@ class Book:
         lines, size = fit_text(self.name, 36, room, True, max_lines=3, min_size=22)
         y = self.h - 104
         for line in lines:
-            y -= size * 1.18
+            y -= size * 1.32
             pdf.text(pad, y + size * .2, line, size, True, first)
         y -= 14
         for line in wrap_text(tagline, 13, room)[:3]:
@@ -432,10 +443,7 @@ class Book:
             last = group
             rows.append(("page", title, index + offset))
         columns = 1 if len(rows) <= 34 else 2
-        per = -(-len(rows) // columns)
-        if columns == 2 and rows[per - 1][0] == "group":  # a heading never ends a column
-            rows.insert(per - 1, ("space", "", 0))
-            per = max(per, len(rows) - per)
+        per = len(rows) if columns == 1 else split_rows(rows, lambda row: row[0] == "group", lambda: ("space", "", 0))
         step = min(19.0, (self.h - 120 - BOTTOM) / per)
         width = (self.width - 22 * (columns - 1)) / columns
         links, here = [], len(pdf.pages) - 1

@@ -58,6 +58,9 @@ WEEK = [
     ("{t}: Sunday start", ("week", 6), "Date: ____________________     Main goal of the week: ________________________________"),
     ("{t}: one table", R((4.6, T("", ["Day", "Morning", "Afternoon", "Evening"], [.7, 2, 2, 2], [], 18, DAYS)), (1.4, K(L("Must happen"), L("Nice to have"), L("Meals or shopping")))), "Seven days side by side."),
 ]
+HOME_WEEK = ("week", 0, {"Monday": ["Bathroom, 10 minutes: Ida", "Bins out"], "Tuesday": ["Wash towels: Omar"], "Wednesday": ["Vacuum the hall: Ida"],
+                         "Thursday": ["Kitchen floor: Omar"], "Friday": ["Fridge: use first, then shop"], "Saturday": ["Beds together", "One big job: windows"],
+                         "Sunday": ["Free"], "Notes": ["Ironing can wait", "Buy light bulbs"]})
 MONTH = [
     ("{t}: Monday start", R((5, ("month", 0)), (1.2, K(L("Important dates"), L("Main goal"), L("Notes")))), "Write the numbers into the small boxes. Print it for any month."),
     ("{t}: Sunday start", R((5, ("month", 6)), (1.2, K(L("Important dates"), L("Main goal"), L("Notes")))), "The same month sheet for weeks that begin on Sunday."),

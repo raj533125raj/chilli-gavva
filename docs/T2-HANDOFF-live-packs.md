@@ -16,3 +16,7 @@ after the new file is confirmed. Pack 57 changes its topic (see `T2-HANDOFF-list
 
 **T3:** `example_pages.example_pages(folder)` returns up to 3 pages, best first: `file`, `page` (from 1), `title`,
 `example`, `filled`. The filled example comes first when the pack has one.
+
+**S1 also (January drafts, from T2-J):** `T2-HANDOFF-january-drafts.patch` adds the four January planners of `proven_specs_t2.py`
+to the no-AI writer. Tested while applied, then undone. One sentence of the writer is not true for a printable PDF:
+"Every part is editable, so you can rename anything". Please say "Print any page as often as you need" for planners.

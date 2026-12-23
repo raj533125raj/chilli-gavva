@@ -123,6 +123,30 @@ class OwnBuilders(unittest.TestCase):
                 text = ' '.join(titles(out / 'recipe_book_letter.pdf')[1])
                 self.assertEqual(text.count('butter'), 6)
 
+    def test_a_year_in_the_name_brings_its_real_dates(self):
+        import calendar
+        import truth_check
+        with tempfile.TemporaryDirectory() as temp:
+            spec = {'kind': 'planner', 'name': '2027 Goals and Habits Kit', 'short_name': 'kit', 'pages': []}
+            deep_planner.build_planner(temp, spec)
+            pages = [' '.join(str(page).split()) for page in truth_check._pdf_pages(str(Path(temp) / 'kit-A4.pdf'))]
+        for month in calendar.month_name[1:]:
+            self.assertTrue(any(f'{month} 2027' in page for page in pages[3:]), month)
+        self.assertEqual(deep_planner.plan({'name': 'Goals Kit', 'pages': []}) and deep_planner.year_of({'name': 'Goals Kit'}), None)
+
+    def test_no_heading_stands_alone_at_the_end_of_a_column(self):
+        import pdf_book
+        seen = []
+        for count in range(35, 60):                          # the rule itself, for every length of the list
+            for group_at in range(2, count - 1):
+                rows = ['page'] * count
+                rows[group_at] = 'group'
+                per = pdf_book.split_rows(rows, lambda row: row == 'group', lambda: 'space')
+                self.assertNotEqual(rows[per - 1], 'group', (count, group_at))
+                self.assertLessEqual(len(rows), 2 * per)
+                seen.append(per)
+        self.assertTrue(seen)
+
 
 if __name__ == '__main__':
     unittest.main()

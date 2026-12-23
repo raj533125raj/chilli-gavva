@@ -6,6 +6,7 @@ one without hours ...). Weeks and months come with a Monday and a Sunday start. 
 planner of this topic needs, to at least MIN_PAGES different pages. Four PDFs: A4 and US Letter, each also as an
 ink-saving copy. extend(pdf, ...) adds the same sets to the packs that have their own builder (habit, study, recipe).
 """
+import calendar
 import os
 import re
 
@@ -36,6 +37,12 @@ def topic_for(spec):
     listing = spec.get("listing") or {}
     text = " ".join([str(spec.get("name") or ""), str(listing.get("title") or "")]).lower()
     return next(name for name, words, _sets in TOPICS if re.search(words, text))
+
+
+def year_of(spec):
+    """2027 when the pack carries that year in its name, else None."""
+    found = re.search(r"\b(20[2-9]\d)\b", str(spec.get("name") or ""))
+    return int(found.group(1)) if found else None
 
 
 def _kind(title):
@@ -84,6 +91,8 @@ def plan(spec, topic=None, skip=()):
     def family(kind, name, group):
         used.add(kind)
         for title, node, sub in pp.SETS[kind]:
+            if topic == "home" and kind == "week" and "filled example" in title:
+                node, sub = pp.HOME_WEEK, "EXAMPLE of an invented household of two. The next page is yours."
             add(group, title.replace("{t}", name), node, sub)
 
     for page in spec.get("pages") or []:
@@ -94,6 +103,12 @@ def plan(spec, topic=None, skip=()):
         kind = _kind(title)
         if kind and kind not in used:
             family(kind, title if len(title) <= 32 else pp.NAMES[kind], title)
+    year = year_of(spec)
+    if year:                                               # a year in the name is a promise: its real dates are inside
+        used.add("month")
+        for number in range(1, 13):
+            add(f"{year} month by month", f"{calendar.month_name[number]} {year}",
+                pp.R((5, ("month", 0, (year, number))), (1.2, pp.K(pp.L("Important dates"), pp.L("Main goal"), pp.L("Notes")))), "The week begins on Monday.")
     for kind in order:
         if kind not in used and (len(out) < MIN_PAGES or kind in order[:3]):
             if len(out) + len(pp.SETS[kind]) <= MAX_PAGES:
@@ -150,7 +165,10 @@ def build_pdf(path, spec, size, saver=False):
     facts = [", ".join(groups[i:i + 3]) for i in range(0, min(len(groups), 9), 3)]
     facts += ["Weeks and months with a Monday and a Sunday start" if any("Sunday start" in p[1] for p in pages) else "Undated: begin on any day",
               "Filled examples next to empty pages"]
-    return book.save(path, "Ink-saving copy" if saver else "Undated planner", "Print what you need. Start on any day.", facts, subject=f"Planner pages: {spec['name']}")
+    year = year_of(spec)
+    if year:
+        facts[-2] = f"Twelve month pages with the dates of {year}"
+    return book.save(path, "Ink-saving copy" if saver else f"Planner {year}" if year else "Undated planner", "Print what you need. Start on any day.", facts, subject=f"Planner pages: {spec['name']}")
 
 
 def build_planner(folder, spec):
