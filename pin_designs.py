@@ -187,6 +187,10 @@ def _approved(db_path=None):
         item = design_review.review(aid, db_path)
         if item and item.get("state") in ("approved", "applied") and item.get("folder"):
             out.append((aid, url, Path(item["folder"])))
+        elif design_review.new_look(aid, db_path):          # T3: the owner's one yes to the whole look
+            folder = design_review.pack_folder(aid)
+            if folder:
+                out.append((aid, url, folder))
     return out
 
 

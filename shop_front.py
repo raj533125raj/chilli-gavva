@@ -72,9 +72,10 @@ def cover_source(aid, image_root, db_path=None):
     try:
         import design_review
         item = design_review.review(aid, db_path)
+        said_yes = (item or {}).get("state") in ("approved", "applied") or design_review.new_look(aid, db_path)
     except Exception:
-        item = None
-    if item and item.get("state") in ("approved", "applied"):
+        said_yes = False
+    if said_yes:
         premium = root / "premium" / "cover-premium.png"
         if premium.is_file():
             return premium

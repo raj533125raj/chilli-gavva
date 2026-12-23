@@ -29,6 +29,7 @@ COVER = (1280, 720)
 SQUARE = 1200
 MIN_COVERS = 4            # cover + 3 previews at least, read back from the store
 MAX_COVERS = 6            # cover + 5 previews
+STORE_MAX = 8             # never more than this many on one product at a time (our own careful limit)
 MAX_A_DAY = 3
 OWNER_PRODUCTS = ("lbfcae",)     # the owner made this one by hand: never changed
 MAX_BYTES = 500 * 1024
@@ -214,10 +215,52 @@ def own_set(folder, name, out, members=()):
 
 def picture_set(folder, name, out, db_path=None, products_dir=None, aid=None, members=()):
     """The set that may go up today; ValueError when it cannot be made (a damaged file, a missing tool ...)."""
+    import cover_shop
+    import design_review
+    if design_review.style_state(db_path) == "approved":
+        try:
+            return cover_shop.write(folder, Path(out) / "new-look", name, members, is_sample(aid, name, db_path))
+        except Exception as exc:     # this product keeps its own approved pictures; the others go on
+            print(f"New look: pack #{aid} not drawn ({type(exc).__name__})")
     try:
         return own_set(folder, name, out, members)
     except Exception as exc:     # any drawing problem means "no pictures yet", never a stopped robot run
         raise ValueError(f"pictures not made ({type(exc).__name__}: {exc})"[:200]) from exc
+
+
+def is_sample(aid, name, db_path=None):
+    import gumroad_samples
+    return bool(re.match(r"(?i)\s*free sample", str(name or ""))) or any(r["aid"] == aid for r in gumroad_samples.rows(db_path))
+
+
+def keep_local(folder, files):
+    """The pictures that are live now also stay in <pack>/premium/ (the site and the pins use them)."""
+    import shutil
+    if files["style"] != "own":
+        shutil.copytree(Path(files["thumb"]).parent, Path(folder) / "premium", dirs_exist_ok=True)
+
+
+def source_mark(folder):
+    """Changes when the buyer's files change (then the pictures must show the new file too)."""
+    import zipfile
+    digest = hashlib.sha256()
+    try:
+        with zipfile.ZipFile(Path(folder) / "product.zip") as z:
+            for item in sorted(z.infolist(), key=lambda i: i.filename):
+                digest.update(f"{item.filename}:{item.CRC}:{item.file_size};".encode())
+    except (OSError, zipfile.BadZipFile):
+        return ""
+    return digest.hexdigest()[:16]
+
+
+def older_file(product, folder):
+    """True when the store still sells an OLDER file than the one in our folder: new pictures would promise pages the
+    buyer does not get yet. Unknown sizes never stop anything."""
+    archive = Path(folder) / "product.zip"
+    sizes = [f.get("size") for f in product.get("files") or [] if isinstance(f, dict)
+             and str(f.get("filetype") or Path(str(f.get("name") or "")).suffix).lower().strip(".") == "zip"]
+    return bool(archive.is_file() and len(sizes) == 1 and isinstance(sizes[0], int) and sizes[0] > 0
+                and sizes[0] != archive.stat().st_size)
 
 
 def set_digest(files):
@@ -295,6 +338,81 @@ def _put_square(client, product_id, path, db_path, day):
     return link
 
 
+def _all_ids(client, product_id):
+    return [str(c.get("id")) for c in client.get_product(product_id).get("covers") or [] if isinstance(c, dict) and c.get("id")]
+
+
+def _take_away(client, product_id, cover_id):
+    client._request("DELETE", f"/products/{product_id}/covers/{cover_id}")
+
+
+def make_room(client, product_id, old):
+    """Before one more upload: when the product is full, its LAST old picture leaves (the old cover goes last)."""
+    ids = _all_ids(client, product_id)
+    left = [k for k in ids if k in old]
+    if len(ids) >= STORE_MAX and left:
+        _take_away(client, product_id, left[-1])
+
+
+def new_first(client, product_id, old, check=lambda: None):
+    """The new pictures to the front (read back), and only then the old ones leave. Videos and links stay."""
+    ids = _all_ids(client, product_id)
+    new = [k for k in ids if k not in old]
+    stills = {k for k, _ in covers_of(client.get_product(product_id))}
+    new = [k for k in new if k in stills]
+    if len(new) < MIN_COVERS or not set(old) & set(ids):
+        return new
+    order = new + [k for k in ids if k not in new]
+    if ids[:len(new)] != new:
+        check()
+        client._request("PUT", f"/products/{product_id}", {"cover_ids": order})
+        if _all_ids(client, product_id)[:len(new)] != new:
+            raise APIError("Kotha cover mundu raaledu; paata photos alage unchanu")
+    for cover_id in [k for k in ids if k in old]:
+        check()
+        _take_away(client, product_id, cover_id)
+    return new
+
+
+def replace(client, product_id, files, db_path=None, now=None, check=lambda: None):
+    """The whole new set takes the place of the old pictures. Safe to run again after a crash at any step."""
+    day = _day(now)
+    ours = {row[1]: row[0] for row in _done_files(db_path, product_id)}
+    shas = [hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in files["covers"]]
+    there = [k for k, _ in covers_of(client.get_product(product_id))]
+    old = [k for k in there if ours.get(k) not in shas]
+    ids = []
+    for path, sha in zip(files["covers"], shas):
+        check()
+        if not any(ours.get(k) == sha for k in there):
+            make_room(client, product_id, [k for k in old if k not in ids])
+        ids.append(_put_cover(client, product_id, path, db_path, day))
+    check()
+    square = _put_square(client, product_id, files["thumb"], db_path, day)
+    if set(ids) - {k for k, _ in covers_of(client.get_product(product_id))}:
+        raise APIError("Kotha pictures Store lo confirm kaaledu; paata photos alage unchanu")
+    rest = [k for k in old if k not in ids]          # a picture whose answer was lost is ours, not old
+    _in_order(client, product_id, ids)
+    for cover_id in [k for k in _all_ids(client, product_id) if k in rest]:
+        check()
+        _take_away(client, product_id, cover_id)
+    return ids, square
+
+
+def _in_order(client, product_id, ids):
+    now = _all_ids(client, product_id)
+    if now[:len(ids)] != ids:
+        client._request("PUT", f"/products/{product_id}", {"cover_ids": ids + [k for k in now if k not in ids]})
+        if _all_ids(client, product_id)[:len(ids)] != ids:
+            raise APIError("Kotha cover mundu raaledu; paata photos alage unchanu")
+
+
+def _done_files(db_path, product_id):
+    with connect(db_path) as conn:
+        return conn.execute("SELECT sha,cover_id FROM shop_picture_files WHERE product_id=? AND slot='cover' AND state='done'",
+                            (str(product_id),)).fetchall()
+
+
 def upload(client, product_id, files, db_path=None, now=None, check=lambda: None):
     """The whole set up, each picture once; returns (cover ids in order, square link)."""
     day = _day(now)
@@ -343,7 +461,13 @@ def before_publish(client, product_id, pack, db_path=None, products_dir=None, no
         if there:
             sha = hashlib.sha256(Path(files["covers"][0]).read_bytes()).hexdigest()
             _note(db_path, product_id, "cover", sha, "done", [], there[0][0], _day(now))
-        upload(client, product_id, files, db_path, now)
+        if files["style"] == "own":
+            upload(client, product_id, files, db_path, now)
+        else:
+            ids, square = replace(client, product_id, files, db_path, now)
+            keep_local(pack.pack, files)
+            _save_set(db_path, {"id": product_id}, pack.aid, files, "done", _day(now),
+                      {"covers": [], "square": "", "files": source_mark(pack.pack)}, {"covers": ids, "square": square}, reported=1)
     seen = client.get_product(product_id)
     count = len(covers_of(seen))
     if count < MIN_COVERS or not seen.get("thumbnail_url"):
@@ -382,7 +506,8 @@ def home(aid, db_path=None, products_dir=None):
 
 
 def gap(product, db_path=None):
-    """0 no picture at all, 1 no square one, 2 too few pictures, 3 the square was cut from the wide cover, 9 fine."""
+    """0 no picture at all, 1 no square one, 2 too few pictures, 3 the square was cut from the wide cover, 4 the look
+    the owner approved is not on it yet, 9 fine."""
     count = len(covers_of(product))
     if not count:
         return 0
@@ -390,7 +515,25 @@ def gap(product, db_path=None):
         return 1
     if count < MIN_COVERS:
         return 2
-    return 9 if square_is_ours(product, db_path) else 3
+    if not square_is_ours(product, db_path):
+        return 3
+    import design_review
+    return 4 if design_review.style_state(db_path) == "approved" and not _wearing(product.get("id"), db_path) else 9
+
+
+def _wearing(product_id, db_path=None):
+    import cover_shop
+    with connect(db_path) as conn:
+        return bool(conn.execute("SELECT 1 FROM shop_picture_sets WHERE product_id=? AND style=? AND state='done'",
+                                 (str(product_id), cover_shop.STYLE)).fetchone())
+
+
+def wears(aid, db_path=None):
+    """True when the live product of pack aid shows the look that is in the code now."""
+    import cover_shop
+    with connect(db_path) as conn:
+        return bool(conn.execute("SELECT 1 FROM shop_picture_sets WHERE aid=? AND style=? AND state='done'",
+                                 (int(aid), cover_shop.STYLE)).fetchone())
 
 
 def _reserve(db_path, product, files, day, limit):
@@ -416,14 +559,14 @@ def _settle(db_path, key, state):
         conn.execute("UPDATE listing_repairs SET state=? WHERE key=?", (state, key))
 
 
-def _save_set(db_path, product, aid, files, state, day, old, new, note=""):
+def _save_set(db_path, product, aid, files, state, day, old, new, note="", reported=0):
     with connect(db_path) as conn:
-        conn.execute("INSERT OR REPLACE INTO shop_picture_sets VALUES (?,?,?,?,?,?,?,?,?,0)",
+        conn.execute("INSERT OR REPLACE INTO shop_picture_sets VALUES (?,?,?,?,?,?,?,?,?,?)",
                      (str(product["id"]), aid, files["style"], set_digest(files), state, day,
-                      json.dumps(old), json.dumps(new), note))
+                      json.dumps(old), json.dumps(new), note, reported))
 
 
-def refresh(client, product, aid, files, db_path=None, now=None, limit=MAX_A_DAY):
+def refresh(client, product, aid, files, db_path=None, now=None, limit=MAX_A_DAY, mark=""):
     """One live product gets its set. Returns 'done', 'failed' or 'full' (today's ledger is used up)."""
     import listing_repairs
     day, pid = _day(now), str(product["id"])
@@ -431,7 +574,7 @@ def refresh(client, product, aid, files, db_path=None, now=None, limit=MAX_A_DAY
     if not key:
         return "full"
     before = client.get_product(pid)
-    old = {"covers": covers_of(before), "square": str(before.get("thumbnail_url") or "")}
+    old = {"covers": covers_of(before), "square": str(before.get("thumbnail_url") or ""), "files": mark}
 
     def check():
         if not listing_repairs.allowed(db_path):
@@ -455,7 +598,10 @@ def refresh(client, product, aid, files, db_path=None, now=None, limit=MAX_A_DAY
 
 
 def _apply(client, product, files, db_path, now, check):
-    """The pack's own pictures only fill what is missing: a product that has enough covers gets just the square."""
+    """The new look takes the place of the old pictures. The pack's own pictures only fill what is missing: a product
+    that has enough covers gets just the square."""
+    if files["style"] != "own":
+        return replace(client, str(product["id"]), files, db_path, now, check)
     pid, have = str(product["id"]), covers_of(product)
     day = _day(now)
     ids = []
@@ -470,15 +616,27 @@ def _apply(client, product, files, db_path, now, check):
     return ids, _put_square(client, pid, files["thumb"], db_path, day)
 
 
-def undo(client, product_id, db_path=None, now=None):
-    """Take back the last set of one product: our pictures leave; a square that was there before cannot be sent back
-    by the API, so then ours stays (the product never ends without one). True when the store shows the old covers."""
+def undo(client, product_id, db_path=None, now=None, products_dir=None):
+    """Take back the last set of one product. The new look: the pack's own older pictures go up again first, then the
+    new ones leave. Our own set: our pictures leave; a square that was there before cannot be sent back by the API, so
+    then ours stays (the product never ends without one). True when the store shows the older covers."""
     with connect(db_path) as conn:
-        row = conn.execute("SELECT aid,old,new FROM shop_picture_sets WHERE product_id=? AND state='done'",
+        row = conn.execute("SELECT aid,old,new,style FROM shop_picture_sets WHERE product_id=? AND state='done'",
                            (str(product_id),)).fetchone()
     if not row:
         return False
     old, new = json.loads(row[1]), json.loads(row[2])
+    if row[3] != "own":
+        folder, members = home(row[0], db_path, products_dir)
+        if folder is None:
+            return False
+        name = str(client.get_product(str(product_id)).get("name") or "")
+        with tempfile.TemporaryDirectory(prefix="chilli-shop-undo-") as tmp:
+            ids, _square = replace(client, str(product_id), own_set(folder, name, tmp, members), db_path, now)
+        with connect(db_path) as conn:
+            conn.execute("UPDATE shop_picture_sets SET state='undone', reported=0 WHERE product_id=?", (str(product_id),))
+        left = {k for k, _ in covers_of(client.get_product(str(product_id)))}
+        return set(ids) <= left and not left & set(new.get("covers", []))
     for cover_id in new.get("covers", []):
         client._request("DELETE", f"/products/{product_id}/covers/{cover_id}")
     if new.get("square") and not old.get("square"):
@@ -490,7 +648,7 @@ def undo(client, product_id, db_path=None, now=None):
     return not left & set(new.get("covers", []))
 
 
-def todo(details, db_path=None, now=None):
+def todo(details, db_path=None, now=None, products_dir=None):
     """[(gap, product, aid)] of the live products that need pictures: today's ledger products first (text, pictures
     and file on one day), then no picture, no square, too few, cut square."""
     import gumroad_retitle
@@ -499,15 +657,21 @@ def todo(details, db_path=None, now=None):
         used = listing_repairs.used_products(conn, _day(now))
     with connect(db_path) as conn:
         undone = {r[0] for r in conn.execute("SELECT product_id FROM shop_picture_sets WHERE state='undone'")}
+        marks = {r[0]: json.loads(r[1] or "{}").get("files") for r in conn.execute(
+            "SELECT product_id,old FROM shop_picture_sets WHERE state='done' AND style!='own'")}
     rows = []
     for product in details:
         if product.get("published") not in (True, "true") or product.get("deleted") or _is_owner_product(product):
             continue
         why = gap(product, db_path)
-        if why == 9 or str(product["id"]) in undone:
+        mark = marks.get(str(product["id"]))
+        if (why == 9 and not mark) or str(product["id"]) in undone:
             continue
         aid = gumroad_retitle.matching_aid(product, db_path)
-        if aid is not None:
+        if why == 9 and aid is not None:                    # the file got a new page: the pictures must show it too
+            folder = home(aid, db_path, products_dir)[0]
+            why = 5 if folder and source_mark(folder) not in ("", mark) else 9
+        if aid is not None and why != 9:
             rows.append((why, product, aid))
     return sorted(rows, key=lambda r: (str(r[1]["id"]) not in used, r[0], r[2]))
 
@@ -522,11 +686,15 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         return []
     client = client or auto.Client(auto.configured_token())
     details = [client.get_product(str(p["id"])) for p in gumroad_retitle.live_products(client)]
-    done, missing = [], []
-    for _why, product, aid in todo(details, db_path, now):
+    done, missing, waiting = [], [], []
+    _remember(details, db_path, now)
+    for why, product, aid in todo(details, db_path, now, products_dir):
         folder, members = home(aid, db_path, products_dir)
         if folder is None:
             missing.append(aid)
+            continue
+        if why > 3 and older_file(product, folder):
+            waiting.append(aid)                           # first the new file (file_upgrade), then its pictures
             continue
         with tempfile.TemporaryDirectory(prefix="chilli-shop-pictures-") as tmp:
             try:
@@ -534,7 +702,12 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             except ValueError:
                 missing.append(aid)
                 continue
-            result = refresh(client, product, aid, files, db_path, now)
+            if files["style"] == "own" and why > 3:
+                missing.append(aid)                       # the new look could not be drawn: its pictures stay
+                continue
+            result = refresh(client, product, aid, files, db_path, now, mark=source_mark(folder))
+            if result == "done":
+                keep_local(folder, files)
         if result == "full":
             break
         if result == "done":
@@ -542,10 +715,25 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         elif not listing_repairs.allowed(db_path):
             break
     after = [client.get_product(str(p["id"])) if done else p for p in details]
-    live = [p for p in after if p.get("published") in (True, "true") and not p.get("deleted")]
-    auto.put("shop_pictures", {"day": _day(now), "total": len(live), "none": sum(gap(p, db_path) == 0 for p in live),
-                               "square": sum(square_is_ours(p, db_path) for p in live), "missing": missing}, db_path)
+    _remember(after, db_path, now, missing, waiting)
     return done
+
+
+def _remember(details, db_path, now, missing=(), waiting=()):
+    """What the store shows now, for the owner's sheet, the shop page and the daily line."""
+    import gumroad_autolist as auto
+    import gumroad_retitle
+    live = [p for p in details if p.get("published") in (True, "true") and not p.get("deleted")]
+    rows = []
+    for p in live:
+        aid = None if _is_owner_product(p) else gumroad_retitle.matching_aid(p, db_path)
+        if aid is not None:
+            rows.append({"aid": aid, "name": str(p.get("name") or ""), "covers": len(covers_of(p)),
+                         "square": bool(p.get("thumbnail_url")), "ours": square_is_ours(p, db_path)})
+    told = (auto.get("shop_pictures", {}, db_path) or {}).get("older_told")
+    auto.put("shop_pictures", {"day": _day(now), "older_told": told, "total": len(live), "none": sum(gap(p, db_path) == 0 for p in live),
+                               "square": sum(square_is_ours(p, db_path) for p in live), "missing": list(missing), "older_file": list(waiting),
+                               "live": sorted(rows, key=lambda r: r["aid"])}, db_path)
 
 
 def evening_line(db_path=None, now=None):
@@ -556,13 +744,16 @@ def evening_line(db_path=None, now=None):
             rows = conn.execute("SELECT aid,state FROM shop_picture_sets WHERE reported=0 ORDER BY aid").fetchall()
     except sqlite3.Error:
         return ""
-    if not rows:
+    info = auto.get("shop_pictures", {}, db_path) or {}
+    if not rows and not info.get("older_file"):
         return ""
     good = [f"#{a}" for a, s in rows if s == "done"]
     bad = [f"#{a}" for a, s in rows if s == "failed"]
-    none = (auto.get("shop_pictures", {}, db_path) or {}).get("none")
+    none = info.get("none")
+    old = info.get("older_file") if info.get("older_told") != info.get("older_file") else []
     parts = (["Shop photos pettanu: " + ", ".join(good)] if good else []) + \
         ([f"photo ledu: {none} products (roju {MAX_A_DAY})"] if none else []) + \
+        ([f"kotha photos mundu kotha file kosam agayi: #{', #'.join(map(str, old[:6]))}"] if old else []) + \
         (["photo confirm kaaledu, malli try: " + ", ".join(bad)] if bad else [])
     return "; ".join(parts)
 
@@ -570,3 +761,7 @@ def evening_line(db_path=None, now=None):
 def mark_reported(db_path=None):
     with connect(db_path) as conn:
         conn.execute("UPDATE shop_picture_sets SET reported=1")
+    import gumroad_autolist as auto
+    info = auto.get("shop_pictures", {}, db_path) or {}
+    if info.get("older_file") and info.get("older_told") != info["older_file"]:
+        auto.put("shop_pictures", dict(info, older_told=info["older_file"]), db_path)
