@@ -236,6 +236,11 @@ def run(db_path=None, now=None, send=None, tool=None, products_dir=None, make=No
     import guardrails
     import notification_hours
     from tools import short_video
+    try:
+        import youtube_upload
+        youtube_upload.check_test(db_path, now)              # U4-E: 24 hours after the one test video
+    except (OSError, ValueError, KeyError):
+        pass
     if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now) or not (is_on(db_path) or auto.get(WANTED, None, db_path)):
         return []
     tool = tool or short_video.ffmpeg_path(None)
