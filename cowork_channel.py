@@ -35,7 +35,10 @@ def _schema(conn):
 
 # T5: work of this team that runs once per robot run; each part has its own daily limit and its own OFF switch.
 PARTS = (("channel_check", "daily"),      # is the channel still connected? silent when nothing changed
-         ("tg_shorts", "daily"))          # one short video a day in the owner's chat (default OFF)
+         ("tg_shorts", "daily"),         # one short video a day in the owner's chat (default OFF)
+         ("receipts", "run"),            # words after buying (default OFF, 3 products a day)
+         ("newyear_offer", "run"),       # only after the owner's yes; the store starts and ends the code
+         ("refund_choice", "run"))       # only after the owner chose a refund rule
 
 
 def robot_day(db_path=None, now=None):

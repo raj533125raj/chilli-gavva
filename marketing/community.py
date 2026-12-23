@@ -10,7 +10,9 @@ email, never sends private messages.
 No web scraping: questions come from the product's own topic and files.
 """
 import datetime as dt
+import json
 import re
+from pathlib import Path
 
 import gumroad_autolist as auto
 
@@ -24,66 +26,27 @@ PLACES = (
 )
 OFF_LIMITS = re.compile(r'recipe|food|meal|cook|fish|aqua', re.I)
 
-FAMILIES = {
-    'money': (r'sheet|budget|debt|sinking|fund|finance|business|log|freelan|couple|bill', [
-        ('How do I start tracking my monthly spending without getting overwhelmed?',
-         ['Start with one month and only three columns: date, what it was for, and how much.',
-          'Write every spend for seven days before you change anything; awareness comes first.',
-          'At the end of the week group the rows into a few categories and look for one easy change.',
-          'Keep the sheet where you see it daily, and update it at the same time each evening.']),
-        ('What is a simple way to see where my money goes each month?',
-         ['List fixed bills first, then the things that change from month to month.',
-          'Give every row one category so you can total each category at month end.',
-          'Compare two months side by side instead of judging one month alone.',
-          'Pick a single category to adjust next month and keep the rest the same.']),
-        ('How can I keep a spreadsheet budget going after the first week?',
-         ['Make updating tiny: two minutes, same time every day.',
-          'Use a status or category drop-down so you never type the same words twice.',
-          'Let formulas do the totals so the sheet stays quick to update.',
-          'Review once a week, not every day, so it stays a habit and not a chore.'])]),
-    'planner': (r'planner|habit|adhd|study|teacher|fitness|baby|event|chore|focus|time', [
-        ('How do I plan my week when my days keep changing?',
-         ['Plan only three must-do items per day and keep the rest as a flexible list.',
-          'Block time for those three first, then fill the gaps.',
-          'Leave one empty slot each day for things that run late.',
-          'On Sunday move unfinished items forward instead of rewriting the whole plan.']),
-        ('What helps me actually use a planner every day?',
-         ['Keep it open on your desk or as the first page on your tablet.',
-          'Use one page per day and stop when the page is full.',
-          'Tick things off right away; the small win keeps you coming back.',
-          'If you skip a day, just start on today\'s page; no catching up needed.']),
-        ('How can I build a habit without tracking too many things?',
-         ['Track two or three habits at most at the start.',
-          'Mark each day with a simple tick so it takes seconds.',
-          'Look at the week as a whole; one missed day is normal.',
-          'Add a new habit only after the first ones feel easy.'])]),
-    'resume': (r'resume|cv|cover', [
-        ('How do I make my resume easier to read for a recruiter?',
-         ['Put your most relevant role and skills in the top third of the first page.',
-          'Use short bullet points that start with an action word.',
-          'Keep one clear font and consistent spacing for every section.',
-          'Save a copy as PDF before you send it so the layout stays the same.'])]),
-    'notion': (r'notion|dashboard|workspace', [
-        ('How should I set up a simple Notion workspace for daily tasks?',
-         ['Start with one task list and one notes page; add more pages only when you need them.',
-          'Use a status property (to do, doing, done) instead of many separate lists.',
-          'Make one view for today and one for everything else.',
-          'Review and archive finished items once a week so the list stays short.'])]),
-}
-DEFAULT = ('organizing', [
-    ('How do I get organised when I do not know where to start?',
-     ['Pick one area only, for example your desk or your weekly tasks.',
-      'Write down everything in that area on one page before sorting it.',
-      'Sort into three groups: do now, plan later, let go.',
-      'Repeat for the next area only after the first one feels calm.'])])
+# T5-L-1: honest, complete answers written once by hand (community_answers.json): a direct first line, the steps, one example and
+# where the advice stops. Each is offered once; no "it worked for me" from a robot, no series of near copies.
+FAMILIES = (('money', r'sheet|budget|debt|sinking|fund|finance|couple|bill|saving'),
+            ('business', r'business|log|freelan|invoice|expense|tax|client'), ('resume', r'resume|cv\b|cover letter|job'),
+            ('notion', r'notion|dashboard|workspace'),
+            ('planner', r'planner|habit|study|teacher|student|fitness|baby|event|chore|focus|time|wedding'))
+ANSWERS = Path(__file__).resolve().parent.parent / 'community_answers.json'
 
 
 def family(fmt):
+    """(topic, [(question, answer)]) for a product's kind or title."""
     text = str(fmt or '')
-    for name, (pattern, questions) in FAMILIES.items():
-        if re.search(pattern, text, re.I):
-            return name, questions
-    return DEFAULT
+    name = next((n for n, pattern in FAMILIES if re.search(pattern, text, re.I)), 'organizing')
+    return name, [(a['question'], a['answer']) for a in json.loads(ANSWERS.read_text(encoding='utf-8')) if a['topic'] == name]
+
+
+def used_questions(db_path=None, but=None):
+    """Questions already offered to the owner in any week (the draft in place `but` = (week, slot) is being rewritten)."""
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        return {q for w, n, q in conn.execute('SELECT week,slot,question FROM community_drafts') if (w, n) != but}
 
 
 def schema(conn):
@@ -107,16 +70,17 @@ def _safe(text):
     return text
 
 
-def community_draft(slot, product, fmt, week, db_path=None):
-    """One answer draft for PLACES[slot-1] about the product's topic."""
+def community_draft(slot, product, fmt, week, db_path=None, about_product=True):
+    """One answer draft for PLACES[slot-1] about the product's topic; None when every answer of the topic was already used."""
     import selltest_site
     import tg_listed
     place = PLACES[(slot - 1) % len(PLACES)]
     name, questions = family(fmt)
-    question, steps = questions[(int(week.replace('-', '')) + slot) % len(questions)]
-    lines = [f'{n}. {s}' for n, s in enumerate(steps, 1)]
-    answer = '\n'.join(['What worked for me:'] + lines + ['Small and steady beats a perfect system.'])
-    if place['links']:
+    used = used_questions(db_path, (week, slot))
+    question, answer = next(((q, a) for q, a in questions if q not in used), (None, None))
+    if question is None:
+        return None
+    if place['links'] and about_product:
         row = tg_listed.get_listed(int(product['id']), db_path)
         if row:
             import gumroad_samples
@@ -132,8 +96,18 @@ def make_community(slot, products, db_path=None, now=None, formats=None):
     usable = [p for p in products if not OFF_LIMITS.search(str((formats or {}).get(p['id'], '')) + ' ' + str(p.get('title', '')))]
     if not usable:
         return None
-    product = usable[(slot - 1) % len(usable)]
-    place, question, answer = community_draft(slot, product, (formats or {}).get(product['id']), week, db_path)
+    first = (slot - 1) % len(usable)
+    draft = product = None
+    for product in usable[first:] + usable[:first]:      # another product's topic when this one has no new answer left
+        draft = community_draft(slot, product, str((formats or {}).get(product['id'], '')) + ' ' + str(product.get('title', '')), week, db_path)
+        if draft:
+            break
+    else:                                                # general topics everybody asks about; then no product link at all
+        product = usable[first]
+        draft = next((d for d in (community_draft(slot, product, topic, week, db_path, False) for topic in ('organizing', 'planner')) if d), None)
+    if not draft:
+        return None
+    place, question, answer = draft
     with auto.connect(db_path) as conn:
         schema(conn)
         conn.execute('INSERT OR REPLACE INTO community_drafts VALUES(?,?,?,?,?,?,?)',

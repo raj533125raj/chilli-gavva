@@ -91,5 +91,8 @@ def active(aid, db_path=None, now=None):
 
 
 def mention(aid, db_path=None, now=None):
+    import newyear_offer   # T5-I-1: while the one shop code runs, buyers see only that code
+    shop=newyear_offer.mention(db_path,now)
+    if shop:return shop
     code=active(aid,db_path,now)
     return 'Launch offer: use code '+code+' on the full version page.' if code else ''

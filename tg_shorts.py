@@ -76,7 +76,9 @@ def build(aid, folder, db_path=None, products_dir=None, now=None, env=None, runn
     sample = bool(gumroad_samples.lead_link(int(aid), db_path))
     options = {} if runner is None else {'runner': runner}
     result = short_video.make(pack, folder, sample, env=env, script=script, **options)
-    caption = short_video.caption_text(result['texts'], script, result['title'], url)
+    import gumroad_offers
+    offer = gumroad_offers.mention(int(aid), db_path, now)   # T5-I-1: only while the code really runs
+    caption = short_video.caption_text(result['texts'], script, result['title'], url + ('\n' + offer if offer else ''))
     return result, caption, (script or {}).get('key', '')
 
 

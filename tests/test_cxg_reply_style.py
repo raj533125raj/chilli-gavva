@@ -79,7 +79,7 @@ class EveryOwnedCommandTests(ReplyStyleFixture, unittest.TestCase):
     def test_discovery_covers_every_owned_handler(self):
         discovered = {plugin.__name__ for plugin in ti.discover_plugins()}
         self.assertEqual(discovered - EXCLUDED, {plugin.__name__ for plugin in OWNED})
-        self.assertEqual(len(OWNED), 52)  # T5 adds tg_shorts and tg_insta to the prior 50 handlers.
+        self.assertEqual(len(OWNED), 54)  # T5 adds tg_shorts, tg_insta, tg_buyer and tg_growth to the prior 50 handlers.
         for name in ('tg_next', 'tg_instagram', 'tg_cubes'):
             self.assertIn(name, {plugin.__name__ for plugin in OWNED})
         self.assertIn("tg_selltest", {plugin.__name__ for plugin in OWNED})

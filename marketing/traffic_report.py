@@ -72,5 +72,7 @@ def sunday_line(db_path=None, now=None):
     if data['other_sales']:
         parts.append(f"other {data['other_sales']} sales")
     if data['store_views'] is not None:
-        parts.append(f"store views {data['store_views']}")
+        import robot_visits   # T5-K-1: views the store counted, with our own page reads told apart
+        real = robot_visits.words(data['store_views'], data['since'], data['until'], db_path)
+        parts.append(f"store views {data['store_views']}" + (', ' + real if real else ''))
     return 'Traffic 7 rojulu: ' + ' · '.join(parts) + " ('?' = counter ledu, guess cheyanu)"

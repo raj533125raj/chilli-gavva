@@ -1,0 +1,104 @@
+diff --git a/public_store.py b/public_store.py
+index 4683703b..0e736769 100644
+--- a/public_store.py
++++ b/public_store.py
+@@ -176,6 +176,7 @@ def http_get(url, timeout=15):
+     from urllib.request import Request, urlopen
+     if not url.startswith("https://"):
+         raise OSError("https only")
++    __import__('robot_visits').note(url, 'store_check')   # T5-K-1: our own reads are told apart from buyers
+     with urlopen(Request(url, headers={"User-Agent": USER_AGENT}), timeout=timeout) as response:
+         return response.read(3 * 1024 * 1024).decode("utf-8", "replace")
+ 
+diff --git a/site_health.py b/site_health.py
+index 2173f92c..82f5c04b 100644
+--- a/site_health.py
++++ b/site_health.py
+@@ -38,6 +38,7 @@ def http_get(url, timeout=15):
+     """(status code, body text). One plain https GET, bounded; HTTP errors return their code."""
+     if not str(url).startswith('https://'):
+         raise OSError('https only')
++    __import__('robot_visits').note(url, 'site_check')   # T5-K-1: our own reads are told apart from buyers
+     request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+     try:
+         with urllib.request.urlopen(request, timeout=timeout) as response:
+@@ -97,7 +98,10 @@ def link_check(base, fetch):
+                     queue.append(clean)
+     for url in products[:MAX_PRODUCT_LINKS]:
+         try:
+-            code, body = fetch(url)
++            # T5-K-1: the small data address is enough to see that the product exists; the page only when that says no
++            code, body = fetch(__import__('robot_visits').json_url(url) or url)
++            if code != 200:
++                code, body = fetch(url)
+         except (OSError, ValueError):
+             continue            # timeout: unknown, never called broken
+         if code == 404 or code == 410 or (code == 200 and 'page not found' in str(body).lower()[:4000]):
+diff --git a/store_health.py b/store_health.py
+index 97d4005b..3b699088 100644
+--- a/store_health.py
++++ b/store_health.py
+@@ -40,11 +40,12 @@ YEAR_RX = re.compile(r'\b(20[2-3]\d)\b')
+ 
+ def page_facts(page):
+     """The buyer-facing parts of one public product page (Gumroad's Inertia page data), or None when missing."""
+-    match = DATA_PAGE_RX.search(str(page or ''))
+-    if not match:
++    text = str(page or '').lstrip()
++    match = None if text.startswith('{') else DATA_PAGE_RX.search(text)
++    if not match and not text.startswith('{'):
+         return None
+-    try:
+-        product = json.loads(html.unescape(match.group(1))).get('props', {}).get('product') or {}
++    try:   # T5-K-1: the product's public .json address holds the same fields as the page data
++        product = json.loads(html.unescape(match.group(1))).get('props', {}).get('product') or {} if match else json.loads(text)
+     except (ValueError, AttributeError):
+         return None
+     if not isinstance(product, dict) or not product.get('name'):
+@@ -95,9 +96,14 @@ def check(rows, fetch, now=None, samples=None, aids=None):
+     for row in rows[:MAX_PAGES]:
+         url = str(row.get('short_url') or row.get('url') or '')
+         try:
+-            facts = page_facts(fetch(url)) if url.startswith('https://') else None
++            facts = page_facts(fetch(__import__('robot_visits').json_url(url) or url)) if url.startswith('https://') else None
+         except (OSError, ValueError):
+             facts = None
++        if facts is None and url.startswith('https://'):   # no data address: read the page itself
++            try:
++                facts = page_facts(fetch(url))
++            except (OSError, ValueError):
++                facts = None
+         aid = next((aids[c] for c in (_code(url), str(row.get('custom_permalink') or ''), str(row.get('permalink') or ''))
+                     if c in aids), None)
+         twins = [i for i in names.get(' '.join(str(row.get('name') or '').lower().split()), []) if i != str(row.get('id'))]
+diff --git a/tests/test_q2_a1_store_health.py b/tests/test_q2_a1_store_health.py
+index ebffaf91..d50d05ae 100644
+--- a/tests/test_q2_a1_store_health.py
++++ b/tests/test_q2_a1_store_health.py
+@@ -38,8 +38,15 @@ class StoreHealth(unittest.TestCase):
+         self.fetched.append(url)
+         if url.endswith("/robots.txt"):
+             return "User-agent: *\nAllow: /\n"
+-        if url not in self.pages:
++        page = url[:-5] if url.endswith(".json") else url
++        if page not in self.pages:
+             raise OSError("404")
++        if page != url:   # T5-K-1: the public data address holds the same product fields as the page
++            import html
++            import json
++            import re
++            data = html.unescape(re.search(r'data-page="([^"]+)"', self.pages[page])[1])
++            return json.dumps(json.loads(data)["props"]["product"])
+         return self.pages[url]
+ 
+     def run_check(self, now=NOW):
+@@ -60,7 +67,8 @@ class StoreHealth(unittest.TestCase):
+         self.assertNotIn("year", groups)          # no past year on 17 Dec
+         self.assertNotIn("page", groups)          # every page opened
+         self.assertNotIn("sample", groups)        # no sample links saved in this db
+-        self.assertEqual(len(self.fetched), 21)   # one GET per product page, nothing else
++        self.assertEqual(len(self.fetched), 21)   # one GET per product, nothing else
++        self.assertTrue(all(url.endswith(".json") for url in self.fetched))   # T5-K-1: no product page is opened
+         self.assertIsNotNone(self.run_check())
+         self.assertEqual(len(self.fetched), 21)   # once a day
+ 

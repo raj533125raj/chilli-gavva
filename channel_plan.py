@@ -379,6 +379,10 @@ def run(db_path=None, now=None, products_dir=None, send=None, send_album=None, e
     if item is None:
         return None
     text = caption(item)
+    if item['kind'] == 'product':
+        import gumroad_offers
+        offer = gumroad_offers.mention(int(item['ref'].split(':')[1]), db_path, now)   # T5-I-1
+        text += '\n' + offer if offer else ''
     if len(text) > 1000:                                         # Telegram's picture text limit is 1024
         return None
     env = {} if guardrails._TEST_DATABASE is not None and env is None else env
