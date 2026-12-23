@@ -17,8 +17,11 @@ class JanuaryQueueTests(unittest.TestCase):
             db = str(Path(tmp) / 'robot.db')
             now = dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)
             ids = queue.run(db, now)
+            self.assertEqual(len(ids), 2)       # S1-A-2: one decision day approves two; four at once lost two of them
+            self.assertEqual(queue.run(db, now + dt.timedelta(hours=3)), [])
+            ids += queue.run(db, now + dt.timedelta(days=1))
             self.assertEqual(len(ids), 4)
-            self.assertEqual(queue.run(db, now + dt.timedelta(days=1)), [])
+            self.assertEqual(queue.run(db, now + dt.timedelta(days=2)), [])
             self.assertEqual(queue.run(db, dt.datetime(2027, 1, 15)), [])
             for aid, row in zip(ids, queue.PRODUCTS):
                 saved = guardrails.get_approval(aid, db)

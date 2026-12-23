@@ -117,8 +117,28 @@ def candidates(facts):
         if buyer:
             with_buyer.append(f"{base} for {buyer}")
         plain.append(base)
-    out = [re.sub(r"\s+", " ", t).strip() for t in qualified + with_buyer + plain]
-    return list(dict.fromkeys(fix_acronyms(t) for t in out))   # P2-A-2: "Saas" -> "SaaS"
+    named = [full_name(facts)]
+    out = [re.sub(r"\s+", " ", t).strip() for t in named + qualified + with_buyer + plain if t]
+    return list(dict.fromkeys(natural_title(fix_acronyms(t)) for t in out))   # P2-A-2: "Saas" -> "SaaS"
+
+
+def full_name(facts):
+    """S1-A-2: the pack's whole own name when its file name is that same name cut short ("homeowners-room-by-room-
+    declutter" of "Homeowners Room By Room Declutter Planner"). "" for any other pack: its files name it."""
+    name = re.split(r"\s+[–—-]\s+|[:(|]", facts.get("product_name") or "", maxsplit=1)[0].strip()
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    main = [re.sub(r"-(?:monday|sunday)-start$", "", file_facts._base_stem(f).lower()) for f in facts.get("buyer_files", [])]
+    if not name or not main or not PRODUCT_NOUNS.search(name):
+        return ""
+    if len(set(main)) != 1 or not slug.startswith(main[0] + "-") or len(main[0]) < 12:
+        return ""
+    words = format_word(facts).split()
+    missing = [w for w in words if w.lower() not in name.lower().split()]
+    # "Habit Tracker Printable" -> "... Printable PDF"; a planner that says no format word at all stays short.
+    if missing and (words == ["Spreadsheet"] or len(missing) < len(words)) and len(" ".join([name] + missing)) <= 60:
+        thing, sep, buyer = name.partition(" for ")
+        name = f"{thing} {' '.join(missing)}{sep}{buyer}"
+    return _title_case(name)
 
 
 def fix_acronyms(title):
@@ -172,6 +192,31 @@ PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|wo
 SHARED_OPENINGS = {
     "scattered records make your next financial check harder than it needs to be.",
 }
+
+
+def natural_title(title):
+    """The same words in the order a person writes them: "Writers Chapter Draft Planner" -> "Chapter Draft Planner for
+    Writers"; a buyer that is named again later is dropped from the front. No word is added except "for"."""
+    title = re.sub(r"\s+", " ", str(title or "")).strip()
+    front = re.match(FRONT_ORDER, title)
+    if not front:
+        return title
+    buyer, rest = front.group(1).strip(), front.group(2).strip()
+    stems = BUYER_STEMS.get(buyer.split()[-1].lower(), buyer.split()[-1].lower().rstrip("s"))
+    if re.search(r"(?i)\b(?:" + stems + r")s?\b", rest):
+        return rest
+    if re.search(r"(?i)\bfor\b", rest) or len(rest.split()) < 2:
+        return title
+    head, sep, tail = rest.partition(" - ")
+    return f"{head} for {buyer}{sep}{tail}"
+
+
+BUYER_STEMS = {"families": "family|families", "freelancers": "freelance|freelancer"}
+FRONT_ORDER = re.compile(r"(?i)^((?:(?:job|etsy|online|craft|pet|small business|remote|engaged|busy|new|college|career)\s+)?"
+                         r"(?:families|parents|moms|dads|freelancers|applicants|students|teachers|creators|couples|homeowners|"
+                         r"renters|seniors|nurses|coaches|entrepreneurs|adults|travelers|managers|musicians|owners|sellers|"
+                         r"makers|artists|designers|writers|seekers|workers|consultants|photographers|developers|graduates|"
+                         r"changers|accountants|beginners))\s+(.+)$")
 
 
 def title_shape(title):
@@ -400,7 +445,11 @@ def gate(name, description, pack_or_zip, live=(), exclude_id=None, sample=False)
         return [f"buyer files chadavaledu: {error}"]   # cannot prove the text: hold
     text = str(description or "")
     if sample:
+        paid = re.search(r"(?is)<p>\s*Full version:.*?<a\b[^>]*>(.*?)</a>", text)
         text = re.sub(r"(?is)<p>\s*Full version:.*?</p>", "", text)
+        # S1-A-2: "a preview of <paid pack's exact name>" names the paid pack, it does not say the sample holds it.
+        if paid and len(paid.group(1).strip()) >= 8:
+            text = text.replace(paid.group(1).strip(), "the full pack")
     others = [r for r in live if str(r.get("id")) != str(exclude_id or "")]
     title_facts = _paid_pack_facts(target) if sample else None
     return check(str(name or ""), text, facts, others, title_facts=title_facts) + file_name_problems(facts)

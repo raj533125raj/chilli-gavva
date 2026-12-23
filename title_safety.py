@@ -72,7 +72,11 @@ _STORE_PHRASE_RX = re.compile(
 
 def _is_brand_match(m):
     """'Word' is a brand only with a capital W (never 'a 500-word bio')."""
-    return m.group(1).lower() != "word" or m.group(1) == "Word"
+    if m.group(1).lower() != "word":
+        return True
+    # S1-A-2: "Word Count Log" is a writer's own tab, not the app; removing "Word" parked a finished pack.
+    return m.group(1) == "Word" and not re.match(r"(?i)[ -](?:counts?|goals?)\b",
+                                                 m.string[m.end():m.end() + 12])
 
 
 def brand_role(text, m):

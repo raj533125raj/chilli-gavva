@@ -20,6 +20,7 @@ pass / fail is logged; /health shows each stage's pass rate over the last 7 days
 from __future__ import annotations
 
 import datetime as dt
+import re
 
 import guardrails
 
@@ -87,6 +88,15 @@ def unpark(aid, db_path=None, stage=None):
                      + (" AND stage=?" if stage else ""), (MAX_TRIES - 1, aid) + ((stage,) if stage else ()))
 
 
+def _error_words(exc):
+    """Our own gates (Listing gate, Truth gate, Pack gate) say why; any other error keeps only its type."""
+    import secret_guard
+    text = " ".join(str(exc).split())
+    if isinstance(exc, ValueError) and re.match(r"(?:Listing|Truth|Pack) gate: \S", text):
+        return secret_guard.scrub_text(text)[:200]
+    return type(exc).__name__
+
+
 def gate(aid, stage, maker, checker, fixer=None, db_path=None, now=None):
     """Run maker -> checker; on FAIL fixer(output, reasons) makes the next try. Stops at MAX_TRIES fails in
     total (earlier runs count) and parks the pack. Returns (output or None, state, reasons)."""
@@ -102,7 +112,7 @@ def gate(aid, stage, maker, checker, fixer=None, db_path=None, now=None):
             output = make()
             ok, reasons = checker(output)
         except Exception as exc:
-            output, ok, reasons = None, False, [f"{type(exc).__name__}"]
+            output, ok, reasons = None, False, [_error_words(exc)]
         reasons = [str(r) for r in (reasons or [])]
         state = record(aid, stage, ok, "; ".join(reasons[:2]), db_path, now)
         if ok:

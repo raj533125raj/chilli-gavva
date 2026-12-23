@@ -16,7 +16,7 @@ import re
 
 import guardrails
 
-PICK = 3
+PICK = 3             # a night's ideas; supply.PICK_SHORT while the shelf is short (S1-A-2)
 ASK_FOR = 8
 _STOP = {"the", "and", "for", "with", "a", "an", "of", "to", "in", "on", "who", "your", "you", "that", "their",
          "google", "sheets", "sheet", "template", "printable", "notion", "pdf", "simple", "tracker", "planner"}
@@ -79,17 +79,40 @@ def _history(conn, agent):
     """Ideas this agent already worked on (from the task queue), so old runs count as done too."""
     ideas = []
     try:
-        rows = conn.execute("SELECT payload FROM tasks WHERE kind IN ('research', 'draft')").fetchall()
+        rows = conn.execute("SELECT payload, COALESCE(result, '') FROM tasks WHERE kind IN ('research', 'draft') "
+                            "ORDER BY id").fetchall()
     except Exception:
         return ideas
-    for (payload,) in rows:
+    for payload, result in rows:
         try:
             parts = split_topic(json.loads(payload or "{}").get("topic", ""))
         except ValueError:
             continue
         if parts and parts[0] == agent:
-            ideas.append(parts[1])
+            if '"released": true' in result:   # S1-A-2: given back unwritten, so its earlier steps are not "done" either
+                ideas = [idea for idea in ideas if idea != parts[1]]
+            else:
+                ideas.append(parts[1])
     return ideas
+
+
+def release(topic, db_path=None, later=False):
+    """Give one picked idea back to its pool ('used' -> 'new'). True only when a pool row really changed.
+
+    later=True puts it behind the other new ideas of its niche."""
+    import topic_identity
+    parts = split_topic(topic)
+    if not parts:
+        return False
+    with connect(db_path) as conn:
+        for niche, idea in conn.execute("SELECT niche, idea FROM niche_topics WHERE status = 'used'").fetchall():
+            if parts[1] in (idea, normalize_topic(topic_identity.idea(idea))):
+                if later:
+                    conn.execute("UPDATE niche_topics SET ts = ? WHERE niche = ? AND idea = ?",
+                                 (datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), niche, idea))
+                return bool(conn.execute("UPDATE niche_topics SET status = 'new', used_ts = NULL WHERE niche = ? AND idea = ? "
+                                         "AND status = 'used'", (niche, idea)).rowcount)
+    return False
 
 
 def done_topics(niche, db_path=None, agent=None):
@@ -129,8 +152,8 @@ def _ask(llm, prompt):
         return None
 
 
-def fresh_tasks(recipe, db_path=None, llm=None, now=None):
-    """Return up to 3 research tasks with topics never used before, or None when the recipe is not a
+def fresh_tasks(recipe, db_path=None, llm=None, now=None, pick=PICK):
+    """Return up to `pick` (3) research tasks with topics never used before, or None when the recipe is not a
     niche recipe in the usual format (then its fixed tasks are used as before)."""
     tasks = [t for t in recipe.get("tasks", []) if t.get("kind") == "research"]
     parsed = [split_topic(t.get("payload", {}).get("topic", "")) for t in tasks]
@@ -162,7 +185,7 @@ def fresh_tasks(recipe, db_path=None, llm=None, now=None):
         return sorted(ideas, key=lambda idea: buying.index(idea) if idea in buying else len(buying))
 
     pool = available()
-    if len(pool) < PICK and llm is not None:
+    if len(pool) < pick and llm is not None:
         known = [r[0] for r in conn.execute("SELECT idea FROM niche_topics WHERE niche = ?", (niche,))] + done
         reply = _ask(llm, suggest_prompt(agent, recipe.get("description", niche), done)) or ""
         for line in reply.splitlines():
@@ -176,7 +199,7 @@ def fresh_tasks(recipe, db_path=None, llm=None, now=None):
         pool = available()
     picked = []
     for idea in pool:
-        if len(picked) == PICK:
+        if len(picked) == pick:
             break
         if any(similar(idea, p) for p in picked):
             continue

@@ -49,7 +49,8 @@ PRODUCT_TYPES = {
 }
 _BUYER_PREFERRED = re.compile(r"(?i)\b(parents|families|freelancers|creators|teachers|students|couples|"
                               r"job seekers|adults|owners|sellers|writers|designers|coaches|nurses|travelers|"
-                              r"entrepreneurs|managers|artists|tutors|caregivers|beginners)\b")
+                              r"entrepreneurs|managers|artists|tutors|caregivers|beginners|homeowners|renters|seniors|remote workers|"
+                              r"photographers|consultants|accountants|developers|musicians|graduates)\b")
 
 
 def _source(pack):

@@ -97,7 +97,9 @@ def rule_candidates(pack, kind, base_title=""):
              f"{buyer} {keyword} Pack"]
     if kind == "digital_planner":
         found.insert(2, f"{buyer} Hyperlinked {keyword}")
-    return [t for t in dict.fromkeys(_title_case(_clean(t)) for t in found) if t]
+    import listing_truth   # S1-A-2: also in the order a person writes ("... for Writers")
+    found = [_title_case(_clean(t)) for t in found]
+    return [t for t in dict.fromkeys(found[:1] + [listing_truth.natural_title(t) for t in found] + found[1:]) if t]
 
 
 def ai_candidates(llm, kind, base_title, buyer, keyword, n=3):
@@ -122,6 +124,12 @@ def ai_candidates(llm, kind, base_title, buyer, keyword, n=3):
     return out[:n]
 
 
+def _names_buyer(title, buyer):
+    import listing_truth
+    stem = listing_truth.BUYER_STEMS.get(buyer.casefold(), re.escape(buyer.casefold()))
+    return bool(re.search(r"\b(?:" + stem + r")", title.casefold()))
+
+
 def score(title, pack, kind, buyer, terms):
     """(points, reasons). points 0 = out."""
     import buyer_check
@@ -140,10 +148,12 @@ def score(title, pack, kind, buyer, terms):
     import title_truth
     truth = title_truth.truth_reasons(title, pack)
     reasons += truth
+    import listing_truth   # S1-A-2: a title the listing gate refuses must not win (finished packs were held for it)
+    reasons += listing_truth.title_shape(title)
     if title_truth.core_nouns(pack):
         # CSB-1: the real core noun replaces the store type's keyword (a 'resume' type pack of social media
         # templates must not need the word Resume); still buyer + product in at most 6 words.
-        if len(re.findall(r"[\w'-]+", title)) > 6 or buyer.casefold() not in title.casefold():
+        if len(re.findall(r"[\w'-]+", title)) > 6 or not _names_buyer(title, buyer):
             reasons.append("buyer check: buyer + product in 6 words")
     elif not buyer_check.short_title(title, kind, buyer):
         reasons.append("buyer check: buyer + product in 6 words")
@@ -158,7 +168,7 @@ def score(title, pack, kind, buyer, terms):
     import draft_titles as dtl
     if any(dtl.FORMAT.fullmatch(w) for w in re.findall(r"[a-z]+", " ".join(words[:4]))):
         points += 6
-    if words and words[0].rstrip("s") == buyer.lower().rstrip("s"):
+    if low.endswith(" for " + buyer.lower()) or words and words[0].rstrip("s") == buyer.lower().rstrip("s"):
         points += 6
     return max(1, points), [f"terms: {', '.join(hits[:5])}" if hits else "no bank terms"]
 
@@ -173,12 +183,30 @@ def cowork_picks(pack, aid, excluded_titles=()):
         return []
 
 
+def _full_name_pick(pack, kind, buyer, terms, excluded_titles=()):
+    """The pack's own full name in natural order (<= 60 characters) when every other title rule passes it."""
+    import file_facts
+    import listing_truth
+    try:
+        facts = file_facts.read(pack)
+    except (OSError, ValueError, KeyError):
+        return None
+    title = listing_truth.natural_title(listing_truth.full_name(facts))
+    if not title or len(title) > 60 or listing_truth.wrong_words(title, facts) \
+            or title.casefold() in {str(t).casefold() for t in excluded_titles}:
+        return None
+    reasons = [r for r in score(title, pack, kind, buyer, terms)[1] if r != "buyer check: buyer + product in 6 words"
+               and not r.startswith(("terms:", "no bank terms"))]
+    return None if reasons else {"title": title, "points": 99, "reasons": ["own full name, truth-gated"]}
+
+
 def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, excluded_titles=()):
     """Score 5 candidates; return {'A', 'B', 'scores': [{title, points, reasons}]} and log it privately.
     A is None when no candidate passes (the caller keeps its own checked title)."""
     import buyer_check
     import selltest_listings
     import title_truth
+    from listing_truth import natural_title
     pack = Path(pack)
     staged, buyer = buyer_check.title_choice(pack, kind)
     keyword = selltest_listings.PROFILES.get(kind, ("Digital Pack",))[0]
@@ -196,6 +224,10 @@ def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, exclud
         return {"title": title, "points": points, "reasons": reasons}
     # The 5 candidates: every AI idea (up to 3) + the strongest rule titles (the current title always stays in).
     rule_rows = [scored(t) for t in rules]
+    passed = [r for r in rule_rows if r["points"]]
+    natural = [r for r in passed if r["title"] == natural_title(r["title"])]
+    if len(natural) >= 2:   # "Adults Budget Template" only stands in when fewer than two natural titles pass
+        rule_rows = rule_rows[:1] + [r for r in rule_rows[1:] if r in natural or not r["points"]]
     keep = [rule_rows[0]] + sorted(rule_rows[1:], key=lambda r: -r["points"])
     rows = ([scored(t) for t in ideas] + keep)[:N_CANDIDATES]
     if rule_rows[0] not in rows:
@@ -207,7 +239,13 @@ def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, exclud
         top = [{"title": t, "points": 100 - i, "reasons": ["cowork short title, truth-gated"]}
                for i, t in enumerate(picks[:2])]
         rows = top + [r for r in rows if r["title"] not in picks][:N_CANDIDATES - len(top)]
-    ranked = sorted((r for r in rows if r["points"] > 0), key=lambda r: (-r["points"], len(r["title"]), r["title"]))
+    full = _full_name_pick(pack, kind, buyer, terms, excluded_titles)
+    if full and not picks:   # S1-A-2: the pack's own whole name beats a cut one ("Home Day Planner")
+        rows = [full] + [r for r in rows if r["title"] != full["title"]][:N_CANDIDATES - 1]
+        if rule_rows[0]["title"] not in [r["title"] for r in rows]:
+            rows[-1] = rule_rows[0]          # the current title always stays in the log
+    ranked = sorted((r for r in rows if r["points"] > 0), key=lambda r: (-r["points"], r["title"] != natural_title(r["title"]),
+                                                                      len(r["title"]), r["title"]))
     result = {"A": ranked[0]["title"] if ranked else None, "B": ranked[1]["title"] if len(ranked) > 1 else None,
               "scores": rows}
     stamp = (now or dt.datetime.now(dt.timezone.utc)).isoformat(timespec="seconds")

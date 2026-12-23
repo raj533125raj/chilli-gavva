@@ -148,7 +148,39 @@ def run_slot(slot, dry_run=False, db_path=None, today=None):
     path = os.path.join(recipe_runner.RECIPES_DIR, recipe_name + ".yaml")
     if not os.path.exists(path):
         return {"error": f"recipe not found: {path}"}
-    return recipe_runner.run_recipe(path, db_path=db_path, dry_run=dry_run)
+    import supply
+    pick = None if dry_run or not slot.get("rotate") else supply.tonight(db_path)
+    if pick == 0:
+        return {"skipped": True, "name": recipe_name, "reason": "enough ideas already wait in the queue"}
+    if pick is None:
+        return recipe_runner.run_recipe(path, db_path=db_path, dry_run=dry_run)
+    # S1-A-2: a short shelf starts more ideas; a niche with too few new ideas is topped up from the next niche in turn.
+    result = recipe_runner.run_recipe(path, db_path=db_path, pick=pick)
+    for name in _next_niches(slot, recipe_name):
+        missing = pick - len(result.get("enqueued", []))
+        if missing <= 0:
+            break
+        path = os.path.join(recipe_runner.RECIPES_DIR, name + ".yaml")
+        if not _niche_on(name, db_path) or not os.path.exists(path):
+            continue
+        more = recipe_runner.run_recipe(path, db_path=db_path, pick=missing)
+        result.setdefault("enqueued", []).extend(more.get("enqueued", []))
+        result.setdefault("topped_up", []).append(name)
+    return result
+
+
+def _niche_on(name, db_path=None):
+    try:
+        import tg_settings
+        return tg_settings.is_niche_enabled(name, ctx_or_db=db_path)
+    except Exception:
+        return False   # the owner's switch cannot be read: no extra niche
+
+
+def _next_niches(slot, recipe_name):
+    names = [n.strip() for n in slot.get("rotate", "").split(",") if n.strip()]
+    start = names.index(recipe_name) + 1 if recipe_name in names else 0
+    return [n for n in names[start:] + names[:start] if n != recipe_name]
 
 
 def run_now(slot_name=None, dry_run=False, db_path=None):

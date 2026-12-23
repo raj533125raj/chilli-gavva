@@ -59,8 +59,9 @@ def queue(db_path=None, now=None):
     import seasonal_queue
     import workforce
     year = seasonal_queue.season_year(now)
-    if year is None or not pipeline._allowed(db_path):
-        return None
+    import supply
+    if year is None or not pipeline._allowed(db_path) or not supply.room_today(db_path, now, spare=0):
+        return None   # S1-A-2: today's decision day is full; the planner comes on another day
     workforce.connect(db_path).close()
     stamp = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
     with guardrails.connect(db_path) as conn:

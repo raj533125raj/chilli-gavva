@@ -155,6 +155,11 @@ def _get_recent_drafts(db_path: Optional[str] = None, limit: int = 30) -> List[D
         return []
 
 
+# S1-A-2: "records for 2027", "for days 1 to 31" and "for personal use only" name a date or the license, never a
+# buyer. They cost good January Drafts 25 points ("Same audience phrase as 3+ recent drafts ('2027')").
+_NOT_AN_AUDIENCE = re.compile(r"\d|^(?:your |their )?(?:own |personal )+(?:use|records?)\b")
+
+
 def _extract_audience_phrases(text: str) -> List[str]:
     """Extract candidate audience phrases (e.g., 'for remote creators', 'target: freelancers')."""
     if not text:
@@ -170,7 +175,7 @@ def _extract_audience_phrases(text: str) -> List[str]:
         clean = m.strip().lower()
         # Remove trailing words like 'who', 'that', 'with'
         clean = re.sub(r"\s+(?:who|that|which|with|to|in|and)\b.*$", "", clean).strip()
-        if len(clean) >= 4 and len(clean.split()) <= 4:
+        if len(clean) >= 4 and len(clean.split()) <= 4 and not _NOT_AN_AUDIENCE.search(clean):
             phrases.append(clean)
     return phrases
 
@@ -525,7 +530,8 @@ def check_draft(
 
     # 1. Run rule-based rubric evaluation first to obtain baseline score & sub-scores
     if recent_drafts is None and db_path:
-        recent_drafts = _get_recent_drafts(db_path)
+        # S1-A-2: the Draft under review is already saved; it is not one of the "3+ recent drafts" it is compared with.
+        recent_drafts = [d for d in _get_recent_drafts(db_path) if d["payload"].strip() != draft_text.strip()]
 
     rule_result = rule_based_fallback(draft_text, topic=topic, recent_drafts=recent_drafts, db_path=db_path)
     rule_score = rule_result["score"]

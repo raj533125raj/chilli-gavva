@@ -158,7 +158,26 @@ def _links(members, db_path):
     return out
 
 
+def _short_name(title):
+    """What one pack is, without its buyer and file words: "Wedding Budget Spreadsheet for Couples" -> "Wedding Budget"."""
+    import listing_truth
+    words = re.split(r"\s+(?:for|with|in)\s+|\s+-\s+|[:,(]", listing_truth.natural_title(title), maxsplit=1)[0].split()
+    drop = {"spreadsheet", "template", "templates", "printable", "pdf", "workbook", "sheet", "pack"}
+    while len(words) > 1 and words[-1].lower() in drop:
+        words.pop()
+    return " ".join(words)
+
+
 def title_for(label, members):
+    # S1-A-2: "Budget Bundle: 3 Packs in One Download" and "Planner Bundle: 3 Packs ..." differ by one word, so the
+    # second bundle never passed the same-title check. A buyer group's bundle is named by what is inside.
+    if label in {row[1] for row in BUYERS}:
+        inside = list(dict.fromkeys(n for n in (_short_name(getattr(m, "name", "")) for m in members) if n))
+        for take in (len(inside), 2, 1):
+            more = len(members) - take
+            title = f"{label} Bundle: " + (" + ".join(inside[:take]) + (f" + {more} More" if more else ""))
+            if inside[:take] and take <= len(inside) and len(title) <= 70:
+                return title
     return f"{label} Bundle: {len(members)} Packs in One Download"
 
 

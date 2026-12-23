@@ -22,7 +22,7 @@ LOG = logging.getLogger("claim_check")
 NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
            "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
            "twenty": 20, "thirty": 30, "fifty": 50, "hundred": 100, "a dozen": 12, "single": 1}
-_NUM = r"(\d{1,3}|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + r")"
+_NUM = r"((?<!\d)\d{1,3}|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + r")"
 COUNT_RX = re.compile(_NUM + r"\s+(?:[\w-]+\s+){0,3}?(templates?|files?|documents?|tabs?|sheets?|worksheets?|"
                       r"(?<!pack )(?<!product )(?<!store )(?<!sales )(?<!listing )(?<!profile )(?<!landing )pages?|"
                       r"designs?|layouts?|spreadsheets?|workbooks?)\b", re.I)
@@ -127,6 +127,8 @@ def claims(sentence, facts, policy):
         if not count_ok:
             reasons.append(f"count not in files: {m.group(0)}")
     formats = set(facts.get("formats", []))
+    # S1-A-2: files inside the pack's own ZIP file (family_budget-csv-tabs.zip) are really in the download.
+    formats |= {name.rsplit(".", 1)[-1].lower() for names in (facts.get("nested") or {}).values() for name in names if "." in name}
     for fmt, rx in FORMAT_WORDS.items():
         for m in re.finditer(rx, low):
             # "export to PDF", "open in a PDF reader": the buyer's own app, not a file we promise.

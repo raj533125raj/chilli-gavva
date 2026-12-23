@@ -66,7 +66,7 @@ class RunSlotTests(unittest.TestCase):
         self._orig_full = scheduler._queue_full
         self._orig_run = recipe_runner.run_recipe
         self.calls = []
-        recipe_runner.run_recipe = lambda path, db_path=None, dry_run=False: (
+        recipe_runner.run_recipe = lambda path, db_path=None, dry_run=False, pick=None: (
             self.calls.append(os.path.basename(path)) or {"name": "x", "enqueued": [], "errors": []})
 
     def tearDown(self):
@@ -75,6 +75,9 @@ class RunSlotTests(unittest.TestCase):
 
     def test_runs_todays_niche(self):
         scheduler._queue_full = lambda db_path=None: False
+        import supply   # S1-A-2: an empty shelf adds the next niche too (tests/test_s1_a_supply.py); this is the full-shelf night
+        real, supply.tonight = supply.tonight, lambda db_path=None: None
+        self.addCleanup(setattr, supply, "tonight", real)
         scheduler.run_slot(ROTATING, today=MONDAY + datetime.timedelta(days=2))
         self.assertEqual(self.calls, ["niche_adhd_planners.yaml"])
 
