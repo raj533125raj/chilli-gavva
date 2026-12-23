@@ -330,7 +330,10 @@ class FakeGumroad:
     def create_product(self, **kw):
         code = kw['permalink']
         self.products[code] = {'id': code, 'name': kw['name'], 'published': False, 'custom_permalink': code,
-                               'short_url': 'https://gumroad.com/l/' + code, 'description': kw.get('description', '')}
+                               'short_url': 'https://gumroad.com/l/' + code, 'description': kw.get('description', ''),
+                               'price': kw.get('price'), 'currency': kw.get('currency'), 'tags': list(kw.get('tags') or [])[:5],
+                               'custom_summary': kw.get('summary', ''), 'covers': [], 'thumbnail_url': None,
+                               'files': [{'id': code, 'name': 'product.zip', 'size': 1, 'filetype': 'zip'}]}
         return dict(self.products[code])
 
     def get_product(self, pid):
@@ -350,6 +353,14 @@ class FakeGumroad:
 
     def add_cover(self, *a):
         pass
+
+    def upload_image(self, pid, path, thumbnail=False):
+        product = self.products[pid]
+        if thumbnail:
+            product['thumbnail_url'] = f'https://files.example.com/{pid}/thumbnail.jpg'
+        else:
+            covers = product.get('covers') or []
+            product['covers'] = covers + [{'type': 'image', 'url': f'https://files.example.com/{pid}/{len(covers)}-{Path(path).name}'}]
 
     def update_listing(self, pid, **fields):
         self.products[pid].update(fields)
@@ -602,6 +613,8 @@ def simulate(days=14, seed=7, mode='good', runs=3, down_days=(5, 6), log=None, k
             out['days'].append(row)
             if log:
                 log(row)
+        if keep:
+            (root / 'shop.json').write_text(json.dumps(shop.products))
         out['why'] = rejects(db)
         out['stuck'] = stuck(db)
         out['holds'] = holds(db)

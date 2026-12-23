@@ -67,6 +67,15 @@ def validate(folder):
     return folder
 
 
+def short_name(name,limit):
+    """S1-B-2: whole words only, never ending in a joining word ("... Spreadsheet for F" was live)."""
+    name=' '.join(str(name).split())
+    if len(name)<=limit:return name
+    words=name[:limit+1].rsplit(' ',1)[0].split()
+    while len(words)>1 and words[-1].lower() in ('for','and','with','of','in','to','the','a','an','by','on','or','-','&'):words.pop()
+    return ' '.join(words).rstrip(' ,:-')[:limit]
+
+
 def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,compact=False):
     import sell_ready
     import tg_listed
@@ -89,7 +98,7 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
     full_title=full_copy[selltest.title_variant(aid,db_path)]
     import sample_tab   # CUE-1: one real tab from the paid workbook (Cowork J-1 spec parents only)
     tab=sample_tab.tab_for(link) if compact else ''
-    fingerprint=hashlib.sha256(('sample-copy-v4-howto'+str(compact)+full_title+link+('|tab-v1:'+tab if tab else '')).encode())
+    fingerprint=hashlib.sha256(('sample-copy-v5-name'+str(compact)+full_title+link+('|tab-v1:'+tab if tab else '')).encode())
     for path in sorted(source.iterdir()):
         if path.is_file() and not path.is_symlink() and path.suffix.lower() in ('.pdf','.xlsx','.docx','.html'):
             fingerprint.update(path.name.encode());fingerprint.update(path.read_bytes())
@@ -123,9 +132,9 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
         with Image.open(stage/'preview-1.png') as image:
             cover=image.convert('RGB');draw=ImageDraw.Draw(cover)
             draw.rectangle((0,0,1280,90),fill='#264b49')
-            draw.text((40,22),'FREE SAMPLE - '+pack['title'][:52],fill='white',font=mockups.font('bold',26))
+            draw.text((40,22),'FREE SAMPLE - '+short_name(pack['title'],52),fill='white',font=mockups.font('bold',26))
             cover.save(stage/'cover.png','PNG');ImageOps.fit(cover,(600,600)).save(stage/'thumbnail.png','PNG')
-        title=('Free sample: '+pack['title'][:43]+' - Preview PDF')[:80]
+        title='Free sample: '+short_name(pack['title'],53)+' - Preview PDF'
         description=('Not sure whether this layout fits your needs? Try three real content pages from '+pack['title']+'. This free sample contains a four-page PDF: '
                      'three product content previews followed by a page naming the full version. Download and unzip the files, '
                      'open sample.pdf in a PDF reader, and read the included guide. Workbook and HTML products are shown as rendered '

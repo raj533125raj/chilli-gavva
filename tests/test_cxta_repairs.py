@@ -59,7 +59,7 @@ class Repairs(unittest.TestCase):
         before=copy.deepcopy(self.remote)
         self.assertEqual(repairs.run(self.db,self.root,NOW,self.client),['p1','p2','p3'])
         self.assertEqual(repairs.run(self.db,self.root,NOW,self.client),[])
-        self.assertEqual(repairs.evening_line(self.db,NOW),'Shop check: 3/12 ready, 3 ee roju sari chesanu')
+        self.assertEqual(repairs.evening_line(self.db,NOW),'Shop check: 3/12 ready (preview pictures takkuva: 9), 3 ee roju sari chesanu')
         for pid,p in self.remote.items():
             self.assertEqual(repairs.invariant(p),repairs.invariant(before[pid]))
             if pid in ('p1','p2','p3'):   # CTE-1: duplicate live text is rebuilt from the real files, sample link kept
@@ -88,7 +88,7 @@ class Repairs(unittest.TestCase):
         repairs.run(self.db,self.root,NOW,self.client)
         self.assertEqual(self.client.update_listing.call_count,count)
         self.assertEqual(self.client.upload_image.call_count,1)
-        self.assertEqual(repairs.evening_line(self.db,NOW),'Shop check: 0/12 ready, 0 ee roju sari chesanu; 1 update confirm kaaledu')
+        self.assertEqual(repairs.evening_line(self.db,NOW),'Shop check: 0/12 ready (preview pictures takkuva: 12), 0 ee roju sari chesanu; 1 update confirm kaaledu')
 
     def test_switch_off_after_metadata_stops_images(self):
         self.client.update_listing.side_effect=lambda *a,**k:auto.put('owner_off',True,self.db)
