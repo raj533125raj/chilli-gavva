@@ -121,7 +121,7 @@ def list_recipes() -> list[dict]:
     return out
 
 
-def run_recipe(path: str, db_path=None, dry_run: bool = False, llm=None) -> dict:
+def run_recipe(path: str, db_path=None, dry_run: bool = False, llm=None, pick=None) -> dict:
     """Load recipe from path and enqueue its tasks. Returns summary dict.
 
     Niche recipes (name starts with "niche_") take fresh, never-used topics from the niche topic pool
@@ -146,7 +146,8 @@ def run_recipe(path: str, db_path=None, dry_run: bool = False, llm=None) -> dict
         import niche_topics
         import workforce
         fresh = niche_topics.fresh_tasks(recipe, db_path=db_path,
-                                         llm=llm if llm is not None else workforce.default_llm(db_path))
+                                         llm=llm if llm is not None else workforce.default_llm(db_path),
+                                         pick=pick or niche_topics.PICK)
         if fresh is not None:
             tasks = fresh
             if not tasks:

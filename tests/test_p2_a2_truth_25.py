@@ -69,22 +69,20 @@ class TwentyFiveTrue(unittest.TestCase):
             lines.append(repairs.truth_evening_line(self.db, self.day(n)))
         visible = p2_live25.visible_ids()
         first = list(dict.fromkeys(order))                               # a bundle is written again after members
-        self.assertEqual(set(first[:len(visible)]), visible)             # every store-page product before any other
+        # S1-D: pages with a promise nobody keeps (57, 58) go first; then every store-page product before any other
+        urgent = {"p57", "p58"}
+        self.assertEqual(first[0], "p57")
+        self.assertEqual(set(first[:len(visible | urgent)]), visible | urgent)
         self.assertEqual(lines[0], "3 listings sari chesanu; Listings truth fix: 7/25 (/fixes)")
-        # the robot alone: 24/25. pack-110 ("Income" is a word the robot never writes in a title) waits for the
-        # owner as ONE /todo title item, never as a stuck queue.
-        self.assertEqual(lines[-1], "Listings truth fix: 24/25 (/fixes)")
-        todo = {i["aid"]: i for i in auto.get(repairs.STORE_TODO_KEY, [], self.db) if i["what"] == "title"}
-        self.assertEqual(set(todo), {110})
-        self.assertIn("Freelancer Income Log Spreadsheet for Small Online Shops", todo[110]["click"])
-        left = {r["id"]: r["reason"] for r in repairs.truth_progress(self.db)["left"]}
-        self.assertEqual(left, {"p110": "title: owner /todo lo (Gumroad lo peru marchandi)"})
-        # the owner renames both on Gumroad (the /todo clicks); the next guarded run confirms 25/25 once
-        self.remote["p110"]["name"] = "Freelancer Income Log Spreadsheet for Small Online Shops"
+        # S1-C-1: the robot alone reaches 25/25. pack-110 is an income log; "Income" is a word the robot never writes
+        # in a title, so it is named by what such a log holds. No /todo title item is left for the owner.
+        self.assertTrue(any("Listings truth fix: 25/25 ✅" in line for line in lines), lines)
+        self.assertEqual(self.remote["p110"]["name"], "Freelancer Payments Received Log Spreadsheet")
+        self.assertEqual([i for i in auto.get(repairs.STORE_TODO_KEY, [], self.db) if i["what"] == "title"], [])
+        self.assertEqual(repairs.truth_progress(self.db)["left"], [])
         repairs.run(self.db, self.root, self.day(10), self.client)
         for pid in ("p12", "p13", "p16", "p31", "p35", "p36", "p37", "p39", "p56", "p58", "p90", "p165", "p167"):
             self.assertLessEqual(len(self.remote[pid]["name"]), 60, pid)   # P2-B-1: short gated titles won
-        self.assertIn("Listings truth fix: 25/25 ✅", repairs.truth_evening_line(self.db, self.day(10)))
         repairs.run(self.db, self.root, self.day(11), self.client)
         self.assertEqual(repairs.truth_evening_line(self.db, self.day(11)), "")   # said once, then quiet
         self.assertEqual(repairs.open_title_items(self.db), set())       # the two /todo items closed themselves
@@ -94,8 +92,10 @@ class TwentyFiveTrue(unittest.TestCase):
         for call in self.client.update_listing.call_args_list:
             self.assertLessEqual(set(call.kwargs), {"name", "description", "tags"})
         writes = [c.args[0] for c in self.client.update_listing.call_args_list]
-        self.assertEqual(len(writes) - len(set(writes)), 2)              # only the 2 bundles twice (member renames)
-        self.assertEqual(sorted(w for w in writes if writes.count(w) > 1), ["p165", "p165", "p167", "p167"])
+        # only the 2 bundles are written again: their item names follow members renamed on later days (S1-C-1: 2 days)
+        again = [w for w in writes if writes.count(w) > 1]
+        self.assertLessEqual(set(again), {"p165", "p167"})               # only bundles, when a member's name changed
+        self.assertTrue(all(again.count(w) <= 3 for w in again), again)
         self.client.delete.assert_not_called()
         self.client.disable.assert_not_called()
 
@@ -125,7 +125,7 @@ class TwentyFiveTrue(unittest.TestCase):
         self.client.update_listing.side_effect = lambda pid, **fields: None
         self.assertEqual(repairs.run(self.db, self.root, self.day(0), self.client), [])
         self.assertEqual(self.client.update_listing.call_count, 1)       # read-back failed: no second write
-        self.assertIn(self.client.update_listing.call_args.args[0], p2_live25.visible_ids())
+        self.assertIn(self.client.update_listing.call_args.args[0], p2_live25.visible_ids() | {"p57", "p58"})
 
     def test_switch_off_no_reads_no_writes(self):
         auto.put("owner_off", True, self.db)

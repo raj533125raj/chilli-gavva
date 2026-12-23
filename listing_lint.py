@@ -309,6 +309,10 @@ GARBLE_PATTERNS = (
     ("broken grammar", re.compile(
         r"\b(?:summaries|charts|tabs|sheets|files|templates|lines|pages)\s+(?:shows|updates|provides|gives|makes|includes|helps)\b",
         re.I)),
+    # S1-D (live pages, 23 Dec): a brand word swapped inside a sentence, a cut article.
+    ("broken word swap", re.compile(r"\bmicrosoft spreadsheet\b|\bdocument editor processors?\b|\bimport a copy into "
+                                    r"(?:a )?spreadsheet\b", re.I)),
+    ("'an' before a consonant", re.compile(r"\ban\s+(?!(?:hour|honest|honou?r|heir|html|xlsx|xml|svg|rsvp|sms|mp3|nda)\w*)[bcdfghjklmnpqrstvwxyz][a-z]{2,}")),
     ("space before comma", re.compile(r"\s,(?=\s|\w)")),
     ("leading comma", re.compile(r"(?:^|[.:]\s+),", re.M)),
 )
@@ -318,6 +322,12 @@ _PHRASAL = {"log", "logs", "sign", "signs", "check", "checks", "plug", "fill", "
             "print", "zoom", "write", "come", "go", "carry", "hold", "opt", "so", "later", "build", "built", "drop",
             "move", "keep", "keeps", "read", "set", "click", "tap", "switch", "log-in", "on", "lean", "hang", "pass",
             "stay", "join", "logged", "signed", "checked", "filled", "turned", "typed", "added", "printed"}
+
+
+def _known_fixed(text):
+    """S1-D: an older pack file with wording the page writer now repairs by itself is not blocked again."""
+    import title_safety
+    return title_safety.fix_known_swaps(text)
 
 
 def garble_issues(text):
@@ -395,7 +405,7 @@ def quality_checks(text, pack_folder=None, main_keyword=None):
          "Brand names teesesi product pani gurinchi rayandi."),
         ("condition words", not title_safety.condition_words("\n".join((title, body))),
          "ADHD lanti condition words promise ga vaadakandi; neutral ga rayandi (focus planner, for adults)."),
-        ("clean text", not garble_issues("\n".join((title, body))),
+        ("clean text", not garble_issues(_known_fixed("\n".join((title, body)))),
          "Virigina vaakyalu (',,', 'on and', repeat words) sari cheyandi."),
         ("money", _check_money(text) is None, "Public text lo amounts teeseyandi; price owner decide chestaru."),
         ("secrets", not secret_guard.scan_text(text), "Private details teesesi listing malli check cheyandi."),

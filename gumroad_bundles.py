@@ -158,11 +158,48 @@ def _links(members, db_path):
     return out
 
 
+def _short_name(title):
+    """What one pack is, without its buyer and file words: "Wedding Budget Spreadsheet for Couples" -> "Wedding Budget"."""
+    import listing_truth
+    words = re.split(r"\s+(?:for|with|in)\s+|\s+-\s+|[:,(]", listing_truth.natural_title(title), maxsplit=1)[0].split()
+    drop = {"spreadsheet", "template", "templates", "printable", "pdf", "workbook", "sheet", "pack"}
+    while len(words) > 1 and words[-1].lower() in drop:
+        words.pop()
+    return " ".join(words)
+
+
 def title_for(label, members):
+    # S1-A-2: "Budget Bundle: 3 Packs in One Download" and "Planner Bundle: 3 Packs ..." differ by one word, so the
+    # second bundle never passed the same-title check. A buyer group's bundle is named by what is inside.
+    if label in {row[1] for row in BUYERS}:
+        inside = list(dict.fromkeys(n for n in (_short_name(getattr(m, "name", "")) for m in members) if n))
+        for take in (len(inside), 2, 1):
+            more = len(members) - take
+            title = f"{label} Bundle: " + (" + ".join(inside[:take]) + (f" + {more} More" if more else ""))
+            if inside[:take] and take <= len(inside) and len(title) <= 70:
+                return title
     return f"{label} Bundle: {len(members)} Packs in One Download"
 
 
-def description_text(label, members, links, titles=None, folders_ok=True):
+FORMAT_NAMES = {"xlsx": "spreadsheet", "csv": "CSV table", "pdf": "PDF", "docx": "editable document", "html": "web page file"}
+
+
+def page_sections(members, formats=(), folders_ok=True):
+    """S1-B-2: the parts every product page needs and bundle pages lacked: who it is for, how to use it, the file
+    formats really in the ZIP and two questions. Nothing here is a promise about results."""
+    n = len(members)
+    lines = ["", "WHO IT IS FOR", f"Anyone who needs these {n} packs and prefers one download over {n} separate ones.",
+             "", "HOW TO USE", "1. Download and unzip the file."]
+    lines += ["2. Open CONTENTS.txt and choose the pack folder you need today." if folders_ok else
+              "2. Open CONTENTS.txt and choose the pack you need today.", "3. Start with that pack's own guide."]
+    known = [f"{FORMAT_NAMES[f]} (.{f})" for f in FORMAT_NAMES if f in formats]
+    if known:
+        lines += ["", "FORMATS", ", ".join(known)]
+    return lines + ["", "FAQ", "Q: Are these the same files as in the single packs?", "A: Yes, each pack is complete.",
+                    "Q: Is anything shipped?", "A: No, it is a digital download."]
+
+
+def description_text(label, members, links, titles=None, folders_ok=True, formats=()):
     """Plain text; every line passes the claim cleaner on its own, the store links are added after it
     (the cleaner removes store brand names, which would break the links to the single packs).
     W6-C-1: each item is named by its CURRENT live title (titles = {pack aid: live title}); the 'own folder
@@ -172,13 +209,17 @@ def description_text(label, members, links, titles=None, folders_ok=True):
     titles = titles or {}
     promise = " in its own folder inside the ZIP" if folders_ok else ""
     lines = [clean(f"{len(members)} {label.lower()} packs in one download. Each pack is the same set of files "
-                   f"that is sold on its own page{promise}."), "",
+                   f"that is sold on its own page{promise}."),
+             # S1-D-1: line 2 = who it helps, line 3 = how it is used
+             f"For anyone who needs all {len(members)} packs and wants one download.",
+             "Unzip it, open CONTENTS.txt and start with the pack you need today.", "",
              "WHAT YOU GET"]
     for n, m in enumerate(members, 1):
         lines.append(f"{n}. {clean(titles.get(m.aid) or m.name)} - single pack page: {links[m.aid]}")
     lines += ["", "CONTENTS", "CONTENTS.txt in the ZIP lists every file of every pack.", "",
               "LICENSE", "Personal use only. Read LICENSE.txt for the included terms.", "",
               "DELIVERY", "Instant download. Digital files; nothing is shipped."]
+    lines += [clean(line) for line in page_sections(members, formats, folders_ok)]
     return "\n".join(lines)
 
 
@@ -260,7 +301,8 @@ def build(slug, label, members, aid, db_path, products_dir):
             archive.writestr(info, data)
     listing_builder.check_public_zip(zpath)
     bundle_builder._create_fan_cover([str(m.cover_path) for m in members], str(folder / "cover.png"))
-    text = description_text(label, members, links, titles=titles_now, folders_ok=folders_ok)
+    text = description_text(label, members, links, titles=titles_now, folders_ok=folders_ok,
+                            formats={Path(name).suffix.lower().lstrip('.') for name, _data in entries})
     if sell_ready.check_money_text(title + "\n" + text) or secret_guard.scan_text(title + "\n" + text):
         raise ValueError("Bundle public text lo amounts / private data vaddu")
     (folder / "listing.txt").write_text(f"TITLE: {title}\n\nDESCRIPTION:\n{text}\n", encoding="utf-8")
@@ -414,6 +456,15 @@ def queue_member_change(member_aid, db_path=None, now=None):
     return hits
 
 
+def queue_text(aid, db_path=None, now=None):
+    """S1-B-2: this bundle's own page text is missing a part -> the same guarded text repair, once."""
+    import gumroad_autolist as auto
+    with auto.connect(db_path) as conn:
+        schema(conn)
+        conn.execute("INSERT INTO bundle_text_queue(bundle_aid,day,state) VALUES(?,?,'queued') "
+                     "ON CONFLICT(bundle_aid) DO UPDATE SET state='queued', day=excluded.day", (int(aid), auto.local_day(now)))
+
+
 def queued_bundles(db_path=None):
     import gumroad_autolist as auto
     with auto.connect(db_path) as conn:
@@ -439,9 +490,10 @@ def repair_queued(client, db_path=None, products_dir=None, now=None):
     day = auto.local_day(now)
     live = gumroad_retitle.live_products(client)
     changed = []
+    own = {r["aid"]: r["url"] for r in rows(db_path)}   # S1-B-2: bundle links are saved here, not in listed_packs
     for aid in queued:
         listed = tg_listed.get_listed(aid, db_path) or {}
-        url = str(listed.get("url") or "")
+        url = str(own.get(aid) or listed.get("url") or "")
         product = next((p for p in live if url and url in (str(p.get("short_url") or ""), str(p.get("url") or ""))),
                        None)
         if product is None:
@@ -460,7 +512,9 @@ def repair_queued(client, db_path=None, products_dir=None, now=None):
             if conn.execute("SELECT 1 FROM listing_repairs WHERE key=?", (key,)).fetchone():
                 continue                   # this exact text was already tried: never write it twice
             conn.execute("INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)",
-                         (key, pid, day, "reserved", json.dumps({"bundle": aid})))
+                         (key, pid, day, "reserved", json.dumps({
+                             "bundle": aid, "before": listing_repairs.invariant(product), "covers": 0,
+                             "thumbnail": False, "fields": {"description": pack.description}})))
         if not auto.enabled(db_path) or not guardrails.automation_allowed(db_path):
             break
         client.update_listing(pid, description=pack.description)

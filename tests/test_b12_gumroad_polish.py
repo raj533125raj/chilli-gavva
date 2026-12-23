@@ -27,10 +27,12 @@ class Polish(unittest.TestCase):
 
     def built(self, folder, db_path=None, products_dir=None):
         aid = int(Path(folder).name.split("-", 1)[0])
+        self.built_from[aid] = Path(folder)
         return types.SimpleNamespace(aid=aid, pack=Path(folder), name=f"Pack {aid}", description="<p>Real files.</p>",
                                      tags=["tracker"], summary=f"A real tracker for pack {aid}.")
 
     def use_builder(self):
+        self.built_from = {}
         patcher = mock.patch("listing_builder.build", side_effect=self.built)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -47,7 +49,10 @@ class Polish(unittest.TestCase):
             self.assertLessEqual(len(now_set - before), 3)                  # shared 3 a day
             written |= now_set
         self.assertEqual(written, set(self.remote))
-        self.assertTrue(all(p["custom_summary"].startswith("A real tracker for pack") for p in self.remote.values()))
+        # S1-D: the line comes from the pack's own files (never one shared sentence)
+        for pid, p in self.remote.items():
+            self.assertEqual(p["custom_summary"], repairs.true_summary(self.built_from[int(pid[1:])]))
+        self.assertGreater(len({p["custom_summary"] for p in self.remote.values()}), 9)
         for call in self.client.update_listing.call_args_list:
             self.assertLessEqual(set(call.kwargs), {"name", "description", "tags", "custom_summary"})
         self.assertEqual(auto.get(repairs.STORE_TODO_KEY, [], self.db), [])     # nothing left for the owner

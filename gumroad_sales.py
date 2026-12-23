@@ -109,6 +109,7 @@ def watch(db_path=None, now=None, client=None, send=None):
             seen.add(page)
         else:raise APIError('Sales pages ekkuva; next run lo continue chestanu')
         if newest:auto.put('sales_cursor',newest,db_path)
+        auto.put('sales_read_day',auto.local_day(now),db_path)   # S1-J-1: 'sales 0' is true only after a real read
     except (APIError,ValueError,sqlite3.Error) as exc:
         reason=exc.reason if isinstance(exc,APIError) else 'Sales response check fail ayindi'
         if isinstance(exc,APIError) and exc.status in (401,403,404):

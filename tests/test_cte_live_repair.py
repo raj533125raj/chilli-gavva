@@ -92,12 +92,12 @@ class LiveTruthRepair(unittest.TestCase):
         self.assertEqual(len(self.run_day()), 3)
         rows = repairs.last_fixes(self.db)
         self.assertEqual(len(rows), 3)
-        row = next(r for r in rows if r["product_id"] == "p31")
-        self.assertEqual(row["old_title"], "Families Budget Spreadsheet Template")
-        # P2-B-1: the gated cowork short title (path-f) now wins over the robot's own true title; both are true
-        self.assertEqual(row["new_title"], "Pet Expense Tracker Template for Excel")
-        self.assertIn("Scattered records", row["old_text"])
-        self.assertTrue(row["new_text"].startswith("A pet care expense tracker spreadsheet"))
+        # S1-D: the page with promises nobody keeps (57) is repaired on the first day, before plain wrong names
+        row = next(r for r in rows if r["product_id"] == "p57")
+        self.assertEqual(row["old_title"], "Applicants Resume Bundle Pack")
+        self.assertEqual(row["new_title"], "Resume, Cover Letter and Job Tracker Templates for Job Seekers")
+        self.assertIn("social media", row["old_text"])
+        self.assertTrue(row["new_text"].startswith("A resume, cover letter and job tracker set"))
         self.assertTrue(row["reasons"])
         # B12-E: with the progress of all live listings (3 a day: the rest wait for the next days)
         self.assertEqual(repairs.truth_evening_line(self.db, NOW), "3 listings sari chesanu; Listings truth fix: 4/12 (/fixes)")
@@ -161,7 +161,7 @@ class LiveTruthRepair(unittest.TestCase):
             handled, reply = telegram_inbox.call_plugins("/fixes", "t", SAMPLE_CHAT_ID, db_path=self.db, now=NOW)
         self.assertTrue(handled)
         text = reply["text"]
-        self.assertIn("Families Budget Spreadsheet Template -> Pet Expense Tracker", text)   # P2-B-1 short title
+        self.assertIn("Applicants Resume Bundle Pack -> Resume, Cover Letter and Job Tracker", text)
         self.assertIn("Next: /listed", text)
         for block in text.split("\n\n")[:-1]:
             self.assertLessEqual(len(block.splitlines()), 5)

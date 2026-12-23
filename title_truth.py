@@ -49,7 +49,9 @@ PRODUCT_TYPES = {
 }
 _BUYER_PREFERRED = re.compile(r"(?i)\b(parents|families|freelancers|creators|teachers|students|couples|"
                               r"job seekers|adults|owners|sellers|writers|designers|coaches|nurses|travelers|"
-                              r"entrepreneurs|managers|artists|tutors|caregivers|beginners)\b")
+                              r"entrepreneurs|managers|artists|tutors|caregivers|beginners|homeowners|renters|seniors|remote workers|"
+                              r"photographers|consultants|accountants|developers|musicians|graduates|bakers|pet sitters|"
+                              r"virtual assistants|gardeners|readers|runners|translators|bloggers|illustrators|video editors)\b")
 
 
 def _source(pack):
@@ -164,7 +166,18 @@ def truth_reasons(title, pack):
     return reasons
 
 
+# S1-C-1: "for Owners" / "for Sellers" says nobody: the word before it in the pack's own text is part of the name.
+_BUYER_QUALIFIED = re.compile(r"(?i)\b((?:small business|small shop|online|pet|shop|store|craft|cat|dog|home|business|etsy|job|remote|"
+                              r"office|house|candle|soap|jewelry)\s+(?:owners|sellers|makers|applicants|seekers|workers))\b")
+
+
 def buyer_for(pack, fallback=""):
+    for text in (product_name(pack), buyer_line(pack)):
+        match = _BUYER_QUALIFIED.search(text or "")
+        first = _BUYER_PREFERRED.search(text or "")
+        if match and (not first or first.start() >= match.start()):
+            words = re.sub(r"(?i)^etsy ", "online ", " ".join(match.group(1).split()))
+            return " ".join(w[:1].upper() + w[1:] for w in words.split())
     for text in (product_name(pack), buyer_line(pack)):
         match = _BUYER_PREFERRED.search(text or "")
         if match:
@@ -186,6 +199,10 @@ def candidates(pack, fmt, fallback_buyer=""):
         # The core names the thing but no job ("Tablet Planner"): add the first job word the files use.
         hit = draft_titles.JOB.search(evidence(pack) or "")
         core = f"{(hit.group(0) if hit else 'Daily').title()} {core}"
+    import listing_truth   # S1-C-1: "Debt Snowball" + the pack's own noun: "Debt Snowball Tracker"
+    noun = listing_truth.PRODUCT_NOUNS.search(product_name(pack) or "")
+    if noun and not listing_truth.PRODUCT_NOUNS.search(core) and not re.search(r"(?i)kit|bundle|pack|template", noun.group(0)):
+        core = f"{core} {noun.group(0).title()}"
     have = {w.lower() for w in core.split()}
     fmt_tail = "".join(f" {w}" for w in fmt.split() if w.lower() not in have)
     found = [f"{buyer} {core}{fmt_tail}", f"{buyer} {core} Template", f"{core}{fmt_tail} for {buyer}", f"{buyer} {core}"]

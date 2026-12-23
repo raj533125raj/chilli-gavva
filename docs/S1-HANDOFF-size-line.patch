@@ -1,0 +1,15 @@
+--- a/product_builder.py
++++ b/product_builder.py
+@@ -1779,11 +1779,7 @@
+     spec["instructions"] = steps
+     description = plain(_delivery_text(listing["description"], spec, facts))
+     evidence = " Files included: " + "; ".join(details[:6]) + ". "
+-    # Archive size is an actual file size even for formats without paper pages.
+-    size = sum(os.path.getsize(os.path.join(facts["folder"], name)) for name in files
+-               if os.path.isfile(os.path.join(facts["folder"], name))) if facts.get("folder") else 0
+-    if size:
+-        evidence += f"Download files total {max(1, (size + 1023) // 1024)} KB. "
++    # S1-D: no size line. The unpacked files add up to 440-875 KB while the store shows the ZIP (4-20 KB).
+     instructions = " How to use: " + " ".join(steps) + " Personal use only; do not resell or share the files."
+     # Keep original buyer benefits and leave room for concrete evidence and instructions.
+     listing["description"] = description[:max(0, 2900-len(evidence)-len(instructions))].rstrip() + evidence + instructions

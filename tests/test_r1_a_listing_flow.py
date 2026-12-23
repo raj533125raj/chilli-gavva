@@ -60,6 +60,7 @@ class Shelf(unittest.TestCase):
         for target, name, value in (
                 (store_kits, 'gumroad_product_type', Mock(return_value='sheets')),
                 (store_kits, 'parse_listing_file', Mock(return_value={})),
+                (__import__('product_builder'), 'is_held', lambda aid, db=None: False),   # fixture ids 4 and 6 are real owner holds
                 (selltest, 'candidates', candidates), (selltest, 'start_listed', Mock()),
                 (auto.listing_builder, 'build', build), (auto, 'final_buyer_check', Mock()),
                 (auto, 'truth_hold', lambda pack, *a: ['same title as another listing'] if pack.aid in self.held else [])):

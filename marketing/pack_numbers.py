@@ -104,6 +104,8 @@ def advice(aid, listed_ts, db_path=None, now=None):
         return KEEP, f"{numbers['sales']} sales"
     if numbers['views'] is not None and numbers['views'] >= MANY_VIEWS and numbers['sales'] == 0:
         return CHANGE, f"{numbers['views']} views, 0 sales: price taggichi chudandi"
+    if numbers['views'] == 0 and numbers['sales'] == 0:
+        return KEEP, 'evaru chudaledu: price kaadu, traffic kavali'   # S1-J-1
     if numbers['views'] is None and age >= OLD_DAYS and numbers['sales'] == 0:
         return CHANGE, '14 rojulu 0 sales: title leda price marchi chudandi'
     return KEEP, 'traffic inka takkuva; channel jobs penchutunnam'

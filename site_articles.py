@@ -3,6 +3,9 @@ owner-approved pages on the public site.
 
   queue      at most QUEUE_PER_DAY new articles a day go to /list as kind 'site_article' (an owner decision;
              the 24-hour auto-approve rule only decides product drafts, so an article is never auto-approved).
+  plan       S1-F-1: ONE /todo question for all of them ("Yes = 3 a day"). After the owner's Yes the robot releases
+             at most RELEASE_PER_DAY a day, only articles that pass the truth check with a live product; January
+             topics go first in December and January. Without a Yes nothing is released.
   links      a product link is kept ONLY when it points to a product the robot listed AND the public store check
              does not report it hidden; it then points to the robot's own product page. Broken or hidden links
              become plain text, and a section that pitched a product with no verified link is removed.
@@ -21,6 +24,11 @@ ROOT = Path(__file__).resolve().parent
 ARTICLES_DIR = ROOT / 'site_articles'
 KIND = 'site_article'
 QUEUE_PER_DAY = 3
+RELEASE_PER_DAY = 3
+RELEASE_MIN_WORDS = 100          # after the truth check; a page cut to a few lines is not published
+PLAN_KEY = 'site_articles_plan'  # '' not asked yet / 'yes' / 'no' (owner's one answer)
+STATE_KEY = 'site_articles_state'
+JANUARY_RX = re.compile(r'january|new-year|start-the-year|new-term|semester|first-quarter|yearly')
 LINK_RX = re.compile(r'\[([^\]]+)\]\(((?:https?://|product:)[^)\s]+)\)')
 PERMALINK_RX = re.compile(r'(?:https://[a-z0-9-]+\.gumroad\.com/l/|product:)([A-Za-z0-9_-]+)')
 
@@ -66,6 +74,8 @@ def queue(db_path=None, now=None, folder=None):
     import gumroad_autolist as auto
     import guardrails
     day = auto.local_day(now)
+    if plan(db_path):
+        return []   # S1-F-1: the owner answered once for all of them; no more single rows in /list
     with guardrails.connect(db_path) as conn:
         _schema(conn)
         done = {r[0] for r in conn.execute('SELECT slug FROM site_article_queue')}
@@ -81,6 +91,92 @@ def queue(db_path=None, now=None, folder=None):
             conn.execute('INSERT OR IGNORE INTO site_article_queue VALUES(?,?,?)', (article['slug'], aid, day))
         ids.append(aid)
     return ids
+
+
+# ---- S1-F-1: one owner answer for all articles ------------------------------------------------------
+def plan(db_path=None):
+    import gumroad_autolist as auto
+    return str(auto.get(PLAN_KEY, '', db_path) or '')
+
+
+def set_plan(yes, db_path=None):
+    import gumroad_autolist as auto
+    auto.put(PLAN_KEY, 'yes' if yes else 'no', db_path)
+
+
+def waiting(db_path=None, now=None, folder=None):
+    """Articles that are not live and that the owner did not reject, best first: January topics first in December
+    and January, then the file order."""
+    import gumroad_autolist as auto
+    import guardrails
+    with guardrails.connect(db_path) as conn:
+        _schema(conn)
+        decided = {slug for slug, in conn.execute(
+            "SELECT q.slug FROM site_article_queue q JOIN approvals a ON a.id=q.approval_id WHERE a.status!='pending'")}
+    winter = auto.local_day(now)[5:7] in ('12', '01')
+    rows = [a for a in load(folder) if a['slug'] not in decided]
+    return sorted(rows, key=lambda a: not (winter and JANUARY_RX.search(a['slug'])))
+
+
+def release(models, db_path=None, products_dir=None, now=None, folder=None):
+    """After the owner's one Yes: approve up to RELEASE_PER_DAY articles today. Each must keep its text after the
+    truth check and link to a live, visible product; the others wait. Returns the released slugs."""
+    import gumroad_autolist as auto
+    import guardrails
+    day = auto.local_day(now)
+    state = auto.get(STATE_KEY, {}, db_path) or {}
+    today = list(state.get('released') or []) if state.get('day') == day else []
+    ready, held, out = [], 0, []
+    for article in waiting(db_path, now, folder) if models else []:
+        sections, product, _removed = resolve(article, models, db_path, products_dir)
+        words = sum(len(text.split()) for _h, text in sections)
+        if product is None or words < RELEASE_MIN_WORDS:
+            held += 1
+            continue
+        ready.append(article)
+    if plan(db_path) == 'yes' and guardrails.automation_allowed(db_path):
+        for article in ready[:max(0, RELEASE_PER_DAY - len(today))]:
+            with guardrails.connect(db_path) as conn:
+                _schema(conn)
+                row = conn.execute('SELECT approval_id FROM site_article_queue WHERE slug=?', (article['slug'],)).fetchone()
+            aid = row[0] if row else guardrails.request_approval(
+                KIND, 'Article: ' + article['title'][:70], 'ARTICLE ' + article['slug'], db_path=db_path)
+            if row is None:
+                with guardrails.connect(db_path) as conn:
+                    conn.execute('INSERT OR IGNORE INTO site_article_queue VALUES(?,?,?)', (article['slug'], aid, day))
+            if guardrails.decide(aid, True, db_path, reason='owner yes: articles 3 a day'):
+                out.append(article['slug'])
+    auto.put(STATE_KEY, {'day': day, 'released': today + out, 'ready': len(ready) - len(out), 'held': held,
+                         'titles': [a['title'] for a in ready if a['slug'] not in out][:60]}, db_path)
+    return out
+
+
+def todo_rows(db_path=None):
+    """ONE /todo row while articles are ready and the owner has not answered yet."""
+    import gumroad_autolist as auto
+    import owner_todo
+    state = auto.get(STATE_KEY, {}, db_path) or {}
+    n = int(state.get('ready') or 0)
+    if plan(db_path) or not n:
+        return []
+    titles = [owner_todo._short(t, 60) for t in state.get('titles') or []]
+    more = f' ... inka {n - 4} (Todo articles)' if n > 4 else ''
+    return [owner_todo._item('articles', 'plan', 65, f'Website: {n} articles ready; rooju 3 publish cheyyala?',
+                             '; '.join(titles[:4]) + more, 'Todo yes articles',
+                             'rooju 3, truth check ayyaka, nijamaina product link tho',
+                             'Todo no articles', 'emi publish cheyyanu')]
+
+
+def titles_text(db_path=None):
+    """'Todo articles': the titles behind the one row."""
+    import gumroad_autolist as auto
+    state = auto.get(STATE_KEY, {}, db_path) or {}
+    n, held = int(state.get('ready') or 0), int(state.get('held') or 0)
+    if not n:
+        return 'Ippudu ready articles levu.\nNext: /todo'
+    tail = f'; {held} product live ayye varaku wait' if held else ''
+    return (f'Articles ready: {n}{tail}.\n' + '; '.join(state.get('titles') or [])
+            + '\nNext: ' + ('emi cheyyakkarledu; rooju 3 publish avutayi.' if plan(db_path) == 'yes' else 'Todo yes articles'))
 
 
 def approved_slugs(db_path=None):

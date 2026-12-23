@@ -23,7 +23,7 @@ PACKS = {
          "busy parents who pay for several subscriptions",
          ["subscription-tracker.xlsx"], "sheets", "Families Budget Spreadsheet Template"),
     40: ("debt-payoff", "Debt Payoff Tracker for Families", "families paying off several debts",
-         ["debt-payoff-tracker.xlsx"], "sheets", "Families Debt Payoff Tracker Spreadsheet"),
+         ["debt-payoff-tracker.xlsx"], "sheets", "Debt Payoff Tracker Spreadsheet for Families"),
 }
 
 
@@ -133,7 +133,7 @@ class RetitleMismatch(unittest.TestCase):
         self.assertIn("Subscription Tracker", names["p32"])
         self.assertIn("Habit Tracker", names["p61"])
         self.assertIn("Wedding", names["p62"])
-        self.assertEqual(names["p40"], "Families Debt Payoff Tracker Spreadsheet")
+        self.assertEqual(names["p40"], "Debt Payoff Tracker Spreadsheet for Families")
         for pid, row in self.remote.items():
             self.assertEqual(row["short_url"], urls[pid])
         self.client.delete.assert_not_called()

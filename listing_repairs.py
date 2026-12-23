@@ -86,6 +86,9 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
         # Derive the thumbnail from the verified real cover; keep it outside buyer files.
         thumb = Path(pack.pack)/'cover.png'
     summary = ' '.join(str(getattr(pack, 'summary', '') or '').split())[:200]
+    if summary_gap(product):   # S1-D: the sentence only this pack can have, else the build's own
+        import listing_truth
+        summary = true_summary(pack.pack) or ('' if listing_truth.shared_line(summary) else summary)
     if summary and summary_gap(product):   # B12-I: the short summary under the title (official API field)
         fields['custom_summary'] = summary
     if client is not None and catalog is not None:
@@ -95,6 +98,49 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
         except (APIError, AttributeError, TypeError, ValueError):
             pass  # Catalog outage leaves the category gap for the next guarded run.
     return fields, images, thumb
+
+
+def extra_plan(product, folder, role, db_path=None, products_dir=None, live=()):
+    """S1-B-2: what a live free sample or bundle page misses and its own real files can give: pictures, and a sample
+    name that was cut in the middle of a word. Of its text only a bundle's item names change (to the current live
+    titles). Same return as repair_plan."""
+    row = audit.audit_live(product, db_path, products_dir)
+    fields, images, thumb = {}, [], None
+    count = len(audit.image_urls(product))
+    if role == 'sample':
+        found = [Path(folder) / n for n in ('cover.png', 'preview-1.png', 'preview-2.png', 'preview-3.png')]
+        if 'title' in row['missing'] and row['title_evidence'] == 'checked':
+            name = sample_name(folder)
+            if name and name != product.get('name'):
+                fields['name'] = name
+    else:
+        import gumroad_bundles
+        aid = _aid(folder)
+        members = next((r['members'] for r in gumroad_bundles.rows(db_path) if r['aid'] == aid), [])
+        products = Path(folder).parent.parent
+        covers = [p for m in members for p in sorted((products / 'upload').glob(f'{int(m)}-*/cover.png'))]
+        found = [Path(folder) / 'cover.png'] + covers[:3]
+        items = bundle_item_fix(product.get('description'), live)
+        if items:
+            fields['description'] = items
+        if any(key in audit.SECTIONS for key in row['missing']):
+            gumroad_bundles.queue_text(aid, db_path)     # its text is rewritten by the guarded bundle repair
+    if ('previews' in row['missing'] or 'cover' in row['missing']) and all(_real_image(p) for p in found):
+        images = found[count:4]
+    if 'thumbnail' in row['missing'] and _real_image(found[0]):
+        thumb = found[0]
+    return fields, images, thumb
+
+
+def sample_name(folder):
+    """The sample's own name in whole words, from the full pack it previews ('' when unreadable or not true)."""
+    import free_sample
+    try:
+        paid = str(json.loads((Path(folder) / 'sample.json').read_text()).get('full_pack_title') or '')
+    except (OSError, ValueError, AttributeError):
+        return ''
+    name = 'Free sample: ' + free_sample.short_name(paid, 53) + ' - Preview PDF' if paid else ''
+    return name if name and audit._names_the_files(name, folder, 'sample') else ''
 
 
 def _real_image(path):
@@ -197,8 +243,52 @@ def close_store_items(aid, db_path=None, now=None):
 
 
 def summary_gap(product):
-    """True only when the API shows the summary field and it is empty: then the robot can write AND confirm it."""
-    return 'custom_summary' in product and not str(product.get('custom_summary') or '').strip()
+    """True only when the API shows the summary field and it is empty, broken, or the template line many products
+    shared (S1-D: 18 live products had one of two lines): then the robot can write AND confirm it."""
+    import listing_lint
+    import listing_truth
+    if 'custom_summary' not in product:
+        return False
+    summary = str(product.get('custom_summary') or '').strip()
+    return not summary or listing_truth.shared_line(summary) or bool(listing_lint.garble_issues(summary))
+
+
+def remaining(product, fields, folder, live=()):
+    """The truth reasons this product would still have after `fields` are written."""
+    import file_facts
+    import listing_truth
+    facts = file_facts.read(folder)
+    facts['delivered'] = file_facts.delivered(product)
+    peers = [p for p in live if str(p.get('id')) != str(product.get('id'))]
+    return listing_truth.check(str(fields.get('name') or product.get('name') or ''),
+                               str(fields.get('description') or product.get('description') or ''), facts, peers, facts['delivered'])
+
+
+def promise_first(details, folder_of):
+    """S1-D: pages that promise what the files or the shop do not give are repaired before any other page."""
+    import file_facts
+    import listing_truth
+    import zipfile
+
+    def weight(reason):   # a service nobody gives, then a file / count that is not in the ZIP, then a big word
+        if 'not in store policy' in reason:
+            return 3
+        if reason.startswith(('claim: format not in files', 'claim: count not in files', 'claim: bonus not in files')):
+            return 0 if 'image file' in reason else 2
+        return 1 if reason.startswith('promise:') else 0
+
+    def broken(product):
+        folder = folder_of(product)
+        if folder is None:
+            return 0
+        try:
+            reasons = listing_truth.check(str(product.get('name') or ''), str(product.get('description') or ''),
+                                          file_facts.read(folder))
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+            return 0
+        total = sum(map(weight, reasons))
+        return total if total >= 3 else 0      # one small slip waits its turn in the store-page order
+    return sorted(details, key=lambda p: -broken(p))      # stable: equal pages keep the store-page order
 
 
 def owner_store_item(product, folder, what, click, db_path=None, now=None):
@@ -455,7 +545,13 @@ def save_truth_progress(details, db_path=None, products_dir=None, now=None):
             continue
         total += 1
         name = str(product.get('name') or '')[:80]
-        folder = audit.local_pack(product, db_path, auto.selltest.products_root(products_dir))
+        folder, role, _members = audit.live_folder(product, db_path, auto.selltest.products_root(products_dir))
+        if folder is not None and role != 'pack':   # S1-B-2: a sample / bundle is judged by its own rule
+            if bundle_item_fix(product.get('description'), details):
+                left.append({'id': str(product.get('id')), 'name': name, 'reason': 'bundle item is not a live title'})
+            elif not audit._names_the_files(product.get('name'), folder, role):
+                left.append({'id': str(product.get('id')), 'name': name, 'reason': 'title does not match its files'})
+            continue
         if folder is None:
             unknown += 1
             left.append({'id': str(product.get('id')), 'name': name, 'reason': 'pack files not on this robot (not judged)'})
@@ -544,12 +640,53 @@ def invariant(product):
     return result
 
 
+def _guarded_write(client, product, fields, images, thumb, db_path=None, now=None):
+    """The one path every page repair uses: 3 products a day, a reservation row first, the switches before each
+    call, and a GET read-back. Returns the confirmed product; False = this exact write was tried before (skip it);
+    None = stop today's repairs (daily limit, or the read-back does not match)."""
+    import tempfile
+    expected = dict(before=invariant(product), fields=fields,
+                    covers=len(audit.image_urls(product))+len(images), thumbnail=bool(thumb))
+    key = str(product['id']) + ':' + hashlib.sha256(json.dumps(expected,sort_keys=True).encode()).hexdigest()
+    with connect(db_path) as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        used = used_products(conn, auto.local_day(now))
+        if str(product['id']) not in used and len(used) >= 3:
+            return None
+        if conn.execute('SELECT 1 FROM listing_repairs WHERE key=?', (key,)).fetchone():
+            return False
+        conn.execute('INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
+                     (key,str(product['id']),auto.local_day(now),'reserved',json.dumps(expected)))
+    def check_switch():
+        if not allowed(db_path):
+            raise APIError('Autolist OFF leda robot pause ayyindi')
+    check_switch()
+    if fields:
+        client.update_listing(str(product['id']), **fields)
+    for image in images:
+        check_switch()
+        client.upload_image(str(product['id']), image)
+    if thumb:
+        from PIL import Image, ImageOps
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)/'thumbnail.jpg'
+            with Image.open(thumb) as image:
+                ImageOps.fit(image.convert('RGB'), (600,600)).save(target, quality=90)
+            check_switch()
+            client.upload_image(str(product['id']), target, thumbnail=True)
+    actual = client.get_product(str(product['id']))
+    if invariant(actual) != invariant(product) or any(actual.get(k) != v for k,v in fields.items()) or len(audit.image_urls(actual)) < expected['covers'] or (thumb and not actual.get('thumbnail_url')):
+        return None
+    with connect(db_path) as conn:
+        conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
+    return actual
+
+
 def run(db_path=None, products_dir=None, now=None, client=None):
     if not allowed(db_path) or (client is None and not auto.configured_token()):
         return []
     client = client or auto.Client(auto.configured_token())
     import gumroad_retitle
-    import tempfile
     try:
         live = gumroad_retitle.live_products(client)
         details = [client.get_product(str(p['id'])) for p in live]
@@ -565,13 +702,38 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         except (APIError,AttributeError,TypeError,ValueError):
             catalog = None
         changed = []
-        for product in ([] if blocked else store_page_first(details, db_path)):   # a young unconfirmed write: read-only check today
+        for product in ([] if blocked else promise_first(store_page_first(details, db_path), lambda p: audit.local_pack(
+                p, db_path, auto.selltest.products_root(products_dir)))):   # a young unconfirmed write: read-only check today
             if product.get('published') not in (True, 'true') or product.get('deleted'):
                 continue
-            folder = audit.local_pack(product, db_path, auto.selltest.products_root(products_dir))
+            folder, role, _members = audit.live_folder(product, db_path, auto.selltest.products_root(products_dir))
             if folder is None:
                 continue
             try:
+                if role != 'pack':   # S1-B-2: a free sample or a bundle: only pictures and a cut name, never its text
+                    with connect(db_path) as conn:
+                        used = used_products(conn, auto.local_day(now))
+                    if str(product['id']) not in used and len(used) >= 3:
+                        continue
+                    fields, images, thumb = extra_plan(product, folder, role, db_path,
+                                                       auto.selltest.products_root(products_dir), details)
+                    if not fields and not images and thumb is None:
+                        continue
+                    actual = _guarded_write(client, product, fields, images, thumb, db_path, now)
+                    if actual is None:
+                        break
+                    if actual is False:
+                        continue
+                    if fields:   # before/after text stays in the private DB
+                        save_fix(product, fields, ['name cut in the middle of a word' if fields.get('name') else
+                                                   'bundle item is not a live title'], db_path, now)
+                    product.update(actual)
+                    if fields.get('name'):
+                        with auto.connect(db_path) as conn:
+                            conn.execute('UPDATE gumroad_attempts SET title=? WHERE product_id=?',
+                                         (fields['name'], str(product['id'])))
+                    changed.append(str(product['id']))
+                    continue
                 # (no store change: not counted in the 3 a day)
                 if 'custom_summary' not in product:   # B12-I: the API cannot show it -> the owner's exact clicks, once
                     line = true_summary(folder)   # Q2-B-1: the real sentence to paste, from the files
@@ -588,7 +750,15 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 truth_fields, reasons, note = truth_plan_full(product, folder, details)
                 # never rewrite our own fix in a loop; a bundle whose member was renamed since is not a loop
                 ours = already_ours(product, db_path) and not bundle_item_fix(product.get('description'), details)
+                if ours and truth_fields and not remaining(product, truth_fields, folder, details):
+                    ours = False   # S1-D: rules got stricter since our last write and the new text passes them all: no loop
                 if ours:
+                    wrong = [r for r in reasons if r.startswith(('claim:', 'promise:', 'garbled:', 'page talks about'))]
+                    if wrong:   # S1-D: written from the files already and still not true: the owner decides, once
+                        owner_store_item(product, folder, 'offshop',
+                                         'Idi files tho nijam cheyyalekapothunna: Gumroad → Products → ' +
+                                         str(product.get('name') or '')[:50] + ' → Unpublish (manchi files vache varaku)',
+                                         db_path, now)
                     truth_fields, reasons = {}, []
                 elif note is not None:
                     title_todo(product, folder, note, db_path, now)   # (no store change: not counted)
@@ -636,40 +806,11 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                         title_todo(product, folder, {'suggest': ''}, db_path, now)
                         if not fields and not images and thumb is None:
                             continue
-                expected = dict(before=invariant(product), fields=fields,
-                                covers=len(audit.image_urls(product))+len(images), thumbnail=bool(thumb))
-                key = str(product['id']) + ':' + hashlib.sha256(json.dumps(expected,sort_keys=True).encode()).hexdigest()
-                with connect(db_path) as conn:
-                    conn.execute('BEGIN IMMEDIATE')
-                    used = used_products(conn, auto.local_day(now))
-                    if str(product['id']) not in used and len(used) >= 3:
-                        break
-                    if conn.execute('SELECT 1 FROM listing_repairs WHERE key=?', (key,)).fetchone():
-                        continue
-                    conn.execute('INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
-                                 (key,str(product['id']),auto.local_day(now),'reserved',json.dumps(expected)))
-                def check_switch():
-                    if not allowed(db_path):
-                        raise APIError('Autolist OFF leda robot pause ayyindi')
-                check_switch()
-                if fields:
-                    client.update_listing(str(product['id']), **fields)
-                for image in images:
-                    check_switch()
-                    client.upload_image(str(product['id']), image)
-                if thumb:
-                    from PIL import Image, ImageOps
-                    with tempfile.TemporaryDirectory() as tmp:
-                        target = Path(tmp)/'thumbnail.jpg'
-                        with Image.open(thumb) as image:
-                            ImageOps.fit(image.convert('RGB'), (600,600)).save(target, quality=90)
-                        check_switch()
-                        client.upload_image(str(product['id']), target, thumbnail=True)
-                actual = client.get_product(str(product['id']))
-                if invariant(actual) != invariant(product) or any(actual.get(k) != v for k,v in fields.items()) or len(audit.image_urls(actual)) < expected['covers'] or (thumb and not actual.get('thumbnail_url')):
+                actual = _guarded_write(client, product, fields, images, thumb, db_path, now)
+                if actual is None:
                     break
-                with connect(db_path) as conn:
-                    conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
+                if actual is False:
+                    continue
                 if truth_fields:
                     save_fix(product, {k: actual.get(k) for k in truth_fields}, reasons, db_path, now)
                 if fields.get('name') and actual.get('name') == fields['name']:
@@ -696,8 +837,9 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 pass
         save_truth_progress(details, db_path, products_dir, now)   # B12-E
         # Snapshot only counts actually read and confirmed. No hardcoded live product count.
-        rows = [audit.audit_product(p, audit.local_pack(p, db_path, auto.selltest.products_root(products_dir))) for p in details]
-        auto.put('shop_check', dict(total=len(rows),ready=sum(r['ready'] for r in rows),day=auto.local_day(now)), db_path)
+        rows = [audit.audit_live(p, db_path, auto.selltest.products_root(products_dir)) for p in details]
+        auto.put('shop_check', dict(total=len(rows),ready=sum(r['ready'] for r in rows),day=auto.local_day(now),
+                                    reasons=audit.reason_counts(rows)), db_path)
         if not blocked:
             auto.put('shop_check_error', {}, db_path)
         return changed
@@ -718,6 +860,8 @@ def _age(day, now=None):
 
 
 def _matches(actual, expected):
+    if 'before' not in expected:   # S1-B-2: an old bundle-text record; it used to stop the shop check every day
+        return False
     return (invariant(actual) == expected['before'] and all(actual.get(k) == v for k, v in expected['fields'].items())
             and len(audit.image_urls(actual)) >= expected['covers'] and (not expected['thumbnail'] or actual.get('thumbnail_url')))
 
@@ -818,6 +962,22 @@ def _say_once(reason, db_path=None, now=None):
     return True
 
 
+REASON_WORDS = dict(cover='cover picture ledu', thumbnail='chinna square picture ledu', previews='preview pictures takkuva',
+                    tags='Tags sari levu', price='rate field sari ledu', sample='sample link ledu', title='peru files tho kalavatledu',
+                    files='Pack files robot daggara levu', contents="'What you get' text ledu", audience="'Who it is for' text ledu",
+                    instructions="'How to use' text ledu", format='file format text ledu', licence='License text ledu',
+                    faq='FAQ text ledu')
+
+
+def top_reason(facts):
+    """S1-B-2: the most common reason a listing is not ready, with its count ('' when all are ready)."""
+    counts = (facts or {}).get('reasons') or {}
+    if not counts:
+        return ''
+    key = max(sorted(counts), key=lambda k: (counts[k], audit.WEIGHTS.get(k, 0)))
+    return f"{REASON_WORDS.get(key, key)}: {counts[key]}"
+
+
 def evening_line(db_path=None, now=None):
     facts = auto.get('shop_check', {}, db_path)
     day = auto.local_day(now)
@@ -835,7 +995,8 @@ def evening_line(db_path=None, now=None):
         rendered.update(key for key,stamp in rows)
     parts = []
     if facts.get('day') == day:
-        parts.append(f"Shop check: {facts['ready']}/{facts['total']} ready, {fixed} ee roju sari chesanu")
+        parts.append(f"Shop check: {facts['ready']}/{facts['total']} ready" + (f" ({why})" if (why := top_reason(facts)) else '')
+                     + f", {fixed} ee roju sari chesanu")
     elif facts or rows or pending or late:
         # B11-A-3: never "paata check" every evening; say WHY once, then stay quiet until the reason changes.
         why = skip_reason(db_path, now)

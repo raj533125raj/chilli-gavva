@@ -16,7 +16,105 @@ import tg_listed
 from gumroad_api import NoRedirect
 
 
-def build(db_path=None, site_dir=None, products_dir=None):
+PAGES_KEY = 'site_product_pages'
+HIDDEN, DEFECT = 'hidden', 'defect'      # hidden = on purpose; defect = something to repair
+
+
+def plain_model(aid, title, folder, url, kind, db_path=None):
+    """S1-E-1: a product page made only from the real files, for a live product the full listing build does not take
+    (a bundle, or an older pack that today's stricter gate refuses). ValueError when it cannot be true."""
+    import file_facts
+    import listing_truth
+    folder = Path(folder)
+    if folder.is_symlink():raise ValueError('Pack symlink refused')
+    facts = file_facts.read(folder)
+    name = str(title or '').strip()
+    if kind != 'bundle' and (not name or listing_truth.wrong_words(name, facts) or listing_truth.title_shape(name)):
+        name = listing_truth.true_title(facts)
+    if not name:raise ValueError('peru files tho match kaaledu')
+    text = file_facts.description(facts)
+    if listing_truth.check(name, text, facts) and kind != 'bundle':raise ValueError('page text files tho match kaaledu')
+    images = [n for n in ['cover.png'] + [p.name for p in sorted(folder.glob('preview*.png'))
+                                          if re.fullmatch(r'preview[-_][1-9][0-9]*\.png', p.name)][:3]
+              if (folder/n).is_file() and not (folder/n).is_symlink()]
+    if images[:1] != ['cover.png']:raise ValueError('nijamaina cover ledu')
+    files = sorted(facts['files'])
+    return dict(title=name, description=text, tags=file_facts.honest_tags(facts), files=files, images=images,
+                faq=file_facts.sections(facts)['faq'], link=selltest_site.tracked_link(url, 'site'), sample=False,
+                pack_id=aid, folder=folder.name, image_root=folder, format=kind, launch='', plain=True)
+
+
+def _only(root, aid):
+    found = [p for p in Path(root).glob(f'{aid}-*') if p.is_dir() and not p.is_symlink()]
+    return found[0] if len(found) == 1 else None
+
+
+def live_rows(db_path, products):
+    """Every live product: [{aid, title, url, kind: pack|bundle|sample, folder}] (one row each)."""
+    import gumroad_bundles
+    import gumroad_samples
+    receipts = auto.records(db_path)
+    parents = {r['aid']: r['parent'] for r in gumroad_samples.rows(db_path)}
+    bundles = {r['aid']: r for r in gumroad_bundles.rows(db_path)}
+    out = {}
+    for row in tg_listed.all_listed(db_path):
+        out[row['id']] = dict(aid=row['id'], title=receipts.get(row['id'], {}).get('title') or row['title'], url=row['url'])
+    for aid, row in receipts.items():
+        if row['state'] == 'listed' and aid not in out:
+            out[aid] = dict(aid=aid, title=row['title'], url=row.get('url') or bundles.get(aid, {}).get('url') or '')
+    for aid, row in out.items():
+        row['kind'] = 'sample' if aid in parents else 'bundle' if aid in bundles else 'pack'
+        row['parent'] = parents.get(aid)
+        row['members'] = list(bundles.get(aid, {}).get('members') or [])
+        row['folder'] = (_only(products/'lead-samples', parents[aid]) if aid in parents else
+                         _only(products/'bundles', aid) or _only(products/'upload', aid) if aid in bundles else
+                         _only(products/'upload', aid))
+    return list(out.values())
+
+
+def related(model, models, limit=2):
+    """S1-E-2: live products to show next: a bundle shows its own packs; a pack shows the same kind first, then the
+    same buyer, then products whose names share a word. Always real pages of this site."""
+    import listing_truth
+    if model.get('members'):
+        mine = [m for m in models if m['pack_id'] in model['members']]
+        if mine:return mine
+    others = [m for m in models if m is not model and not m.get('members')]
+    words = listing_truth._tokens(model['title'])
+    buyer = model['title'].rpartition(' for ')[2].casefold() if ' for ' in model['title'] else ''
+    def near(m):
+        return (m['format'] == model['format']) * 4 + bool(buyer and m['title'].casefold().endswith(' for ' + buyer)) * 3 \
+            + len(words & listing_truth._tokens(m['title']))
+    # The page menu (site_seo.nav_html) already shows up to 4 of the same kind: show other ones when there are enough.
+    menu = [id(m) for m in others if m['format'] == model['format']][:4]
+    fresh = [m for m in others if id(m) not in menu]
+    return sorted(fresh if len(fresh) >= limit else others, key=lambda m: (-near(m), m['pack_id']))[:limit]
+
+
+def related_html(model, models, bundle=None):
+    e = lambda value: html.escape(str(value), quote=True)
+    rows = ['<li><a href="' + e(m['url']) + '">' + e(m['title']) + '</a></li>' for m in related(model, models)]
+    if bundle:
+        rows.append('<li><a href="' + e(bundle[1]) + '">In a bundle: ' + e(bundle[0]) + '</a></li>')
+    head = 'Packs in this bundle' if model.get('members') else 'You may also like'
+    return '<section id="related"><h2>' + head + '</h2><ul>' + ''.join(rows) + '</ul></section>' if rows else ''
+
+
+def pages_line(db_path=None):
+    """S1-E-1 for /site: how many live products have a page, and why each other one has none (saved at the last build)."""
+    rows = auto.get(PAGES_KEY, None, db_path)
+    if not rows:return ''
+    without = [r for r in rows if not r['page']]
+    line = f"Product pages: {len(rows) - len(without)}/{len(rows)}"
+    groups = {}
+    for row in without:
+        groups.setdefault(row['reason'], []).append(row['aid'])
+    parts = [f"{reason} {len(aids)} (#{', #'.join(map(str, aids[:3]))}{' ...' if len(aids) > 3 else ''})"
+             for reason, aids in sorted(groups.items(), key=lambda g: -len(g[1]))[:3]]
+    return line + ('; page lenivi: ' + '; '.join(parts) if parts else ' ✅')
+
+
+def build(db_path=None, site_dir=None, products_dir=None, release=False):
     import gumroad_samples
     import public_catalog
     import site_seo
@@ -39,10 +137,14 @@ def build(db_path=None, site_dir=None, products_dir=None):
     broken=site_health.broken_links(db_path)   # B12-C: product links the last site check found broken
     built=[]
     models=[]
+    reasons={}
     # Pass 1: the checked page models of every listed pack.
     for pack in packs:
         if pack['id'] not in listed:continue
-        model=selltest_site.page_model(pack['id'],False,products,db_path,pack_spec=pack)
+        try:   # S1-E-1: one pack that today's gate refuses must never stop the page of every other product
+            model=selltest_site.page_model(pack['id'],False,products,db_path,pack_spec=pack)
+        except (OSError,ValueError,KeyError):
+            continue
         image_root=selltest_site.safe_path(products,Path('upload')/pack['folder'])
         images=['cover.png']+[p.name for p in sorted(image_root.glob('preview*.png'))
                               if re.fullmatch(r'preview[-_][1-9][0-9]*\.png',p.name)][:3]
@@ -62,11 +164,39 @@ def build(db_path=None, site_dir=None, products_dir=None):
                 model['sample_url']=sample_link
                 model['sample_page']=base+'/sample-'+str(model['sample_aid'])+'/'
         if broken and any(site_health._plain(str(model.get(k) or '')) in broken for k in ('link','full_link')):
+            reasons[pack['id']]=(HIDDEN,'Gumroad link pani cheyyatledu')
             continue   # B12-C: a page whose buy link is gone is removed until the link works again
         slug=f'listed-{pack["id"]}'
         model['url']=base+'/'+slug+'/'
         model["format"]=pack["format"]
         if pack['id'] in blogs:model['blog']=base+'/blog/'+str(pack['id'])+'/'
+        models.append(model)
+    # S1-E-1: every other live product: a page from its real files, or the exact reason why it has none.
+    live=live_rows(db_path,products)
+    done={m['pack_id'] for m in models}
+    import product_builder
+    for row in live:
+        aid=row['aid']
+        if aid in done or aid in reasons or row['kind']=='sample':continue
+        if product_builder.is_held(aid,db_path):
+            reasons[aid]=(HIDDEN,'meeru hold lo pettaru');continue
+        if row['folder'] is None:
+            reasons[aid]=(DEFECT,'files robot daggara levu');continue
+        if not row['url']:
+            reasons[aid]=(DEFECT,'Gumroad link save kaaledu');continue
+        if site_health._plain(row['url']) in broken:
+            reasons[aid]=(HIDDEN,'Gumroad link pani cheyyatledu');continue
+        try:
+            model=plain_model(aid,row['title'],row['folder'],row['url'],'bundle' if row['kind']=='bundle' else 'more',db_path)
+            if row['kind']=='pack':
+                import store_kits
+                model['format']=store_kits.gumroad_product_type(row['folder'],store_kits.parse_listing_file(row['folder']/'listing.txt'))
+        except Exception as exc:   # an unreadable pack never stops the site; the reason is shown in /site
+            import logging;logging.getLogger('listed_site').warning('page %s skipped: %s',aid,type(exc).__name__)
+            text=str(exc) if isinstance(exc,ValueError) and len(str(exc))<50 else 'files chadavaledu'
+            reasons[aid]=(DEFECT,text);continue
+        model['url']=base+f'/listed-{aid}/';model['members']=row['members']
+        if aid in blogs:model['blog']=base+'/blog/'+str(aid)+'/'
         models.append(model)
     # Two packs of one format can get the same template title/description: search engines then see
     # duplicate pages. On a clash use each pack's own listing title and first description sentences.
@@ -79,6 +209,8 @@ def build(db_path=None, site_dir=None, products_dir=None):
         page=page.replace('</body>',__import__('public_channel').html_link(db_path)+'</body>')
         bundle=bundle_back.get(model['pack_id'])
         if bundle and site_health._plain(bundle[1]) in broken:bundle=None
+        own=next((m for m in models if model['pack_id'] in (m.get('members') or ())),None)
+        page=page.replace('</body>',related_html(model,models,(own['title'],own['url']) if own else None)+'</body>',1)   # S1-E-2
         if bundle:   # COB-1: a single pack page links back to its listed bundle
             page=page.replace('</body>','<p><a href="'+html.escape(__import__('utm').tag(bundle[1],'site'),quote=True)+'">Also in a bundle: '+html.escape(bundle[0])+'</a></p></body>',1)
         if model.get('blog'):
@@ -105,6 +237,15 @@ def build(db_path=None, site_dir=None, products_dir=None):
         if re.fullmatch(r'listed-\d+',path.name) and path.name not in built:
             if path.is_symlink():raise ValueError('Listed page symlink refused')
             shutil.rmtree(path)
+    # S1-E-1: what /site shows. A sample has its page when its full pack has one.
+    paged={m['pack_id'] for m in models}
+    sampled={m['sample_aid'] for m in models if m.get('sample_page')}
+    rows=[]
+    for row in live:
+        ok=row['aid'] in (sampled if row['kind']=='sample' else paged)
+        kind,reason=reasons.get(row['aid'],(DEFECT,'full pack ki page ledu' if row['kind']=='sample' else 'page kaaledu'))
+        rows.append(dict(aid=row['aid'],kind=row['kind'],page=ok,reason='' if ok else reason,why='' if ok else kind))
+    auto.put(PAGES_KEY,rows,db_path)
     # Free listings reuse the same live-byte-verified image transport, with
     # their own sample artwork and a Free sample -> Full version page.
     active_samples=set()
@@ -140,6 +281,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
     try:   # CUC-2: owner-approved how-to articles, only with a verified live + visible product
         import site_articles
         by_product={}
+        if release:site_articles.release(models,db_path,products)   # S1-F-1: only the robot's own daily run releases
         for slug,url,title in site_articles.build(blog_root,models,base,db_path,products,by_product=by_product):
             active_blogs.add(slug);extra_urls.append(url);articles.append((url,title))
         site_articles.add_guide_links(site,by_product)   # Q3-E-1: product page -> its articles (both ways)
@@ -164,8 +306,10 @@ def build(db_path=None, site_dir=None, products_dir=None):
     try:   # P3-A-1: Pinterest auto-publish RSS (one feed per board) for the visible products
         import pinterest_rss
         pinterest_rss.build(site,models,base,db_path,products_dir=products)
+        auto.put(pinterest_rss.ERROR_KEY,'',db_path)
     except (OSError,ValueError,KeyError) as exc:
         import logging;logging.getLogger('listed_site').warning('pin feeds skipped: %s',type(exc).__name__)
+        auto.put(pinterest_rss.ERROR_KEY,type(exc).__name__,db_path)   # S1-G-1: the site check names it
     extras=_extras('build',site,models,base,db_path,products) or []   # T4: free tools, free printables, topic pages
     extra_urls.extend(url for url in extras if url not in extra_urls)
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
@@ -201,7 +345,7 @@ def prepare(db_path=None,products_dir=None):
             and not auto.get('bing_site_verification',None,db_path)):return []
     products=selltest.products_root(products_dir)
     site=products/'listed-site'
-    built=build(db_path,site,products)
+    built=build(db_path,site,products,release=True)
     digest=hashlib.sha256()
     for path in sorted(site.rglob('*')):
         if path.is_file():digest.update(str(path.relative_to(site)).encode());digest.update(path.read_bytes())

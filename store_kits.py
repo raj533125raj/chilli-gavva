@@ -731,6 +731,8 @@ def gumroad_pack_files(pack_dir: Path) -> List[Dict[str, Any]]:
             if (not path.is_file() or path.is_symlink() or low.startswith(".") or low in GUMROAD_OWNER_FILES
                     or low == "product.zip" or low.startswith(("cover", "preview", "thumbnail", "pin-", "pin_"))):
                 continue
+            if found and path.suffix.lower() in _IMAGE_EXTS:
+                continue   # S1-D: a picture beside product.zip is a shop picture; the buyer gets the ZIP only
             if path.suffix.lower() not in {".pdf", ".xlsx", ".xls", ".csv", ".docx", ".doc", ".png", ".jpg",
                                            ".jpeg", ".webp", ".html", ".htm", ".md", ".txt", ".ics", ".zip"}:
                 continue

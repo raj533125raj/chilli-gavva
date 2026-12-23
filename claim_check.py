@@ -22,7 +22,7 @@ LOG = logging.getLogger("claim_check")
 NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
            "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
            "twenty": 20, "thirty": 30, "fifty": 50, "hundred": 100, "a dozen": 12, "single": 1}
-_NUM = r"(\d{1,3}|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + r")"
+_NUM = r"((?<!\d)\d{1,3}|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + r")"
 COUNT_RX = re.compile(_NUM + r"\s+(?:[\w-]+\s+){0,3}?(templates?|files?|documents?|tabs?|sheets?|worksheets?|"
                       r"(?<!pack )(?<!product )(?<!store )(?<!sales )(?<!listing )(?<!profile )(?<!landing )pages?|"
                       r"designs?|layouts?|spreadsheets?|workbooks?)\b", re.I)
@@ -43,8 +43,11 @@ _TAB_SKIP = {"the", "a", "an", "each", "every", "all", "this", "your", "both", "
 BONUS = ("flashcards?", "pdf guide", "step[- ]by[- ]step guide", "e-?book", "video(?: course| lessons?)?", "course",
          "cheat ?sheets?", "stickers?", "swipe files?", "content calendar", "analytics tracker", "payment log",
          "cash[- ]flow forecast", "intro pdf", "bonus", "workbook", "checklists?", "mind ?map", "audio",
-         "coaching", "templates? for (?:twitter|linkedin|instagram|facebook)")
+         "coaching", "qr[- ]codes?", "templates? for (?:twitter|linkedin|instagram|facebook)")
 BONUS_RX = re.compile(r"\b(" + "|".join(BONUS) + r")\b", re.I)
+# S1-D: "File -> Make a copy" and "into your Drive" need a Google file; the ZIP holds an .xlsx.
+GOOGLE_STEP_RX = re.compile(r"\bfile\s*(?:\u2192|->|>|&gt;)\s*make a copy\b|\b(?:in|into|to) your (?:google )?drive\b|\bmake a copy in google\b", re.I)
+SIZE_RX = re.compile(r"\b(?:download )?files?\s+total\s+(\d[\d,]*(?:\.\d+)?)\s*(KB|MB)\b", re.I)
 SERVICE = (
     ("refund_promise", r"\brefunds?\b|\bmoney[- ]back\b|\bno questions asked\b|\bsatisfaction guarantee"),
     ("email_support", r"\b(?:email|e-mail|priority|lifetime|\d+[- ]day)\s+support\b|\bsupport for \d+ days\b|\bwe(?:'ll| will) help you\b"),
@@ -127,6 +130,8 @@ def claims(sentence, facts, policy):
         if not count_ok:
             reasons.append(f"count not in files: {m.group(0)}")
     formats = set(facts.get("formats", []))
+    # S1-A-2: files inside the pack's own ZIP file (family_budget-csv-tabs.zip) are really in the download.
+    formats |= {name.rsplit(".", 1)[-1].lower() for names in (facts.get("nested") or {}).values() for name in names if "." in name}
     for fmt, rx in FORMAT_WORDS.items():
         for m in re.finditer(rx, low):
             # "export to PDF", "open in a PDF reader": the buyer's own app, not a file we promise.
@@ -149,6 +154,14 @@ def claims(sentence, facts, policy):
             stems = {_stem(w) for w in name.split()}
             if not any(stems <= {_stem(w) for w in s.split()} for s in sheet_names):
                 reasons.append(f"tab not in files: {name}")
+    step = GOOGLE_STEP_RX.search(sentence)
+    if step and "gsheet" not in formats and not negated(step.start()):
+        reasons.append(f"Google step for a file that is not a Google file: {step.group(0)}")
+    size = SIZE_RX.search(sentence)
+    if size and facts.get("zip_kb"):   # the buyer sees the ZIP size on Gumroad, not the size of the unpacked files
+        said = float(size.group(1).replace(",", "")) * (1024 if size.group(2).lower() == "mb" else 1)
+        if abs(said - facts["zip_kb"]) > max(2, facts["zip_kb"] * 0.25):
+            reasons.append(f"size is not the download size: {size.group(0)}")
     evidence = _evidence(facts)
     for m in BONUS_RX.finditer(sentence):
         if negated(m.start()):

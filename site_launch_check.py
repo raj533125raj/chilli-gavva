@@ -218,6 +218,11 @@ def run(db_path=None, fetch=None, site_dir=None, now=None):
         code, body = 0, ''
     if code != 200 or 'Browse the store' not in str(body):
         seo.append('404.html unavailable or store link missing')
+    import pinterest_rss   # S1-G-1: the Pinterest feeds must really open on the public site
+    pinterest_rss.live_check(db_path, fetch)
+    feed_problem = pinterest_rss.live_problem(db_path)
+    if feed_problem:
+        seo.append(feed_problem)
     verify = live_tags(base, fetch, db_path)
     mobile = mobile_problems(site) if site.is_dir() else ['prepared site missing']
     missing = missing_pages(site) if site.is_dir() else list(REQUIRED)

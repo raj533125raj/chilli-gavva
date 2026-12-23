@@ -9,8 +9,11 @@ Do not append for Remote Creators to unrelated products.
 Health-adjacent planning is allowed; never promise to diagnose, treat, cure or relieve a condition.'''
 FILLER = re.compile(r'(?i)organizing daily records|\bwork spreadsheet\b')
 FORMAT = re.compile(r'(?i)\b(?:PDF|printable|Google Sheets|Excel|XLSX|DOCX|CSV|Markdown|Notion|spreadsheet|sheet|workbook|template|planner|tracker|checklist|pack|kit|journal)\b')
-JOB = re.compile(r'(?i)\b(?:invoice|payment|budget|debt|sinking|fund|ledger|fee|bill|saving|meal|lesson|chore|reward|habit|task|focus|weekly|daily|resume|job|application|client|project|schedule|reading|study|revision|inventory|order|expense|workout|fitness|baby|feeding|sleep|wedding|travel|trip|content|social|business|pet|garden|cleaning|routine|event|meeting|assignment|goal|screen|wall|art|gratitude|reflection|time|workload|portfolio|course|onboarding|freelance|freelancer|subscription|renewal|caption|post)\w*\b')
-BUYER = re.compile(r'(?i)\b(?:adult|family|families|parent|teacher|student|freelanc\w*|creator|child|children|kid|couple|seller|shop|business|worker|employee|team|manager|artist|designer|writer|reader|traveler|carer|caregiver|owner|nurse|tutor|coach|jobseeker|applicant|bride|groom|beginner)s?\b')
+JOB = re.compile(r'(?i)\b(?:invoice|payment|budget|debt|sinking|fund|ledger|fee|bill|saving|meal|lesson|chore|reward|habit|task|focus|weekly|daily|resume|job|application|client|project|schedule|reading|study|revision|inventory|order|expense|workout|fitness|baby|feeding|sleep|wedding|travel|trip|content|social|business|pet|garden|cleaning|routine|event|meeting|assignment|goal|screen|wall|art|gratitude|reflection|time|workload|portfolio|course|onboarding|freelance|freelancer|subscription|renewal|caption|post'
+    # S1-A-2: concrete jobs buyers search for that the list did not know; good Drafts failed on them. Filler still fails.
+    r'|booking|appointment|session|pitch|mileage|repair|renovation|maintenance|declutter|homework|chapter|moving|deposit'
+    r'|class prep|release|spending|cost|car|vehicle|household|home|calendar|semester|activity|shift|gift|birthday|timesheet|hours|stock|revenue|receipt|quote|launch|packing|attendance|vaccination|warranty)\w*\b')
+BUYER = re.compile(r'(?i)\b(?:adult|family|families|parent|teacher|student|freelanc\w*|creator|child|children|kid|couple|seller|shop|business|worker|employee|team|manager|artist|designer|writer|reader|traveler|carer|caregiver|owner|nurse|tutor|coach|jobseeker|seeker|applicant|bride|groom|beginner|homeowner|renter|senior|photographer|consultant|accountant|developer|musician|graduate|founder)s?\b')
 MEDICAL = re.compile(r'(?i)\b(?:diagnos\w*|treat(?:ment|s|ing)?|cur(?:e|es|ing)|heal(?:s|ing)?|reliev(?:e|es|ing)|reduc(?:e|es|ing)|prevent(?:s|ing)?|therap(?:y|eutic))\b[^.\n]{0,65}\b(?:stress|anxiety|ADHD|depression|trauma|symptoms|disorder)\b|\b(?:stress|anxiety|ADHD|depression|trauma)\b[^.\n]{0,45}\b(?:treatment|cure|therapy|relief|proven)\b')
 
 
@@ -26,6 +29,15 @@ def _buyer_words(text):
 
 
 DOUBLED, CONDITION = 'doubled word in title', 'health condition word in title'
+
+
+def shop_words(text):
+    """S1-A-2: title words the shop's own gates refuse later (a marketplace name, a money word) are said another way in
+    the Draft, so a finished pack is not parked at the kit step. Only the two title lines change."""
+    def fix(match):
+        line = re.sub(r'(?i)\bEtsy (?=sellers?|shops?)', 'Online ', match.group(0))
+        return re.sub(r'(?i)\bcosts?\b(?! of\b)', 'Spending', line)
+    return re.sub(r'(?im)^\s*(?:PRODUCT NAME|LISTING TITLE)\s*:.*$', fix, str(text or ''))
 
 
 def title_reasons(title, text=''):

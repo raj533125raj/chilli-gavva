@@ -125,6 +125,12 @@ def connect(db_path=None):
     return conn
 
 
+# S1-A-2: an idea that is started is finished first (review, then draft, then new research). Before, all reviews waited
+# behind all drafts, and a Draft could reach its 24-hour decision without any score.
+MAX_SILENT = 2      # AI tasks in a row without any answer before the run treats the AI as down
+FOLLOW_PRIORITY = {"review": 1, "rewrite": 1, "draft": 3}
+
+
 # ---- queue -------------------------------------------------------------------
 def enqueue(kind, payload=None, priority=5, db_path=None):
     conn = connect(db_path)
@@ -155,8 +161,9 @@ def get_routing_agent(kind, payload=None, db_path=None, conn=None):
     return "CEO"
 
 
-def claim_next(db_path=None):
+def claim_next(db_path=None, skip=()):
     import cubes
+    import supply
     if not guardrails.automation_allowed(db_path):
         return None
     conn = connect(db_path)
@@ -165,11 +172,15 @@ def claim_next(db_path=None):
                         "ORDER BY priority, id LIMIT 50").fetchall()
     row = None
     for r in rows:
+        if r[0] in skip:
+            continue   # already tried in this run
         r_kind = r[1]
         if r_kind == "office_task":
             import office_tasks
             if not office_tasks.task_enabled(json.loads(r[2]), db_path, conn):
                 continue
+        if '"not_before"' in (r[2] or "") and not supply.due(json.loads(r[2])):
+            continue   # S1-A-2: an idea kept for tomorrow
         cube_match = cubes.get_cube_for_kind(r_kind)
         # An unknown kind that belongs to no registered cube or step is ignored safely
         if not cube_match and r_kind not in KIND_TO_AGENT and r_kind not in STEPS:
@@ -432,6 +443,10 @@ def step_plan(task, ctx):
 
 
 def step_research(task, ctx):
+    import supply
+    kept = supply.tomorrow(task, ctx["db_path"])
+    if kept:
+        return kept
     topic = task["payload"]["topic"]
     blocked = off_limits(topic)
     if blocked:  # old food / fishery recipes and topic pools: never sent to the model
@@ -486,6 +501,10 @@ def step_draft(task, ctx):
     if waiting >= MAX_PENDING_APPROVALS:
         return {"summary": f"Waiting {waiting}; kotha Drafts ee run lo aapamu; mundu waiting Drafts decide avvali.",
                 "next": []}
+    import supply
+    kept = supply.tomorrow(task, ctx["db_path"])
+    if kept:
+        return kept
     topic = task["payload"]["topic"]
     blocked = off_limits(topic)
     if blocked:
@@ -521,18 +540,25 @@ def step_draft(task, ctx):
     if mem_block:
         draft_prompt = mem_block + "\n\n" + draft_prompt
     import draft_uniqueness
+    import listing_lint
 
     def checks(value):
         value = with_format_line(topic, value)
         return (draft_uniqueness.validate(value, ctx["db_path"], ctx.get("products_dir"))
-                + draft_titles.validate(value) + draft_writer.completeness_reasons(value, topic, taken))
+                + draft_titles.validate(value) + draft_writer.completeness_reasons(value, topic, taken)
+                + (["too similar to a recent Draft: use other tabs or pages, examples and words"]
+                   if draft_writer.too_similar(value, ctx["db_path"]) else [])   # S1-A-2: it would be refused at 24 hours
+                # S1-A-2: the shop text gate refuses these words after three builds; the writer can fix them now
+                + ["unfinished words, write the sentence again: " + issue for issue in listing_lint.garble_issues(value)[:2]])
 
     text = None if task["payload"].get("ai_down") else _ask(ctx, draft_prompt, size="large")
     mode = "llm"
     failed = None
     if text:
         try:
-            text = draft_quality.prepare(text, product, lambda prompt: _ask(ctx, prompt, size="large"), checks)
+            def known(value):
+                return draft_titles.shop_words(draft_writer.add_known_lines(value, fid)) if value else value
+            text = draft_quality.prepare(known(text), product, lambda prompt: known(_ask(ctx, prompt, size="large")), checks)
         except draft_quality.DraftRejected as exc:
             text, failed = None, exc
     if not text:
@@ -543,13 +569,16 @@ def step_draft(task, ctx):
             if failed is not None:
                 raise failed
             if task["payload"].get("ai_down"):
+                import niche_topics   # S1-A-2: nothing was written, so the idea waits in its pool for a day with an AI
+                if niche_topics.release(topic, ctx["db_path"], later=True):
+                    return {"summary": f"idea back to the pool: {why}", "released": True, "next": []}
                 return {"summary": f"skipped: {why}", "next": []}
             raise AIUnavailable("draft: no answer from any AI model")
         mode = "rules"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
     import product_builder
-    text = with_format_line(topic, text)
+    text = draft_titles.shop_words(with_format_line(topic, text))
     import draft_labels   # P1-B-1: name the Start here guide every built pack really has (buyer_use.guide)
     text = draft_labels.add_guide_line(text)
     approval_id = guardrails.request_approval("public_draft", f"Draft: {topic[:60]} (v{version_id}, {mode})",
@@ -689,13 +718,16 @@ def step_rewrite(task, ctx):
         guardrails.set_review(approval_id, (approval["review"] or "") + " | rewrite failed, original kept",
                               ctx["db_path"])
         return {"mode": "fallback", "summary": "rewrite failed, original draft kept"}
-    text = draft_quality.clean(text)
     import draft_uniqueness
     import draft_titles
+    text = draft_titles.shop_words(draft_quality.clean(text))
     reasons = draft_quality.validate(text) + draft_titles.validate(text) + draft_uniqueness.validate(
         text, ctx["db_path"], ctx.get("products_dir"), exclude_id=approval_id)
     if reasons:
-        guardrails.set_review(approval_id, "Draft validation: " + "; ".join(reasons), ctx["db_path"])
+        # S1-A-2: the ORIGINAL Draft is kept, so its own score is kept too. Before, the note replaced the review and a
+        # Draft that nobody had judged bad was rejected 24 hours later as "Low score".
+        guardrails.set_review(approval_id, (approval["review"] or "") + " | rewrite failed, original kept: "
+                              + "; ".join(reasons[:2]), ctx["db_path"])
         return {"mode": "rejected", "summary": "rewrite validation failed; original draft kept"}
     conn = guardrails.connect(ctx["db_path"])
     named = re.search(r"(?im)^\s*FORMAT\s*:\s*[a-z_]+\s*$", approval["payload"] or "")
@@ -944,7 +976,8 @@ def requeue_unavailable_reviews(db_path=None, now=None):
         busy = {json.loads(p or "{}").get("approval_id") for (p,) in conn.execute(
             "SELECT payload FROM tasks WHERE kind='review' AND status IN ('queued','running')")}
         for aid, title, review in rows:
-            if not auto_approve.checker_unavailable(review) or aid in busy:
+            never = not (review or "").strip()   # S1-A-2: variant Drafts had no review and died as "Low score" at 24h
+            if not (never or auto_approve.checker_unavailable(review)) or aid in busy:
                 continue
             last = conn.execute("SELECT ts FROM review_rechecks WHERE approval_id=?", (aid,)).fetchone()
             if last:
@@ -959,7 +992,8 @@ def requeue_unavailable_reviews(db_path=None, now=None):
             topic = re.sub(r"\s*\(v[^)]*\)\s*(?:\(rewritten\))?\s*$", "", topic)
             conn.execute("INSERT OR REPLACE INTO review_rechecks (approval_id, ts) VALUES (?, ?)", (aid, now.isoformat()))
             conn.commit()
-            enqueue("review", {"approval_id": aid, "topic": topic, "recheck": True}, db_path=db_path)
+            enqueue("review", {"approval_id": aid, "topic": topic, "recheck": True},
+                    priority=FOLLOW_PRIORITY["review"], db_path=db_path)
             queued.append(aid)
     finally:
         conn.close()
@@ -991,7 +1025,8 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
         doctor.run_doctor_checks(db_path=db_path)
     except Exception:
         pass
-    ran = failed = 0
+    ran = failed = silent = 0
+    unanswered = set()
     ai_down = False
     for _ in range(max_tasks):
         if guardrails.is_killed():
@@ -1003,7 +1038,7 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
         reserve = product_call_reserve(db_path)
         if reserve and guardrails.daily_cap(db_path) - guardrails.calls_today(db_path) <= reserve:
             break
-        task = claim_next(db_path)
+        task = claim_next(db_path, unanswered) if unanswered else claim_next(db_path)
         if not task:
             break
         ctx["agent"] = task["agent"]
@@ -1011,9 +1046,10 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
             step_fn = STEPS.get(task["kind"], step_pack_task)
             result = step_fn(task, ctx)
             for follow in result.pop("next", []):
-                enqueue(follow["kind"], follow["payload"], db_path=db_path)
+                enqueue(follow["kind"], follow["payload"], priority=FOLLOW_PRIORITY.get(follow["kind"], 5), db_path=db_path)
             complete(task["id"], result, db_path)
             ran += 1
+            silent = 0 if result.get("mode") == "llm" else silent
         except draft_quality.DraftRejected as exc:
             # A completed but invalid answer is a content rejection, not a
             # provider outage. One rewrite was already attempted; move on.
@@ -1025,13 +1061,23 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
         except AIUnavailable as exc:
             # Back in the queue for a later run (fail() marks it failed after MAX_ATTEMPTS tries).
             fail(task["id"], task["attempts"], exc, db_path)
+            with connect(db_path) as conn:   # S1-A-2: one task without an answer must not hold up the Drafts behind it
+                conn.execute("UPDATE tasks SET priority = COALESCE(priority, 5) + 2 WHERE id = ? AND status = 'queued'",
+                             (task["id"],))
             failed += 1
+            silent += 1
+            unanswered.add(task["id"])
+            if silent < MAX_SILENT:
+                continue   # S1-A-2: one task without an answer is not an AI outage; the next idea may still work
             ai_down = True
             _alert_ai_down(db_path)
             break  # no point trying more AI tasks in this run
         except Exception as exc:
             fail(task["id"], task["attempts"], exc, db_path)
             failed += 1
+    if silent and not ai_down:   # the queue ended on a task without an answer: nothing shows that the AI works
+        ai_down = True
+        _alert_ai_down(db_path)
     out = {"status": "ok", "ran": ran, "failed": failed}
     if ai_down:
         out["ai_down"] = True

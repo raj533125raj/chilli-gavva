@@ -221,6 +221,10 @@ def main(argv=None):
                                 '--cycles-only'], env, repo, work / 'after-save-cycles.log')
         print('\n'.join((work / 'after-save-cycles.log').read_text().splitlines()[-8:]), flush=True)
         ok = saved_ok and ok
+        # S1-M-1: older code with today's INFRA files (what the fallback runs) must still make the cards, save and restore.
+        mix_ok = run_checked([str(hosted), 'tools/fallback_mix_check.py'], env, repo, work / 'fallback-mix.log')
+        print('\n'.join((work / 'fallback-mix.log').read_text().splitlines()[-12:]), flush=True)
+        ok = mix_ok and ok
         sell_ok = run_checked([str(hosted), 'tools/sell_rehearsal.py'], env, repo, work / 'sell-rehearsal.log')
         print('\n'.join((work / 'sell-rehearsal.log').read_text().splitlines()[-8:]), flush=True)
         ok = sell_ok and ok

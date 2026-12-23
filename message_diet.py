@@ -100,6 +100,21 @@ def enqueue(text, db_path=None, now=None, group=None):
     return True
 
 
+def accepted(text, db_path=None):
+    """S1-L-1: True when this one-time notice needs no second try although send() said False: it waits for the card, or
+    it was already handed to Telegram and no answer came (then its text also goes to /more, so it is never lost)."""
+    import notify
+    import public_export
+    text = notify._scrub_outgoing(text)
+    with connect(db_path) as conn:
+        tried = conn.execute('SELECT 1 FROM message_sends WHERE hash=?', (hashlib.sha256(text.encode()).hexdigest(),)).fetchone()
+        if tried is None:
+            queued = conn.execute('SELECT 1 FROM message_events WHERE hash=?',
+                                  (hashlib.sha256(public_export.scrub_text(text)[:3500].encode()).hexdigest(),)).fetchone()
+            return queued is not None and not immediate(text)     # an immediate one still goes out in the morning
+    return enqueue(text, db_path)
+
+
 # Q4-A-1: the 16 Dec save incident reached the owner as 3 different urgent messages ("Save aagindi ... emi poledu",
 # a Doctor card with the raw save error, "Robot 3 gantalu aagindi"). One incident = ONE calm message, the other
 # alerts of the same incident wait for the card (/more), and ONE "fixed" message when the save works again.
@@ -240,6 +255,18 @@ def sunday_extras(db_path=None, now=None, kind='evening'):
     if optional:parts.append(optional)
     if kind!='evening':
         return parts
+    try:   # S1-J-1: one honest visitors line first; S1-I-1: what the robot decided by accepted rules
+        from marketing import traffic_report
+        parts.append(traffic_report.visitors_line(db_path,now))
+        import owner_todo
+        parts.append(owner_todo.weekly_line(db_path,now))
+    except Exception:
+        pass
+    try:   # S1-K-1: the New Year days, from real drafts only
+        import new_year_plan
+        parts.append(new_year_plan.sunday_line(now))
+    except Exception:
+        pass
     try:   # CND-2: Sunday keep/change price advice per listed pack (words only, never an amount)
         from marketing import pack_numbers
         price=pack_numbers.sunday_line(db_path,now)
@@ -541,7 +568,7 @@ def details(db_path=None, now=None):
     quiet=card_quiet.more_text(db_path,now)
     if quiet:parts.append(quiet)
     import product_council   # W6 add-on: the top reason today's Drafts stopped at the no-AI pre-check (read-only)
-    stopped=product_council.precheck_top_reason(db_path,now)
+    stopped=getattr(product_council,'precheck_top_reason',lambda *a:None)(db_path,now)   # S1-M-1: older code has none
     if stopped:
         parts.append(f'Pre-check lo aagindi: {stopped[1]} Draft(s); top reason: {stopped[0][:140]}')
     extra=overflow_lines(db_path,now)   # B11-E-1: parts that did not fit on today's cards

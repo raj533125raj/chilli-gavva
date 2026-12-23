@@ -89,8 +89,11 @@ def _pdf_facts(data):
 def _base_stem(name):
     """File stem without a trailing paper size: habit-tracker-A4.pdf and habit-tracker-Letter.pdf are one thing."""
     stem = Path(name).stem
-    if Path(name).suffix.lower() == ".pdf":
-        stem = re.sub(r"(?i)[-_ ](?:a4|a5|us[-_ ]?letter|letter)$", "", stem)
+    # S1-C-1: the Letter-size sheet, the CSV copy of the tabs and a Monday-start file are the same thing in another
+    # form, never one more product ("Family Budget, Letter and CSV Tabs"). A cover letter stays a cover letter.
+    if Path(name).suffix.lower() in (".pdf", ".xlsx", ".zip"):
+        stem = re.sub(r"(?i)(?<!cover)[-_ ](?:a4|a5|us[-_ ]?letter|letter|csv[-_ ]tabs)$", "", stem)
+        stem = re.sub(r"(?i)[-_ ](?:monday|sunday)[-_ ]start$", "", stem)
     return stem
 
 
@@ -127,6 +130,7 @@ def read(pack):
                 raise ValueError("unsafe path in product.zip")
             ext = Path(base).suffix.lower().lstrip(".")
             facts["files"].append(base)
+            facts["zip_kb"] = max(1, round(zpath.stat().st_size / 1024))
             if len(Path(name).parts) > 1:   # W6-D-1: a pack folder inside the ZIP (bundle claims check this)
                 folders.add(Path(name).parts[0])
             low = base.lower()
@@ -344,6 +348,39 @@ def opening(facts):
     return f"{_a(name).capitalize()} {name} ({formats})."
 
 
+def _lower_words(text):
+    """'Small Business Owners' -> 'small business owners' inside a sentence; SaaS, ATS and PDF keep their shape."""
+    return " ".join(w if sum(c.isupper() for c in w) > 1 else w.lower() for w in str(text).split())
+
+
+def who_line(facts, buyer=""):
+    buyer = buyer or facts.get("buyer") or ""
+    thing = _lower_words(thing_name(facts))
+    return f"For {_lower_words(buyer)} who want a ready {thing}." if buyer else f"For anyone who wants a ready {thing}."
+
+
+def use_line(facts):
+    """How it is used, in one line, only from the formats that are really in the download."""
+    formats, steps = facts.get("formats", []), []
+    if "docx" in formats:
+        steps.append("replace the sample text in the Word documents with your own")
+    if "xlsx" in formats:
+        steps.append("type your own entries in the workbook")
+    elif "csv" in formats:
+        steps.append("import the CSV into your spreadsheet")
+    if "pdf" in formats:
+        steps.append("print the PDF pages you need")
+    if not steps:
+        steps.append("open the files listed below")
+    line = _join(steps[:2])
+    return f"{line[:1].upper()}{line[1:]}, then keep the original download as a backup."
+
+
+def intro(facts, buyer=""):
+    """S1-D-1: the first 3 lines of every product page: what you get, who it helps, how it is used."""
+    return [opening(facts), who_line(facts, buyer), use_line(facts)]
+
+
 def sections(facts, buyer="", job=""):
     """Every section line comes from the facts (buyer / job only when the pack's own words give them)."""
     buyer = buyer or facts.get("buyer") or ""
@@ -389,7 +426,7 @@ def sections(facts, buyer="", job=""):
 
 def description(facts, buyer="", job=""):
     parts = sections(facts, buyer, job)
-    blocks = [parts["opening"],
+    blocks = ["\n".join(intro(facts, buyer)),
               "WHAT YOU GET\n" + "\n".join("- " + line for line in parts["what_you_get"]),
               "WHO IT IS FOR\n" + "\n".join("- " + line for line in parts["who_for"]),
               "HOW IT WORKS\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(parts["how_it_works"], 1))]

@@ -332,6 +332,27 @@ def inside_items(text):
     return found
 
 
+def add_known_lines(text, fid):
+    """S1-A-2: page direction, license and delivery are facts of the builder, not ideas of the AI. When an otherwise
+    finished AI Draft leaves such a line out, the robot writes its own known value (never over a line that is there)."""
+    text = str(text or "")
+    if not text.strip() or not fid:
+        return text
+    directions = {spec["orientation"] for spec in PROVEN if spec["kind"] == fid}
+    lines = []
+    if len(directions) == 1 and not re.search(r"(?i)\b(?:portrait|landscape|screen layout)\b", text):
+        lines.append(f"ORIENTATION: {directions.pop()}")
+    if not re.search(r"(?i)personal[- ]use", text):
+        lines.append("LICENSE: Personal use only")
+    if not re.search(r"(?i)instant download", text):
+        lines.append("DELIVERY: Instant download")
+    if not lines:
+        return text
+    added = "\n".join(lines) + "\n"
+    named = re.search(r"(?im)^\s*FORMAT\s*:", text)
+    return text[:named.start()] + added + text[named.start():] if named else text.rstrip() + "\n" + added
+
+
 def completeness_reasons(text, topic="", taken=None):
     """What a Draft still misses: named buyer, exact contents, job, buildable format, a new non-filler title."""
     reasons = []

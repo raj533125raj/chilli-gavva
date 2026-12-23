@@ -144,9 +144,14 @@ def _clean_description(description):
         r"any spreadsheet app",
     ]
     cleaned = description
+    # S1-D: a whole honest import line stays whole ("or import a copy into a spreadsheet file" is nonsense).
+    cleaned = re.sub(r"(?i),? or import a copy into Google Sheets(?: and check the layout(?: and formulas)?(?: after import)?)?",
+                     "", cleaned)
     for pat in app_patterns:
         cleaned = re.sub(re.escape(pat), "a spreadsheet (.xlsx) file", cleaned, flags=re.IGNORECASE)
 
+    import title_safety
+    cleaned = title_safety.fix_known_swaps(cleaned)
     # If the description does not contain "personal use", append notice
     if "personal use" not in cleaned.lower():
         notice = "For personal use only. Do not resell or share the files."

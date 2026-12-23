@@ -59,7 +59,8 @@ def run(db_path=None, now=None):
         return []
     workforce.connect(db_path).close()
     stamp = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
-    ids = []
+    import supply
+    ids, room = [], supply.room_today(db_path, now, spare=0)   # S1-A-2: only as many as one decision day can approve
     with guardrails.connect(db_path) as conn:
         conn.execute('CREATE TABLE IF NOT EXISTS seasonal_drafts(year INTEGER,kind TEXT,approval_id INTEGER, PRIMARY KEY(year,kind))')
         conn.execute('BEGIN IMMEDIATE')
@@ -73,6 +74,8 @@ def run(db_path=None, now=None):
             if existing:
                 aid = existing[0]
             else:
+                if len(ids) >= room:
+                    continue   # another day; the row is not marked, so it comes back
                 cur = conn.execute("INSERT INTO approvals(ts,kind,title,payload,status) VALUES(?,'public_draft',?,?,'pending')",
                                    (stamp, f'Draft: [{agent}] {title}', draft(row, year)))
                 aid = cur.lastrowid

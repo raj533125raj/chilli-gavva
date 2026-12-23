@@ -90,7 +90,10 @@ def short_card(db_path=None, now=None):
         step = 'emi cheyakkarledu; tag LIVE ayyaka message pampistanu.'
     else:
         step = '/site verify' if saved['google'] else '/site help'
-    return '\n'.join([first, '; '.join(words) + '.', site_seo.result_line(db_path), 'Next: ' + step])
+    import listed_site   # S1-E-1: every live product has a page, or its reason is here
+    pages = listed_site.pages_line(db_path)
+    return '\n'.join([first, '; '.join(words) + '.', site_seo.result_line(db_path)] + ([pages] if pages else [])
+                     + ['Next: ' + step])
 
 
 def help_card(db_path=None):

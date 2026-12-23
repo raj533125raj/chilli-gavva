@@ -92,9 +92,9 @@ class NewListingsBlocked(Base):
 
     def test_good_titles_are_not_blocked(self):
         for title in ("Debt Payoff Tracker Spreadsheet for Families", "Kids Chore Planner",
-                      "Couples Budget Spreadsheet", "Habit Tracker Printable Pages for Adults",
-                      "Event Planner Budget Tracker Spreadsheet for Event Planners", "Printable Flashcards",
-                      "Adults Budget Spreadsheet Template", "Kids Chore Reward Printable PDF for Adults"):
+                      "Budget Spreadsheet for Couples", "Habit Tracker Printable Pages for Adults",
+                      "Event Planner Budget Tracker Spreadsheet", "Printable Flashcards",
+                      "Budget Spreadsheet Template for Adults", "Kids Chore Reward Printable PDF for Adults"):
             self.assertEqual(listing_truth.title_shape(title), [], title)
 
 

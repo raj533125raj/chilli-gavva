@@ -70,8 +70,9 @@ class SixListings(unittest.TestCase):
 
     def test_three_a_day_all_six_within_the_store_page_days(self):
         self.assertTrue(all(len(d) <= 3 for d in self.days))                  # cap unchanged
-        first3 = {int(pid[1:]) for d in self.days[:3] for pid in d}
-        self.assertLessEqual(SIX, first3)                                     # all six are on the store page: days 1-3
+        # S1-D: 57 and 58 (promises nobody keeps) are repaired first, so the six are ready one day later: days 1-4
+        first = {int(pid[1:]) for d in self.days[:4] for pid in d}
+        self.assertLessEqual(SIX, first)
         for call in self.client.update_listing.call_args_list:
             self.assertLessEqual(set(call.kwargs), {"name", "description", "tags"})
         for pid, p in self.remote.items():
@@ -79,6 +80,9 @@ class SixListings(unittest.TestCase):
         self.client.delete.assert_not_called()
 
     def test_titles_from_the_files_pass_truth_and_title_gates(self):
+        # S1-C-1: bundle members get natural names on days 4 to 6; each bundle's item list follows the day after.
+        for n in range(4, 8):
+            self.assertLessEqual(len(repairs.run(self.db, self.root, NOW + dt.timedelta(days=n), self.client)), 3)
         for aid, title in EXPECTED.items():
             p = self.remote[f"p{aid}"]
             self.assertEqual(p["name"], title, aid)
@@ -88,12 +92,13 @@ class SixListings(unittest.TestCase):
             text = re.sub(r"<[^>]+>", " ", p["description"])
             self.assertEqual(claim_check.check(text, self.facts(aid))[1], [], aid)   # no claim the files do not back
 
-    def test_110_keeps_old_title_and_owner_gets_one_title_item(self):
-        self.assertEqual(self.remote["p110"]["name"], self.before["p110"]["name"])   # no junk title written
+    def test_110_gets_a_file_backed_title_without_the_unsafe_word(self):   # S1-C-1
+        name = self.remote["p110"]["name"]
+        self.assertEqual(name, "Freelancer Payments Received Log Spreadsheet")
+        self.assertEqual(title_options.reasons(name, self.facts(110)), [])
         titles = [i for i in auto.get(repairs.STORE_TODO_KEY, [], self.db) if i["what"] == "title"]
-        self.assertIn(110, [i["aid"] for i in titles])
+        self.assertNotIn(110, [i["aid"] for i in titles])
         self.assertTrue(SIX - {110} <= {int(pid[1:]) for d in self.days for pid in d})
-        self.assertIn("Income", titles[0]["click"])        # the true title waits for the owner's own rename
 
     def test_owner_title_with_only_a_safety_word_is_never_overwritten(self):
         p = copy.deepcopy(self.remote["p110"])

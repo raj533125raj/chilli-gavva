@@ -64,9 +64,10 @@ def make(pack, copy, description, removed=None):
     who=file_facts.sections(facts)['who_for'][:1]
     who+=[w for w in copy.get('who_for',[]) if not claim_check.claims(w,facts,claim_check.load_policy())]
     opening=file_facts.opening(facts)
+    intro='\n'.join(file_facts.intro(facts))              # S1-D-1: what you get / who it helps / how it is used
     if description.lstrip().startswith(opening):          # the copy may already lead with the same sentence
         description=description.lstrip()[len(opening):].lstrip()
-    blocks=[opening+('\n\n'+description if description.strip() else ''), 'WHAT YOU GET\n'+contents,
+    blocks=[intro+('\n\n'+description if description.strip() else ''), 'WHAT YOU GET\n'+contents,
             'WHO IT IS FOR\n'+'\n'.join('- '+line for line in dict.fromkeys(who)),
             'HOW IT WORKS\n1. Download product.zip from your receipt and unzip it.\n2. '+use+
             '\n3. Save your working copy; keep the original download as a backup.',

@@ -30,6 +30,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 FOLDER = 'pins'
+ERROR_KEY = 'pin_rss_error'           # S1-G-1: why the last build wrote no feeds ('' = fine)
+LIVE_KEY = 'pin_rss_live'             # S1-G-1: feed URLs a plain GET really read on the public site
 STATE_KEY = 'pin_rss_feeds'          # {"feeds": [{board, slug, url, items}], "first": {pack_id: iso}}
 PIN_W, PIN_H = 1000, 1500
 TITLE_MAX, DESC_MAX = 100, 500
@@ -113,9 +115,29 @@ def _hidden(aid, db_path=None):
         return False
 
 
-def make_image(dest, cover=None, approved=None):
-    """Write the 1000x1500 PNG. Approved Pin design if it is exactly 1000x1500, else the cover on white."""
-    from PIL import Image
+def png_size(path):
+    """(width, height) from the PNG header; ValueError when it is not a PNG. Needs no Pillow."""
+    import struct
+    head = Path(path).read_bytes()[:24]
+    if head[:8] != b'\x89PNG\r\n\x1a\n' or len(head) < 24:
+        raise ValueError('not a PNG')
+    return struct.unpack('>II', head[16:24])
+
+
+def make_image(dest, cover=None, approved=None, prepared=None):
+    """Write the 1000x1500 PNG. Approved Pin design if it is exactly 1000x1500, else the cover on white.
+    S1-G-1: the GitHub publish job has no Pillow. Then the ready 1000x1500 picture is copied (approved design, or the
+    one the robot's own run prepared), else the real cover as it is. Before, no feed was written there at all."""
+    try:
+        from PIL import Image
+    except ImportError:
+        for source, name in ((approved, 'design'), (prepared, 'prepared')):
+            if source is not None and Path(source).is_file() and png_size(source) == (PIN_W, PIN_H):
+                Path(dest).write_bytes(Path(source).read_bytes())
+                return name
+        png_size(cover)
+        Path(dest).write_bytes(Path(cover).read_bytes())
+        return 'cover'
     if approved is not None:
         with Image.open(approved) as pic:
             if pic.size == (PIN_W, PIN_H):
@@ -145,23 +167,19 @@ def feed_xml(board_name, board_desc, base, items):
                 '<pubDate>' + e(it['pubDate']) + '</pubDate>',
                 '<enclosure url="' + e(it['image']) + '" length="' + str(int(it['length'])) + '" type="image/png"/>',
                 '<media:content url="' + e(it['image']) + '" medium="image" type="image/png" width="'
-                + str(PIN_W) + '" height="' + str(PIN_H) + '"/>', '</item>']
+                + str(it.get('w', PIN_W)) + '" height="' + str(it.get('h', PIN_H)) + '"/>', '</item>']
     out += ['</channel>', '</rss>', '']
     return '\n'.join(out)
 
 
 def build(site, models, base, db_path=None, now=None, products_dir=None):
-    """Write site/pins/. Returns [(board_slug, feed_url, item_count)]. Without Pillow nothing is written."""
+    """Write site/pins/. Returns [(board_slug, feed_url, item_count)]."""
     import gumroad_autolist as auto
     import selltest_site
     site = Path(site)
     root = selltest_site.safe_path(site, FOLDER)
     if root.is_symlink():
         raise ValueError('Pins folder symlink refused')
-    try:
-        import PIL  # noqa: F401
-    except ImportError:
-        return []
     state = auto.get(STATE_KEY, {}, db_path) or {}
     first = dict(state.get('first') or {})
     stamp = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc)
@@ -192,8 +210,15 @@ def build(site, models, base, db_path=None, now=None, products_dir=None):
         root.mkdir(exist_ok=True)
         name = f'{int(aid)}.png'
         dest = selltest_site.safe_path(root, name)
-        make_image(dest, cover if cover.is_file() else None, approved.get(aid))
-        data = dest.read_bytes()
+        ready = Path(products_dir) / 'listed-site' / FOLDER / name if products_dir else None
+        if ready is not None and ready.resolve() == dest.resolve():
+            ready = None
+        try:   # S1-G-1: one unreadable cover leaves out one product, never every feed
+            make_image(dest, cover if cover.is_file() else None, approved.get(aid), ready)
+            data = dest.read_bytes()
+            width, height = png_size(dest)
+        except (OSError, ValueError, TypeError):
+            continue
         keep.add(name)
         first.setdefault(str(aid), stamp.isoformat(timespec='seconds'))
         slug, board, board_desc = board_for(model.get('title', ''))
@@ -201,7 +226,7 @@ def build(site, models, base, db_path=None, now=None, products_dir=None):
             'title': title, 'description': desc, 'link': pin_link(model['url']),
             'guid': f'pack-{int(aid)}-{hashlib.sha256(data).hexdigest()[:12]}',
             'first': first[str(aid)], 'pubDate': format_datetime(dt.datetime.fromisoformat(first[str(aid)])),
-            'image': base + '/' + FOLDER + '/' + name, 'length': len(data)})
+            'image': base + '/' + FOLDER + '/' + name, 'length': len(data), 'w': width, 'h': height})
         if aid in text_pins:
             name_t = f'{int(aid)}-T.png'
             dest_t = selltest_site.safe_path(root, name_t)
@@ -220,12 +245,16 @@ def build(site, models, base, db_path=None, now=None, products_dir=None):
             elif dest_t.is_file():
                 dest_t.unlink()
         for (q_title, q_desc), q_day, q_i in queued.get(aid, []):
-            selltest_site.public_check(q_title + ' ' + q_desc)
+            try:
+                selltest_site.public_check(q_title + ' ' + q_desc)
+            except ValueError:
+                continue
             stamp_q = dt.datetime.fromisoformat(q_day + 'T07:00:00+00:00')
             boards[slug][2].append({
                 'title': q_title, 'description': q_desc, 'link': pin_link(model['url']),
                 'guid': f'pack-{int(aid)}-q{int(q_i)}', 'first': stamp_q.isoformat(timespec='seconds'),
-                'pubDate': format_datetime(stamp_q), 'image': base + '/' + FOLDER + '/' + name, 'length': len(data)})
+                'pubDate': format_datetime(stamp_q), 'image': base + '/' + FOLDER + '/' + name, 'length': len(data),
+                'w': width, 'h': height})
     feeds = []
     for slug, (board, board_desc, items) in sorted(boards.items()):
         items.sort(key=lambda it: it['first'])
@@ -252,6 +281,46 @@ def feeds(db_path=None):
     return list((auto.get(STATE_KEY, {}, db_path) or {}).get('feeds') or [])
 
 
+def live_check(db_path=None, fetch=None):
+    """S1-G-1: GET every feed of the last build on the public site. Saves and returns the URLs that really answer with
+    an RSS feed that has items."""
+    import gumroad_autolist as auto
+    if fetch is None:
+        import site_health
+        fetch = site_health.http_get
+    good = []
+    for row in feeds(db_path):
+        try:
+            code, body = fetch(row['url'])
+        except (OSError, ValueError):
+            continue
+        if code == 200 and '<rss' in str(body) and '<item>' in str(body):
+            good.append(row['url'])
+    auto.put(LIVE_KEY, good, db_path)
+    return good
+
+
+def live_feeds(db_path=None):
+    """The feeds the owner may connect: built, not empty, and read on the live site."""
+    import gumroad_autolist as auto
+    good = set(auto.get(LIVE_KEY, [], db_path) or [])
+    return [f for f in feeds(db_path) if int(f.get('items') or 0) > 0 and f.get('url') in good]
+
+
+def live_problem(db_path=None):
+    """The words for the site check when no feed is live ('' = fine, or there is no product page yet)."""
+    import gumroad_autolist as auto
+    if live_feeds(db_path):
+        return ''
+    built = feeds(db_path)
+    why = auto.get(ERROR_KEY, '', db_path)
+    if not built and not why:
+        import listed_site
+        if not any(r.get('page') for r in auto.get(listed_site.PAGES_KEY, [], db_path) or []):
+            return ''
+    return '0 pin feeds' + (' live (' + str(len(built)) + ' built)' if built else ' (' + why + ')' if why else '')
+
+
 def site_live(db_path=None):
     import gumroad_autolist as auto
     import site_seo
@@ -266,15 +335,18 @@ def owner_steps(db_path=None):
              '2. Claim → Websites → mana site URL claim cheyandi (HTML tag; leda /site verify tarvata)',
              '3. Settings → Create Pins in bulk → Auto-publish → Connect RSS feed',
              '4. Kinda feed URL paste → "Save Pins to" lo ade peru board select (lekapothe create) → Save']
-    for row in feeds(db_path):
+    ready = live_feeds(db_path)
+    for row in ready:
         lines.append(f"   {row['board']}: {row['url']}")
+    if not ready:
+        lines.append('   Feed link website lo inka open avvatledu; open ayyaka ikkada vastundi.')
     lines.append('24 gantallo Pins vastayi (roju max 200). Robot emi post cheyadu; feed matrame.')
     return '\n'.join(lines)
 
 
 def todo_rows(db_path=None):
     """ONE /todo row (owner_todo _item shape) once the site is LIVE and a feed exists; [] otherwise."""
-    rows = feeds(db_path)
+    rows = live_feeds(db_path)
     if not rows or not site_live(db_path):
         return []
     n = sum(int(r.get('items') or 0) for r in rows)

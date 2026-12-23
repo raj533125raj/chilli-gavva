@@ -16,6 +16,12 @@ import re
 import guardrails
 
 MAX_SHOWN = 5
+# S1-I-1: rows where nothing waits for the owner, because an accepted rule already gives the safe answer: a pack on a
+# repair hold is not sold (repair_holds), a finished board pack that failed 3 rounds stays unsold (agent_board), Doctor
+# notes and the weekly outside check only tell something (their Yes and No did the same). They change nothing here;
+# they are counted in ONE weekly line and listed by /todo robot.
+ROBOT_KINDS = ('hold', 'doctor', 'outside')
+BULK_KINDS = ('upgrade', 'store', 'follower')     # "Todo done <kind> all" only takes the rows off this list
 
 
 def _connect(db_path=None):
@@ -204,13 +210,15 @@ def _board(db_path):
         return out
     for item, aid in rows:
         approval = guardrails.get_approval(aid, db_path) or {}
-        if approval.get('status') == 'pending':
+        waiting = approval.get('status') == 'pending'
+        if waiting:
             yes, yes_does, no, no_does = f'/approve {aid}', 'Pack build start', f'/reject {aid}', 'Draft close'
         else:
             yes, yes_does, no, no_does = (f'/view {aid}', 'Pack details chupistanu', f'Todo done board {aid}',
                                           'board nunchi teesestanu')
         out.append(_item('board', aid, 40, f'Pack #{aid}: 3 repair rounds tarvata kuda quality pass kaaledu',
                          'robot inka fix cheyyaledu; mee choice kavali', yes, yes_does, no, no_does))
+        out[-1]['robot'] = not waiting     # S1-I-1: a decided pack just stays unsold
     return out
 
 
@@ -226,6 +234,12 @@ def _store(db_path):
             continue   # Q2-F-1: parts the owner already did never come back; a NEW part is a new row
         by_aid.setdefault(item.get('aid'), []).append(item)   # P2-D-1: one row per pack, parts merged
     for aid, parts in by_aid.items():
+        off = [i for i in parts if i.get('what') == 'offshop']
+        if off:   # S1-D: ONE question; the page parts of a product that may leave the shop are not asked
+            out.append(_item('offshop', aid, 60, f"Pack #{aid}: shop nunchi teeseyyala? Page lo cheppinadi files lo ledu",
+                             _short(off[0].get('click'), 200), f'Todo done store {aid}', 'Gumroad lo Unpublish chesaru',
+                             f'Todo done store {aid}', 'alage untundi; malli adaganu', since=str(off[0].get('day', ''))))
+            continue
         whats = ', '.join(dict.fromkeys(str(i.get('what', '')) for i in parts))
         click = ' | '.join(_short(i.get('click'), 120) for i in parts)
         out.append(_item('store', aid, 40, f"Pack #{aid} Gumroad page: {whats} meeru pettali",
@@ -257,6 +271,12 @@ def _welcome(db_path):
     return channel_welcome.todo_rows(db_path)
 
 
+def _articles(db_path):
+    """S1-F-1: ONE row for all ready website articles (site_articles.todo_rows)."""
+    import site_articles
+    return site_articles.todo_rows(db_path)
+
+
 def _health(db_path):
     """Q2-A-1: store health of the live product pages, ONE row per problem type (store_health.todo_rows)."""
     import store_health
@@ -282,7 +302,7 @@ def _holds(db_path):
 
 STALE_DAYS = 14
 CHECK_STALE_DAYS = 3     # P2-D-1: a public store check older than this no longer says what is hidden today
-PRODUCT_KINDS = ('upgrade', 'designs', 'board', 'hold', 'store')   # Drafts are not products yet
+PRODUCT_KINDS = ('upgrade', 'designs', 'board', 'hold', 'store', 'offshop')   # Drafts are not products yet
 
 
 def _product(item):
@@ -309,12 +329,12 @@ def merged(rows):
             also = [re.sub(r'^Pack #\d+\s*', '', a) for a in item.pop('also')]   # the pack is already named
             item['what'] += ' (+ ' + '; '.join(_short(a, 50) for a in also) + ')'
     return out
-STORE_KINDS = ('upgrade', 'designs', 'store')     # only useful while the product is on the store
+STORE_KINDS = ('upgrade', 'designs', 'store', 'offshop')     # only useful while the product is on the store
 KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'designs': 'new designs',
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
               'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates',
               'pinsrss': 'Pinterest RSS', 'health': 'store health fixes', 'dirs': 'free places',
-              'unclear': 'listing results'}
+              'unclear': 'listing results', 'articles': 'website articles', 'offshop': 'shop questions'}
 
 
 def _age_days(since, now):
@@ -332,7 +352,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome):
+    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome, _articles):
         try:
             found += source(db_path)
         except Exception:
@@ -341,6 +361,10 @@ def _all(db_path=None, now=None):
         found += _drafts(db_path, now)
     except Exception:
         pass
+    ruled = {i['key'] for i in found if i['kind'] == 'draft' and i['auto']}
+    for item in found:
+        if item['kind'] == 'board' and item['key'] in ruled:
+            item['auto'] = True      # S1-I-1: the owner's 24 h rule already decides this Draft
     board = {i['key'] for i in found if i['kind'] == 'board'}
     found = [i for i in found if not (i['kind'] == 'draft' and i['key'] in board)]   # one row per Pack: board wins
     try:
@@ -350,7 +374,7 @@ def _all(db_path=None, now=None):
         listed = None
     for item in found:
         age = _age_days(item['since'], now) if item['since'] else None
-        if (item['kind'], item['key']) in done and item['kind'] != 'store':   # store rows hold only open parts
+        if (item['kind'], item['key']) in done and item['kind'] not in ('store', 'offshop'):   # store rows hold only open parts
             item['bucket'] = 'done'
         elif item['auto']:
             item['bucket'] = 'auto'
@@ -382,10 +406,57 @@ def _setup_owned(item, db_path=None):
     return False
 
 
+def _robots(item):
+    return item['kind'] in ROBOT_KINDS or bool(item.get('robot'))
+
+
 def items(db_path=None, now=None):
-    """What really waits for the owner, most valuable first (no auto-decided, stale or done rows)."""
+    """What really waits for the owner, most valuable first (no auto-decided, stale or done rows, and no row that an
+    accepted rule already answers)."""
     return merged([i for i in _all(db_path, now) if i['bucket'] == 'owner'
-                   and not _setup_owned(i, db_path)])
+                   and not _setup_owned(i, db_path) and not _robots(i)])
+
+
+def robot_rows(db_path=None, now=None):
+    """S1-I-1: the rows the robot keeps on the safe side by an accepted rule."""
+    return [i for i in _all(db_path, now) if i['bucket'] == 'owner' and _robots(i)]
+
+
+ROBOT_WORDS = (('hold', 'repair hold packs ammadu'), ('board', '3 rounds fail ayina packs ammadu'),
+               ('doctor', 'Doctor notes save chesadu'), ('outside', 'shop check note save chesadu'))
+
+
+def weekly_line(db_path=None, now=None):
+    """ONE weekly line: what the robot decided by the rules the owner already accepted ('' when nothing)."""
+    rows = robot_rows(db_path, now)
+    counted = {kind: sum(1 for r in rows if r['kind'] == kind) for kind, _words in ROBOT_WORDS}
+    parts = [f'{counted[kind]} {words}' for kind, words in ROBOT_WORDS if counted[kind]]
+    return 'Robot rules tho chusukunnadi: ' + ', '.join(parts) + ' — /todo robot' if parts else ''
+
+
+def reply_robot(db_path=None, now=None):
+    """/todo robot: those rows, each with the one command that changes it."""
+    rows = robot_rows(db_path, now)
+    if not rows:
+        return {'text': 'Robot daggara aagina rows levu ✅\nNext: /todo'}
+    lines = [f"{n}. {i['what']} — marchali ante: {i['yes']}" for n, i in enumerate(rows[:ALL_MAX], 1)]
+    if len(rows) > ALL_MAX:
+        lines.append(f'... inka {len(rows) - ALL_MAX}')
+    return {'text': '\n'.join(lines + ['Next: /todo'])}
+
+
+def done_all(kind, db_path=None, now=None):
+    """S1-I-1: take every shown row of one kind off the list (nothing on the store changes). Returns how many."""
+    if kind not in BULK_KINDS:
+        return 0
+    rows = [i for i in _all(db_path, now) if i['bucket'] == 'owner' and i['kind'] == kind]
+    for item in rows:
+        if kind == 'store':
+            import listing_repairs
+            listing_repairs.close_store_items(int(item['key']), db_path, now)
+        else:
+            mark_done(kind, item['key'], db_path, now)
+    return len(rows)
 
 
 def counts(db_path=None, now=None):
@@ -412,27 +483,31 @@ def _grouped(rows):
 
 def _line(n, item, extra=0):
     plus = f" (+{extra} inka {KIND_WORDS.get(item['kind'], item['kind'])})" if extra else ''
-    return (f"{n}. {item['what']}{plus} — {item['why']}. Yes: {item['yes_does']}; No: {item['no_does']}; "
+    no_does = item['no_does']
+    if extra and item['kind'] in BULK_KINDS:
+        no_does = f'{extra + 1} rows list nunchi teesestanu (chesesaru / vaddu)'
+    return (f"{n}. {item['what']}{plus} — {item['why']}. Yes: {item['yes_does']}; No: {no_does}; "
             f"{item['after']}.")
 
 
 def shown_and_rest(db_path=None, now=None):
     """(rows shown in /todo, how many more wait in /todo all)."""
-    rows = items(db_path, now)
-    shown = [item for item, _extra in _grouped(rows)][:MAX_SHOWN]
-    return shown, len(rows) - len(shown)
+    groups = _grouped(items(db_path, now))   # S1-I-1: one row per kind; its line says how many more of that kind
+    return [item for item, _extra in groups[:MAX_SHOWN]], max(0, len(groups) - MAX_SHOWN)
 
 
 def reply(db_path=None, now=None):
     rows = items(db_path, now)
     if not rows:
         return {'text': 'Mee kosam emi waiting ledu ✅\nNext: /status'}
-    groups = _grouped(rows)[:MAX_SHOWN]
+    every = _grouped(rows)
+    groups = every[:MAX_SHOWN]
     lines = [_line(n, item, extra) for n, (item, extra) in enumerate(groups, 1)]
-    rest = len(rows) - len(groups)
-    tail = f' (inka {rest} /todo all)' if rest else ''
+    rest = len(every) - len(groups)
+    tail = f' (inka {rest} /todo all)' if rest else ' (anni rows: /todo all)' if len(rows) > len(groups) else ''
     lines.append(f'Next: Yes / No button nokkandi — Mee kosam {len(groups)}{tail}.')
-    keyboard = [[item['yes'], item['no']] for item, _extra in groups]
+    keyboard = [[item['yes'], f"Todo done {item['kind']} all" if extra and item['kind'] in BULK_KINDS else item['no']]
+                for item, extra in groups]
     return {'text': '\n'.join(lines), 'keyboard': keyboard}
 
 
@@ -452,6 +527,9 @@ def reply_all(db_path=None, now=None):
         lines.append(f'... inka {len(rows) - ALL_MAX}')
     notes = ([f'{robot} Drafts robot ee roju rules tho decide chestundi'] if robot else []) + \
             ([f'{old} paatha items (14 rojulu+ / store lo leni product) chupinchaledu'] if old else [])
+    kept = weekly_line(db_path, now)
+    if kept:
+        notes.append(kept)
     if notes:
         lines.append('; '.join(notes) + '.')
     lines.append('Next: /todo (top 5, buttons tho).')

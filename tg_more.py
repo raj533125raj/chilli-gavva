@@ -11,6 +11,9 @@ def handle(text, ctx):
     if word in ('/more sunday','more sunday'):   # B11-E-1: the Sunday extras that left the card
         import message_diet
         return {'text':message_diet.sunday_details(ctx.get('db_path'),ctx.get('now'))}
+    if word in ('/more newyear','more newyear','/more new year','more new year'):   # S1-K-1
+        import new_year_plan
+        return {'text':new_year_plan.text(ctx.get('db_path'),ctx.get('products_dir'),ctx.get('now'))}
     if word not in ('/more','more','vivaram'):
         return None
     import message_diet

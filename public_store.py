@@ -211,6 +211,10 @@ def run(db_path=None, client=None, now=None, fetch=None):
             except (APIError, KeyError):
                 pass
         result = dict(compare(rows, page, details), day=day)
+        try:   # S1-H-1: /setup ticks the bio and the shop name when the public page shows them
+            __import__('owner_setup').observe_store(page, db_path)
+        except (ImportError, KeyError, TypeError, ValueError):
+            pass
         try:   # CUG-1: aid, design + truth scores and the near-copy advice for /hidden (read-only)
             __import__('hidden_actions').decorate(result, rows, db_path)
         except (ImportError, KeyError, TypeError, ValueError):

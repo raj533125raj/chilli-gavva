@@ -9,6 +9,9 @@ COMMANDS = [{'cmd': '/traffic', 'words': ['traffic'], 'help_en': 'The 4 traffic 
 @owner_reply
 def handle(text, ctx):
     word = ' '.join(str(text or '').strip().lower().split('@')[0].split())
+    if word in ('/traffic week', 'traffic week'):   # S1-J-1
+        from marketing import traffic_report
+        return {'text': traffic_report.visitors_line(ctx.get('db_path'), ctx.get('now')) + '\nNext: /traffic'}
     if word not in ('/traffic', 'traffic', 'traffic status'):
         return None
     import traffic_switches
