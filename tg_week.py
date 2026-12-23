@@ -12,7 +12,7 @@ PRIORITY = 1
 COMMANDS = [{'cmd': '/weekpack', 'category': 'Posts', 'words': ['week videos'],
              'help_en': '/week on - 7 ready videos a week with title, description, tags; /week done, /week skip 3',
              'help_te': '/week on - vaaraniki 7 ready videos + title, description, tags; /week done, /week skip 3'}]
-TEXT = re.compile(r'/week(?:@\w+)?(?:\s+(on|off|videos|status|done|help|(?:skip|send)\s+#?(\d{1,3})))?', re.I)
+TEXT = re.compile(r'/week(?:@\w+)?(?:\s+(on|off|videos|status|done|help|kit(?: again)?|(?:skip|send)\s+#?(\d{1,3})))?', re.I)
 
 
 def _owner(ctx):
@@ -90,6 +90,9 @@ def handle(text, ctx):
             ok = all([week._ok(ctx['send_photo'](social_art.steps_card(key, os.path.join(folder, key + '.png')), title))
                       for key, (title, _steps) in social_art.STEPS.items()])
         return {'text': ('Rendu pictures paina unnayi: YouTube, Instagram + Facebook.' if ok else 'Pictures pampadam kudaraledu.') + '\nNext: /week status'}
+    if word.startswith('kit'):
+        import social_kit
+        return {'text': social_kit.send(ctx, word.endswith('again'))}
     if word == 'done':
         ready = week.rows(db, "state='sent'")
         for row in ready:
