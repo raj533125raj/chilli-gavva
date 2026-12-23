@@ -30,7 +30,7 @@ class Catalog(ReadyPacksFixture):
         urls = [n.text for n in ET.parse(site / 'sitemap.xml').iter() if n.tag.endswith('loc')]
         self.assertIn(selltest_site.base_url(self.db) + '/', urls)
         self.assertIn(selltest_site.base_url(self.db) + '/listed-51/', urls)
-        self.assertFalse(any('52' in url for url in urls))
+        self.assertFalse(any('-52/' in url for url in urls))   # pack 52 (T4: not the page 52-week-savings-chart)
         self.assertIn('sitemap.xml', (site / 'robots.txt').read_text())
         for path in site.rglob('*'):
             if path.is_file():

@@ -183,6 +183,68 @@ def make_meta_description(description: str, title: str) -> str:
     return (truncated + "...").strip()
 
 
+def _sentences(text: str) -> List[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", " ".join(str(text or "").split())) if s.strip()]
+
+
+def _and(names: List[str]) -> str:
+    return ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else "".join(names)
+
+
+def pack_facts(model: Dict[str, Any]) -> Dict[str, Any]:
+    """T4: one long listing text -> the short pieces a shop page needs. Only the pack's own words and real files:
+    lines (3 short facts), inside (list), about (short paragraphs), how (its own first steps), third_step."""
+    # Not sanitize_text(): it takes single words such as "cost" out of a sentence. Amounts are still refused by
+    # selltest_site.public_check on the finished page.
+    text = " ".join(str(model.get("description") or "").split())
+    main, _, rest = text.partition("Files included:")
+    listed, _, how = rest.partition("How to use:")
+    if not rest:
+        main, _, how = text.partition("How to use:")
+    files = [str(f) for f in model.get("files") or []]
+    kinds = [("spreadsheet", ".xlsx"), ("Word document", ".docx"), ("printable PDF", ".pdf"), ("ZIP with CSV files", ".zip"), ("CSV file", ".csv")]
+    counts = [(n, sum(f.lower().endswith(end) for f in files)) for n, end in kinds]
+    parts = [f"{c} {n}" + ("s" if c > 1 and not n.startswith("ZIP") else "") for n, c in counts if c]
+    first = _and(parts[:3]) or "Digital files"
+    skip = {"instructions", "start here", "settings", "example", "how-to-use", "how to use", "notes"}
+    tabs: List[str] = []
+    for group in re.findall(r"tabs: ([^;.]+)", listed):
+        tabs += [t.strip() for t in group.split(",") if t.strip() and t.strip() not in tabs]
+    useful = [t for t in tabs if t.lower() not in skip]
+    pages = sorted({int(n) for n in re.findall(r"page count: (\d+)", listed)})
+    sizes = [name for name in ("A4", "US Letter") if name in listed]
+    paper = (f"{pages[-1]} pages each" if pages else "Printable pages") + (", in " + _and(sizes) if sizes else "")
+    lines = [first]
+    if useful:
+        more = len(useful) - 3
+        lines.append("Tabs: " + (", ".join(useful[:3]) + f" and {more} more" if more > 0 else _and(useful)))
+    elif pages or sizes:
+        lines.append(paper)
+    if len(lines) < 2:
+        lines.append("With a read-me file for the first steps" if any("readme" in f.lower() for f in files) else "Ready to open and use")
+    lines.append("Instant download for personal use")
+    inside = parts[:]
+    if useful:
+        inside.append(("Tab: " if len(useful) == 1 else f"{len(useful)} tabs: ") + _and(useful))
+    if pages or sizes:
+        inside.append(paper)
+    if "Sunday-start and Monday-start" in listed:
+        inside.append("Sunday-start and Monday-start versions")
+    inside.append("A read-me file and the personal-use licence")
+    drop = re.compile(r"(?i)^(personal use only|download files total|includes \d+ worksheets)")
+    title = str(model.get("title") or "")
+    body = [s for s in _sentences(main) if not drop.match(s) and not s.startswith("Try the free sample first")]
+    if body and body[0].startswith(title + ": "):
+        body[0] = body[0][len(title) + 2:]
+    about = [" ".join(body[i:i + 2]) for i in range(0, len(body), 2)]
+    steps = [s for s in _sentences(how) if not drop.match(s)]
+    sheet = any(f.lower().endswith((".xlsx", ".csv")) for f in files)
+    paper_only = any(f.lower().endswith(".pdf") for f in files) and not sheet
+    third = ("Print the pages you need and start with one." if paper_only else
+             "Replace the sample rows with your own entries." if sheet else "Replace the sample text with your own words.")
+    return {"lines": lines[:3], "inside": inside, "about": about, "how": steps if len(steps) > 1 else [], "third_step": third}
+
+
 def parse_faq_markdown(faq_md: str) -> List[Tuple[str, str]]:
     """Extract (question, answer) pairs from FAQ markdown."""
     qa_list = []

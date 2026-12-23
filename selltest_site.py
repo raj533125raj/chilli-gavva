@@ -80,6 +80,7 @@ def page_model(aid, sample=False, products_dir=None, db_path=None, *, pack_spec=
         title, description, tags = copy[selltest.title_variant(aid, db_path)], copy['description'], copy['tags']
         listed = tg_listed.get_listed(aid, db_path)
         url = listed['url'] if listed else ''
+        title = gumroad_title(aid, db_path) or title   # T4-B: the page and the shop use the same name
     with zipfile.ZipFile(source/'product.zip') as archive:
         if archive.testzip():
             raise ValueError('Buyer ZIP damaged')
@@ -97,6 +98,20 @@ def page_model(aid, sample=False, products_dir=None, db_path=None, *, pack_spec=
     return dict(title=title, description=description, tags=tags, files=files, images=images,
                 faq=faq, link=tracked_link(url, 'site') if url else '', sample=sample, pack_id=aid,
                 folder=pack['folder'], url=base_url(db_path)+f"/selltest-{aid}-{'sample' if sample else 'pack'}/")
+
+
+def gumroad_title(aid, db_path=None):
+    """The name this pack was listed with on Gumroad (kept up to date by the retitle job), '' when unknown."""
+    import gumroad_autolist as auto
+    row = auto.records(db_path).get(aid) or {}
+    title = ' '.join(str(row.get('title') or '').split())
+    if row.get('state') != 'listed' or not title:
+        return ''
+    try:
+        public_check(title)
+    except ValueError:
+        return ''
+    return title
 
 
 def render(model, db_path=None):

@@ -99,7 +99,6 @@ def first_line(model, limit=150):
     """Whole sentences only: the product's own first sentence when it fits, else a plain fact line. Never cut."""
     text = ' '.join(str(model.get('description') or '').split())
     first = re.split(r'(?<=[.!?])\s+', text)[0] if text else ''
-    first = selltest_site.landing_page.sanitize_text(first)
     if first and len(first) <= limit and not first.lower().startswith(model['title'].lower() + ':'):
         return first
     return file_line(model) + '. Look at the real pages before you choose.'
@@ -307,7 +306,32 @@ def after_render(site, models, base, db_path=None, products=None):
         text = text.replace('</main>', block + '</main>', 1)
         selltest_site.public_check(text)
         home.write_text(text, encoding='utf-8')
+    link_guides(site, base)
+    import site_look
+    if site_look.is_on(db_path):
+        site_look.apply(site, models, base, db_path, products)
     return bool(block)
+
+
+def link_guides(site, base):
+    """'our free Debt payoff calculator' in a guide becomes a link to that tool or page, when it is online."""
+    import free_printables
+    import free_tools
+    names = [('tools', t['slug'], t['short']) for t in free_tools.TOOLS] + [('printables', p['slug'], p['short']) for p in free_printables.PRINTABLES]
+    linked = 0
+    for path in sorted((Path(site) / 'blog').glob('*/index.html')):
+        text = new = path.read_text(encoding='utf-8')
+        for folder, slug, name in names:
+            url = base + '/' + folder + '/' + slug + '/'
+            if (Path(site) / folder / slug / 'index.html').is_file() and 'href="' + url + '"' not in new:
+                start = new.find('<main>')
+                head, body = new[:start], new[start:]
+                body = re.sub(r'(<p>[^<]*[Oo]ur free )(' + re.escape(e(name)) + r')\b', lambda m: m.group(1) + '<a href="' + e(url) + '">' + m.group(2) + '</a>', body, count=1)
+                new = head + body
+        if new != text:
+            path.write_text(new, encoding='utf-8')
+            linked += 1
+    return linked
 
 
 # ---- shared pieces of the pages -----------------------------------------------------------------------
