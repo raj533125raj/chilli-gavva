@@ -11,6 +11,7 @@ from pathlib import Path
 
 import kdp_covers
 import kdp_library
+import kdp_library2
 import kdp_listing
 import kdp_pages
 import kdp_pdf
@@ -54,6 +55,31 @@ SHELF = [   # number = place in this list + 1. dated books carry the year in the
     {"key": "market_days", "make": "market_days", "trim": "8.5x11", "look": Look("dots"),
      "title": "Craft Fair and Market Log", "subtitle": "Plan, Stock Count, Sales and Look Back for 24 Events",
      "tips": ["Write all events of the year on the first page, with the last day to apply.", "Each event has four pages: plan, stock, sales and look back.", "Count the stock before you leave and again at home.", "After six events, compare them side by side."]},
+    # ---- eight more (U1-K) ----
+    {"key": "wedding", "make": "wedding", "trim": "8.5x11", "look": Look("double"),
+     "title": "Our Wedding Planning Book", "subtitle": "Countdown, Budget, Guest List, Vendors, Seating and Day Schedule for Couples Who Plan It Themselves",
+     "tips": ["Start with the page Our wedding, together and with a pencil.", "The countdown has ideas for twelve months. With less time, do two pages in one month.", "Give every vendor a page and write down what you agreed.", "On the day, hand the schedule pages to a helper."]},
+    {"key": "lesson_plans", "make": "lesson_plans", "trim": "8.5x11", "look": Look("block"),
+     "title": "Undated Teacher Lesson Planner", "subtitle": "Forty School Weeks on Two Pages Each, with Class Lists, Term Reviews and Substitute Pages",
+     "tips": ["Write the dates into the week when you reach it. No page is lost in the holidays.", "Each day has eight lesson boxes. Leave empty what you do not teach.", "Fill in one substitute page early, for a day when you are ill.", "After ten weeks, look back before you plan on."]},
+    {"key": "cleaning_clients", "make": "cleaning_clients", "trim": "6x9", "look": Look("bar", 1, 22, True),
+     "title": "Cleaning Business Client Log", "subtitle": "Two Pages for Each of 36 Clients, with Week Rounds, First-Visit Quotes and Supplies",
+     "tips": ["Give each client a number and write it into the list.", "The left page is about the home, the right page about the visits.", "Do not write alarm codes or where a key is hidden into this book.", "Plan the round on Sunday and check who still has to pay."]},
+    {"key": "print_3d", "make": "print_3d", "trim": "8.5x11", "look": Look("bar"),
+     "title": "3D Print Log", "subtitle": "Settings and Results of 144 Prints, with Spool Cards, Printer Care and Design Sketches",
+     "tips": ["Write the settings down before the print starts, the result when it is done.", "Copy the best ones to the page Settings that worked.", "Give each spool a card on the day you open it.", "After 24 prints, count what went wrong most often."]},
+    {"key": "pottery", "make": "pottery", "trim": "6x9", "look": Look("dots", 1, 22, True),
+     "title": "Pottery Project Log", "subtitle": "Sixty Pieces from Clay to Kiln, with Test Tiles, Glaze Cards and Firing Logs",
+     "tips": ["Scratch the page number into the foot of the piece.", "Draw the piece before you glaze it.", "Write test tiles down at once. Colors change in the kiln.", "Let a bad piece have its page too. It teaches the most."]},
+    {"key": "camping", "make": "camping", "trim": "6x9", "look": Look("block", 1, 22, True),
+     "title": "Camping and RV Trip Log", "subtitle": "Two Pages for Each of 40 Stops, with Packing Lists, Route Plans and Room for Memories",
+     "tips": ["Fill in the left page when you arrive, the right page before you leave.", "Write down good site numbers for the next visit.", "Tick the packing lists with a pencil and use them again.", "Let everybody in the crew write a page."]},
+    {"key": "family_history", "make": "family_history", "trim": "8.5x11", "look": Look("line"),
+     "title": "Family History Research Log", "subtitle": "People, Families, Sources and Interviews for Everyone Who Follows the Family Tree",
+     "tips": ["Start with yourself and go back one step at a time.", "Give every source a number and write it next to each fact.", "Note searches that found nothing, too. It saves the second visit.", "Talk to the oldest people first."]},
+    {"key": "minutes_book", "make": "minutes_book", "trim": "8.5x11", "look": Look("double"),
+     "title": "Meeting Minutes Book", "subtitle": "Two Pages for Each of 48 Meetings, with Decisions, Tasks, Votes and Attendance for Clubs and Boards",
+     "tips": ["The left page is for the talk, the right page for what comes out of it.", "Write each decision as one full sentence and read it aloud.", "Copy important decisions into the index.", "Begin each meeting with the open tasks of the last one."]},
 ]
 
 
@@ -102,7 +128,7 @@ def pages_of(book):
     """The finished page list: title page, contents with real page numbers, then the book."""
     year = book.get("year")
     entries = []
-    body = getattr(kdp_library, book["make"])(year)
+    body = getattr(kdp_library if hasattr(kdp_library, book["make"]) else kdp_library2, book["make"])(year)
     if book.get("extra"):
         body = book["extra"](body)
     front = [_title_page(book), P("contents", "What is inside", _contents_page(entries, book["tips"]), part="")]

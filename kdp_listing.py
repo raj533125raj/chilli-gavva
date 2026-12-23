@@ -75,6 +75,46 @@ TEXT = {
         "points": ["24 events with four pages each: plan, stock, sales, look back", "<compare> pages that show six events side by side", "<stall> booth plans with a dot grid", "<orders> pages for orders taken at the booth, plus a packing list"],
         "show": ("event stock", "event back"), "not": "It is a book for your own records. For tax questions, ask a professional.",
         "cats": ["Crafts and hobbies as a business", "Small business", "Sales and selling"]},
+    "wedding": {
+        "about": "A planning book for couples who organize the wedding themselves. It goes from the first ideas to the thank-you notes, with a page for every vendor.",
+        "points": ["<countdown> countdown pages, one for each month, with ideas and open questions", "Room for 252 guests with invitations, replies and tables", "<vendor> vendor pages for prices, payments and what you agreed", "<seating> seating pages with three round tables each, plus a day schedule and a rain plan"],
+        "show": ("countdown", "vendor"), "not": "It has no year printed inside, so it fits any wedding date.",
+        "cats": ["Wedding planning", "Event planning", "Weddings"]},
+    "lesson_plans": {
+        "about": "A lesson planner without dates. You write the dates yourself, so it can start in any week of the school year.",
+        "points": ["40 school weeks, each on two facing pages", "Eight lesson boxes for every day from Monday to Friday", "<class list> class lists, a timetable and a seating plan", "<substitute> pages for a substitute teacher and <parents> for talks with parents"],
+        "show": ("week left", "week right"), "not": "It is a planning book and does not follow a certain curriculum.",
+        "cats": ["Lesson planning", "Classroom management", "Education and teaching"]},
+    "cleaning_clients": {
+        "about": "A client book for people who clean homes and offices on their own or with a small team. Each client has two facing pages: the home on the left, the visits on the right.",
+        "points": ["36 clients with two pages each", "<round> week rounds to plan the route", "<first visit> pages for a first visit and a quote", "<supplies> supply lists, plus pages for money by month"],
+        "show": ("client", "visits"), "not": "It is a book for your own records. For tax questions, ask a professional.",
+        "cats": ["Small business", "House cleaning", "Customer relations"]},
+    "print_3d": {
+        "about": "A log for people who print at home or in a workshop. The settings stand next to the result, so you can find out why a print worked.",
+        "points": ["144 prints, two on each page, with settings and result side by side", "<index> index pages to find a print again", "<spool> pages of spool cards and <care> for printer care", "<design> grid pages for your own designs, plus a print queue"],
+        "show": ("print", "design"), "not": "It works with any printer. It does not give settings for a certain machine.",
+        "cats": ["3D printing", "Crafts and hobbies", "Computer-aided design"]},
+    "pottery": {
+        "about": "A log for people who make pottery at home, in a class or in a studio. Each piece gets one page, from the lump of clay to the finished form.",
+        "points": ["60 pieces with a sketch, dates and glazes", "<tiles> pages for test tiles and <glaze> for glaze cards", "<firing> firing logs with time and temperature", "<sketch> dot grid pages for new forms"],
+        "show": ("piece", "tiles"), "not": "It is for writing down your own work and is not a pottery course.",
+        "cats": ["Pottery and ceramics", "Crafts and hobbies", "Sculpture"]},
+    "camping": {
+        "about": "A log for trips with a tent, a van or an RV. Each stop has two facing pages: the campground on the left, your memories on the right.",
+        "points": ["40 stops with two pages each", "Packing lists for living, kitchen, people and pets", "<route> route plans and a list of all stops", "Pages for animals you saw, people you met and repairs"],
+        "show": ("stop", "days"), "not": "It has no list of campgrounds. The good places are the ones you write in.",
+        "cats": ["Camping", "Recreational vehicles", "Travel journals"]},
+    "family_history": {
+        "about": "A research log for people who follow their family back in time. Facts, sources and open questions stay together, so you know what is proven and what is a story.",
+        "points": ["<person> pages for people and <family> for families", "<search> search logs that also remember what you did not find", "<sources> source lists with 132 numbered lines", "<interview> interview pages with questions for older relatives"],
+        "show": ("person", "tree"), "not": "It is a book to write in and does not give access to archives or websites.",
+        "cats": ["Genealogy", "Family history", "Reference for researchers"]},
+    "minutes_book": {
+        "about": "A minutes book for clubs, boards and associations. Each meeting has two facing pages: the talk on the left, decisions and tasks on the right.",
+        "points": ["48 meetings with two pages each", "Votes, tasks with a date and room for signatures", "<decisions> pages for a decision index", "<here> attendance lists and pages for open tasks"],
+        "show": ("meeting", "outcome"), "not": "Look into the rules of your group to see what the minutes must contain.",
+        "cats": ["Business meetings", "Nonprofit organizations", "Office management"]},
 }
 
 

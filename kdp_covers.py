@@ -4,6 +4,7 @@ Every front has one picture idea and a title that can be read at 120 pixels. No 
 has five points taken from the finished pages, two real inside pages as a picture and an empty barcode area. Sizes come
 from kdp_rules; kdp_rules.check_cover reads the finished file back.
 """
+import kdp_covers2
 import kdp_pdf
 import kdp_rules
 from kdp_pdf import circle, curve, round_rect, spin
@@ -344,6 +345,7 @@ ART = {   # make: (style name, background, spine and back ink, accent, front)
     "garden_log": ("under the ground", "#eef4dd", "#23402a", "#3f8a45", _roots),
     "market_days": ("market stripes", "#fdf1d8", "#26303a", "#d93a32", _booth),
 }
+ART.update(kdp_covers2.ART)
 
 
 # ---- back, spine and the whole sheet -------------------------------------------------------------------------
