@@ -144,7 +144,7 @@ def _crop_top(im, w, h, seek=False):
                      if rows[i] <= low and max(rows[i + n - 2:i + n + 1]) <= low}
             spots = {k: v for k, v in spots.items() if v > sum(rows) * 0.3}
             if spots:
-                best = min(k for k in spots if spots[k] >= 0.75 * max(spots.values()))
+                best = min(k for k in spots if spots[k] >= 0.5 * max(spots.values()))
                 im, x = small.crop((0, best, pw, min(small.height, best + h))), (w - pw) // 2
                 break
     out = Image.new("RGB", (w, h), paper)
@@ -178,7 +178,7 @@ def _pdf_shots(pdf, limit=60):
         points += sum(p for rx, p in _GOOD if re.search(rx, title.lower()))
         points -= 9 * seen.get(key, 0)
         seen[key] = seen.get(key, 0) + 1
-        shots.append(_pdf_shot(pdf, n, title or f"Page {n}", heads, points))
+        shots.append(_pdf_shot(pdf, n, title or f"Page {n}", heads, points, top >= 40))
     for s in sorted(shots, key=lambda s: -s.points)[:8]:       # an almost empty page is never the best one
         small = s.whole(260).convert("L")
         s.points += min(24, ImageStat.Stat(small.point(lambda v: 255 if v < 215 else 0)).mean[0] * 0.9)
@@ -189,7 +189,8 @@ def _tidy(text):
     return re.sub(r"\s+", " ", mockups.no_brands(mockups.plain(text))).strip()
 
 
-def _pdf_shot(pdf, n, title, heads, points):
+def _pdf_shot(pdf, n, title, heads, points, big=False):
+    """big: a page of very large letters (a wall print, flashcards), shown from where its letters are."""
     def size():
         im = mockups.render_pdf_page(pdf, n, 400)
         return im.width / im.height
@@ -197,7 +198,7 @@ def _pdf_shot(pdf, n, title, heads, points):
     def draw(w, h, filled=False):
         ratio = size()
         return _crop_top(mockups.render_pdf_page(pdf, n, max(h, int(w / ratio))), w, h,
-                         sum(m[2] < h - 20 for m in marks(w, h)) < 2)
+                         big)
 
     def marks(w, h):
         with open(pdf, "rb") as fh:
@@ -1048,6 +1049,36 @@ def shop_view(rows, columns, width, title=""):
         d.line([x, y + side, x + side, y + side], fill=(24, 24, 24))
         for k, line in enumerate(mockups.wrap(name, font, side - 16)[:3]):
             d.text((x + 8, y + side + 8 + k * size * 1.25), line, font=font, fill=DARK)
+    return im
+
+
+def pairs_view(rows, columns=3, side=210):
+    """The owner's ONE sheet: every product as before | after, side by side. rows = [(name, before or None, after)]."""
+    from PIL import Image, ImageDraw
+    pad, gap, small = 28, 26, mockups.font("semibold", 20)
+    cell, high = 2 * side + 10, side + 40
+    lines = -(-len(rows) // columns)
+    im = Image.new("RGB", (2 * pad + columns * cell + (columns - 1) * gap, 118 + lines * (high + 16) + 10), WHITE)
+    d = ImageDraw.Draw(im)
+    d.text((pad, 14), f"Every product on the shop page: {len(rows)}", font=mockups.font("bold", 34), fill=DARK)
+    for c in range(columns):
+        x = pad + c * (cell + gap)
+        d.text((x, 70), "BEFORE", font=mockups.font("bold", 26), fill=(150, 30, 60))
+        d.text((x + side + 10, 70), "AFTER", font=mockups.font("bold", 26), fill=(18, 92, 68))
+    for i, (name, before, after) in enumerate(rows):
+        x, y = pad + (i % columns) * (cell + gap), 112 + (i // columns) * (high + 16)
+        for k, picture in enumerate((before, after)):
+            left = x + k * (side + 10)
+            if picture is None:
+                d.rectangle([left, y, left + side, y + side], fill=(255, 144, 232))
+                d.text((left + 40, y + side // 2 - 14), "no picture", font=mockups.font("semibold", 24), fill=DARK)
+                continue
+            image = picture if isinstance(picture, Image.Image) else Image.open(picture)
+            with image:
+                edge = min(image.size)                          # the shop cuts a wide picture to its middle
+                box = ((image.width - edge) // 2, (image.height - edge) // 2)
+                im.paste(image.convert("RGB").crop(box + (box[0] + edge, box[1] + edge)).resize((side, side), Image.LANCZOS), (left, y))
+        d.text((x, y + side + 6), mockups.wrap(name, small, cell)[0], font=small, fill=DARK)
     return im
 
 

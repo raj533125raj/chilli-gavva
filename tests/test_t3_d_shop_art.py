@@ -130,6 +130,19 @@ class Pictures(unittest.TestCase):
             self.assertLess(a.stat().st_size, 500 * 1024)
         self.assertEqual(len(one["covers"]), 6)
 
+    def test_large_letters_are_never_cut_at_the_top_or_bottom(self):
+        from PIL import ImageDraw
+        page = Image.new("RGB", (800, 1130), "white")
+        d = ImageDraw.Draw(page)
+        for y in (300, 560, 820):
+            d.rectangle([200, y, 600, y + 120], fill="black")
+        for h in (200, 330, 500):
+            im = cs._crop_top(page, 1000, h, seek=True).convert("L")
+            edge = lambda y: min(im.crop((0, y, 1000, y + 1)).getdata())
+            self.assertGreater(edge(0), 200, h)
+            self.assertGreater(edge(h - 1), 200, h)
+            self.assertLess(min(im.getdata()), 60, h)
+
     def test_shop_view_shows_an_empty_box_for_a_product_without_picture(self):
         im = cs.shop_view([("A", None), ("B", None), ("C", None)], 2, 390)
         self.assertEqual(im.width, 390)

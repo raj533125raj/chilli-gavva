@@ -14,6 +14,11 @@ Flow for each LIVE pack (a robot listing with a Gumroad product id):
                     link is read before and after: when anything but the images changed, it stops and
                     reports. Every action is one evening line.
 
+T3 (Dec 2026): the owner says yes to the LOOK, not to every product. prepare() makes ONE sheet with every live
+product before | after (packs, bundles, free samples). "/pics sheet approve" = every product and every new pack gets
+the new look by itself, 3 a day (shop_pictures.run); "/pics sheet reject" keeps today's pictures. Only a new
+cover_shop.STYLE asks again. Steps 3-5 above stay for a sell test's own Change (queue) and for older rows.
+
 No network in tests: the Gumroad client is passed in (fake API).
 """
 from __future__ import annotations
@@ -32,7 +37,9 @@ if str(ROOT) not in sys.path:
 
 MAX_NEW_PER_DAY = 3
 MAX_APPLY_PER_DAY = 3
-STATES = ("pending", "approved", "rejected", "applied", "failed")
+STATES = ("pending", "approved", "rejected", "applied", "failed", "replaced")
+STYLE_KEY = "shop_style"          # {"version", "state": waiting|approved|rejected, "day", "products"}
+OLD_PREVIEWS = ("1-inside.png", "2-how.png", "3-who.png", "4-formats.png", "5-example.png")
 
 
 def connect(db_path=None):
@@ -97,74 +104,126 @@ def before_images(folder):
 
 def after_images(folder):
     """The candidate images, in the order the buyer would see them."""
-    import premium_covers
-    import sell_previews
+    import cover_shop
     prem = Path(folder) / "premium"
-    out = [prem / premium_covers.FILES["cover"]] + [prem / "previews" / n for n in sell_previews.NAMES]
-    out.append(prem / premium_covers.FILES["thumb"])
+    new = [prem / "previews" / n for n in cover_shop.NAMES]
+    if not any(p.is_file() for p in new):
+        new = [prem / "previews" / n for n in OLD_PREVIEWS]     # designs the owner saw before the new look
+    out = [prem / cover_shop.FILES["cover"]] + new + [prem / cover_shop.FILES["thumb"]]
     return [str(p) for p in out if p.is_file()]
 
 
 def _draw(folder, tmp):
     """Draw the candidates for one pack; returns the premium folder (inside the pack folder)."""
-    import premium_covers
-    import sell_previews
-    source = Path(folder)
-    if (source / "product.zip").is_file() and not any(source.glob("*.pdf")):
-        import tg_pictures
-        unpacked = tg_pictures.find_product(int(source.name.split("-")[0]),
-                                            {"products_dir": str(source.parent.parent)}, tmp)
-        source = Path(unpacked) if unpacked else source
+    import shutil
+    import cover_shop
+    made = Path(tmp) / "new-look"
+    cover_shop.write(folder, made)
     out = Path(folder) / "premium"
-    premium_covers.write_set(source, out)
-    sell_previews.write(source, out / "previews")
+    for name in OLD_PREVIEWS:
+        (out / "previews" / name).unlink(missing_ok=True)       # our own older drawings of this pack
+    shutil.copytree(made, out, dirs_exist_ok=True)
     return out
 
 
-def prepare(db_path=None, products_dir=None, now=None, limit=MAX_NEW_PER_DAY):
-    """Draw candidates for live packs that have no open review yet. Returns the new pending aids."""
-    import shutil
+# ---- T3: ONE yes for the look of the whole shop -------------------------------------------------------------
+
+def style_state(db_path=None):
+    """'' (not asked yet), 'waiting', 'approved' or 'rejected' for the look that is in the code now."""
+    import cover_shop
+    import gumroad_autolist as auto
+    row = auto.get(STYLE_KEY, {}, db_path) or {}
+    return str(row.get("state") or "") if row.get("version") == cover_shop.STYLE else ""
+
+
+def _style_file(products_dir=None):
+    import cover_shop
+    import selltest
+    return selltest.products_root(products_dir or os.environ.get("CHILLI_PRODUCTS_DIR")) / "shop-style" / f"{cover_shop.STYLE}.png"
+
+
+def style_sheet(db_path=None, products_dir=None):
+    """(sheet picture, [pack numbers on it], [live products whose files are not here]). Every live product: packs,
+    bundles, free samples. BEFORE is what the store showed at the last look (shop_pictures.run)."""
     import tempfile
-    import mockups
-    if not mockups.available():
-        return []
-    day = _day(now)
-    with connect(db_path) as conn:
-        made_today = conn.execute("SELECT COUNT(*) FROM design_reviews WHERE substr(created,1,10)=?",
-                                  (day,)).fetchone()[0]
-        open_aids = {r[0] for r in conn.execute(
-            "SELECT aid FROM design_reviews WHERE state IN ('pending','approved')")}
-    room = max(0, limit - made_today)
-    new = []
-    for aid, product_id, url in live_packs(db_path):
-        if len(new) >= room:
-            break
-        if aid in open_aids:
-            continue
-        folder = pack_folder(aid, products_dir)
+    from concurrent.futures import ThreadPoolExecutor
+    import cover_shop
+    import gumroad_autolist as auto
+    import shop_pictures
+    products_dir = products_dir or os.environ.get("CHILLI_PRODUCTS_DIR")
+    live = (auto.get("shop_pictures", {}, db_path) or {}).get("live") or []
+
+    def one(item):
+        folder, members = shop_pictures.home(item["aid"], db_path, products_dir)
         if folder is None:
-            continue
-        tmp = tempfile.mkdtemp(prefix="chilli-design-review-")
-        try:
-            _draw(folder, tmp)
-        except Exception as exc:
-            print(f"Design review: pack #{aid} skipped ({type(exc).__name__})")
-            continue
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-        after = after_images(folder)
-        if len(after) < 3:
-            continue
-        digest = _digest(after)
+            return None
+        with tempfile.TemporaryDirectory(prefix="chilli-shop-style-") as tmp:
+            try:
+                before = None
+                if item["covers"] or item["square"]:
+                    own = shop_pictures.own_covers(folder, members)
+                    before = _picture(own[0]) if own else None
+                    if before is not None and item["ours"]:
+                        before = _picture(shop_pictures.square_from_cover(own[0], item["name"], Path(tmp) / "own.png"))
+                product = cover_shop.read(folder, item["name"], members, shop_pictures.is_sample(item["aid"], item["name"], db_path), tmp)
+                return product["title"], before, cover_shop.square(product).done()
+            except Exception as exc:
+                print(f"Shop look: pack #{item['aid']} skipped ({type(exc).__name__})")
+                return None
+    with ThreadPoolExecutor(3) as pool:
+        rows = list(pool.map(one, live))
+    good = [(item["aid"], row) for item, row in zip(live, rows) if row]
+    missing = [item["aid"] for item, row in zip(live, rows) if not row]
+    if not good:
+        return None, [], missing
+    path = _style_file(products_dir)
+    return cover_shop.save(cover_shop.pairs_view([row for _, row in good]), path), [a for a, _ in good], missing
+
+
+def _picture(path):
+    from PIL import Image
+    with Image.open(path) as image:
+        return image.convert("RGB")
+
+
+def decide_style(approve, db_path=None, now=None):
+    """The owner's yes / no to the whole look. Returns the new state, or None when no sheet was shown yet."""
+    import gumroad_autolist as auto
+    if not style_state(db_path):
+        return None
+    row = dict(auto.get(STYLE_KEY, {}, db_path), state="approved" if approve else "rejected", day=_day(now))
+    auto.put(STYLE_KEY, row, db_path)
+    if approve:                    # the new look brings its own pictures: an older yes is not uploaded first
         with connect(db_path) as conn:
-            seen = conn.execute("SELECT state FROM design_reviews WHERE aid=? AND digest=?", (aid, digest)).fetchone()
-            if seen:            # the same designs were already decided (a Reject is never asked again)
-                continue
-            conn.execute("INSERT INTO design_reviews (aid, product_id, url, digest, folder, state, created) "
-                         "VALUES (?,?,?,?,?,'pending',?)", (aid, product_id, url, digest, str(folder),
-                                                            day + _now(now).strftime("T%H:%M:%S")))
-        new.append(aid)
-    return new
+            conn.execute("UPDATE design_reviews SET state='replaced' WHERE state IN ('pending','approved')")
+    return row["state"]
+
+
+def new_look(aid, db_path=None):
+    """True when the owner said yes to the pictures in <pack>/premium/ (this pack's own yes, or the whole look)."""
+    import shop_pictures
+    item = review(aid, db_path)
+    if item and item["state"] in ("approved", "applied"):
+        return True
+    return style_state(db_path) == "approved" and shop_pictures.wears(aid, db_path)
+
+
+def prepare(db_path=None, products_dir=None, now=None):
+    """ONE sheet for the whole shop, once per look (cover_shop.STYLE). Returns the pack numbers on a new sheet.
+    It waits until shop_pictures.run has read the store, so that BEFORE is the truth."""
+    import cover_shop
+    import gumroad_autolist as auto
+    import mockups
+    if not mockups.available() or style_state(db_path):
+        return []
+    path, aids, missing = style_sheet(db_path, products_dir)
+    if not path:
+        return []
+    auto.put(STYLE_KEY, {"version": cover_shop.STYLE, "state": "waiting", "day": _day(now), "products": aids,
+                         "missing": missing}, db_path)
+    with connect(db_path) as conn:       # one question for the shop: the old questions per product leave
+        conn.execute("UPDATE design_reviews SET state='replaced' WHERE state='pending'")
+    return aids
 
 
 def queue(aid, product_id, url, folder, db_path=None, now=None):
@@ -174,6 +233,8 @@ def queue(aid, product_id, url, folder, db_path=None, now=None):
     import shutil
     import tempfile
     import mockups
+    if style_state(db_path) in ("approved", "rejected"):
+        return False               # the owner already decided the look; the shop job brings it by itself
     with connect(db_path) as conn:
         if conn.execute("SELECT 1 FROM design_reviews WHERE aid=? AND state IN ('pending','approved')",
                         (int(aid),)).fetchone():
@@ -250,6 +311,8 @@ def evening_line(db_path=None, now=None):
     except sqlite3.Error:
         return ""
     parts = []
+    if style_state(db_path) == "waiting":
+        parts.append("Shop kotha look ready — /pics sheet")
     if items:
         parts.append(f"{len(items)} kotha designs ready — /pics {items[0]['aid']}")
     applied = [str(a) for a, s in done if s == "applied"]
@@ -307,14 +370,18 @@ def apply_approved(db_path=None, client=None, now=None, limit=MAX_APPLY_PER_DAY)
             _finish(db_path, aid, digest, "failed", day, "files changed after approve")
             used_ids.add(str(product_id)); used = len(used_ids)
             continue
+        import shop_pictures
         covers = [p for p in images if not p.endswith("thumb-premium.png")]
         thumb = next((p for p in images if p.endswith("thumb-premium.png")), None)
         try:
             before = client.get_product(product_id)
+            old = [k for k, _ in shop_pictures.covers_of(before)]
             for path in covers:
                 if not _allowed(db_path):
                     raise gumroad_api.APIError("owner switch off")
+                shop_pictures.make_room(client, product_id, old)
                 client.upload_image(product_id, path)
+            shop_pictures.new_first(client, product_id, old)      # the new cover leads; the old ones leave after it
             if thumb:
                 client.upload_image(product_id, thumb, thumbnail=True)
             after = client.get_product(product_id)
@@ -359,10 +426,13 @@ def morning_album(db_path=None, now=None):
     'new'      every waiting design the owner was not shown yet, ONE album (new cover of each), once;
     'reminder' designs shown 7+ days ago and still waiting: ONE text reminder, once, never again after it.
     Buttons: Approve all + Approve / Reject per design (the existing /pics commands)."""
+    seen = _seen(db_path)
+    sheet = _style_album(seen, db_path, now)
+    if sheet:
+        return sheet
     items = pending(db_path)
     if not items:
         return None
-    seen = _seen(db_path)
     fresh, late = [], []
     for item in items:
         key = f"{item['aid']}:{item['digest']}"
@@ -394,6 +464,39 @@ def morning_album(db_path=None, now=None):
                                                      for i in chosen[:ALBUM_MAX]]
     return {"kind": kind, "paths": paths[:ALBUM_MAX] if kind == "new" else [], "caption": caption,
             "keyboard": keyboard, "keys": [f"{i['aid']}:{i['digest']}" for i in chosen]}
+
+
+def style_caption(count):
+    return (f"Shop kotha look: {count} products, okko daniki BEFORE | AFTER.\n"
+            f"Approve ayithe anni products ki, kotha packs ki ide look vastundi (roju max {MAX_APPLY_PER_DAY}).\n"
+            "Name, price, link, file emi maaravu.\n"
+            "Reject ayithe ippati photos ne untayi.\n"
+            "Next: Approve leda Reject nokkandi.")
+
+
+STYLE_BUTTONS = [["/pics sheet approve", "/pics sheet reject"]]
+
+
+def _style_album(seen, db_path=None, now=None):
+    """The one sheet for the morning card: once, then one text reminder after 7 days."""
+    import cover_shop
+    import gumroad_autolist as auto
+    if style_state(db_path) != "waiting":
+        return None
+    key = f"style:{cover_shop.STYLE}"
+    mark = seen.get(key)
+    count = len(auto.get(STYLE_KEY, {}, db_path).get("products") or [])
+    if mark is None:
+        path = _style_file()
+        if not path.is_file():
+            path = style_sheet(db_path)[0]
+        return path and {"kind": "new", "paths": [str(path)], "caption": style_caption(count),
+                         "keyboard": STYLE_BUTTONS, "keys": [key]}
+    if not mark.get("reminded") and _days_since(mark.get("shown"), now) >= REMIND_DAYS:
+        return {"kind": "reminder", "paths": [], "caption": "Reminder (7 rojulu): shop kotha look inka waiting; ippati "
+                "photos ne unnayi.\nNext: /pics sheet tho picture chusi Approve leda Reject nokkandi.",
+                "keyboard": STYLE_BUTTONS, "keys": [key]}
+    return None
 
 
 def mark_album_sent(album, db_path=None, now=None):

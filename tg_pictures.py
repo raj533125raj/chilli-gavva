@@ -254,6 +254,7 @@ def handle_listed(ctx):
 # ---- CVD-1: /pics N — the owner sees new designs (before / after) and approves them first ----------------
 _PICS = re.compile(r"^\s*/?pics(?:@\w+)?(?:\s+(.*))?$", re.IGNORECASE)
 _DECIDE = re.compile(r"^\s*(?:[^\w/]+\s*)?/?pics\s+(approve|reject)\s+#?(\d+)\s*$", re.IGNORECASE)
+_SHEET = re.compile(r"^\s*(?:[^\w/]+\s*)?/?pics(?:@\w+)?\s+sheet(?:\s+(approve|reject))?\s*$", re.IGNORECASE)
 _ALL = re.compile(r"^\s*(?:[^\w/]+\s*)?/?pics\s+approve\s+all(?:\s+\d+)?\s*$", re.IGNORECASE)
 
 
@@ -262,6 +263,9 @@ def parse_pics(text):
     raw = str(text or "").strip()
     if _ALL.match(raw):
         return "approve_all", None, None
+    m = _SHEET.match(raw)
+    if m:
+        return "sheet", None, (m.group(1) or "show").lower()
     m = _DECIDE.match(raw)
     if m:
         return m.group(1).lower(), int(m.group(2)), None
@@ -322,9 +326,37 @@ def _send_pictures(ctx, paths, caption):
         ctx["send_photo"](paths[0], caption=caption)
 
 
+def handle_sheet(what, ctx):
+    """T3: ONE picture with every live product before | after; one Approve / Reject for the whole look."""
+    import design_review
+    db = ctx.get("db_path")
+    if what in ("approve", "reject"):
+        state = design_review.decide_style(what == "approve", db, ctx.get("now"))
+        if state is None:
+            return {"text": "Shop look sheet inka tayaru kaaledu.\nNext: repu /pics sheet pampandi."}
+        if state == "approved":
+            return {"text": f"Kotha look Approve ayyindi. Roju max {design_review.MAX_APPLY_PER_DAY} products ki photos matrame "
+                            "marustayi; name, price, link, file same. Kotha packs ki kuda ide look.\n"
+                            "Next: repu evening card lo result chudandi."}
+        return {"text": "Kotha look Reject chesanu; ippati photos ne untayi. Malli adaganu.\n"
+                        "Next: manasu marithe /pics sheet approve pampandi."}
+    state = design_review.style_state(db)
+    path, aids, missing = design_review.style_sheet(db, ctx.get("products_dir")) if state else (None, [], [])
+    if not path:
+        return {"text": "Shop look sheet inka tayaru kaaledu; robot live products chusaka chestundi.\nNext: repu /pics sheet pampandi."}
+    ctx["send_photo"](str(path), caption="Left = ippudu Store lo, right = kotha (real pages)")
+    text = design_review.style_caption(len(aids)) if state == "waiting" else (
+        f"Ee look already {'Approve' if state == 'approved' else 'Reject'} ayyindi.\nNext: "
+        + ("evening card lo roju result chudandi." if state == "approved" else "manasu marithe Approve nokkandi."))
+    ctx["send_text"](text, keyboard=design_review.STYLE_BUTTONS)
+    return {"handled": True}
+
+
 def handle_pics(kind, aid, which, ctx):
     import design_review
     db = ctx.get("db_path")
+    if kind == "sheet" or (kind == "list" and design_review.style_state(db) == "waiting"):
+        return handle_sheet(which or "show", ctx)
     if kind == "list":
         items = design_review.pending(db)
         if not items:
