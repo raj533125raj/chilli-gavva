@@ -135,6 +135,65 @@ def tool_card(title, line, path, size=(1080, 1350), label='FREE TOOL', foot='Fre
     return _card(label, title, line, key, dark, light, path, size, foot)
 
 
+def steps_card(headline, steps, path, size=(1080, 1350), label='THREE STEPS', about='', foot='Save this for later'):
+    """Numbered steps, one big row each."""
+    kit = _kit()
+    if not kit:
+        return None
+    Image, ImageDraw, rf = kit
+    _key, _label, dark, light, _words = topic(about or headline)
+    image = Image.new('RGB', size, dark)
+    draw, pad = ImageDraw.Draw(image), 72
+    draw.ellipse((size[0] * .62, -size[0] * .30, size[0] * 1.30, size[0] * .38), fill=tuple(min(255, c + 16) for c in dark))
+    font = rf.get_font('bold', 34)
+    draw.rounded_rectangle((pad, pad, pad + rf.text_w(label, font) + 52, pad + 66), 33, fill=light)
+    draw.text((pad + 26, pad + 12), label, font=font, fill=dark)
+    y = _text(draw, rf, headline, 'bold', 88, 44, pad, pad + 108, size[0] - 2 * pad, 2, WHITE) + 50
+    row = min(250, int((size[1] - pad - 90 - y) / max(1, len(steps))))
+    number = rf.get_font('bold', 72)
+    for i, step in enumerate(steps, 1):
+        draw.rounded_rectangle((pad, y, size[0] - pad, y + row - 30), 28, fill=WHITE)
+        r = 54
+        cy = y + (row - 30) / 2
+        draw.ellipse((pad + 34, cy - r, pad + 34 + 2 * r, cy + r), fill=dark)
+        draw.text((pad + 34 + r - rf.text_w(str(i), number) / 2, cy - 46), str(i), font=number, fill=WHITE)
+        lines, _font = rf.fit_text(step, 'semibold', 58, 34, size[0] - 2 * pad - 230, 2)
+        _text(draw, rf, step, 'semibold', 58, 34, pad + 180, cy - len(lines) * rf.line_h(_font) / 2, size[0] - 2 * pad - 230, 2, dark)
+        y += row
+    _text(draw, rf, foot, 'semibold', 32, 24, pad, size[1] - pad - 44, size[0] - 2 * pad, 1, light)
+    image.save(path, 'PNG', optimize=True)
+    return path
+
+
+def page_card(headline, picture, path, size=(1080, 1350), label='INSIDE', about='', foot=''):
+    """One real page or cover of a product, big, with a short line above it (never cropped)."""
+    kit = _kit()
+    if not kit:
+        return None
+    Image, ImageDraw, rf = kit
+    _key, _label, dark, light, _words = topic(about or headline)
+    width, height = size
+    image = Image.new('RGB', size, dark)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((width * .62, -width * .30, width * 1.30, width * .38), fill=tuple(min(255, c + 16) for c in dark))
+    font, pad = rf.get_font('bold', 34), 72
+    draw.rounded_rectangle((pad, pad, pad + rf.text_w(label, font) + 52, pad + 66), 33, fill=light)
+    draw.text((pad + 26, pad + 12), label, font=font, fill=dark)
+    y = _text(draw, rf, headline, 'bold', 76, 40, pad, pad + 108, width - 2 * pad, 3, WHITE) + 36
+    bottom = height - pad - (70 if foot else 0)
+    with Image.open(picture) as source:
+        art = source.convert('RGB')
+    ratio = min((width - 2 * pad) / art.width, (bottom - y) / art.height)
+    art = art.resize((int(art.width * ratio), int(art.height * ratio)), Image.LANCZOS)
+    x, top = (width - art.width) // 2, int(y + (bottom - y - art.height) / 2)
+    draw.rounded_rectangle((x - 8, top - 8, x + art.width + 8, top + art.height + 8), 18, fill=light)
+    image.paste(art, (x, top))
+    if foot:
+        _text(draw, rf, foot, 'semibold', 36, 24, pad, height - pad - 44, width - 2 * pad, 1, light)
+    image.save(path, 'PNG', optimize=True)
+    return path
+
+
 def channel_picture(path, size=640):
     kit = _kit()
     if not kit:

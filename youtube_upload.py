@@ -202,8 +202,29 @@ def upload_short(aid, video, title, db_path=None, now=None, env=None, client=Non
     return 'done', 'uploaded ' + video_id
 
 
+STEPS = {   # secret name -> the ONE tap path that gives it (docs/YOUTUBE-STEPS.md has the direct links)
+    'YOUTUBE_CLIENT_ID': 'Google Cloud → Clients → Create client → Web application; Client ID copy cheyandi.',
+    'YOUTUBE_CLIENT_SECRET': 'Google Cloud → Clients → mee client → Client secret copy cheyandi.',
+    'YOUTUBE_REFRESH_TOKEN': 'OAuth Playground → Authorize → Exchange; Refresh token copy cheyandi.'}
+
+
+def missing(db_path=None, env=None):
+    """T5-E-1: the ONE next thing that is missing: ('secret', name) | ('switch', '') | ('', '') when all is done."""
+    env = os.environ if env is None else env
+    for name in SECRETS:
+        if not str(env.get(name, '')).strip():
+            return 'secret', name
+    return ('', '') if is_on(db_path) else ('switch', '')
+
+
 def status_text(db_path=None, env=None):
-    setup = 'ready' if configured(env) else 'ledu (docs/YOUTUBE-STEPS.md, okkasari)'
-    return ('YouTube: ' + ('ON' if is_on(db_path) else 'OFF') + f'; setup {setup}; rojuki max {DAILY} upload\n'
-            'Instagram: videos ready files ga untayi; meeru post cheyandi.\n'
-            'Next: ' + ('/youtube off' if is_on(db_path) else '/youtube on'))
+    """/youtube status: ON or OFF and exactly one missing thing (at most 5 lines, one Next)."""
+    kind, name = missing(db_path, env)
+    head = 'YouTube: ' + ('ON' if is_on(db_path) else 'OFF') + f'; rojuki max {DAILY} upload.'
+    if kind == 'secret':
+        left = SECRETS.index(name) + 1
+        return (head + f'\nOkkati kavali ({left}/{len(SECRETS)}): GitHub Secret ' + name + '\n' + STEPS[name]
+                + '\nChat lo pampakandi; GitHub Secrets lo matrame (docs/YOUTUBE-STEPS.md).\nNext: add chesaka /youtube status')
+    if kind == 'switch':
+        return head + '\nSetup ready ✅. Okkati migilindi: ON cheyadam.\nNext: /youtube on'
+    return head + '\nAnni ready ✅; kotha video unte robot upload chestundi.\nNext: /youtube off (aapali ante)'
