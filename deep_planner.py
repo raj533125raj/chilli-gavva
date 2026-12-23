@@ -178,7 +178,8 @@ def build_pdf(path, spec, size, saver=False):
 
 def build_planner(folder, spec):
     dated = spec.get("dated_pages") or {}
-    if spec.get("bundle_of") or any(dated.get(key) for key in ("daily", "weekly", "year_overview")):
+    no_year = dated.get("year_overview") and not year_of(spec)     # with a year in the name its real months are inside
+    if spec.get("bundle_of") or dated.get("daily") or dated.get("weekly") or no_year:
         return None                                      # exact pages or real dates are promised: the older builder makes them
     base = spec["short_name"]
     files = []
