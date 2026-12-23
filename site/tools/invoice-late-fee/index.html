@@ -1,74 +1,21 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Invoice Late Fee Calculator | Chilli Gavva</title>
-  <meta name="description" content="Free invoice late fee calculator. Estimate late fees from invoice amount, annual late fee rate, and days overdue.">
-  <style>
-    :root{--bg:#fbf8f4;--card:#fff;--text:#1f2933;--muted:#52606d;--accent:#9a5b13;--border:#e4ddd2;--soft:#fff4e5}
-    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
-    main{max-width:760px;margin:0 auto;padding:24px 16px 48px} .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin:16px 0}
-    h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2;margin:.2rem 0} h2{font-size:1.15rem;margin:0 0 .75rem} p,li,label{color:var(--muted)}
-    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-    label{display:block;font-weight:600;color:var(--text)} input{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font:inherit}
-    button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
-    .result{background:var(--soft);border-radius:12px;padding:16px;margin-top:14px} .big{font-size:1.8rem;font-weight:800;color:var(--accent);margin:4px 0}
-    .cta{background:#f0f7ff;border:1px solid #cfe0f5} a{color:var(--accent)} footer{font-size:.88rem;color:var(--muted);margin-top:24px}
-  </style>
-</head>
-<body>
-  <main>
-    <p><a href="../../">Chilli Gavva</a> / Free Tools</p>
-    <h1>Invoice Late Fee Calculator</h1>
-    <p>Estimate a late fee for an overdue invoice. Check your contract and local rules before charging any fee.</p>
-
-    <section class="card" aria-labelledby="calc-title">
-      <h2 id="calc-title">Calculator</h2>
-      <div class="grid">
-        <label>Invoice amount<input id="amount" type="number" min="0" step="any" value="1200"></label>
-        <label>Annual late fee rate (%)<input id="rate" type="number" min="0" step="any" value="12"></label>
-        <label>Days overdue<input id="days" type="number" min="0" step="1" value="15"></label>
-      </div>
-      <p style="margin-top:14px"><button id="calcBtn" type="button">Calculate late fee</button></p>
-      <div class="result" aria-live="polite">
-        <div>Estimated late fee</div>
-        <div class="big" id="feeOut">-</div>
-        <div id="totalOut" style="color:#52606d">Enter values and calculate.</div>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="how-title">
-      <h2 id="how-title">How to use it</h2>
-      <ol>
-        <li>Enter the original invoice amount.</li>
-        <li>Enter the annual late fee rate agreed in your contract.</li>
-        <li>Enter how many days the invoice is overdue.</li>
-        <li>Review the estimated fee and total due.</li>
-        <li>Only charge late fees that are clearly agreed and allowed by your local rules.</li>
-      </ol>
-    </section>
-
-    <section class="card cta" aria-labelledby="cta-title">
-      <h2 id="cta-title">Want the full printable/sheet?</h2>
-      <p>Need a complete invoice and payment tracking sheet? See the <a href="../../niche-freelancer-trackers/">Freelancer Trackers pack page</a>.</p>
-    </section>
-
-    <footer>This free tool is for planning only. It does not provide legal or financial advice.</footer>
-  </main>
-  <script>
-    function calc(){
-      var amount=parseFloat(document.getElementById('amount').value)||0;
-      var rate=parseFloat(document.getElementById('rate').value)||0;
-      var days=parseFloat(document.getElementById('days').value)||0;
-      amount=Math.max(0,amount); rate=Math.max(0,rate); days=Math.max(0,days);
-      var fee = amount * (rate/100) * (days/365);
-      var total = amount + fee;
-      document.getElementById('feeOut').textContent = fee.toFixed(2);
-      document.getElementById('totalOut').textContent = 'Total due: ' + total.toFixed(2) + ' (invoice ' + amount.toFixed(2) + ' + fee ' + fee.toFixed(2) + ').';
-    }
-    document.getElementById('calcBtn').addEventListener('click', calc);
-    calc();
-  </script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice Late Fee Calculator</title><meta name="description" content="Free invoice late fee calculator. Type the invoice amount, the yearly rate in your contract and the days overdue."><link rel="canonical" href="https://raj533125raj.github.io/chilli-gavva/tools/invoice-late-fee/"><meta property="og:type" content="website"><meta property="og:title" content="Invoice Late Fee Calculator"><meta property="og:description" content="Free invoice late fee calculator. Type the invoice amount, the yearly rate in your contract and the days overdue."><meta property="og:url" content="https://raj533125raj.github.io/chilli-gavva/tools/invoice-late-fee/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Invoice Late Fee Calculator"><meta name="twitter:description" content="Free invoice late fee calculator. Type the invoice amount, the yearly rate in your contract and the days overdue."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://raj533125raj.github.io/chilli-gavva/"}, {"@type": "ListItem", "position": 2, "name": "Free tools", "item": "https://raj533125raj.github.io/chilli-gavva/tools/"}, {"@type": "ListItem", "position": 3, "name": "Invoice Late Fee Calculator", "item": "https://raj533125raj.github.io/chilli-gavva/tools/invoice-late-fee/"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Invoice Late Fee Calculator", "url": "https://raj533125raj.github.io/chilli-gavva/tools/invoice-late-fee/", "description": "Free invoice late fee calculator. Type the invoice amount, the yearly rate in your contract and the days overdue.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "isAccessibleForFree": true}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I charge a late fee without a contract?", "acceptedAnswer": {"@type": "Answer", "text": "That depends on where you and your client are. Check your local rules first."}}, {"@type": "Question", "name": "Do I count the due date itself?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. The first overdue day is the day after the due date."}}, {"@type": "Question", "name": "Is this legal advice?", "acceptedAnswer": {"@type": "Answer", "text": "No. It is only a calculator for a rate you already agreed on."}}]}</script><style>.crumbs{font-size:.9rem;margin:.4rem 0 1rem}.tool-box,.result,.one-pack{background:#fff;border:1px solid #dfe5df;border-radius:14px;padding:1rem;margin:1rem 0}.fields{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.tool-box label,.tool-box legend{display:block;font-weight:600}.tool-box input,.tool-box select,.tool-box textarea{font:inherit;width:100%;box-sizing:border-box;margin-top:.3rem;padding:.6rem;border:1px solid #7d8c86;border-radius:8px;background:#fff;color:#1d2b2a;min-height:44px}.tool-box input[type=checkbox]{width:22px;min-height:22px;margin:0 .5rem 0 0;vertical-align:middle}.tool-box textarea{min-height:9rem}.tool-box fieldset{border:0;padding:0;margin:0 0 1rem;min-width:0}.days label{display:inline-flex;align-items:center;margin:.3rem 1rem .3rem 0;font-weight:400}.scroll{overflow-x:auto}.tool-box table,.result table{border-collapse:collapse;width:100%}.tool-box th,.result th{text-align:left;font-size:.9rem}.tool-box td{padding:.15rem .25rem .15rem 0;min-width:88px}.result td,.result th{border:1px solid #cfd8d2;padding:.45rem .55rem}button,.button{font:inherit;font-weight:600;min-height:44px;cursor:pointer;border-radius:8px;border:0;background:#175749;color:#fff;padding:.6rem 1.1rem}.acts{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0 0}button.second{background:#fff;color:#175749;border:1px solid #175749}.big{font-size:1.7rem;font-weight:700;margin:.1rem 0}.result p{margin:.4rem 0}.pre{white-space:pre-wrap}.pack-row{display:grid;gap:1rem;grid-template-columns:minmax(0,300px) minmax(0,1fr);border:0;padding:0}.pack-row img{aspect-ratio:16/9;width:100%}.pack-row h3{margin:.1rem 0}@media(max-width:560px){.pack-row{grid-template-columns:1fr}}:focus-visible{outline:3px solid #b4531f;outline-offset:2px}.cal td{height:4.2rem;vertical-align:top;width:14.28%}@media print{header,footer,nav,.tool-box,.one-pack,.no-print,.faq,.acts,.about-tool,.sticky{display:none!important}.result{border:0;padding:0}body{background:#fff}h1{font-size:1.4rem}}</style><style>body{font:17px/1.6 system-ui,sans-serif;margin:auto;max-width:70rem;padding:1.2rem;color:#193330;background:#f7faf8}h1,h2{line-height:1.2}a{color:#175749}nav{display:flex;gap:1rem;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1.2rem}article{padding:1rem;background:white;border:1px solid #d5e5dc;border-radius:12px}img{max-width:100%;height:auto;aspect-ratio:1;object-fit:contain}.button{display:inline-block;background:#175749;color:white;padding:.6rem 1rem;border-radius:6px}p{overflow-wrap:anywhere}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #d5e5dc;font-size:.9rem;color:#445}.trust-links a{margin-right:.3rem}</style></head><body><header><nav><a href="https://raj533125raj.github.io/chilli-gavva">Product packs</a></nav></header><main><nav class="crumbs" aria-label="Breadcrumb"><a href="https://raj533125raj.github.io/chilli-gavva/">Home</a> › <a href="https://raj533125raj.github.io/chilli-gavva/tools/">Free tools</a> › <span>Invoice Late Fee Calculator</span></nav><h1>Invoice Late Fee Calculator</h1><p>Work out a late fee for an overdue invoice. Check your contract and your local rules before you charge one.</p><form id="tool" class="tool-box" autocomplete="off"><div class="fields"><label>Invoice amount<input data-f="amount" type="number" value="1200" min="0" step="any" inputmode="decimal"></label><label>Yearly late fee rate in %<input data-f="rate" type="number" value="12" min="0" step="any" inputmode="decimal"></label><label>Days overdue<input data-f="days" type="number" value="15" min="0" step="1" inputmode="decimal"></label></div><div class="acts"><button type="submit">Show the result</button><button type="button" id="print" class="second">Print the result</button></div></form><section id="result" class="result" aria-live="polite" aria-label="Result"><p class="big" id="big"></p><p id="line"></p><div id="more"></div></section><noscript><p>This tool needs JavaScript. It runs only inside this page.</p></noscript><section class="about-tool"><h2>How to use it</h2><ol><li>Type the original invoice amount.</li><li>Type the yearly rate that your client agreed to in the contract.</li><li>Count the days from the day after the due date.</li><li>Add the fee as its own line on a new invoice, with the old invoice number.</li></ol><h2>Good to know</h2><p>The sum is the amount, times the yearly rate, times the days overdue divided by 365. If your contract names a monthly rate, multiply it by 12 first. If it names a fixed fee, you do not need this page. A fee that was never agreed is hard to collect, so many people send two polite reminders first.</p></section><section class="faq"><h2>Questions</h2><h3 class="faq-question">Can I charge a late fee without a contract?</h3><p>That depends on where you and your client are. Check your local rules first.</p><h3 class="faq-question">Do I count the due date itself?</h3><p>Usually not. The first overdue day is the day after the due date.</p><h3 class="faq-question">Is this legal advice?</h3><p>No. It is only a calculator for a rate you already agreed on.</p></section></main><footer><p>Digital downloads for personal use. Review the previews before choosing.</p><nav aria-label="Trust pages" class="trust-links"><a href="https://raj533125raj.github.io/chilli-gavva/about/">About</a> · <a href="https://raj533125raj.github.io/chilli-gavva/licence/">Licence</a> · <a href="https://raj533125raj.github.io/chilli-gavva/refund/">Refund policy</a> · <a href="https://raj533125raj.github.io/chilli-gavva/privacy/">Privacy</a> · <a href="https://raj533125raj.github.io/chilli-gavva/terms/">Terms of use</a> · <a href="https://raj533125raj.github.io/chilli-gavva/contact/">Contact</a> · <a href="https://raj533125raj.github.io/chilli-gavva/faq/">FAQ</a></nav></footer><script>function cents(x){return Math.floor(x*100+0.5)/100;}
+function calc(v){var a=Math.max(0,v.amount),fee=cents(a*Math.max(0,v.rate)/100*Math.max(0,v.days)/365);return {fee:fee,total:cents(a+fee)};}function show(r,v){return {big:'Late fee: '+num(r.fee),line:'Invoice and fee together: '+num(r.total)+'.'};}function el(i){return document.getElementById(i);}
+function num(x){var s=(Math.round(x*100)/100).toFixed(2).split('.');return s[0].replace(/\B(?=([0-9]{3})+(?![0-9]))/g,',')+(s[1]==='00'?'':'.'+s[1]);}
+function read(){var v={},f=el('tool');
+  f.querySelectorAll('[data-f]').forEach(function(x){v[x.dataset.f]=x.type==='number'?(parseFloat(x.value)||0):(x.type==='checkbox'?x.checked:x.value);});
+  f.querySelectorAll('[data-days]').forEach(function(g){v[g.dataset.days]=Array.prototype.filter.call(g.querySelectorAll('input'),function(x){return x.checked;}).map(function(x){return x.value;});});
+  f.querySelectorAll('[data-rows]').forEach(function(t){v[t.dataset.rows]=Array.prototype.map.call(t.querySelectorAll('tbody tr'),function(r){var o={};
+    r.querySelectorAll('input').forEach(function(x){o[x.dataset.c]=x.type==='number'?(parseFloat(x.value)||0):x.value.trim();});return o;});});
+  return v;}
+function make(tag,text,into){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(into)into.appendChild(n);return n;}
+function table(head,rows,into,cls){var w=make('div',undefined,into);w.className='scroll';var t=make('table',undefined,w);if(cls)t.className=cls;var h=make('tr',undefined,make('thead',undefined,t));
+  head.forEach(function(x){make('th',x,h).scope='col';});var b=make('tbody',undefined,t);rows.forEach(function(r){var tr=make('tr',undefined,b);r.forEach(function(c){make('td',String(c),tr);});});}
+function draw(){var v=read(),s=show(calc(v),v),o=el('more');el('big').textContent=s.big;el('line').textContent=s.line;o.textContent='';
+  if(s.rows)table(s.head,s.rows,o);
+  (s.tables||[]).forEach(function(t){make('h3',t.name,o);table(t.head,t.rows,o,'cal');});
+  (s.texts||[]).forEach(function(t){make('h3',t[0],o);var p=make('p',t[1],o);p.className='pre';var b=make('button','Copy this text',o);b.type='button';b.className='second no-print';
+    b.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(t[1]).then(function(){b.textContent='Copied';});});});}
+el('tool').addEventListener('submit',function(x){x.preventDefault();draw();el('result').scrollIntoView({block:'nearest'});});
+el('tool').addEventListener('input',draw);
+el('print').addEventListener('click',function(){window.print();});
+draw();</script></body></html>

@@ -102,9 +102,17 @@ class SiteBuild(unittest.TestCase):
     def test_privacy_claim_holds_no_tracking_script_anywhere_on_the_site(self):
         for path in self.site.rglob('*.html'):
             text = path.read_text(encoding='utf-8', errors='replace')
-            scripts = re.findall(r'<script\b([^>]*)>', text, re.I)
-            self.assertEqual([s for s in scripts if 'application/ld+json' not in s], [], path.name)
-            self.assertNotRegex(text, r'<iframe|<form\b|<img[^>]+(?:width|height)="1"')
+            scripts = [(a, b) for a, b in re.findall(r'<script\b([^>]*)>(.*?)</script>', text, re.I | re.S)
+                       if 'application/ld+json' not in a]
+            if path.relative_to(self.site).parts[0] == 'tools':   # T4: a tool counts inside the page and sends nothing
+                for attributes, code in scripts:
+                    self.assertEqual(attributes, '', path.name)
+                    self.assertNotRegex(code, r'fetch|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|new Image|import|cookie|Storage')
+                self.assertNotRegex(text, r'<form\b[^>]*\baction')
+            else:
+                self.assertEqual(scripts, [], path.name)
+                self.assertNotRegex(text, r'<form\b')
+            self.assertNotRegex(text, r'<iframe|<img[^>]+(?:width|height)="1"')
 
     def test_site_check_and_launch_required_pages_still_pass(self):
         import site_launch_check

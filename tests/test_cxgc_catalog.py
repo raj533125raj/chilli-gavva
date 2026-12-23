@@ -30,13 +30,13 @@ class Catalog(ReadyPacksFixture):
         urls = [n.text for n in ET.parse(site / 'sitemap.xml').iter() if n.tag.endswith('loc')]
         self.assertIn(selltest_site.base_url(self.db) + '/', urls)
         self.assertIn(selltest_site.base_url(self.db) + '/listed-51/', urls)
-        self.assertFalse(any('52' in url for url in urls))
+        self.assertFalse(any('-52/' in url for url in urls))   # pack 52 (T4: not the page 52-week-savings-chart)
         self.assertIn('sitemap.xml', (site / 'robots.txt').read_text())
         for path in site.rglob('*'):
             if path.is_file():
-                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png'))
+                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json'))   # T4: free tools and printables
                 self.assertNotIn(path.name, ('product.zip', 'agent_data.db', 'products.version'))
-                if path.suffix != '.png':
+                if path.suffix not in ('.png', '.jpg', '.pdf'):
                     text = path.read_text()
                     selltest_site.public_check(text)
                     self.assertNotIn(str(self.products), text)

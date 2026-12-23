@@ -137,11 +137,16 @@ class LandingTests(unittest.TestCase):
         ids = self.drafts()
         for aid in ids: guardrails.decide(aid, True, self.db)
         slugs = site_builder.build(self.db, self.site, self.products)
-        urls = [element.text for element in ET.parse(self.site/'sitemap.xml').getroot().iter() if element.tag.endswith('}loc')]
-        tools = {u for u in urls if u.startswith('https://example.com/shop/tools/')}   # Kilo BIG-3 free calculator pages
-        self.assertTrue(tools <= {'https://example.com/shop/tools/'} | {'https://example.com/shop/tools/'+t+'/' for t in
-                        ('freelance-hourly-rate', 'budget-50-30-20', 'invoice-late-fee', 'study-hours-planner')})
-        self.assertEqual(set(urls) - tools, {'https://example.com/shop/'+slug+'/' for slug in slugs} | {'https://example.com/shop/'+t+'/' for t in __import__('site_trust').PAGES} | {'https://example.com/shop/niche-planner/'})  # S1-E-1: listed pack 27 has a page, so its niche page too; Q3-B-1: trust pages now include about + terms
+        locs = [element for element in ET.parse(self.site/'sitemap.xml').getroot().iter() if element.tag.endswith('}loc')]
+        urls = [element.text for element in locs if 'sitemap-image' not in element.tag]
+        for picture in (element.text for element in locs if 'sitemap-image' in element.tag):   # T4: pictures are real files too
+            self.assertTrue((self.site/picture[len('https://example.com/shop/'):]).is_file(), picture)
+        import site_extras   # T4: free tools, printables and topic pages; every one of them is a real page
+        extra = {u for u in urls if u[len('https://example.com/shop/'):].split('/')[0] in site_extras.owned_names()}
+        for url in extra:
+            self.assertTrue((self.site/url[len('https://example.com/shop/'):]/'index.html').is_file(), url)
+        self.assertEqual(set(urls) - extra, {'https://example.com/shop/'+slug+'/' for slug in slugs} | {'https://example.com/shop/'+t+'/' for t in __import__('site_trust').PAGES}
+                         | {'https://example.com/shop/niche-planner/'})  # Q3-B-1: trust pages; S1-E-1: listed pack 27 has its own page
         for slug in ('selltest-27-pack', 'selltest-27-sample'):
             text = (self.site/slug/'index.html').read_text()
             schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)[1])

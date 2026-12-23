@@ -80,6 +80,7 @@ def page_model(aid, sample=False, products_dir=None, db_path=None, *, pack_spec=
         title, description, tags = copy[selltest.title_variant(aid, db_path)], copy['description'], copy['tags']
         listed = tg_listed.get_listed(aid, db_path)
         url = listed['url'] if listed else ''
+        title = gumroad_title(aid, db_path) or title   # T4-B: the page and the shop use the same name
     with zipfile.ZipFile(source/'product.zip') as archive:
         if archive.testzip():
             raise ValueError('Buyer ZIP damaged')
@@ -97,6 +98,20 @@ def page_model(aid, sample=False, products_dir=None, db_path=None, *, pack_spec=
     return dict(title=title, description=description, tags=tags, files=files, images=images,
                 faq=faq, link=tracked_link(url, 'site') if url else '', sample=sample, pack_id=aid,
                 folder=pack['folder'], url=base_url(db_path)+f"/selltest-{aid}-{'sample' if sample else 'pack'}/")
+
+
+def gumroad_title(aid, db_path=None):
+    """The name this pack was listed with on Gumroad (kept up to date by the retitle job), '' when unknown."""
+    import gumroad_autolist as auto
+    row = auto.records(db_path).get(aid) or {}
+    title = ' '.join(str(row.get('title') or '').split())
+    if row.get('state') != 'listed' or not title:
+        return ''
+    try:
+        public_check(title)
+    except ValueError:
+        return ''
+    return title
 
 
 def render(model, db_path=None):
@@ -273,16 +288,19 @@ def sitemap(site_dir, db_path=None):
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     tree = ET.Element('{'+namespace+'}urlset')
-    for page in sorted(site.glob('*/index.html')):
+    import site_extras   # T4: the free tools and printables are one folder deeper
+    deeper = [p for name in site_extras.owned_names() for p in site.glob(name+'/*/index.html')]
+    for page in sorted(list(site.glob('*/index.html'))+deeper):
         if page.is_symlink() or page.parent.is_symlink():
             raise ValueError('Public Site symlink refused')
         entry = ET.SubElement(tree, '{'+namespace+'}url')
-        ET.SubElement(entry, '{'+namespace+'}loc').text = base_url(db_path)+'/'+page.parent.name+'/'
+        ET.SubElement(entry, '{'+namespace+'}loc').text = base_url(db_path)+'/'+page.parent.relative_to(site).as_posix()+'/'
         import site_sharing
         ET.SubElement(entry, '{'+namespace+'}lastmod').text = site_sharing.lastmod(page)
     target = safe_path(site, 'sitemap.xml')
     ET.ElementTree(tree).write(target, encoding='utf-8', xml_declaration=True)
     safe_path(site, 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+base_url(db_path)+'/sitemap.xml\n')
+    __import__('site_finish').sitemap(site, base_url(db_path), db_path)   # T4-I: dates and pictures
 
 
 def preview(aid, sample=False, products_dir=None, db_path=None):
