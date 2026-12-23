@@ -1813,7 +1813,23 @@ def _printing_md(files):
     return lines + [""]
 
 
+def _deeper(module, function, folder, spec):
+    """Plug point (jobs T1 / T2): a richer builder for this product type, used as soon as its module file exists.
+    It returns (files, how-to steps) like the simple builders below, or None to leave this product to them."""
+    import importlib
+    try:
+        plug = importlib.import_module(module)
+    except ModuleNotFoundError as exc:
+        if exc.name != module:
+            raise
+        return None
+    return getattr(plug, function)(folder, spec)
+
+
 def _build_sheets(folder, spec):
+    made = _deeper("deep_sheets", "build_sheets", folder, spec)
+    if made:
+        return made
     name = f"{spec['short_name']}.xlsx"
     build_workbook(os.path.join(folder, name), spec, spec["sheets"])
     return [name], ["Open the .xlsx file in Excel.",
@@ -1821,6 +1837,9 @@ def _build_sheets(folder, spec):
 
 
 def _build_planner(folder, spec):
+    made = _deeper("deep_planner", "build_planner", folder, spec)
+    if made:
+        return made
     files = []
     # Ensure theme from spec or niche default is applied
     import pdf_themes
@@ -1873,6 +1892,9 @@ def _notion_rows(database):
 
 
 def _build_notion(folder, spec):
+    made = _deeper("deep_notion", "build_notion", folder, spec)
+    if made:
+        return made
     name = f"{spec['short_name']}-workspace-import.zip"
     files = {}
     # The import zip and the printable guide show the same (filled) pages and tables.
@@ -2070,6 +2092,9 @@ def _notion_guide_pdf(path, size, spec, zip_name):
 
 
 def _build_resume(folder, spec):
+    made = _deeper("deep_docs", "build_resume", folder, spec)
+    if made:
+        return made
     base = spec["short_name"]
     resume = [("Title", "[Your Name]"), ("Normal", "[City, Country] | [Email] | [Phone] | [LinkedIn or portfolio]")]
     for s in spec["resume"]:

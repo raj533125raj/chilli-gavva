@@ -441,6 +441,20 @@ def _record_live(row, url, db_path, products_dir, now):
     return True
 
 
+DAILY_PLUGS = ('file_upgrade', 'shop_pictures', 'shop_page')   # jobs T1 / T3: each has its own switch and daily limit
+
+
+def _plug(name):
+    """A plug-in module of jobs T1 / T3, or None while its file does not exist yet."""
+    import importlib
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as exc:
+        if exc.name != name:
+            raise
+        return None
+
+
 def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_id=None):
     import tg_listed
     flush_notices(db_path,send)
@@ -475,6 +489,12 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             __import__('design_review').apply_approved(db_path,client,now)
         except (APIError,OSError,ValueError,sqlite3.Error):
             pass
+        for name in DAILY_PLUGS:
+            try:
+                plug = _plug(name)
+                if plug:plug.run(db_path,products_dir,now,client)
+            except (APIError,OSError,ValueError,KeyError,TypeError,ImportError,sqlite3.Error) as exc:
+                print(f'Plug-in {name}: skipped ({type(exc).__name__})')   # never stops today's listings
     day = local_day(now)
     results, niches, blocks, skipped, queue, live = [], set(), {}, 0, [], None
     stop, began = '', time.monotonic()
@@ -577,6 +597,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             if not enabled(db_path) or not guardrails.automation_allowed(db_path):
                 raise APIError('Autolist OFF leda robot pause ayyindi')
             gumroad_retitle.require_unique(pack.name,client,db_path,exclude_product=product_id,exclude_aid=pack.aid)
+            pictures = _plug('shop_pictures')   # T3: cover, square picture and previews are on the Draft before it goes live
+            if pictures:pictures.before_publish(client,product_id,pack,db_path,products_dir)
             client.enable(product_id)
             saved = (gumroad_samples.save_link(pack,url,db_path) if pack.sample_parent else
                      gumroad_bundles.save_link(pack,url,db_path) if pack.bundle_members else

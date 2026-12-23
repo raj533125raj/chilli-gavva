@@ -166,7 +166,10 @@ def build(db_path=None, site_dir=None, products_dir=None):
         pinterest_rss.build(site,models,base,db_path,products_dir=products)
     except (OSError,ValueError,KeyError) as exc:
         import logging;logging.getLogger('listed_site').warning('pin feeds skipped: %s',type(exc).__name__)
+    extras=_extras('build',site,models,base,db_path,products) or []   # T4: free tools, free printables, topic pages
+    extra_urls.extend(url for url in extras if url not in extra_urls)
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
+    _extras('after_render',site,models,base,db_path,products)         # T4: their links on the finished home page
     import instagram_drafts
     instagram_drafts.host(site, models, products)
     try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand
@@ -174,6 +177,22 @@ def build(db_path=None, site_dir=None, products_dir=None):
     except (OSError, ValueError):
         pass
     return built
+
+
+def _extras(step, *args):
+    """Plug point (job T4): site_extras.build / after_render once that file exists. A problem there never stops the
+    product pages: it is logged and the site is published without the extra pages."""
+    import importlib
+    try:
+        plug=importlib.import_module('site_extras')
+    except ModuleNotFoundError as exc:
+        if exc.name!='site_extras':raise
+        return None
+    try:
+        return getattr(plug,step)(*args)
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        import logging;logging.getLogger('listed_site').warning('site extras %s skipped: %s',step,type(exc).__name__)
+        return None
 
 
 def prepare(db_path=None,products_dir=None):
