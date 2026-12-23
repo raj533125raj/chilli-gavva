@@ -213,8 +213,11 @@ def own_set(folder, name, out, members=()):
 
 
 def picture_set(folder, name, out, db_path=None, products_dir=None, aid=None, members=()):
-    """The set that may go up today."""
-    return own_set(folder, name, out, members)
+    """The set that may go up today; ValueError when it cannot be made (a damaged file, a missing tool ...)."""
+    try:
+        return own_set(folder, name, out, members)
+    except Exception as exc:     # any drawing problem means "no pictures yet", never a stopped robot run
+        raise ValueError(f"pictures not made ({type(exc).__name__}: {exc})"[:200]) from exc
 
 
 def set_digest(files):
@@ -329,7 +332,7 @@ def before_publish(client, product_id, pack, db_path=None, products_dir=None, no
         try:
             files = picture_set(pack.pack, pack.name, tmp, db_path, products_dir, pack.aid,
                                 _members(pack, products_dir))
-        except (OSError, ValueError, KeyError, ImportError, RuntimeError):
+        except ValueError:
             raise APIError("Product pictures tayaru kaaledu; Draft ga unchanu, malli try chestanu") from None
         # The normal cover link was added just before this: that cover is not sent a second time.
         linked = bool(getattr(pack, "cover_url", "")) and files["style"] == "own"
@@ -528,7 +531,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         with tempfile.TemporaryDirectory(prefix="chilli-shop-pictures-") as tmp:
             try:
                 files = picture_set(folder, str(product.get("name") or ""), tmp, db_path, products_dir, aid, members)
-            except (OSError, ValueError, KeyError, ImportError, RuntimeError):
+            except ValueError:
                 missing.append(aid)
                 continue
             result = refresh(client, product, aid, files, db_path, now)

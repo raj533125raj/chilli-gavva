@@ -76,6 +76,12 @@ class BeforePublish(unittest.TestCase):
             self.go(store, self.pack(previews=1))
         self.assertEqual(store.log, [])
 
+    def test_damaged_pack_file_is_a_plain_reason_not_a_crash(self):
+        pack = self.pack(previews=1)
+        (pack.pack / 'product.zip').write_bytes(b'not a zip')
+        with self.assertRaisesRegex(APIError, 'tayaru kaaledu'):
+            self.go(Store([{'id': 'p1'}]), pack)
+
     def test_bundle_uses_its_members_previews(self):
         for aid in (61, 62, 63):
             pictures(self.root / 'upload' / f'{aid}-member', 3, aid - 50)
