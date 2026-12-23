@@ -267,13 +267,13 @@ def _program_grid_page(pdf: Any, norm: Dict[str, Any]) -> None:
         r = i // cols
         x = left + c * (col_w + gap)
         y = top - (r + 1) * row_h - r * gap
-        pdf.rect(x, y, col_w, row_h, color=_col("line"), width=0.7)
         pdf.fill(x, y + row_h - 18, col_w, 18, _col("soft"))
+        pdf.rect(x, y, col_w, row_h, color=_col("line"), width=0.7)
         pdf.text(x + 6, y + row_h - 13, f"Week {i + 1}", 9, bold=True, color=_col("accent"))
-        for ln in range(4):
-            ly = y + row_h - 34 - ln * 20
-            if ly > y + 8:
-                pdf.line(x + 6, ly, x + col_w - 6, ly, color=_col("line"), width=0.5)
+        ly = y + row_h - 38
+        while ly > y + 8:
+            pdf.line(x + 6, ly, x + col_w - 6, ly, color=_col("line"), width=0.5)
+            ly -= 20
 
 
 def _workout_log_page(pdf: Any, norm: Dict[str, Any], page_no: int) -> None:
@@ -282,7 +282,7 @@ def _workout_log_page(pdf: Any, norm: Dict[str, Any], page_no: int) -> None:
     left = pdf_design.MARGIN
     right = pdf.w - pdf_design.MARGIN
     top = pdf.h - 136
-    bottom = 90
+    bottom = 98
     headers = ["Exercise", "Sets", "Reps", "Weight", "Notes"]
     widths = [180, 55, 55, 70, right - left - 360]
     row_h = (top - bottom - 22) / 14
@@ -290,7 +290,7 @@ def _workout_log_page(pdf: Any, norm: Dict[str, Any], page_no: int) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(14):
         y = top - 22 - (r + 1) * row_h
@@ -299,9 +299,9 @@ def _workout_log_page(pdf: Any, norm: Dict[str, Any], page_no: int) -> None:
         for w in widths:
             pdf.line(x, y, x, y + row_h, color=_col("line"), width=0.4)
             x += w
-    pdf.text(left, bottom - 10, "Warm-up / cool-down / notes:", 8, bold=True, color=_col("accent"))
+    pdf.text(left, bottom - 14, "Warm-up / cool-down / notes:", 8, bold=True, color=_col("accent"))
     for i in range(2):
-        ly = bottom - 24 - i * 14
+        ly = bottom - 16 - i * 18
         if ly > 58:
             pdf.line(left + 140, ly, right, ly, color=_col("line"), width=0.5)
 
@@ -319,7 +319,7 @@ def _cardio_log_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(16):
         y = top - 22 - (r + 1) * row_h
@@ -343,7 +343,7 @@ def _measurements_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(16):
         y = top - 22 - (r + 1) * row_h
@@ -362,14 +362,14 @@ def _meal_water_page(pdf: Any, norm: Dict[str, Any]) -> None:
     top = pdf.h - 128
     bottom = 80
     # meal table
-    pdf.text(left, top + 2, "Meal plan", 9, bold=True, color=_col("accent"))
+    pdf.text(left, top + 6, "Meal plan", 9, bold=True, color=_col("accent"))
     headers = ["Day", "Breakfast", "Lunch", "Dinner", "Snack"]
-    widths = [50, 80, 80, 80, mid - left - 290]
+    widths = [34] + [(mid - left - 42) / 4] * 4
     row_h = (top - bottom - 20) / 7
     pdf.fill(left, top - 20, mid - left - 8, 20, _col("soft"))
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 14, htxt, 7, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 14, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r, day in enumerate(DEFAULT_DAYS):
         y = top - 20 - (r + 1) * row_h
@@ -378,14 +378,14 @@ def _meal_water_page(pdf: Any, norm: Dict[str, Any]) -> None:
         for w in widths:
             pdf.line(x, y, x, y + row_h, color=_col("line"), width=0.4)
             x += w
-        pdf.text(left + 3, y + row_h / 2 - 3, day[:3], 7, color=_col("ink"))
+        pdf.text(left + 3, y + row_h / 2 - 3, day[:3], 8, color=_col("ink"))
     # water tracker
     wx = mid + 8
     pdf.text(wx, top + 2, "Water tracker", 9, bold=True, color=_col("accent"))
-    pdf.text(wx, top - 16, "Shade one box per glass.", 7.5, color=_col("muted"))
+    pdf.text(wx, top - 16, "Shade one box per glass.", 8, color=_col("muted"))
     for r, day in enumerate(DEFAULT_DAYS):
-        y = top - 40 - r * 46
-        pdf.text(wx, y, day[:3], 7.5, bold=True, color=_col("ink"))
+        y = top - 20 - (r + 1) * row_h + row_h / 2 - 3     # beside the same day of the meal table
+        pdf.text(wx, y, day[:3], 8, bold=True, color=_col("ink"))
         for g in range(8):
             bx = wx + 30 + g * 20
             pdf.rect(bx, y - 4, 14, 14, color=_col("line"), width=0.6)
@@ -425,7 +425,7 @@ def _weekly_checkin_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(12):
         y = top - 22 - (r + 1) * row_h
@@ -456,14 +456,19 @@ def _exercise_library_page(pdf: Any, norm: Dict[str, Any]) -> None:
         r = idx // 2
         x = left + c * (col_w + 12)
         y = top - (r + 1) * row_h - r * 12
-        pdf.rect(x, y, col_w, row_h, color=_col("line"), width=0.8)
         pdf.fill(x, y + row_h - 22, col_w, 22, _col("soft"))
+        pdf.rect(x, y, col_w, row_h, color=_col("line"), width=0.8)
         pdf.text(x + 8, y + row_h - 15, name, 10, bold=True, color=_col("accent"))
         for i, item in enumerate(items):
             iy = y + row_h - 40 - i * 22
             pdf.rect(x + 10, iy - 2, 10, 10, color=_col("line"), width=0.6)
             pdf.text(x + 26, iy, item, 8.5, color=_col("ink"))
             pdf.line(x + 26, iy - 6, x + col_w - 10, iy - 6, color=_col("line"), width=0.4)
+        iy = y + row_h - 40 - len(items) * 22              # room for the buyer's own exercises
+        while iy > y + 12:
+            pdf.rect(x + 10, iy - 2, 10, 10, color=_col("line"), width=0.6)
+            pdf.line(x + 26, iy - 6, x + col_w - 10, iy - 6, color=_col("line"), width=0.4)
+            iy -= 22
 
 
 def _progress_chart_page(pdf: Any, norm: Dict[str, Any]) -> None:
@@ -471,7 +476,7 @@ def _progress_chart_page(pdf: Any, norm: Dict[str, Any]) -> None:
     left = pdf_design.MARGIN
     right = pdf.w - pdf_design.MARGIN
     top = pdf.h - 128
-    gap = 18
+    gap = 26
     chart_h = (top - 84 - 2 * gap) / 3
     charts = ["Weight / measurement trend", "Workout sessions completed per week", "Energy or mood trend (1-5)"]
     for i, label in enumerate(charts):
@@ -485,11 +490,11 @@ def _progress_chart_page(pdf: Any, norm: Dict[str, Any]) -> None:
             x = left + gx * (right - left) / 12
             pdf.line(x, box_y, x, box_y + box_h, color=_col("line"), width=0.3)
             if gx > 0:
-                pdf.text(x - 3, box_y - 10, str(gx), 6, color=_col("muted"))
+                pdf.text(x - 3, box_y - 10, str(gx), 8, color=_col("muted"))
         for gy in range(6):
             ly = box_y + gy * box_h / 5
             pdf.line(left, ly, right, ly, color=_col("line"), width=0.3)
-        pdf.text(left, box_y - 10, "Week:", 6, color=_col("muted"))
+        pdf.text(left, box_y - 10, "Week:", 8, color=_col("muted"))
 
 
 def _monthly_summary_page(pdf: Any, norm: Dict[str, Any]) -> None:
@@ -526,7 +531,7 @@ def _stretch_mobility_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for h, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, h, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, h, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(16):
         y = top - 22 - (r + 1) * row_h

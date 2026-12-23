@@ -234,17 +234,17 @@ def _daily_log_page(pdf: Any, norm: Dict[str, Any], day_no: int) -> None:
     right = pdf.w - pdf_design.MARGIN
     top = pdf.h - 128
     # Feeding block
-    pdf.text(left, top + 2, "Feeding", 9, bold=True, color=_col("accent"))
+    fh_y = top - 8
+    pdf.text(left, fh_y + 6, "Feeding", 9, bold=True, color=_col("accent"))
     fh_headers = ["Time", "Type / side", "Amount / duration", "Notes"]
     fh_widths = [55, 95, 110, right - left - 260]
     fh_rows = 6
     fh_row_h = 22
-    fh_y = top - 16
     pdf.fill(left, fh_y - 18, right - left, 18, _col("soft"))
     pdf.rect(left, fh_y - 18, right - left, 18, color=_col("line"), width=0.6)
     x = left
     for htxt, w in zip(fh_headers, fh_widths):
-        pdf.text(x + 3, fh_y - 13, htxt, 7, bold=True, color=_col("accent"))
+        pdf.text(x + 3, fh_y - 13, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(fh_rows):
         y = fh_y - 18 - (r + 1) * fh_row_h
@@ -254,8 +254,8 @@ def _daily_log_page(pdf: Any, norm: Dict[str, Any], day_no: int) -> None:
             pdf.line(x, y, x, y + fh_row_h, color=_col("line"), width=0.3)
             x += w
     # Sleep block
-    sy = fh_y - 18 - fh_rows * fh_row_h - 24
-    pdf.text(left, sy + 2, "Sleep", 9, bold=True, color=_col("accent"))
+    sy = fh_y - 18 - fh_rows * fh_row_h - 30
+    pdf.text(left, sy + 6, "Sleep", 9, bold=True, color=_col("accent"))
     sh_headers = ["Start", "Wake", "Total", "Where / notes"]
     sh_widths = [70, 70, 70, right - left - 210]
     sh_rows = 4
@@ -264,7 +264,7 @@ def _daily_log_page(pdf: Any, norm: Dict[str, Any], day_no: int) -> None:
     pdf.rect(left, sy - 18, right - left, 18, color=_col("line"), width=0.6)
     x = left
     for htxt, w in zip(sh_headers, sh_widths):
-        pdf.text(x + 3, sy - 13, htxt, 7, bold=True, color=_col("accent"))
+        pdf.text(x + 3, sy - 13, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(sh_rows):
         y = sy - 18 - (r + 1) * sh_row_h
@@ -274,8 +274,8 @@ def _daily_log_page(pdf: Any, norm: Dict[str, Any], day_no: int) -> None:
             pdf.line(x, y, x, y + sh_row_h, color=_col("line"), width=0.3)
             x += w
     # Diaper block
-    dy = sy - 18 - sh_rows * sh_row_h - 24
-    pdf.text(left, dy + 2, "Diapers", 9, bold=True, color=_col("accent"))
+    dy = sy - 18 - sh_rows * sh_row_h - 30
+    pdf.text(left, dy + 6, "Diapers", 9, bold=True, color=_col("accent"))
     dh_headers = ["Time", "Wet", "Dirty", "Mixed", "Notes"]
     dh_widths = [60, 50, 50, 50, right - left - 210]
     dh_rows = 5
@@ -284,7 +284,7 @@ def _daily_log_page(pdf: Any, norm: Dict[str, Any], day_no: int) -> None:
     pdf.rect(left, dy - 18, right - left, 18, color=_col("line"), width=0.6)
     x = left
     for htxt, w in zip(dh_headers, dh_widths):
-        pdf.text(x + 3, dy - 13, htxt, 7, bold=True, color=_col("accent"))
+        pdf.text(x + 3, dy - 13, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(dh_rows):
         y = dy - 18 - (r + 1) * dh_row_h
@@ -298,10 +298,10 @@ def _daily_log_page(pdf: Any, norm: Dict[str, Any], day_no: int) -> None:
     # Notes fill bottom
     ny = dy - 18 - dh_rows * dh_row_h - 24
     pdf.text(left, ny + 2, "Notes / mood / supplies needed", 9, bold=True, color=_col("accent"))
-    for i in range(4):
-        ly = ny - 14 - i * 16
-        if ly > 64:
-            pdf.line(left, ly, right, ly, color=_col("line"), width=0.5)
+    ly = ny - 20
+    while ly > 62:                                       # writing lines down to the footer
+        pdf.line(left, ly, right, ly, color=_col("line"), width=0.5)
+        ly -= 20
 
 
 # Backward-compatible aliases for tests/imports that may reference old names
@@ -333,7 +333,7 @@ def _diaper_log_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(18):
         y = top - 22 - (r + 1) * row_h
@@ -365,7 +365,7 @@ def _daily_checklist_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     rows = items[:7]
     for r, item in enumerate(rows):
@@ -417,7 +417,7 @@ def _milestones_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(14):
         y = top - 22 - (r + 1) * row_h
@@ -441,7 +441,7 @@ def _vaccine_date_table_page(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r in range(14):
         y = top - 22 - (r + 1) * row_h
@@ -467,7 +467,7 @@ def _weekly_overview_page(pdf: Any, norm: Dict[str, Any], week_no: int = 1) -> N
     pdf.rect(left, top - 22, right - left, 22, color=_col("line"), width=0.7)
     x = left
     for htxt, w in zip(headers, widths):
-        pdf.text(x + 3, top - 15, htxt, 7.5, bold=True, color=_col("accent"))
+        pdf.text(x + 3, top - 15, htxt, 8, bold=True, color=_col("accent"))
         x += w
     for r, day in enumerate(WEEK_DAYS):
         y = top - 22 - (r + 1) * row_h
@@ -476,7 +476,7 @@ def _weekly_overview_page(pdf: Any, norm: Dict[str, Any], week_no: int = 1) -> N
         for w in widths:
             pdf.line(x, y, x, y + row_h, color=_col("line"), width=0.4)
             x += w
-        pdf.text(left + 4, y + row_h / 2 - 3, day, 7.5, color=_col("ink"))
+        pdf.text(left + 4, y + row_h / 2 - 3, day, 8, color=_col("ink"))
     # bottom notes
     pdf.text(left, bottom - 10, "Patterns noticed / questions for care team:", 9, bold=True, color=_col("accent"))
     for i in range(5):

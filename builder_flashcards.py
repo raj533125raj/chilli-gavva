@@ -318,7 +318,7 @@ def _pdf_card_front(pdf, card, x, y_top, cw, ch, total):
                 row, col = divmod(i, 10)
                 start = cx - (min(count - row * 10, 10) - 1) * dot * 0.8
                 pdf.circle(start + col * dot * 1.6, y_top - ch + 26 + (1 - row) * dot * 1.5, dot / 2, fill=ACCENT)
-    pdf.text(x + 8, y_top - 14, f"{card['number']:02d}/{total:02d}", 7, color=MUTED)
+    pdf.text(x + 8, y_top - 14, f"{card['number']:02d}/{total:02d}", 8, color=MUTED)
 
 
 def _pdf_card_back(pdf, card, x, y_top, cw, ch, total):
@@ -330,7 +330,7 @@ def _pdf_card_back(pdf, card, x, y_top, cw, ch, total):
     pdf.text_center(cx, cy + 8, card["back"], size, bold=True, color=ACCENT)
     psize = _pdf_fit(card["prompt"], 10, cw - 24, bold=False)
     pdf.text_center(cx, cy - 16, card["prompt"], psize, color=INK)
-    pdf.text_center(cx, y_top - ch + 14, f"Card {card['number']} of {total}", 7, color=MUTED)
+    pdf.text_center(cx, y_top - ch + 14, f"Card {card['number']} of {total}", 8, color=MUTED)
 
 
 def _deck_how_to_page(pdf, title, topic, cards, cards_per_page, sheets):

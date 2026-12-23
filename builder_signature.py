@@ -828,7 +828,7 @@ def _draw_layout(pdf, index: int, x: float, y: float, w: float, h: float, spec: 
         pdf.fill(x, y, w, 3, accent)
     elif index == 5:
         pdf.circle(x + 50, top - 58, 30, fill="#ffffff", stroke=accent, width=1.2)
-        pdf.text_center(x + 50, top - 61, "PHOTO", 7, bold=True, color=accent)
+        pdf.text_center(x + 50, top - 61, "PHOTO", 8, bold=True, color=accent)
         tx = x + 98
     ty = top - 34
     for label, size, bold, colour in rows:

@@ -167,14 +167,20 @@ def _cover(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf_design.simple_cover(pdf, norm["title"], norm["child_name"], inside, _COLORS)
 
 
+_ROUTINES = {
+    "Morning Routine Cards 1": ("Wake up", "Make the bed", "Wash face", "Get dressed", "Eat breakfast", "Brush teeth", "Comb hair", "Shoes and jacket"),
+    "Morning Routine Cards 2": ("Pack school bag", "Fill water bottle", "Take lunch box", "Feed the pet", "Open the curtains", "Check the weather", "Say goodbye", "My own card:"),
+    "Evening Routine Cards 3": ("Unpack school bag", "Finish homework", "Set the table", "Eat dinner", "Clear my plate", "Tidy up toys", "Lay out clothes", "Pack for tomorrow"),
+    "Evening Routine Cards 4": ("Take a bath", "Put on pyjamas", "Brush teeth", "Choose a book", "Reading time", "Hug and good night", "Lights out", "My own card:")}
+
+
 def _routine_cards(pdf: Any, title: str) -> None:
-    _heading(pdf, title, "Cut along the dashed guide and pin the card where it is used.")
+    _heading(pdf, title, "Cut along the frames and pin each card where it is used.")
     left = pdf_design.MARGIN
     top = pdf.h - 125
     card_w = (pdf.w - 2 * pdf_design.MARGIN - 24) / 2
     card_h = 92
-    items = ("Wake up", "Get dressed", "Eat breakfast", "Pack bag", "Finish homework",
-             "Clean up", "Brush teeth", "Bedtime")
+    items = _ROUTINES[title]
     for i in range(8):
         col = i % 2
         row = i // 2
@@ -191,10 +197,10 @@ def _certificate(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.text_center(pdf.w / 2, pdf.h - 230, "CERTIFICATE", 28, bold=True, color=_COLORS["accent"])
     pdf.text_center(pdf.w / 2, pdf.h - 300, "This certificate is for", 12, color=_COLORS["muted"])
     pdf.line(pdf.w / 2 - 150, pdf.h - 340, pdf.w / 2 + 150, pdf.h - 340, color=_COLORS["line"])
-    pdf.text_center(pdf.w / 2, pdf.h - 370, norm["child_name"], 22, bold=True, color=_COLORS["ink"])
+    pdf.text_center(pdf.w / 2, pdf.h - 333, "" if norm["child_name"] == "My Child" else norm["child_name"], 22, bold=True, color=_COLORS["ink"])
     pdf.text_center(pdf.w / 2, pdf.h - 430, "for", 12, color=_COLORS["muted"])
     pdf.line(pdf.w / 2 - 180, pdf.h - 470, pdf.w / 2 + 180, pdf.h - 470, color=_COLORS["line"])
-    pdf.text_center(pdf.w / 2, 300, "Signed: ____________________", 12, color=_COLORS["ink"])
+    pdf.text_center(pdf.w / 2, 200, "Signed: ____________________", 12, color=_COLORS["ink"])
 
 
 def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:

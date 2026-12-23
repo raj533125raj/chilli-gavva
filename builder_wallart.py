@@ -867,7 +867,7 @@ def render_art_pdf_page(pdf: Any, design_info: Dict[str, str], palette: Dict[str
             y -= sub_h
 
     edition = f"ART PRINT NO. {design_index:02d} / {total_designs:02d}  ·  CHILLI GAVVA ART COLLECTION"
-    pdf.text_center(w / 2, margin_y + 6, edition, 7.5, color=secondary, spacing=0.6)
+    pdf.text_center(w / 2, margin_y + 6, edition, 8, color=secondary, spacing=0.6)
     tick = 10
     for x, y0, dx, dy in ((margin_x, margin_y, 1, 1), (w - margin_x, margin_y, -1, 1),
                           (margin_x, h - margin_y, 1, -1), (w - margin_x, h - margin_y, -1, -1)):
@@ -880,6 +880,7 @@ def build_vector_pdf(path: Path, size: str, designs: List[Dict[str, str]], palet
     """The print-ready PDF of the whole set, one full-bleed design per page. Returns the page count."""
     import pdf_design
     pdf = pdf_design.Pdf(size)
+    pdf.auto_notes = False                               # a picture for the wall has no writing lines
     for index, design in enumerate(designs, 1):
         pdf.new_page()
         render_art_pdf_page(pdf, design, palette, index, len(designs))
