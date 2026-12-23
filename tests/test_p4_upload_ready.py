@@ -45,7 +45,8 @@ class UploadReadyTests(unittest.TestCase):
         folder = self.build(spec)
         self.assertEqual(spec, original, "Building must not mutate caller-owned specs")
         self.assertEqual(len(list((self.root / "builds").iterdir())), 1)
-        self.assertEqual(len([p for p in folder.glob("*.pdf") if "-guide-" not in p.name]), 2)
+        self.assertEqual(sorted("ink-saving" in p.name for p in folder.glob("*.pdf") if "-guide-" not in p.name),
+                         [False, False, True, True])      # A4 + Letter, and the ink-saving copy of both (T2-E)
         self.assertEqual(len(list(folder.glob("*.xlsx"))), 1)
         body = (folder / "listing.md").read_text()
         self.assertIn("## What you get", body)
@@ -88,7 +89,8 @@ class UploadReadyTests(unittest.TestCase):
         spec = bible()
         spec["kind"] = "sheets"
         folder = self.build(spec)
-        self.assertEqual(len([p for p in folder.glob("*.pdf") if "-guide-" not in p.name]), 2)
+        self.assertEqual(sorted("ink-saving" in p.name for p in folder.glob("*.pdf") if "-guide-" not in p.name),
+                         [False, False, True, True])      # A4 + Letter, and the ink-saving copy of both (T2-E)
         self.assertEqual(len(list(folder.glob("*.xlsx"))), 1)
         self.assertEqual(truth_check.check(str(folder))["verdict"], "ready")
 
