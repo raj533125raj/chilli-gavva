@@ -300,6 +300,34 @@ def final_buyer_check(pack, url, db_path=None, products_dir=None, now=None):
         raise APIError('Buyer check full pass kaaledu; /buyercheck chudandi')
 
 
+PICTURE_WAIT = 8   # seconds: Gumroad needs a moment until a new picture can be read back
+
+
+def _pictures_first(client, product_id, pack, db_path=None, products_dir=None):
+    """T3: cover, square picture and previews are on the Draft before it goes live.
+
+    Lead push139: a pack has only two tries, on two days. A picture problem (slow store, another field name, a token
+    without that right) may cost ONE of them, never the listing itself, and never switches Autolist OFF: with one picture
+    there, or on the second try, the product goes live and shop_pictures.run repairs the rest later."""
+    pictures = _plug('shop_pictures')
+    if not pictures:
+        return
+    reason = ''
+    for wait in (0, PICTURE_WAIT):
+        if wait and guardrails._TEST_DATABASE is None:time.sleep(wait)
+        try:
+            pictures.before_publish(client,product_id,pack,db_path,products_dir)
+            return
+        except APIError as exc:
+            reason = exc.reason
+    with connect(db_path) as conn:
+        row = conn.execute('SELECT tries FROM gumroad_attempts WHERE aid=?',(pack.aid,)).fetchone()
+    there = pictures.covers_of(client.get_product(product_id))
+    if not there and (row[0] if row else 1) < 2:
+        raise APIError(reason)
+    print(f'Pictures of Pack #{pack.aid} are not complete ({reason}); it goes live, the daily picture round repairs it')
+
+
 def _last_word(pack, db_path=None):
     """S1-L-1: the owner may switch OFF, pause or hold / reject this pack while its files upload: then no publish."""
     import product_builder
@@ -607,8 +635,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 raise APIError('Pack maarindi; malli check cheyali')
             final_buyer_check(pack,url,db_path,products_dir,now)
             gumroad_retitle.require_unique(pack.name,client,db_path,exclude_product=product_id,exclude_aid=pack.aid)
-            pictures = _plug('shop_pictures')   # T3: cover, square picture and previews are on the Draft before it goes live
-            if pictures:pictures.before_publish(client,product_id,pack,db_path,products_dir)
+            _pictures_first(client,product_id,pack,db_path,products_dir)   # T3: cover, square picture, previews
             _last_word(pack,db_path)   # after every slow call: nothing may come between this and the publish call
             client.enable(product_id)
             saved = (gumroad_samples.save_link(pack,url,db_path) if pack.sample_parent else

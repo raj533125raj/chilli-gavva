@@ -45,11 +45,32 @@ class Listing(Shelf):
             self.assertEqual(self.go_quiet()[0], [1, 2])
         self.assertEqual(order, [('pictures', 'pack-1'), ('enable', 'pack-1'), ('pictures', 'pack-2'), ('enable', 'pack-2')])
 
-    def test_no_pictures_means_it_stays_a_draft(self):
-        with plug('shop_pictures', run=Mock(), before_publish=Mock(side_effect=APIError('Photo pettaledu', 500))):
+    def test_no_pictures_means_it_stays_a_draft_today(self):
+        refuse = Mock(side_effect=APIError('Photo pettaledu', 403))
+        with plug('shop_pictures', run=Mock(), before_publish=refuse, covers_of=lambda product: []):
             self.assertEqual(self.go_quiet()[0], [])
         self.client.enable.assert_not_called()
         self.assertEqual({row['state'] for row in auto.records(self.db).values()}, {'failed'})
+        self.assertTrue(auto.enabled(self.db))                  # a token without the picture right never stops the shop
+
+    def test_one_picture_is_enough_and_a_slow_store_is_asked_twice(self):
+        slow = Mock(side_effect=[APIError('square picture ledu'), None, APIError('x'), APIError('Store lo pictures 1/4')])
+        with plug('shop_pictures', run=Mock(), before_publish=slow, covers_of=lambda product: [('c1', 'u')]):
+            done, shown = self.go_quiet()
+        self.assertEqual(done, [1, 2])
+        self.assertEqual(slow.call_count, 4)
+        self.assertEqual(shown.count('are not complete'), 1)
+
+    def test_the_second_try_goes_live_even_without_a_picture(self):
+        """A pack has two tries in all: a picture trouble that lasts must not keep good packs off the shop (18-22 Dec)."""
+        self.client.get_product.side_effect = lambda pid: {'id': pid, 'short_url': 'https://gumroad.com/l/' + pid}
+        with plug('shop_pictures', run=Mock(), before_publish=Mock(side_effect=APIError('Photo pettaledu', 500)),
+                  covers_of=lambda product: []):
+            self.assertEqual(self.go_quiet()[0], [])
+            with auto.connect(self.db) as conn:                 # the next day
+                conn.execute("UPDATE gumroad_attempts SET day='2026-01-01'")
+                conn.execute('DELETE FROM gumroad_daily')
+            self.assertEqual(self.go_quiet()[0], [1, 2])
 
     def test_daily_plugs_run_once_and_a_broken_one_never_stops_the_listings(self):
         upgrade, page = Mock(side_effect=ValueError('x')), Mock()
