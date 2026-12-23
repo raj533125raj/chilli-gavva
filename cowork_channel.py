@@ -33,12 +33,27 @@ def _schema(conn):
                  "day TEXT NOT NULL)")
 
 
+# T5: work of this team that runs once per robot run; each part has its own daily limit and its own OFF switch.
+PARTS = (("channel_check", "daily"),      # is the channel still connected? silent when nothing changed
+         ("tg_shorts", "daily"))          # one short video a day in the owner's chat (default OFF)
+
+
+def robot_day(db_path=None, now=None):
+    """Run every part; a problem in one part never stops the others or the listings."""
+    import importlib
+    failed = []
+    for module, function in PARTS:
+        try:
+            getattr(importlib.import_module(module), function)(db_path, now)
+        except Exception as exc:
+            failed.append(module)
+            print(f"T5 part {module} skipped: {type(exc).__name__}", flush=True)
+    return failed
+
+
 def queue(db_path=None, now=None, path=None):
     """Put up to QUEUE_PER_DAY posts that are not queued yet into /list as drafts. Returns the approval ids."""
-    try:   # T5-A-2: once per robot day ask Telegram whether the channel is connected (silent when nothing changed)
-        __import__("channel_check").daily(db_path, now)
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
+    robot_day(db_path, now)
     day = auto.local_day(now)
     with guardrails.connect(db_path) as conn:
         _schema(conn)
