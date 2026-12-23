@@ -18,7 +18,7 @@ from pathlib import Path
 
 import order_files
 
-MAX_ROWS, MAX_FILE = 300, 2 * 1024 * 1024
+MAX_ROWS, MAX_FILE = 950, 2 * 1024 * 1024
 MAX_LONG = 1000                                       # rows of a long tab: more would make the file slow
 COLOURS = {'blue': '#1E5A9A', 'green': '#2F6B3C', 'red': '#A32626', 'orange': '#B45309', 'purple': '#6B3FA0', 'pink': '#A8326B', 'black': '#22272E',
            'teal': '#0F6B6B', 'brown': '#6B4423', 'grey': '#4B5563', 'gray': '#4B5563'}
@@ -63,13 +63,21 @@ def _xlsx_rows(path):
     return [[grid.get((r, c), '') for c in range(1, max(c for _r, c in grid) + 1)] for r in range(1, min(max(r for r, _c in grid), 5000) + 1)]
 
 
-def _day(text):
-    for form in ('%Y-%m-%d', '%d/%m/%Y', '%d.%m.%Y', '%d-%m-%Y', '%Y/%m/%d', '%d %b %Y', '%d %B %Y'):
+def _day(text, month_first=False):
+    for form in ((('%m/%d/%Y', '%m-%d-%Y', '%m/%d/%y') if month_first else ()) + ('%Y-%m-%d', '%d/%m/%Y', '%d.%m.%Y', '%d-%m-%Y', '%Y/%m/%d', '%d %b %Y', '%d %B %Y', '%d/%m/%y', '%B %d, %Y', '%b %d, %Y')):
         try:
             return dt.datetime.strptime(text, form).date()
         except ValueError:
             continue
     return None
+
+
+def _month_first(values):
+    """True for 12/25/2026, False for 25/12/2026, None when every date could be both."""
+    pairs = [(int(m[1]), int(m[2])) for m in (re.match(r'(\d{1,2})[/-](\d{1,2})[/-]\d{2,4}$', v) for v in values) if m]
+    if not pairs or any(a > 12 for a, _b in pairs):
+        return False
+    return True if any(b > 12 for _a, b in pairs) else None
 
 
 def _number(text):
@@ -109,14 +117,14 @@ def read_table(path):
     columns, body = [], rows[top + 1:]
     for i in places:
         values = [r[i] for r in body[:200] if i < len(r) and r[i]]
-        kind = ''
-        if values and sum(_day(v) is not None for v in values) >= .8 * len(values):
+        kind, order = '', _month_first(values)
+        if values and sum(_day(v, bool(order)) is not None for v in values) >= .8 * len(values):
             kind = 'date'
         elif values and sum(_number(v) is not None for v in values) >= .8 * len(values):
             import order_read
             kind = order_read._kind(rows[top][i]) or ('money' if any(re.search(r'[€£$₹]|[.,]\d\d$', v) for v in values) else 'number')
             kind = 'number' if kind == 'date' else kind
-        columns.append({'name': ' '.join(rows[top][i].split())[:34], 'type': kind})
+        columns.append({'name': ' '.join(rows[top][i].split())[:34], 'type': kind, 'month_first': bool(order), 'unsure': kind == 'date' and order is None})
     return {'columns': columns, 'rows': [[r[i] if i < len(r) else '' for i in places] for r in body], 'problem': ''}
 
 
@@ -134,6 +142,14 @@ def use_table(order, table):
     at = next((i + 1 for i, r in enumerate(kept) if r['kind'] == 'tab' and r['tab'] == main['name']), 0)
     fresh = [{'kind': 'column', 'text': f'{main["name"]}: column "{c["name"]}"', 'tab': main['name'], 'column': c['name'], 'options': c['options']} for c in main['columns']]
     rows = min(len(table['rows']), MAX_ROWS)
+    if len(table['rows']) > 250:                              # room for his rows and for new ones
+        order['spec']['rows'] = max(order['spec'].get('rows') or 0, rows + 50)
+    if len(table['rows']) > MAX_ROWS:
+        kept.append({'kind': 'other', 'text': f'Your file has {len(table["rows"])} rows, one tab holds {MAX_ROWS}: which rows should move in?'})
+    unsure = next((c['name'] for c in table['columns'] if c.get('unsure')), '')
+    if unsure:
+        order['questions'] = [f'In your column "{unsure}": is 03/04 the 3rd of April or March 4? I read it as the 3rd of April.'] + order['questions'][:4]
+    order['questions'] = [q for q in order['questions'] if 'old list' not in q and not q.startswith('Which columns do you need')]
     if rows:
         fresh.append({'kind': 'file', 'text': f'Your {rows} rows are in the tab "{main["name"]}"', 'tab': main['name'], 'rows': rows})
     if not at:
@@ -185,6 +201,18 @@ def sheet_spec(order):
 IN_TABS = r'(?i)income|orders?|sales?|invoices?|\brent$|lessons|bookings|appointments|members|donations|salary'
 
 
+def _drop(tab, column):
+    """Takes a column out of a planned tab; the colour rules move with the columns that stand behind it."""
+    import deep_sheets as ds
+    place = tab.columns.index(column)
+    gone, last = ds._col(place), len(tab.columns)
+    new = {ds._col(i): ds._col(i - 1) for i in range(place + 1, last)}
+    ref = re.compile(r'(?<![A-Za-z$"])(\$?)([A-Z]{1,2})(?=\$?\d)')
+    move = lambda text: ref.sub(lambda m: m[1] + new.get(m[2], m[2]), text)
+    tab.conditions = [(move(cells), move(rule), *rest) for cells, rule, *rest in tab.conditions if gone not in {m[2] for m in ref.finditer(cells + ' ' + rule)}]
+    tab.columns.remove(column)
+
+
 def _right_numbers(book, order):
     """What a custom order needs beyond the general plan: the sums a client means, never a near miss."""
     import deep_sheets as ds
@@ -199,13 +227,13 @@ def _right_numbers(book, order):
     for tab in logs:                                          # a column nobody asked for is not in a custom file
         extra = next((c for c in tab.columns if c.added and c.role == 'category' and (tab.name.lower(), c.name.lower()) not in asked), None)
         if extra is not None:
-            tab.columns.remove(extra)
-            if not any(c.list == extra.list for t in logs for c in t.columns):
+            _drop(tab, extra)
+            if not any(getattr(c, 'list', None) == extra.list for t in logs for c in t.columns):
                 book['lists'].items[extra.list][:] = ['Spare list', [], None]
     for tab in logs:
         running = tab.made.get('running')
         if running is not None and running.added and 'line_total' in tab.made:      # it would add up single prices, not line totals
-            tab.columns.remove(running)
+            _drop(tab, running)
             del tab.made['running']
         for key in [k for k in tab.made if k.startswith(('sum ', 'count '))]:       # 'Orders Total' of a customer
             other = next((t for t in logs if t.name == key.split(' ', 1)[1]), None)
@@ -299,7 +327,7 @@ def _values(tab, table):
             text = row[i]
             if not text:
                 continue
-            day = _day(text) if column.kind == 'date' else None
+            day = _day(text, table['columns'][i].get('month_first', False)) if column.kind == 'date' else None
             number = _number(text) if column.kind in ('money', 'number', 'whole') else None
             out[r + 2, place] = (day - dt.date(1899, 12, 30)).days if day else number if number is not None else text
     return out

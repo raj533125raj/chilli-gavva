@@ -216,7 +216,17 @@ def _sheet_row(sheet, req, order, table):
         tab = _shown_tab(order, req['tab'])
         import sheet_check
         rows = {sheet_check.split_ref(ref)[1] for (name, ref), cell in sheet.raw.items() if name == tab and cell['value'] not in (None, '') and not cell['formula'] and sheet_check.split_ref(ref)[1] > 1}
-        return len(rows) >= req['rows'], f'{tab}: {len(rows)} rows'
+        good = len(rows) >= req['rows']
+        for i, column in enumerate(table['columns'] if table else ()):       # nothing lost, nothing changed: count and sum of each of his columns
+            import order_build
+            ref = sheet.head(tab, column['name'])
+            letter = re.match('[A-Z]+', ref)[0] if ref else ''
+            here = [cell['value'] for (name, place), cell in sheet.raw.items() if name == tab and letter and re.fullmatch(letter + r'(?!1$)\d+', place) and cell['value'] not in (None, '')]
+            his = [row[i] for row in table['rows'][:order_build.MAX_ROWS] if row[i]]
+            good = good and len(here) == len(his)
+            if column['type'] in ('money', 'number'):
+                good = good and abs(sum(v for v in here if isinstance(v, (int, float))) - sum(order_build._number(v) or 0 for v in his)) < .01
+        return good, f'{tab}: {len(rows)} rows'
     return False, 'please look at this yourself'
 
 
@@ -241,8 +251,13 @@ def _sheet_extra(sheet, order, table):
         mine = sheet.worth(first)
         if mine > 0 and _same(_dashboard_total(sheet, first.label)[1], mine):
             problems = []
+    elif problems and all(p.startswith('Totals did not change') for p in problems):       # a list without money: the counts are the proof
+        main = _log(sheet.plan)[0]
+        cell = next((f'{c}{r}' for r in (5, 8) for c in 'ACE' if sheet.value('Dashboard', f'{c}{r}') == f'Entries: {main.name}'), '')
+        if cell and len(sheet.rows(main)) and _same(sheet.value('Dashboard', cell[0] + str(int(cell[1:]) + 1)), len(sheet.rows(main))):
+            problems = []
     out = [('Every formula calculates', not problems, f'{report["formula_count"]} formulas' + (': ' + '; '.join(problems) if problems else ''))]
-    allowed = min(len(table['rows']), 300) if table else 0
+    allowed = min(len(table['rows']), 950) if table else 0
     left = []
     for number, tab in enumerate(_log(sheet.plan)):
         typed = {sheet_check.split_ref(ref)[1] for (name, ref), cell in sheet.raw.items()
