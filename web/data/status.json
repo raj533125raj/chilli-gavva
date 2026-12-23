@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T04:48:28Z",
+ "generated_at": "2026-12-23T16:45:35Z",
  "llm": {
   "calls_today": 1,
   "cap": 500
@@ -585,12 +585,13 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 3,
-   "email_followers": 2,
+   "site_seo": 4,
+   "email_followers": 3,
    "analytics": 7,
    "pinterest": 3,
    "community_drafts": 3,
-   "affiliate": 1
+   "affiliate": 1,
+   "short_video": 1
   },
   "channels": {}
  },
@@ -705,42 +706,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-23T04:15:31Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 2; test minutes 29.285; messages today 1",
+ "robot_health": "Save 2026-12-23T16:17:54Z; last failed tests (Failed tests: test_cc1_talk.EndToEndTests.test_robot_ela_undi); fallbacks today 3; test minutes 0.401; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-23T04:48:28Z"
+   "checked_at": "2026-12-23T16:45:35Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T04:48:28Z"
+   "checked_at": "2026-12-23T16:45:35Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "unknown",
    "reason": "No recent activity recorded",
-   "checked_at": "2026-12-23T04:48:28Z"
+   "checked_at": "2026-12-23T16:45:35Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T04:48:28Z"
+   "checked_at": "2026-12-23T16:45:35Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T04:48:28Z"
+   "checked_at": "2026-12-23T16:45:35Z"
   }
  ],
  "minutes": {
@@ -996,19 +997,19 @@
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 538
+   "count": 526
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 335
+   "count": 327
   },
   {
    "reason": "Target audience unclear",
-   "count": 316
+   "count": 307
   },
   {
    "reason": "Risky or prohibited claim",
-   "count": 114
+   "count": 98
   },
   {
    "reason": "Unclear value over free template",
@@ -2738,15 +2739,14 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-23T04:48:28Z",
-  "last_run_end": "2026-12-23T04:48:28Z",
+  "last_run_start": "2026-12-23T16:45:35Z",
+  "last_run_end": "2026-12-23T16:45:35Z",
   "runner": "github-actions",
-  "run_id": "51244515015"
+  "run_id": "51384622421"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
@@ -2763,7 +2763,8 @@
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]"
+  "agent: private alarm rollback state [skip ci]",
+  "agent: state + content update [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-12-23",
