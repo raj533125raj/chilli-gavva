@@ -114,7 +114,7 @@ def pages_line(db_path=None):
     return line + ('; page lenivi: ' + '; '.join(parts) if parts else ' ✅')
 
 
-def build(db_path=None, site_dir=None, products_dir=None):
+def build(db_path=None, site_dir=None, products_dir=None, release=False):
     import gumroad_samples
     import public_catalog
     import site_seo
@@ -281,6 +281,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
     try:   # CUC-2: owner-approved how-to articles, only with a verified live + visible product
         import site_articles
         by_product={}
+        if release:site_articles.release(models,db_path,products)   # S1-F-1: only the robot's own daily run releases
         for slug,url,title in site_articles.build(blog_root,models,base,db_path,products,by_product=by_product):
             active_blogs.add(slug);extra_urls.append(url);articles.append((url,title))
         site_articles.add_guide_links(site,by_product)   # Q3-E-1: product page -> its articles (both ways)
@@ -305,8 +306,10 @@ def build(db_path=None, site_dir=None, products_dir=None):
     try:   # P3-A-1: Pinterest auto-publish RSS (one feed per board) for the visible products
         import pinterest_rss
         pinterest_rss.build(site,models,base,db_path,products_dir=products)
+        auto.put(pinterest_rss.ERROR_KEY,'',db_path)
     except (OSError,ValueError,KeyError) as exc:
         import logging;logging.getLogger('listed_site').warning('pin feeds skipped: %s',type(exc).__name__)
+        auto.put(pinterest_rss.ERROR_KEY,type(exc).__name__,db_path)   # S1-G-1: the site check names it
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
     import instagram_drafts
     instagram_drafts.host(site, models, products)
@@ -323,7 +326,7 @@ def prepare(db_path=None,products_dir=None):
             and not auto.get('bing_site_verification',None,db_path)):return []
     products=selltest.products_root(products_dir)
     site=products/'listed-site'
-    built=build(db_path,site,products)
+    built=build(db_path,site,products,release=True)
     digest=hashlib.sha256()
     for path in sorted(site.rglob('*')):
         if path.is_file():digest.update(str(path.relative_to(site)).encode());digest.update(path.read_bytes())

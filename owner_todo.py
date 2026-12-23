@@ -263,6 +263,12 @@ def _welcome(db_path):
     return channel_welcome.todo_rows(db_path)
 
 
+def _articles(db_path):
+    """S1-F-1: ONE row for all ready website articles (site_articles.todo_rows)."""
+    import site_articles
+    return site_articles.todo_rows(db_path)
+
+
 def _health(db_path):
     """Q2-A-1: store health of the live product pages, ONE row per problem type (store_health.todo_rows)."""
     import store_health
@@ -320,7 +326,7 @@ KIND_WORDS = {'hidden': 'hidden products', 'upgrade': 'file replacements', 'desi
               'draft': 'Drafts', 'board': 'board choices', 'hold': 'repair holds', 'store': 'Gumroad page clicks',
               'profile': 'profile sections', 'outside': 'outside check', 'follower': 'follower updates',
               'pinsrss': 'Pinterest RSS', 'health': 'store health fixes', 'dirs': 'free places',
-              'unclear': 'listing results'}
+              'unclear': 'listing results', 'articles': 'website articles'}
 
 
 def _age_days(since, now):
@@ -338,7 +344,7 @@ def _all(db_path=None, now=None):
     'stale' (older than 14 days or its product is not on the store) or 'done'."""
     done = _done(db_path)
     found = []
-    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome):
+    for source in (_hidden, _unclear, _profile, _outside, _doctor, _rd, _hands, _files, _designs, _board, _holds, _store, _follower, _pins_rss, _health, _dirs, _welcome, _articles):
         try:
             found += source(db_path)
         except Exception:

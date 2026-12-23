@@ -62,6 +62,8 @@ class Setup(unittest.TestCase):
         v.set_bing('AB'*16, self.db)
         auto.put('site_launch_check', {'verify': {'google': 'live', 'bing': 'live'}}, self.db)
         self.assertEqual(owner_setup.card_line(self.db), '')
+        self.assertIn('Optional: ', self.call('/setup')['text'])          # S1-H-1: asked once, after every real step
+        self.call('Setup skip name')
         self.assertEqual(self.call('/setup')['text'], 'Setup 7/7 ✅ anni ayyayi.\nNext: /todo')
 
     def test_other_chat_cannot_change_setup(self):

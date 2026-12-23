@@ -112,6 +112,8 @@ class Feeds(unittest.TestCase):
         self.build([model(51, 'Weekly Planner Printable Pages')])
         self.assertEqual(pinterest_rss.todo_rows(self.db), [])
         auto.put(site_seo.RESULT_KEY, {'state': 'live', 'day': '2026-12-16'}, self.db)
+        self.assertEqual(pinterest_rss.todo_rows(self.db), [])     # S1-G-1: not before the feed itself opens
+        pinterest_rss.live_check(self.db, lambda url: (200, '<rss><channel><item></item></channel></rss>'))
         rows = pinterest_rss.todo_rows(self.db)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]['yes'], '/pinterest rss')

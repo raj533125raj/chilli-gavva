@@ -15,6 +15,9 @@ class RssSetup(Setup):
         self.seed()
         self.assertNotIn('/pins/', self.call('/setup')['text'])
         auto.put('site_health', {'state': 'live'}, self.db)
+        self.assertNotIn('/pins/', self.call('/setup')['text'])      # S1-G-1: site live, feeds not read yet
+        import pinterest_rss
+        pinterest_rss.live_check(self.db, lambda url: (200, '<rss><item></item></rss>'))
         reply = self.call('/setup')
         self.assertIn('/pins/1.xml', reply['text'])
         self.assertIn('/pins/2.xml', reply['text'])

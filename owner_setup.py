@@ -6,6 +6,36 @@ GOOGLE = 'https://search.google.com/search-console'
 BING = 'https://www.bing.com/webmasters/'
 
 
+SHOP_NAME = 'Chilli Gavva'
+
+
+def observe_store(page, db_path=None):
+    """S1-H-1: what a visitor sees on the public store page ticks the step; nothing is ever un-ticked here."""
+    import html
+    import re
+    text = ' '.join(html.unescape(html.unescape(str(page or ''))).split()).casefold()
+    seen = []
+    if BIO.split('.')[0].casefold() in text:
+        auto.put('setup_bio_done', True, db_path)
+        seen.append('bio')
+    name = re.escape(SHOP_NAME.casefold())
+    if re.search(r'"name"\s*:\s*"' + name + r'"|<title>\s*' + name + r'\b|<h1[^>]*>\s*' + name + r'\s*<', text):
+        auto.put('setup_name_done', True, db_path)
+        seen.append('name')
+    return seen
+
+
+def optional_step(db_path=None):
+    """S1-H-1: the shop display name. Never counted and never before a real step; the owner decides."""
+    if auto.get('setup_name_done', False, db_path):
+        return None
+    return {'text': 'Optional: shop peru "' + SHOP_NAME + '" ani pettala? Mee istam.\n'
+                    'Gumroad → Settings → Profile → Name → ' + SHOP_NAME + ' → Update settings\n'
+                    'https://gumroad.com/settings/profile\nNext: pettaka Done, vaddu ante Skip.',
+            'keyboard': {'inline_keyboard': [[{'text': 'Done', 'callback_data': 'Setup done name'},
+                                              {'text': 'Skip', 'callback_data': 'Setup skip name'}]]}}
+
+
 def steps(db_path=None):
     import google_verification as verification
     import owner_todo
@@ -19,7 +49,7 @@ def steps(db_path=None):
     live = site_health.saved(db_path).get('state') == 'live'
     done = owner_todo._done(db_path)
     tags = site_launch_check.saved(db_path).get('verify', {})
-    feeds = [f for f in pinterest_rss.feeds(db_path) if int(f.get('items') or 0) > 0]
+    feeds = pinterest_rss.live_feeds(db_path)   # S1-G-1: only a feed that a GET of the live site really read
     hidden = (auto.get(public_store.STATE_KEY, {}, db_path) or {}).get('hidden') or []
     manual = [e for e in hidden if not str(e.get('reason', '')).startswith('unpublished')]
     rows = [
@@ -32,8 +62,8 @@ def steps(db_path=None):
              text='Pinterest → Settings → Bulk create Pins → Auto-publish → Connect RSS feed\nhttps://www.pinterest.com/settings/bulk-create-pins\nCopy: '+('\nCopy: '.join(f['url'] for f in feeds[:1]) if feeds else 'feed inka ready kaaledu')),
         dict(key='google', done=bool(verification.meta(db_path)) and tags.get('google') == 'live', ready=live,
              text='Google → Add property → URL prefix → HTML tag; whole tag ikkada paste cheyandi.\n'+GOOGLE+'\nCopy: '+base+'/'),
-        dict(key='bing', done=bool(verification.bing_meta(db_path)) and tags.get('bing') == 'live', ready=live,
-             text='Bing → Add site → HTML Meta Tag; whole tag ikkada paste cheyandi.\n'+BING+'\nCopy: '+base+'/'),
+        dict(key='bing', done=bool(auto.get('setup_bing_done', False, db_path)) or bool(verification.bing_meta(db_path)) and tags.get('bing') == 'live', ready=live,
+             text='Bing → Import from Google Search Console → site select → Import; ayyaka Done nokkandi.\nLeda Add site → HTML Meta Tag; whole tag ikkada paste cheyandi.\n'+BING+'\nCopy: '+base+'/'),
         dict(key='hidden', done=not manual, ready=True,
              text='Gumroad → Profile → Products section → products select → Save.\nhttps://gumroad.com/settings/profile\nCopy: '+', '.join(str(e.get('name') or 'Product') for e in manual)[:700])]
     if auto.get('instagram_drafts_ready', 0, db_path) or auto.get('instagram_enabled', False, db_path):
@@ -79,6 +109,8 @@ def card_line(db_path=None):
 
 def _reply(db_path=None, page=0):
     rows = pending(db_path)
+    if not rows and optional_step(db_path):
+        return optional_step(db_path)
     if not rows:
         total = len(steps(db_path))
         return {'text': f'Setup {total}/{total} ✅ anni ayyayi.'}
@@ -88,7 +120,7 @@ def _reply(db_path=None, page=0):
     text = card_line(db_path)+'\n'+row['text'] if row['ready'] else card_line(db_path)+'\n'+row['key']+' kosam site/feed check inka ready kaaledu; robot malli check chestundi.'
     if row['key'] == 'pins' and row['ready']:
         import pinterest_rss
-        feeds = [f for f in pinterest_rss.feeds(db_path) if int(f.get('items') or 0) > 0]
+        feeds = pinterest_rss.live_feeds(db_path)
         page = max(0, min(int(page), (len(feeds)-1)//2))
         selected = feeds[page*2:page*2+2]
         text = (card_line(db_path)+'\nBusiness account + claimed website kavali.\n'
@@ -103,7 +135,7 @@ def _reply(db_path=None, page=0):
     if row['key'] in ('google', 'bing') and row['ready']:
         auto.put('setup_verification_engine', row['key'], db_path)
     result = {'text': text}
-    if row['key'] in ('bio', 'pins') and row['ready']:
+    if row['key'] in ('bio', 'pins', 'bing') and row['ready']:
         result['keyboard'] = {'inline_keyboard': [[{'text': 'Done', 'callback_data': 'Setup done '+row['key']}]]}
     return result
 
