@@ -268,7 +268,41 @@ def page_problems(site, slug, base, urls=()):
         selltest_site.public_check(text)
     except ValueError:
         return ['money or private data']
-    return []
+    import site_finish
+    return [p for p in (site_finish.script_problem(text),) if p]
+
+
+# ---- new year --------------------------------------------------------------------------------------------
+NEW_YEAR = ('2026-12-26', '2027-01-15')   # first and last day (owner's local day); after it the block is gone
+NEW_YEAR_FREE = (('tools', 'calendar-2027-maker'), ('printables', 'monthly-budget'), ('printables', 'habit-grid'))
+
+
+def new_year(site, models, base, db_path=None):
+    """(free things [(url, title, line, picture)], 3 products) between the two days, else None."""
+    if not NEW_YEAR[0] <= auto.local_day(None) <= NEW_YEAR[1]:
+        return None
+    try:
+        items = json.loads((Path(site) / 'share_items.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    urls = [base + '/' + folder + '/' + slug + '/' for folder, slug in NEW_YEAR_FREE]
+    free = [(i['link'], i['title'].split(':')[0], i['line'], i['picture']) for u in urls for i in items if i['link'] == u]
+    packs = []
+    for topic in ('planners-2027', 'budget', 'debt-payoff', 'job-search'):   # one per topic, the first that fits
+        pack = next((m for m in models if model_topic(m) == topic), None)
+        if pack is not None and len(packs) < 3:
+            packs.append(pack)
+    return (free, packs) if free else None
+
+
+def new_year_plain(site, models, base, db_path=None):
+    """The block for the plain home page (shop look off)."""
+    found = new_year(site, models, base, db_path)
+    if not found:
+        return ''
+    rows = [(u, t) for u, t, _l, _p in found[0]] + [(m['url'], m['title']) for m in found[1]]
+    return '<section id="start-2027"><h2>Start 2027</h2><ul>' + ''.join(
+        '<li><a href="' + e(u) + '">' + e(t) + '</a></li>' for u, t in rows) + '</ul></section>'
 
 
 def _links(site, folder, base, title_of):
@@ -304,12 +338,15 @@ def after_render(site, models, base, db_path=None, products=None):
     block = home_links(site, base)
     if block and 'id="free-things"' not in text:
         text = text.replace('</main>', block + '</main>', 1)
+        text = re.sub(r'<main>', lambda m: '<main>' + new_year_plain(site, models, base, db_path), text, count=1)
         selltest_site.public_check(text)
         home.write_text(text, encoding='utf-8')
     link_guides(site, base)
     import site_look
     if site_look.is_on(db_path):
         site_look.apply(site, models, base, db_path, products)
+    import site_finish
+    site_finish.finish(site, base, db_path)
     return bool(block)
 
 
