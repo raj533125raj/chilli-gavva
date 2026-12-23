@@ -77,6 +77,7 @@ def build(db_path=None, site_dir=None, products_dir=None):
             # CUB-1: the trust pages (licence, refund, ...) are in the sitemap, so they must stay published.
             if (child.name in slugs or child.name in {'.gitkeep','index.html','sitemap.xml','robots.txt','google-site-verification.html','pins'}
                     or child.name in __import__('site_trust').PAGES
+                    or child.name in __import__('site_extras').owned_names()   # T4: free tools, printables, topics
                     or re.fullmatch('niche-[a-z0-9-]+|sample-[0-9]+|blog|[a-f0-9]{32}[.]txt|google[a-zA-Z0-9]{8,64}[.]html',child.name)):continue
             if child.is_symlink():raise ValueError('Public site symlink refused')
             if child.is_dir():shutil.rmtree(child)

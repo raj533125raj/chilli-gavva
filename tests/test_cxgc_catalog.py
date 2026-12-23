@@ -34,9 +34,9 @@ class Catalog(ReadyPacksFixture):
         self.assertIn('sitemap.xml', (site / 'robots.txt').read_text())
         for path in site.rglob('*'):
             if path.is_file():
-                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png'))
+                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json'))   # T4: free tools and printables
                 self.assertNotIn(path.name, ('product.zip', 'agent_data.db', 'products.version'))
-                if path.suffix != '.png':
+                if path.suffix not in ('.png', '.jpg', '.pdf'):
                     text = path.read_text()
                     selltest_site.public_check(text)
                     self.assertNotIn(str(self.products), text)

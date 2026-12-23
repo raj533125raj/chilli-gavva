@@ -1,80 +1,22 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Freelance Hourly Rate Calculator | Chilli Gavva</title>
-  <meta name="description" content="Free freelance hourly rate calculator. Estimate a sustainable hourly rate from your income goal, expenses, billable hours, and time off.">
-  <style>
-    :root{--bg:#f8faf7;--card:#fff;--text:#1f2933;--muted:#52606d;--accent:#1f7a5a;--border:#d9e2ec;--soft:#e8f5ef}
-    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
-    main{max-width:760px;margin:0 auto;padding:24px 16px 48px} .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-    h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2;margin:.2rem 0} h2{font-size:1.15rem;margin:0 0 .75rem} p,li,label{color:var(--muted)}
-    .lede{font-size:1.02rem;max-width:62ch} .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-    label{display:block;font-weight:600;font-size:.95rem;color:var(--text)} input{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font:inherit}
-    button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
-    button:hover{filter:brightness(.96)} .result{background:var(--soft);border-radius:12px;padding:16px;margin-top:14px}
-    .big{font-size:1.8rem;font-weight:800;color:var(--accent);margin:4px 0} .small{font-size:.92rem}
-    .cta{background:#fff8e8;border:1px solid #f0dfb8} a{color:var(--accent)}
-    footer{font-size:.88rem;color:var(--muted);margin-top:24px}
-  </style>
-</head>
-<body>
-  <main>
-    <p><a href="../../">Chilli Gavva</a> / Free Tools</p>
-    <h1>Freelance Hourly Rate Calculator</h1>
-    <p class="lede">Find a practical hourly rate based on your income goal, business costs, billable hours, and time off. Adjust the numbers to match your real work week.</p>
-
-    <section class="card" aria-labelledby="calc-title">
-      <h2 id="calc-title">Calculator</h2>
-      <div class="grid">
-        <label>Monthly income goal<input id="income" type="number" min="0" step="any" value="3000"></label>
-        <label>Monthly business expenses<input id="expenses" type="number" min="0" step="any" value="500"></label>
-        <label>Billable hours per week<input id="hours" type="number" min="1" step="any" value="25"></label>
-        <label>Weeks off per year<input id="weeksOff" type="number" min="0" max="52" step="any" value="4"></label>
-        <label>Tax/profit buffer (%)<input id="buffer" type="number" min="0" max="95" step="any" value="20"></label>
-      </div>
-      <p style="margin-top:14px"><button id="calcBtn" type="button">Calculate rate</button></p>
-      <div class="result" aria-live="polite">
-        <div class="small">Suggested hourly rate</div>
-        <div class="big" id="rateOut">-</div>
-        <div class="small" id="detailOut">Enter your numbers and calculate.</div>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="how-title">
-      <h2 id="how-title">How to use it</h2>
-      <ol>
-        <li>Enter the monthly income you want to take home.</li>
-        <li>Add monthly business expenses like tools, software, or workspace costs.</li>
-        <li>Set realistic billable hours per week. Not every work hour is billable.</li>
-        <li>Add weeks off and a buffer for taxes or profit.</li>
-        <li>Use the suggested rate as a starting point, then adjust for your skill and market.</li>
-      </ol>
-    </section>
-
-    <section class="card cta" aria-labelledby="cta-title">
-      <h2 id="cta-title">Want the full printable/sheet?</h2>
-      <p>Need a complete client and project tracking sheet? See the <a href="../../niche-freelancer-trackers/">Freelancer Trackers pack page</a>.</p>
-    </section>
-
-    <footer>This free tool is for planning only. It does not provide financial, tax, or legal advice.</footer>
-  </main>
-  <script>
-    function val(id){ var n=parseFloat(document.getElementById(id).value); return isFinite(n)?n:0; }
-    function calc(){
-      var income=val('income'), expenses=val('expenses'), hours=val('hours'), weeksOff=val('weeksOff'), buffer=val('buffer');
-      var workingWeeks=Math.max(1, 52 - Math.min(52, Math.max(0, weeksOff)));
-      var billable=Math.max(1, hours) * workingWeeks;
-      var yearlyNeeded=(Math.max(0,income)+Math.max(0,expenses))*12;
-      var bufferPct=Math.min(95, Math.max(0, buffer))/100;
-      var gross= bufferPct>=1 ? yearlyNeeded : yearlyNeeded/(1-bufferPct);
-      var rate=gross/billable;
-      document.getElementById('rateOut').textContent = rate.toFixed(2) + ' per hour';
-      document.getElementById('detailOut').textContent = 'Yearly target: ' + gross.toFixed(2) + ' across ' + billable.toFixed(1) + ' billable hours (' + workingWeeks.toFixed(1) + ' working weeks).';
-    }
-    document.getElementById('calcBtn').addEventListener('click', calc);
-    calc();
-  </script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Freelance Hourly Rate Calculator</title><meta name="description" content="Free freelance hourly rate calculator. Type the income you need, your costs and your billable hours and see a rate that covers them."><link rel="canonical" href="https://raj533125raj.github.io/chilli-gavva/tools/freelance-hourly-rate/"><meta property="og:type" content="website"><meta property="og:title" content="Freelance Hourly Rate Calculator"><meta property="og:description" content="Free freelance hourly rate calculator. Type the income you need, your costs and your billable hours and see a rate that covers them."><meta property="og:url" content="https://raj533125raj.github.io/chilli-gavva/tools/freelance-hourly-rate/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Freelance Hourly Rate Calculator"><meta name="twitter:description" content="Free freelance hourly rate calculator. Type the income you need, your costs and your billable hours and see a rate that covers them."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://raj533125raj.github.io/chilli-gavva/"}, {"@type": "ListItem", "position": 2, "name": "Free tools", "item": "https://raj533125raj.github.io/chilli-gavva/tools/"}, {"@type": "ListItem", "position": 3, "name": "Freelance Hourly Rate Calculator", "item": "https://raj533125raj.github.io/chilli-gavva/tools/freelance-hourly-rate/"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Freelance Hourly Rate Calculator", "url": "https://raj533125raj.github.io/chilli-gavva/tools/freelance-hourly-rate/", "description": "Free freelance hourly rate calculator. Type the income you need, your costs and your billable hours and see a rate that covers them.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "isAccessibleForFree": true}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Should I show clients an hourly rate?", "acceptedAnswer": {"@type": "Answer", "text": "You can use it only for yourself: multiply it by the hours you expect and offer a fixed amount for the project."}}, {"@type": "Question", "name": "What counts as a business cost?", "acceptedAnswer": {"@type": "Answer", "text": "Everything you pay only because you do this work. Leave your private bills in the income line."}}, {"@type": "Question", "name": "Why is my rate so high?", "acceptedAnswer": {"@type": "Answer", "text": "Usually because the billable hours are low. Try one more paid hour a day and look at the change."}}]}</script><style>.crumbs{font-size:.9rem;margin:.4rem 0 1rem}.tool-box,.result,.one-pack{background:#fff;border:1px solid #dfe5df;border-radius:14px;padding:1rem;margin:1rem 0}.fields{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.tool-box label,.tool-box legend{display:block;font-weight:600}.tool-box input,.tool-box select,.tool-box textarea{font:inherit;width:100%;box-sizing:border-box;margin-top:.3rem;padding:.6rem;border:1px solid #7d8c86;border-radius:8px;background:#fff;color:#1d2b2a;min-height:44px}.tool-box input[type=checkbox]{width:22px;min-height:22px;margin:0 .5rem 0 0;vertical-align:middle}.tool-box textarea{min-height:9rem}.tool-box fieldset{border:0;padding:0;margin:0 0 1rem;min-width:0}.days label{display:inline-flex;align-items:center;margin:.3rem 1rem .3rem 0;font-weight:400}.scroll{overflow-x:auto}.tool-box table,.result table{border-collapse:collapse;width:100%}.tool-box th,.result th{text-align:left;font-size:.9rem}.tool-box td{padding:.15rem .25rem .15rem 0;min-width:88px}.result td,.result th{border:1px solid #cfd8d2;padding:.45rem .55rem}button,.button{font:inherit;font-weight:600;min-height:44px;cursor:pointer;border-radius:8px;border:0;background:#175749;color:#fff;padding:.6rem 1.1rem}.acts{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0 0}button.second{background:#fff;color:#175749;border:1px solid #175749}.big{font-size:1.7rem;font-weight:700;margin:.1rem 0}.result p{margin:.4rem 0}.pre{white-space:pre-wrap}.pack-row{display:grid;gap:1rem;grid-template-columns:minmax(0,300px) minmax(0,1fr);border:0;padding:0}.pack-row img{aspect-ratio:16/9;width:100%}.pack-row h3{margin:.1rem 0}@media(max-width:560px){.pack-row{grid-template-columns:1fr}}:focus-visible{outline:3px solid #b4531f;outline-offset:2px}.cal td{height:4.2rem;vertical-align:top;width:14.28%}@media print{header,footer,nav,.tool-box,.one-pack,.no-print,.faq,.acts,.about-tool,.sticky{display:none!important}.result{border:0;padding:0}body{background:#fff}h1{font-size:1.4rem}}</style><style>body{font:17px/1.6 system-ui,sans-serif;margin:auto;max-width:70rem;padding:1.2rem;color:#193330;background:#f7faf8}h1,h2{line-height:1.2}a{color:#175749}nav{display:flex;gap:1rem;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1.2rem}article{padding:1rem;background:white;border:1px solid #d5e5dc;border-radius:12px}img{max-width:100%;height:auto;aspect-ratio:1;object-fit:contain}.button{display:inline-block;background:#175749;color:white;padding:.6rem 1rem;border-radius:6px}p{overflow-wrap:anywhere}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #d5e5dc;font-size:.9rem;color:#445}.trust-links a{margin-right:.3rem}</style></head><body><header><nav><a href="https://raj533125raj.github.io/chilli-gavva">Product packs</a></nav></header><main><nav class="crumbs" aria-label="Breadcrumb"><a href="https://raj533125raj.github.io/chilli-gavva/">Home</a> › <a href="https://raj533125raj.github.io/chilli-gavva/tools/">Free tools</a> › <span>Freelance Hourly Rate Calculator</span></nav><h1>Freelance Hourly Rate Calculator</h1><p>Go from the money you need each month to an hourly rate, with room for weeks off and a buffer.</p><form id="tool" class="tool-box" autocomplete="off"><div class="fields"><label>Income you need each month<input data-f="income" type="number" value="3000" min="0" step="any" inputmode="decimal"></label><label>Business costs each month<input data-f="expenses" type="number" value="500" min="0" step="any" inputmode="decimal"></label><label>Billable hours each week<input data-f="hours" type="number" value="25" min="0" step="any" inputmode="decimal"></label><label>Weeks off each year<input data-f="weeksOff" type="number" value="4" min="0" step="any" inputmode="decimal"></label><label>Buffer in % for tax and quiet weeks<input data-f="buffer" type="number" value="20" min="0" step="any" inputmode="decimal"></label></div><div class="acts"><button type="submit">Show the result</button><button type="button" id="print" class="second">Print the result</button></div></form><section id="result" class="result" aria-live="polite" aria-label="Result"><p class="big" id="big"></p><p id="line"></p><div id="more"></div></section><noscript><p>This tool needs JavaScript. It runs only inside this page.</p></noscript><section class="about-tool"><h2>How to use it</h2><ol><li>Type the money you want to have for yourself each month.</li><li>Add the costs of the business: software, equipment, insurance.</li><li>Count only hours a client pays for. Email, offers and bookkeeping are not billable.</li><li>Compare the result with your current rate and with what clients in your field pay.</li></ol><h2>Good to know</h2><p>Most people overestimate billable hours. If you work 40 hours a week, 20 to 28 paid hours is a common honest number to start with. The buffer is there for tax and for weeks without work. It is a planning number, not a tax calculation: ask a local tax office or accountant what applies to you.</p></section><section class="faq"><h2>Questions</h2><h3 class="faq-question">Should I show clients an hourly rate?</h3><p>You can use it only for yourself: multiply it by the hours you expect and offer a fixed amount for the project.</p><h3 class="faq-question">What counts as a business cost?</h3><p>Everything you pay only because you do this work. Leave your private bills in the income line.</p><h3 class="faq-question">Why is my rate so high?</h3><p>Usually because the billable hours are low. Try one more paid hour a day and look at the change.</p></section></main><footer><p>Digital downloads for personal use. Review the previews before choosing.</p><nav aria-label="Trust pages" class="trust-links"><a href="https://raj533125raj.github.io/chilli-gavva/about/">About</a> · <a href="https://raj533125raj.github.io/chilli-gavva/licence/">Licence</a> · <a href="https://raj533125raj.github.io/chilli-gavva/refund/">Refund policy</a> · <a href="https://raj533125raj.github.io/chilli-gavva/privacy/">Privacy</a> · <a href="https://raj533125raj.github.io/chilli-gavva/terms/">Terms of use</a> · <a href="https://raj533125raj.github.io/chilli-gavva/contact/">Contact</a> · <a href="https://raj533125raj.github.io/chilli-gavva/faq/">FAQ</a></nav></footer><script>function calc(v){var weeks=Math.max(1,52-Math.min(52,Math.max(0,v.weeksOff))),hours=Math.max(1,v.hours)*weeks,
+  year=(Math.max(0,v.income)+Math.max(0,v.expenses))*12,gross=year/(1-Math.min(95,Math.max(0,v.buffer))/100);
+  return {rate:gross/hours,gross:gross,hours:hours,weeks:weeks};}function show(r){return {big:num(r.rate)+' per hour',line:'That is '+num(r.gross)+' in a year, over '+Math.round(r.hours)+' billable hours in '+r.weeks+' working weeks.'};}function el(i){return document.getElementById(i);}
+function num(x){var s=(Math.round(x*100)/100).toFixed(2).split('.');return s[0].replace(/\B(?=([0-9]{3})+(?![0-9]))/g,',')+(s[1]==='00'?'':'.'+s[1]);}
+function read(){var v={},f=el('tool');
+  f.querySelectorAll('[data-f]').forEach(function(x){v[x.dataset.f]=x.type==='number'?(parseFloat(x.value)||0):(x.type==='checkbox'?x.checked:x.value);});
+  f.querySelectorAll('[data-days]').forEach(function(g){v[g.dataset.days]=Array.prototype.filter.call(g.querySelectorAll('input'),function(x){return x.checked;}).map(function(x){return x.value;});});
+  f.querySelectorAll('[data-rows]').forEach(function(t){v[t.dataset.rows]=Array.prototype.map.call(t.querySelectorAll('tbody tr'),function(r){var o={};
+    r.querySelectorAll('input').forEach(function(x){o[x.dataset.c]=x.type==='number'?(parseFloat(x.value)||0):x.value.trim();});return o;});});
+  return v;}
+function make(tag,text,into){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(into)into.appendChild(n);return n;}
+function table(head,rows,into,cls){var w=make('div',undefined,into);w.className='scroll';var t=make('table',undefined,w);if(cls)t.className=cls;var h=make('tr',undefined,make('thead',undefined,t));
+  head.forEach(function(x){make('th',x,h).scope='col';});var b=make('tbody',undefined,t);rows.forEach(function(r){var tr=make('tr',undefined,b);r.forEach(function(c){make('td',String(c),tr);});});}
+function draw(){var v=read(),s=show(calc(v),v),o=el('more');el('big').textContent=s.big;el('line').textContent=s.line;o.textContent='';
+  if(s.rows)table(s.head,s.rows,o);
+  (s.tables||[]).forEach(function(t){make('h3',t.name,o);table(t.head,t.rows,o,'cal');});
+  (s.texts||[]).forEach(function(t){make('h3',t[0],o);var p=make('p',t[1],o);p.className='pre';var b=make('button','Copy this text',o);b.type='button';b.className='second no-print';
+    b.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(t[1]).then(function(){b.textContent='Copied';});});});}
+el('tool').addEventListener('submit',function(x){x.preventDefault();draw();el('result').scrollIntoView({block:'nearest'});});
+el('tool').addEventListener('input',draw);
+el('print').addEventListener('click',function(){window.print();});
+draw();</script></body></html>

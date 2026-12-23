@@ -105,7 +105,7 @@ class TestKL3FreeTools(unittest.TestCase):
             self.assertIn("budget-50-30-20", sm)
             self.assertIn("invoice-late-fee", sm)
             self.assertIn("study-hours-planner", sm)
-            self.assertGreaterEqual(len(res["copied"]), 5)
+            self.assertGreaterEqual(len(res["copied"]), 1 + len(free_tools.TOOLS))
 
 
 if __name__ == "__main__":

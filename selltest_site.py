@@ -273,11 +273,13 @@ def sitemap(site_dir, db_path=None):
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     tree = ET.Element('{'+namespace+'}urlset')
-    for page in sorted(site.glob('*/index.html')):
+    import site_extras   # T4: the free tools and printables are one folder deeper
+    deeper = [p for name in site_extras.owned_names() for p in site.glob(name+'/*/index.html')]
+    for page in sorted(list(site.glob('*/index.html'))+deeper):
         if page.is_symlink() or page.parent.is_symlink():
             raise ValueError('Public Site symlink refused')
         entry = ET.SubElement(tree, '{'+namespace+'}url')
-        ET.SubElement(entry, '{'+namespace+'}loc').text = base_url(db_path)+'/'+page.parent.name+'/'
+        ET.SubElement(entry, '{'+namespace+'}loc').text = base_url(db_path)+'/'+page.parent.relative_to(site).as_posix()+'/'
         import site_sharing
         ET.SubElement(entry, '{'+namespace+'}lastmod').text = site_sharing.lastmod(page)
     target = safe_path(site, 'sitemap.xml')

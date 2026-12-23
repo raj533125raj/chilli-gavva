@@ -1,80 +1,23 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Study Hours Planner | Chilli Gavva</title>
-  <meta name="description" content="Free study hours planner. Calculate how many hours to study each day or week to reach your target before an exam or deadline.">
-  <style>
-    :root{--bg:#f7f8ff;--card:#fff;--text:#1f2933;--muted:#52606d;--accent:#5b4acb;--border:#dfe3f0;--soft:#efedff}
-    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}
-    main{max-width:760px;margin:0 auto;padding:24px 16px 48px} .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin:16px 0}
-    h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.2;margin:.2rem 0} h2{font-size:1.15rem;margin:0 0 .75rem} p,li,label{color:var(--muted)}
-    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-    label{display:block;font-weight:600;color:var(--text)} input{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font:inherit}
-    button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
-    .result{background:var(--soft);border-radius:12px;padding:16px;margin-top:14px} .big{font-size:1.8rem;font-weight:800;color:var(--accent);margin:4px 0}
-    .cta{background:#fff8e8;border:1px solid #f0dfb8} a{color:var(--accent)} footer{font-size:.88rem;color:var(--muted);margin-top:24px}
-  </style>
-</head>
-<body>
-  <main>
-    <p><a href="../../">Chilli Gavva</a> / Free Tools</p>
-    <h1>Study Hours Planner</h1>
-    <p>Plan how many hours you need to study each day or week to reach your target before a test or deadline.</p>
-
-    <section class="card" aria-labelledby="calc-title">
-      <h2 id="calc-title">Calculator</h2>
-      <div class="grid">
-        <label>Total hours needed<input id="total" type="number" min="0" step="any" value="40"></label>
-        <label>Hours already completed<input id="done" type="number" min="0" step="any" value="10"></label>
-        <label>Days until deadline<input id="days" type="number" min="1" step="1" value="20"></label>
-        <label>Study days per week<input id="daysPerWeek" type="number" min="1" max="7" step="1" value="5"></label>
-      </div>
-      <p style="margin-top:14px"><button id="calcBtn" type="button">Plan study hours</button></p>
-      <div class="result" aria-live="polite">
-        <div>Hours per study day</div>
-        <div class="big" id="perDay">-</div>
-        <div id="detail" style="color:#52606d">Enter values and calculate.</div>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="how-title">
-      <h2 id="how-title">How to use it</h2>
-      <ol>
-        <li>Enter the total study hours you think you need.</li>
-        <li>Subtract progress by entering hours you already completed.</li>
-        <li>Set the days until your exam or deadline.</li>
-        <li>Choose how many days per week you can realistically study.</li>
-        <li>Use the result to build a realistic routine, and include breaks and review time.</li>
-      </ol>
-    </section>
-
-    <section class="card cta" aria-labelledby="cta-title">
-      <h2 id="cta-title">Want the full printable/sheet?</h2>
-      <p>Need a complete study planner with schedules and trackers? See the <a href="../../niche-planners-2027/">Study &amp; Planner pack page</a>.</p>
-    </section>
-
-    <footer>This free tool is for planning only. Adjust the schedule to fit your energy, classes, and rest.</footer>
-  </main>
-  <script>
-    function calc(){
-      var total=Math.max(0, parseFloat(document.getElementById('total').value)||0);
-      var done=Math.max(0, parseFloat(document.getElementById('done').value)||0);
-      var days=Math.max(1, parseFloat(document.getElementById('days').value)||1);
-      var dpw=Math.min(7, Math.max(1, parseFloat(document.getElementById('daysPerWeek').value)||5));
-      var remaining=Math.max(0, total-done);
-      var weeks=days/7;
-      var studyDays=Math.max(1, weeks*dpw);
-      // also cap by actual days if studyDays exceeds days
-      studyDays=Math.min(days, studyDays);
-      var perDay = remaining / studyDays;
-      var perWeek = perDay * dpw;
-      document.getElementById('perDay').textContent = perDay.toFixed(2) + ' hrs/day';
-      document.getElementById('detail').textContent = remaining.toFixed(2) + ' hours remaining over ' + studyDays.toFixed(1) + ' study days (' + perWeek.toFixed(2) + ' hrs/week).';
-    }
-    document.getElementById('calcBtn').addEventListener('click', calc);
-    calc();
-  </script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Hours Planner</title><meta name="description" content="Free study hours planner. Type the hours you need and the days left, and see the hours for each study day and week."><link rel="canonical" href="https://raj533125raj.github.io/chilli-gavva/tools/study-hours-planner/"><meta property="og:type" content="website"><meta property="og:title" content="Study Hours Planner"><meta property="og:description" content="Free study hours planner. Type the hours you need and the days left, and see the hours for each study day and week."><meta property="og:url" content="https://raj533125raj.github.io/chilli-gavva/tools/study-hours-planner/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Study Hours Planner"><meta name="twitter:description" content="Free study hours planner. Type the hours you need and the days left, and see the hours for each study day and week."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://raj533125raj.github.io/chilli-gavva/"}, {"@type": "ListItem", "position": 2, "name": "Free tools", "item": "https://raj533125raj.github.io/chilli-gavva/tools/"}, {"@type": "ListItem", "position": 3, "name": "Study Hours Planner", "item": "https://raj533125raj.github.io/chilli-gavva/tools/study-hours-planner/"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Study Hours Planner", "url": "https://raj533125raj.github.io/chilli-gavva/tools/study-hours-planner/", "description": "Free study hours planner. Type the hours you need and the days left, and see the hours for each study day and week.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "isAccessibleForFree": true}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How long should one study block be?", "acceptedAnswer": {"@type": "Answer", "text": "Many students use blocks of 25 to 50 minutes with a short break. Try both and keep the one you can repeat."}}, {"@type": "Question", "name": "Do lessons count as study hours?", "acceptedAnswer": {"@type": "Answer", "text": "Count only the time you work on your own: reading, exercises and review."}}, {"@type": "Question", "name": "What if I fall behind?", "acceptedAnswer": {"@type": "Answer", "text": "Type the new hours and days. The planner spreads the rest over the days that are left."}}]}</script><style>.crumbs{font-size:.9rem;margin:.4rem 0 1rem}.tool-box,.result,.one-pack{background:#fff;border:1px solid #dfe5df;border-radius:14px;padding:1rem;margin:1rem 0}.fields{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.tool-box label,.tool-box legend{display:block;font-weight:600}.tool-box input,.tool-box select,.tool-box textarea{font:inherit;width:100%;box-sizing:border-box;margin-top:.3rem;padding:.6rem;border:1px solid #7d8c86;border-radius:8px;background:#fff;color:#1d2b2a;min-height:44px}.tool-box input[type=checkbox]{width:22px;min-height:22px;margin:0 .5rem 0 0;vertical-align:middle}.tool-box textarea{min-height:9rem}.tool-box fieldset{border:0;padding:0;margin:0 0 1rem;min-width:0}.days label{display:inline-flex;align-items:center;margin:.3rem 1rem .3rem 0;font-weight:400}.scroll{overflow-x:auto}.tool-box table,.result table{border-collapse:collapse;width:100%}.tool-box th,.result th{text-align:left;font-size:.9rem}.tool-box td{padding:.15rem .25rem .15rem 0;min-width:88px}.result td,.result th{border:1px solid #cfd8d2;padding:.45rem .55rem}button,.button{font:inherit;font-weight:600;min-height:44px;cursor:pointer;border-radius:8px;border:0;background:#175749;color:#fff;padding:.6rem 1.1rem}.acts{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0 0}button.second{background:#fff;color:#175749;border:1px solid #175749}.big{font-size:1.7rem;font-weight:700;margin:.1rem 0}.result p{margin:.4rem 0}.pre{white-space:pre-wrap}.pack-row{display:grid;gap:1rem;grid-template-columns:minmax(0,300px) minmax(0,1fr);border:0;padding:0}.pack-row img{aspect-ratio:16/9;width:100%}.pack-row h3{margin:.1rem 0}@media(max-width:560px){.pack-row{grid-template-columns:1fr}}:focus-visible{outline:3px solid #b4531f;outline-offset:2px}.cal td{height:4.2rem;vertical-align:top;width:14.28%}@media print{header,footer,nav,.tool-box,.one-pack,.no-print,.faq,.acts,.about-tool,.sticky{display:none!important}.result{border:0;padding:0}body{background:#fff}h1{font-size:1.4rem}}</style><style>body{font:17px/1.6 system-ui,sans-serif;margin:auto;max-width:70rem;padding:1.2rem;color:#193330;background:#f7faf8}h1,h2{line-height:1.2}a{color:#175749}nav{display:flex;gap:1rem;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1.2rem}article{padding:1rem;background:white;border:1px solid #d5e5dc;border-radius:12px}img{max-width:100%;height:auto;aspect-ratio:1;object-fit:contain}.button{display:inline-block;background:#175749;color:white;padding:.6rem 1rem;border-radius:6px}p{overflow-wrap:anywhere}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #d5e5dc;font-size:.9rem;color:#445}.trust-links a{margin-right:.3rem}</style></head><body><header><nav><a href="https://raj533125raj.github.io/chilli-gavva">Product packs</a></nav></header><main><nav class="crumbs" aria-label="Breadcrumb"><a href="https://raj533125raj.github.io/chilli-gavva/">Home</a> › <a href="https://raj533125raj.github.io/chilli-gavva/tools/">Free tools</a> › <span>Study Hours Planner</span></nav><h1>Study Hours Planner</h1><p>Find out how many hours you need on each study day to be ready before a test or deadline.</p><form id="tool" class="tool-box" autocomplete="off"><div class="fields"><label>Hours you need in total<input data-f="total" type="number" value="40" min="0" step="any" inputmode="decimal"></label><label>Hours already done<input data-f="done" type="number" value="10" min="0" step="any" inputmode="decimal"></label><label>Days until the deadline<input data-f="days" type="number" value="20" min="1" step="1" inputmode="decimal"></label><label>Study days each week<input data-f="daysPerWeek" type="number" value="5" min="1" step="1" inputmode="decimal" max="7"></label></div><div class="acts"><button type="submit">Show the result</button><button type="button" id="print" class="second">Print the result</button></div></form><section id="result" class="result" aria-live="polite" aria-label="Result"><p class="big" id="big"></p><p id="line"></p><div id="more"></div></section><noscript><p>This tool needs JavaScript. It runs only inside this page.</p></noscript><section class="about-tool"><h2>How to use it</h2><ol><li>Guess the hours for each topic and add them up.</li><li>Type the days left and how many days a week you can really study.</li><li>Put the result into fixed blocks on a timetable.</li><li>Every Sunday, type the hours you have done and look at the new number.</li></ol><h2>Good to know</h2><p>The first guess is always rough, and that is fine: the number becomes better each week when you type what you really did. Leave the last two days free for review. If the result is more than you can do, cut a topic now instead of sleep later.</p></section><section class="faq"><h2>Questions</h2><h3 class="faq-question">How long should one study block be?</h3><p>Many students use blocks of 25 to 50 minutes with a short break. Try both and keep the one you can repeat.</p><h3 class="faq-question">Do lessons count as study hours?</h3><p>Count only the time you work on your own: reading, exercises and review.</p><h3 class="faq-question">What if I fall behind?</h3><p>Type the new hours and days. The planner spreads the rest over the days that are left.</p></section></main><footer><p>Digital downloads for personal use. Review the previews before choosing.</p><nav aria-label="Trust pages" class="trust-links"><a href="https://raj533125raj.github.io/chilli-gavva/about/">About</a> · <a href="https://raj533125raj.github.io/chilli-gavva/licence/">Licence</a> · <a href="https://raj533125raj.github.io/chilli-gavva/refund/">Refund policy</a> · <a href="https://raj533125raj.github.io/chilli-gavva/privacy/">Privacy</a> · <a href="https://raj533125raj.github.io/chilli-gavva/terms/">Terms of use</a> · <a href="https://raj533125raj.github.io/chilli-gavva/contact/">Contact</a> · <a href="https://raj533125raj.github.io/chilli-gavva/faq/">FAQ</a></nav></footer><script>function calc(v){var left=Math.max(0,v.total-Math.max(0,v.done)),days=Math.max(1,v.days),w=Math.min(7,Math.max(1,v.daysPerWeek||5)),
+  n=Math.min(days,Math.max(1,days/7*w)),per=left/n;return {left:left,studyDays:n,perDay:per,perWeek:Math.min(left,per*w)};}function show(r){if(!r.left)return {big:'You have done all the hours',line:'Use the days left for review and rest.'};
+  var h=Math.floor(r.perDay),m=Math.round((r.perDay-h)*60);if(m===60){h++;m=0;}
+  return {big:h+' h '+m+' min on each study day',line:num(r.left)+' hours left over about '+Math.round(r.studyDays)+' study days, '+num(r.perWeek)+' hours a week.'+(r.perDay>6?' That is a lot. Start with the topics that count most.':'')};}function el(i){return document.getElementById(i);}
+function num(x){var s=(Math.round(x*100)/100).toFixed(2).split('.');return s[0].replace(/\B(?=([0-9]{3})+(?![0-9]))/g,',')+(s[1]==='00'?'':'.'+s[1]);}
+function read(){var v={},f=el('tool');
+  f.querySelectorAll('[data-f]').forEach(function(x){v[x.dataset.f]=x.type==='number'?(parseFloat(x.value)||0):(x.type==='checkbox'?x.checked:x.value);});
+  f.querySelectorAll('[data-days]').forEach(function(g){v[g.dataset.days]=Array.prototype.filter.call(g.querySelectorAll('input'),function(x){return x.checked;}).map(function(x){return x.value;});});
+  f.querySelectorAll('[data-rows]').forEach(function(t){v[t.dataset.rows]=Array.prototype.map.call(t.querySelectorAll('tbody tr'),function(r){var o={};
+    r.querySelectorAll('input').forEach(function(x){o[x.dataset.c]=x.type==='number'?(parseFloat(x.value)||0):x.value.trim();});return o;});});
+  return v;}
+function make(tag,text,into){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(into)into.appendChild(n);return n;}
+function table(head,rows,into,cls){var w=make('div',undefined,into);w.className='scroll';var t=make('table',undefined,w);if(cls)t.className=cls;var h=make('tr',undefined,make('thead',undefined,t));
+  head.forEach(function(x){make('th',x,h).scope='col';});var b=make('tbody',undefined,t);rows.forEach(function(r){var tr=make('tr',undefined,b);r.forEach(function(c){make('td',String(c),tr);});});}
+function draw(){var v=read(),s=show(calc(v),v),o=el('more');el('big').textContent=s.big;el('line').textContent=s.line;o.textContent='';
+  if(s.rows)table(s.head,s.rows,o);
+  (s.tables||[]).forEach(function(t){make('h3',t.name,o);table(t.head,t.rows,o,'cal');});
+  (s.texts||[]).forEach(function(t){make('h3',t[0],o);var p=make('p',t[1],o);p.className='pre';var b=make('button','Copy this text',o);b.type='button';b.className='second no-print';
+    b.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(t[1]).then(function(){b.textContent='Copied';});});});}
+el('tool').addEventListener('submit',function(x){x.preventDefault();draw();el('result').scrollIntoView({block:'nearest'});});
+el('tool').addEventListener('input',draw);
+el('print').addEventListener('click',function(){window.print();});
+draw();</script></body></html>
