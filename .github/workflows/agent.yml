@@ -490,10 +490,12 @@ jobs:
         timeout-minutes: 2
         run: PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" restore-code --work "$RUNNER_TEMP/robot-code"
 
+      # Usually 60 s. Run #2261 (22 Dec 2026) had saved everything, then met the old 3-minute limit on a slow
+      # network: the run counted as failed (a fail mail to the owner) and the site step was skipped.
       - name: Save state
         id: save_state
         if: steps.gate.outputs.run == 'true'
-        timeout-minutes: 3
+        timeout-minutes: 8
         env:
           # Non-secret presence metadata: chores never inventories credential values.
           CHORES_CLOUDFLARE_CONFIGURED: ${{ secrets.CF_API_TOKEN != '' && secrets.CF_ACCOUNT_ID != '' && 'true' || 'false' }}

@@ -223,7 +223,7 @@ SCENARIOS: List[Dict[str, Any]] = [
     },
     {
         "key": "flaky_test",
-        "title": "A flaky test (fails once, passes on the next run)",
+        "title": "A flaky test (fails once, passes when it runs again)",
         "inject": [],
         "plant": {"tests/test_drill_leftover_state.py": FLAKY_TEST},
         "tests": ["test_cce3_bad_day"],
@@ -700,6 +700,7 @@ class Drill:
         code = self.checkout("cycle", fresh=False)
         workflow = self.workflow("agent.yml")
         status, failed_step, inbox_started = "success", "", False
+        flaky: List[str] = []   # tests that failed once and passed when run again alone (run_tests_chunked.py)
         for step in self.s["steps"]:
             if step == "tests":
                 extra = {"CHILLI_TEST": "1"}
@@ -708,6 +709,7 @@ class Drill:
                 proc = self.run_script(self.tests_script(workflow), code,
                                        self.env(temp, world=False, extra=extra), AGENT_STEPS[step],
                                        timeout=self.step_timeout)
+                flaky = re.findall(r"^FLAKY (.+)$", proc.output, re.M)
             else:
                 names = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GITHUB_TOKEN") if step == "inbox" else ()
                 env = self.env(temp, secrets=names)
@@ -728,7 +730,7 @@ class Drill:
                      extra={"RUN_STATUS": status, "ROBOT_RAN": "true"}), AGENT_STEPS["finish"], timeout=120)
         self.cache_save(temp)
         run = {"run": self.run_id, "status": status, "failed_step": failed_step, "summary": summary.strip(),
-               "finish_output": finish.output.strip(), "finish_ok": finish.ok}
+               "flaky": flaky, "finish_output": finish.output.strip(), "finish_ok": finish.ok}
         self.runs.append(run)
         self.log.append(f"robot run {self.run_id}: {status}"
                         + (f" at step '{AGENT_STEPS[failed_step]}'" if failed_step else ""))
@@ -949,11 +951,15 @@ class Drill:
 
         # found?
         if expect == "retry":
-            found = first["status"] == "failure" and second["status"] == "success" and not alerts
-            cells["found"] = "yes (one failure, kept quiet)" if found else "NO"
+            # push138: the failed file runs again alone in the SAME run, so one flaky test never sends the robot back
+            # to its old code. It must be named in the log. (A whole red run that is green next time: FlakyTestDrillTests.)
+            found = (first["status"] == "success" and bool(first["flaky"]) and second["status"] == "success"
+                     and not second["flaky"] and not alerts)
+            cells["found"] = "yes (second try in the same run, named in the log)" if found else "NO"
             if not found:
-                notes.append(f"expected fail then pass with no alert; got {first['status']}, {second['status']}, "
-                             f"{len(alerts)} alert(s)")
+                notes.append("expected a green run that names the flaky test, then a clean green run, and no alert; got "
+                             f"{first['status']} (flaky: {len(first['flaky'])}), {second['status']} "
+                             f"(flaky: {len(second['flaky'])}), {len(alerts)} alert(s)")
         else:
             failed_twice = first["status"] == "failure" and second["status"] == "failure"
             named = bool(alert) and re.search(s["found"], second["summary"]) is not None
@@ -1041,7 +1047,7 @@ class Drill:
             if not green:
                 notes.append("tests green: the run after the owner's fix is still failing")
         else:
-            cells["tests_green"] = "yes (second run)" if second["status"] == "success" else "NO"
+            cells["tests_green"] = "yes (both runs)" if first["status"] == second["status"] == "success" else "NO"
             green = second["status"] == "success"
 
         # owner messages
@@ -1056,7 +1062,7 @@ class Drill:
                 "failed_steps": self.failed_steps,
                 "buttons": [b.get("data") for m in messages for b in (m.get("buttons") or [])],
                 "ai_prompt": ((flow.get("fix") or {}).get("prompt") or ""),
-                "runs": [{k: r[k] for k in ("run", "status", "failed_step", "summary")} for r in self.runs]}
+                "runs": [{k: r[k] for k in ("run", "status", "failed_step", "summary", "flaky")} for r in self.runs]}
 
     def message_problems(self, messages, alert, expect, started, not_started, merged, after) -> List[str]:
         texts = [str(m.get("text") or "") for m in messages]

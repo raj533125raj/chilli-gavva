@@ -715,6 +715,12 @@ class RealDrillTests(unittest.TestCase):
     def test_07_flaky_test(self):
         row = self.check("flaky_test", route="quiet retry, no auto-fix", owner_msg="clear")
         self.assertEqual(row["updates"], [])
+        # push138: rescued inside the first run (the robot keeps its new code) and named in the log
+        self.assertEqual([run["status"] for run in row["runs"]], ["success", "success"])
+        name = "test_passes_only_after_the_first_run"
+        self.assertEqual(row["runs"][0]["flaky"],
+                         [f"{name} (tests.test_drill_leftover_state.LeftoverStateTests.{name})"])
+        self.assertEqual(row["runs"][1]["flaky"], [])
 
     def test_08_money_string(self):
         row = self.fixed_alone("money_string", MONEY_TEST)
