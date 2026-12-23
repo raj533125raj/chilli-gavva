@@ -1,0 +1,19 @@
+diff --git a/listing_repairs.py b/listing_repairs.py
+index 1d0c4d4b..0e70f358 100644
+--- a/listing_repairs.py
++++ b/listing_repairs.py
+@@ -658,11 +658,10 @@ def run(db_path=None, products_dir=None, now=None, client=None):
+                     check_switch()
+                     client.upload_image(str(product['id']), image)
+                 if thumb:
+-                    from PIL import Image, ImageOps
+                     with tempfile.TemporaryDirectory() as tmp:
+-                        target = Path(tmp)/'thumbnail.jpg'
+-                        with Image.open(thumb) as image:
+-                            ImageOps.fit(image.convert('RGB'), (600,600)).save(target, quality=90)
++                        # T3: the whole name stays readable (ImageOps.fit cut it: "esume / e")
++                        import shop_pictures
++                        target = shop_pictures.square_from_cover(thumb, product.get('name'), Path(tmp)/'thumbnail.png')
+                         check_switch()
+                         client.upload_image(str(product['id']), target, thumbnail=True)
+                 actual = client.get_product(str(product['id']))
