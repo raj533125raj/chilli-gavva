@@ -191,6 +191,9 @@ def channel_post(job, ctx, env=None):
             return 'skipped', 'channel queue lo undi (rojuki max 3)'
     if not _allowed(db):
         return 'skipped', 'Autolist OFF: channel post cheyaledu'
+    import channel_plan
+    if not channel_plan.product_allowed(db):   # T5-B-1: at most every third channel post is a product
+        return 'skipped', 'channel lo mundu 2 tips; tarvata product'
     try:
         text = channel_caption(job['aid'], job['job'], ctx)
     except ValueError as exc:
@@ -209,6 +212,7 @@ def channel_post(job, ctx, env=None):
     with public_channel.connect(db) as conn:
         conn.execute('INSERT OR REPLACE INTO channel_posts VALUES(?,?,?,?,?,?,?)',
                      (channel, product, int(job['aid']), text, str(cover), 'reserved', day))
+    channel_plan.log(True, db, now)
     send = ctx.get('send_channel_photo')
     if send is None:
         import notify

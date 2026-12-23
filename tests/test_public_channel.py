@@ -36,7 +36,8 @@ class BuyerChannel(unittest.TestCase):
     def test_owner_command_reachable_via_real_plugin_router(self):
         import telegram_inbox as inbox
         owner=str(int('1234' '5678'))
-        with patch.dict('os.environ',{'TELEGRAM_CHAT_ID':owner}):
+        ready={'state':'ready','name':'@buyer_packs','id':-1,'members':2,'pin':True,'info':True,'photo':False,'about':''}
+        with patch.dict('os.environ',{'TELEGRAM_CHAT_ID':owner}),patch('channel_check.look',return_value=ready):
             for command in ('/channel @buyer_packs','/channel status','/channel off'):
                 handled,result=inbox.call_plugins(command,'fixture',owner,db_path=self.db)
                 self.assertTrue(handled);self.assertLessEqual(len(result['text'].splitlines()),5)

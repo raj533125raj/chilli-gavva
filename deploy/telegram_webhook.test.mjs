@@ -41,7 +41,7 @@ test('opt-in registers webhook without dropping updates; disabling preserves que
  const body=JSON.parse(f.calls[0].init.body);
  assert.equal(body.drop_pending_updates,false);assert.equal(body.max_connections,1);
  assert.equal(body.url,'https://clock.example/telegram-webhook');
- assert.deepEqual(body.allowed_updates,['message','edited_message','callback_query']);
+ assert.deepEqual(body.allowed_updates,['message','edited_message','callback_query','my_chat_member']);
  assert.equal(body.secret_token,await webhookSecret(e));
  await post(e,row(1,'/ideas'),f);
  await handle(request('/telegram-mode',{enabled:false},privateHeaders(e)),e,NOW,f);

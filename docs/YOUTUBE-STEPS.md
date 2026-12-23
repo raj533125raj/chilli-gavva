@@ -1,17 +1,23 @@
-# YouTube Shorts upload — owner steps (P4-E-1)
+# YouTube Shorts — okkasari setup, takkuva clicks (T5-E-1)
 
-Robot short videos (15-25 s, music ledu, real pages) chestundi. YouTube ki upload **official YouTube Data API v3** tho matrame.
-Default **OFF**. `/youtube on` chesaka kuda rojuki max 1 upload. Instagram videos ready files ga untayi; meere post cheyandi.
+Default **OFF**: YouTube ki robot emi upload cheyadu. Idi lekunda kuda pani jarugutundi: `/shorts daily on` → roju video ee chat ki vastundi → Share → YouTube.
+Robot Google lo login avvadu; kinda steps meere cheyali. Emi migilindo eppudaina chudandi: `/youtube status` (okka vishayam cheptundi).
 
-## Owner okkasari cheyalsindi
-1. https://console.cloud.google.com lo kotha project (free). "YouTube Data API v3" Enable cheyandi.
-2. APIs & Services → OAuth consent screen → External → app name → mee Gmail ni Test user ga add cheyandi.
-3. Credentials → Create credentials → OAuth client ID → "Desktop app". Client ID + Client secret vastayi.
-4. OAuth Playground (https://developers.google.com/oauthplayground) → gear → "Use your own OAuth credentials" →
-   scope `https://www.googleapis.com/auth/youtube.upload` → Authorize → mee channel → Refresh token copy.
-5. GitHub → repo → Settings → Secrets and variables → Actions: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`,
-   `YOUTUBE_REFRESH_TOKEN`. Ivi chat lo, file lo ekkada pampakandi.
-6. Telegram lo `/youtube on`. Aapadaniki `/youtube off`. Status: `/youtube`.
+| # | Link open cheyandi | Nokkandi | Emi vastundi |
+|---|---|---|---|
+| 1 | https://console.cloud.google.com/apis/library/youtube.googleapis.com | Project create → **Enable** | API ready |
+| 2 | https://console.cloud.google.com/auth/overview | Get started → app name, mee email → External → Create; Audience → **Publish app** | Token 7 rojullo aagadu |
+| 3 | https://console.cloud.google.com/auth/clients | Create client → **Web application** → Redirect URI: `https://developers.google.com/oauthplayground` → Create | Client ID, Client secret |
+| 4 | https://developers.google.com/oauthplayground | Gear → Use your own OAuth credentials → ID + secret; scope `https://www.googleapis.com/auth/youtube.upload` → Authorize → Exchange | Refresh token |
+| 5 | GitHub → repo → Settings → Secrets and variables → Actions | New repository secret, 3 sarlu: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Robot ki access |
+| 6 | Telegram | `/youtube on` | Rojuki max 1 upload |
+
+Ee moodu values chat lo leda file lo ekkada pettakandi. Aapadaniki: `/youtube off`.
+
+## Telusukovalsinavi
+- Google rule: check cheyani kotha API project nundi upload ayina videos **Private** ga undipovachu. Public cheyadaniki Google audit kavali
+  (https://support.google.com/youtube/contact/yt_api_form). Anduke `/shorts` tho meere share cheyadam ippudu easy.
+- Google pages lo button perlu maaravachu; ee steps ni nijamaina Google account tho ikkada check cheyaledu.
 
 ## Robot prathi upload mundu check chestundi
 - Truth check: title + description lo promise, medical, money, private data unte upload cheyadu (skip + reason).
@@ -19,5 +25,4 @@ Default **OFF**. `/youtube on` chesaka kuda rojuki max 1 upload. Instagram video
 - AI disclosure: description lo "Made with AI help" line + YouTube lo "altered or synthetic content" flag ON.
 - Upload confirm kakapothe repeat cheyadu; Telegram lo reason cheptundi.
 
-Note: Google "Testing" mode lo refresh token 7 rojullo expire avvochu; "In production" ki publish cheste expire avvadu.
 Paata details: docs/YOUTUBE-TENGLISH.md.

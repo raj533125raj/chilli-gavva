@@ -70,6 +70,36 @@ def for_link(link, facts):
     return None
 
 
+JANUARY = ROOT / "short_scripts_january.json"
+TOPIC_WORDS = [("debt", r"\bdebt|payoff|\bloan"), ("resume", r"resume|cover letter|\bjob\b|interview"),
+               ("study", r"student|study|class|school|textbook"), ("business", r"freelanc|invoice|business|client|revenue"),
+               ("budget", r"budget|expense|subscription|sinking|money|cost"), ("habits", r"planner|habit|routine|weekly|daily")]
+
+
+def january(path=None):
+    """T5-C-3: the 30 checked scripts for January topics."""
+    try:
+        rows = json.loads(Path(path or JANUARY).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [r for r in rows if isinstance(r, dict) and r.get("key")]
+
+
+def for_topic(title, day, used=(), facts=None, path=None):
+    """The next unused January script for this product's topic (December and January only); None outside the season."""
+    if day.month not in (12, 1):
+        return None
+    topic = next((name for name, words in TOPIC_WORDS if re.search(words, str(title).lower())), None)
+    for row in january(path):
+        if row.get("topic") != topic or row["key"] in used:
+            continue
+        checked = gate({k: row.get(k) or ([] if k in ("on_screen", "hashtags") else "") for k in
+                        ("hook", "on_screen", "caption", "hashtags")}, facts)
+        if checked and checked["hook"] and len(checked["on_screen"]) == 3:
+            return dict(checked, key=row["key"])
+    return None
+
+
 def import_dir(source, out=DATA):
     data, report = {}, []
     for path in sorted(Path(source).glob("pack-*.md")):

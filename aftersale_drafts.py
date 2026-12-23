@@ -52,6 +52,31 @@ def _queue_draft(title, body, meta, db_path=None, now=None):
     return guardrails.add_approval(KIND, title, text, payload, db_path)
 
 
+def _how_to_open(approval_id):
+    """T5-G-1: steps for the files really in this download; plain steps when the files are not on this robot."""
+    try:
+        import receipts
+        names = receipts.names_of(approval_id)
+        kinds = receipts.kinds(names)
+    except Exception:
+        names, kinds = [], []
+    steps = ["Download and unzip the files.", "Open the README or guide first."]
+    if "pdf" in kinds and any("a4" in n.lower() for n in names) and any("letter" in n.lower() for n in names):
+        steps.append("Use the A4 or US Letter file that matches your paper.")
+    if "spreadsheet" in kinds or "document" in kinds:
+        steps.append("Save a copy first and work in the copy.")
+    return steps + ["If anything is missing, reply through the store profile and we will help."]
+
+
+def _returned(sale_id, db_path=None):
+    """True when the store says this sale was refunded or charged back: no review request then."""
+    with _connect(db_path) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():
+            return False
+        row = conn.execute("SELECT active FROM gumroad_sales WHERE sale_id=?", (str(sale_id),)).fetchone()
+    return bool(row) and not row[0]
+
+
 def on_sale(sale_id, approval_id, sale_ts, db_path=None, now=None):
     now_dt = _now(now)
     sale_dt = dt.datetime.fromisoformat(str(sale_ts).replace("Z", "+00:00"))
@@ -63,14 +88,11 @@ def on_sale(sale_id, approval_id, sale_ts, db_path=None, now=None):
         old = conn.execute("SELECT approval_id,review_draft_id FROM aftersale_events WHERE sale_id=?", (str(sale_id),)).fetchone()
         if old:
             return {"created": False, "thank_you_id": old[0], "review_draft_id": old[1]}
-    title = _pack_title(approval_id, db_path)
+    title = buyer_title(approval_id, db_path)
+    steps = _how_to_open(approval_id)
     body = (
         f"Thank you for buying {title}!\n\n"
-        "How to use:\n"
-        "1. Download and unzip the files.\n"
-        "2. Open the README or guide first.\n"
-        "3. Use the A4 or US Letter file that matches your paper.\n"
-        "4. If anything is missing, reply through the store profile and we will help.\n\n"
+        "How to use:\n" + "\n".join(f"{n}. {step}" for n, step in enumerate(steps, 1)) + "\n\n"
         "Owner note: this is a draft. Robot never emails buyers."
     )
     draft_id = _queue_draft(
@@ -107,7 +129,7 @@ def due_review_drafts(db_path=None, now=None):
         due = dt.datetime.fromisoformat(str(review_due).replace("Z", "+00:00"))
         if due.tzinfo is None:
             due = due.replace(tzinfo=dt.timezone.utc)
-        if due > now_dt:
+        if due > now_dt or _returned(sale_id, db_path):
             continue
         # find pack id from thank-you approval payload
         with _connect(db_path) as conn:
@@ -119,7 +141,7 @@ def due_review_drafts(db_path=None, now=None):
             except Exception:
                 meta = {}
         aid = int(meta.get("approval_id") or 0)
-        title = _pack_title(aid, db_path) if aid else f"Sale {sale_id}"
+        title = buyer_title(aid, db_path) if aid else f"Sale {sale_id}"
         body = (
             f"Quick check-in for {title}.\n\n"
             "If the files were useful, a short honest review helps other buyers know what to expect. "

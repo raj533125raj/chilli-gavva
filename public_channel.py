@@ -121,7 +121,9 @@ def run(db_path=None, products_dir=None, now=None, send_photo=None):
     sent=[]
     with connect(db_path) as conn:
         rows=conn.execute("SELECT product,aid,caption,cover FROM channel_posts WHERE channel=? AND state='pending' ORDER BY rowid",(channel,)).fetchall()
+    import channel_plan
     for product,aid,text,cover in rows:
+        if not channel_plan.product_allowed(db_path):break   # T5-B-1: at most every third channel post is a product
         if username(db_path)!=channel or not auto.enabled(db_path):break
         record=auto.records(db_path).get(aid,{})
         if record.get('state')!='listed':continue
@@ -149,6 +151,7 @@ def run(db_path=None, products_dir=None, now=None, send_photo=None):
             conn.execute('UPDATE channel_posts SET state=?,day=? WHERE channel=? AND product=?',
                 ('reserved' if reserved=='reserved' else 'duplicate',day,channel,product))
         if reserved!='reserved':continue
+        channel_plan.log(True,db_path,now)
         try:ok=bool(send_photo(channel,str(image),text))
         except Exception:ok=False
         with connect(db_path) as conn:

@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "62f47a7a8ffe";
+const CODE_HASH = "aa25cd5cc571";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -75,9 +75,11 @@ export function runInProgress(runs, now, s) {
 }
 
 // ---- outside calls -----------------------------------------------------------------------
-export const ALLOWED_UPDATES = ["message", "edited_message", "callback_query"]; // text messages AND button presses
+export const ALLOWED_UPDATES = ["message", "edited_message", "callback_query", "my_chat_member"]; // same list as telegram_inbox.py
 
 export function updateChat(u) {
+  // "The bot became channel admin" has the channel as its chat: the person who did it is the owner check.
+  if (u.my_chat_member) return u.my_chat_member.from ? String(u.my_chat_member.from.id) : "";
   const m = u.edited_message || u.message || (u.callback_query && u.callback_query.message) || null;
   return m && m.chat ? String(m.chat.id) : "";
 }

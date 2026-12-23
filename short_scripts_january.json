@@ -1,0 +1,572 @@
+[
+ {
+  "key": "budget-1",
+  "topic": "budget",
+  "look": "money",
+  "hook": "New year. One simple money sheet.",
+  "on_screen": [
+   "List what comes in",
+   "List what goes out",
+   "Check it once a week"
+  ],
+  "caption": "A calm way to start January: one sheet, one short check a week.",
+  "hashtags": [
+   "#budgeting",
+   "#monthlybudget",
+   "#budgetsheet",
+   "#moneytips",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "budget-2",
+  "topic": "budget",
+  "look": "money",
+  "hook": "Do this before you set a budget.",
+  "on_screen": [
+   "Track one month first",
+   "Name each category",
+   "Then decide what changes"
+  ],
+  "caption": "Track first, decide later. Your own numbers are the best guide.",
+  "hashtags": [
+   "#budgeting",
+   "#monthlybudget",
+   "#budgetsheet",
+   "#moneytips",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "budget-3",
+  "topic": "budget",
+  "look": "money",
+  "hook": "Your January reset takes one evening.",
+  "on_screen": [
+   "Open last month",
+   "Write the three biggest lines",
+   "Pick one to watch"
+  ],
+  "caption": "One evening, three lines, one thing to watch this month.",
+  "hashtags": [
+   "#budgeting",
+   "#monthlybudget",
+   "#budgetsheet",
+   "#moneytips",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "budget-4",
+  "topic": "budget",
+  "look": "money",
+  "hook": "Small yearly costs surprise people.",
+  "on_screen": [
+   "List each yearly cost",
+   "Write the month it is due",
+   "Set a little aside"
+  ],
+  "caption": "Put yearly costs on one list so the due month is no surprise.",
+  "hashtags": [
+   "#budgeting",
+   "#monthlybudget",
+   "#budgetsheet",
+   "#moneytips",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "budget-5",
+  "topic": "budget",
+  "look": "money",
+  "hook": "Which subscriptions do you still use?",
+  "on_screen": [
+   "List every one",
+   "Write the renewal date",
+   "Ask: do I still use it?"
+  ],
+  "caption": "One list of subscriptions with the renewal dates. Then you choose.",
+  "hashtags": [
+   "#budgeting",
+   "#monthlybudget",
+   "#budgetsheet",
+   "#moneytips",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "debt-1",
+  "topic": "debt",
+  "look": "money",
+  "hook": "Start a debt plan with one list.",
+  "on_screen": [
+   "Write each balance",
+   "Write the interest rate",
+   "Write the minimum payment"
+  ],
+  "caption": "Three numbers for each debt give a clear picture. Records only.",
+  "hashtags": [
+   "#debttracker",
+   "#debtplan",
+   "#moneytips",
+   "#budgetsheet",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "debt-2",
+  "topic": "debt",
+  "look": "money",
+  "hook": "Pick one order and keep to it.",
+  "on_screen": [
+   "Smallest first",
+   "Or highest rate first",
+   "Write your choice down"
+  ],
+  "caption": "Two common orders to compare. The choice is yours.",
+  "hashtags": [
+   "#debttracker",
+   "#debtplan",
+   "#moneytips",
+   "#budgetsheet",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "debt-3",
+  "topic": "debt",
+  "look": "money",
+  "hook": "One date a month for your debt sheet.",
+  "on_screen": [
+   "Pick a fixed date",
+   "Update each balance",
+   "Write the next date"
+  ],
+  "caption": "A fixed check date keeps the sheet up to date.",
+  "hashtags": [
+   "#debttracker",
+   "#debtplan",
+   "#moneytips",
+   "#budgetsheet",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "debt-4",
+  "topic": "debt",
+  "look": "money",
+  "hook": "Write it down before you pay.",
+  "on_screen": [
+   "Who gets it",
+   "How much is left",
+   "When is the next one"
+  ],
+  "caption": "A short record for each payment is easy to check later.",
+  "hashtags": [
+   "#debttracker",
+   "#debtplan",
+   "#moneytips",
+   "#budgetsheet",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "debt-5",
+  "topic": "debt",
+  "look": "money",
+  "hook": "A clear list is a calm start.",
+  "on_screen": [
+   "One row for each debt",
+   "One place for all dates",
+   "One check a month"
+  ],
+  "caption": "Keep the whole list on one page and check it once a month.",
+  "hashtags": [
+   "#debttracker",
+   "#debtplan",
+   "#moneytips",
+   "#budgetsheet",
+   "#newyearreset"
+  ]
+ },
+ {
+  "key": "resume-1",
+  "topic": "resume",
+  "look": "job",
+  "hook": "Still sending the same resume?",
+  "on_screen": [
+   "Read the job post twice",
+   "Keep the parts that match",
+   "Save it with a new name"
+  ],
+  "caption": "Copy your master resume for each job and change only what matches.",
+  "hashtags": [
+   "#resumetips",
+   "#jobsearch",
+   "#resumetemplate",
+   "#coverletter",
+   "#careertips"
+  ]
+ },
+ {
+  "key": "resume-2",
+  "topic": "resume",
+  "look": "job",
+  "hook": "Check this before you press send.",
+  "on_screen": [
+   "The company name",
+   "The role name",
+   "The file name"
+  ],
+  "caption": "Three small checks before each application.",
+  "hashtags": [
+   "#resumetips",
+   "#jobsearch",
+   "#resumetemplate",
+   "#coverletter",
+   "#careertips"
+  ]
+ },
+ {
+  "key": "resume-3",
+  "topic": "resume",
+  "look": "job",
+  "hook": "Lost track of your applications?",
+  "on_screen": [
+   "Company and role",
+   "Date you applied",
+   "Date to follow up"
+  ],
+  "caption": "One row for each application is enough.",
+  "hashtags": [
+   "#resumetips",
+   "#jobsearch",
+   "#resumetemplate",
+   "#coverletter",
+   "#careertips"
+  ]
+ },
+ {
+  "key": "resume-4",
+  "topic": "resume",
+  "look": "job",
+  "hook": "Your cover letter needs two names.",
+  "on_screen": [
+   "Name the company",
+   "Name the role",
+   "Check both spellings"
+  ],
+  "caption": "Two names, spelled right, in each letter.",
+  "hashtags": [
+   "#resumetips",
+   "#jobsearch",
+   "#resumetemplate",
+   "#coverletter",
+   "#careertips"
+  ]
+ },
+ {
+  "key": "resume-5",
+  "topic": "resume",
+  "look": "job",
+  "hook": "January job search, one step a week.",
+  "on_screen": [
+   "Week one: resume",
+   "Week two: job list",
+   "Week three: apply"
+  ],
+  "caption": "A simple order for the first weeks. No promises, just a plan.",
+  "hashtags": [
+   "#resumetips",
+   "#jobsearch",
+   "#resumetemplate",
+   "#coverletter",
+   "#careertips"
+  ]
+ },
+ {
+  "key": "habits-1",
+  "topic": "habits",
+  "look": "plan",
+  "hook": "Pick one habit, not ten.",
+  "on_screen": [
+   "Choose one small thing",
+   "Tie it to your morning",
+   "Tick the box"
+  ],
+  "caption": "Choose one small habit and tick one box a day.",
+  "hashtags": [
+   "#habittracker",
+   "#plannerpages",
+   "#weeklyplanner",
+   "#dailyplanner",
+   "#newyearplanner"
+  ]
+ },
+ {
+  "key": "habits-2",
+  "topic": "habits",
+  "look": "plan",
+  "hook": "Missed a day? Do this.",
+  "on_screen": [
+   "Leave the box empty",
+   "Start again today",
+   "Make the step smaller"
+  ],
+  "caption": "An empty box is only a record. Start again today.",
+  "hashtags": [
+   "#habittracker",
+   "#plannerpages",
+   "#weeklyplanner",
+   "#dailyplanner",
+   "#newyearplanner"
+  ]
+ },
+ {
+  "key": "habits-3",
+  "topic": "habits",
+  "look": "plan",
+  "hook": "Plan tomorrow in two minutes.",
+  "on_screen": [
+   "Write three tasks",
+   "Star the first one",
+   "Close the planner"
+  ],
+  "caption": "Three tasks tonight, a clear start tomorrow.",
+  "hashtags": [
+   "#habittracker",
+   "#plannerpages",
+   "#weeklyplanner",
+   "#dailyplanner",
+   "#newyearplanner"
+  ]
+ },
+ {
+  "key": "habits-4",
+  "topic": "habits",
+  "look": "plan",
+  "hook": "Sunday, ten minutes, one page.",
+  "on_screen": [
+   "What got done",
+   "What moves on",
+   "Top three for the week"
+  ],
+  "caption": "A short weekly review on one page.",
+  "hashtags": [
+   "#habittracker",
+   "#plannerpages",
+   "#weeklyplanner",
+   "#dailyplanner",
+   "#newyearplanner"
+  ]
+ },
+ {
+  "key": "habits-5",
+  "topic": "habits",
+  "look": "plan",
+  "hook": "A planner page needs one job.",
+  "on_screen": [
+   "One page for the day",
+   "One page for the week",
+   "One page to look back"
+  ],
+  "caption": "Keep the pages separate and simple.",
+  "hashtags": [
+   "#habittracker",
+   "#plannerpages",
+   "#weeklyplanner",
+   "#dailyplanner",
+   "#newyearplanner"
+  ]
+ },
+ {
+  "key": "study-1",
+  "topic": "study",
+  "look": "study",
+  "hook": "Big project? Start from the end.",
+  "on_screen": [
+   "Write the due date",
+   "Work back step by step",
+   "Give each step a date"
+  ],
+  "caption": "Plan backwards and each step gets its own date.",
+  "hashtags": [
+   "#studentplanner",
+   "#studytips",
+   "#studyplanner",
+   "#studentlife",
+   "#semesterplan"
+  ]
+ },
+ {
+  "key": "study-2",
+  "topic": "study",
+  "look": "study",
+  "hook": "One list for every class.",
+  "on_screen": [
+   "Class name",
+   "What is due",
+   "The date"
+  ],
+  "caption": "One short list for each class, checked on Sunday.",
+  "hashtags": [
+   "#studentplanner",
+   "#studytips",
+   "#studyplanner",
+   "#studentlife",
+   "#semesterplan"
+  ]
+ },
+ {
+  "key": "study-3",
+  "topic": "study",
+  "look": "study",
+  "hook": "Before you buy a textbook.",
+  "on_screen": [
+   "Check the course list",
+   "Check what you own",
+   "Write what is missing"
+  ],
+  "caption": "Look at your shelf first, then write the list.",
+  "hashtags": [
+   "#studentplanner",
+   "#studytips",
+   "#studyplanner",
+   "#studentlife",
+   "#semesterplan"
+  ]
+ },
+ {
+  "key": "study-4",
+  "topic": "study",
+  "look": "study",
+  "hook": "Twenty-five minutes, one topic.",
+  "on_screen": [
+   "Pick one topic",
+   "Set a timer",
+   "Write the next step"
+  ],
+  "caption": "Short study blocks with one topic each.",
+  "hashtags": [
+   "#studentplanner",
+   "#studytips",
+   "#studyplanner",
+   "#studentlife",
+   "#semesterplan"
+  ]
+ },
+ {
+  "key": "study-5",
+  "topic": "study",
+  "look": "study",
+  "hook": "New term. New page.",
+  "on_screen": [
+   "List your classes",
+   "Add each exam date",
+   "Plan week one"
+  ],
+  "caption": "A first page for the new term.",
+  "hashtags": [
+   "#studentplanner",
+   "#studytips",
+   "#studyplanner",
+   "#studentlife",
+   "#semesterplan"
+  ]
+ },
+ {
+  "key": "business-1",
+  "topic": "business",
+  "look": "work",
+  "hook": "Who still has to pay you?",
+  "on_screen": [
+   "One row per invoice",
+   "Add the due date",
+   "Look once a week"
+  ],
+  "caption": "One list of open invoices, checked once a week.",
+  "hashtags": [
+   "#freelancetips",
+   "#smallbusiness",
+   "#invoicetracker",
+   "#freelancer",
+   "#bookkeeping"
+  ]
+ },
+ {
+  "key": "business-2",
+  "topic": "business",
+  "look": "work",
+  "hook": "Do not mix work and home costs.",
+  "on_screen": [
+   "One sheet for work",
+   "One sheet for home",
+   "Log it the same day"
+  ],
+  "caption": "Two sheets keep the records clean. Records only, not tax advice.",
+  "hashtags": [
+   "#freelancetips",
+   "#smallbusiness",
+   "#invoicetracker",
+   "#freelancer",
+   "#bookkeeping"
+  ]
+ },
+ {
+  "key": "business-3",
+  "topic": "business",
+  "look": "work",
+  "hook": "Name the project on each invoice.",
+  "on_screen": [
+   "Client name",
+   "Project name",
+   "Status: sent or paid"
+  ],
+  "caption": "A project name makes old invoices easy to find.",
+  "hashtags": [
+   "#freelancetips",
+   "#smallbusiness",
+   "#invoicetracker",
+   "#freelancer",
+   "#bookkeeping"
+  ]
+ },
+ {
+  "key": "business-4",
+  "topic": "business",
+  "look": "work",
+  "hook": "Start the business year with a clean sheet.",
+  "on_screen": [
+   "Copy last year",
+   "Clear the old rows",
+   "Keep the formulas"
+  ],
+  "caption": "Keep the original safe and start with a clean copy.",
+  "hashtags": [
+   "#freelancetips",
+   "#smallbusiness",
+   "#invoicetracker",
+   "#freelancer",
+   "#bookkeeping"
+  ]
+ },
+ {
+  "key": "business-5",
+  "topic": "business",
+  "look": "work",
+  "hook": "Five minutes every Friday.",
+  "on_screen": [
+   "New invoices",
+   "Paid invoices",
+   "Open invoices"
+  ],
+  "caption": "A short Friday check for small business records.",
+  "hashtags": [
+   "#freelancetips",
+   "#smallbusiness",
+   "#invoicetracker",
+   "#freelancer",
+   "#bookkeeping"
+  ]
+ }
+]

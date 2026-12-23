@@ -25,14 +25,18 @@ YT_ENV = {name: 'fake-' + name.lower() for name in youtube_upload.SECRETS}
 
 
 class Plan(unittest.TestCase):
-    def test_length_always_15_to_25_seconds(self):
+    def test_length_always_12_to_20_seconds(self):
         for pages in range(0, 6):
             seconds = short_video.plan(pages)
-            self.assertTrue(15 <= sum(seconds) <= 25, (pages, seconds))
-        self.assertEqual(short_video.plan(3), [3.0, 4.0, 4.0, 4.0, 4.0])
+            self.assertTrue(12 <= sum(seconds) <= 20, (pages, seconds))
+        self.assertEqual(short_video.plan(3), [2.5, 3.5, 3.5, 3.5, 3.0])
 
     def test_ffmpeg_path_from_env_or_none(self):
         self.assertEqual(short_video.ffmpeg_path({'SHORT_VIDEO_FFMPEG': '/no/such/ffmpeg'}), '')
+
+
+def caption_tags(out):
+    return len([w for w in (out / 'caption.txt').read_text().split() if w.startswith('#')])
 
 
 class Response(io.BytesIO):
@@ -62,10 +66,12 @@ class FakeYouTube:
 def fake_ffmpeg(command, cwd=None, **kwargs):
     """Stand-in for ffmpeg: checks the real command and writes the output file; '-i file' reports a duration."""
     if '-f' in command:
-        assert '-an' in command and 'libx264' in command and command[command.index('-f') + 1] == 'concat', command
+        assert '-an' in command and 'libx264' in command and command[command.index('-f') + 1] == 'image2', command
+        pictures = Path(command[command.index('-i') + 1]).parent
+        assert len(list(pictures.glob('m-*.jpg'))) >= 12, 'no moving pictures'
         Path(cwd, command[-1]).write_bytes(b'\x00' * 4096)
         return subprocess.CompletedProcess(command, 0, '', '')
-    return subprocess.CompletedProcess(command, 1, '', '  Duration: 00:00:19.00, start: 0.000000, bitrate: 900 kb/s\n'
+    return subprocess.CompletedProcess(command, 1, '', '  Duration: 00:00:16.00, start: 0.000000, bitrate: 900 kb/s\n'
                                                       '    Stream #0:0: Video: h264, yuv420p, 1080x1920, 30 fps\n')
 
 
@@ -84,7 +90,8 @@ class RealPackVideo(ReadyPacksFixture):
         result = short_video.make(self.pack(), out, sample=True, env={'PATH': ''})
         self.assertIsNone(result['video'])
         self.assertIn('ffmpeg ledu', result['reason'])
-        self.assertEqual(len(result['frames']), 5)                         # hook + 3 real pages + end card
+        self.assertIn(len(result['frames']), (4, 5))                      # hook + 2-3 different real pages + end card
+        self.assertEqual(caption_tags(out), 5)
         for frame in result['frames']:
             with Image.open(frame) as image:
                 self.assertEqual(image.size, (1080, 1920))
@@ -97,22 +104,22 @@ class RealPackVideo(ReadyPacksFixture):
 
     def test_encode_command_and_duration_check_with_stand_in(self):
         out = Path(self.products) / 'short-test'
-        result = short_video.make(self.pack(), out, env={'SHORT_VIDEO_FFMPEG': shutil.which('python3') or '/usr/bin/python3'},
+        result = short_video.make(self.pack(), out, env={'SHORT_VIDEO_FPS': '2', 'SHORT_VIDEO_FFMPEG': shutil.which('python3') or '/usr/bin/python3'},
                                   runner=fake_ffmpeg)
         self.assertEqual(Path(result['video']).name, 'short.mp4')
-        self.assertEqual(result['measured'], 19.0)
-        listing = (out / 'frames.txt').read_text().splitlines()
-        self.assertEqual(listing[0], "file 'frame-1.png'")
-        self.assertEqual(listing[1], 'duration 3.0')
-        self.assertEqual(listing[-1], "file 'frame-5.png'")
+        self.assertEqual(result['measured'], 16.0)
+        self.assertEqual(sorted(p.name for p in out.iterdir()),
+                         ['caption.txt'] + [f'frame-{n}.png' for n in range(1, len(result['frames']) + 1)]
+                         + ['short.mp4', 'video.json'])                      # the numbered pictures are gone again
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'ffmpeg not installed here (GitHub Ubuntu runners have it)')
-    def test_real_ffmpeg_video_is_vertical_silent_and_15_to_25_seconds(self):
+    def test_real_ffmpeg_video_is_vertical_silent_and_12_to_20_seconds(self):
         out = Path(self.products) / 'short-real'
         result = short_video.make(self.pack(), out)
         video = Path(result['video'])
         self.assertGreater(video.stat().st_size, 10000)
-        self.assertTrue(15 <= result['measured'] <= 25, result['measured'])
+        self.assertLessEqual(video.stat().st_size, short_video.MAX_BYTES)
+        self.assertTrue(12 <= result['measured'] <= 20, result['measured'])
         probe = subprocess.run([shutil.which('ffmpeg'), '-i', str(video)], capture_output=True, text=True).stderr
         self.assertIn('1080x1920', probe)
         self.assertNotIn('Audio:', probe)
@@ -121,10 +128,12 @@ class RealPackVideo(ReadyPacksFixture):
         self.pack(51)
         self.pack(52)
         ctx = captain.context(self.db, str(self.products), NOW)
-        ctx.update(env={'SHORT_VIDEO_FFMPEG': shutil.which('python3') or '/usr/bin/python3'}, ffmpeg_runner=fake_ffmpeg)
+        ctx.update(env={'SHORT_VIDEO_FPS': '2', 'SHORT_VIDEO_FFMPEG': shutil.which('python3') or '/usr/bin/python3'}, ffmpeg_runner=fake_ffmpeg)
         captain.run_day(self.db, str(self.products), NOW, ctx)
         videos = team.jobs(None, self.db, cube='short_video', state='done')
-        self.assertEqual(sorted(r['detail'] for r in videos), ['video short.mp4 19s'] * 2)
+        self.assertEqual(len(videos), 2)
+        for row in videos:                                    # 2 different pages: 12 s, 3 different pages: 16 s
+            self.assertRegex(row['detail'], r'^video short\.mp4 1[26]s$')
         import message_diet
         texts = [r[0] for r in message_diet.connect(self.db).execute('SELECT text FROM message_events')]
         self.assertEqual(sum(t.startswith('Short video ready') for t in texts), 2)
