@@ -15,12 +15,21 @@ import datetime as dt
 import re
 from pathlib import Path
 
-YEAR = re.compile(r"(?<![\d.-])(20\d{2})(?![\d])")
+# "Download files total 2002 KB" is a size, not a year.
+YEAR = re.compile(r"(?<![\d.-])(20\d{2})(?![\d])(?!\s*(?:KB|MB)\b)")
+# A resume kit shows work histories ("2019 - 2022") of invented people. Inside its files a year is a product date only
+# beside a word for an edition; its page, cover and README are read like those of every other pack.
+_EDITION = re.compile(r"(?i)\b(20\d{2})\s+(?:edition|version|calendar|planner|guide|kit|update)\b|"
+                      r"\b(?:edition|version|calendar|updated(?:\s+(?:in|for))?)\s+(20\d{2})\b")
 PAGE_FILES = ("listing.txt", "listing.md", "gumroad-upload/listing.txt")
 COVER_FILES = ("cover_image_idea.txt", "LAUNCH_PACK.json")
 FILE_TEXT = ("README.md", "CHECKLIST.md", "FILE_LIST.txt")
 # Sentences about the past that are true in any year ("since 2019") are not product dates.
 _HISTORY = re.compile(r"(?i)\b(?:since|founded|established|copyright|©)\s+(?:in\s+)?20\d{2}\b")
+
+
+def _resume_kit(folder):
+    return any(folder.glob("*-resume.docx")) and any(folder.glob("*-cover-letter.docx"))
 
 
 def _read(path):
@@ -51,7 +60,10 @@ def issues(folder, now=None, kind=""):
     try:
         import truth_check
         facts = truth_check.facts(str(folder))
-        texts[("files", "pages")] = " ".join(facts.get("texts", []) + facts.get("sheets", []) + facts.get("titles", []))
+        inside = " ".join(facts.get("texts", []) + facts.get("sheets", []) + facts.get("titles", []))
+        if _resume_kit(folder):
+            inside = " ".join(a or b for a, b in _EDITION.findall(inside))
+        texts[("files", "pages")] = inside
         kind = kind or facts.get("kind", "")
     except Exception:
         pass

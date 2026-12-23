@@ -3,6 +3,7 @@ import io
 import re
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -127,6 +128,28 @@ class Content(unittest.TestCase):
         self.assertIsNone(product_builder._risky_text(everything))
         upload_pack._check_money(everything, 'resume kit')
         self.assertEqual(set(re.findall(r'[\w.]+@[\w.]+', everything)) - {'name@example.com'}, set())
+
+
+class YearRule(unittest.TestCase):
+    """The gate before a sale read "2002 KB" and the work years of invented people as an old edition."""
+
+    def test_work_years_and_sizes_are_no_product_date_but_an_old_edition_is(self):
+        import datetime as dt
+        import year_fresh
+        now = dt.datetime(2026, 12, 23, tzinfo=dt.timezone.utc)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            deep_docs.build_resume(temp, {'name': 'Resume Kit', 'short_name': 'kit', 'resume_profile': 'remote'})
+            (folder / 'README.md').write_text('Resume Kit')
+            (folder / 'listing.txt').write_text('Download files total 2002 KB.')
+            self.assertEqual(year_fresh.issues(folder, now), [])
+            (folder / 'listing.txt').write_text('Resume Kit 2025, total 2002 KB')
+            self.assertEqual(year_fresh.issues(folder, now), [('page:listing.txt', 2025)])
+            (folder / 'listing.txt').write_text('Resume Kit')
+            with mock.patch('truth_check.facts', return_value={'texts': ['2019 - 2022', 'Job calendar 2025'], 'sheets': [], 'titles': ['2024 edition']}):
+                self.assertEqual(year_fresh.issues(folder, now), [('files:pages', 2024), ('files:pages', 2025)])
+                (folder / 'kit-resume.docx').rename(folder / 'kit.docx')         # any other pack: every year counts
+                self.assertIn(('files:pages', 2019), year_fresh.issues(folder, now))
 
 
 if __name__ == '__main__':

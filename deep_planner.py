@@ -133,6 +133,11 @@ START = {
 def _start(book, spec, topic, groups):
     book.page("Start here", "Five steps, then the planner carries you.", "How to use", group="Start")
     book.steps(START[topic])
+    if spec.get("pages"):
+        import buyer_use
+        use = buyer_use.guide(spec)
+        book.para(f"Who it is for: {use['buyer']}.".replace("..", "."))
+        book.para(f"Filled example: on {use['part']}, write {use['example']}.")
     book.h2("Printing")
     book.bullets(["Print at 100 % (actual size). One copy for A4 paper and one for US Letter are in the pack.",
                   "Print only the pages you use, as often as you like, for yourself.",
@@ -172,6 +177,9 @@ def build_pdf(path, spec, size, saver=False):
 
 
 def build_planner(folder, spec):
+    dated = spec.get("dated_pages") or {}
+    if spec.get("bundle_of") or any(dated.get(key) for key in ("daily", "weekly", "year_overview")):
+        return None                                      # exact pages or real dates are promised: the older builder makes them
     base = spec["short_name"]
     files = []
     for saver in (False, True):

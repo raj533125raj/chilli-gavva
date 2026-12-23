@@ -147,6 +147,12 @@ class OwnBuilders(unittest.TestCase):
                 seen.append(per)
         self.assertTrue(seen)
 
+    def test_promised_dates_and_bundles_stay_with_the_older_builder(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for extra in ({'dated_pages': {'daily': True}}, {'dated_pages': {'weekly': True}}, {'bundle_of': ['a.json']}):
+                self.assertIsNone(deep_planner.build_planner(temp, dict({'name': 'Kit', 'short_name': 'kit', 'pages': []}, **extra)))
+            self.assertEqual(list(Path(temp).iterdir()), [])
+
 
 if __name__ == '__main__':
     unittest.main()
