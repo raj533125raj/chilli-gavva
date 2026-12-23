@@ -348,7 +348,7 @@ class Page:
         import mockups
         import short_pages
         Image = _kit()[0]
-        self.items = short_pages.fill(slug)
+        self.items, self.close, self.whole = short_pages.fill(slug), short_pages.close(slug), slug in short_pages.WHOLE
         self.high = short_pages.H
         self.blank = mockups.render_pdf_page(str(short_pages.path(slug)), 1, int(self.high * self.SCALE)).convert('RGB')
         self.wide = self.blank.width / self.SCALE
@@ -460,7 +460,8 @@ class PageClip(Clip):
         near = ramp(t, .95, 1.75) if t < self.stop else 1 - ramp(t, self.stop + .1, self.stop + 1.0)
         w, h = page.size
         x0, y0, x1, y1 = STAGE
-        far_w = (y1 - y0) * w / h                            # the whole page fits the stage in height
+        whole = self.page.whole                              # else the upper part, as wide as the stage: that is where the writing is
+        far_w = (y1 - y0) * w / h if whole else x1 - x0
         shown_w = far_w + ((x1 - x0) - far_w) * near         # card width on the video
         spot = self.track[min(len(self.track) - 1, max(0, int((t - 1.7) * FPS)))]
         view_w = w + (self.view - w) * near
@@ -468,7 +469,8 @@ class PageClip(Clip):
         if view_h > h:
             view_h, view_w = h, h * shown_w / (y1 - y0)
         cx = w / 2 + (spot[0] - w / 2) * near
-        cy = h / 2 + (spot[1] - h / 2) * near
+        rest = h / 2 if whole else w * (y1 - y0) / (x1 - x0) / 2
+        cy = rest + (spot[1] - rest) * near
         left, top = min(max(0, cx - view_w / 2), w - view_w), min(max(0, cy - view_h / 2), h - view_h)
         size = int(shown_w), y1 - y0
         px, py = (SIZE[0] - size[0]) // 2, y0
@@ -568,7 +570,7 @@ class BeforeClip(Clip):
         page = self.after.full if at >= n else self.after.picture(int(at), at - int(at))[0]
         w = int(page.width * .52)                            # close enough to read the writing on a phone
         tall = int(w * self.size[1] / self.size[0])
-        left, top = int(30 * self.after.SCALE), int(84 * self.after.SCALE)
+        left, top = (int(v * self.after.SCALE) for v in self.after.close)
         return page.resize(self.size, Image.BILINEAR, box=(left, top, left + w, top + tall), reducing_gap=1.6)
 
     def split(self, t):

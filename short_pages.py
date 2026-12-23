@@ -152,5 +152,13 @@ FILLS = {'habit-grid': habit_grid, 'monthly-budget': monthly_budget, 'week-plann
          '52-week-savings-chart': savings_chart}
 
 
+WHOLE = ('debt-payoff-chart',)                             # its colours are at the bottom: the first picture shows the whole page
+CLOSE = {'debt-payoff-chart': (256, 88)}               # where the close look of a finished page begins (points from the left and the top)
+
+
+def close(slug):
+    return CLOSE.get(slug, (30, 84))
+
+
 def fill(slug):
     return FILLS[slug]()
