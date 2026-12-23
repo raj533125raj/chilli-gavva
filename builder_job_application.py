@@ -22,7 +22,7 @@ def design(spec=None):
     applications['conditions'] = [(f'G2:J{ROWS + 1}', '$H2="Due"')]
     interviews = ms.table_tab('Interview Notes', [ms.col('Date', ms.DATE),
         ms.col('Company', width=24, validation=f'Applications!$B$2:$B${ROWS + 1}'), ms.col('Role', width=24),
-        ms.col('Interview notes', width=42), ms.col('Next step', width=36)], 100)
+        ms.col('Interview notes', width=42), ms.col('Next step', width=36), ms.col('How', options=['Phone', 'Video', 'In person'])], ROWS)
     lists = ms.form_tab('Lists', [('Visible status list', 'title')] + [(s, 'text') for s in STATUSES])
     settings = ms.form_tab('Settings', [('Weekly review', 'title'), ('', 'blank'),
         ('Week ending in review (optional real date)', 'input', None, ms.DATE),
@@ -59,12 +59,49 @@ def design(spec=None):
         ('Export your own records using Save As CSV. This sheet never contacts employers.', 'text')])
     return {'format': FORMAT, 'title': title, 'accent': '#455C76', 'band': 'JOB APPLICATION RECORDS',
             'tagline': 'Applications, stages, follow-up dates and interview notes in one workbook',
-            'tabs': [start, instructions, applications, summary, lists, interviews, settings],
+            'tabs': [start, _dashboard(applications, first, last), instructions, applications, summary, lists, interviews, settings],
             'previews': [{'tab': 'Applications', 'caption': 'Applications and follow-up reminders'},
                          {'tab': 'Summary', 'caption': 'Stage counts and weekly applications'},
                          {'tab': 'Interview Notes', 'caption': 'Your interview notes and next steps'}],
             'features': ['Application stage dropdowns and real dates', 'Editable follow-up override and calculated default date',
                          'Red due reminders for Applied records only', 'Interview notes and a twelve-week count chart'], 'printable': True}
+
+
+def _dashboard(applications, first, last):
+    """Six key numbers, the stages and the last twelve weeks on one page. Everything reads the Applications and Summary tabs."""
+    import sheet_polish as look
+    cells, merges = {}, ['A1:F1', 'A2:F2']
+    put = lambda r, c, value, style, formula=None: cells.__setitem__((r, c), (value, style, formula))
+    total, status = f'COUNT({ms.rng(applications, "Date applied")})', ms.rng(applications, 'Status')
+    count = lambda word: f'COUNTIF({status},"{word}")'
+    put(1, 0, 'Dashboard', look.S_BAND)
+    put(2, 0, 'Nothing to type here. Fill the Applications tab and read your numbers.', look.S_NOTE)
+    cards = [('Applications', look.S_KPI_NUM, total), ('Follow-ups due', look.S_KPI_NUM, f'COUNTIF({ms.rng(applications, "Follow-up due")},"Due")'),
+             ('Interviews', look.S_KPI_NUM, count('Interview')), ('Offers', look.S_KPI_NUM, count('Offer')),
+             ('Waiting for an answer', look.S_KPI_NUM, count('Applied')), ('Last 12 weeks', look.S_KPI_NUM, f'SUM(Summary!$B${first}:$B${last})')]
+    for c, (words, style, formula) in enumerate(cards):
+        put(4, c, words, look.S_KPI_LABEL)
+        put(5, c, None, style, formula)
+    for r, words in ((7, 'Your applications by stage'), (15, 'Applications each week')):
+        for c in range(6):
+            put(r, c, words if not c else None, look.S_SECTION)
+        merges.append(f'A{r}:F{r}')
+    for r, heads in ((8, ('Stage', 'Count', 'Share')), (16, ('Week starting', 'Applications'))):
+        for c, head in enumerate(heads):
+            put(r, c, head, look.S_CALC_HEADER)
+    for r, word in enumerate(STATUSES, 9):
+        put(r, 0, word, look.S_SHOW_TEXT)
+        put(r, 1, None, look.S_INT, count(word))
+        put(r, 2, None, look.S_PCT, f'IF({total}<=0,"",$B{r}/{total})')
+    for k in range(12):
+        put(17 + k, 0, None, look.S_CALC_TEXT, f'Summary!$C${first + k}')
+        put(17 + k, 1, None, look.S_INT, f'Summary!$B${first + k}')
+    charts = [{'title': 'Applications by stage', 'categories': 'Dashboard!$A$9:$A$13', 'values': 'Dashboard!$B$9:$B$13', 'bars': True,
+               'col': 7, 'row': 2, 'to_col': 15, 'to_row': 15},
+              {'title': 'Applications each week', 'categories': 'Dashboard!$A$17:$A$28', 'values': 'Dashboard!$B$17:$B$28',
+               'col': 7, 'row': 16, 'to_col': 15, 'to_row': 30}]
+    return ms.cells_tab('Dashboard', cells, [24, 20, 20, 20, 20, 20, 3], 'calculated', merges=merges, charts=charts, heights={1: 30, 5: 28},
+                        conditions=[('B5', 'N(B5)>0', 0)])
 
 
 def build(spec, out_dir):

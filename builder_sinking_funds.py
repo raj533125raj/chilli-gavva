@@ -13,7 +13,7 @@ KEYWORDS = [
     "savings goals planner", "save for goals spreadsheet", "emergency fund tracker",
 ]
 DEFAULT_TITLE = "Sinking Funds and Savings Goals Tracker"
-FUNDS, ENTRIES = 15, 300
+FUNDS, ENTRIES = 50, 300
 
 
 def normalize_spec(spec: Any) -> Dict[str, Any]:
@@ -23,8 +23,9 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
 def design(spec: Any = None) -> Dict[str, Any]:
     title = normalize_spec(spec)["title"]
     moves = ms.table_tab("Deposits", [
-        ms.col("Date", ms.DATE, 14), ms.col("Fund Name", ms.TEXT, 24), ms.col("Added", ms.MONEY, 14),
-        ms.col("Taken Out", ms.MONEY, 14), ms.col("Note", ms.TEXT, 30)], ENTRIES)
+        ms.col("Date", ms.DATE, 14), ms.col("Fund Name", ms.TEXT, 24, validation=f"Funds!$A$2:$A${FUNDS + 1}"), ms.col("Added", ms.MONEY, 14),
+        ms.col("Taken Out", ms.MONEY, 14), ms.col("Note", ms.TEXT, 30),
+        ms.col("Money From", ms.TEXT, 16, options=["Salary", "Extra income", "Gift", "Sold something", "Other"])], ENTRIES)
     fund_col, add_col, out_col = ms.rng(moves, "Fund Name"), ms.rng(moves, "Added"), ms.rng(moves, "Taken Out")
     n = FUNDS + 1
 
@@ -50,7 +51,8 @@ def design(spec: Any = None) -> Dict[str, Any]:
         ms.col("Saved So Far", ms.MONEY, 14, saved), ms.col("Left to Save", ms.MONEY, 14, left),
         ms.col("Progress %", ms.NUMBER, 11, progress), ms.col("Months Left", ms.NUMBER, 11, months),
         ms.col("Save Each Month", ms.MONEY, 15, per_month),
-        ms.col("Progress Bar", ms.TEXT, 24, lambda r: ms.progress_bar(f"F{r}", 12))], FUNDS)
+        ms.col("Progress Bar", ms.TEXT, 24, lambda r: ms.progress_bar(f"F{r}", 12)),
+        ms.col("Priority", ms.TEXT, 12, options=["High", "Medium", "Low"])], FUNDS)
 
     goal, saved_r, left_r = f"Funds!$B$2:$B${n}", f"Funds!$D$2:$D${n}", f"Funds!$E$2:$E${n}"
     lines = [("Summary", "title"), ("", "blank"), ("All funds", "head", ["Value"]),
@@ -62,15 +64,15 @@ def design(spec: Any = None) -> Dict[str, Any]:
              ("Funds reached", "row", [(ms.NUMBER, f'=COUNTIFS({goal},">0",{left_r},0)')]),
              ("Funds in progress", "row", [(ms.NUMBER, f'=COUNTIF({left_r},">0")')]),
              ("Save each month for all funds", "row", [(ms.MONEY, f"=SUM(Funds!$H$2:$H${n})")]),
-             ("", "blank"), ("Month (2027)", "head", ["Added", "Taken Out", "Net Saved"])]
+             ("", "blank"), ("Month", "head", ["Added", "Taken Out", "Net Saved"])]
     first = len(lines) + 1
     date_col = ms.rng(moves, "Date")
     for m, month in enumerate(ms.MONTHS, 1):
         r = first + m - 1
-        lines.append((month, "row", [(ms.MONEY, "=" + ms.sum_in_month(add_col, date_col, 2027, m)),
-                                     (ms.MONEY, "=" + ms.sum_in_month(out_col, date_col, 2027, m)),
+        lines.append((month, "row", [(ms.MONEY, "=" + ms.sum_in_month(add_col, date_col, ms.YEAR_CELL, m)),
+                                     (ms.MONEY, "=" + ms.sum_in_month(out_col, date_col, ms.YEAR_CELL, m)),
                                      (ms.MONEY, f"=B{r}-C{r}")]))
-    lines.append(("Change 2027 in these formulas to reuse the sheet next year.", "text"))
+    lines.append(("The year comes from the yellow Year cell on the Dashboard tab.", "text"))
     summary = ms.form_tab("Summary", lines, widths=(36, 18, 18, 18))
 
     start = ms.start_here(title, [
