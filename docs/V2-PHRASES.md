@@ -233,6 +233,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | donation tracker excel template |  | /templates/donation-tracker/ | https://www.bing.com/osjson.aspx?query=donation%20tracker%20excel |
 | excel vehicle inspection sheet template |  | /templates/vehicle-inspection/ | https://www.bing.com/osjson.aspx?query=vehicle%20inspection%20checklist%20excel |
 | simple sprint planning excel template |  | /templates/sprint-planning/ | https://www.bing.com/osjson.aspx?query=sprint%20planning%20template%20excel |
+| 2 week schedule template excel |  | /templates/two-week-schedule/ | https://www.bing.com/osjson.aspx?query=2%20week%20schedule%20template%20excel |
+| daily production schedule template excel |  | /templates/production-schedule/ | https://www.bing.com/osjson.aspx?query=daily%20schedule%20template%20excel |
+| monthly duty roster template excel |  | /templates/duty-roster/ | https://www.bing.com/osjson.aspx?query=duty%20roster%20excel%20template |
+| excel coin collection inventory spreadsheet |  | /templates/collection-inventory/ | https://www.bing.com/osjson.aspx?query=collection%20inventory%20excel |
+| bowling score sheet excel |  | /templates/bowling-score-sheet/ | https://www.bing.com/osjson.aspx?query=bowling%20score%20sheet%20excel |
 
 ## Kept for the endless list
 

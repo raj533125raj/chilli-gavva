@@ -779,3 +779,98 @@ S('sprint-planning', 'Sprint Planning Sheet', 'work', 'simple sprint planning ex
     ('Planning eight free hours a day.', 'Adding a task in the middle without taking one out.', 'A task without a sentence about when it is finished.'),
     (('How long should a sprint be?', 'Two weeks are common. Shorter helps when much is unclear.'), ('Hours or points?', 'This sheet counts hours. If your team uses points, type points in both tables.'), ('What does a red number mean?', 'This person has more tasks than free hours. Give one away.'))),
   want=(('Hours we have', lambda r, f: 41), ('Hours planned', lambda r, f: 40), ('Done', lambda r, f: 14 / 40), ('col:p.Has', lambda r, f: [16, 16, 8])), words=('project', 'client', 'planner'), topic='small-business', tab='Sprint', wide=True)
+
+_WK = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
+S('two-week-schedule', 'Two-Week Schedule', 'work', '2 week schedule template excel',
+  'Hours for each person on 14 days. The sums of both weeks turn red above your limit.',
+  [F(('Team', 'text', 'Corner Bakery'), ('First Monday', 'date', '2027-02-01'), ('Most hours a week', 'num', 40)),
+   T('w', 14, [C('Name', 16)] + [C(d, 6, 'num') for d in _WK] + [C('Week 1', 8, 'num', '=IF([Name]="","",SUM([Mon]:[Sun]))')] + [C(d + ' ', 6, 'num') for d in _WK] + [C('Week 2', 8, 'num', '=IF([Name]="","",SUM([Mon ]:[Sun ]))'), C('Both', 8, 'num', '=IF([Name]="","",[Week 1]+[Week 2])')],
+     [('Asha', 8, 8, 8, 8, 8, None, None, 8, 8, None, 8, 8, None, None), ('Noel', None, 7, 7, 7, 7, 8, None, 7, 7, 7, 7, None, 8, 8), ('Mira', 5, None, 5, None, 5, 6, None, None, 5, 5, None, 5, 6, None), ('Theo', 6, 6, None, 6, None, None, 7, 6, None, 6, 6, 6, None, None)], height=22,
+     rules=(('AND(ISNUMBER([Week 1]),[Week 1]>@Most hours a week@)', 'stop', 'Week 1'), ('AND(ISNUMBER([Week 2]),[Week 2]>@Most hours a week@)', 'stop', 'Week 2'))),
+   T('d', 1, [C('Hours a day', 16, fix=['All together'])] + [C(d + '.', 6, 'num', f'=SUM({{w.{d}}})') for d in _WK] + [C('All 1', 8, 'num', '=SUM({w.Week 1})')] + [C(d + '. ', 6, 'num', f'=SUM({{w.{d} }})') for d in _WK] + [C('All 2', 8, 'num', '=SUM({w.Week 2})'), C('All', 8, 'num', '=SUM({w.Both})')])],
+  P('Two weeks side by side for up to 14 people, with sums for each person and each day.',
+    'Many teams plan for two weeks, because every second weekend is different. Here both weeks stand next to each other, so that you see at once who has two free weekends and who has none. The last line shows the days with too few hours.',
+    ('Type the first Monday and the most hours a week.', 'Write the names, and the hours of each day.', 'Look at the last line. A day with a low sum needs somebody.'),
+    ('All seven days of the first week are added up. Empty cells count as free.', 'Week 1'),
+    ('Typing “8-16” into a cell. The sum needs a number of hours.', 'Giving the same person both weekends.', 'Changing the plan without telling the person.'),
+    (('How do I write the time of a shift?', 'For times with breaks use the free employee schedule on this site.'), ('Can I plan four weeks?', 'Copy the tab, and type a new first Monday.'), ('Which limit is right?', 'That depends on your contract and the rules of your country.'))),
+  want=(('col:Week 1', lambda r, f: [40, 36, 21, 25]), ('col:Week 2', lambda r, f: [32, 44, 21, 24]), ('col:d.All', lambda r, f: [243])), words=('employee', 'business', 'planner'), topic='small-business', tab='Two weeks', wide=True)
+
+S('production-schedule', 'Daily Production Schedule', 'work', 'daily production schedule template excel',
+  'Jobs in the order of the day. Start and end follow from the pieces, the speed and the setup.',
+  [F(('Machine or table', 'text', 'Saw and drill'), ('Date', 'date', '2027-01-21'), ('Start', 'time', '07:30'), ('End of the shift', 'time', '16:00')),
+   K(('Ready at', '=IF(COUNT({Ends})=0,"",MAX({Ends}))', 'time'), ('Pieces planned', '=SUM({Pieces})', 'int'), ('Made', '=IF(SUM({Pieces})=0,"",SUM({Good pieces})/SUM({Pieces}))', 'pct'), ('Jobs after the end', '=COUNTIF({Fits},"no")', 'int')),
+   T('p', 18, [C('Job', 9), C('Product', 26), C('Pieces', 8, 'int'), C('Setup (min)', 8, 'int'), C('Per hour', 8, 'int'), C('Minutes', 8, 'int', '=IF(OR([Pieces]="",[Per hour]="",[Per hour]=0),"",[Setup (min)]+ROUNDUP([Pieces]*60/[Per hour],0))'), C('Starts', 9, 'time', '=IF(OR([Minutes]="",@Start@=""),"",@Start@+SUM({Minutes-})/1440)', first='=IF(OR([Minutes]="",@Start@=""),"",@Start@)'),
+               C('Ends', 9, 'time', '=IF([Starts]="","",[Starts]+[Minutes]/1440)'), C('Fits', 7, 'text', '=IF(OR([Ends]="",@End of the shift@=""),"",IF(ROUND([Ends]*1440,0)<=ROUND(@End of the shift@*1440,0),"yes","no"))'), C('Good pieces', 8, 'int'), C('Scrap', 7, 'int'), C('Note', 22)],
+     [('118', 'Shelf, 60 cm', 40, 15, 20, 40, 1, ''), ('121', 'Trophy board', 6, 25, 4, 6, 0, ''), ('120', 'Bracket, pair', 90, 10, 60, 55, 3, 'New drill at 11:40'), ('124', 'Shelf, 90 cm', 30, 15, 15, None, None, ''), ('125', 'Coat rack', 16, 20, 8, None, None, '')], height=22, rules=(('[Fits]="no"', 'stop', 'Fits'), ('[Fits]="yes"', 'good', 'Fits')))],
+  P('The jobs of one day with setup, speed and clock times, and a mark on what will not fit.',
+    'At three in the afternoon it is too late to find out that the last job will not be ready. This production schedule works it out in the morning: pieces, pieces per hour and minutes to set up give a start and an end for each job.',
+    ('Type the start and the end of the shift.', 'Write the jobs in order, with pieces, setup and speed.', 'Type good pieces and scrap when a job is finished.'),
+    ('Pieces times 60, divided by the pieces per hour, plus the minutes to set up. Part of a minute is rounded up.', 'Minutes'),
+    ('Using the speed from the best day.', 'Forgetting the break. Add it as a job with its own minutes in “Setup”.', 'Changing the order without a look at the setup. Similar jobs belong together.'),
+    (('How do I write a break?', 'Type 1 piece, 60 per hour and 29 minutes of setup. That gives 30 minutes.'), ('Can I plan two machines?', 'Yes. Copy the tab for each machine.'), ('What is scrap?', 'Pieces that cannot be sold. Over some weeks this number shows where work gets lost.'))),
+  want=(('Pieces planned', lambda r, f: 182), ('Made', lambda r, f: 101 / 182), ('Ready at', lambda r, f: (450 + 135 + 115 + 100 + 135 + 140) / 1440), ('Jobs after the end', lambda r, f: 1), ('col:Minutes', lambda r, f: [135, 115, 100, 135, 140])), words=('order', 'inventory', 'project'), topic='small-business', tab='Production', wide=True)
+
+S('duty-roster', 'Monthly Duty Roster', 'work', 'monthly duty roster template excel',
+  'Early, late and night for each day of a month. Double names turn red; duties are counted.',
+  [F(('Team', 'text', 'Reception, Hotel at the Lake'), ('Month', 'month', '2027-02-01')),
+   K(('Days without a name', '=COUNT({Date})*3-COUNTA({Early})-COUNTA({Late})-COUNTA({Night})', 'int'), ('To check', '=COUNTIF({Check},"?*")', 'int')),
+   T('r', 31, [C('Date', 13, 'date', '=IF(@Month@="","",IF(MONTH(@Month@+{#}-1)<>MONTH(@Month@),"",@Month@+{#}-1))'), C('', 7, 'day', '=IF([Date]="","",[Date])'), C('Early', 14), C('Late', 14), C('Night', 14),
+               C('Check', 20, 'text', '=IF(OR(AND([Early]<>"",OR([Early]=[Late],[Early]=[Night])),AND([Late]<>"",[Late]=[Night])),"twice on one day",IF(AND([Early]<>"",[Early]=[Night^]),"early after a night",""))', first='=IF(OR(AND([Early]<>"",OR([Early]=[Late],[Early]=[Night])),AND([Late]<>"",[Late]=[Night])),"twice on one day","")'), C('Note', 22)],
+     [('Asha', 'Noel', 'Mira', ''), ('Asha', 'Noel', 'Mira', ''), ('Mira', 'Asha', 'Theo', ''), ('Noel', 'Theo', 'Theo', ''), ('Noel', 'Asha', 'Mira', 'Group of 30 arrives')], height=18, rules=(('[Check]<>""', 'stop', 'Check'), ('AND(ISNUMBER([Date]),WEEKDAY([Date],2)>5)', 'quiet', 'Date'))),
+   T('n', 10, [C('Name', 13), C('Duties', 8, 'int', '=IF([Name]="","",COUNTIF({r.Early},[Name])+COUNTIF({r.Late},[Name])+COUNTIF({r.Night},[Name]))'), C('Nights', 8, 'int', '=IF([Name]="","",COUNTIF({r.Night},[Name]))')], [('Asha',), ('Noel',), ('Mira',), ('Theo',)], right=True)],
+  P('A month of early, late and night duties, with two checks and a count for every person.',
+    'Someone who ends a night at six cannot begin again at seven. When you plan 28 days with four people, this happens faster than you think. The duty roster finds it, and it also finds a name that stands twice on one day.',
+    ('Type the first day of the month. The dates and weekdays follow.', 'Write the team into the small table, spelled as in the plan.', 'Fill in the nights first, then the rest, until nothing is red.'),
+    ('The first test looks for one name twice in the line. The second compares the early duty with the night before.', 'Check'),
+    ('Filling the easy days first. Nights and weekends come first.', 'Two spellings of one name. The count will be wrong.', 'Hanging up the plan while red words are left.'),
+    (('We have only two duties. What do I do?', 'Leave the column “Night” empty, or write other words into the three headings.'), ('Does it look at the last night of the month before?', 'No. Check the first day yourself.'), ('Are the rest times correct by law?', 'The sheet only finds two simple mistakes. Look up the rules for your country.'))),
+  want=(('To check', lambda r, f: 2), ('Days without a name', lambda r, f: 84 - 15), ('col:n.Duties', lambda r, f: [4, 4, 4, 3]), ('col:n.Nights', lambda r, f: [0, 0, 3, 2])), words=('employee', 'business', 'planner'), topic='small-business', tab='Roster', wide=True)
+
+S('collection-inventory', 'Coin Collection Inventory', 'home', 'excel coin collection inventory spreadsheet',
+  'Year, place, condition and what you paid. Works for coins, and for stamps or cards as well.',
+  [F(('Collection', 'text', 'Coins of Grandpa Emil'), ('Updated on', 'date', '2027-01-20')),
+   K(('Pieces', '=SUM({Count})', 'int'), ('Paid', '=SUM({Paid together})', 'money'), ('Our guess today', '=SUM({Guess together})', 'money'), ('Still looking for', '=COUNTIF({Have it},"looking")', 'int')),
+   T('c', 34, [C('No.', 6, 'int'), C('What', 26), C('Country', 14), C('Year', 7, 'plain'), C('Condition', 11, opts=['new', 'very good', 'good', 'worn']), C('Count', 7, 'int'), C('Paid each', 10, 'money'), C('Paid together', 11, 'money', '=IF(OR([Count]="",[Paid each]=""),"",[Count]*[Paid each])'), C('Guess each', 10, 'money'), C('Guess together', 11, 'money', '=IF(OR([Count]="",[Guess each]=""),"",[Count]*[Guess each])'),
+               C('Where it lies', 16), C('Have it', 10, opts=['yes', 'double', 'looking'])],
+     [(1, 'Silver coin with a ship', 'Norway', 1964, 'very good', 1, 14, 18, 'Album 1, page 2', 'yes'), (2, 'Copper coin, small', 'Portugal', 1938, 'worn', 3, 2, 2.5, 'Album 1, page 4', 'double'), (3, 'Coin with a hole', 'Denmark', 1926, 'good', 1, 6, 6, 'Album 2, page 1', 'yes'), (4, 'Coin with a hole', 'Denmark', 1927, None, None, None, None, None, 'looking')], rules=(('[Have it]="looking"', 'soon', 'Have it'), ('[Have it]="double"', 'good', 'Have it')))],
+  P('A list for coins, stamps or cards with condition, place, doubles and pieces you still look for.',
+    'At the flea market the question is always the same: do we have this one already? With this inventory on the phone you know it in ten seconds. It also tells your family later what lies in which album and what you once paid.',
+    ('Begin with one album, and give every piece a number.', 'Write country, year and condition, and where it lies.', 'Add the pieces you are looking for, and take the list along.'),
+    ('The number of equal pieces times what you paid for one of them.', 'Paid together'),
+    ('Cleaning a coin before you write it down. That can ruin it.', 'Typing a guess you have only seen in an advertisement.', 'Keeping the list in the same box as the collection.'),
+    (('Is the guess what I would get?', 'No. It is your own note. Only somebody who knows the field can say what a piece is worth.'), ('How do I use it for stamps?', 'Change the title and the words in the menu “Condition”.'), ('Can I add photos?', 'Name the photo like the number, for example 014.jpg. The file stays small that way.'))),
+  want=(('Pieces', lambda r, f: 5), ('Paid', lambda r, f: 26), ('Our guess today', lambda r, f: 31.5), ('Still looking for', lambda r, f: 1)), words=('inventory', 'home'), topic='', tab='Collection', wide=True)
+
+
+def _bowl(frames):
+    """The total of one bowling game, counted ball by ball (the second calculation)."""
+    balls = [pins for first, second in frames for pins in (first, second) if pins is not None]
+    total, at = 0, 0
+    for _frame in range(10):
+        strike, spare = balls[at] == 10, sum(balls[at:at + 2]) == 10
+        total += sum(balls[at:at + (3 if strike or spare else 2)])
+        at += 1 if strike else 2
+    return total
+
+
+def _ball(n):
+    a, b, p = f'Ball 1 P{n}', f'Ball 2 P{n}', f'Points P{n}'
+    nxt = lambda col, k: f'INDEX({{{col}}},[Frame]+{k})'
+    return [C(a, 8, 'int'), C(b, 8, 'int'),
+            C(p, 9, 'int', f'=IF(OR([Frame]=11,[{a}]=""),"",IF([{a}]=10,10+IF(AND([Frame]<10,{nxt(a, 1)}=10),10+{nxt(a, 2)},{nxt(a, 1)}+{nxt(b, 1)}),IF([{a}]+[{b}]=10,10+{nxt(a, 1)},[{a}]+[{b}])))')]
+
+
+S('bowling-score-sheet', 'Bowling Score Sheet', 'events', 'bowling score sheet excel',
+  'Type the pins of each ball. Spares and strikes get their extra points by themselves.',
+  [F(('Evening', 'text', 'Lake Club, lane 4'), ('Date', 'date', '2027-02-12')),
+   T('n', 1, [C('Players', 9, fix=['Name'])] + [c for n in (1, 2, 3) for c in (C(f'Player {n}', 14), C(' ' * n, 4), C(f'Total {n}', 9, 'int', f'=SUM({{b.Points P{n}}})'))], [('Asha', None, 'Noel', None, 'Mira', None)]),
+   T('b', 11, [C('Frame', 9, 'int', fix=list(range(1, 12)))] + _ball(1) + _ball(2) + _ball(3),
+     [(7, 2, 10, None, 9, 1), (10, None, 8, 2, 4, 5), (9, 1, 6, 3, 10, None), (5, 4, 10, None, 7, 3), (10, None, 10, None, 8, 1), (8, 2, 7, 1, 6, 4), (6, 3, 9, 1, 10, None), (10, None, 5, 4, 3, 6), (7, 3, 10, None, 9, 0), (9, 1, 8, 2, 10, None), (8, None, 7, None, 10, 6)], height=22, rules=tuple((f'AND([Frame]<11,[Ball 1 P{n}]=10)', 'good', f'Ball 1 P{n}') for n in (1, 2, 3)))],
+  P('Ten frames for three players, with the rules for spares and strikes already inside.',
+    'Everybody can count pins, but who remembers what a strike in the ninth frame is worth? In this bowling score sheet you type only the pins of each ball. The extra points for spares and strikes come by themselves.',
+    ('Write the names at the top.', 'Type the pins of ball 1 and ball 2. After a strike leave ball 2 empty.', 'Use line 11 for the extra balls after a spare or strike in frame 10.'),
+    ('A strike counts 10 plus the next two balls, a spare counts 10 plus the next ball. Everything else is the sum of both balls.', 'Points P1'),
+    ('Typing the sum of both balls into ball 2..', 'Reading the points of a strike too early. They grow with the next two balls.', 'Typing X for a strike. Type 10.'),
+    (('What is the highest score?', '300. That is twelve strikes in a row, with two of them in line 11.'), ('We are six players. What now?', 'Copy the tab, and use one tab for each three players.'), ('Does it work for nine pins?', 'No. The formulas follow the rules for ten pins.'))),
+  want=(('col:n.Total 1', lambda r, f: [_bowl([(x['Ball 1 P1'], x['Ball 2 P1']) for x in r])]), ('col:n.Total 2', lambda r, f: [_bowl([(x['Ball 1 P2'], x['Ball 2 P2']) for x in r])]), ('col:n.Total 3', lambda r, f: [_bowl([(x['Ball 1 P3'], x['Ball 2 P3']) for x in r])])), words=('event', 'team'), topic='', tab='Bowling', wide=True)

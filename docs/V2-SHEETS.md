@@ -115,3 +115,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | donation-tracker.xlsx | 9.3 | 72 | 5 | right |
 | vehicle-inspection.xlsx | 7.2 | 3 | 3 | right |
 | sprint-planning.xlsx | 8.3 | 18 | 4 | right |
+| two-week-schedule.xlsx | 8.3 | 59 | 3 | right |
+| production-schedule.xlsx | 9.2 | 76 | 5 | right |
+| duty-roster.xlsx | 10.5 | 115 | 4 | right |
+| collection-inventory.xlsx | 9.9 | 72 | 4 | right |
+| bowling-score-sheet.xlsx | 8.6 | 36 | 3 | right |
