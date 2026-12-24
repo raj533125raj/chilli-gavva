@@ -396,3 +396,29 @@ A('median-if', 'sums', 'Median With a Condition', 'There is no MEDIANIF. Put =IF
   ('Write the formula into a new column and pull it down.', 'Take the median of this column.', 'Hide the helper column if it is in your way.'),
   ('If the median lies between two numbers', 'With an even count the program takes the middle of the two central values. That is right.'), 'Works in all three. Microsoft 365 and Google Sheets can do it in one cell: =MEDIAN(FILTER(B2:B6,A2:A6="North")).',
   right=((('North', 't'), ('Hours', 'n')), [('Median', ('=MEDIAN(C2:C6)', 5, 'n')), ('Average', ('=AVERAGE(C2:C6)', '16.3333', 'n'))]), say='The median is the middle number. One value of 40 pulls the average up to 16, the median stays at 5.', sheet='gradebook', phrase='excel median if')
+# ---- list 26
+A('scientific-notation', 'errors', 'Stop 1.23E+11 in a Cell', 'Give the cell the format “Number” without decimals, or make the column wider.', 'For long codes choose the format “Text” before you type.',
+  'C2', (('Meaning', 't'), ('Number', 'n'), ('As plain text', 't', '=TEXT(B{r},"0")')), [('Shown as 1.23E+11', 123456789012, '123456789012'), ('Shown as 4.5E+12', 4500000000000, '4500000000000')],
+  ('Mark the cells and choose “Number” with 0 decimals.', 'For numbers on cards, parcels and goods choose “Text” first, then type them.', 'When you open a CSV file, import the column as text.'),
+  ('If the last digits turn into zeros', 'Excel keeps only 15 digits of a number. Longer codes must be typed as text; lost digits do not come back.'), 'LibreOffice and Google Sheets keep about 15 digits too.',
+  say='E+11 means: move the point 11 places to the right.', sheet='inventory-list', phrase='excel scientific notation turn off')
+A('stop-rounding', 'errors', 'Stop Excel From Rounding Numbers', 'The number is still complete, only the view is short. Click “Increase decimal” or make the column wider.', 'Click on the cell: the line at the top shows the full number.',
+  'B2 C2', (('Typed', 'n'), ('Really rounded', 'n', '=ROUND(A{r},2)'), ('Cut off', 'n', '=TRUNC(A{r},2)')), [(2.3456, '2.35', '2.34'), (7.999, 8, '7.99'), (0.125, '0.13', '0.12')],
+  ('Make the column wider.', 'Choose the format “Number” and set the decimals.', 'If a sum looks wrong by a cent, round every line with ROUND before you add up.'),
+  ('If a long code changes its last digits', 'Numbers keep 15 digits. Give the cell the format “Text” before you type the code.'), 'Works the same in all three programs.',
+  sheet='invoice-template', phrase='excel stop rounding')
+A('show-formulas', 'errors', 'Show All Formulas on a Sheet', 'Press Ctrl and the key left of the 1, or choose Formulas, Show formulas.', 'Press it again to go back to the results.',
+  'C2', (('Pieces', 'n'), ('Price', 'n'), ('Amount', 'n', '=A{r}*B{r}'), ('What stands in C', 't')), [(8, 40, 320, 'A2*B2'), (16, 3.5, 56, 'A3*B3')],
+  ('Press the keys, or use the menu.', 'Print this view if you want to keep the formulas on paper.', 'For one cell only use =FORMULATEXT(C2).'),
+  ('If a single cell keeps showing its formula', 'It has the format “Text” or an apostrophe in front. Choose “General”, click into the cell and press Enter.'), 'LibreOffice: View, Show formula. Google Sheets: View, Show, Formulas.',
+  sheet='break-even-analysis', phrase='excel show formulas')
+A('null-error', 'errors', '#NULL! Error', 'There is a space where a comma or a colon must be. Write =SUM(A2:A4), not =SUM(A2 A4).', 'A space between two ranges asks for the cells they share, and there are none.',
+  'C2 C3', (('One', 'n'), ('Two', 'n'), ('Right', 'n')), [(10, 5, ('=SUM(A2:A4)', 60, 'n')), (20, 6, ('=SUM(A2:A4,B2:B4)', 78, 'n')), (30, 7, None)],
+  ('Click on the cell and look for a space inside the brackets.', 'For “from … to” write a colon.', 'For two separate areas write a comma.'),
+  ('If there is no space', 'Look at the names of the areas. A sign may be missing between two of them, such as + or a comma.'), 'LibreOffice shows Err:508 or #NULL!, Google Sheets shows #ERROR! for the same slip.',
+  sheet='expense-report', phrase='excel null error')
+A('external-links', 'errors', 'Find and Remove Links to Other Files', 'Choose Data, Edit links (or Queries and connections, Workbook links). There you see each file and can break the link.', 'Breaking a link keeps the last value and removes the formula.',
+  '', (('What you see', 't'), ('What it means', 't')), [('A formula with [Prices.xlsx]', 'takes a value from another file'), ('Question when you open it', 'the other file may have changed'), ('#REF! in the cell', 'the file or the tab is gone')],
+  ('Save a copy of the file first.', 'Search for the sign [ with Ctrl and F, and look in formulas.', 'Copy the values over them, or choose “Break link”.'),
+  ('If the question comes back', 'A link can also hide in a name (Formulas, Name manager), in a chart or in a drop-down list.'), 'LibreOffice: Edit, Links to external files. Google Sheets uses IMPORTRANGE; delete the formula there.',
+  sheet='price-list', phrase='excel external links')

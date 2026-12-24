@@ -10212,6 +10212,30 @@
   "least": 44
  },
  {
+  "id": "ans-scientific-notation-1",
+  "page": "spreadsheet-help/scientific-notation",
+  "board": "budget",
+  "season": false,
+  "headline": "Stop 1.23E+11 in a Cell",
+  "title": "Stop 1.23E+11 in a Cell: short spreadsheet answer",
+  "description": "Give the cell the format “Number” without decimals, or make the column wider. For long codes choose the format “Text” before you type. E+11 means: move the point 11 places to the right. Mark the cells and choose “Number” with 0 decimals. The page has a small table and a sample file to download.",
+  "bytes": 81729,
+  "mark": "f9aaad31a386",
+  "least": 48
+ },
+ {
+  "id": "ans-scientific-notation-2",
+  "page": "spreadsheet-help/scientific-notation",
+  "board": "budget",
+  "season": false,
+  "headline": "If the last digits turn into zeros",
+  "title": "Stop 1.23E+11 in a Cell, step by step in a spreadsheet",
+  "description": "Mark the cells and choose “Number” with 0 decimals. For numbers on cards, parcels and goods choose “Text” first, then type them. When you open a CSV file, import the column as text. Longer codes must be typed as text; lost digits do not come back. Free answer with a sample file.",
+  "bytes": 87224,
+  "mark": "60a5e1a5c610",
+  "least": 44
+ },
+ {
   "id": "ans-week-number-1",
   "page": "spreadsheet-help/week-number",
   "board": "study-habits",
@@ -10332,6 +10356,30 @@
   "least": 48
  },
  {
+  "id": "ans-stop-rounding-1",
+  "page": "spreadsheet-help/stop-rounding",
+  "board": "budget",
+  "season": false,
+  "headline": "Stop From Rounding Numbers",
+  "title": "Stop From Rounding Numbers: short spreadsheet answer",
+  "description": "The number is still complete, only the view is short. Click “Increase decimal” or make the column wider. Click on the cell: the line at the top shows the full number. Make the column wider. The page has a small table and a sample file to download.",
+  "bytes": 90334,
+  "mark": "d7f1eb4258e0",
+  "least": 48
+ },
+ {
+  "id": "ans-stop-rounding-2",
+  "page": "spreadsheet-help/stop-rounding",
+  "board": "budget",
+  "season": false,
+  "headline": "If a long code changes its last digits",
+  "title": "Stop From Rounding Numbers, step by step in a spreadsheet",
+  "description": "Make the column wider. Choose the format “Number” and set the decimals. If a long code changes its last digits: Numbers keep 15 digits. Give the cell the format “Text” before you type the code. Free answer with a sample file.",
+  "bytes": 86425,
+  "mark": "5518c53edf57",
+  "least": 44
+ },
+ {
   "id": "ans-months-between-dates-1",
   "page": "spreadsheet-help/months-between-dates",
   "board": "study-habits",
@@ -10449,6 +10497,30 @@
   "description": "Copy the formula. The 50 must be larger than your longest word. Pull it down. For the first word use =LEFT(A2,FIND(\" \",A2&\" \")-1). If the cell stays empty: There is a space at the end of the text. Put TRIM around A2 inside the formula. Free answer with a sample file.",
   "bytes": 89209,
   "mark": "871160157596",
+  "least": 44
+ },
+ {
+  "id": "ans-show-formulas-1",
+  "page": "spreadsheet-help/show-formulas",
+  "board": "budget",
+  "season": false,
+  "headline": "Show All Formulas on a Sheet",
+  "title": "Show All Formulas on a Sheet: short spreadsheet answer",
+  "description": "Press Ctrl and the key left of the 1, or choose Formulas, Show formulas. Press it again to go back to the results. Press the keys, or use the menu. The page has a small table and a sample file to download.",
+  "bytes": 79224,
+  "mark": "95985ebf3883",
+  "least": 48
+ },
+ {
+  "id": "ans-show-formulas-2",
+  "page": "spreadsheet-help/show-formulas",
+  "board": "budget",
+  "season": false,
+  "headline": "If a single cell keeps showing its formula",
+  "title": "Show All Formulas on a Sheet, step by step in a spreadsheet",
+  "description": "Press the keys, or use the menu. Print this view if you want to keep the formulas on paper. For one cell only use =FORMULATEXT(C2). If a single cell keeps showing its formula: It has the format “Text” or an apostrophe in front. Choose “General”, click into the cell and press Enter. Free answer with a sample file.",
+  "bytes": 90753,
+  "mark": "66252afb9fee",
   "least": 44
  },
  {
@@ -10572,6 +10644,30 @@
   "least": 48
  },
  {
+  "id": "ans-null-error-1",
+  "page": "spreadsheet-help/null-error",
+  "board": "budget",
+  "season": false,
+  "headline": "The #NULL! error",
+  "title": "The #NULL! error: short spreadsheet answer",
+  "description": "There is a space where a comma or a colon must be. Write =SUM(A2:A4), not =SUM(A2 A4). A space between two ranges asks for the cells they share, and there are none. Click on the cell and look for a space inside the brackets. The page has a small table and a sample file to download.",
+  "bytes": 75709,
+  "mark": "44f73c62d9c7",
+  "least": 48
+ },
+ {
+  "id": "ans-null-error-2",
+  "page": "spreadsheet-help/null-error",
+  "board": "budget",
+  "season": false,
+  "headline": "If there is no space",
+  "title": "The #NULL! error, step by step in a spreadsheet",
+  "description": "Click on the cell and look for a space inside the brackets. For “from … to” write a colon. For two separate areas write a comma. If there is no space: Look at the names of the areas. A sign may be missing between two of them, such as + or a comma. Free answer with a sample file.",
+  "bytes": 87545,
+  "mark": "3beb3cd435f4",
+  "least": 44
+ },
+ {
   "id": "ans-count-dates-in-a-month-1",
   "page": "spreadsheet-help/count-dates-in-a-month",
   "board": "study-habits",
@@ -10690,6 +10786,30 @@
   "bytes": 87053,
   "mark": "f7a5244d395c",
   "least": 48
+ },
+ {
+  "id": "ans-external-links-1",
+  "page": "spreadsheet-help/external-links",
+  "board": "budget",
+  "season": false,
+  "headline": "Find and Remove Links to Other Files",
+  "title": "Find and Remove Links to Other Files: short spreadsheet answer",
+  "description": "Choose Data, Edit links (or Queries and connections, Workbook links). There you see each file and can break the link. Breaking a link keeps the last value and removes the formula. Save a copy of the file first. The page has a small table and a sample file to download.",
+  "bytes": 86633,
+  "mark": "e381493fb4d6",
+  "least": 48
+ },
+ {
+  "id": "ans-external-links-2",
+  "page": "spreadsheet-help/external-links",
+  "board": "budget",
+  "season": false,
+  "headline": "If the question comes back",
+  "title": "Find and Remove Links to Other Files, step by step in a spreadsheet",
+  "description": "Save a copy of the file first. Search for the sign [ with Ctrl and F, and look in formulas. Copy the values over them, or choose “Break link”. If the question comes back: A link can also hide in a name (Formulas, Name manager), in a chart or in a drop-down list. Free answer with a sample file.",
+  "bytes": 88272,
+  "mark": "eddaa59ae853",
+  "least": 44
  },
  {
   "id": "ans-overdue-dates-1",

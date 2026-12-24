@@ -308,6 +308,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel first monday of month |  | /spreadsheet-help/first-monday-of-month/ | https://www.bing.com/osjson.aspx?query=excel%20first%20monday%20of%20month |
 | excel calculate age in months |  | /spreadsheet-help/age-in-months/ | https://www.bing.com/osjson.aspx?query=excel%20calculate%20age%20in%20months |
 | excel median if |  | /spreadsheet-help/median-if/ | https://www.bing.com/osjson.aspx?query=excel%20median%20if |
+| excel scientific notation turn off |  | /spreadsheet-help/scientific-notation/ | https://www.bing.com/osjson.aspx?query=excel%20scientific%20notation |
+| excel stop rounding |  | /spreadsheet-help/stop-rounding/ | https://www.bing.com/osjson.aspx?query=excel%20stop%20rounding |
+| excel show formulas |  | /spreadsheet-help/show-formulas/ | https://www.bing.com/osjson.aspx?query=excel%20show%20formulas |
+| excel null error |  | /spreadsheet-help/null-error/ | https://www.bing.com/osjson.aspx?query=excel%20null%20error |
+| excel external links |  | /spreadsheet-help/external-links/ | https://www.bing.com/osjson.aspx?query=excel%20external%20links |
 
 ## Kept for the endless list
 
