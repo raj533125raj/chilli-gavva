@@ -41,7 +41,7 @@ def watch(db_path=None, now=None, client=None, send=None):
     rows = auto.records(db_path)
     sample_ids={r["aid"] for r in __import__("gumroad_samples").rows(db_path)}
     if client is None and (not auto.configured_token() or not auto.get('probe',{},db_path).get('ok')):
-        return deliver(db_path,rows,send)
+        return deliver(db_path,rows,send,now)
     client = client or Client(auto.configured_token())
     mapping = {r['product_id']:r for r in rows.values() if r['product_id']}
     try:
@@ -136,7 +136,7 @@ def watch(db_path=None, now=None, client=None, send=None):
         pass
     import sale_sources
     sale_sources.queue_evening(db_path, now)
-    return deliver(db_path,rows,send)
+    return deliver(db_path,rows,send,now)
 
 
 def sale_notice(title, sample=False, source='unknown', download=False):
@@ -181,7 +181,33 @@ def claim_first_sale(sale_id, db_path=None):
         return True
 
 
-def deliver(db_path,rows,send):
+MAYBE = '\n(Idi mundu kuda vachi undavachu; sale okkate.)'
+
+
+def _asked(send, text):
+    """(answer, maybe): maybe = Telegram may have shown the message although its answer got lost on the way."""
+    import telegram_diagnostics
+    def call(state):
+        before = state['errors']['timeout'] + state['errors']['invalid_response']
+        answer = send(text)
+        return answer, answer is False and state['errors']['timeout'] + state['errors']['invalid_response'] > before
+    state = telegram_diagnostics._current.get()
+    if state is not None:
+        return call(state)
+    with telegram_diagnostics.session() as state:
+        return call(state)
+
+
+def _telegram_works_since(stamp, db_path):
+    """True when another message was surely delivered after this moment."""
+    with auto.connect(db_path) as conn:
+        try:
+            return conn.execute('SELECT 1 FROM message_sends WHERE delivered=1 AND ts>? LIMIT 1', (stamp,)).fetchone() is not None
+        except sqlite3.Error:
+            return False
+
+
+def deliver(db_path,rows,send,now=None):
     import sale_sources
     sale_sources.queue_evening(db_path)
     with auto.connect(db_path) as conn:
@@ -189,9 +215,12 @@ def deliver(db_path,rows,send):
         pending=conn.execute('SELECT sale_id,aid FROM gumroad_sales WHERE active=1 AND notified=0 ORDER BY ts,sale_id').fetchall()
     sample_ids={r["aid"] for r in __import__("gumroad_samples").rows(db_path)}
     delivered=0
+    maybe=auto.get('sales_maybe_told',{},db_path)
     for sid,aid in pending:
         row=rows.get(aid)
         if not row:continue
+        # An uncertain message is not repeated every day: it waits until Telegram surely works, then comes once more, marked.
+        if sid in maybe and not _telegram_works_since(maybe[sid],db_path):continue
         try:
             with auto.connect(db_path) as conn:
                 schema(conn)
@@ -202,10 +231,14 @@ def deliver(db_path,rows,send):
             like = money_card.after_first_sale(aid, row['title'], db_path) if first else ()
             text = first_sale_notice(row['title'], source, like) if first else sale_notice(
                 row['title'], aid in sample_ids, source, bool(attribution and not attribution[1]))
-            sent=send(text)
+            sent,unsure=_asked(send,text.replace('\nNext:',MAYBE+'\nNext:',1) if sid in maybe else text)
         except Exception:
             continue
+        if unsure:
+            maybe[sid]=(now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).isoformat()
+            auto.put('sales_maybe_told',maybe,db_path)
         if sent is False:continue
+        if maybe.pop(sid,None):auto.put('sales_maybe_told',maybe,db_path)
         with auto.connect(db_path) as conn:
             conn.execute('UPDATE gumroad_sales SET notified=1 WHERE sale_id=?',(sid,))
             if first:
