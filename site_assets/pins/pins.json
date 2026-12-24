@@ -1972,11 +1972,11 @@
   "page": "tools/calendar-2027-maker",
   "board": "calendars-2027",
   "season": true,
-  "headline": "Your own 2027 calendar page",
-  "title": "2027 calendar maker: print any month with your dates",
+  "headline": "Any month of 2027, your title",
+  "title": "2027 calendar maker: print any month you need",
   "description": "Pick a month or the whole year, choose Sunday or Monday as the first day, and print. Large boxes leave room for your notes. Pick a month, Sunday or Monday start, and print. It runs in the page, with no sign-up.",
-  "bytes": 72041,
-  "mark": "80053ca306cd",
+  "bytes": 70929,
+  "mark": "f920da36d459",
   "least": 48
  },
  {
@@ -1984,11 +1984,11 @@
   "page": "tools/calendar-2027-maker",
   "board": "calendars-2027",
   "season": true,
-  "headline": "Type your dates, then print",
-  "title": "How to make a calendar with birthdays on it",
+  "headline": "Pick a month, press print",
+  "title": "How to add birthdays and bills to a printed calendar",
   "description": "Pick the month and the first day of the week. Press print and choose landscape if you want wide boxes. Write birthdays, bills and school dates first. Print the next month on the last Sunday. The free tool does the sum.",
-  "bytes": 84285,
-  "mark": "6ac591743f7d",
+  "bytes": 83219,
+  "mark": "58081552e92c",
   "least": 44
  },
  {
@@ -1996,11 +1996,371 @@
   "page": "tools/calendar-2027-maker",
   "board": "calendars-2027",
   "season": true,
-  "headline": "Any month, your week start",
-  "title": "Printable calendar with your own events",
+  "headline": "Sunday or Monday? You choose",
+  "title": "Make a 2027 month calendar with a Monday start",
   "description": "Which day does 2027 start on? 1 January 2027 is a Friday. Is 2027 a leap year? No. February 2027 has 28 days. Can I print it on A4 and Letter? Yes. The table fits the paper you choose in the print window. Most calendars in the United States start on Sunday. Most of Europe starts on Monday. If you share a calendar with someone, choose the same start as their phone, so nobody reads the wrong column. Try the free 2027 calendar maker page.",
-  "bytes": 86757,
-  "mark": "f96e9b978b37",
+  "bytes": 90185,
+  "mark": "c8df5ecaeb84",
+  "least": 44
+ },
+ {
+  "id": "tool-bill-calendar-maker-1",
+  "page": "tools/bill-calendar-maker",
+  "board": "budget",
+  "season": true,
+  "headline": "Which payday pays which bill?",
+  "title": "Bill calendar maker with due dates and paydays",
+  "description": "Type each bill with its due day and your two paydays. The maker writes the bills on a calendar page and adds up what each payday has to cover. Your bills on a month page, next to your paydays. It runs in the page, with no sign-up.",
+  "bytes": 90245,
+  "mark": "674c7399ff41",
+  "least": 48
+ },
+ {
+  "id": "tool-bill-calendar-maker-2",
+  "page": "tools/bill-calendar-maker",
+  "board": "budget",
+  "season": true,
+  "headline": "Bills on a calendar page",
+  "title": "How to make a bill payment calendar",
+  "description": "Look at the bank records of two months and type each bill once. Type your paydays. Write 0 if you have only one. Print the page and tick a bill when it has left your account. Change the month and print the next page. The free tool does the sum.",
+  "bytes": 83757,
+  "mark": "a78ad43a6cb2",
+  "least": 44
+ },
+ {
+  "id": "tool-bill-calendar-maker-3",
+  "page": "tools/bill-calendar-maker",
+  "board": "budget",
+  "season": true,
+  "headline": "What about a bill on day 31?",
+  "title": "Monthly bill calendar: questions and answers",
+  "description": "Are my bills saved? No. Everything stays inside this page. Print it or save it as a PDF from the print window. What about a bill on day 31? In a shorter month it is counted on the last day. Can I use it for yearly bills? Yes. Type the bill only when you print the month in which it is due. The maker writes each bill a few days before its due day, because a payment can take time. Try the free bill calendar maker page.",
+  "bytes": 85081,
+  "mark": "a5b6c1fac8c4",
+  "least": 44
+ },
+ {
+  "id": "tool-no-spend-month-tracker-1",
+  "page": "tools/no-spend-month-tracker",
+  "board": "debt-savings",
+  "season": true,
+  "headline": "Your rules, 31 boxes",
+  "title": "No-spend month tracker printable with your rules",
+  "description": "Write your own rules, pick the month, and print a page with a box for each day. Cross out every day without a purchase from your pause list. Your rules and a box for each day, on one page. It runs in the page, with no sign-up.",
+  "bytes": 84784,
+  "mark": "adc4a601c584",
+  "least": 48
+ },
+ {
+  "id": "tool-no-spend-month-tracker-2",
+  "page": "tools/no-spend-month-tracker",
+  "board": "debt-savings",
+  "season": true,
+  "headline": "Four steps to a no-spend month",
+  "title": "How to do a no-spend month",
+  "description": "Write your rules before the first day. Print the page and put it where you see it in the evening. Cross out each day without a paused purchase. On other days write one word about what happened. The free tool does the sum.",
+  "bytes": 83171,
+  "mark": "49e2f9a9d081",
+  "least": 44
+ },
+ {
+  "id": "tool-no-spend-month-tracker-3",
+  "page": "tools/no-spend-month-tracker",
+  "board": "debt-savings",
+  "season": true,
+  "headline": "Do groceries count?",
+  "title": "No-spend January: what is allowed?",
+  "description": "Do groceries count? That is your rule. Most people allow food at home and pause takeaway. What if I slip? Leave the box open, write one word, and go on the next day. Can I begin in the middle of a month? Yes. Print two months and draw a line at your first day. There is no official list for a no-spend month, so your own list is the right one. Keep the pause list short. Try the free no-spend month tracker page.",
+  "bytes": 89512,
+  "mark": "26fb7cd0e0e7",
+  "least": 44
+ },
+ {
+  "id": "tool-meal-plan-maker-1",
+  "page": "tools/meal-plan-maker",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Seven dinners, one list",
+  "title": "Weekly meal planner with shopping list to print",
+  "description": "Type a dinner for each day and what you still have to buy. The maker puts equal things together and sorts the list the way you walk through a shop. Seven dinners and one sorted shopping list. It runs in the page, with no sign-up.",
+  "bytes": 81796,
+  "mark": "5b216e75f7de",
+  "least": 48
+ },
+ {
+  "id": "tool-meal-plan-maker-2",
+  "page": "tools/meal-plan-maker",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Look in the fridge first",
+  "title": "How to plan dinners for a week",
+  "description": "Mark the busy evenings and give them the quickest dinners. Look into the fridge first, then type what is missing. Print the page, or take a picture of the list. Keep the page. Next month you can use the week again. The free tool does the sum.",
+  "bytes": 83665,
+  "mark": "972d8e0af0a9",
+  "least": 44
+ },
+ {
+  "id": "tool-meal-plan-maker-3",
+  "page": "tools/meal-plan-maker",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Five planned dinners are enough",
+  "title": "Meal planning for beginners: keep it small",
+  "description": "Does it count amounts? It counts how often a thing is written. Add the amount yourself, for example 500 g rice. Does it give advice about food? No. It sorts what you type. For a special diet, follow the advice you were given. Is my plan saved? No. Print it or save it as a PDF from the print window. Five planned dinners are enough for most weeks. Leave two evenings open for leftovers. Try the free meal plan maker page.",
+  "bytes": 91489,
+  "mark": "ef33561dc1f7",
+  "least": 44
+ },
+ {
+  "id": "tool-chore-chart-maker-1",
+  "page": "tools/chore-chart-maker",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Whose turn is it?",
+  "title": "Family chore chart maker with weekly turns",
+  "description": "Type who lives with you and which jobs there are. The names move on by one every week, so that everybody gets every job once. Jobs, days and names that change every week. It runs in the page, with no sign-up.",
+  "bytes": 77490,
+  "mark": "e1e524240cf0",
+  "least": 48
+ },
+ {
+  "id": "tool-chore-chart-maker-2",
+  "page": "tools/chore-chart-maker",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Every job, a day and a name",
+  "title": "How to set up a chore chart at home",
+  "description": "Walk through the home and write every job. Give each job a day, or write every day. Print the chart and put it on the fridge. Look at it together on Sunday and swap what does not fit. The free tool does the sum.",
+  "bytes": 91465,
+  "mark": "044e867484d9",
+  "least": 44
+ },
+ {
+  "id": "tool-chore-chart-maker-3",
+  "page": "tools/chore-chart-maker",
+  "board": "study-habits",
+  "season": false,
+  "headline": "One person gets fewer turns?",
+  "title": "Rotating chore chart: questions and answers",
+  "description": "Can one person get fewer turns? Yes. Write the other names twice, for example Ana, Ben, Ana, Mia. How many jobs fit? Eight on one page. Put small jobs together, such as bins and table. What comes after the last week? Begin with week 1 again, or print a new page. With as many weeks as people, everybody does each job once. Small children can do a part of a job with you. Try the free chore chart maker page.",
+  "bytes": 84043,
+  "mark": "631dd240fdc3",
+  "least": 44
+ },
+ {
+  "id": "tool-savings-challenge-maker-1",
+  "page": "tools/savings-challenge-maker",
+  "board": "debt-savings",
+  "season": true,
+  "headline": "Your goal, your number of weeks",
+  "title": "Savings challenge maker for any goal",
+  "description": "The 52-week challenge has one fixed total. Here you choose the total and the number of steps, and the maker works out the amount for each one. Type a goal and get an amount for each step. It runs in the page, with no sign-up.",
+  "bytes": 89963,
+  "mark": "62bec2d17514",
+  "least": 48
+ },
+ {
+  "id": "tool-savings-challenge-maker-2",
+  "page": "tools/savings-challenge-maker",
+  "board": "debt-savings",
+  "season": true,
+  "headline": "Look at the largest step first",
+  "title": "How to make your own savings challenge",
+  "description": "Type the goal and the number of steps. Look at the largest step first. Is it possible in that month? Print the chart and cross out each step. If a step is too large, use more steps or equal ones. The free tool does the sum.",
+  "bytes": 81418,
+  "mark": "2c2d66d2e11d",
+  "least": 44
+ },
+ {
+  "id": "tool-savings-challenge-maker-3",
+  "page": "tools/savings-challenge-maker",
+  "board": "debt-savings",
+  "season": true,
+  "headline": "Skipped a step? Do it later",
+  "title": "26 week or 52 week savings challenge?",
+  "description": "Which currency does it use? None. Type plain numbers in your own currency. What if I skip a step? Leave it open and do it later. The total is the same when every step is crossed out. Is this advice about money? No. It is a calculation. Whether you save and how much is your own choice. Rising steps are easy at the start and heavy at the end. Falling steps are the other way round. Equal steps are the least exciting and the easiest to plan. Try the free savings challenge maker page.",
+  "bytes": 88920,
+  "mark": "bb5d891abaed",
+  "least": 44
+ },
+ {
+  "id": "tool-invoice-number-helper-1",
+  "page": "tools/invoice-number-helper",
+  "board": "small-business",
+  "season": false,
+  "headline": "What comes after 2027-001?",
+  "title": "Invoice number generator with due dates",
+  "description": "Type the start of your invoice numbers, the next number and the days to pay. You get a list of the next invoices for your records. The next invoice numbers and their due dates. It runs in the page, with no sign-up.",
+  "bytes": 86206,
+  "mark": "5f6be2b6a2a1",
+  "least": 48
+ },
+ {
+  "id": "tool-invoice-number-helper-2",
+  "page": "tools/invoice-number-helper",
+  "board": "small-business",
+  "season": false,
+  "headline": "Use each number only once",
+  "title": "How to number your invoices",
+  "description": "Look up the last number you used and type the next one. Type the days to pay that you agreed with the client. Copy the list into your own records. Use each number once, also when an invoice is cancelled. The free tool does the sum.",
+  "bytes": 83500,
+  "mark": "cad6fea0ad04",
+  "least": 44
+ },
+ {
+  "id": "tool-invoice-number-helper-3",
+  "page": "tools/invoice-number-helper",
+  "board": "small-business",
+  "season": false,
+  "headline": "Letters in the number?",
+  "title": "Invoice number format: questions and answers",
+  "description": "Does the tool remember my last number? No. Nothing is saved. Keep the list in your own file. Can I use letters? Yes. Write them in the start of the number, for example ACME-2027-. What if the due day is a weekend? The list shows the weekday. Our invoice due date tool can move it to Monday. A year and a running number are enough for most people who work alone. Some countries have their own rules for invoice numbers. Try the free invoice number and due date page.",
+  "bytes": 82436,
+  "mark": "9b76bb9c9b4e",
+  "least": 44
+ },
+ {
+  "id": "tool-exam-countdown-plan-1",
+  "page": "tools/exam-countdown-plan",
+  "board": "study-habits",
+  "season": false,
+  "headline": "A topic for each day until the exam",
+  "title": "Exam study planner by day, free to print",
+  "description": "Type the day of the exam, your topics and the days on which you can study. The plan goes through the topics in turns and keeps the last days for old papers. Your topics spread over the days that are left. It runs in the page, with no sign-up.",
+  "bytes": 84958,
+  "mark": "636dca2e277d",
+  "least": 48
+ },
+ {
+  "id": "tool-exam-countdown-plan-2",
+  "page": "tools/exam-countdown-plan",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Hardest topics first",
+  "title": "How to spread topics before an exam",
+  "description": "Write the hardest topics first. They get the freshest days. Pick only the days on which you can really study. Print the plan and cross out each day. After a missed day, type today as the first study day and print again. The free tool does the sum.",
+  "bytes": 82711,
+  "mark": "7d5625411eaa",
+  "least": 44
+ },
+ {
+  "id": "tool-exam-countdown-plan-3",
+  "page": "tools/exam-countdown-plan",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Two exams? Make two plans",
+  "title": "How to plan for two exams at the same time",
+  "description": "How long is one block? Many students use 25 to 50 minutes with a short break. Can I plan two exams? Make one plan for each and give each its own weekdays. Does the page remember my topics? No. Print the plan or save it as a PDF from the print window. In the first round you learn a topic, in the second you answer questions about it, and after that you repeat. One empty block a week makes the plan easier to keep, so leave one weekday out. Try the free exam countdown plan page.",
+  "bytes": 84317,
+  "mark": "796d618596c9",
+  "least": 44
+ },
+ {
+  "id": "tool-weekly-schedule-maker-1",
+  "page": "tools/weekly-schedule-maker",
+  "board": "study-habits",
+  "season": true,
+  "headline": "Your real week on one page",
+  "title": "Weekly schedule maker by the hour, printable",
+  "description": "Type your fixed hours first, then meals, then two or three tasks. The maker draws the week by the hour and shows where two things meet. Your fixed hours and tasks in one weekly page. It runs in the page, with no sign-up.",
+  "bytes": 89728,
+  "mark": "90ef7125eb30",
+  "least": 48
+ },
+ {
+  "id": "tool-weekly-schedule-maker-2",
+  "page": "tools/weekly-schedule-maker",
+  "board": "study-habits",
+  "season": true,
+  "headline": "Fixed hours first",
+  "title": "How to make a weekly schedule",
+  "description": "Write the fixed hours first, with the way there and back. Add meals, and only then two or three tasks. Look at the empty places. A third of your free time should stay empty. Print the page and look at it again on Sunday. The free tool does the sum.",
+  "bytes": 89558,
+  "mark": "d5bb1e93f30f",
+  "least": 44
+ },
+ {
+  "id": "tool-weekly-schedule-maker-3",
+  "page": "tools/weekly-schedule-maker",
+  "board": "study-habits",
+  "season": true,
+  "headline": "Night shift? Write two lines",
+  "title": "Weekly schedule template for shifts and school",
+  "description": "Can I plan a night shift? Write it in two lines: one until 24:00 and one from 0:00 on the next day. How do I print only the week? Press the print button. The form and the text are left out on paper. Is my week saved? No. Print it or save it as a PDF from the print window. You can write days as Mon-Fri, Tue Thu or every day, and times as 9:00, 17.30 or 5 pm. The page shows a thing in every hour that it touches, so half hours fill the whole box. Try the free weekly schedule maker page.",
+  "bytes": 83301,
+  "mark": "d3b3990257bb",
+  "least": 44
+ },
+ {
+  "id": "kit-1",
+  "page": "january-kit",
+  "board": "study-habits",
+  "season": true,
+  "headline": "Five free pages for January",
+  "title": "Free January printables: calendar, budget, habits, bills, goal",
+  "description": "Five free one-page printables for January in one ZIP: 2027 calendar, monthly budget, habit grid, bill list and goal page. A4 or US Letter. Free for personal use.",
+  "bytes": 88916,
+  "mark": "9114eed1ff03",
+  "least": 48
+ },
+ {
+  "id": "kit-2",
+  "page": "january-kit",
+  "board": "budget",
+  "season": true,
+  "headline": "What to do in week one",
+  "title": "New year reset checklist with five free printables",
+  "description": "Mark birthdays, school breaks and renewals. Write the plan for January, then the real numbers next to it. Choose two habits, not twelve. Write every bill once with its due day. One goal, the first small step and a date to look again. All five pages come in one free download. Free for personal use.",
+  "bytes": 85178,
+  "mark": "c988b69175ca",
+  "least": 44
+ },
+ {
+  "id": "kit-3",
+  "page": "january-kit",
+  "board": "calendars-2027",
+  "season": true,
+  "headline": "Calendar plus four helpers",
+  "title": "Free printable planner kit for January 2027",
+  "description": "Print the 2027 calendar and one other page today. The rest of the kit can wait: a budget page, a habit grid, a bill list and a goal page. Can I use it after January? Yes. Only the calendar has dates. The other four pages work in any month. Free for personal use.",
+  "bytes": 91891,
+  "mark": "a0b91a5275bd",
+  "least": 44
+ },
+ {
+  "id": "next-2028-1",
+  "page": "calendar-2028",
+  "board": "calendars-2027",
+  "season": false,
+  "headline": "2028 on one page",
+  "title": "2028 calendar printable, whole year on one page",
+  "description": "Free 2028 calendar to print: the whole year on one page or one month a page. Sunday or Monday start, A4 and US Letter, no sign-up. 2028 has 366 days, because it is a leap year. It starts on a Saturday and ends on a Sunday. The extra day, 29 February, is a Tuesday. Free for personal use.",
+  "bytes": 101317,
+  "mark": "1395cc4a84b1",
+  "least": 48
+ },
+ {
+  "id": "next-2028-2",
+  "page": "calendar-2028",
+  "board": "calendars-2027",
+  "season": false,
+  "headline": "2028 has a 29 February",
+  "title": "Printable monthly calendar 2028 with Monday start",
+  "description": "Twelve pages in one free file, one for each month of 2028. The leap day is a Tuesday. Mark birthdays, weddings and school breaks first, and leave the rest open. A4 and US Letter. Free for personal use.",
+  "bytes": 70271,
+  "mark": "cffcd01503ca",
+  "least": 44
+ },
+ {
+  "id": "next-2028-3",
+  "page": "calendar-2028",
+  "board": "calendars-2027",
+  "season": false,
+  "headline": "Planning next year already?",
+  "title": "2028 planning calendar: what to write in first",
+  "description": "Weddings, trips and contracts are often fixed a year ahead. Print the month you need and write them in with a pencil. Then add the bills that come once a year. Free to download and print. Free for personal use.",
+  "bytes": 76950,
+  "mark": "06280b7ab10c",
   "least": 44
  },
  {
@@ -2011,8 +2371,8 @@
   "headline": "Start with one normal month",
   "title": "Budget for beginners: free sheets and calculators",
   "description": "Plan a month of money on one page: free budget tools, printable sheets and spreadsheets, with a simple way to begin. A budget is a plan for money you already have or expect. It does not have to be clever. It has to be short enough that you look at it again next week. Everything on the page is free to use.",
-  "bytes": 86407,
-  "mark": "231ed02e0855",
+  "bytes": 87499,
+  "mark": "5ede710182aa",
   "least": 48
  },
  {
@@ -2023,8 +2383,8 @@
   "headline": "The bills that come once a year",
   "title": "How to budget for bills that come once a year",
   "description": "Insurance, school costs, gifts and repairs break many budgets because they are not in a normal month. Write them in a list with the month they are due, divide each by the months that are left, and set that part aside. The sinking fund calculator on this page does the sum for a whole list. More on the page.",
-  "bytes": 88123,
-  "mark": "a21cba043f22",
+  "bytes": 87165,
+  "mark": "abc547975493",
   "least": 44
  },
  {
@@ -2035,8 +2395,8 @@
   "headline": "Paper or spreadsheet",
   "title": "Money: paper or spreadsheet?",
   "description": "Paper is good for starting and for a shared kitchen wall. A spreadsheet is better when you want totals by themselves, several months side by side, or a list with many lines. You can begin with a free page here and move on when it gets too small. The files do not connect to a bank, and nothing here is financial advice. Free guide.",
-  "bytes": 88606,
-  "mark": "78c44eb3303a",
+  "bytes": 89479,
+  "mark": "2d51304d4307",
   "least": 44
  },
  {
@@ -2119,8 +2479,8 @@
   "headline": "Know what an hour must bring in",
   "title": "Small business templates and free invoice tools",
   "description": "Free invoice and hourly rate tools and simple spreadsheets for freelancers and small shops: orders, clients, stock and costs. Running a small business alone or with a few people means that the office work happens in the gaps. Short lists that are always up to date are worth more than a big system nobody opens. Everything on the page is free to use.",
-  "bytes": 89234,
-  "mark": "2326d7a7a2ce",
+  "bytes": 89130,
+  "mark": "6a3751f41a08",
   "least": 48
  },
  {
@@ -2155,8 +2515,8 @@
   "headline": "Count backwards from the exam",
   "title": "Student planner printables and free study tools",
   "description": "Plan a study week that you can keep: free study hours planner, timetable maker, printable pages and trackers for students. Most study plans fail because they are too full. A good one starts with the time you really have and leaves some of it empty. Everything on the page is free to use.",
-  "bytes": 88322,
-  "mark": "778bdcbe6ed3",
+  "bytes": 89955,
+  "mark": "0f8587d04b51",
   "least": 48
  },
  {
@@ -2167,8 +2527,8 @@
   "headline": "Fixed things go in first",
   "title": "How to plan a study week that works",
   "description": "Lessons, work, sport and travel are already decided. Put them in the timetable first and look at what is left. Two or three study blocks a day are plenty for most weeks. Give each block one subject and one topic, so that you do not spend its first ten minutes choosing. Change the subject between blocks. The timetable maker spreads your subjects evenly over the week, and you can move them around afterwards. More on the page.",
-  "bytes": 88138,
-  "mark": "645688995bc9",
+  "bytes": 86516,
+  "mark": "579d07907b39",
   "least": 44
  },
  {
@@ -2179,8 +2539,8 @@
   "headline": "Keep track of the rest of student life",
   "title": "Students: keep track of the rest of student life",
   "description": "Deadlines, books to give back and money for the month need a place too. One list for deadlines and one for costs is enough. Look at both on the same day each week, for example on Sunday evening, when you plan the next timetable. A plan is only a tool and does not promise a grade. If a week goes wrong, start a new page. Free guide.",
-  "bytes": 91094,
-  "mark": "72270bd2bba5",
+  "bytes": 86516,
+  "mark": "0196942a4b63",
   "least": 44
  },
  {
@@ -2191,8 +2551,8 @@
   "headline": "Set up 2027 in one hour",
   "title": "2027 planner printables, calendars and habit pages",
   "description": "Set up 2027 in an hour: a free calendar maker, one-page printables for weeks, goals and habits, and dated planners. A new year is a good reason for a fresh page, but a planner is only useful in the weeks after January. Choose a small set of pages and use them often. Everything on the page is free to use.",
-  "bytes": 83365,
-  "mark": "5b671f12d751",
+  "bytes": 85955,
+  "mark": "962d716d5f5a",
   "least": 48
  },
  {
@@ -2203,8 +2563,8 @@
   "headline": "Plan by the week, not the hour",
   "title": "How to set up a planner for the new year",
   "description": "A plan by the hour breaks with the first phone call. A week has more room. Choose three things that count, give each of them a day, and leave at least one evening empty. The one-page week planner has a box for everything that can wait until later, which helps to keep the days short. More on the page.",
-  "bytes": 89728,
-  "mark": "797f71b229a5",
+  "bytes": 87855,
+  "mark": "39baab15d085",
   "least": 44
  },
  {
@@ -2215,8 +2575,44 @@
   "headline": "Dated or undated",
   "title": "Planners: dated or undated?",
   "description": "A dated planner is ready to use and easy to look back at, but skipped weeks stay empty. Undated pages can be printed whenever you need them. Many people use both: a dated calendar for appointments and loose pages for weeks, goals and habits. A4 and US Letter pages also fit into a simple ring binder, so you can take out what you no longer need. Free guide.",
-  "bytes": 90197,
-  "mark": "0a8f76e3e88e",
+  "bytes": 91356,
+  "mark": "6f3f9ddbcb20",
+  "least": 44
+ },
+ {
+  "id": "guide-52-week-savings-challenge-amounts-1",
+  "page": "blog/52-week-savings-challenge-amounts",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "52-Week Savings Challenge",
+  "title": "52-Week Savings Challenge: The Amount for Every Week",
+  "description": "Week 1 is 1, week 2 is 2, and week 52 is 52: 1,378 in total. See the quarters, the reverse order and a version for every second week. In the usual 52-week challenge you put aside 1 in week one, 2 in week two, and so on up to 52. After a year the total is 1,378 in your own currency. Read the free guide.",
+  "bytes": 89485,
+  "mark": "269f756feece",
+  "least": 48
+ },
+ {
+  "id": "guide-52-week-savings-challenge-amounts-2",
+  "page": "blog/52-week-savings-challenge-amounts",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "1 in week one, 52 in the last",
+  "title": "52-Week Savings Challenge Table: Total and Quarters",
+  "description": "The short version: the four quarters; the reverse order; every second week; the mixed order; when the steps are too large. The start is easy and the end is heavy. This is how the total is spread: The last quarter is more than the first two together. If you begin in January, those weeks fall in autumn and before the holidays. Open the guide for the details.",
+  "bytes": 70549,
+  "mark": "9093521525fd",
+  "least": 44
+ },
+ {
+  "id": "guide-52-week-savings-challenge-amounts-3",
+  "page": "blog/52-week-savings-challenge-amounts",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "Start big, end small",
+  "title": "Reverse 52-Week Savings Challenge: Largest Weeks First",
+  "description": "When the steps are too large. Use half of every number. The total is then 689. Or choose one fixed amount for every week: 1,378 divided by 52 is 26.50. In the usual 52-week challenge you put aside 1 in week one, 2 in week two, and so on up to 52. After a year the total is 1,378 in your own currency. From our free guide.",
+  "bytes": 82933,
+  "mark": "199523ee20c9",
   "least": 44
  },
  {
@@ -2224,11 +2620,11 @@
   "page": "blog/does-your-resume-match-the-job-ad",
   "board": "job-search",
   "season": false,
-  "headline": "Does Your Resume Match the Job Ad? A Keyword Check",
-  "title": "Does Your Resume Match the Job Ad? A Keyword Check",
+  "headline": "Which Words From the Job Ad Belong in Your Resume?",
+  "title": "Which Words From the Job Ad Belong in Your Resume?",
   "description": "Compare your resume with a job ad in ten minutes: find the words that matter, add only what is true and keep the layout plain. You found a job that fits, but your resume uses other words than the ad. A reader with little time may not see the connection. A keyword check takes about ten minutes and makes it clear. Read the free guide.",
-  "bytes": 99214,
-  "mark": "bb32434632e1",
+  "bytes": 98344,
+  "mark": "d64a79cc59ad",
   "least": 48
  },
  {
@@ -2239,8 +2635,8 @@
   "headline": "Mark the words in the ad first",
   "title": "Resume keywords: find them in the job ad in 10 minutes",
   "description": "The short version: mark the words that describe the work; compare it with your resume; add only what is true. Read the ad with a pen. Mark tools, tasks and skills, such as scheduling, reports, spreadsheets or customer calls. Leave out words like dynamic or motivated. Open the guide for the details.",
-  "bytes": 76489,
-  "mark": "097c38718a32",
+  "bytes": 75793,
+  "mark": "7bd7b1b35715",
   "least": 44
  },
  {
@@ -2263,8 +2659,8 @@
   "headline": "Event Budget Spreadsheet for Freelance Planners",
   "title": "Event Budget Spreadsheet for Freelance Planners",
   "description": "How freelance event planners can build a simple budget sheet: list vendors, record quotes and contacts, and keep one clear record for every event. Freelance event planners juggle many vendors at once. A caterer, a venue, a photographer, a florist, and a sound team each send quotes, invoices, and reminders. Without one place for the details, a small event can quickly become hard to manage. A simple event budget spreadsheet keeps the main facts in one file. Read the free guide.",
-  "bytes": 102310,
-  "mark": "09552990682f",
+  "bytes": 101957,
+  "mark": "26e1581760a5",
   "least": 48
  },
  {
@@ -2275,8 +2671,8 @@
   "headline": "One file for each event",
   "title": "Event budget template: what goes in each part",
   "description": "The short version: set the total budget; list every vendor; compare quotes by category; track what is confirmed; add a running total; keep contact details in one place. Write it at the top of the sheet. Then add a line for your own fee, if that is part of the plan, so the remaining budget is clear. Keep the total in one cell so you can refer to it later. Open the guide for the details.",
-  "bytes": 80155,
-  "mark": "12570ee2435b",
+  "bytes": 80712,
+  "mark": "9b06aff70e6a",
   "least": 44
  },
  {
@@ -2287,8 +2683,8 @@
   "headline": "Mixed events, lost deposits",
   "title": "Event budget mistakes planners make",
   "description": "Common mistakes. Mixing several events in one file. Recording quotes but not what they include. Forgetting deposit dates. Keeping contacts in phone messages instead of the sheet. A clear vendor list makes planning calmer. You always know what is booked, what it costs, and who to call. From our free guide.",
-  "bytes": 90759,
-  "mark": "472c810f4ec6",
+  "bytes": 83977,
+  "mark": "1564b54e8de3",
   "least": 44
  },
  {
@@ -2299,8 +2695,8 @@
   "headline": "Family Budget Spreadsheet for Beginners",
   "title": "Family Budget Spreadsheet for Beginners: A Simple Starter Guide",
   "description": "Learn how to build a simple family budget spreadsheet step by step: set shared goals, list income, sort spending into categories and review it each month. You do not need to be a spreadsheet expert to start. You need a few columns, a short list of categories, and a regular time to update the numbers. This guide walks through a basic setup. It is general information about organizing household numbers. It is not financial advice. Read the free guide.",
-  "bytes": 94413,
-  "mark": "4ecf3e384a3c",
+  "bytes": 93407,
+  "mark": "6e255752df06",
   "least": 48
  },
  {
@@ -2311,8 +2707,8 @@
   "headline": "Agree on the goal, then list the income",
   "title": "How to start a family budget, step by step",
   "description": "The short version: agree on goals as a family; list all income first; pick simple categories; log spending on a schedule; do a monthly review. Before you open a spreadsheet, talk about what the family wants. Short-term goals might be paying for a school trip or keeping a small cash cushion for surprise costs. Long-term goals might be a car or a home repair fund. Open the guide for the details.",
-  "bytes": 82188,
-  "mark": "eef33482d882",
+  "bytes": 80768,
+  "mark": "a57f416fd280",
   "least": 44
  },
  {
@@ -2323,8 +2719,8 @@
   "headline": "The costs every family budget forgets",
   "title": "Beginner budget mistakes and how to fix them",
   "description": "Common beginner mistakes. Forgetting irregular costs. Car registration, yearly school fees, and gifts come once or twice a year. Add a row for each one and divide the yearly cost by 12 to get a monthly amount. Making too many categories. If entering data feels like a job, you will stop. Merge small categories. Skipping a month. Then trying to rebuild it all at once is tiring. Just start again from the current week. Treating the plan as fixed. From our free guide.",
-  "bytes": 89204,
-  "mark": "665754cf7194",
+  "bytes": 90344,
+  "mark": "20b3259f71fe",
   "least": 44
  },
  {
@@ -2335,8 +2731,8 @@
   "headline": "Freelance Invoice Tracker Spreadsheet",
   "title": "Freelance Invoice Tracker Spreadsheet: What to Track and Why",
   "description": "What a freelance invoice tracker needs: invoice number, client, amount, dates sent and paid, and status. How to build a simple one or pick the right tool. Freelancers often know who owes them money, but not exactly how much, or for how long. An invoice tracker is a simple sheet that keeps every invoice in one list. When you can see what is paid, what is due, and what is late, follow-ups become easier and less awkward. This guide explains what a tracker needs. Read the free guide.",
-  "bytes": 96946,
-  "mark": "031ca6e10820",
+  "bytes": 96817,
+  "mark": "8057aa74552e",
   "least": 48
  },
  {
@@ -2371,8 +2767,8 @@
   "headline": "A freelancer checklist for keeping records each quarter",
   "title": "A freelancer checklist for keeping records each quarter",
   "description": "A quarterly checklist for invoices sent, payments received and expense receipts. Record keeping only, not tax advice. A quarter is three months. Many freelancers group their records by quarter, so papers are easier to find later. This checklist is a simple list of what to keep each time. It is a record-keeping tool, not tax advice. Please check with a tax adviser in your country about what you must report and when. Read the free guide.",
-  "bytes": 88647,
-  "mark": "6dc630260ed2",
+  "bytes": 88474,
+  "mark": "9a346ac443e2",
   "least": 48
  },
  {
@@ -2400,6 +2796,78 @@
   "least": 44
  },
  {
+  "id": "guide-habit-ideas-that-fit-a-yes-or-no-box-1",
+  "page": "blog/habit-ideas-that-fit-a-yes-or-no-box",
+  "board": "study-habits",
+  "season": false,
+  "headline": "30 Habit Ideas That Fit a Yes-or-No Box",
+  "title": "30 Habit Ideas That Fit a Yes-or-No Box",
+  "description": "Good habits for a tracker can be answered with yes or no. 30 small ideas for home, money, study and rest, and how to choose only three. A habit fits a tracker when you can answer it with yes or no at the end of the day. \"Read two pages\" works. \"Read more\" does not. Here are 30 ideas, and you should choose only three. Read the free guide.",
+  "bytes": 88134,
+  "mark": "a4dacf9cf6bc",
+  "least": 48
+ },
+ {
+  "id": "guide-habit-ideas-that-fit-a-yes-or-no-box-2",
+  "page": "blog/habit-ideas-that-fit-a-yes-or-no-box",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Yes or no, nothing in between",
+  "title": "Habit Tracker Ideas: 30 Small Things to Tick",
+  "description": "The short version: at home; money and paper; study and work; rest and people; once a week; how to choose three. Open the guide for the details.",
+  "bytes": 72558,
+  "mark": "6fc0977bb2a5",
+  "least": 44
+ },
+ {
+  "id": "guide-habit-ideas-that-fit-a-yes-or-no-box-3",
+  "page": "blog/habit-ideas-that-fit-a-yes-or-no-box",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Choose three, not thirty",
+  "title": "How to Choose Three Habits for Your Tracker",
+  "description": "How to choose three. Take one that is very easy, one that helps tomorrow, and one that you enjoy. Tie each to something you do anyway, such as brushing your teeth. Leave the others for next month. Our free Habit grid has a row for each habit and a box for each day. A habit fits a tracker when you can answer it with yes or no at the end of the day. \"Read two pages\" works. \"Read more\" does not. Here are 30 ideas, and you should choose only three. From our free guide.",
+  "bytes": 87110,
+  "mark": "95fe6a605d61",
+  "least": 44
+ },
+ {
+  "id": "guide-how-long-to-wait-for-a-reply-after-an-interview-1",
+  "page": "blog/how-long-to-wait-for-a-reply-after-an-interview",
+  "board": "job-search",
+  "season": false,
+  "headline": "No Reply After an Interview? When and How to Ask",
+  "title": "No Reply After an Interview? When and How to Ask",
+  "description": "Wait until the date they named, or about a week, then send four short sentences. A follow-up message you can change, and when to stop. If they named a date, write one or two working days after it. If they did not, wait about five to ten working days. Career sites do not agree on one number, so a week or so is a fair middle. Read the free guide.",
+  "bytes": 90704,
+  "mark": "f380dfb4b184",
+  "least": 48
+ },
+ {
+  "id": "guide-how-long-to-wait-for-a-reply-after-an-interview-2",
+  "page": "blog/how-long-to-wait-for-a-reply-after-an-interview",
+  "board": "job-search",
+  "season": false,
+  "headline": "Wait a week, then four sentences",
+  "title": "Follow-Up After an Interview: When to Send It",
+  "description": "The short version: the message; if nothing comes back; why it takes so long; what to do in the meantime. Keep the subject of the last e-mail, so that they find the talk again. Then write: That is all. Do not repeat your resume. Open the guide for the details.",
+  "bytes": 76042,
+  "mark": "e943503b0c8e",
+  "least": 44
+ },
+ {
+  "id": "guide-how-long-to-wait-for-a-reply-after-an-interview-3",
+  "page": "blog/how-long-to-wait-for-a-reply-after-an-interview",
+  "board": "job-search",
+  "season": false,
+  "headline": "Twice is enough",
+  "title": "No Reply After the Interview: When to Move On",
+  "description": "What to do in the meantime. Write down the date of the talk and the date of your message. Send the next application on the same day. Note two questions that were hard, and prepare a better answer. If they named a date, write one or two working days after it. If they did not, wait about five to ten working days. Career sites do not agree on one number, so a week or so is a fair middle. From our free guide.",
+  "bytes": 81731,
+  "mark": "7bb5a830e257",
+  "least": 44
+ },
+ {
   "id": "guide-how-long-will-it-take-to-pay-off-my-debt-1",
   "page": "blog/how-long-will-it-take-to-pay-off-my-debt",
   "board": "debt-savings",
@@ -2407,8 +2875,8 @@
   "headline": "How Long Will It Take to Pay Off My Debt?",
   "title": "How Long Will It Take to Pay Off My Debt?",
   "description": "Find the month you could finish: list each debt, add the payments, compare two orders and see what a small extra amount changes. It is a question many people avoid, because they expect a bad answer. An honest number is easier to live with than a guess, and it often shows that a small change helps more than you think. Read the free guide.",
-  "bytes": 89764,
-  "mark": "22ac6ae384a4",
+  "bytes": 89807,
+  "mark": "bcbd6d4454bd",
   "least": 48
  },
  {
@@ -2443,8 +2911,8 @@
   "headline": "How Many Hours a Day Should You Study for an Exam?",
   "title": "How Many Hours a Day Should You Study for an Exam?",
   "description": "Work out your own study hours: list the topics, count the days that are left and get a number for each day you can keep. There is no single number that fits every exam. It depends on how much is left to learn and how many days you have. You can work out your own number in a few minutes, and it is more useful than a general rule. Read the free guide.",
-  "bytes": 96809,
-  "mark": "e9b428b50b2d",
+  "bytes": 93208,
+  "mark": "ee3b2cd6dfbd",
   "least": 48
  },
  {
@@ -2455,8 +2923,8 @@
   "headline": "List topics. Count days. Divide.",
   "title": "Exam study plan: work out your hours per day",
   "description": "The short version: list the topics and guess the hours; count the days you can really use; divide. Write every topic of the exam on one page. Next to each one, write how many hours you think it needs. A rough guess is fine. Open the guide for the details.",
-  "bytes": 73336,
-  "mark": "f3b5729102d6",
+  "bytes": 75716,
+  "mark": "813f65adc085",
   "least": 44
  },
  {
@@ -2467,8 +2935,8 @@
   "headline": "Reading again is not studying",
   "title": "Study mistakes before an exam",
   "description": "Common mistakes. Planning every free hour and leaving no room for a bad day. Counting time at the desk instead of finished topics. Leaving the hardest topic for the last week. There is no single number that fits every exam. It depends on how much is left to learn and how many days you have. You can work out your own number in a few minutes, and it is more useful than a general rule. From our free guide.",
-  "bytes": 83797,
-  "mark": "a8d70b8f77d5",
+  "bytes": 84053,
+  "mark": "945c543fb6cc",
   "least": 44
  },
  {
@@ -2479,8 +2947,8 @@
   "headline": "How Much to Save Each Month for Yearly Bills",
   "title": "How Much to Save Each Month for Yearly Bills",
   "description": "Turn yearly bills into a small monthly amount: list them, count the months that are left and divide. With a simple example. A yearly bill is not a surprise. We only forget it, because it is not in a normal month. If you put a small part aside each month, the money is there when the bill comes. This is often called a sinking fund. Read the free guide.",
-  "bytes": 90463,
-  "mark": "1b775e8a67a5",
+  "bytes": 91141,
+  "mark": "aff7522bd739",
   "least": 48
  },
  {
@@ -2491,8 +2959,8 @@
   "headline": "Yearly bill ÷ months left",
   "title": "Sinking funds: the simple sum for yearly bills",
   "description": "The short version: list the bills that do not come every month; count the months that are left; divide. Go through the last twelve months of your bank list. Look for insurance, car costs, school costs, gifts, repairs, memberships and yearly subscriptions. Write each one with its amount and the month it is due. Open the guide for the details.",
-  "bytes": 67114,
-  "mark": "4b85c8ebb202",
+  "bytes": 66373,
+  "mark": "3da1dc2603b5",
   "least": 44
  },
  {
@@ -2503,8 +2971,8 @@
   "headline": "The yearly bills people forget",
   "title": "Saving for yearly bills: common mistakes",
   "description": "Common mistakes. Using the money for something else and not writing it down. Making twenty small groups when five are enough. A yearly bill is not a surprise. We only forget it, because it is not in a normal month. If you put a small part aside each month, the money is there when the bill comes. This is often called a sinking fund. From our free guide.",
-  "bytes": 88917,
-  "mark": "929a4c78b471",
+  "bytes": 86374,
+  "mark": "9670a1541a09",
   "least": 44
  },
  {
@@ -2515,8 +2983,8 @@
   "headline": "How to Break a School Project Into Weekly Steps",
   "title": "How to Break a School Project Into Weekly Steps",
   "description": "Split a school project into simple weekly steps on paper. A clear method for students and anyone who likes to plan by hand, with a checklist. A big school project can feel hard to start. The due date is far away, the topic is wide, and it is not clear where to begin. The easiest way forward is to cut the project into small weekly steps. Each week gets one clear job. This guide shows you how to do that on paper. Read the free guide.",
-  "bytes": 103714,
-  "mark": "b6052de40a93",
+  "bytes": 100554,
+  "mark": "e7d96e1315a8",
   "least": 48
  },
  {
@@ -2527,8 +2995,8 @@
   "headline": "One main job for each week",
   "title": "School project planner: from due date to weekly tasks",
   "description": "The short version: write down the final goal; list the big parts; split each part into small tasks; give each week one main job; add a weekly review; keep the plan visible. Start by writing the final goal in one sentence. Use the words from the assignment if they help. For example: a five-page report about a local river, with three photos and a list of sources. Open the guide for the details.",
-  "bytes": 83004,
-  "mark": "2ecc9085a11f",
+  "bytes": 85079,
+  "mark": "170564f19c41",
   "least": 44
  },
  {
@@ -2539,8 +3007,8 @@
   "headline": "Keep the plan where you see it",
   "title": "How to finish a school project on time",
   "description": "Keep the plan visible. Put the weekly page where you will see it each day. A fridge, a desk or a folder works well. Tick each task when it is done, and cross out only the tasks you have finished or moved. If you do not finish a task, do not panic. Move it to the next week and note the reason in a few words. Plans on paper change, and that is normal. A big school project can feel hard to start. The due date is far away, the topic is wide, and it is not clear where to begin. From our free guide.",
-  "bytes": 87688,
-  "mark": "c2a020117a08",
+  "bytes": 87600,
+  "mark": "fadc012d6850",
   "least": 44
  },
  {
@@ -2551,8 +3019,8 @@
   "headline": "How to Build a Sinking Fund List for Yearly Costs",
   "title": "How to Build a Sinking Fund List for Yearly Costs",
   "description": "List your yearly home costs, such as repairs, service visits and renewals, and note the month each one is due. A record-keeping guide for planning. Some home costs come once a year. A yearly service visit, a renewal or a repair you know is coming can catch you off guard if you forget about it. A sinking fund list is a simple record that puts those costs on one page, with the month each one is due. This guide shows you how to build that list. Read the free guide.",
-  "bytes": 99554,
-  "mark": "17608639b557",
+  "bytes": 100279,
+  "mark": "6fd97b577d88",
   "least": 48
  },
  {
@@ -2563,8 +3031,8 @@
   "headline": "Walk through your home with a list",
   "title": "Sinking fund categories for your home",
   "description": "The short version: walk through your home; group the costs; write the month each cost is due; note the amount, if you know it; review the list each month. Start with a short walk around your home. Look at the roof, gutters, heating, water heater, doors, windows, appliances and outdoor areas. Write down anything that needs regular care or that may need repair. Open the guide for the details.",
-  "bytes": 83180,
-  "mark": "1976a5bcd86f",
+  "bytes": 82961,
+  "mark": "24828ebabd55",
   "least": 44
  },
  {
@@ -2575,8 +3043,8 @@
   "headline": "Check the list once a month",
   "title": "How to keep a sinking fund list up to date",
   "description": "A quick setup list. Home walk done and items written down. Costs sorted into groups. Due month written beside each item. Amount noted only where you know it. Monthly review set in your calendar. Some home costs come once a year. A yearly service visit, a renewal or a repair you know is coming can catch you off guard if you forget about it. A sinking fund list is a simple record that puts those costs on one page, with the month each one is due. From our free guide.",
-  "bytes": 84772,
-  "mark": "e1ac65794121",
+  "bytes": 90889,
+  "mark": "4a1923160a3b",
   "least": 44
  },
  {
@@ -2587,8 +3055,8 @@
   "headline": "How to Build a Vendor List for Your Next Event",
   "title": "How to Build a Vendor List for Your Next Event",
   "description": "Make a vendor list for any event: categories like venue, catering and decor, quoted prices, contact details and notes, all in one simple sheet. A vendor list is a table of every person or company you hire for an event. It sounds simple, but many planners keep vendor details scattered across emails, texts, and paper notes. A single list makes the event easier to run and easier to review after it ends. This guide shows how to build one. Read the free guide.",
-  "bytes": 98605,
-  "mark": "4d8ee5fa9680",
+  "bytes": 98473,
+  "mark": "2ce375211df3",
   "least": 48
  },
  {
@@ -2623,8 +3091,8 @@
   "headline": "How to Calculate a Late Fee on an Overdue Invoice",
   "title": "How to Calculate a Late Fee on an Overdue Invoice",
   "description": "The sum behind a late fee: amount, yearly rate and days late. With an example, and what to check before you ask for one. A client has not paid, and you want to know what a late fee would be. The sum is short. The more important question is whether you may ask for a fee at all, so begin there. Read the free guide.",
-  "bytes": 90245,
-  "mark": "f130a8e27d88",
+  "bytes": 90001,
+  "mark": "6e1dffcbbbb0",
   "least": 48
  },
  {
@@ -2659,8 +3127,8 @@
   "headline": "How to Do a Monthly Category Check With a Simple Sheet",
   "title": "How to Do a Monthly Category Check With a Simple Sheet",
   "description": "Pick four or five spending categories, total each one once a month, and note what to review. A simple record-keeping routine with a short checklist. A monthly category check is a short routine. You pick a few groups of costs, total each group once a month and write one note about what to review. It takes less time than a full record of every purchase, and it shows patterns over several months. This guide walks you through the routine step by step. Read the free guide.",
-  "bytes": 95339,
-  "mark": "287d499c7818",
+  "bytes": 94168,
+  "mark": "8566cf7d1c72",
   "least": 48
  },
  {
@@ -2671,8 +3139,8 @@
   "headline": "Four or five groups are enough",
   "title": "Monthly spending check with simple categories",
   "description": "The short version: pick four or five categories; decide what goes in each category; choose one day each month; total each category once; note what to review; compare with last month; save the record. Look at a recent bank or card statement, or your own list of bills. Choose the groups that take up the most space. For many people these could be phone, streaming, cloud storage, software and memberships. Open the guide for the details.",
-  "bytes": 83577,
-  "mark": "b3c859e91d61",
+  "bytes": 82368,
+  "mark": "f965eadfe781",
   "least": 44
  },
  {
@@ -2683,8 +3151,8 @@
   "headline": "Too many groups, no overview",
   "title": "Budget categories: keep the list short",
   "description": "A quick checklist. Four or five categories picked. Rule written for each category. Check day chosen and kept the same. Each total added once. One review note beside each total. Record saved with the date. A monthly category check is a short routine. You pick a few groups of costs, total each group once a month and write one note about what to review. It takes less time than a full record of every purchase, and it shows patterns over several months. From our free guide.",
-  "bytes": 88698,
-  "mark": "9183bffbe8d2",
+  "bytes": 89981,
+  "mark": "a528caeddafd",
   "least": 44
  },
  {
@@ -2695,8 +3163,8 @@
   "headline": "How to Fill In a Monthly Budget Worksheet",
   "title": "How to Fill In a Monthly Budget Worksheet",
   "description": "Fill in a monthly budget worksheet line by line: income, fixed bills, changing costs and what is left. For a first budget. A blank budget worksheet looks simple until you sit in front of it. What goes where? How exact must it be? Here is an order that works, with one page and about thirty minutes. Read the free guide.",
-  "bytes": 93396,
-  "mark": "f3ea6c0456c5",
+  "bytes": 92378,
+  "mark": "7fb211a96c5e",
   "least": 48
  },
  {
@@ -2707,8 +3175,8 @@
   "headline": "Income, bills, changing costs, one sum",
   "title": "Monthly budget worksheet: what to write in each line",
   "description": "The short version: write the income; write the fixed bills; plan the costs that change; do one sum; write the real numbers. Write what really arrives in your account, not the amount before tax. If your income changes, use the lowest of the last three months. Then a good month is a bonus and a weak month is not a problem. Open the guide for the details.",
-  "bytes": 79352,
-  "mark": "de67f80943ba",
+  "bytes": 77933,
+  "mark": "4b8331a06400",
   "least": 44
  },
  {
@@ -2719,8 +3187,8 @@
   "headline": "Write the real numbers too",
   "title": "Monthly budget worksheet mistakes",
   "description": "Common mistakes. Forgetting cash and small payments. Guessing instead of looking at the bank list. Giving up because the first month did not match. A blank budget worksheet looks simple until you sit in front of it. What goes where? How exact must it be? Here is an order that works, with one page and about thirty minutes. From our free guide.",
-  "bytes": 83116,
-  "mark": "891b5358bfe7",
+  "bytes": 84229,
+  "mark": "3be91449aeb7",
   "least": 44
  },
  {
@@ -2731,8 +3199,8 @@
   "headline": "How to Find Forgotten Subscriptions Before They Bill Again",
   "title": "How to Find Forgotten Subscriptions Before They Bill Again",
   "description": "Find subscriptions you forgot about by checking bank statements, card bills, app store accounts and email receipts. Then add each one to a simple list. Many people sign up for a service, use it for a month, and then forget it. The charge keeps arriving. Finding these forgotten subscriptions is a search job, not a judgment about your habits. A few checks across your accounts usually turn up the full list. This guide explains where to look. Read the free guide.",
-  "bytes": 104255,
-  "mark": "0f63054e5468",
+  "bytes": 103765,
+  "mark": "fa8ba0480417",
   "least": 48
  },
  {
@@ -2743,8 +3211,8 @@
   "headline": "Where old subscriptions hide",
   "title": "How to find all your subscriptions",
   "description": "The short version: start with bank and card statements; check app store and wallet accounts; search your email; check for annual plans; write each one in a list. Open your bank and credit card statements for the last three to six months. Look for repeated charges with the same name or a similar amount. Pay attention to small amounts, because they are easy to miss. Open the guide for the details.",
-  "bytes": 87223,
-  "mark": "c4b1df31edd0",
+  "bytes": 85769,
+  "mark": "7f80ef4afd2f",
   "least": 44
  },
  {
@@ -2755,8 +3223,8 @@
   "headline": "The yearly plan nobody remembers",
   "title": "Subscriptions people often miss",
   "description": "Things people often miss. Free trials that became paid plans. Family plans that another person pays for. Cloud storage upgrades that were added during a busy month. Membership fees for clubs, gyms, or apps used only a few times a year. Services linked to an old phone number or email address. Once every service is written down, you can make decisions with the full picture in front of you. That is the real goal of the search. From our free guide.",
-  "bytes": 90410,
-  "mark": "653a305b1bf0",
+  "bytes": 91849,
+  "mark": "ae907771420b",
   "least": 44
  },
  {
@@ -2767,8 +3235,8 @@
   "headline": "How to Keep a Semester Start Textbook Checklist",
   "title": "How to Keep a Semester Start Textbook Checklist",
   "description": "A simple start-of-term checklist for your course list, book list, rented or owned books and the day each book is needed. A record-keeping guide. The first week of a new term can feel busy. Class times change, course outlines arrive, and a list of books appears in many places. A short checklist helps you keep track of what you need and when you need it. This guide shows you how to build that checklist for each new term. It is a record-keeping habit. Read the free guide.",
-  "bytes": 91498,
-  "mark": "78d77ccccfb1",
+  "bytes": 87563,
+  "mark": "3360233c6b04",
   "least": 48
  },
  {
@@ -2779,8 +3247,8 @@
   "headline": "Rented or owned? Write it down",
   "title": "Semester start checklist for college textbooks",
   "description": "The short version: write your course list; collect the book lists; record the details for each book; note whether each book is rented or owned; write the day each book is needed; check the checklist once a week. Start with the courses you are taking this term. Write each course name, the class days and the first class date. Use the names printed on your timetable so the list matches your school system. Open the guide for the details.",
-  "bytes": 92124,
-  "mark": "f660361bbe95",
+  "bytes": 83948,
+  "mark": "a69208644cf3",
   "least": 44
  },
  {
@@ -2791,8 +3259,8 @@
   "headline": "Know the day you need each book",
   "title": "Textbook checklist for the first week of class",
   "description": "A quick start list. Course list written with class days. Book list copied for each course. Title, edition and required or optional noted. Rented, owned or borrowed status noted. Needed-by date written for each book. Weekly check set in your calendar. The first week of a new term can feel busy. Class times change, course outlines arrive, and a list of books appears in many places. A short checklist helps you keep track of what you need and when you need it. From our free guide.",
-  "bytes": 81177,
-  "mark": "7bbb54f2cdb7",
+  "bytes": 91391,
+  "mark": "20b3f93ac7a7",
   "least": 44
  },
  {
@@ -2803,8 +3271,8 @@
   "headline": "How to list every debt before you choose a payment plan",
   "title": "How to list every debt before you choose a payment plan",
   "description": "Write each debt with its balance, rate and minimum payment before you pick any payment plan. A simple record list you can update. Before you choose any payment plan, you need one clear list of every debt you have. Many people skip this step. They pick a method first, then find a debt they forgot. A full list first saves confusion later. This article is about record keeping. It does not tell you which debt to pay first, and it is not financial advice. Read the free guide.",
-  "bytes": 86267,
-  "mark": "4be1e5cd6531",
+  "bytes": 87044,
+  "mark": "def092170f9a",
   "least": 48
  },
  {
@@ -2815,8 +3283,8 @@
   "headline": "Every debt on one page first",
   "title": "How to make a list of your debts",
   "description": "The short version: why one full list helps; what to write for each debt; how to build the list; keep the list up to date; after the list; example of one entry. A list gives you one place to look. Instead of checking letters, apps and statements each time, you check one page. When something changes, you update one row. Open the guide for the details.",
-  "bytes": 83500,
-  "mark": "4b0a4b7caaee",
+  "bytes": 83283,
+  "mark": "29715645df94",
   "least": 44
  },
  {
@@ -2827,8 +3295,8 @@
   "headline": "The debt list mistakes to skip",
   "title": "Before you choose a debt payment plan",
   "description": "Common mistakes. Leaving out a debt because it feels small. Mixing up the rate and the minimum payment. Using an old statement and forgetting the balance has changed. Writing a guess and never checking it. Use placeholders until you have the real figures. One entry might look like this: Keep the same order for every debt. A list that reads the same way each time is easier to scan. From our free guide.",
-  "bytes": 87625,
-  "mark": "7e876f7031ef",
+  "bytes": 86085,
+  "mark": "190f4dda6fd0",
   "least": 44
  },
  {
@@ -2839,8 +3307,8 @@
   "headline": "How to List Your Subscriptions in One Spreadsheet",
   "title": "How to List Your Subscriptions in One Spreadsheet",
   "description": "Build one list of every subscription with its name, monthly cost and renewal date. A step-by-step setup for a family subscription sheet that stays current. Streaming apps, cloud storage, fitness memberships, kids' clubs, and news sites all bill on their own schedule. After a while, it is hard to know what you pay for each month. One spreadsheet that lists every subscription gives you a clear picture in a few minutes. This guide is about organizing your records. Read the free guide.",
-  "bytes": 103992,
-  "mark": "a2c4b1b0f64f",
+  "bytes": 102305,
+  "mark": "e844a51f8db9",
   "least": 48
  },
  {
@@ -2851,8 +3319,8 @@
   "headline": "Turn yearly plans into a monthly number",
   "title": "Subscription tracker spreadsheet: how to set it up",
   "description": "The short version: gather the bills; set up the core columns; convert yearly plans to a monthly cost; add a total and a count; mark trials and shared plans; keep it current. Start with what you already have. Check your bank and card statements for the last three months, your app store and online account pages, and your email receipts. Write down each service you find, even if it seems small. Open the guide for the details.",
-  "bytes": 90516,
-  "mark": "4db644826ed2",
+  "bytes": 90363,
+  "mark": "f28143a23936",
   "least": 44
  },
  {
@@ -2863,8 +3331,8 @@
   "headline": "Mark free trials in the list",
   "title": "Keep your subscription list current",
   "description": "Common mistakes. Only listing the big services. Small monthly apps often add up. Forgetting shared logins. Note who uses each service. Ignoring annual plans. They can renew without much warning. Making a sheet too detailed. Name, cost and renewal date are enough to start. Once the list exists, the monthly check becomes a quick task. You will know what is billing, when, and how much. From our free guide.",
-  "bytes": 90127,
-  "mark": "8b3d94bf1779",
+  "bytes": 91521,
+  "mark": "ec539c148731",
   "least": 44
  },
  {
@@ -2875,8 +3343,8 @@
   "headline": "How to log debt payments each month in a simple list",
   "title": "How to log debt payments each month in a simple list",
   "description": "Use a payment log with date, debt, amount and note to record each debt payment you make. A simple monthly record habit. Keeping a record of each payment is one of the simplest habits in debt planning. When you write each payment down, you can see what you actually paid, not what you planned to pay. It also helps when you check your balances later. This is record keeping only. It is not financial advice. Read the free guide.",
-  "bytes": 86788,
-  "mark": "e62c4604d6a1",
+  "bytes": 86753,
+  "mark": "dd82c8c32220",
   "least": 48
  },
  {
@@ -2904,6 +3372,78 @@
   "least": 44
  },
  {
+  "id": "guide-how-to-make-a-bill-calendar-1",
+  "page": "blog/how-to-make-a-bill-calendar",
+  "board": "budget",
+  "season": false,
+  "headline": "How to Make a Bill Calendar for the Month",
+  "title": "How to Make a Bill Calendar for the Month",
+  "description": "List each bill with its due day, write it on a monthly calendar two days early, and mark paydays. A small example and a free calendar maker. Write every bill on a monthly calendar, two or three days before it is due, and mark your paydays in another colour. Then you see at once which bills wait for which payday. Read the free guide.",
+  "bytes": 87620,
+  "mark": "70e716ebe444",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-make-a-bill-calendar-2",
+  "page": "blog/how-to-make-a-bill-calendar",
+  "board": "budget",
+  "season": false,
+  "headline": "Write it two days early",
+  "title": "How to Make a Bill Calendar With Due Dates and Paydays",
+  "description": "The short version: collect the bills; mark the paydays; write each bill early; look for the heavy week; tick and look again. Look at the bank records of the last two months. Write the name, the usual amount and the due day of each bill. Yearly bills go on a second list with their month. Open the guide for the details.",
+  "bytes": 69806,
+  "mark": "fe49a6fd259a",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-make-a-bill-calendar-3",
+  "page": "blog/how-to-make-a-bill-calendar",
+  "board": "budget",
+  "season": false,
+  "headline": "See the heavy week",
+  "title": "Bill Calendar: Find the Week With Too Many Due Dates",
+  "description": "Tick and look again. Tick a bill when it has left your account, not when you press the button. At the end of the month, copy the list to the next page and change what is new. Our free Bill calendar maker puts your bills on the page of a month and adds up each half. Write every bill on a monthly calendar, two or three days before it is due, and mark your paydays in another colour. Then you see at once which bills wait for which payday. From our free guide.",
+  "bytes": 88900,
+  "mark": "eb19bbde277b",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-make-a-chore-chart-for-the-family-1",
+  "page": "blog/how-to-make-a-chore-chart-for-the-family",
+  "board": "study-habits",
+  "season": false,
+  "headline": "How to Make a Chore Chart for the Family",
+  "title": "How to Make a Chore Chart for the Family",
+  "description": "List the jobs, give each a day and a name, and change the names every week. A fair family chore chart with an example and tips for children. Write down every job, decide how often it is needed, and give each one a day and a name. Move the names one place every week, and nobody has the same job for ever. Read the free guide.",
+  "bytes": 86726,
+  "mark": "bbc96386db25",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-make-a-chore-chart-for-the-family-2",
+  "page": "blog/how-to-make-a-chore-chart-for-the-family",
+  "board": "study-habits",
+  "season": false,
+  "headline": "A job, a day, a name",
+  "title": "Family Chore Chart: How to Share the Jobs Fairly",
+  "description": "The short version: list the jobs; sort them; think about who can do what; write the names; hang it where you all pass. Walk through the home with a sheet of paper. Write what has to be done in each room. Small jobs count too, such as taking out the bin. Open the guide for the details.",
+  "bytes": 66602,
+  "mark": "cb70c82bbaec",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-make-a-chore-chart-for-the-family-3",
+  "page": "blog/how-to-make-a-chore-chart-for-the-family",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Change the names every week",
+  "title": "Chore Chart for Children: Two or Three Jobs a Day",
+  "description": "Hang it where you all pass. The fridge or the door is a good place. Each person ticks the job. Look at the chart together for five minutes on Sunday, and change what did not work. Our free Chore chart maker writes the names next to the jobs and moves them on every week. Write down every job, decide how often it is needed, and give each one a day and a name. Move the names one place every week, and nobody has the same job for ever. From our free guide.",
+  "bytes": 85442,
+  "mark": "0e99ea7840a9",
+  "least": 44
+ },
+ {
   "id": "guide-how-to-make-a-visual-resume-that-is-easy-to-scan-1",
   "page": "blog/how-to-make-a-visual-resume-that-is-easy-to-scan",
   "board": "job-search",
@@ -2911,8 +3451,8 @@
   "headline": "How to Make a Visual Resume That Is Easy to Scan",
   "title": "How to Make a Visual Resume That Is Easy to Scan",
   "description": "Design tips for a clean visual resume: one clear column, readable fonts, a few colors, meaningful headings and a PDF export ready for job applications. A visual resume uses layout, color and clear sections to help a reader find key facts fast. A good visual resume is still a resume. It should stay readable, print well, and work when a computer system scans it. This guide gives simple design rules that make the page easier to read. This is general design and career advice. Read the free guide.",
-  "bytes": 89709,
-  "mark": "55cf955db310",
+  "bytes": 91534,
+  "mark": "df1cd6c01e2e",
   "least": 48
  },
  {
@@ -2923,8 +3463,8 @@
   "headline": "One clear path for the eye",
   "title": "Visual resume design rules that keep it readable",
   "description": "The short version: use one clear reading path; keep fonts readable; use only a few colors; use icons with care; give every icon and image a description; show skills and experience clearly; export a clean PDF. Readers scan from top to bottom. Put your name and job title at the top. Then place your summary and most important experience right after. Open the guide for the details.",
-  "bytes": 90210,
-  "mark": "096b32cbaf47",
+  "bytes": 89664,
+  "mark": "f588cf90cdd2",
   "least": 44
  },
  {
@@ -2935,8 +3475,152 @@
   "headline": "Too many colours, no reader",
   "title": "Visual resume: what to check before you send it",
   "description": "Common mistakes. Using too many colors and fonts. Placing text inside images, which software cannot read. Making the page too dense to scan in under a minute. Forgetting to check the print version. A visual resume is easy to scan when the design helps the reader find the facts. Keep the layout simple, and let your experience do the work. From our free guide.",
-  "bytes": 86120,
-  "mark": "ebae7034b9c0",
+  "bytes": 86665,
+  "mark": "1ac13e503cdc",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-make-a-weekly-schedule-you-can-follow-1",
+  "page": "blog/how-to-make-a-weekly-schedule-you-can-follow",
+  "board": "study-habits",
+  "season": false,
+  "headline": "How to Make a Weekly Schedule You Can Follow",
+  "title": "How to Make a Weekly Schedule You Can Follow",
+  "description": "Write the fixed hours first, then sleep and meals, then two important tasks a day. Leave a third of the time empty. With an example day. Write the fixed hours first, then sleep and meals, and only then the tasks. Leave about a third of the free time empty, because something always takes longer. Read the free guide.",
+  "bytes": 91204,
+  "mark": "cec31d1147e7",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-make-a-weekly-schedule-you-can-follow-2",
+  "page": "blog/how-to-make-a-weekly-schedule-you-can-follow",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Fixed hours first, wishes last",
+  "title": "Weekly Schedule: What to Write First",
+  "description": "The short version: fixed hours; sleep and meals; two tasks a day; leave room; look at it on Sunday. Work, school, the way there and back, and anything with a time that you cannot change. Write the real times, with the way included. Open the guide for the details.",
+  "bytes": 72371,
+  "mark": "9566cc9cd04a",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-make-a-weekly-schedule-you-can-follow-3",
+  "page": "blog/how-to-make-a-weekly-schedule-you-can-follow",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Leave a third empty",
+  "title": "Why Your Weekly Schedule Falls Apart by Tuesday",
+  "description": "Why schedules fail. Every hour is full. The way between two places is missing. It shows the week you wish for instead of the real one. Write the fixed hours first, then sleep and meals, and only then the tasks. Leave about a third of the free time empty, because something always takes longer. From our free guide.",
+  "bytes": 89880,
+  "mark": "8d43e1011050",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-number-invoices-1",
+  "page": "blog/how-to-number-invoices",
+  "board": "small-business",
+  "season": false,
+  "headline": "How to Number Invoices",
+  "title": "How to Number Invoices: Three Simple Systems",
+  "description": "Use the year and a running number, such as 2027-001, and never use a number twice. Three invoice number systems with examples. Use the year and a running number, such as 2027-001, 2027-002 and 2027-003. Every invoice gets its own number, and no number is used twice. That is enough for most people who work alone. Read the free guide.",
+  "bytes": 92831,
+  "mark": "1f36dcd99f13",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-number-invoices-2",
+  "page": "blog/how-to-number-invoices",
+  "board": "small-business",
+  "season": false,
+  "headline": "2027-001 is all you need",
+  "title": "Invoice Number Format: Year and Running Number",
+  "description": "The short version: system 1: Year and number; system 2: Client and number; system 3: Date and number; rules that save trouble; if you change the system; an example of a list. 2027-001 sorts well in a folder and tells you the year. Three digits leave room for 999 invoices. Begin again with 001 in the next year. Open the guide for the details.",
+  "bytes": 75699,
+  "mark": "b55ccfb03e19",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-number-invoices-3",
+  "page": "blog/how-to-number-invoices",
+  "board": "small-business",
+  "season": false,
+  "headline": "Never use a number twice",
+  "title": "What to Do With a Cancelled Invoice Number",
+  "description": "An example of a list. 2027-001, Lake Studio, sent 5 January, due 19 January, paid. 2027-002, Kim Garden, sent 12 January, due 26 January, open. 2027-003, cancelled, wrong address, new one is 2027-004. Use the year and a running number, such as 2027-001, 2027-002 and 2027-003. Every invoice gets its own number, and no number is used twice. That is enough for most people who work alone. From our free guide.",
+  "bytes": 85356,
+  "mark": "5517dc8362e8",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-plan-2027-long-weekends-1",
+  "page": "blog/how-to-plan-2027-long-weekends",
+  "board": "study-habits",
+  "season": false,
+  "headline": "How to Plan Your 2027 Long Weekends",
+  "title": "How to Plan Your 2027 Long Weekends",
+  "description": "Mark the public holidays, find the ones next to a weekend, and ask for one or two extra days early. With US and UK examples for 2027. Mark every public holiday first, then look for those on a Thursday or a Tuesday. One day of leave next to such a holiday makes a break of four days in a row. Read the free guide.",
+  "bytes": 87860,
+  "mark": "eb3a1114e39e",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-plan-2027-long-weekends-2",
+  "page": "blog/how-to-plan-2027-long-weekends",
+  "board": "study-habits",
+  "season": false,
+  "headline": "One day off makes four",
+  "title": "2027 Long Weekends: Where One Day Off Makes Four",
+  "description": "The short version: mark the holidays; look for the bridges; choose two, not ten; ask early; write the last day to book. Use the list of your own country. If a holiday falls on a weekend, mark the replacement day as well. Do this for the whole year in one go. Open the guide for the details.",
+  "bytes": 67614,
+  "mark": "c0523e248fd6",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-plan-2027-long-weekends-3",
+  "page": "blog/how-to-plan-2027-long-weekends",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Ask before everybody else does",
+  "title": "How to Ask for Days Off in 2027 Before the Calendar Is Full",
+  "description": "Write the last day to book. Next to each long weekend, write a second date: the day by which you must decide. Four to eight weeks before is a common choice for a short trip. Our free 2027 calendar maker prints one month with your own title, so the plan can hang on the fridge. Mark every public holiday first, then look for those on a Thursday or a Tuesday. One day of leave next to such a holiday makes a break of four days in a row. From our free guide.",
+  "bytes": 87377,
+  "mark": "2e9bc6b31b93",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-plan-a-week-of-dinners-with-one-shopping-list-1",
+  "page": "blog/how-to-plan-a-week-of-dinners-with-one-shopping-list",
+  "board": "study-habits",
+  "season": false,
+  "headline": "How to Plan a Week of Dinners With One Shopping List",
+  "title": "How to Plan a Week of Dinners With One Shopping List",
+  "description": "Look at your week, choose five dinners, write what is missing in shop order. A simple weekly meal plan for beginners with an example. Choose five dinners, not seven, and leave two evenings open for leftovers or plans that change. Then write one shopping list with only the things you do not have. Read the free guide.",
+  "bytes": 89174,
+  "mark": "96ac9ed09d39",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-plan-a-week-of-dinners-with-one-shopping-list-2",
+  "page": "blog/how-to-plan-a-week-of-dinners-with-one-shopping-list",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Five dinners, not seven",
+  "title": "Weekly Meal Plan for Beginners: Five Dinners Are Enough",
+  "description": "The short version: look at the week; look at what you have; choose five dinners; write the list in shop order; keep the plan. Mark the evenings when you come home late. Put the quickest dinners there. A long dinner on a full day will not happen. Open the guide for the details.",
+  "bytes": 71251,
+  "mark": "c54dbc78bb75",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-plan-a-week-of-dinners-with-one-shopping-list-3",
+  "page": "blog/how-to-plan-a-week-of-dinners-with-one-shopping-list",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Look in the cupboard first",
+  "title": "One Shopping List for the Whole Week",
+  "description": "Keep the plan. Write the week on a page and put it on the fridge. After four weeks you have four plans that worked, and you can use them again. Our free Meal plan maker puts your dinners on a page and sorts the shopping list for printing. This page is about planning only. If you have an allergy or a special diet, follow the advice that you were given for it. Choose five dinners, not seven, and leave two evenings open for leftovers or plans that change. From our free guide.",
+  "bytes": 85508,
+  "mark": "c92b8322ca92",
   "least": 44
  },
  {
@@ -2947,8 +3631,8 @@
   "headline": "How to Plan Home Maintenance Costs With a Spreadsheet",
   "title": "How to Plan Home Maintenance Costs With a Spreadsheet",
   "description": "Plan home upkeep in a spreadsheet: list regular tasks, set how often each repeats, log repair costs and keep receipts together. Steps for owners and Most home problems do not start with a big break. They start with a filter that was never changed, a gutter full of leaves, or a small leak nobody checked. A simple maintenance plan in a spreadsheet helps you catch these tasks before they turn into repairs. Read the free guide.",
-  "bytes": 93833,
-  "mark": "81d9af79d272",
+  "bytes": 92706,
+  "mark": "b5ebdc118423",
   "least": 48
  },
  {
@@ -2959,8 +3643,8 @@
   "headline": "Small repairs, planned early",
   "title": "Home maintenance schedule and cost log",
   "description": "The short version: list every regular task; set how often each task repeats; add a cost log; build a monthly check; plan a yearly budget line. Walk through the home and write down each task you do or should do. Examples include: Do not worry about getting the list perfect. You can add tasks later. Open the guide for the details.",
-  "bytes": 79437,
-  "mark": "3a34b69ad6f0",
+  "bytes": 80482,
+  "mark": "5517e8d344eb",
   "least": 44
  },
  {
@@ -2971,8 +3655,8 @@
   "headline": "What breaks a home upkeep plan",
   "title": "Home maintenance budget mistakes",
   "description": "Common mistakes. Tasks with no date. A task without a due date is easy to forget. No receipts. Store them in one folder or take a photo and note the file name. Only logging big repairs. Small costs show patterns faster. A sheet that is too complex. If you dread opening it, simplify it. A home runs better when the small tasks are on paper, not in your head. Start with the five or six tasks that matter most this season, and add the rest as you go. From our free guide.",
-  "bytes": 87745,
-  "mark": "990bb0691430",
+  "bytes": 86835,
+  "mark": "512e7184afe8",
   "least": 44
  },
  {
@@ -2983,8 +3667,8 @@
   "headline": "How to plan pet costs for the new year",
   "title": "How to plan pet costs for the new year",
   "description": "List your pet's regular costs for the new year: food, supplies, grooming and planned visits, with the month and the amount from your own records. Pet costs come in two kinds. Some come every week, like food and litter. Others come a few times a year, like a planned visit or new supplies. January is a good time to write both kinds down. This is record keeping only. It is not financial or veterinary advice. Read the free guide.",
-  "bytes": 90785,
-  "mark": "136bfda83f55",
+  "bytes": 89715,
+  "mark": "004d3f4e0ff9",
   "least": 48
  },
  {
@@ -2995,8 +3679,8 @@
   "headline": "Food, supplies, yearly visits",
   "title": "Pet budget for the new year: what to list",
   "description": "The short version: list the regular items; list the yearly items; use your own records for amounts; add a small note column; check once a month; more than one pet. Start with what you buy often. Food, litter, bedding and toys are common rows. For each one, write how often you buy it and the amount from your last receipt. Open the guide for the details.",
-  "bytes": 78066,
-  "mark": "f8336d6ad35f",
+  "bytes": 79091,
+  "mark": "8cb88c088e1c",
   "least": 44
  },
  {
@@ -3007,8 +3691,8 @@
   "headline": "More than one pet? One line each",
   "title": "Pet budget planner for two or more pets",
   "description": "More than one pet. If you have more than one pet, add a column for the pet's name. Keep one list for all of them. This shows which costs are shared and which belong to one pet. Pet costs come in two kinds. Some come every week, like food and litter. Others come a few times a year, like a planned visit or new supplies. January is a good time to write both kinds down. This is record keeping only. It is not financial or veterinary advice. From our free guide.",
-  "bytes": 87147,
-  "mark": "f9e21b2e9421",
+  "bytes": 86434,
+  "mark": "291325ed2b3c",
   "least": 44
  },
  {
@@ -3055,8 +3739,8 @@
   "headline": "How to plan yearly home upkeep costs in January",
   "title": "How to plan yearly home upkeep costs in January",
   "description": "Use January to list the home upkeep jobs you expect this year, note the month for each, and write a rough cost from your own past records. Home upkeep costs often arrive in a few large pieces, such as a boiler service, gutter cleaning or a new filter. When they surprise you, they feel bigger. January is a good month to write them down for the whole year. This is a planning list only. It is not financial advice. Read the free guide.",
-  "bytes": 98746,
-  "mark": "8a5327a6204e",
+  "bytes": 98207,
+  "mark": "a0000ab32dc4",
   "least": 48
  },
  {
@@ -3067,8 +3751,8 @@
   "headline": "Give every home job a month",
   "title": "Yearly home maintenance plan for January",
   "description": "The short version: walk around your home; give each job a month; write a rough cost from your records; read the year by month; keep the list next to your budget. Take a notebook and walk through each room and outside space. Write every job that comes back each year or every few years. Examples are servicing a heater, cleaning gutters, checking smoke alarms, replacing filters and painting a fence. Open the guide for the details.",
-  "bytes": 80250,
-  "mark": "2601520f06e9",
+  "bytes": 81296,
+  "mark": "eda603d26a26",
   "least": 44
  },
  {
@@ -3079,8 +3763,8 @@
   "headline": "Do not trust your memory",
   "title": "Yearly home cost plan: common mistakes",
   "description": "Keep the list next to your budget. Put the list where you keep your other money records. At your monthly check, read the next month's jobs. When a job is done, write the real date and the real cost next to it. Home upkeep costs often arrive in a few large pieces, such as a boiler service, gutter cleaning or a new filter. When they surprise you, they feel bigger. January is a good month to write them down for the whole year. This is a planning list only. From our free guide.",
-  "bytes": 85406,
-  "mark": "8ed4df0fb41e",
+  "bytes": 84322,
+  "mark": "29d7cdbf4fa0",
   "least": 44
  },
  {
@@ -3091,8 +3775,8 @@
   "headline": "How to plan your January job search in four weeks",
   "title": "How to plan your January job search in four weeks",
   "description": "A four-week January job search plan: resume check, target list, applications with a log, then follow-ups. A planning guide only. A four-week plan gives your job search a clear shape. Each week has one main job. You do not need to do everything at once. This is a planning guide only. It cannot promise any interview or job. Read the free guide.",
-  "bytes": 92950,
-  "mark": "8b725d031cb8",
+  "bytes": 93217,
+  "mark": "e1c1dd678ad1",
   "least": 48
  },
  {
@@ -3127,8 +3811,8 @@
   "headline": "How to Read a Remote Job Posting Before You Apply",
   "title": "How to Read a Remote Job Posting Before You Apply",
   "description": "Learn which parts of a remote job post to read first, and how to match them to your resume in your own words. A simple planning guide for job seekers. Remote job posts often look alike. Many use the same words, and the useful details are spread across the page. Before you send anything, take a few minutes to read the post in parts. Work on paper or in a plain document. Copy the post into a blank file, so you can mark it up without changing the original. Read the free guide.",
-  "bytes": 91923,
-  "mark": "7227103bb9b1",
+  "bytes": 91973,
+  "mark": "d2ed6708f77e",
   "least": 48
  },
  {
@@ -3163,8 +3847,8 @@
   "headline": "How to review your debt plan after the first three months",
   "title": "How to review your debt plan after the first three months",
   "description": "After January, February and March, read your debt records together: payments made, balance changes and one adjustment for the next quarter. Starting a debt plan in January is one step. Looking back after three months is the next one. A short review shows what really happened, so the plan for the next months is based on records. This is record keeping only. It is not financial advice. Read the free guide.",
-  "bytes": 88567,
-  "mark": "829021a47eaf",
+  "bytes": 88284,
+  "mark": "4d0bb19dd134",
   "least": 48
  },
  {
@@ -3199,8 +3883,8 @@
   "headline": "How to Set a Freelance Hourly Rate From Billable Hours",
   "title": "How to Set a Freelance Hourly Rate From Billable Hours",
   "description": "Start with the income you need, add your costs, count only the hours a client pays for, and find your lowest hourly rate. Many freelancers take their old salary and divide it by the hours of a normal job. The result is almost always too low, because no client pays for your free weeks, your offers or your bookkeeping. This way of counting starts from the other end. Read the free guide.",
-  "bytes": 88108,
-  "mark": "432b392e6038",
+  "bytes": 87084,
+  "mark": "b2d7db042e20",
   "least": 48
  },
  {
@@ -3211,8 +3895,8 @@
   "headline": "Needs + costs, divided by real hours",
   "title": "Freelance rate formula: from income to hourly rate",
   "description": "The short version: write down what you need in a month; count the billable hours; divide. Write down the monthly income you need. Then add your business costs: software, equipment, insurance, travel, a desk. If you pay tax and insurance yourself, plan a part for them too. Open the guide for the details.",
-  "bytes": 76724,
-  "mark": "035504f6a812",
+  "bytes": 76213,
+  "mark": "05a84af59372",
   "least": 44
  },
  {
@@ -3223,8 +3907,8 @@
   "headline": "Not every hour gets paid",
   "title": "Freelance rate mistakes to avoid",
   "description": "Common mistakes. Counting 52 weeks and 40 paid hours a week. Forgetting costs that come once a year. Never looking at the number again. Many freelancers take their old salary and divide it by the hours of a normal job. The result is almost always too low, because no client pays for your free weeks, your offers or your bookkeeping. This way of counting starts from the other end. From our free guide.",
-  "bytes": 86618,
-  "mark": "3ac4a1ee86a8",
+  "bytes": 85118,
+  "mark": "c6d77fa7e861",
   "least": 44
  },
  {
@@ -3235,8 +3919,8 @@
   "headline": "How to set a monthly debt check date you can keep",
   "title": "How to set a monthly debt check date you can keep",
   "description": "Pick one date each month to look at your debt balances and log. A simple routine. No finish date is promised. A check date is one day each month when you look at your debts. It is a routine, not a rule. The goal is to read the balances on the same kind of day, so your records line up. This article is planning and record keeping only. It is not financial advice, and it does not predict when any debt will end. Read the free guide.",
-  "bytes": 87517,
-  "mark": "a3cbeef5afa0",
+  "bytes": 88413,
+  "mark": "3ec2a11b58bb",
   "least": 48
  },
  {
@@ -3247,8 +3931,8 @@
   "headline": "Same day, every month",
   "title": "Monthly debt check: a routine for one evening",
   "description": "The short version: pick the day; what to do on that day; keep the same day; when you miss a check; reading the numbers over time; why a fixed day helps. Choose a day that comes after your payments usually leave your account. Many people pick a day after pay day, or a day after a bill is due. Pick a day you are likely to be home or online, so you do not miss it. Open the guide for the details.",
-  "bytes": 79709,
-  "mark": "473b11c0a71a",
+  "bytes": 78957,
+  "mark": "b42cc8576b87",
   "least": 44
  },
  {
@@ -3259,8 +3943,8 @@
   "headline": "Missed the date? Do it tomorrow",
   "title": "Why a fixed day helps with debt",
   "description": "When you miss a check. Missing a month happens. Do not try to make up for it by guessing numbers. Write the next check with the real balances on that day, and add a note that the earlier month was skipped. A phone reminder can be simple. Set it to repeat monthly on your chosen day, and give it a short label such as \"debt check\". When the reminder appears, open your list and work through it in the same order each time. From our free guide.",
-  "bytes": 88215,
-  "mark": "42bda98dccba",
+  "bytes": 88887,
+  "mark": "8335da57055d",
   "least": 44
  },
  {
@@ -3307,8 +3991,8 @@
   "headline": "How to Set Up a Printable Planner for a School Term",
   "title": "How to Set Up a Printable Planner for a School Term",
   "description": "Set up a paper planner for a school term with a one-page overview of dates, exams, project deadlines and a weekly review. A simple step-by-step guide. A printed planner helps most when the first page shows the whole term at a glance. Once you can see the dates, you know where to put your effort. The rest of the planner then becomes a set of simple pages you fill in as the weeks go by. Read the free guide.",
-  "bytes": 102266,
-  "mark": "94e310c8c600",
+  "bytes": 104905,
+  "mark": "73f8ad3f844c",
   "least": 48
  },
  {
@@ -3319,8 +4003,8 @@
   "headline": "Exams first, then the busy weeks",
   "title": "School term planner: how to set it up",
   "description": "The short version: gather the term dates; add your exams and tests; add project deadlines; mark the busy weeks; build the weekly review habit; set up the weekly pages; keep the planner where you see it. Start with the official school calendar. Write down the first day of term, the last day, and any holidays or breaks in between. Mark any days when the school is closed, so you do not plan work on them. Open the guide for the details.",
-  "bytes": 83072,
-  "mark": "d9ac8ad85c47",
+  "bytes": 83201,
+  "mark": "534e541faef3",
   "least": 44
  },
  {
@@ -3336,6 +4020,42 @@
   "least": 44
  },
  {
+  "id": "guide-how-to-show-a-gap-on-a-resume-1",
+  "page": "blog/how-to-show-a-gap-on-a-resume",
+  "board": "job-search",
+  "season": false,
+  "headline": "How to Show a Gap on a Resume",
+  "title": "How to Show a Gap on a Resume",
+  "description": "Name the gap in one honest line with dates, add one thing you did, and keep the story for the interview. With example lines to copy. Write the gap as one short line with its dates and a plain name, such as \"Family care, 2024 to 2025\". Add one thing you did in that time if there is one. The rest is for the interview. Read the free guide.",
+  "bytes": 89377,
+  "mark": "4f91ed36c24e",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-show-a-gap-on-a-resume-2",
+  "page": "blog/how-to-show-a-gap-on-a-resume",
+  "board": "job-search",
+  "season": false,
+  "headline": "One line, two dates, one fact",
+  "title": "Resume Gap: Example Lines That Are Short and Honest",
+  "description": "The short version: when a gap needs a line; lines you can change; where to put it; what to leave out; prepare the answer for the interview. A few weeks between two jobs need no words. If you write only years, even some months may not show. A break of about half a year or longer usually raises a question, so answer it on the page. Open the guide for the details.",
+  "bytes": 73446,
+  "mark": "f4821bfd6596",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-show-a-gap-on-a-resume-3",
+  "page": "blog/how-to-show-a-gap-on-a-resume",
+  "board": "job-search",
+  "season": false,
+  "headline": "Do not hide it, name it",
+  "title": "Career Break on a Resume: Where to Put the Line",
+  "description": "Prepare the answer for the interview. Write three sentences: what happened, what you did in that time, and why you are ready for this job now. Say them aloud twice. Then stop, and let the other person ask. Our free Resume keyword match compares your text with the job ad. It shows which words of the ad are still missing. Write the gap as one short line with its dates and a plain name, such as \"Family care, 2024 to 2025\". Add one thing you did in that time if there is one. From our free guide.",
+  "bytes": 90335,
+  "mark": "e1ac8cc5a091",
+  "least": 44
+ },
+ {
   "id": "guide-how-to-split-rent-with-roommates-by-income-1",
   "page": "blog/how-to-split-rent-with-roommates-by-income",
   "board": "budget",
@@ -3343,8 +4063,8 @@
   "headline": "How to Split Rent and Bills With Roommates Fairly",
   "title": "How to Split Rent and Bills With Roommates Fairly",
   "description": "Two fair ways to split rent and bills with roommates, equal parts or by income, with a small example and what to write down. Splitting rent sounds easy until one room is larger or one person earns much less. There is no rule that is right for every home. There are two common ways. Agree on one of them before you share the home. Read the free guide.",
-  "bytes": 94866,
-  "mark": "31232e332ca5",
+  "bytes": 95776,
+  "mark": "50997a613ebc",
   "least": 48
  },
  {
@@ -3355,8 +4075,8 @@
   "headline": "Equal parts or by income",
   "title": "Split rent by income: a small example",
   "description": "The short version: equal parts; by income; what about a larger room?; write the agreement down. Add the rent and all shared bills, and divide by the number of people. This is quick and private, because nobody has to say what they earn. It fits when the rooms are similar and the incomes are not far apart. Open the guide for the details.",
-  "bytes": 67303,
-  "mark": "f68871df28dc",
+  "bytes": 68534,
+  "mark": "971387a22358",
   "least": 44
  },
  {
@@ -3367,8 +4087,8 @@
   "headline": "The bills roommates forget to split",
   "title": "Roommate bill splitting mistakes",
   "description": "Common mistakes. Splitting the rent but forgetting the internet and shared subscriptions. Changing the split without telling everybody. Waiting months before asking for a missing part. Splitting rent sounds easy until one room is larger or one person earns much less. There is no rule that is right for every home. There are two common ways. Agree on one of them before you share the home. From our free guide.",
-  "bytes": 90797,
-  "mark": "dd9c115c6655",
+  "bytes": 89513,
+  "mark": "4aa9f83f76ab",
   "least": 44
  },
  {
@@ -3451,8 +4171,8 @@
   "headline": "How to start a weekly money check habit in January",
   "title": "How to start a weekly money check habit in January",
   "description": "Start a short weekly money check in January: one fixed time, three questions and one place to write the answers. Many people start the year with a big plan and stop after two weeks. A small habit is easier to keep. A weekly money check can take ten minutes. This guide shows a simple way to start. It is record keeping only, not financial advice. Read the free guide.",
-  "bytes": 92014,
-  "mark": "baf9df15e7a3",
+  "bytes": 91696,
+  "mark": "aef86245a9c4",
   "least": 48
  },
  {
@@ -3463,8 +4183,8 @@
   "headline": "The same three questions each week",
   "title": "Weekly money check in: ten quiet minutes",
   "description": "The short version: pick one fixed time; use one place; keep it small; after four weeks. Choose a day and time you already have free each week, such as Sunday after breakfast. Put it in your calendar as a repeating event. A fixed time means you do not have to decide again each week. Open the guide for the details.",
-  "bytes": 73385,
-  "mark": "420a2a01a7a6",
+  "bytes": 74784,
+  "mark": "b2a158e61234",
   "least": 44
  },
  {
@@ -3475,8 +4195,8 @@
   "headline": "Keep the money check small",
   "title": "Weekly budget check mistakes",
   "description": "After four weeks. At the end of January, read your four weekly notes together. You may see the same surprise cost more than once. That is a good row to look at in February. Many people start the year with a big plan and stop after two weeks. A small habit is easier to keep. A weekly money check can take ten minutes. This guide shows a simple way to start. It is record keeping only, not financial advice. From our free guide.",
-  "bytes": 91825,
-  "mark": "69c10342aaf3",
+  "bytes": 89551,
+  "mark": "edb8ad66fa9b",
   "least": 44
  },
  {
@@ -3523,8 +4243,8 @@
   "headline": "How to start the year with a simple spending category list",
   "title": "How to start the year with a simple spending category list",
   "description": "Make a short list of spending categories in January, put last month's costs into them, and keep the same categories all year. Spending is easier to read when every cost belongs to a category. A short list of categories, kept the same all year, makes each monthly check quicker. January is a good month to set it up. This is record keeping only. It is not financial advice. Read the free guide.",
-  "bytes": 88967,
-  "mark": "33a785cc676d",
+  "bytes": 91289,
+  "mark": "94edb0006640",
   "least": 48
  },
  {
@@ -3535,8 +4255,8 @@
   "headline": "Sort last month into a few groups",
   "title": "Spending categories list for the new year",
   "description": "The short version: start with a short list; sort last month's costs; look at the \"other\" group; write monthly totals; keep the names the same; check once a month. Write six to ten categories. Common ones are home, food shopping, transport, phone and internet, subscriptions, pets, study and other. A short list is easier to use than a detailed one. Open the guide for the details.",
-  "bytes": 87710,
-  "mark": "67988536b0da",
+  "bytes": 88008,
+  "mark": "8235041b26cf",
   "least": 44
  },
  {
@@ -3547,8 +4267,44 @@
   "headline": "What hides in the group “other”?",
   "title": "Budget categories: keep the same names",
   "description": "Check once a month. Pick one check day each month. Sort the month's costs and write the totals. Fifteen minutes is often enough once the list is set. Spending is easier to read when every cost belongs to a category. A short list of categories, kept the same all year, makes each monthly check quicker. January is a good month to set it up. This is record keeping only. It is not financial advice. From our free guide.",
-  "bytes": 90617,
-  "mark": "9840409c651d",
+  "bytes": 89177,
+  "mark": "766effdf5340",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-study-for-two-exams-in-one-week-1",
+  "page": "blog/how-to-study-for-two-exams-in-one-week",
+  "board": "study-habits",
+  "season": false,
+  "headline": "How to Study for Two Exams in One Week",
+  "title": "How to Study for Two Exams in One Week",
+  "description": "Give the first exam the first blocks, but touch the second one every day. A simple split with an example week and a list for the last evening. Put about two thirds of your time into the exam that comes first, and one third into the second one. Touch both subjects every day, and turn the shares around after the first exam. Read the free guide.",
+  "bytes": 84843,
+  "mark": "61b2b9c821d5",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-study-for-two-exams-in-one-week-2",
+  "page": "blog/how-to-study-for-two-exams-in-one-week",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Two exams, one week, one split",
+  "title": "Two Exams in One Week: How to Split the Days",
+  "description": "The short version: write both dates and count the blocks; choose the topics; fill the week; change the kind of work. A block is about 40 minutes. Count only the blocks that you can really use, after school, work, meals and sleep. Most people have fewer than they think. Open the guide for the details.",
+  "bytes": 73258,
+  "mark": "a3c9b79b64fb",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-study-for-two-exams-in-one-week-3",
+  "page": "blog/how-to-study-for-two-exams-in-one-week",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Touch both subjects every day",
+  "title": "Exam Week Plan: The Evening Between Two Exams",
+  "description": "The evening between. Do not talk through every answer of the first exam. Eat, move a little, sleep. Look at one page of notes, not at the whole book. Put about two thirds of your time into the exam that comes first, and one third into the second one. Touch both subjects every day, and turn the shares around after the first exam. From our free guide.",
+  "bytes": 82680,
+  "mark": "9499f87088bf",
   "least": 44
  },
  {
@@ -3595,8 +4351,8 @@
   "headline": "How to Track College Textbook Costs Without Losing Track",
   "title": "How to Track College Textbook Costs Without Losing Track",
   "description": "A simple way for students to track textbook costs: list each course, note ISBNs and prices, check rental status and compare totals with your monthly Textbooks can feel like a surprise bill at the start of every term. Some are required, some are optional, and some are only used for one chapter. Students who write down each purchase and each course find it easier to plan the rest of the semester. This guide shows a simple tracking method. Read the free guide.",
-  "bytes": 92245,
-  "mark": "44a6568cadb3",
+  "bytes": 92290,
+  "mark": "da93c3019785",
   "least": 48
  },
  {
@@ -3703,8 +4459,8 @@
   "headline": "How to Track Pet Expenses in a Spreadsheet",
   "title": "How to Track Pet Expenses in a Spreadsheet",
   "description": "Simple steps to log dog and cat costs in one sheet: food, vet visits, grooming and supplies. Set up columns, categories and a monthly review that takes Pets are a steady cost. Food runs out every few weeks, vet visits come without warning, and small supplies add up. Many pet owners only notice the total when the card statement arrives. A simple spreadsheet fixes that by putting each cost in one place as it happens. This guide shows you how to set one up. Read the free guide.",
-  "bytes": 95125,
-  "mark": "fb1722054ef3",
+  "bytes": 96935,
+  "mark": "1ede592156f0",
   "least": 48
  },
  {
@@ -3715,8 +4471,8 @@
   "headline": "Write down one month of pet costs",
   "title": "Dog and cat costs: a simple expense sheet",
   "description": "The short version: track every expense for one month; set up the columns; choose a short category list; build a monthly total; plan for irregular bills; review once a month. Before you set a pet budget, log everything for 30 days. Include food, treats, toys, litter, medicine, grooming, vet visits, boarding, training, and pet insurance. The first month gives you real numbers. Open the guide for the details.",
-  "bytes": 86944,
-  "mark": "36fe67f68651",
+  "bytes": 87302,
+  "mark": "3b6afbcf4d33",
   "least": 44
  },
  {
@@ -3727,8 +4483,8 @@
   "headline": "Vet visits do not come monthly",
   "title": "Pet expense tracker for uneven bills",
   "description": "A short starter checklist. Log every pet cost for 30 days. Create the columns: date, pet, category, item, store, amount, notes. Set up about eight categories with a dropdown. Total each category at the end of the month. Plan a small monthly amount for surprise vet bills. Review the numbers and adjust. Pets are a steady cost. Food runs out every few weeks, vet visits come without warning, and small supplies add up. From our free guide.",
-  "bytes": 90405,
-  "mark": "24104cd5241d",
+  "bytes": 89420,
+  "mark": "8d6e882bd4ef",
   "least": 44
  },
  {
@@ -3739,8 +4495,8 @@
   "headline": "How to Track Renewal Dates for Subscriptions",
   "title": "How to Track Renewal Dates for Subscriptions",
   "description": "Track renewal dates so no subscription renews by surprise. Set calendar alerts, note annual plans and use a renewal calendar in your spreadsheet. A renewal date is the day a service charges you again. Most people remember the service but not the date. That is why renewals often feel like surprises. A simple renewal system gives you time to decide before the money leaves your account. This is general organizing advice. It is not financial advice. Read the free guide.",
-  "bytes": 96722,
-  "mark": "5878c99fe929",
+  "bytes": 98648,
+  "mark": "2f5142e4bd21",
   "least": 48
  },
  {
@@ -3751,8 +4507,8 @@
   "headline": "Know the date before it renews",
   "title": "Subscription renewal calendar: how to make one",
   "description": "The short version: write the next renewal date for every service; note annual and trial renewals; set calendar reminders; use a renewal flag in your spreadsheet; review the calendar every month. Open your subscription list and fill in the next renewal date for each row. If you do not know the exact date, check your bank statement or the account page for the service. Use the same date format for every row, such as day, month, year, so sorting works correctly. Open the guide for the details.",
-  "bytes": 87205,
-  "mark": "b3b99fc7a0df",
+  "bytes": 87220,
+  "mark": "1c4bcb86ae32",
   "least": 44
  },
  {
@@ -3763,8 +4519,8 @@
   "headline": "A renewal date is worth more than a total",
   "title": "Never miss a subscription renewal date",
   "description": "Common renewal mistakes. Only tracking monthly plans. Yearly bills often arrive without a recent reminder. Using the sign-up date. Use the renewal or trial end date instead. Changing a plan and forgetting the new date. Update the row when a plan changes. Relying on one reminder. Use a calendar alert and a spreadsheet flag together. With dates written down and reminders in place, renewals stop being surprises. You get to choose what happens next. From our free guide.",
-  "bytes": 90364,
-  "mark": "c5ffb4afdd39",
+  "bytes": 90630,
+  "mark": "ab32d65845f1",
   "least": 44
  },
  {
@@ -3775,8 +4531,8 @@
   "headline": "How to Track Who Still Owes You After an Event",
   "title": "How to Track Who Still Owes You After an Event",
   "description": "List each vendor or client who still owes money after an event, with the amount, due date and status. A simple record-keeping routine for planners. After an event ends, the hard part is not always the party itself. It is keeping track of who still owes money. A caterer may be waiting for a final payment, a venue may have a small extra charge, and a client may be late with a balance. Without a list, these details are easy to lose. Read the free guide.",
-  "bytes": 99890,
-  "mark": "e82c0c44c510",
+  "bytes": 100996,
+  "mark": "4ebf02d0a5bb",
   "least": 48
  },
  {
@@ -3787,8 +4543,8 @@
   "headline": "One line per open payment",
   "title": "After the event: list what is still open",
   "description": "The short version: gather the event records; write one line for each vendor or client; add the amount still open; add the due date; set the status; plan the follow-up. Before you write anything, collect the records from the event. Look at contracts, quotes, receipts and any message thread that mentions money. Put them in one folder, so you are working from the same set of facts. Open the guide for the details.",
-  "bytes": 80757,
-  "mark": "fbf9913728c2",
+  "bytes": 80571,
+  "mark": "4f52fdc228e6",
   "least": 44
  },
  {
@@ -3799,8 +4555,8 @@
   "headline": "A calm list beats a long memory",
   "title": "Event payment tracker: how to keep it",
   "description": "A quick start list. Event name and date written at the top. Every vendor or client with an open amount listed. Due dates added or marked as not set. Status updated for each line. Next follow-up action and date noted. Weekly review set in your calendar. After an event ends, the hard part is not always the party itself. It is keeping track of who still owes money. From our free guide.",
-  "bytes": 91085,
-  "mark": "1acdd233aa2c",
+  "bytes": 91517,
+  "mark": "42e435e1064d",
   "least": 44
  },
  {
@@ -3811,8 +4567,8 @@
   "headline": "How to Write a Cover Letter That Matches the Job",
   "title": "How to Write a Cover Letter That Matches the Job",
   "description": "Simple steps to write a cover letter: open with the role, match two or three skills to the job post, and close with a clear next step. A cover letter gives the hiring manager a short, friendly reason to read your resume. It should be one page and easy to skim. Many cover letters repeat the resume or talk only about the writer. A good letter connects your experience to the job in front of you. This is general career writing advice. Read the free guide.",
-  "bytes": 101126,
-  "mark": "4e7765edb96d",
+  "bytes": 98980,
+  "mark": "fc5fd9f2240c",
   "least": 48
  },
  {
@@ -3823,8 +4579,8 @@
   "headline": "Read the ad twice, write once",
   "title": "Cover letter outline that fits the job",
   "description": "The short version: read the job post twice; use a simple outline; write the opening; match two or three points; explain why this company; close with a clear next step. Look for the top three or four needs in the posting. These are often in the first paragraph or in a list of must-have skills. Write them down. Open the guide for the details.",
-  "bytes": 85165,
-  "mark": "649d109b2b4e",
+  "bytes": 84579,
+  "mark": "d03d255112e3",
   "least": 44
  },
  {
@@ -3835,8 +4591,8 @@
   "headline": "Close with a clear next step",
   "title": "Cover letter mistakes to avoid",
   "description": "Common mistakes. Repeating the whole resume. Writing one letter and sending it to every company. Using a wrong company name. Check it twice. Making the letter longer than one page. Typos in the greeting. Use the hiring manager's name if the post shows it. A cover letter that is short, specific and easy to read shows the employer you took time to understand the job. From our free guide.",
-  "bytes": 82241,
-  "mark": "e31650118649",
+  "bytes": 82358,
+  "mark": "872b1a177b44",
   "least": 44
  },
  {
@@ -3847,8 +4603,8 @@
   "headline": "How to write a short follow-up email after you apply",
   "title": "How to write a short follow-up email after you apply",
   "description": "A short, polite follow-up email idea: when to send it, what to include and how to write it in your own words. No promise of a reply. Sending a short follow-up after you apply can help you stay on the employer's list. It is polite, brief and easy to write. But it does not promise a reply. Some employers will not answer, and that is normal. This article gives you an outline only. Write the email in your own words. Read the free guide.",
-  "bytes": 88469,
-  "mark": "8c0fd54ec9e2",
+  "bytes": 89499,
+  "mark": "659f134f1655",
   "least": 48
  },
  {
@@ -3859,8 +4615,8 @@
   "headline": "Short, polite, one question",
   "title": "Follow up email after a job application: what to write",
   "description": "The short version: when to send it; what to include; how to write it in your own words; what to avoid; record it; example outline, not a template. Send a follow-up when a date has passed and you have no reply. Use the date in your job tracker. If the posting gave a closing date or a timeline, wait until after that. Open the guide for the details.",
-  "bytes": 80009,
-  "mark": "778f27d0758f",
+  "bytes": 79346,
+  "mark": "03ef32220991",
   "least": 44
  },
  {
@@ -3871,8 +4627,8 @@
   "headline": "What not to write in a follow-up",
   "title": "Job follow up email mistakes",
   "description": "What to avoid. Long paragraphs about your whole career. Repeated messages in a short time. Complaints about the hiring process. Attachments you were not asked to send. If you have sent one follow-up and there is still no reply, stop for that job. Record the date and move your focus to the next open row on your list. Your time is better spent on the applications that are still moving. From our free guide.",
-  "bytes": 91672,
-  "mark": "c0be4cb9e9ad",
+  "bytes": 91806,
+  "mark": "042a1b6dd418",
   "least": 44
  },
  {
@@ -3883,8 +4639,8 @@
   "headline": "How to write a one-page debt plan in January",
   "title": "How to write a one-page debt plan in January",
   "description": "Put your debt plan on one page in January: the list of debts, the order you chose, the monthly check date and where you log each payment. A debt plan is easier to follow when it fits on one page. You can read it in a minute and see what to do next. This guide shows what to put on that page. It is record keeping only. It is not financial advice. For advice about your own situation, please ask a qualified professional. Read the free guide.",
-  "bytes": 95575,
-  "mark": "36a145321213",
+  "bytes": 96493,
+  "mark": "71a03a88a3d8",
   "least": 48
  },
  {
@@ -3895,8 +4651,8 @@
   "headline": "List, order, date, log",
   "title": "One page debt plan for the new year",
   "description": "The short version: the list of debts; the order you chose; the monthly check date; where you log payments. At the top of the page, list each debt. For each one, write the name you use for it, the lender, the balance from the latest statement, the minimum payment and the due day. Copy every number from the statement. Open the guide for the details.",
-  "bytes": 64842,
-  "mark": "cbb469eafb80",
+  "bytes": 64405,
+  "mark": "b1f48ac94b1d",
   "least": 44
  },
  {
@@ -3907,8 +4663,44 @@
   "headline": "If it needs two pages, cut it",
   "title": "Debt plan for January: keep it simple",
   "description": "Read it once a month. On your check date, read the whole page. If something changed, such as a new debt or a closed account, update the list. Write the date of the update at the bottom. A debt plan is easier to follow when it fits on one page. You can read it in a minute and see what to do next. This guide shows what to put on that page. It is record keeping only. It is not financial advice. For advice about your own situation, please ask a qualified professional. From our free guide.",
-  "bytes": 85968,
-  "mark": "d94527fe0d96",
+  "bytes": 86535,
+  "mark": "fb39f50ead55",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-write-a-payment-reminder-for-an-invoice-1",
+  "page": "blog/how-to-write-a-payment-reminder-for-an-invoice",
+  "board": "small-business",
+  "season": false,
+  "headline": "How to Write a Payment Reminder for an Invoice",
+  "title": "How to Write a Payment Reminder for an Invoice",
+  "description": "Put the invoice number and due date in the subject, ask for a payment date, and attach the invoice again. Three reminder texts to change. Put the invoice number and the due date in the subject, attach the invoice again and ask one clear question: on which day will it be paid? A clear question is easier to answer than \"just checking in\". Read the free guide.",
+  "bytes": 91662,
+  "mark": "a91bb37dc2dc",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-write-a-payment-reminder-for-an-invoice-2",
+  "page": "blog/how-to-write-a-payment-reminder-for-an-invoice",
+  "board": "small-business",
+  "season": false,
+  "headline": "Ask for a date, not \"just checking\"",
+  "title": "Invoice Reminder Wording: Three Short Messages",
+  "description": "The short version: before the due date; one week late; two to three weeks late; keep a small list. Three days before, a friendly note is enough: \"Invoice 2027-014 is due on Friday. Do you have everything you need from me?\" Many late payments come from a lost file or a missing order number. Open the guide for the details.",
+  "bytes": 72493,
+  "mark": "1a76279926e7",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-write-a-payment-reminder-for-an-invoice-3",
+  "page": "blog/how-to-write-a-payment-reminder-for-an-invoice",
+  "board": "small-business",
+  "season": false,
+  "headline": "Three messages, three tones",
+  "title": "When to Send the Next Invoice Reminder",
+  "description": "Keep a small list. Invoice number, client, due day. Day of each reminder. Answer, and the day they promised. Put the invoice number and the due date in the subject, attach the invoice again and ask one clear question: on which day will it be paid? A clear question is easier to answer than \"just checking in\". From our free guide.",
+  "bytes": 87873,
+  "mark": "160635570f86",
   "least": 44
  },
  {
@@ -3984,6 +4776,42 @@
   "least": 44
  },
  {
+  "id": "guide-how-to-write-goals-for-2027-on-one-page-1",
+  "page": "blog/how-to-write-goals-for-2027-on-one-page",
+  "board": "study-habits",
+  "season": false,
+  "headline": "How to Write Your Goals for 2027 on One Page",
+  "title": "How to Write Your Goals for 2027 on One Page",
+  "description": "Choose three goals, write why each matters, the first small step and a date to look again. A one-page 2027 goal plan with an example. Choose three goals for the year. For each, write one sentence on why it matters, the first small step, and a day on which you will look at it again. If it does not fit on one page, it is too much. Read the free guide.",
+  "bytes": 90027,
+  "mark": "7ba759efff05",
+  "least": 48
+ },
+ {
+  "id": "guide-how-to-write-goals-for-2027-on-one-page-2",
+  "page": "blog/how-to-write-goals-for-2027-on-one-page",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Three goals fit on one page",
+  "title": "2027 Goals on One Page: What to Write for Each",
+  "description": "The short version: write ten, keep three; make each one clear; write the first step; set four days to look again. Take five minutes and write everything that comes to mind. Then circle the three that you would still want in June. Put the others on the back of the page. Open the guide for the details.",
+  "bytes": 71560,
+  "mark": "f4f23383fbd2",
+  "least": 44
+ },
+ {
+  "id": "guide-how-to-write-goals-for-2027-on-one-page-3",
+  "page": "blog/how-to-write-goals-for-2027-on-one-page",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Look again on 1 April",
+  "title": "Why a Goal Needs a Date to Look Again",
+  "description": "Set four days to look again. The first days of April, July and October, and the last week of December, are easy to remember. On such a day, ask three questions. What is done? What is the next step? Do I still want this? You are allowed to cross out a goal. A year is long, and things change. Our free Goal page has room for the goals, the steps and the dates. Choose three goals for the year. From our free guide.",
+  "bytes": 86499,
+  "mark": "0b737a12d7d8",
+  "least": 44
+ },
+ {
   "id": "guide-january-budget-reset-in-one-evening-1",
   "page": "blog/january-budget-reset-in-one-evening",
   "board": "budget",
@@ -3991,8 +4819,8 @@
   "headline": "How to do a January budget reset in one evening",
   "title": "How to do a January budget reset in one evening",
   "description": "A calm one-evening January budget reset: list last year's regular costs, sort them into groups, and set one check date for the new year. A new year is a natural point to look at your regular costs again. You do not need a whole weekend for this. One quiet evening and a simple list is enough to start. This is record keeping only. It is not financial advice. Read the free guide.",
-  "bytes": 86384,
-  "mark": "221d7fc7ebb2",
+  "bytes": 87241,
+  "mark": "3bab9485108b",
   "least": 48
  },
  {
@@ -4003,8 +4831,8 @@
   "headline": "One evening, one list, one date",
   "title": "January budget reset step by step",
   "description": "The short version: gather your records; write every regular cost; sort the list into groups; mark what you want to check; set one check date. Open your bank and card records for the last two or three months. You only need them for reading. Do not try to fix anything yet. Open the guide for the details.",
-  "bytes": 78605,
-  "mark": "9cb7411664c7",
+  "bytes": 77548,
+  "mark": "ed974ddc1aee",
   "least": 44
  },
  {
@@ -4015,8 +4843,8 @@
   "headline": "Do not fix everything tonight",
   "title": "Budget reset mistakes in January",
   "description": "set one check date. Pick one day each month to open the list again, such as the first Sunday. Write that date at the top. A short monthly look keeps the list true. A new year is a natural point to look at your regular costs again. You do not need a whole weekend for this. One quiet evening and a simple list is enough to start. This is record keeping only. It is not financial advice. From our free guide.",
-  "bytes": 87275,
-  "mark": "260ddd65907a",
+  "bytes": 88235,
+  "mark": "ac78f1e49d30",
   "least": 44
  },
  {
@@ -4027,8 +4855,8 @@
   "headline": "A Simple Monthly Subscription Review Routine",
   "title": "A Simple Monthly Subscription Review Routine",
   "description": "A short monthly routine to check your subscription list, total the monthly cost and pick one decision. Works with any spreadsheet, for individuals or A subscription list is only useful if you look at it. A short monthly review keeps the list current and makes decisions easier. The routine below takes a few minutes once it becomes a habit. This guide is a general organizing routine. It is not financial advice, and it does not promise any savings. Read the free guide.",
-  "bytes": 97387,
-  "mark": "ec6d67c5ac0f",
+  "bytes": 98283,
+  "mark": "7b4bac09bc63",
   "least": 48
  },
  {
@@ -4039,8 +4867,8 @@
   "headline": "One decision each month",
   "title": "Monthly subscription review: a short routine",
   "description": "The short version: update the list first; total the monthly cost; count the active services; look at the next 30 days; make one decision per review; save the review notes. Before you review anything, add any new subscriptions from the past month. Mark cancelled services as cancelled. Update prices if a bill went up. Open the guide for the details.",
-  "bytes": 81977,
-  "mark": "cc76a0134dc3",
+  "bytes": 80967,
+  "mark": "1a09c20270f7",
   "least": 44
  },
  {
@@ -4051,8 +4879,8 @@
   "headline": "Look at the next 30 days",
   "title": "How to review your subscriptions every month",
   "description": "Monthly routine checklist. Add new services and mark cancelled ones. Write down the total monthly cost. Count the active services. Check renewals in the next 30 days. Make one decision. Save a short note with the date. A subscription list is only useful if you look at it. A short monthly review keeps the list current and makes decisions easier. The routine below takes a few minutes once it becomes a habit. This guide is a general organizing routine. From our free guide.",
-  "bytes": 84361,
-  "mark": "9568a1dbf398",
+  "bytes": 84605,
+  "mark": "677c72719aad",
   "least": 44
  },
  {
@@ -4063,8 +4891,8 @@
   "headline": "A simple New Year money check-in with one spreadsheet",
   "title": "A simple New Year money check-in with one spreadsheet",
   "description": "Plan a yearly money check-in on paper or in one sheet, with subscriptions as one step. A record routine, not a budget rule. Many people want to look at their money once a year. A New Year check-in gives you a clear picture without a long project. You can do it on paper or in one spreadsheet. Either way, the goal is the same: write down what is true today, so you can compare it with next year. This is a planning and record-keeping idea. Read the free guide.",
-  "bytes": 93956,
-  "mark": "bdcfc5d6a290",
+  "bytes": 92514,
+  "mark": "17b088392c65",
   "least": 48
  },
  {
@@ -4075,8 +4903,8 @@
   "headline": "Regular money, subscriptions, one goal",
   "title": "New Year money check in on one page",
   "description": "The short version: write down your regular money; list your subscriptions; read the whole list once; pick one small goal; save the page. Start with the basics. List your regular income and your regular costs. Keep the list short. Open the guide for the details.",
-  "bytes": 86953,
-  "mark": "1ab3790dae82",
+  "bytes": 85400,
+  "mark": "292d94ad7b7b",
   "least": 44
  },
  {
@@ -4087,8 +4915,80 @@
   "headline": "Pick one small goal",
   "title": "New Year money goals: start with one",
   "description": "Common mistakes to avoid. Skipping small costs because they feel unimportant. Mixing estimates with checked numbers and not marking which is which. Changing the list layout every year, which makes comparing hard. Trying to fix every item in one sitting. One sheet keeps everything in one place. You do not have to search through notebooks, emails and apps. The layout stays the same, so the comparison is easy. From our free guide.",
-  "bytes": 87996,
-  "mark": "d96ec2dff67e",
+  "bytes": 88957,
+  "mark": "185fc79d1348",
+  "least": 44
+ },
+ {
+  "id": "guide-no-spend-month-rules-that-are-easy-to-keep-1",
+  "page": "blog/no-spend-month-rules-that-are-easy-to-keep",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "No-Spend Month Rules That Are Easy to Keep",
+  "title": "No-Spend Month Rules That Are Easy to Keep",
+  "description": "Write a yes list, a no list and a wait list before day one. Simple no-spend month rules, a small example and what to do after a slip. A no-spend month needs three short lists: what you still pay, what you stop, and what can wait. There is no official rule book, so write your own rules before the first day. Read the free guide.",
+  "bytes": 91101,
+  "mark": "3a9e11c6dbb5",
+  "least": 48
+ },
+ {
+  "id": "guide-no-spend-month-rules-that-are-easy-to-keep-2",
+  "page": "blog/no-spend-month-rules-that-are-easy-to-keep",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "Yes list, no list, wait list",
+  "title": "No-Spend Month Rules: Three Short Lists Before Day One",
+  "description": "The short version: write the yes list; write the no list; make a wait list; agree on the exceptions; mark every day. These are the costs that go on as normal. For most homes that means rent, power, water, groceries, medicine and the way to work. Be exact. Open the guide for the details.",
+  "bytes": 68488,
+  "mark": "2d7db4b359cf",
+  "least": 44
+ },
+ {
+  "id": "guide-no-spend-month-rules-that-are-easy-to-keep-3",
+  "page": "blog/no-spend-month-rules-that-are-easy-to-keep",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "One slip is not the end",
+  "title": "No-Spend Month: What to Do After a Day That Went Wrong",
+  "description": "An example of a week. Monday to Thursday: no purchase, four crosses. Friday: groceries from the list, still a cross. Saturday: takeaway, no cross, one line about why. Sunday: no purchase, cross. A no-spend month needs three short lists: what you still pay, what you stop, and what can wait. There is no official rule book, so write your own rules before the first day. From our free guide.",
+  "bytes": 86566,
+  "mark": "8d8fb48aecc3",
+  "least": 44
+ },
+ {
+  "id": "guide-semester-planner-write-every-date-in-one-hour-1",
+  "page": "blog/semester-planner-write-every-date-in-one-hour",
+  "board": "study-habits",
+  "season": true,
+  "headline": "Semester Plan",
+  "title": "Semester Plan: Put Every Date on One Page in an Hour",
+  "description": "Take the course papers, write every test and hand-in day on one page, and add a start day for each. A one-hour plan for the new term. Take the papers of all courses, and write every test and every hand-in day on one page, in order of date. Then add a second day for each: the day on which you begin. It takes about an hour. Read the free guide.",
+  "bytes": 88322,
+  "mark": "ecdb48a05121",
+  "least": 48
+ },
+ {
+  "id": "guide-semester-planner-write-every-date-in-one-hour-2",
+  "page": "blog/semester-planner-write-every-date-in-one-hour",
+  "board": "study-habits",
+  "season": true,
+  "headline": "Every date on one page",
+  "title": "Semester Plan in One Hour: Tests and Hand-In Days",
+  "description": "The short version: collect the papers; one list, in order of date; add the start day; mark the heavy weeks; hang it up. Open the course outline of every subject. If a date is missing, write the name of the course and a question mark, and ask in the first week. Open the guide for the details.",
+  "bytes": 63808,
+  "mark": "55696f7cc6af",
+  "least": 44
+ },
+ {
+  "id": "guide-semester-planner-write-every-date-in-one-hour-3",
+  "page": "blog/semester-planner-write-every-date-in-one-hour",
+  "board": "study-habits",
+  "season": true,
+  "headline": "Write the start day too",
+  "title": "Semester Dates: Why Each Task Needs Two Days",
+  "description": "Hang it up. The page belongs where you study, not in a folder. Cross out what is done. Look at the next three lines every Sunday. Our free Study timetable gives each subject its place in the week. Take the papers of all courses, and write every test and every hand-in day on one page, in order of date. Then add a second day for each: the day on which you begin. It takes about an hour. From our free guide.",
+  "bytes": 84399,
+  "mark": "a3c61f57c177",
   "least": 44
  },
  {
@@ -4099,8 +4999,8 @@
   "headline": "Snowball or avalanche",
   "title": "Snowball or avalanche: how to choose a payment order",
   "description": "Smallest balance first or highest rate first. Both payment orders explained in plain words, as a record-keeping choice with no advice. When you have more than one debt, you often hear two names: snowball and avalanche. They describe two ways to order your debts. This article explains both in plain words. It does not tell you which one to pick. This is a record-keeping and planning topic only. It is not financial advice. Read the free guide.",
-  "bytes": 91628,
-  "mark": "ccb5380f8fb9",
+  "bytes": 91996,
+  "mark": "75482bc4d5ed",
   "least": 48
  },
  {
@@ -4111,8 +5011,8 @@
   "headline": "Small balance or high rate first?",
   "title": "Debt snowball vs avalanche in plain words",
   "description": "The short version: the snowball order; the avalanche order; what stays the same in both; how to write down your choice; a quick check before you choose; how the two orders look side by side. In the snowball order, you list your debts from the smallest balance to the largest. You keep paying the minimum on every debt. Any extra money goes to the smallest balance first. Open the guide for the details.",
-  "bytes": 83822,
-  "mark": "fe20557a0b97",
+  "bytes": 82671,
+  "mark": "7e459c1b8365",
   "least": 44
  },
  {
@@ -4123,8 +5023,116 @@
   "headline": "Both orders, side by side",
   "title": "How to choose a debt payment order",
   "description": "A worked picture with placeholders. Imagine three debts, called A, B and C. Under the snowball order, you would write them from the smallest balance to the largest. Under the avalanche order, you would write them from the highest rate to the lowest. The two lists may come out in the same order or in a different one. Only your own record can tell you that. When you have more than one debt, you often hear two names: snowball and avalanche. From our free guide.",
-  "bytes": 84794,
-  "mark": "117095ff5b55",
+  "bytes": 85300,
+  "mark": "c5351156e09e",
+  "least": 44
+ },
+ {
+  "id": "guide-study-plan-for-exams-in-four-weeks-1",
+  "page": "blog/study-plan-for-exams-in-four-weeks",
+  "board": "study-habits",
+  "season": false,
+  "headline": "A Four-Week Study Plan for Exams",
+  "title": "A Four-Week Study Plan for Exams",
+  "description": "Week 1 list topics, weeks 2 and 3 learn and test yourself, week 4 practise old papers and rest. A simple exam study plan with an example. Use week one to list and sort the topics, weeks two and three to learn and test yourself, and week four for old papers and rest. Plan backwards from the day of the exam. Read the free guide.",
+  "bytes": 86204,
+  "mark": "080216aa9fcf",
+  "least": 48
+ },
+ {
+  "id": "guide-study-plan-for-exams-in-four-weeks-2",
+  "page": "blog/study-plan-for-exams-in-four-weeks",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Four weeks, four jobs",
+  "title": "Four-Week Exam Study Plan: One Job for Each Week",
+  "description": "The short version: list and sort; learn the C topics; mix the topics; practise and rest. Write every topic on one page. Give each one a letter: A for \"I can do this\", B for \"partly\", C for \"not yet\". Begin with the C topics that count most in the exam. Open the guide for the details.",
+  "bytes": 60340,
+  "mark": "fd8439dd993c",
+  "least": 44
+ },
+ {
+  "id": "guide-study-plan-for-exams-in-four-weeks-3",
+  "page": "blog/study-plan-for-exams-in-four-weeks",
+  "board": "study-habits",
+  "season": false,
+  "headline": "The last week is for practice",
+  "title": "What to Do in the Last Week Before an Exam",
+  "description": "Leave empty places. Keep one block in every five free. Something will always go wrong, and then the plan still works. Our free Exam countdown plan spreads your topics over the days that are left and keeps the last days for practice. Use week one to list and sort the topics, weeks two and three to learn and test yourself, and week four for old papers and rest. Plan backwards from the day of the exam. From our free guide.",
+  "bytes": 85596,
+  "mark": "5fbf7417ffdd",
+  "least": 44
+ },
+ {
+  "id": "guide-thank-you-email-after-an-interview-1",
+  "page": "blog/thank-you-email-after-an-interview",
+  "board": "job-search",
+  "season": false,
+  "headline": "What to Write in a Thank-You Email After an Interview",
+  "title": "What to Write in a Thank-You Email After an Interview",
+  "description": "Send it within a day: thanks, one thing you talked about, one sentence on why you fit. A short example and five mistakes to avoid. Send it within a day and keep it to about five sentences: thanks, one detail from the talk, one reason why you fit, and a friendly end. It should take a minute to read. Read the free guide.",
+  "bytes": 92305,
+  "mark": "d34bb20f3264",
+  "least": 48
+ },
+ {
+  "id": "guide-thank-you-email-after-an-interview-2",
+  "page": "blog/thank-you-email-after-an-interview",
+  "board": "job-search",
+  "season": false,
+  "headline": "Thanks, one detail, one reason",
+  "title": "Thank-You Email After an Interview: A Short Example",
+  "description": "The short version: an example; how to find the one detail; more than one person; after you have sent it. Change every line. A message that could go to any company says nothing about this one. Open the guide for the details.",
+  "bytes": 73118,
+  "mark": "0c456c28e830",
+  "least": 44
+ },
+ {
+  "id": "guide-thank-you-email-after-an-interview-3",
+  "page": "blog/thank-you-email-after-an-interview",
+  "board": "job-search",
+  "season": false,
+  "headline": "Send it within a day",
+  "title": "Thank-You Email Mistakes That Are Easy to Avoid",
+  "description": "Five mistakes. Waiting for a week. Writing a whole page. Copying a text without changing the name. Asking about pay in this message. Promising something that you did not say in the talk. Write the date in your list and the day on which you will ask for news. Our free Job application list has room for both. From our free guide.",
+  "bytes": 74095,
+  "mark": "ad873ae4d8e1",
+  "least": 44
+ },
+ {
+  "id": "guide-weekly-cleaning-schedule-one-small-job-a-day-1",
+  "page": "blog/weekly-cleaning-schedule-one-small-job-a-day",
+  "board": "job-search",
+  "season": false,
+  "headline": "Weekly Cleaning Schedule",
+  "title": "Weekly Cleaning Schedule: One Small Job a Day",
+  "description": "One job of about 15 minutes a day keeps a home in order without a cleaning day. A simple weekly plan with an example and a monthly extra. Give each day one job of about 15 minutes, and do the dishes and the table every day. After a week every room had its turn, and no weekend is lost. Read the free guide.",
+  "bytes": 89333,
+  "mark": "8158a9cc49cd",
+  "least": 48
+ },
+ {
+  "id": "guide-weekly-cleaning-schedule-one-small-job-a-day-2",
+  "page": "blog/weekly-cleaning-schedule-one-small-job-a-day",
+  "board": "job-search",
+  "season": false,
+  "headline": "Fifteen minutes, one job",
+  "title": "Weekly Cleaning Plan Without a Cleaning Day",
+  "description": "The short version: an example week; every day; one extra job a month; when you miss a day; with more people. Move the days so that they fit your week. A day that is already full gets the smallest job. Open the guide for the details.",
+  "bytes": 66831,
+  "mark": "232ebba9eba0",
+  "least": 44
+ },
+ {
+  "id": "guide-weekly-cleaning-schedule-one-small-job-a-day-3",
+  "page": "blog/weekly-cleaning-schedule-one-small-job-a-day",
+  "board": "job-search",
+  "season": false,
+  "headline": "One extra job a month",
+  "title": "Monthly Cleaning Jobs That Are Easy to Forget",
+  "description": "When you miss a day. Do not do two jobs tomorrow. Leave it, and take it next week. A plan that punishes you will not last. Put a name next to each day and change the names after a week. Children can do a part of a job with you. Keep cleaning products away from small children, and read the label before you use one. From our free guide.",
+  "bytes": 84662,
+  "mark": "06cab40a2167",
   "least": 44
  },
  {
@@ -4132,11 +5140,11 @@
   "page": "blog/what-to-write-in-a-job-application-tracker",
   "board": "job-search",
   "season": false,
-  "headline": "What to Write in a Job Application Tracker",
-  "title": "What to Write in a Job Application Tracker",
+  "headline": "What to Write Down About Every Job You Apply For",
+  "title": "What to Write Down About Every Job You Apply For",
   "description": "Six columns are enough to keep a job search in order: date, company, role, source, follow-up day and status. With clear examples. After ten applications it gets hard to remember who has answered. A tracker is only a list, but it has to hold the right things. With too few, it does not help. With too many, you soon stop using it. Read the free guide.",
-  "bytes": 89413,
-  "mark": "1cc43207400a",
+  "bytes": 95674,
+  "mark": "e417df960b82",
   "least": 48
  },
  {
@@ -4147,8 +5155,8 @@
   "headline": "Six columns are enough",
   "title": "Job application tracker: the six columns",
   "description": "The short version: the six columns you need; fill in the line on the same day; set the follow-up day at once; look at the list once a week. You can keep them on paper. Our free Job application list is a page with these columns that you can print. Open the guide for the details.",
-  "bytes": 71113,
-  "mark": "11ade3280253",
+  "bytes": 74227,
+  "mark": "db2fac26ea98",
   "least": 44
  },
  {
@@ -4159,8 +5167,80 @@
   "headline": "Fill in the line on the same day",
   "title": "Job tracker mistakes that cost time",
   "description": "Common mistakes. Making a list with twenty columns. Writing only the jobs that sounded exciting. Taking a no as a reason to stop updating the list. After ten applications it gets hard to remember who has answered. A tracker is only a list, but it has to hold the right things. With too few, it does not help. With too many, you soon stop using it. From our free guide.",
-  "bytes": 85835,
-  "mark": "49d846bf538f",
+  "bytes": 84746,
+  "mark": "aff15994971d",
+  "least": 44
+ },
+ {
+  "id": "guide-which-2027-holidays-fall-on-a-weekend-1",
+  "page": "blog/which-2027-holidays-fall-on-a-weekend",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Which 2027 Holidays Fall on a Weekend?",
+  "title": "Which 2027 Holidays Fall on a Weekend?",
+  "description": "In 2027, Juneteenth, Independence Day and Christmas fall on a weekend in the US. See the days off that replace them, and the UK and Australian dates. In the United States, three federal holidays of 2027 fall on a weekend: Juneteenth, Independence Day and Christmas Day. Federal offices close on the nearest weekday instead. Many private employers follow the same days, but this is their own choice. Read the free guide.",
+  "bytes": 89660,
+  "mark": "6849f4566679",
+  "least": 48
+ },
+ {
+  "id": "guide-which-2027-holidays-fall-on-a-weekend-2",
+  "page": "blog/which-2027-holidays-fall-on-a-weekend",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Three US holidays land on a weekend",
+  "title": "US Holidays on a Weekend in 2027 and the Day Off Instead",
+  "description": "The short version: the US dates; the UK dates; the Australian dates; how to use this list. Open the guide for the details.",
+  "bytes": 73682,
+  "mark": "d3018b66f9ba",
+  "least": 44
+ },
+ {
+  "id": "guide-which-2027-holidays-fall-on-a-weekend-3",
+  "page": "blog/which-2027-holidays-fall-on-a-weekend",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Christmas 2027 is a Saturday",
+  "title": "Christmas 2027 Is a Saturday: What Happens to the Day Off",
+  "description": "How to use this list. Write the day off in your calendar, not only the holiday. That is the date when an office, a bank or a school may be closed. Then ask your employer which list they follow, because a company can choose its own days. Our free 2027 calendar has one page for the year. The holiday pages for five countries mark both dates. In the United States, three federal holidays of 2027 fall on a weekend: Juneteenth, Independence Day and Christmas Day. From our free guide.",
+  "bytes": 85980,
+  "mark": "a44da3997b9d",
+  "least": 44
+ },
+ {
+  "id": "guide-which-months-have-three-paychecks-in-2027-1",
+  "page": "blog/which-months-have-three-paychecks-in-2027",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Which Months Have Three Paychecks in 2027?",
+  "title": "Which Months Have Three Paychecks in 2027?",
+  "description": "Paid every two weeks? See which months of 2027 have three paydays: January, July and December, or April and October, by your first payday. If you are paid every second Friday and the first payday is 1 January 2027, the months with three paydays are January, July and December. If the first payday is 8 January, they are April and October. Read the free guide.",
+  "bytes": 88942,
+  "mark": "a1f3b8c41510",
+  "least": 48
+ },
+ {
+  "id": "guide-which-months-have-three-paychecks-in-2027-2",
+  "page": "blog/which-months-have-three-paychecks-in-2027",
+  "board": "study-habits",
+  "season": false,
+  "headline": "First payday 1 or 8 January?",
+  "title": "Three-Paycheck Months in 2027 for Friday Paydays",
+  "description": "The short version: first payday on 1 January; first payday on 8 January; another payday than Friday; why the third payday feels different. This year has 27 paydays, because the first and the last Friday of the year both count. Some employers move a payday that falls on a public holiday, so 1 January may be paid on 31 December. Open the guide for the details.",
+  "bytes": 77604,
+  "mark": "2fd5a7a52e98",
+  "least": 44
+ },
+ {
+  "id": "guide-which-months-have-three-paychecks-in-2027-3",
+  "page": "blog/which-months-have-three-paychecks-in-2027",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Three paydays, two sets of bills",
+  "title": "What to Write Down in a Month With Three Paychecks",
+  "description": "Why the third payday feels different. Rent and most bills come once a month. In a month with three paydays, two of them meet the usual bills and the third one does not. People who are paid twice a month, for example on the 1st and the 15th, never have such a month. If you are paid every second Friday and the first payday is 1 January 2027, the months with three paydays are January, July and December. If the first payday is 8 January, they are April and October. From our free guide.",
+  "bytes": 83330,
+  "mark": "750959c1c36d",
   "least": 44
  }
 ]
