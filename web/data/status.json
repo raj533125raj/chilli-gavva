@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-23T23:45:20Z",
+ "generated_at": "2026-12-24T00:16:11Z",
  "llm": {
-  "calls_today": 14,
+  "calls_today": 1,
   "cap": 500
  },
  "agents": [
@@ -742,42 +742,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-23T23:17:52Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 1; test minutes 0.394; messages today 0",
+ "robot_health": "Save 2026-12-23T23:47:26Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 1; test minutes 0.288; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-120b",
-   "state": "down",
-   "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-23T23:45:20Z"
+   "model": "openai/gpt-oss-20b",
+   "state": "up",
+   "reason": "Latest request succeeded",
+   "checked_at": "2026-12-24T00:16:11Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-23T23:45:20Z"
+   "checked_at": "2026-12-24T00:16:11Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-23T23:45:20Z"
+   "checked_at": "2026-12-24T00:16:11Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T23:45:20Z"
+   "checked_at": "2026-12-24T00:16:11Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-23T23:45:20Z"
+   "checked_at": "2026-12-24T00:16:11Z"
   }
  ],
  "minutes": {
@@ -1053,11 +1053,11 @@
   }
  ],
  "report": {
-  "drafts_made": 9,
+  "drafts_made": 0,
   "drafts_waiting": 68,
   "drafts_approved": 0,
   "products_built": 0,
-  "errors": 3
+  "errors": 0
  },
  "workers": [
   {
@@ -1122,7 +1122,7 @@
   },
   "research": {
    "plan": 4,
-   "done": 3
+   "done": 0
   },
   "drafts": {
    "plan": 3,
@@ -1165,68 +1165,74 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 14,
+   "calls_used_today": 1,
    "calls_limit_today": 500,
    "context_percent": null
   }
  ],
  "loop_events": [
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-24T00:12:35Z"
+  },
   {
    "agent": "Draft Worker",
    "kind": "error",
@@ -1520,12 +1526,6 @@
    "kind": "error",
    "label": "Task failed",
    "at": "2026-12-17T20:38:10.115235Z"
-  },
-  {
-   "agent": "Draft Worker",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-17T20:08:08Z"
   }
  ],
  "activity_events": [
@@ -2775,10 +2775,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-23T23:45:20Z",
-  "last_run_end": "2026-12-23T23:45:20Z",
+  "last_run_start": "2026-12-24T00:16:11Z",
+  "last_run_end": "2026-12-24T00:16:11Z",
   "runner": "github-actions",
-  "run_id": "51465723782"
+  "run_id": "51470520907"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -3168,7 +3168,7 @@
   "approved": 72
  },
  "trend_items_count": {
-  "total": 480,
+  "total": 490,
   "proposed": 0,
   "approved": 0
  },
