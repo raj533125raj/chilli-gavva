@@ -19,7 +19,7 @@
 ## Not checked
 - The official EPUBCheck (not installed); our own checker finds 0 problems.
 - A real upload, the sign-up screens, and whether itch.io pays to India.
-- The formulas in the books were worked out by hand, not opened in a spreadsheet program.
+- The formulas ran in our own small calculator (159 values in the spreadsheet book, all right), not in a real spreadsheet program.
 - How many people will look or buy.
 
 Pictures: docs/v3-pictures/.
