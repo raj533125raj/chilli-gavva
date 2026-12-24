@@ -114,6 +114,11 @@ Las mismas hojas con todo en español: títulos, menús y ejemplo.
 - [Diagrama de Gantt](../site_assets/es/plantilla-diagrama-de-gantt/plantilla-diagrama-de-gantt.xlsx?raw=true): Un plan por semanas que se dibuja solo: escribes inicio y días, y aparecen las barras.
 - [Lista de tareas](../site_assets/es/plantilla-lista-de-tareas/plantilla-lista-de-tareas.xlsx?raw=true): Tareas con fecha e importancia, y una columna que dice qué toca hoy y qué va tarde.
 - [Lista de asistencia](../site_assets/es/plantilla-lista-de-asistencia/plantilla-lista-de-asistencia.xlsx?raw=true): Un mes en una página: P, F, R o J en cada día, y la suma de cada persona a la derecha.
+- [Registro de notas](../site_assets/es/plantilla-notas-alumnos/plantilla-notas-alumnos.xlsx?raw=true): Ocho pruebas por alumno, con puntos, media en porcentaje y la media de toda la clase.
+- [Registro horario semanal](../site_assets/es/plantilla-registro-horario/plantilla-registro-horario.xlsx?raw=true): Entrada, salida y descanso de siete días, dos turnos por día, con las horas de la semana y las horas de más.
+- [Vacaciones de empleados](../site_assets/es/plantilla-vacaciones-empleados/plantilla-vacaciones-empleados.xlsx?raw=true): Cuántos días tiene cada persona, cuántos ha usado y cuántos le quedan.
+- [Turnos de trabajo](../site_assets/es/plantilla-turnos-de-trabajo/plantilla-turnos-de-trabajo.xlsx?raw=true): Una semana con todas las personas, sus horas por día, el límite de cada una y el costo.
+- [Presupuesto de boda](../site_assets/es/plantilla-presupuesto-boda/plantilla-presupuesto-boda.xlsx?raw=true): El plan, los precios reales, lo pagado y lo que falta, con el costo por invitado.
 
 ## Open them in Google Sheets
 
