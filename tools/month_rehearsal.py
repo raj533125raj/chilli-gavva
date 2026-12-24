@@ -111,8 +111,29 @@ def add_packs(db, products, count):
     return made
 
 
-def play(days=30, packs=12, plugs=False, log=lambda text: None):
-    """The month. Returns the measured numbers and 'problems' (empty = good)."""
+def put_on_sale(world, db, products, ready):
+    """A shop that sells these packs since weeks, two new ones a day, as the robot itself would have written it down."""
+    import gumroad_autolist as auto
+    import listing_builder
+    import tg_listed
+    folders = {int(path.name.split('-')[0]): path for path in (products / 'upload').iterdir()}
+    for index, aid in enumerate(ready):
+        when = START - dt.timedelta(days=20 + (len(ready) - index) // 2)
+        try:
+            pack = listing_builder.build(folders[aid], db, products)
+        except ValueError:      # the robot holds this pack back, so it is not for sale
+            continue
+        pid, url = f'product-old-{aid}', f'https://gumroad.com/l/pack-{aid}'
+        fields = {key: value for key, value in pack.create_args('https://files.example.com/zip').items() if value is not None}
+        world.api.products[pid] = dict(fields, id=pid, published=True, url=url, short_url=url)
+        tg_listed.set_listed(aid, url, db, when)
+        with auto.connect(db) as conn:
+            conn.execute("INSERT OR REPLACE INTO gumroad_attempts VALUES(?,1,?,'listed',?,?,?,?)", (aid, auto.local_day(when), pid, url, pack.kind, pack.name))
+            conn.execute('INSERT OR IGNORE INTO gumroad_success VALUES(?,?)', (auto.local_day(when), aid))
+
+
+def play(days=30, packs=12, plugs=False, log=lambda text: None, for_sale=0):
+    """The month. Returns the measured numbers and 'problems' (empty = good). for_sale: so many packs are sold already."""
     import cowork_channel
     import guardrails
     import gumroad_api
@@ -173,6 +194,8 @@ def play(days=30, packs=12, plugs=False, log=lambda text: None):
         ready = add_packs(db, products, packs)
         log(f'{len(ready)} of {packs} packs are ready for the shop')
         client = real_client('fixture-gumroad', opener=world.open)
+        put_on_sale(world, db, products, ready[:for_sale])
+        log(f'{len(world.api.products)} packs are for sale already')
         started = auto.maybe_start(db, products, START, client, send)
         for switch in SWITCHES:
             auto.put(switch, True, db)
@@ -199,7 +222,18 @@ def play(days=30, packs=12, plugs=False, log=lambda text: None):
         with sqlite3.connect(db) as conn:
             tables = sorted(((conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0], name)
                              for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")), reverse=True)[:6]
-        return report(world, phone, runs, slow, crashes, out, calls, plugged, sizes, tables, ready, started, days, plugs)
+        result = report(world, phone, runs, slow, crashes, out, calls, plugged, sizes, tables, ready, started, days, plugs)
+        result['never for sale'] = never(db, ready)
+        return result
+
+
+def never(db, ready):
+    """{pack number: the robot's own reason} for ready packs that no day of the month brought into the shop."""
+    import gumroad_autolist as auto
+    sold = {aid for aid, row in auto.records(db).items() if row['state'] == 'listed'}
+    blocks = (auto.get('autolist_run', {}, db) or {}).get('blocks') or {}
+    held = lambda aid: '; '.join((auto.get(f'truth_hold_{aid}', {}, db) or {}).get('reasons', []))
+    return {str(aid): held(aid) or str(blocks.get(str(aid), 'not said')) for aid in ready if aid not in sold}
 
 
 def report(world, phone, runs, slow, crashes, out, calls, plugged, sizes, tables, ready, started, days, plugs):
