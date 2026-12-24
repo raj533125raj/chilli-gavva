@@ -220,7 +220,7 @@ def closing(pack, db_path=None):
     sent, lost = [r for r in done if r['state'] == 'sent'], [r['no'] for r in done if r['state'] == 'uncertain']
     text = f'Ee vaaram video pack ready: {len(sent)} videos.\nVideo save cheyandi, title/description/tags copy chesi schedule cheyandi.\n'
     if lost:
-        text += f"Video {', '.join(map(str, lost))} sarigga vachindo ledo teliyadu.\nNext: /week send {lost[0]}"
+        text += f"Video {', '.join(map(str, lost))} mee chat ki vachinda ledo robot ki teliyaledu.\nNext: /week send {lost[0]}"
     else:
         text += 'Ekkada nokkalo pictures lo: /week help\nNext: /week done (schedule chesaka)'
     return text

@@ -104,7 +104,7 @@ def _files(n, ctx):
         front, pack, data = make_zip(n, tmp, ctx.get("now"))
         if callable(ctx.get("send_photo")):
             ctx["send_photo"](str(front), f"{data['title']}\nNext: kinda ZIP teravandi.")
-        sent = ctx["send_document"](str(pack), f"inside.pdf, cover.pdf, UPLOAD.txt\nNext: computer lo ZIP teravandi.")
+        sent = ctx["send_document"](str(pack), f"Indulo 3 files unnayi: lopali pages, cover, UPLOAD.txt.\nNext: computer lo ZIP teravandi.")
     if sent is False:
         return f"ZIP vellaledu, internet problem undochu.\nNext: /books {n} malli pampandi."
     return OwnerPrivateText(f"{n}. {data['title']}: {data['pages']} pages, Amazon rules check OK.\n"

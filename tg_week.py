@@ -35,7 +35,7 @@ def status(db_path=None, now=None):
     text = (f'Videos {first} – {end}: {count["sent"] + count["done"]} vachayi, {count["planned"]} inka tayaru avvali.\n'
             f'Schedule ayinavi {count["done"]}, vadilesinavi {count["skip"]}.\n')
     if lost:
-        return text + f'Video {lost} sarigga vachindo ledo teliyadu.\nNext: /week send {lost}'
+        return text + f'Video {lost} mee chat ki vachinda ledo robot ki teliyaledu.\nNext: /week send {lost}'
     if count['planned']:
         return text + 'Next: /week videos'
     if count['sent']:
