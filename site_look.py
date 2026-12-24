@@ -165,12 +165,12 @@ def shelf_head(name, url='', more=''):
 
 
 def free_shelf(site, base, shown=()):
-    """Free things first: up to four printables and four tools with their own pictures."""
+    """Free things first: up to four templates, answers, printables and tools with their own pictures."""
     import json
     path = Path(site) / 'share_items.json'
     items = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else []
     out = ''
-    for kind, name, folder in (('printable', 'Free printables', 'printables'), ('tool', 'Free tools', 'tools')):
+    for kind, name, folder in (('template', 'Free templates', 'templates'), ('answer', 'Spreadsheet help', 'spreadsheet-help'), ('printable', 'Free printables', 'printables'), ('tool', 'Free tools', 'tools')):
         rows = [i for i in items if i['kind'] == kind]
         first = [i for i in rows if i['link'] not in shown][:4]   # shown: already in the Start 2027 block
         if first:

@@ -347,6 +347,8 @@ def after_render(site, models, base, db_path=None, products=None):
         selltest_site.public_check(text)
         home.write_text(text, encoding='utf-8')
     link_guides(site, base)
+    import template_links
+    template_links.link_guides(site, base)
     import site_look
     if site_look.is_on(db_path):
         site_look.apply(site, models, base, db_path, products)
