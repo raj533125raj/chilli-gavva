@@ -258,7 +258,7 @@ class Layout:
         for i, c in enumerate(columns):
             self.put(row, left + i, c['name'], style=self.style(size=10, bold=True, ink='FFFFFF', fill=self.accent, align='left' if c['kind'] == 'text' else 'center', wrap=True))
             tall = max(tall, self._lines(c['name'], self.widths[left + i]))
-        self.heights[row] = 6 + 13.5 * tall
+        self.heights[row] = max(self.heights.get(row, 0), 6 + 13.5 * tall)      # a second table may begin in the same row
         typed = [i for i, c in enumerate(columns) if not c['f'] and c['fix'] is None]
         for n in range(block['rows']):
             r = top + n
@@ -511,7 +511,7 @@ def load():
     """All sheets, in the order of the files."""
     if not SHEETS:
         import importlib
-        for part in ('money', 'work', 'office', 'school', 'home', 'events'):
+        for part in ('money', 'work', 'office', 'school', 'home', 'events', 'next'):
             try:
                 importlib.import_module('free_sheets_' + part)
             except ModuleNotFoundError as exc:

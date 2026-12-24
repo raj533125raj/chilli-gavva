@@ -6211,8 +6211,8 @@
   "headline": "GPA Calculator",
   "title": "GPA Calculator: free spreadsheet template with an example",
   "description": "Letters into points, weighted by credits, with your earlier semesters added if you like. A grade point average is not the average of your letters. A course with four credits counts four times as much as a course with one. This sheet looks up the points of each letter, multiplies them with the credits and adds your earlier terms. Free spreadsheet with an empty tab and the same tab filled with an example.",
-  "bytes": 89695,
-  "mark": "0aab899cf6db",
+  "bytes": 88238,
+  "mark": "5ffd27eccc2e",
   "least": 44
  },
  {
@@ -6223,8 +6223,8 @@
   "headline": "Adding up two semester averages and dividing by two",
   "title": "How to fill in the gpa calculator, and what to avoid",
   "description": "Check the table on the right against the scale of your school. Type each course with its credits and its letter. Type the credits and the GPA you had before, or leave both empty. Avoid: Adding up two semester averages and dividing by two. That is only right with equal credits. Typing a letter with a space, such as “B +”. Counting pass or fail courses. Leave their letter empty. Get the template for free.",
-  "bytes": 82820,
-  "mark": "be99e0fbd863",
+  "bytes": 82143,
+  "mark": "135886887530",
   "least": 48
  },
  {
@@ -6355,8 +6355,8 @@
   "headline": "Home Inventory",
   "title": "Home Inventory: free spreadsheet template with an example",
   "description": "After a fire or a break-in nobody remembers how many chairs there were. An insurance company asks exactly that. With a home inventory you write it down once in a calm hour and only add new things later. Free spreadsheet with an empty tab and the same tab filled with an example.",
-  "bytes": 76469,
-  "mark": "858cb963380b",
+  "bytes": 77067,
+  "mark": "e03e5407f787",
   "least": 44
  },
  {
@@ -6367,8 +6367,8 @@
   "headline": "Keeping the only copy on the laptop that could be stolen",
   "title": "How to fill in the home inventory, and what to avoid",
   "description": "Take one room at a time and start with the most expensive things. Write the serial number of machines and bicycles. Take a photo of each thing and of the receipt, then choose “yes” for proof. Avoid: Keeping the only copy on the laptop that could be stolen. Save one copy somewhere else. Writing single forks and socks. Write “kitchen tools” with one sum. Forgetting cellar, balcony and garage. Get the template for free.",
-  "bytes": 86718,
-  "mark": "38a9f8670ec6",
+  "bytes": 86947,
+  "mark": "19c734419b3b",
   "least": 48
  },
  {
@@ -6682,6 +6682,126 @@
   "bytes": 89277,
   "mark": "6dbcc2b7d20b",
   "least": 44
+ },
+ {
+  "id": "tpl-tournament-bracket-1",
+  "page": "templates/tournament-bracket",
+  "board": "small-business",
+  "season": false,
+  "headline": "Tournament Bracket",
+  "title": "Tournament Bracket: free spreadsheet template with an example",
+  "description": "Eight teams, three rounds: type the points and each winner moves on by itself. Drawing a bracket by hand is easy until the second round, when names have to be copied while the next teams are waiting. In this tournament bracket you write the eight teams once. After each match you type two numbers, and the winner stands in the next round. Free spreadsheet with an empty tab and the same tab filled with an example.",
+  "bytes": 85019,
+  "mark": "3bae01c5cea3",
+  "least": 48
+ },
+ {
+  "id": "tpl-tournament-bracket-2",
+  "page": "templates/tournament-bracket",
+  "board": "small-business",
+  "season": false,
+  "headline": "Leaving a draw as it is",
+  "title": "How to fill in the tournament bracket, and what to avoid",
+  "description": "Draw lots, and write the eight teams into the quarter-finals. Type the points of both teams after each match. Read the pairs of the next round, and the champion at the top. Avoid: Leaving a draw as it is. The bracket waits: play on, and type the result after extra time. Typing a name into a grey cell of the next round. That deletes its formula. Placing the two favourites side by side in the first round. Get the template for free.",
+  "bytes": 88333,
+  "mark": "2b8b936874c6",
+  "least": 44
+ },
+ {
+  "id": "tpl-raffle-ticket-tracker-1",
+  "page": "templates/raffle-ticket-tracker",
+  "board": "small-business",
+  "season": false,
+  "headline": "Raffle Ticket Tracker",
+  "title": "Raffle Ticket Tracker: free spreadsheet template with an example",
+  "description": "Who bought which numbers, who still has to pay, and a warning for a number sold twice. A raffle goes wrong at two moments: when a number was sold twice, and when nobody can find the winner. This raffle ticket tracker keeps the numbers of each buyer with a way to reach them, and marks double numbers before the draw. Free spreadsheet with an empty tab and the same tab filled with an example.",
+  "bytes": 82417,
+  "mark": "5ef919510ab4",
+  "least": 44
+ },
+ {
+  "id": "tpl-raffle-ticket-tracker-2",
+  "page": "templates/raffle-ticket-tracker",
+  "board": "small-business",
+  "season": false,
+  "headline": "Selling from two rolls that begin with the same number",
+  "title": "How to fill in the raffle ticket tracker, and what to avoid",
+  "description": "Type the cost of one ticket and of the prizes. Write one line for each buyer, with the first and the last number of the strip. Before the draw look for the words “twice” and “check”, and call the open lines. Avoid: Selling from two rolls that begin with the same number. Writing only first names. There will be two Annas. Counting tickets that nobody has paid for. Get the template for free.",
+  "bytes": 86405,
+  "mark": "043cbb8f054d",
+  "least": 48
+ },
+ {
+  "id": "tpl-cleaning-log-sheet-1",
+  "page": "templates/cleaning-log-sheet",
+  "board": "small-business",
+  "season": false,
+  "headline": "Cleaning Log Sheet",
+  "title": "Cleaning Log Sheet: free spreadsheet template with an example",
+  "description": "Date, time, room and two names, with a count and the last day for every room. Guests judge a cafe by its toilet, and a log on the door shows that somebody looks after it. This cleaning log sheet works on paper with a pen. When you type the lines, you also see which room was forgotten. Free spreadsheet with an empty tab and the same tab filled with an example.",
+  "bytes": 77548,
+  "mark": "f95149987b30",
+  "least": 44
+ },
+ {
+  "id": "tpl-cleaning-log-sheet-2",
+  "page": "templates/cleaning-log-sheet",
+  "board": "small-business",
+  "season": false,
+  "headline": "Signing the whole week on Monday",
+  "title": "How to fill in the cleaning log sheet, and what to avoid",
+  "description": "Write your rooms into the small table on the right, and into the menu if you need others. Add one line each time, with the name of the person who cleaned. Let a second person check, and write the name behind it. Avoid: Signing the whole week on Monday. Then the sheet proves nothing. Writing “cleaned” everywhere. Name the things: floor, sink, soap. Keeping the full pages nowhere. A folder in the office is enough. Get the template for free.",
+  "bytes": 89348,
+  "mark": "0c538e26f3c1",
+  "least": 44
+ },
+ {
+  "id": "tpl-chore-chart-1",
+  "page": "templates/chore-chart",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Chore Chart",
+  "title": "Chore Chart: free spreadsheet template with an example",
+  "description": "Jobs, names and seven boxes for the week, with fair points for the harder jobs. Every family has the same talk about who does more. On this chore chart each job has a name and points: feeding the cat counts one, vacuuming the stairs three. On Sunday the small table shows the week without a discussion. Free spreadsheet with an empty tab and the same tab filled with an example.",
+  "bytes": 66575,
+  "mark": "8ed8ed0771c4",
+  "least": 48
+ },
+ {
+  "id": "tpl-chore-chart-2",
+  "page": "templates/chore-chart",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Twenty jobs in the first week",
+  "title": "How to fill in the chore chart, and what to avoid",
+  "description": "Write the jobs of a normal week and who does them. Agree on points together. A job that nobody likes gets more. Put an x on the day it is done, and copy the tab for the next week. Avoid: Twenty jobs in the first week. Start with six. Taking points away as a punishment. Nobody looks at the chart after that. Another spelling of a name. “Theo ” with a space gets no points. Get the template for free.",
+  "bytes": 88484,
+  "mark": "6b53c3f32063",
+  "least": 44
+ },
+ {
+  "id": "tpl-score-sheet-1",
+  "page": "templates/score-sheet",
+  "board": "small-business",
+  "season": false,
+  "headline": "Score Sheet",
+  "title": "Score Sheet: free spreadsheet template with an example",
+  "description": "Ten players, ten rounds, the total and the place, for games with high or low points. The paper with the points is always the one that gets a glass put on it. This score sheet adds up ten rounds for up to ten players and shows the leader after every round. In games where few points are good, you change one word. Free spreadsheet with an empty tab and the same tab filled with an example.",
+  "bytes": 66282,
+  "mark": "0ab425c54734",
+  "least": 44
+ },
+ {
+  "id": "tpl-score-sheet-2",
+  "page": "templates/score-sheet",
+  "board": "small-business",
+  "season": false,
+  "headline": "Leaving a cell empty when somebody made no points",
+  "title": "How to fill in the score sheet, and what to avoid",
+  "description": "Write the players in the order they sit. Choose whether the highest or the lowest total wins. Type the points after each round. The green line is in front. Avoid: Leaving a cell empty when somebody made no points. Type 0, or the rounds do not match. Changing the word at the top in the middle of a game. Typing minus points without the minus sign. Get the template for free.",
+  "bytes": 85842,
+  "mark": "30469883dab9",
+  "least": 48
  },
  {
   "id": "tpl-rent-receipt-1",

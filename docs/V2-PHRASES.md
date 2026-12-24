@@ -179,14 +179,20 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel formula not calculating until enter | yes | /spreadsheet-help/not-calculating/ | https://www.bing.com/osjson.aspx?query=excel%20formula%20not%20calculating |
 | excel ##### in cell | yes | /spreadsheet-help/hash-signs/ | https://www.bing.com/osjson.aspx?query=excel%20%23%23%23%23%23%20in%20cell |
 
+## Added later
+
+| Phrase | Easy | Page | Seen at (24 Dec 2026) |
+|---|---|---|---|
+| tournament bracket excel template |  | /templates/tournament-bracket/ | https://www.bing.com/osjson.aspx?query=tournament%20bracket%20excel |
+| raffle ticket tracker excel |  | /templates/raffle-ticket-tracker/ | https://www.bing.com/osjson.aspx?query=raffle%20ticket%20excel |
+| cleaning log sheet template |  | /templates/cleaning-log-sheet/ | https://www.bing.com/osjson.aspx?query=cleaning%20log%20sheet |
+| weekly chore chart excel template |  | /templates/chore-chart/ | https://www.bing.com/osjson.aspx?query=chore%20chart%20excel |
+| score sheet excel template |  | /templates/score-sheet/ | https://www.bing.com/osjson.aspx?query=score%20sheet%20excel |
+
 ## Kept for the endless list
 
 | Phrase | Easy | Page | Seen at (24 Dec 2026) |
 |---|---|---|---|
-| tournament bracket excel template |  | later | https://www.bing.com/osjson.aspx?query=tournament%20bracket%20excel |
-| score sheet excel template |  | later | https://www.bing.com/osjson.aspx?query=score%20sheet%20excel |
-| raffle ticket tracker excel |  | later | https://www.bing.com/osjson.aspx?query=raffle%20ticket%20excel |
-| cleaning log sheet template |  | later | https://www.bing.com/osjson.aspx?query=cleaning%20log%20sheet |
 | excel quarter from date |  | later | https://www.bing.com/osjson.aspx?query=excel%20quarter%20from%20date |
 | excel first day of month |  | later | https://www.bing.com/osjson.aspx?query=excel%20first%20day%20of%20month |
 | excel sum every nth row |  | later | https://www.bing.com/osjson.aspx?query=excel%20sum%20every%20nth%20row |

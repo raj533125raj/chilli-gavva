@@ -65,3 +65,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | volunteer-sign-up.xlsx | 7.7 | 39 | 3 | right |
 | league-table.xlsx | 9.8 | 120 | 3 | right |
 | fundraising-tracker.xlsx | 7.2 | 10 | 3 | right |
+| tournament-bracket.xlsx | 6.6 | 15 | 3 | right |
+| raffle-ticket-tracker.xlsx | 10.4 | 124 | 4 | right |
+| cleaning-log-sheet.xlsx | 7.4 | 14 | 3 | right |
+| chore-chart.xlsx | 7.9 | 48 | 2 | right |
+| score-sheet.xlsx | 7.3 | 32 | 4 | right |
