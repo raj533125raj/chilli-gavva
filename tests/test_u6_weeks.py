@@ -4,7 +4,7 @@ import re
 import unittest
 
 import gumroad_autolist as auto
-import january_kit
+import january_kit_shop as january_kit
 import newyear_offer
 import receipts
 import second_pack

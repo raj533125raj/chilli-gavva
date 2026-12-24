@@ -170,7 +170,7 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
     destination.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.free-sample-',dir=destination.parent) as temp:
         stage=Path(temp)/'kit';stage.mkdir()
-        import january_kit
+        import january_kit_shop as january_kit
         if kit:
             provenance=january_kit.make(stage/'sample.pdf','A4',full_title,link);january_kit.make(stage/january_kit.LETTER,'Letter',full_title,link)
         else:provenance=sample_pdf.make(source,stage/'sample.pdf',full_title,link,content_count=2 if compact else 3)

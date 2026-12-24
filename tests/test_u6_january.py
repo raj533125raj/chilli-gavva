@@ -7,7 +7,7 @@ import zipfile
 import free_sample
 import gumroad_autolist as auto
 import gumroad_samples as samples
-import january_kit
+import january_kit_shop as january_kit
 import listing_builder
 import listing_truth
 import sample_plan

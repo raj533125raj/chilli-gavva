@@ -28,7 +28,7 @@ def build(parent, aid, db_path, products_dir):
     # parent has already passed the paid pack truth, sell-ready and buyer gates.
     receipt=tg_listed.get_listed(parent.aid,db_path)
     if parent.price<=0 or not receipt:raise ValueError('Listed paid parent required')
-    import january_kit
+    import january_kit_shop as january_kit
     link=paid_link(receipt['url'])   # P2-F-1: page, README and PDF link to the paid page tagged utm_source=sample
     folder=free_sample.build(parent.aid,products_dir,db_path,member_spec={
         'id':parent.aid,'folder':parent.pack.name,'title':parent.name,'format':parent.kind},
@@ -58,7 +58,7 @@ def build(parent, aid, db_path, products_dir):
 
 def _kit_listing(parent,aid,folder,link):
     """U6-E-1: the January kit has its own words; the last link is the full pack, like every sample."""
-    import january_kit
+    import january_kit_shop as january_kit
     check(folder,link)
     import listing_description
     text=listing_description.make(folder,{'who_for':['Anyone who wants five simple pages for a fresh start in January.']},january_kit.description())
@@ -174,7 +174,7 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
             stamp=dt.datetime.fromisoformat(receipt['listed_ts'].replace('Z','+00:00'))
             if auto.local_day(stamp)>=auto.local_day(now):continue
         parents.setdefault(parent.kind,parent)
-    import january_kit   # U6-E-1: once per season one free January kit goes first
+    import january_kit_shop as january_kit   # U6-E-1: once per season one free January kit goes first
     kit_niche=january_kit.niche(january_kit.year(now) or 0)
     kit_row=next((r for r in rows(db_path) if r['niche']==kit_niche),None)
     kit_parent=kit_row['parent'] if kit_row else january_kit.parent_for(db_path,now)
