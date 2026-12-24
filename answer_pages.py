@@ -294,6 +294,8 @@ def _at(ref):
 def _table_html(answer, table, name=''):
     import site_extras as sx
     last_r, last_c = max(r for r, _c in table), max(c for _r, c in table)
+    wide = 24 + 11 * (last_c + 1)      # about the width in pixels on a phone
+    longest = [0] * (last_c + 1)
     out = '<div class="result scroll grid"><table><tr><th></th>' + ''.join(f'<th scope="col">{letter(c)}</th>' for c in range(last_c + 1)) + '</tr>'
     for r in range(1, last_r + 1):
         out += f'<tr><th scope="row">{r}</th>'
@@ -302,10 +304,12 @@ def _table_html(answer, table, name=''):
             text = shown(stored(expected, kind), kind) if formula else shown(stored(value, kind), kind)
             look = ' class="' + ' '.join(x for x in ('f' if formula else '', 'n' if kind in 'nmpdh' else '') if x) + '"' if formula or kind in 'nmpdh' else ''
             tag = 'b' if kind == 'head' else ''
+            longest[c] = max([longest[c]] + [len(x) for x in (text.split() if tag else text.split('\n'))])
             text = sx.e(text).replace('\n', '<br>')
             out += f'<td{look}>' + (f'<b>{text}</b>' if tag else text) + '</td>'
         out += '</tr>'
-    return (f'<p><b>Tab “{sx.e(name)}”</b></p>' if name else '') + out + '</table></div>'
+    return (f'<p><b>Tab “{sx.e(name)}”</b></p>' if name else '') + out + '</table></div>' + (
+        '<p class="slide">Is the table cut off? Slide it to the left.</p>' if wide + 7 * sum(longest) > 296 else '')
 
 
 def _svg(chart):
