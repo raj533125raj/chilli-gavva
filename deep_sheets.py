@@ -1294,6 +1294,10 @@ def design(spec, today=None, adjust=None):
 
 def build_sheets(folder, spec):
     """The plug point of product_builder: (files, how-to steps), or None for the simple builder."""
+    import india_packs                               # V4-C-4: a draft that names the tabs of an Indian workbook gets that workbook
+    ready = india_packs.build(folder, spec)
+    if ready:
+        return ready
     book, made = design(spec)
     if book is None or not any(t.kind == 'log' for t in book['tabs']):
         return None

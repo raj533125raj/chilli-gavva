@@ -58,10 +58,60 @@ def shoot(page_html, path, width, height):
 
 def pdf(page_html, path):
     path = Path(path).resolve()
-    _run(page_html, '--no-pdf-header-footer', f'--print-to-pdf={path}')
+    _run(page_html, '--no-pdf-header-footer', '--disable-pdf-tagging', f'--print-to-pdf={path}')
     if not path.is_file():
         raise RuntimeError('the browser printed nothing')
+    path.write_bytes(smaller(path.read_bytes()))
     return path
+
+
+def smaller(data):
+    """The same PDF without repeated objects (the browser stores each letter shape again and again) and without date and program name."""
+    objects, start = {}, data.rfind(b'startxref')
+    table = int(data[start:].split()[1])
+    rows, trailer = data[table:start].split(b'trailer')
+    places, number = [], 0
+    for line in rows.split(b'\n')[1:]:
+        part = line.split()
+        if len(part) == 2:
+            number = int(part[0])
+        elif len(part) == 3:
+            if part[2] == b'n':
+                places.append((int(part[0]), number))
+            number += 1
+    places.sort()
+    for (at, number), (end, _n) in zip(places, places[1:] + [(table, 0)]):
+        whole = data[at:end]
+        objects[number] = whole[whole.index(b'obj') + 3:whole.rindex(b'endobj')].strip()
+    link = re.compile(rb'(?<![\d.])(\d+) 0 R\b')
+
+    def move(body, new):
+        head, mark, stream = body.partition(b'stream')
+        return link.sub(lambda m: b'%d 0 R' % new.get(int(m[1]), int(m[1])), head) + mark + stream
+    while True:                                          # one object for each different content; repeat, because parents become equal too
+        first, new = {}, {}
+        for number, body in sorted(objects.items()):
+            if re.search(rb'/Type\s*/Pages?\b', body[:4000]):
+                continue
+            kept = first.setdefault(body, number)
+            if kept != number:
+                new[number] = kept
+        if not new:
+            break
+        objects = {n: move(b, new) for n, b in objects.items() if n not in new}
+    info = re.search(rb'/Info (\d+) 0 R', trailer)
+    if info:
+        objects.pop(int(info[1]), None)
+        trailer = trailer.replace(info[0], b'')
+    order = {n: i for i, n in enumerate(sorted(objects), 1)}
+    out, at = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'), []
+    for n in sorted(objects):
+        at.append(len(out))
+        out += b'%d 0 obj\n' % order[n] + move(objects[n], order) + b'\nendobj\n'
+    table = len(out)
+    out += b'xref\n0 %d\n0000000000 65535 f \n' % (len(at) + 1) + b''.join(b'%010d 00000 n \n' % x for x in at)
+    root = order[int(re.search(rb'/Root (\d+) 0 R', trailer)[1])]
+    return bytes(out + b'trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(at) + 1, root, table))
 
 
 def page(body, css=''):

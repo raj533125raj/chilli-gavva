@@ -30,7 +30,7 @@ Visits | =num COUNTIFS([Appointments.Customer],{Customer},[Appointments.Counts],
 Money Spent | =money SUMIFS([Appointments.Income],[Appointments.Customer],{Customer})
 Notes | note ~ py:['Dry skin, no strong soap','Likes Sana','Always late by 10 minutes'][k%3]''', sample=11),
         log('Appointments', 'One row for each visit. The next ones stand on the Dashboard.', '''
-Date | date ~ py:today-dt.timedelta(days=(48-k)*2) if k<48 else today+dt.timedelta(days=(k-48)//2)
+Date | date ~ py:start+dt.timedelta(days=(days-1)*k//150) if k<150 else today+dt.timedelta(days=(k-150)//2)
 Time | text ~ py:['10:00','11:30','13:00','15:30','17:00','18:30'][k%6]
 Customer | ref Customers
 Service | ref Services
@@ -42,7 +42,7 @@ Paid By | list Paid By ~ py:None if row['Date']>=today else ['Cash','UPI'][k%2]
 Counts | =num IF(IS({Status}|Done),1,0)
 Income | =money {Price#}*{Counts#}
 Days Left | =num IF(IS({Status}|Booked),{Date#}-TODAY(),"")
-Sort | =num IF(AND(IS({Status}|Booked),{Date#}>=TODAY()),{Date#}+{ROW}/10000,"")''', sample=56,
+Sort | =num IF(AND(IS({Status}|Booked),{Date#}>=TODAY()),{Date#}+{ROW}/10000,"")''', sample=158,
             colours=[('Days Left', 'AND(ISNUMBER({Days Left}),N({Days Left})<0)', RED), ('Days Left', 'AND(ISNUMBER({Days Left}),N({Days Left})<=1)', AMBER)]),
         people('Products', 'Creams and colours on the shelf. The tab says what to buy.', '''
 Product | text ~ @products
