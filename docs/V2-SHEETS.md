@@ -75,3 +75,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | garden-planner.xlsx | 8.7 | 55 | 2 | right |
 | book-list.xlsx | 8.4 | 33 | 3 | right |
 | lesson-plan-template.xlsx | 7.2 | 31 | 3 | right |
+| packing-list.xlsx | 8.3 | 45 | 3 | right |
+| tip-pool-calculator.xlsx | 7.1 | 40 | 3 | right |
+| decision-matrix.xlsx | 7.2 | 38 | 3 | right |
+| checkbook-register.xlsx | 8.0 | 33 | 3 | right |
+| bank-reconciliation.xlsx | 6.9 | 3 | 3 | right |

@@ -193,6 +193,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | garden planner spreadsheet |  | /templates/garden-planner/ | https://www.bing.com/osjson.aspx?query=garden%20planner%20spreadsheet |
 | book list spreadsheet template |  | /templates/book-list/ | https://www.bing.com/osjson.aspx?query=book%20list%20spreadsheet |
 | lesson plan template excel |  | /templates/lesson-plan-template/ | https://www.bing.com/osjson.aspx?query=lesson%20plan%20template%20excel |
+| shipping packing list template excel |  | /templates/packing-list/ | https://www.bing.com/osjson.aspx?query=shipping%20packing%20list%20excel |
+| tip pool calculator excel |  | /templates/tip-pool-calculator/ | https://www.bing.com/osjson.aspx?query=tip%20pool%20calculator%20excel |
+| weighted decision matrix excel template |  | /templates/decision-matrix/ | https://www.bing.com/osjson.aspx?query=weighted%20decision%20matrix%20excel |
+| checkbook register excel template |  | /templates/checkbook-register/ | https://www.bing.com/osjson.aspx?query=checkbook%20register%20excel |
+| bank reconciliation template excel |  | /templates/bank-reconciliation/ | https://www.bing.com/osjson.aspx?query=bank%20reconciliation%20template%20excel |
 
 ## Kept for the endless list
 
