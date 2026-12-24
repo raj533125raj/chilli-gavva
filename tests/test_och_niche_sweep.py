@@ -311,12 +311,14 @@ class SweepBase(unittest.TestCase):
 
     # -- helpers used by the generated test methods ---------------------------
     def _send_sell(self, built):
-        recorder = Recorder(built["products"], built["marketing_root"])
-        with mock.patch.object(telegram_inbox, "build_plugin_ctx", return_value=recorder.ctx):
-            handled, reply = telegram_inbox.call_plugins(
-                f"/sell {built['approval_id']}", token="1:test", chat_id=12345,
-                db_path=None, plugins=[tg_sell])
-        return recorder, handled, reply
+        if "sell" not in built:      # two checks read the same answer about the same pack: ask once
+            recorder = Recorder(built["products"], built["marketing_root"])
+            with mock.patch.object(telegram_inbox, "build_plugin_ctx", return_value=recorder.ctx):
+                handled, reply = telegram_inbox.call_plugins(
+                    f"/sell {built['approval_id']}", token="1:test", chat_id=12345,
+                    db_path=None, plugins=[tg_sell])
+            built["sell"] = recorder, handled, reply
+        return built["sell"]
 
     def _titles_are_really_different(self, buyer_key):
         built = self._built(buyer_key)
