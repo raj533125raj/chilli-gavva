@@ -23,6 +23,8 @@ class Directories(unittest.TestCase):
 
     def live(self):
         auto.put(site_seo.RESULT_KEY, {'state': 'live', 'ts': '2026-12-17T06:00:00Z', 'day': '2026-12-17'}, self.db)
+        import partners                                   # U5-G-1: places that link to a free page wait until it is online
+        auto.put(partners.ONLINE, {'day': '2026-12-17', 'urls': [self.site + 'tools/a/', self.site + 'printables/b/']}, self.db)
 
     def test_every_place_is_free_https_and_says_what_to_paste(self):
         self.assertGreaterEqual(len(directories.PLACES), 5)
@@ -34,6 +36,22 @@ class Directories(unittest.TestCase):
         joined = '\n'.join(directories.steps(self.db))
         self.assertIn(self.site + 'sitemap.xml', joined)
         self.assertNotIn('{site}', joined)
+
+    def test_thirty_read_places_and_no_link_to_a_missing_page(self):
+        self.assertEqual(len(directories.PLACES), 30)
+        for row in directories.ROWS:
+            self.assertRegex(row['read_page'], r'^https://')
+            self.assertEqual(row['date_read'], '2026-12-24')
+            self.assertTrue(row['free'] and row['allowed'] and row['note'])
+        auto.put(site_seo.RESULT_KEY, {'state': 'live', 'ts': '2026-12-17T06:00:00Z', 'day': '2026-12-17'}, self.db)
+        seen = 0
+        while (entry := directories.today(self.db)) is not None:
+            self.assertNotRegex(entry['paste'], r'/(?:tools|printables)/')
+            directories.mark_done(self.db)
+            seen += 1
+        self.assertTrue(0 < seen < 30)
+        self.live()
+        self.assertTrue(directories.today(self.db)['picture'].endswith('.jpg'))
 
     def test_no_row_before_the_site_is_live(self):
         self.assertEqual(directories.todo_rows(self.db), [])
