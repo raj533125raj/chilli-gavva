@@ -3,6 +3,7 @@
     python3 tools/make_u3_assets.py              # everything
     python3 tools/make_u3_assets.py calendars
 """
+import re
 import subprocess
 import sys
 import tempfile
@@ -74,12 +75,106 @@ def make_calendars():
     return list(made)
 
 
-STEPS = {'calendars': make_calendars}
+def result_sheet(tool):
+    """What the tool really shows for its start values, as a large card."""
+    import pin_factory
+    result = base.real_result(tool)
+    page = pin_factory.Sheet()
+    page.text(tool['short'], 36, 'semibold', '#43524e', gap=16)
+    if result.get('big'):
+        page.text(re.sub(r'\s{2,}', ', ', result['big'].strip()), 58, 'bold', gap=18)
+    if result.get('line'):
+        page.text(re.sub(r'\s{2,}', ', ', result['line'].strip()), 36, gap=20)
+    tables = result.get('tables') or ([{'name': '', 'head': result['head'], 'rows': result['rows']}] if result.get('rows') else [])
+    for table in tables[:2]:
+        if table['name']:
+            page.text(table['name'], 40, 'bold', gap=8)
+        page.table(table['head'], table['rows'])
+    for name, text in result.get('texts') or ():
+        if not page.pair(name, text.replace('\n\n', ' '), 34, gap=20):
+            break
+    return page.done()
+
+
+def pin_page(name):
+    """The real page of a pin as a picture."""
+    import free_tools
+    import pin_factory
+    kind, _, rest = name.partition(':')
+    if kind in ('pdf', 'pdf-zoom'):
+        stem, _, number = rest.partition(':')
+        path = next(p for p in (OUT / 'calendar-2027' / (stem + '.pdf'), OUT / 'printables' / (stem + '-Letter.pdf'), OUT / 'kit' / (stem + '.pdf')) if p.is_file())
+        page = shot(path, int(number or 1), 120)
+        return page.crop((0, 0, page.width, round(page.height * 0.62))) if kind == 'pdf-zoom' else page
+    if kind == 'result':
+        return result_sheet(next(t for t in free_tools.TOOLS if t['slug'] == rest))
+    if kind == 'shots':
+        import free_printables
+        items = [('tool-', t) for t in free_tools.TOOLS if t['topic'] == rest] + [('printable-', p) for p in free_printables.PRINTABLES if p['topic'] == rest]
+        files = [OUT / 'share' / (k + i['slug'] + '.jpg') for k, i in items]
+        page = Image.new('RGB', (900, 34 + 3 * 480), '#ffffff')
+        for n, path in enumerate(files[:3]):
+            with Image.open(path) as opened:
+                page.paste(opened.convert('RGB').resize((832, 437), Image.Resampling.LANCZOS), (34, 34 + n * 480))
+        return page.crop((0, 0, 900, 34 + min(3, len(files)) * 480))
+    return pin_factory.sheet_picture(name)
+
+
+def _one_pin(job):
+    import hashlib
+    import pin_factory
+    number, entry = job
+    image, blocks = pin_factory.draw(entry, pin_page(entry['sheet']), number)
+    found = pin_factory.problems(entry, blocks)
+    if found:
+        raise SystemExit('; '.join(found[:3]))
+    path = pin_factory.ASSETS / (entry['id'] + '.jpg')
+    pin_factory.save_jpeg(image, path)
+    data = path.read_bytes()
+    row = {k: entry[k] for k in ('id', 'page', 'board', 'season', 'headline', 'title', 'description')}
+    return dict(row, bytes=len(data), mark=hashlib.sha256(data).hexdigest()[:12], least=min(b['size'] for b in blocks))
+
+
+def make_pins(only=''):
+    """Every pin picture and pins.json in four processes. pins:<start of the id> draws only those (and new or changed words);
+    the other pictures stay as they are."""
+    import json
+    from concurrent.futures import ProcessPoolExecutor
+    import pin_factory
+    import pin_words
+    pin_factory.ASSETS.mkdir(parents=True, exist_ok=True)
+    entries = pin_words.entries()
+    # The design changes from pin to pin, the colour from pin to pin of the same board.
+    seen, jobs = {}, []
+    for n, e in enumerate(entries):
+        seen[e['board']] = seen.get(e['board'], -1) + 1
+        k = seen[e['board']]
+        jobs.append((k + k // 15, dict(e, design=n % 3)))
+    old = {r['id']: r for r in json.loads(pin_factory.INDEX.read_text(encoding='utf-8'))} if only and pin_factory.INDEX.is_file() else {}
+
+    def fresh(job):
+        row = old.get(job[1]['id'])
+        same = row and all(row[k] == job[1][k] for k in ('page', 'board', 'season', 'headline', 'title', 'description'))
+        return not same or job[1]['id'].startswith(only)
+    todo = [j for j in jobs if fresh(j)]
+    with ProcessPoolExecutor(4) as pool:
+        made = {r['id']: r for r in pool.map(_one_pin, todo, chunksize=4)}
+    rows = [made.get(j[1]['id']) or old[j[1]['id']] for j in jobs]
+    keep = {r['id'] for r in rows}
+    for path in pin_factory.ASSETS.glob('*.jpg'):
+        if path.stem not in keep:
+            path.unlink()
+    pin_factory.INDEX.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    return rows
+
+
+STEPS = {'calendars': make_calendars, 'pins': make_pins}
 
 
 def main(argv):
     for name in argv or STEPS:
-        print(name, len(STEPS[name]()), 'files', flush=True)
+        step, _, only = name.partition(':')
+        print(name, len(STEPS[step](only) if only else STEPS[step]()), 'files', flush=True)
 
 
 if __name__ == '__main__':
