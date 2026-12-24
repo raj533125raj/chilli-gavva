@@ -46,7 +46,57 @@ def used_questions(db_path=None, but=None):
     """Questions already offered to the owner in any week (the draft in place `but` = (week, slot) is being rewritten)."""
     with auto.connect(db_path) as conn:
         schema(conn)
-        return {q for w, n, q in conn.execute('SELECT week,slot,question FROM community_drafts') if (w, n) != but}
+        weekly = {q for w, n, q in conn.execute('SELECT week,slot,question FROM community_drafts') if (w, n) != but}
+    return weekly | set((auto.get(DAILY_KEY, {}, db_path) or {}).get('given', []))
+
+
+# ---- U5-J: one answer a day ---------------------------------------------------------------------------
+DAILY_KEY = 'community_daily'
+RULES = Path(__file__).resolve().parent / 'community_rules.json'      # places whose public rules were read, with address and date
+
+
+def place_for(topic, number=0):
+    """A place whose rules we read, for this topic; the general places when none fits."""
+    rows = json.loads(RULES.read_text(encoding='utf-8')) if RULES.is_file() else []
+    fits = [r for r in rows if topic in r['topics']]
+    return fits[number % len(fits)] if fits else None
+
+
+def daily(db_path=None, now=None):
+    """Today's answer (the same one all day): a weekly draft nobody has seen yet, else the next answer of the file. After all of
+    them were given once, None."""
+    state = auto.get(DAILY_KEY, {}, db_path) or {}
+    given, day = list(state.get('given', [])), auto.local_day(now)
+    rows = json.loads(ANSWERS.read_text(encoding='utf-8'))
+    by_question = {r['question']: r for r in rows}
+    if state.get('day') == day and state.get('question') in by_question:
+        return _daily_text(by_question[state['question']], len(given), len(rows), db_path)
+    weekly = [r['question'] for r in community_rows(db_path)]
+    last = by_question[given[-1]]['topic'] if given and given[-1] in by_question else ''
+    used = used_questions(db_path)
+    fresh = [q for q in weekly if q not in given and q in by_question]
+    rest = [r['question'] for r in rows if r['question'] not in used]
+    rest.sort(key=lambda q: by_question[q]['topic'] == last)         # not the same topic two days in a row
+    question = next(iter(fresh + rest), None)
+    if question is None:
+        return None
+    given.append(question)
+    auto.put(DAILY_KEY, {'day': day, 'question': question, 'given': given}, db_path)
+    return _daily_text(by_question[question], len(given), len(rows), db_path)
+
+
+def _daily_text(row, number, total, db_path=None):
+    """{'answer': the text to copy, 'place', 'url', 'rule', 'number', 'total'}; our free page only where a link is allowed
+    and only when that page is online, always with the open note that it is ours."""
+    import partners
+    place = place_for(row['topic'], number)
+    answer = row['answer']
+    if place and place['links_allowed'] == 'yes':
+        url = partners.free_url(row['page'], db_path)
+        if url in (auto.get(partners.ONLINE, {}, db_path) or {}).get('urls', []):
+            answer += '\n\nDisclosure: this free page is from my own small shop, no sign-up needed: ' + url
+    return dict(question=row['question'], answer=_safe(answer), place=place['place'] if place else PLACES[0]['name'], url=place['url'] if place else '',
+                rule=place['rule_te'] if place else PLACES[0]['rule'], number=number, total=total)
 
 
 def schema(conn):

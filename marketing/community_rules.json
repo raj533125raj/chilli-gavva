@@ -1,0 +1,149 @@
+[
+ {
+  "place": "Early Retirement Now forum",
+  "topics": [
+   "money"
+  ],
+  "url": "https://earlyretirementnow.com/forum/",
+  "rules_url": "https://earlyretirementnow.com/forum/",
+  "links_allowed": "own posts only in one category",
+  "rule": "Relevant outside links are fine; no flooding, no affiliate links. Own blog posts belong only in the Self-Promo category.",
+  "rule_te": "Sontha posts \"Self-Promo\" category lo matrame; ikkada link vaddu.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Student Doctor Network",
+  "topics": [
+   "planner"
+  ],
+  "url": "https://forums.studentdoctor.net/",
+  "rules_url": "https://forums.studentdoctor.net/help/business_commercial_faq",
+  "links_allowed": "only for verified businesses",
+  "rule": "Businesses must be verified first; promotion only in the two services and discounts areas; signature links for sponsors only; hidden marketing is banned.",
+  "rule_te": "Business promotion vaddu. Help matrame, link vaddu.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "LinkedIn Groups",
+  "topics": [
+   "resume",
+   "business"
+  ],
+  "url": "https://www.linkedin.com/groups/",
+  "rules_url": "https://www.linkedin.com/help/linkedin/answer/a569220",
+  "links_allowed": "not checked",
+  "rule": "Depends on each group's own rules; ask the group owner when none exist; explain a link and invite talk instead of only posting it.",
+  "rule_te": "Prathi group ki sontha rules; mundu avi chadavandi. Link vaddu.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "HumbleDollar forum",
+  "topics": [
+   "money"
+  ],
+  "url": "https://humbledollar.com/forum/",
+  "rules_url": "https://humbledollar.com/forum/forum-rules/",
+  "links_allowed": "not checked",
+  "rule": "Posts need a money angle, stay civil and avoid politics; posts are approved first. The rules page says nothing about own links.",
+  "rule_te": "Post mundu vaallu check chestaru; mariyada ga, dabbu topic matrame. Mana link vaddu.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Obsidian forum",
+  "topics": [
+   "notion"
+  ],
+  "url": "https://forum.obsidian.md/",
+  "rules_url": "https://forum.obsidian.md/guidelines",
+  "links_allowed": "not checked",
+  "rule": "Spam and repeated posts are banned, share only what is yours; no clear rule about linking to an own shop.",
+  "rule_te": "Ikkada spam vaddu, mana store link kuda pettakudadhu.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Google Docs Editors Community",
+  "topics": [
+   "spreadsheet"
+  ],
+  "url": "https://support.google.com/docs/community",
+  "rules_url": "https://support.google.com/communities/answer/7425194",
+  "links_allowed": "no",
+  "rule": "Promotional or commercial content and addresses count as spam; posts must be about help with the Google product.",
+  "rule_te": "Google product help matrame; business link spam avutundi.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Microsoft Tech Community",
+  "topics": [
+   "spreadsheet"
+  ],
+  "url": "https://techcommunity.microsoft.com/",
+  "rules_url": "https://techcommunity.microsoft.com/discussions/communityquestions/rules-of-conduct/3262123",
+  "links_allowed": "no",
+  "rule": "Moderator answer: only current MVPs may link to their own blog, and only to solve a problem; adverts can be reported.",
+  "rule_te": "Sontha link vaddu; help matrame.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Mumsnet Talk",
+  "topics": [
+   "money",
+   "organizing",
+   "planner"
+  ],
+  "url": "https://www.mumsnet.com/talk",
+  "rules_url": "https://www.mumsnet.com/i/netiquette",
+  "links_allowed": "no",
+  "rule": "An occasional useful link is fine, but links that promote your own product or service are removed.",
+  "rule_te": "Mana store leda website link pettakudadhu, teesestaru. Help matrame.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Fiverr Community",
+  "topics": [
+   "business"
+  ],
+  "url": "https://community.fiverr.com/",
+  "rules_url": "https://community.fiverr.com/public/blogs/forum-etiquette-and-faq-2026-06-23",
+  "links_allowed": "no",
+  "rule": "Unasked promotion of own services is not welcome; posts made fully by AI are removed; posting opens only after a first sale.",
+  "rule_te": "AI raasina post teesestaru: mee sontha maatallo raayandi. Mana services promotion vaddu.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "The Twelfth Magpie boards",
+  "topics": [
+   "money"
+  ],
+  "url": "https://www.twelfthmagpie.com/",
+  "rules_url": "https://www.twelfthmagpie.com/?p=17945",
+  "links_allowed": "no",
+  "rule": "Own website may not be posted when it has any commercial side; no selling, no referral codes; strictly enforced.",
+  "rule_te": "Mee sontha website link ikkada asalu pettakudadhu, chala strict ga chustaru.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Warrior Forum",
+  "topics": [
+   "business"
+  ],
+  "url": "https://www.warriorforum.com/",
+  "rules_url": "https://www.warriorforum.com/warrior-forum-help/1441668-read-warrior-forum-general-rules.html",
+  "links_allowed": "no",
+  "rule": "Links to own blog or site and even subtle promotion are banned in discussion areas; posts may be deleted and members banned.",
+  "rule_te": "Link pettakudadhu, promotion kuda vaddu; lekapothe ban chestaru.",
+  "date_read": "2026-12-24"
+ },
+ {
+  "place": "Physics Forums",
+  "topics": [
+   "study"
+  ],
+  "url": "https://www.physicsforums.com/",
+  "rules_url": "https://www.physicsforums.com/help/terms/",
+  "links_allowed": "no",
+  "rule": "Advertising for own gain is not allowed anywhere; commercial spam means an immediate ban; asking people to visit a site is prohibited.",
+  "rule_te": "Advertising ki ventane ban. Link vaddu.",
+  "date_read": "2026-12-24"
+ }
+]

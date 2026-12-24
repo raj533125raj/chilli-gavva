@@ -64,13 +64,13 @@ class Drafts(unittest.TestCase):
         self.assertEqual(community.community_rows(self.db)[0]['week'], '2026-12-06')
 
     def test_owner_reads_drafts_and_robot_never_posts(self):
-        self.assertIn('inka levu', self.call('/drafts community'))
+        # U5-J-1: one answer a day; the text to copy stands alone, the owner line says where and the rule.
         captain.run_day(self.db, self.temp, SUNDAY)
         reply = self.call('/drafts community')
-        self.assertIn('3 community answer drafts pampanu', reply)
-        self.assertEqual(len(self.sent), 3)
-        self.assertTrue(all(text.startswith('COMMUNITY DRAFT') for text in self.sent))
-        self.assertIn('meeru post cheyandi', self.sent[0])
+        self.assertIn('Ee roju answer 1/30', reply)
+        self.assertIn('meeru post cheyandi', reply)
+        self.assertEqual(self.sent, [community.daily(self.db, SUNDAY)['answer']])
+        self.assertIn(community.daily(self.db, SUNDAY)['question'], [r['question'] for r in community.community_rows(self.db)])
 
     def test_off_limits_topics_are_never_drafted(self):
         with guardrails.connect(self.db) as conn:
