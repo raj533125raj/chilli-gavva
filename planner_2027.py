@@ -284,10 +284,13 @@ class Year:
             self.first = date(*self.months[only_month - 1], 1)
             self.last = date(*self.months[only_month - 1], calendar.monthrange(*self.months[only_month - 1])[1])
             self.weeks = weeks(self.first, self.last, first_weekday)
-        self.name = self.ed["name"].replace("2027", self.year_name)
+        if self.year_name != "2027":
+            from planner_2027_undated import replace
+            self.ed = replace(self.ed, "2027", self.year_name)
+        self.name = self.ed["name"]
         if only_month:
             self.name += " Sample"
-        self.items = self.plan()
+        self.items = self.plan(year, start_month)
         self.keys = [item.key for item in self.items]
         self.at = {key: n + 1 for n, key in enumerate(self.keys)}
 
@@ -307,7 +310,7 @@ class Year:
         return self.inside(date(year, month, 1))
 
     # ---- page list --------------------------------------------------------------------------------------------
-    def plan(self):
+    def plan(self, year=2027, start_month=1):
         ed, out = self.ed, []
 
         def add(key, title, group, tab, draw, *args, cal=False):
@@ -321,10 +324,11 @@ class Year:
             add("yearplan", f"{self.year_name} in twelve boxes", "The year", "year", self.draw_yearplan, cal=True)
             for number, (title, node, sub) in enumerate(self.common_front(), 1):
                 add(f"front{number}", title, "The year", "year", self.draw_node, title, node, sub, "year")
-            if self.year_name == "2027":
+            if year == 2027:                      # the lists end with December 2027; later dates are not checked yet
+                later = "" if start_month == 1 else " until December"
                 for number, codes in enumerate((("us", "ca"), ("uk", "au"), ("in",)), 1):
                     names = " and ".join(holidays_2027.COUNTRIES[c] for c in codes)
-                    add(f"holidays{number}", f"Holidays: {names}" if len(codes) == 1 else f"Holidays: {' / '.join({'us': 'US', 'ca': 'Canada', 'uk': 'UK', 'au': 'Australia'}[c] for c in codes)}",
+                    add(f"holidays{number}", f"Holidays{later}: {names}" if len(codes) == 1 else f"Holidays{later}: {' / '.join({'us': 'US', 'ca': 'Canada', 'uk': 'UK', 'au': 'Australia'}[c] for c in codes)}",
                         "The year", "year", self.draw_holidays, codes, cal=True)
         for number, (title, node, sub) in enumerate(self.examples(), 1):
             add(f"example{number}", title, "Filled examples", "index", self.draw_example, title, node, sub, cal=True)
@@ -381,7 +385,7 @@ class Year:
     def examples(self):
         """A filled month, its plan and a filled week, all marked EXAMPLE."""
         ex = self.ed["example"]
-        y, m = self.months[2]
+        y, m = next((ym for ym in self.months if calendar.monthrange(*ym) == (0, 31)), self.months[2])      # the 1st is a Monday, so a school test is never on a Sunday
         name = f"{MONTHS[m - 1]} {y}"
         months = [(f"EXAMPLE: {name}", ("dated", y, m, ex["marks"]), f"{ex['who']} The empty {MONTHS[m - 1]} is yours.")]
         months.append((f"EXAMPLE: {name}, plan", self.monthplan_node(ex), ex["who"]))
@@ -598,7 +602,7 @@ class Year:
         book, pdf, st = self.book, self.book.pdf, self.book.st
         title = next(i.title for i in self.items if i.draw == (self.draw_holidays, (codes,)))
         _x, top, _w, _b = book.sheet(title, [("Contents", "index")], f"From the official lists, read on {holidays_2027.READ_ON}. Check your own state or employer.", "year")
-        lists = [(code, [h for h in holidays_2027.holidays(code) if h.day.year == 2027]) for code in codes]
+        lists = [(code, [h for h in holidays_2027.holidays(code) if self.inside(h.day)]) for code in codes]
         count = sum(len(rows) + 3 for _code, rows in lists)
         step = min(20.0, (top - BOTTOM - 6) / count)
         size = min(9.5, step - 3.5)

@@ -175,5 +175,29 @@ class Editions(unittest.TestCase):
             self.assertIsNone(re.search(r"[$\u20ac\u00a3\u20b9]\s*\d", text), name)
 
 
+class NextCalendars(unittest.TestCase):
+    def test_school_year_has_its_own_dates(self):
+        year = p.Year("teacher", start_month=8)
+        self.assertEqual((year.first.isoformat(), year.last.isoformat()), ("2027-08-01", "2028-07-31"))
+        self.assertIn("d2028-02-29", year.at)
+        self.assertNotIn("d2027-07-31", year.at)
+        self.assertEqual(year.name, "2027-28 Teacher Planner")
+
+    def test_undated_planner_has_every_date_and_no_year(self):
+        import planner_2027_undated
+        with tempfile.TemporaryDirectory() as temp:
+            for size in ("A4", "HalfLetter"):
+                path = os.path.join(temp, f"{size}.pdf")
+                year = planner_2027_undated.Undated("student", size)
+                year.build(path)
+                self.assertEqual(sum(1 for key in year.keys if key[0] == "d"), 366)
+                self.assertEqual(sum(1 for key in year.keys if key[0] == "w"), 53)
+                links = truth_check.pdf_link_facts(Path(path).read_bytes())
+                self.assertEqual((links["pages"], links["bad"], links["external"]), (len(year.items), 0, 0))
+                self.assertGreaterEqual(links["min_links"], 13)
+                words = " ".join(str(item[-1]) for page in truth_check._pdf_pages(path) for item in page["items"])
+                self.assertNotRegex(words, r"202[78]")
+
+
 if __name__ == "__main__":
     unittest.main()

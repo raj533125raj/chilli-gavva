@@ -225,7 +225,7 @@ EDITIONS["family"] = {
         ("Letter to ourselves", R((3, L("Dear family in December 2028")), (1, L("Signed by"))), "Write it together in December, open it a year later."),
         ("Our year in pictures", R(*[(1, K(("text", "", []), ("text", "", []))) for _ in range(3)]), "Six empty frames for photos, tickets or drawings.")),
     "example": {"who": "EXAMPLE of the invented Berg family.",
-        "marks": {3: "Lea: swimming test", 6: "Grandma visits", 10: "Parents' evening", 13: "Tim's party", 16: "Dentist, all", 20: "Bike trip", 24: "Dad away", 25: "Dad away", 28: "Clocks change", 31: "Library"},
+        "marks": {3: "Lea: swimming test", 6: "Grandma visits", 10: "Parents' evening", 13: "Tim's party", 16: "Dentist, all", 20: "Bike trip", 24: "Dad away", 25: "Dad away", 28: "Aunt Eva here", 31: "Library"},
         "plan": {"goal": ["One evening without screens"], "dates": ["10 parents' evening", "13 Tim's party"], "todo": ["Invitations", "Cake pan from Eva", "Rain jackets"], "done": (0,),
                  "box": ["Swimming on Wednesday", "Trip money by the 9th"], "habits": ["Read aloud", "Shoes away", "Outside"], "marks": [{0, 1, 2, 4, 5, 6, 8}, {2, 3, 7, 9}, {0, 1, 5, 6, 9, 12}], "good": ["Bike trip"], "change": ["Pack at night"]},
         "week": {"Main": ["Tim's party", "Dentist", "Plan the bike trip"], "Box": ["Lea: swimsuit on Wed", "Tim: 5 for the trip"], "Monday": ["Tim: music 16:00"], "Tuesday": ["Dentist 15:00, all"], "Wednesday": ["Lea: swimming"],
