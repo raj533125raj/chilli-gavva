@@ -110,3 +110,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | change-log.xlsx | 7.7 | 4 | 3 | right |
 | study-planner.xlsx | 8.3 | 52 | 4 | right |
 | okr-tracker.xlsx | 7.4 | 18 | 2 | right |
+| subscription-tracker.xlsx | 9.4 | 55 | 3 | right |
+| temperature-log.xlsx | 10.1 | 31 | 1 | right |
+| donation-tracker.xlsx | 9.3 | 72 | 5 | right |
+| vehicle-inspection.xlsx | 7.2 | 3 | 3 | right |
+| sprint-planning.xlsx | 8.3 | 18 | 4 | right |

@@ -228,6 +228,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | simple change log template excel |  | /templates/change-log/ | https://www.bing.com/osjson.aspx?query=return%20log%20template%20excel |
 | monthly study planner template excel |  | /templates/study-planner/ | https://www.bing.com/osjson.aspx?query=study%20planner%20excel |
 | simple okr template excel |  | /templates/okr-tracker/ | https://www.bing.com/osjson.aspx?query=okr%20template%20excel |
+| subscription tracker excel template |  | /templates/subscription-tracker/ | https://www.bing.com/osjson.aspx?query=subscription%20tracker%20excel |
+| temperature log template excel |  | /templates/temperature-log/ | https://www.bing.com/osjson.aspx?query=return%20log%20template%20excel |
+| donation tracker excel template |  | /templates/donation-tracker/ | https://www.bing.com/osjson.aspx?query=donation%20tracker%20excel |
+| excel vehicle inspection sheet template |  | /templates/vehicle-inspection/ | https://www.bing.com/osjson.aspx?query=vehicle%20inspection%20checklist%20excel |
+| simple sprint planning excel template |  | /templates/sprint-planning/ | https://www.bing.com/osjson.aspx?query=sprint%20planning%20template%20excel |
 
 ## Kept for the endless list
 
