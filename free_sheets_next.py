@@ -394,3 +394,89 @@ S('phone-list', 'Phone List', 'work', 'phone list template excel',
     ('Hanging private numbers where guests can read them.', 'Printing without a date. Nobody knows which page is the new one.', 'Typing a number that begins with 0 into a cell for numbers. The zero disappears.'),
     (('How do I keep a zero at the beginning?', 'Set the column to text first, or type an apostrophe before the number.'), ('Can I use it for parents of a class?', 'Yes. Ask everybody first if their number may be on the list.'), ('Why does the search say “not found”?', 'It looks for the whole name. Copy it from the list to see the exact spelling.'))),
   want=(('Extension', lambda r, f: '14'), ('Mobile', lambda r, f: '555 0109'), ('People', lambda r, f: 5)), words=('client', 'business', 'employee'), topic='small-business', tab='Phones', wide=True)
+
+S('birthday-list', 'Birthday List', 'home', 'birthday list template excel',
+  'Name and birthday once. The next one, the new age and the days until then are worked out.',
+  [F(('Today', 'date', '2027-01-20'), ('Warn how many days before', 'int', 14)),
+   K(('Next birthday', '=IF(COUNT({Days})=0,"",INDEX({Name},MATCH(MIN({Days}),{Days},0)))', 'text'), ('In days', '=IF(COUNT({Days})=0,"",MIN({Days}))', 'int'), ('This month', '=IF(@Today@="","",SUMPRODUCT(({Born on}<>"")*(MONTH({Born on})=MONTH(@Today@))))', 'int')),
+   T('b', 30, [C('Name', 24), C('Born on', 13, 'date'), C('Next one', 13, 'date', '=IF(OR([Born on]="",@Today@=""),"",EDATE([Born on],12*(YEAR(@Today@)-YEAR([Born on])+IF(EDATE([Born on],12*(YEAR(@Today@)-YEAR([Born on])))<@Today@,1,0))))'), C('', 7, 'day', '=IF([Next one]="","",[Next one])'),
+               C('Turns', 8, 'int', '=IF([Next one]="","",YEAR([Next one])-YEAR([Born on]))'), C('Days', 8, 'int', '=IF([Next one]="","",[Next one]-@Today@)'), C('Card or gift', 24), C('Done', 8, 'mark')],
+     [('Grandma Rosa', '1948-01-28', 'Call at ten', None), ('Theo', '2015-06-03', 'Bicycle bell', None), ('Asha', '1988-01-12', 'Card', 'x'), ('Noel', '1990-11-30', '', None), ('Mira', '2012-02-29', 'Book about bees', None)], rules=(('AND(ISNUMBER([Days]),[Days]<=@Warn how many days before@)', 'soon'),))],
+  P('Names and birthdays, with the next date, the weekday, the new age and the days left.',
+    'A calendar shows a birthday on the day, and then it is too late for the post. This birthday list counts the days and turns a line yellow two weeks before. It also knows how old somebody will be, which saves an awkward question.',
+    ('Write each name with the full date of birth.', 'Type the date of today, or =TODAY() so that it changes by itself.', 'Look at the yellow lines once a week, and send the card in time.'),
+    ('The formula moves the birthday into this year. If that day has already passed, it takes the next year.', 'Next one'),
+    ('Typing only day and month. Without the year there is no age.', 'Typing the date in another order than your program expects. Look at one line to check it.', 'Keeping the list where guests can read the ages.'),
+    (('What about 29 February?', 'In a year without that day the sheet shows 28 February.'), ('I do not know the year. What do I type?', 'Take 1900 as the year, and ignore the age.'), ('How do I sort by the next birthday?', 'Select the lines with all columns, and sort by “Days”.'))),
+  want=(('Next birthday', lambda r, f: 'Grandma Rosa'), ('In days', lambda r, f: 8), ('This month', lambda r, f: 2), ('col:Turns', lambda r, f: [79, 12, 40, 37, 15]), ('col:Days', lambda r, f: [8, 134, 357, 314, 39])), words=('home', 'planner', 'habit'), topic='planners-2027', tab='Birthdays')
+
+_PLAN = [(1, 1, 6), (1, 2, 5), (1, 3, 4), (2, 6, 4), (2, 5, 3), (2, 1, 2), (3, 2, 6), (3, 3, 1), (3, 4, 5), (4, 6, 5), (4, 1, 4), (4, 2, 3), (5, 3, 6), (5, 4, 2), (5, 5, 1)]
+S('round-robin-schedule', 'Round Robin Schedule', 'events', 'round robin schedule template',
+  'Six teams, five rounds, everybody plays everybody once. Type the teams; the matches are ready.',
+  [F(('Event', 'text', 'Sunday five-a-side'), ('First round on', 'date', '2027-03-07'), ('Days between rounds', 'int', 7)),
+   T('m', 15, [C('Round', 8, 'int', fix=[r for r, _a, _b in _PLAN]), C('Date', 13, 'date', '=IF(@First round on@="","",@First round on@+([Round]-1)*@Days between rounds@)'), C('A', 5, 'int', fix=[a for _r, a, _b in _PLAN]), C('Team A', 20, 'text', '=IF(INDEX({t.Team},[A])="","",INDEX({t.Team},[A]))'), C('Goals', 8, 'int'), C('Goals ', 8, 'int'),
+               C('Team B', 20, 'text', '=IF(INDEX({t.Team},[B])="","",INDEX({t.Team},[B]))'), C('B', 5, 'int', fix=[b for _r, _a, b in _PLAN])],
+     [(3, 1), (2, 2), (0, 2), (1, 0)], height=20),
+   T('t', 6, [C('No.', 6, 'int', fix=[1, 2, 3, 4, 5, 6]), C('Team', 18), C('Played', 8, 'int', '=IF([Team]="","",SUMPRODUCT((({m.Team A}=[Team])+({m.Team B}=[Team]))*({m.Goals}<>"")*({m.Goals }<>"")))'),
+              C('Points', 8, 'int', '=IF([Team]="","",SUMPRODUCT(({m.Team A}=[Team])*({m.Goals}<>"")*({m.Goals }<>"")*(3*({m.Goals}>{m.Goals })+({m.Goals}={m.Goals })))+SUMPRODUCT(({m.Team B}=[Team])*({m.Goals}<>"")*({m.Goals }<>"")*(3*({m.Goals }>{m.Goals})+({m.Goals}={m.Goals }))))')],
+     [('Blue Gate',), ('Harbor Lane',), ('Mill Road',), ('Old Oaks',), ('Red Barn',), ('Lake Club',)], right=True)],
+  P('Fifteen matches for six teams in five rounds, with dates, results and points.',
+    'Making a plan where six teams all meet once, and nobody plays twice on the same day, is a real puzzle. Here it is already solved. You type the teams, the first day and the days between the rounds; the matches and dates are ready to print.',
+    ('Write the six teams into the small table on the right.', 'Type the day of the first round and the days between two rounds.', 'Type the goals after each match. The points count by themselves.'),
+    ('Each match has two fixed numbers. INDEX puts the team with this number into the plan.', 'Team A'),
+    ('Changing the small numbers beside the teams. Then two teams meet twice.', 'Drawing the teams after the plan has been printed.', 'Forgetting a day for matches that rain has stopped.'),
+    (('We are only five teams. Does it work?', 'Yes. Write “free” for the sixth. Whoever plays against it has a break.'), ('How do I play a second leg?', 'Copy the tab, type a new first day, and let the other team start.'), ('How many points does a win give?', 'Three, and one for a draw. For a full table with goal difference use the free league table on this site.'))),
+  want=(('col:t.Points', lambda r, f: [3, 1, 0, 3, 1, 3]), ('col:t.Played', lambda r, f: [1, 1, 1, 2, 1, 2])), words=('event', 'team', 'planner'), topic='', tab='Matches', wide=True)
+
+_OUT, _IN = [str(n) for n in range(1, 10)], [str(n) for n in range(10, 19)]
+
+
+def _card(first, out, back, total):
+    return [first] + [C(n, 5, 'int') for n in _OUT] + [C('Out', 6, 'int', out)] + [C(n, 5, 'int') for n in _IN] + [C('In', 6, 'int', back), C('Total', 7, 'int', total)]
+
+
+S('golf-scorecard', 'Golf Scorecard', 'events', 'golf scorecard excel template',
+  'Par on top, then one line for each player. Out, in, total and “to par” count as you type.',
+  [F(('Course', 'text', 'Lake Club'), ('Date', 'date', '2027-04-18'), ('Tees', 'text', 'yellow')),
+   T('p', 1, _card(C('Hole', 16, fix=['Par']), '=IF(COUNT([1]:[9])=0,"",SUM([1]:[9]))', '=IF(COUNT([10]:[18])=0,"",SUM([10]:[18]))', '=IF(COUNT([1]:[9],[10]:[18])=0,"",SUM([1]:[9],[10]:[18]))'), [(4, 3, 5, 4, 3, 4, 4, 5, 4, 4, 5, 3, 4, 4, 5, 3, 4, 4)], height=24),
+   T('s', 6, _card(C('Player', 16), '=IF(COUNT([1]:[9])=0,"",SUM([1]:[9]))', '=IF(COUNT([10]:[18])=0,"",SUM([10]:[18]))', '=IF(COUNT([1]:[9],[10]:[18])=0,"",SUM([1]:[9],[10]:[18]))')
+     + [C('To par', 8, 'int', '=IF([Total]="","",SUMPRODUCT(([1]:[9]<>"")*([1]:[9]-{p.1}:{p.9}))+SUMPRODUCT(([10]:[18]<>"")*([10]:[18]-{p.10}:{p.18})))'), C('Place', 7, 'int', '=IF([To par]="","",1+COUNTIF({To par},"<"&[To par]))')],
+     [('Asha', 5, 3, 6, 4, 4, 5, 4, 5, 5, 4, 6, 3, 5, 4, 5, 4, 4, 5), ('Noel', 4, 4, 5, 5, 3, 5, 4, 6, 4, 5, 5, 4, 4, 5, 6, 3, 5, 4), ('Mira', 6, 3, 7, 5, 3, 6, 5, 6, 5)], height=26, rules=(('[Place]=1', 'good', 'Total', 'Place'),))],
+  P('Eighteen holes on one line for each player, with out, in, total and the score against par.',
+    'The small card in your pocket gets wet, and at the last hole somebody has to add up eighteen numbers. This golf scorecard does the adding. It compares only the holes that were really played, so the order is right in the middle of the round too.',
+    ('Copy the par of each hole from the card of the course.', 'Write the players, and type the strokes after each hole.', 'Read “To par”: 0 is par, 5 is five strokes over it.'),
+    ('For each hole with a number, par is taken off the strokes. The differences are added up. Empty holes do not count.', 's.To par'),
+    ('Leaving a hole empty because the ball was lost. Type the strokes you agreed on.', 'Comparing totals while one player is a hole behind. Look at “To par”.', 'Typing the par of the other tees.'),
+    (('Can I use it for nine holes?', 'Yes. Leave 10 to 18 empty, for par as well.'), ('Does it know handicaps?', 'No. Take the handicap off the total yourself.'), ('Can I print empty cards?', 'Yes. The first tab prints on one page across, with room for six players.'))),
+  want=(('col:s.Total', lambda r, f: [81, 81, 46]), ('col:s.To par', lambda r, f: [9, 9, 10])), words=('event', 'team', 'habit'), topic='', tab='Card', wide=True)
+
+S('daily-sales-report', 'Daily Sales Report', 'work', 'daily sales report excel template',
+  'One line per day: cash, card and other sales. The days of the week are compared on the right.',
+  [F(('Shop', 'text', 'Corner Bakery'), ('Month', 'month', '2027-01-01'), ('Goal for one day', 'money', 640)),
+   K(('Sales', '=SUM({Total})', 'money'), ('Average day', '=IF(COUNT({Total})=0,"",AVERAGE({Total}))', 'money'), ('Best day', '=IF(COUNT({Total})=0,"",INDEX({Date},MATCH(MAX({Total}),{Total},0)))', 'date'), ('Days over the goal', '=IF(@Goal for one day@="","",COUNTIF({Total},">="&@Goal for one day@))', 'int')),
+   T('d', 31, [C('Date', 13, 'date'), C('', 7, 'day', '=IF([Date]="","",[Date])'), C('Cash', 11, 'money'), C('Card', 11, 'money'), C('Other', 11, 'money'), C('Total', 11, 'money', '=IF(COUNT([Cash]:[Other])=0,"",SUM([Cash]:[Other]))'), C('Customers', 10, 'int'),
+               C('Per customer', 10, 'money', '=IF(OR([Total]="",[Customers]="",[Customers]=0),"",[Total]/[Customers])'), C('Note', 24)],
+     [('01-11', 212.4, 298.1, 35, 74, ''), ('01-12', 188, 341.5, None, 69, 'Rain'), ('01-13', 240.2, 372.6, 48, 88, ''), ('01-14', 201.7, 355, 20, 80, ''), ('01-15', 286.9, 418.3, 65, 104, 'Market day'), ('01-16', 344.5, 502.8, None, 121, '')], rules=(('AND(ISNUMBER([Total]),[Total]>=@Goal for one day@)', 'good', 'Total'),)),
+   T('w', 7, [C('Day of the week', 13, fix=['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']), C('Average', 11, 'money', '=IF(SUMPRODUCT(({d.Date}<>"")*(WEEKDAY({d.Date},2)={#}))=0,"",SUMPRODUCT(({d.Date}<>"")*(WEEKDAY({d.Date},2)={#})*({d.Cash}+{d.Card}+{d.Other}))/SUMPRODUCT(({d.Date}<>"")*(WEEKDAY({d.Date},2)={#})))')], right=True)],
+  P('Cash, card and customers for each day, the best day, and an average for every weekday.',
+    'A feeling says that Friday is strong. After four weeks this daily sales report knows by how much. It takes two minutes after closing: three amounts, the number of customers and one word about the weather.',
+    ('Type the goal for a normal day.', 'After closing write cash, card and other sales, and the number of customers.', 'After a month compare the weekdays on the right, and plan staff and stock with them.'),
+    ('All sales of the day are divided by the number of customers.', 'Per customer'),
+    ('Writing the money in the till with the change that was there in the morning.', 'Comparing a week with a holiday to a normal one. Write a note.', 'Filling in the whole week on Sunday.'),
+    (('With or without tax?', 'Both work, but stay with one. Most tills show the sum with tax.'), ('Where do refunds go?', 'Take them off the cash or card amount of that day, and write a note.'), ('How do I start a new month?', 'Copy the empty tab, and name it after the month.'))),
+  want=(('Sales', lambda r, f: 545.5 + 529.5 + 660.8 + 576.7 + 770.2 + 847.3), ('Days over the goal', lambda r, f: 3), ('Best day', lambda r, f: __import__('datetime').date(2027, 1, 16)), ('col:w.Average', lambda r, f: [545.5, 529.5, 660.8, 576.7, 770.2, 847.3, None])), words=('sales', 'business', 'shop'), topic='small-business', tab='Sales', wide=True)
+
+S('asset-register', 'Asset Register', 'work', 'asset register template excel',
+  'Machines, furniture and computers with place, person and what they are worth today.',
+  [F(('Company or club', 'text', 'Harbor Lane Co'), ('Today', 'date', '2027-01-20')),
+   K(('Things', '=COUNTA({What})', 'int'), ('Paid for them', '=SUM({Bought for})', 'money'), ('Worth today', '=SUM({Value today})', 'money'), ('Warranty ends in 60 days', '=IF(@Today@="","",COUNTIFS({Warranty until},">="&@Today@,{Warranty until},"<="&@Today@+60))', 'int')),
+   T('a', 28, [C('No.', 8), C('What', 26), C('Serial number', 16), C('Place', 14), C('Who has it', 14), C('Bought on', 13, 'date'), C('Bought for', 11, 'money'), C('Years of use', 8, 'int'),
+               C('Value today', 11, 'money', '=IF(OR([Bought for]="",[Years of use]="",[Years of use]=0,[Bought on]="",@Today@=""),"",MAX(0,[Bought for]*(1-MAX(0,DATEDIF([Bought on],MAX([Bought on],@Today@),"M"))/([Years of use]*12))))'), C('Warranty until', 13, 'date'), C('State', 10, opts=['in use', 'stored', 'repair', 'sold'])],
+     [('A-001', 'Laptop, 14 inch', '5C-7731', 'Office', 'Asha', '2025-02-10', 960, 4, '2027-02-10', 'in use'), ('A-002', 'Label printer', 'LP-2208', 'Packing', 'Mira', '2024-07-01', 240, 5, '2026-07-01', 'in use'), ('A-003', 'Drill press', 'DP-0417', 'Workshop', 'Noel', '2020-01-15', 780, 6, None, 'repair'), ('A-004', 'Folding table', '', 'Store room', None, '2026-10-05', 120, 8, None, 'stored')], rules=(('[State]="repair"', 'soon', 'State'), ('[State]="sold"', 'quiet', 'State')))],
+  P('Everything the company owns, with serial number, person, warranty and a simple value today.',
+    'When a laptop disappears, two questions come up: what was the serial number, and who had it last? An asset register answers both. It also shows which warranty ends soon, and roughly what your things are still worth.',
+    ('Give every thing a number, and put the same number on it with a sticker.', 'Copy the serial number and the date from the bill.', 'Change place and person as soon as something moves.'),
+    ('The value goes down by the same amount every month until the years of use are over. It never falls below zero.', 'Value today'),
+    ('Listing pens and cups. Choose a limit and write only what costs more.', 'Deleting a thing that was sold. Set the state to “sold”.', 'Giving a number twice after something was thrown away.'),
+    (('Is the value right for my books?', 'It is a simple estimate. Your accountant may have to use other years or another method.'), ('How many years of use should I type?', 'As long as you expect to use it. For tax there may be fixed tables in your country.'), ('Who should have the file?', 'One person changes it, and all others can read it.'))),
+  want=(('Things', lambda r, f: 4), ('Warranty ends in 60 days', lambda r, f: 1), ('col:Value today', lambda r, f: [960 * (1 - 23 / 48), 240 * (1 - 30 / 60), 0, 120 * (1 - 3 / 96)])), words=('inventory', 'business', 'maintenance'), topic='small-business', tab='Assets', wide=True)

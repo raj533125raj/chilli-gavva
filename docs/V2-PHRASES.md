@@ -208,6 +208,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | punch list template excel |  | /templates/punch-list/ | https://www.bing.com/osjson.aspx?query=punch%20list%20template%20excel |
 | house renovation budget template excel |  | /templates/renovation-budget/ | https://www.bing.com/osjson.aspx?query=home%20renovation%20budget%20excel |
 | phone list template excel |  | /templates/phone-list/ | https://www.bing.com/osjson.aspx?query=phone%20list%20template%20excel |
+| birthday list template excel |  | /templates/birthday-list/ | https://www.bing.com/osjson.aspx?query=birthday%20list%20template%20excel |
+| round robin schedule template |  | /templates/round-robin-schedule/ | https://www.bing.com/osjson.aspx?query=round%20robin%20schedule%20excel |
+| golf scorecard excel template |  | /templates/golf-scorecard/ | https://www.bing.com/osjson.aspx?query=golf%20scorecard%20excel%20template |
+| daily sales report excel template |  | /templates/daily-sales-report/ | https://www.bing.com/osjson.aspx?query=daily%20sales%20report%20excel%20template |
+| asset register template excel |  | /templates/asset-register/ | https://www.bing.com/osjson.aspx?query=asset%20register%20template%20excel |
 
 ## Kept for the endless list
 

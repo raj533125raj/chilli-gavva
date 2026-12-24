@@ -403,6 +403,12 @@ class Calc(sc.Book):
     def f_month(self, n, s): return self.each(lambda v: day_of(v).month, n, s)
     def f_year(self, n, s): return self.each(lambda v: day_of(v).year, n, s)
 
+    def f_weekday(self, n, s):
+        kind = int(self.one(n, 1, s)) if len(n) > 1 else 1
+        if kind not in (1, 2):
+            raise sc.Unsupported('WEEKDAY return type')
+        return self.each(lambda v: (int(number(v)) - 2) % 7 + 1 if kind == 2 else (int(number(v)) - 1) % 7 + 1, n[:1], s)
+
     def f_countif(self, n, s):
         values, wanted = self.flat([n[0]], s), self.evaluate(n[1], s)
         count = lambda t: sum(sc.criterion(v, t) for v in values)

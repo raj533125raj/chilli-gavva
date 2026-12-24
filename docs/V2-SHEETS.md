@@ -90,3 +90,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | punch-list.xlsx | 8.5 | 34 | 4 | right |
 | renovation-budget.xlsx | 9.0 | 64 | 4 | right |
 | phone-list.xlsx | 6.9 | 3 | 3 | right |
+| birthday-list.xlsx | 9.4 | 123 | 5 | right |
+| round-robin-schedule.xlsx | 7.6 | 57 | 2 | right |
+| golf-scorecard.xlsx | 7.8 | 33 | 2 | right |
+| daily-sales-report.xlsx | 10.3 | 104 | 4 | right |
+| asset-register.xlsx | 9.4 | 32 | 3 | right |
