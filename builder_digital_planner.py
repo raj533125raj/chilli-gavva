@@ -304,7 +304,8 @@ def write_pdf(path: Union[str, Path], pages: List[Page], title: str) -> Dict[str
     font_ids: Dict[str, int] = {}
     for key, name in FONT_FILES.items():
         if fts.embedded:
-            raw = (FONT_DIR / name).read_bytes()
+            import pdf_fonts
+            raw = pdf_fonts.face(key == "F2")["data"]                      # the same Inter, only the letters that can be printed
             packed = zlib.compress(raw, 9)
             file_id = add(b"<< /Length %d /Length1 %d /Filter /FlateDecode >>\nstream\n" % (len(packed), len(raw))
                           + packed + b"\nendstream")
