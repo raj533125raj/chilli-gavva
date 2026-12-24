@@ -74,6 +74,21 @@ class Formulas(unittest.TestCase):
                 self.assertEqual(int(parts['xl/styles.xml'].find(ns + 'cellXfs').get('count')), styles)
                 self.assertTrue(all(int(c.get('s', 0)) < styles for c in parts['xl/worksheets/sheet1.xml'].iter(ns + 'c')))
 
+    def test_charts_and_ticks_are_written_the_way_excel_wants(self):
+        seen = 0
+        for path in list(FILES.glob('*.xlsx')) + list((FILES.parents[1] / 'templates').glob('*/*.xlsx')):
+            with zipfile.ZipFile(path) as z:
+                for name in z.namelist():
+                    if name.startswith('xl/charts/chart'):
+                        for area in ET.fromstring(z.read(name)).iter('{http://schemas.openxmlformats.org/drawingml/2006/chart}f'):
+                            seen += 1
+                            self.assertRegex(area.text, r"^('[^'!]+'|\w+)!\$[A-Z]+\$\d+:\$[A-Z]+\$\d+$", path.name)
+        self.assertGreater(seen, 5)
+        raw = io.BytesIO()
+        ap.write_sample(dict(ap.get('drop-down-list'), cols=(('Done', 't'),), rows=[(True,), (False,)], menus=(), right=None), raw)
+        with zipfile.ZipFile(raw) as z:
+            self.assertEqual(z.read('xl/worksheets/sheet1.xml').decode().count(' t="b"><v>'), 2)
+
     def test_settings_in_the_sample_files(self):
         def raw(slug, name='xl/worksheets/sheet1.xml'):
             with zipfile.ZipFile(FILES / (slug + '.xlsx')) as z:

@@ -402,6 +402,8 @@ def _sheet_xml(tab, styles, values, accent, long, wide, number, has_drawing):
                 kind = ' t="str"' if isinstance(saved, str) else ' t="b"' if isinstance(saved, bool) else ''
                 shown = '' if saved is None else '<v>' + escape(str(int(saved)) if isinstance(saved, bool) else f'{saved:.12g}' if isinstance(saved, float) else str(saved)) + '</v>'
                 out.append(f'<c r="{ref}" s="{s}"{kind}><f>{escape(formula.lstrip("="))}</f>{shown}</c>')
+            elif isinstance(value, bool):
+                out.append(f'<c r="{ref}" s="{s}" t="b"><v>{int(value)}</v></c>')
             elif isinstance(value, (int, float)):
                 out.append(f'<c r="{ref}" s="{s}"><v>{value:.12g}</v></c>')
             elif value:

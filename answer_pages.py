@@ -36,10 +36,12 @@ COPY = '''document.querySelectorAll("[data-copy]").forEach(function(b){b.hidden=
 ANSWERS = []
 
 
-def A(slug, topic, title, first, second, copy, cols, rows, steps, error, differ, right=None, tab2=None, say='', files='', words=(), sheet='', rules=(), menus=(), names=None, chart=None, tweak='', hide=()):
+def A(slug, topic, title, first, second, copy, cols, rows, steps, error, differ, right=None, tab2=None, say='', files='', words=(), sheet='', rules=(), menus=(), names=None, chart=None, tweak='', hide=(), phrase=''):
     """copy = cells whose formulas are shown to copy: 'D2' or 'D2 E2'. say = one sentence on the formula. sheet = a free sheet that already does this."""
     ANSWERS.append(dict(slug=slug, topic=topic, title=title, first=first, second=second, copy=copy.split(), cols=cols, rows=rows, right=right, tab2=tab2, steps=steps, error=error,
                         differ=differ, say=say, words=words, sheet=sheet, rules=rules, menus=menus, names=names or {}, chart=chart, tweak=tweak, easy=slug not in HARD, hide=hide))
+    if phrase:
+        ANSWERS[-1]['phrase'] = phrase
 
 
 def load():
@@ -49,6 +51,7 @@ def load():
         import answer_lookup  # noqa: F401
         import answer_lists  # noqa: F401
         import answer_more  # noqa: F401
+        import answer_next  # noqa: F401
         order = [t[0] for t in TOPICS]                       # a mixed line: one answer of each topic after the other
         turn = {}
         for a in ANSWERS:
@@ -88,8 +91,8 @@ def cells(answer):
     if answer['right']:
         out.update(_block(answer['right'][0], answer['right'][1], len(answer['cols']) + 1))
     tabs = {'Answer': out}
-    if answer['tab2']:
-        tabs[answer['tab2'][0]] = _block(answer['tab2'][1], answer['tab2'][2], 0)
+    for name, cols, rows in answer['tab2'] if isinstance(answer['tab2'], list) else [answer['tab2']] if answer['tab2'] else []:
+        tabs[name] = _block(cols, rows, 0)
     return tabs
 
 
@@ -148,7 +151,8 @@ class Tab:
             self.rules, self.menus = list(answer['rules']), [m for m in answer['menus'] if not isinstance(m[1], str)]
             if answer['chart']:
                 chart = answer['chart']
-                self.charts = [(dict(title=chart['title'], categories=chart['categories'], series=chart['series'], bars=True, rows=16), self.last_row + 2, 0, max(6, len(self.widths)))]
+                bare = lambda area: area.split('!')[-1]            # free_sheets puts the name of the tab in front
+                self.charts = [(dict(title=chart['title'], categories=bare(chart['categories']), series=[(n, bare(f)) for n, f in chart['series']], bars=chart['kind'] == 'bar', rows=16), self.last_row + 2, 0, max(6, len(self.widths)))]
 
     @staticmethod
     def resolve(formula, *_rest):
@@ -239,7 +243,30 @@ def _pie(files, main):
     files[name] = re.sub(r'<c:(catAx|valAx)>.*?</c:\1>', '', files[name], flags=re.S)
 
 
-TWEAKS = {'titles': _titles, 'gridlines': _gridlines, 'freeze': _freeze, 'filter': _filter, 'protect': _protect, 'pie': _pie}
+def _center(files, main):
+    files[main] = files[main].replace('<printOptions ', '<printOptions horizontalCentered="1" ').replace('<printOptions/>', '<printOptions horizontalCentered="1"/>')
+
+
+def _stacked(files, main):
+    name = next(n for n in files if n.startswith('xl/charts/chart'))
+    files[name] = files[name].replace('<c:grouping val="clustered"/>', '<c:grouping val="stacked"/>').replace('<c:gapWidth val="60"/>', '<c:gapWidth val="60"/><c:overlap val="100"/>')
+
+
+def _histogram(files, main):
+    name = next(n for n in files if n.startswith('xl/charts/chart'))
+    files[name] = files[name].replace('<c:gapWidth val="60"/>', '<c:gapWidth val="4"/>')
+
+
+def _line(files, main):
+    """The columns of the engine, changed into lines with a dot at every value."""
+    name = next(n for n in files if n.startswith('xl/charts/chart'))
+    raw = re.sub(r'<c:spPr><a:solidFill>(<a:srgbClr [^>]*/>)</a:solidFill></c:spPr><c:invertIfNegative val="0"/>',
+                 r'<c:spPr><a:ln w="28575"><a:solidFill>\1</a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="6"/></c:marker>', files[name])
+    raw = raw.replace('</c:val></c:ser>', '</c:val><c:smooth val="0"/></c:ser>').replace('<c:gapWidth val="60"/>', '<c:marker val="1"/>')
+    files[name] = raw.replace('<c:barDir val="col"/><c:grouping val="clustered"/>', '<c:grouping val="standard"/>').replace('c:barChart>', 'c:lineChart>')
+
+
+TWEAKS = {'center': _center, 'line': _line, 'stacked': _stacked, 'histogram': _histogram, 'titles': _titles, 'gridlines': _gridlines, 'freeze': _freeze, 'filter': _filter, 'protect': _protect, 'pie': _pie}
 
 
 # ---- the second calculator -------------------------------------------------------------------------------------------------
@@ -312,11 +339,31 @@ def _table_html(answer, table, name=''):
         '<p class="slide">Is the table cut off? Slide it to the left.</p>' if wide + 7 * sum(longest) > 296 else '')
 
 
+def _svg_two(chart):
+    """Two series, as lines or as two parts of one column; data = [(name, first, second)]."""
+    import site_extras as sx
+    rows, colors, step = chart['data'], ('#175749', '#d98e32'), 500 / len(chart['data'])
+    top = max(a + b for _n, a, b in rows) if chart['kind'] == 'stacked' else max(max(a, b) for _n, a, b in rows)
+    middle, high = lambda i: 50 + i * step + step / 2, lambda v: 190 * v / top
+    body = ''.join(f'<text x="{middle(i):.1f}" y="262" text-anchor="middle">{sx.e(r[0])}</text>' for i, r in enumerate(rows)) + '<path d="M50 240H550" stroke="#5b6864"/>'
+    for n, (name, _area) in enumerate(chart['series']):
+        body += f'<rect x="{60 + n * 200}" y="4" width="16" height="16" fill="{colors[n]}"/><text x="{84 + n * 200}" y="18">{sx.e(name)}</text>'
+        if chart['kind'] == 'line':
+            spots = [(middle(i), 240 - high(r[n + 1])) for i, r in enumerate(rows)]
+            body += f'<path d="M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in spots) + f'" fill="none" stroke="{colors[n]}" stroke-width="4"/>' + ''.join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{colors[n]}"/>' for x, y in spots)
+        else:
+            for i, r in enumerate(rows):
+                y = 240 - high(sum(r[1:n + 2]))
+                body += (f'<rect x="{middle(i) - step * .3:.1f}" y="{y:.1f}" width="{step * .6:.1f}" height="{high(r[n + 1]):.1f}" fill="{colors[n]}"/>'
+                         f'<text x="{middle(i):.1f}" y="{y + high(r[n + 1]) / 2 + 7:.1f}" text-anchor="middle" fill="{("#fff", "#1d2b2a")[n]}">{r[n + 1]:g}</text>')
+    return body
+
+
 def _svg(chart):
     """The same chart as in the sample file, drawn from the same numbers."""
     import math
     import site_extras as sx
-    rows, top = chart['data'], max(v for _n, v in chart['data'])
+    rows, top = chart['data'], max(r[1] for r in chart['data'])
     if chart['kind'] == 'pie':
         total, at, parts, texts = sum(v for _n, v in rows), -math.pi / 2, '', ''
         for (name, v), color in zip(rows, ('#175749', '#c4472b', '#d9a441', '#5a7fa8')):
@@ -327,6 +374,8 @@ def _svg(chart):
             texts += f'<rect x="330" y="{62 + n * 40}" width="18" height="18" fill="{color}"/><text x="358" y="{77 + n * 40}">{sx.e(name)}, {v / total:.0%}</text>'
             at = end
         body = parts + texts
+    elif chart['kind'] in ('line', 'stacked'):
+        body = _svg_two(chart)
     else:
         step = 500 / len(rows)
         body = ''.join(f'<rect x="{50 + i * step + step * .16:.1f}" y="{240 - 190 * v / top:.1f}" width="{step * .68:.1f}" height="{190 * v / top:.1f}" fill="#175749"/>'

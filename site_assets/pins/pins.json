@@ -10452,6 +10452,30 @@
   "least": 44
  },
  {
+  "id": "ans-quarter-from-date-1",
+  "page": "spreadsheet-help/quarter-from-date",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Get the Quarter From a Date",
+  "title": "Get the Quarter From a Date: short spreadsheet answer",
+  "description": "Divide the month by 3 and round up: =ROUNDUP(MONTH(A2)/3,0). January to March gives 1, October to December gives 4. Month 9 divided by 3 is 3. Month 10 gives 3.33, and rounding up makes it 4. Write the formula next to the first date. The page has a small table and a sample file to download.",
+  "bytes": 86586,
+  "mark": "0c7779867f60",
+  "least": 44
+ },
+ {
+  "id": "ans-quarter-from-date-2",
+  "page": "spreadsheet-help/quarter-from-date",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Write the formula next to the first date",
+  "title": "Get the Quarter From a Date, step by step in a spreadsheet",
+  "description": "Write the formula next to the first date. Pull it down, and use the new column in a filter or a pivot table. Does your business year begin in April? Take =ROUNDUP(MONTH(EDATE(A2,-3))/3,0). If you see #VALUE!: The cell holds text that only looks like a date. A real date stands on the right side of the cell. Free answer with a sample file.",
+  "bytes": 89634,
+  "mark": "fd329a363477",
+  "least": 48
+ },
+ {
   "id": "ans-count-blank-cells-1",
   "page": "spreadsheet-help/count-blank-cells",
   "board": "budget",
@@ -10474,6 +10498,30 @@
   "bytes": 87260,
   "mark": "099b9535cc5f",
   "least": 48
+ },
+ {
+  "id": "ans-first-day-of-month-1",
+  "page": "spreadsheet-help/first-day-of-month",
+  "board": "study-habits",
+  "season": false,
+  "headline": "First Day of the Month From a Date",
+  "title": "First Day of the Month From a Date: short spreadsheet answer",
+  "description": "Take the date, subtract its day and add one: =A2-DAY(A2)+1. For the next month use =EOMONTH(A2,0)+1. 19 January minus 19 days is the last day of December. One day more is 1 January. Write the formula next to the date. The page has a small table and a sample file to download.",
+  "bytes": 88830,
+  "mark": "13e25e60e7b4",
+  "least": 48
+ },
+ {
+  "id": "ans-first-day-of-month-2",
+  "page": "spreadsheet-help/first-day-of-month",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If a time is in the cell too",
+  "title": "First Day of the Month From a Date, step by step in a spreadsheet",
+  "description": "Write the formula next to the date. If you see a number such as 46388, choose a date format. Use the first day to group: all dates of one month now have the same value. If a time is in the cell too: The result keeps the hours. Cut them off first: =INT(A2)-DAY(A2)+1. Free answer with a sample file.",
+  "bytes": 86257,
+  "mark": "8f6c9306bf3d",
+  "least": 44
  },
  {
   "id": "ans-countif-two-conditions-1",
@@ -10500,6 +10548,30 @@
   "least": 44
  },
  {
+  "id": "ans-add-months-to-date-1",
+  "page": "spreadsheet-help/add-months-to-date",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Add Months to a Date",
+  "title": "Add Months to a Date: short spreadsheet answer",
+  "description": "Use =EDATE(A2,B2). It moves the date by that many months; a minus goes back. Years work too: 2 years are 24 months. 31 January plus one month gives 28 February, because February has no day 31. Write the start date and the number of months. The page has a small table and a sample file to download.",
+  "bytes": 91872,
+  "mark": "30ce4337ce55",
+  "least": 44
+ },
+ {
+  "id": "ans-add-months-to-date-2",
+  "page": "spreadsheet-help/add-months-to-date",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If you add 30 days instead",
+  "title": "Add Months to a Date, step by step in a spreadsheet",
+  "description": "Write the start date and the number of months. Type the formula and give the cell a date format. For the last day of the month use EOMONTH instead of EDATE. If you add 30 days instead: Months have 28 to 31 days, so =A2+30 slips a little each time. EDATE keeps the day. Free answer with a sample file.",
+  "bytes": 91949,
+  "mark": "300876bb4678",
+  "least": 44
+ },
+ {
   "id": "ans-count-unique-1",
   "page": "spreadsheet-help/count-unique",
   "board": "budget",
@@ -10521,6 +10593,54 @@
   "description": "Write the same area three times, without empty cells in it. A name that comes three times counts as three thirds, together 1. In a new version you can write =COUNTA(UNIQUE(A2:A7)) instead. If you see #DIV/0!: There is an empty cell in the area. End the area at the last filled row. Free answer with a sample file.",
   "bytes": 87156,
   "mark": "ae7970a05618",
+  "least": 44
+ },
+ {
+  "id": "ans-hours-to-decimal-1",
+  "page": "spreadsheet-help/hours-to-decimal",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Convert Hours and Minutes to Decimal",
+  "title": "Convert Hours and Minutes to Decimal: short spreadsheet answer",
+  "description": "Multiply the time by 24 and choose a number format: =A2*24. 7:30 becomes 7.5, and you can multiply it with an hourly rate. A whole day is 1 for the program, so an hour is 1/24. Times 24 gives hours. Type the formula next to the time. The page has a small table and a sample file to download.",
+  "bytes": 89334,
+  "mark": "cca83d37df1a",
+  "least": 44
+ },
+ {
+  "id": "ans-hours-to-decimal-2",
+  "page": "spreadsheet-help/hours-to-decimal",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If you see 12:00 instead of 7.5",
+  "title": "Convert Hours and Minutes to Decimal, step by step in a spreadsheet",
+  "description": "Type the formula next to the time. Change the format of the cell to “Number”. To go back, divide by 24 and choose the format [h]:mm. If you see 12:00 instead of 7.5: The cell still has a time format. Choose “Number” or “General”. Free answer with a sample file.",
+  "bytes": 86203,
+  "mark": "cb2aab508c2f",
+  "least": 48
+ },
+ {
+  "id": "ans-time-difference-minutes-1",
+  "page": "spreadsheet-help/time-difference-minutes",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Time Difference in Minutes",
+  "title": "Time Difference in Minutes: short spreadsheet answer",
+  "description": "Subtract and multiply by 1440: =(B2-A2)*1440. A day has 1440 minutes. For seconds multiply by 86400. ROUND removes tiny errors such as 49.9999999, which come from counting in parts of a day. Write both times into their own cells. The page has a small table and a sample file to download.",
+  "bytes": 86863,
+  "mark": "f238860db9df",
+  "least": 44
+ },
+ {
+  "id": "ans-time-difference-minutes-2",
+  "page": "spreadsheet-help/time-difference-minutes",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If the result is negative",
+  "title": "Time Difference in Minutes, step by step in a spreadsheet",
+  "description": "Write both times into their own cells. Type the formula, and set the format to “Number”. If the end can be on the next day, use the second formula with MOD. If the result is negative: The end is after midnight. MOD adds the missing day. Free answer with a sample file.",
+  "bytes": 85608,
+  "mark": "6bed0aa858dd",
   "least": 44
  }
 ]

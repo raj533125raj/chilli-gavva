@@ -403,6 +403,13 @@ class Calc(sc.Book):
     def f_month(self, n, s): return self.each(lambda v: day_of(v).month, n, s)
     def f_year(self, n, s): return self.each(lambda v: day_of(v).year, n, s)
 
+    def f_isnumber(self, n, s):
+        """An error inside is no number, so the answer is FALSE and not the error."""
+        try:
+            return self.each(lambda v: isinstance(v, (int, float)) and not isinstance(v, bool), n[:1], s)
+        except FormulaError:
+            return False
+
     def f_weekday(self, n, s):
         kind = int(self.one(n, 1, s)) if len(n) > 1 else 1
         if kind not in (1, 2):

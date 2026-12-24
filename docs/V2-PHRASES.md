@@ -243,6 +243,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | feature comparison chart template excel |  | /templates/feature-comparison/ | https://www.bing.com/osjson.aspx?query=comparison%20chart%20template%20excel |
 | excel square footage calculator template |  | /templates/square-footage-calculator/ | https://www.bing.com/osjson.aspx?query=square%20footage%20calculator%20excel |
 | sports team roster template excel |  | /templates/team-roster/ | https://www.bing.com/osjson.aspx?query=team%20roster%20template%20excel |
+| excel calculate quarter from date |  | /spreadsheet-help/quarter-from-date/ | https://www.bing.com/osjson.aspx?query=excel%20calculate%20quarter%20from%20date |
+| excel first day of month from date |  | /spreadsheet-help/first-day-of-month/ | https://www.bing.com/osjson.aspx?query=excel%20first%20day%20of%20month |
+| excel add months to date |  | /spreadsheet-help/add-months-to-date/ | https://www.bing.com/osjson.aspx?query=excel%20add%20months%20to%20date |
+| excel convert hours to decimal |  | /spreadsheet-help/hours-to-decimal/ | https://www.bing.com/osjson.aspx?query=excel%20convert%20hours%20to%20decimal |
+| excel time difference in minutes |  | /spreadsheet-help/time-difference-minutes/ | https://www.bing.com/osjson.aspx?query=excel%20time%20difference%20in%20minutes |
 
 ## Kept for the endless list
 
