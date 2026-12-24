@@ -48,7 +48,7 @@ Sort | =num IF(AND(IS({Status}|Booked),{Date#}>=TODAY()),{Date#}+{ROW}/10000,"")
 Product | text ~ @products
 Counted | num ~ 1-9
 Buy Again At | num ~ 2-4
-To Buy | =text IF({Counted#}<={Buy Again At#},W(BUY),"")
+To Buy | =text IF(AND({Buy Again At}<>"",{Counted#}<={Buy Again At#}),W(BUY),"")
 Notes | note''', sample=6, colours=[('To Buy', '{To Buy}<>""', RED)]),
         _expenses(sample=22),
         by_month('Your twelve months side by side.', ('Income', 'money', 'MSUM([Appointments.Income]|[Appointments.Date])'), ('Expenses', 'money', 'MSUM([Expenses.Amount]|[Expenses.Date])'),
@@ -149,11 +149,12 @@ Farmer | text
 Village | text ~ @villages
 Phone | phone
 Animal | list Animal ~ Buffalo, Buffalo, Cow
+Old Balance | money ~ none
 Litres | =rate SUMIFS([Collection.Litres],[Collection.Farmer],{Farmer})
 Milk Money | =money SUMIFS([Collection.Amount],[Collection.Farmer],{Farmer})
 Advances | =money SUMIFS([Advances.Amount],[Advances.Farmer],{Farmer})
 Paid | =money SUMIFS([Payments.Amount],[Payments.Farmer],{Farmer})
-Balance | =money {Milk Money#}-{Advances#}-{Paid#}
+Balance | =money {Old Balance#}+{Milk Money#}-{Advances#}-{Paid#}
 ''' + ORDER, sample=10, colours=[('Balance', 'N({Balance})<0', RED)]),
         log('Collection', 'One row for each can: litres, fat and SNF. The rate fills in by itself.', '''
 Date | date ~ py:today-dt.timedelta(days=(199-k)//20)
@@ -281,6 +282,7 @@ Name | text
 Phone | phone
 Work | text ~ @work
 Joined On | date ~ py:start-dt.timedelta(days=100+k*40)
+Left On | date ~ none
 Pay Type | list Pay Type ~ py:'For a day' if k in (3,6) else 'For a month'
 Pay | money ~ py:600 if k in (3,6) else 11000+k*500
 Notes | note''', sample=8, rows=50),
@@ -289,7 +291,8 @@ Name | =text ^Staff.Name
 Pay Type | =text LOOKT({Name}|Staff|Pay Type)
 Pay For One Day | =money IF(IS({Pay Type}|For a day),LOOK({Name}|Staff|Pay),IF(SET(Days counted in one month)<=0,0,LOOK({Name}|Staff|Pay)/SET(Days counted in one month)))
 Days Off | =rate SUMIFS([Days Off.Days],[Days Off.Name],{Name},[Days Off.Date],">="&SHOWN,[Days Off.Date],"<"&EDATE(SHOWN,1))
-Paid Days | =rate MAX(0,SET(Days counted in one month)-MAX(0,{Days Off#}-SET(Days off with pay in one month)))
+Days Here | =num IF(AND(LOOK({Name}|Staff|Joined On)<=SHOWN,OR(LOOK({Name}|Staff|Left On)=0,LOOK({Name}|Staff|Left On)>=EDATE(SHOWN,1)-1)),SET(Days counted in one month),MIN(SET(Days counted in one month),MAX(0,MIN(EDATE(SHOWN,1),IF(LOOK({Name}|Staff|Left On)=0,EDATE(SHOWN,1),LOOK({Name}|Staff|Left On)+1))-MAX(SHOWN,LOOK({Name}|Staff|Joined On)))))
+Paid Days | =rate MAX(0,{Days Here#}-MAX(0,{Days Off#}-SET(Days off with pay in one month)))
 Wage | =money ROUND({Paid Days#}*{Pay For One Day#},0)
 Extra Work | =money SUMIFS([Extra Work.Amount],[Extra Work.Name],{Name},[Extra Work.Date],">="&SHOWN,[Extra Work.Date],"<"&EDATE(SHOWN,1))
 Advances | =money SUMIFS([Advances.Amount],[Advances.Name],{Name},[Advances.Date],">="&SHOWN,[Advances.Date],"<"&EDATE(SHOWN,1))
@@ -330,12 +333,12 @@ Month Number | =num MNUM({For Month})''', sample=64),
                  ('Together', 'money', '{Paid Wages}+{Advances}'), ('Days Off', 'num', 'MSUM([Days Off.Days]|[Days Off.Date])'), ('Extra Hours', 'num', 'MSUM([Extra Work.Hours]|[Extra Work.Date])'))],
     dashboard=dict(
         cards=[('Wages of this month', 'money', 'SUM([Wages.Wage])+SUM([Wages.Extra Work])'), ('Still to pay for this month', 'money', 'SUMIF([Wages.Balance],">0")', 'amber'), ('Advances this month', 'money', 'MSUM([Advances.Amount]|[Advances.Date])'),
-               ('Away today', 'num', 'COUNTIFS([Days Off.Date],TODAY())', 'amber'), ('Days off this month', 'num', 'MSUM([Days Off.Days]|[Days Off.Date])'), ('Workers', 'num', 'COUNTA([Staff.Name])')],
+               ('Away today', 'num', 'COUNTIFS([Days Off.Date],TODAY())', 'amber'), ('Days off this month', 'num', 'MSUM([Days Off.Days]|[Days Off.Date])'), ('Workers', 'num', 'COUNTA([Staff.Name])-COUNT([Staff.Left On])')],
         top=('Whose wages are still to be paid?', 'Wages', 'Sort', 'large', ['Name', 'Days Off', 'Paid Days', 'Wage', 'Advances', 'Balance']),
         months=['Paid Wages', 'Advances', 'Together', 'Days Off', 'Extra Hours'], chart=['Paid Wages', 'Advances'], group=('Why people are away', 'Days Off', 'Reason', None, 'Date')),
     holidays=True, example='Days Off',
     steps=['On the Settings tab type how many days your month counts, and how many days off you pay. These are your own rules.', 'Write only who did not come, extra hours and advances.', 'Choose the month on the Dashboard. The Wages tab and the wage slip fill in by themselves.'],
-    help={'Pay': 'The pay for a month or for a day, as you chose before it.', 'Month Number': 'Fills in by itself. The Wages tab needs it.', 'Paid Days': 'Days of the month minus the days off that are not paid.'})
+    help={'Days Here': 'All days of the month, or fewer when the worker joined or left in it.', 'Left On': 'Only when the worker stops.', 'Pay': 'The pay for a month or for a day, as you chose before it.', 'Month Number': 'Fills in by itself. The Wages tab needs it.', 'Paid Days': 'Days of the month minus the days off that are not paid.'})
 
 TEMPLE = dict(
     key='temple', title='Festival And Temple Committee Book', shop='Sri Ganesh Utsav Committee', accent='#EA580C', first_month=4,

@@ -101,7 +101,7 @@ In Hand | =num {Counted#}+{Bought After#}
 Buy Again At | num ~ 10-20/5
 Buying Rate | rate ~ 30-160/2
 Stock Value | =money {In Hand#}*{Buying Rate#}
-To Buy | =text IF({In Hand#}<={Buy Again At#},W(BUY),"")''', rows=300, colours=[('To Buy', '{To Buy}<>""', RED)]),
+To Buy | =text IF(AND({Buy Again At}<>"",{In Hand#}<={Buy Again At#}),W(BUY),"")''', rows=300, colours=[('To Buy', '{To Buy}<>""', RED)]),
         log('Purchases', 'Goods that come in, and what you still have to pay for them.', '''
 Date | date
 Supplier | text ~ @suppliers
@@ -209,7 +209,8 @@ Class | list Class ~ Class 8, Class 9, Class 10
 Joined On | date ~ py:start+dt.timedelta(days=3+(k%4)*31)
 Left On | date ~ none
 Monthly Fee | money ~ 600-1200/100
-Due Till Today | =money IF({{Joined On#}}=0,0,{_due('Joined On', 'Left On')}*{{Monthly Fee#}})
+Old Balance | money ~ none
+Due Till Today | =money {{Old Balance#}}+IF({{Joined On#}}=0,0,{_due('Joined On', 'Left On')}*{{Monthly Fee#}})
 Paid | =money SUMIFS([Fees.Amount],[Fees.Student],{{Student}},[Fees.Date],">="&START)
 Balance | =money {{Due Till Today#}}-{{Paid#}}
 Days Absent | =num COUNTIF([Absent.Student],{{Student}})
@@ -409,8 +410,9 @@ Came On | date ~ py:start+dt.timedelta(days=2+(k%5)*31)
 Left On | date ~ py:today-dt.timedelta(days=20) if k==5 else None
 Monthly Rent | money ~ 4000-5500/500
 Deposit | money ~ 5000-5000
+Old Balance | money ~ none
 Electricity | =money SUMIFS([Electricity.For Each Person],[Electricity.Room],{{Room}},[Electricity.Date],">="&{{Came On#}},[Electricity.Date],"<="&IF({{Left On#}}=0,TODAY(),{{Left On#}}))
-Due Till Today | =money IF({{Came On#}}=0,0,{_due('Came On', 'Left On')}*{{Monthly Rent#}})+{{Electricity#}}
+Due Till Today | =money {{Old Balance#}}+IF({{Came On#}}=0,0,{_due('Came On', 'Left On')}*{{Monthly Rent#}})+{{Electricity#}}
 Paid | =money SUMIFS([Rent Received.Amount],[Rent Received.Guest],{{Guest}},[Rent Received.Date],">="&START)
 Balance | =money {{Due Till Today#}}-{{Paid#}}
 Living Now | =num IF(AND({{Left On#}}>0,{{Left On#}}<TODAY()),0,1)

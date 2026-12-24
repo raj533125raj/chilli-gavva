@@ -136,7 +136,7 @@ def square(person, language, path, temp):
         high = 600
     else:
         start = kit.dashboard_layout(opened(key, language)[0])['top']          # the row of the list 'who has to pay'
-        view = {'list': dict(tab='Dashboard', first_row=start, rows=12), 'top': dict(tab='Dashboard', rows=start - 3)}.get(choice, dict(tab=choice, rows=13))
+        view = {'list': dict(tab='Dashboard', first_row=start, rows=12), 'top': dict(tab='Dashboard', rows=start - 4)}.get(choice, dict(tab=choice, rows=13))
         shot, high = sheet_html(key, language, 984, 600, cols=5 if choice == 'list' and key != 'tailor' else 6, **view)
     note = FREE[language] + (' · PDF' if key == 'exam' else ' · Excel, Google Sheets')
     body = (f'<div class="card" style="width:1080px;height:1080px;background:{colour}"><div style="padding:46px 48px 0"><div style="font-size:76px;font-weight:800;line-height:1.28;text-wrap:balance">{e(big[language])}</div>'

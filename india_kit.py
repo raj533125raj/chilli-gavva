@@ -43,7 +43,13 @@ RUPEE = '[>=10000000]"₹ "##\\,##\\,##\\,##0{d};[>=100000]"₹ "##\\,##\\,##0{d
 MONTHS = ms.MONTHS
 # styles added after those of sheet_polish: names -> offset
 ADDED = ('phone', 'rupee_calc', 'rupee_big', 'rupee_show', 'number_input', 'para', 'hidden', 'section_para')
-HELPERS = ('Sort', 'Line Key', 'Month Number')       # columns only the formulas need: they are there, but hidden
+# Rows a log needs for one year of a real user (90 students x 12 months, some udhaar rows a day ...). All other logs keep LOG_ROWS.
+ROOM = {'kirana': {'Day Book': 400, 'Udhaar': 2000, 'Purchases': 800, 'Expenses': 500}, 'billbook': {'Bills': 1000, 'Bill Lines': 2500, 'Payments': 1200, 'Expenses': 500},
+        'tuition': {'Fees': 1800, 'Absent': 1500, 'Tests': 1500, 'Lessons': 1000}, 'school': {'Payments': 1500, 'Calls': 600, 'Expenses': 500}, 'society': {'Receipts': 1800, 'Expenses': 500},
+        'hostel': {'Rent Received': 1800, 'Electricity': 600, 'Expenses': 800}, 'tailor': {'Orders': 1200, 'Payments': 1200, 'Measurements': 800}, 'tiffin': {'Skip And Extra': 2000, 'Payments': 1500, 'Expenses': 800},
+        'parlour': {'Appointments': 2500, 'Expenses': 500}, 'taxi': {'Trips': 2000, 'Fuel': 800, 'Expenses': 800}, 'milk': {}, 'farm': {'Workers': 600}, 'staff': {'Days Off': 1200, 'Extra Work': 1000, 'Advances': 800, 'Paid Wages': 700},
+        'temple': {'Collection': 1200}, 'family': {'Spending': 1500, 'Bills Paid': 500}}
+HELPERS = ('Sort', 'Line Key', 'Month Number', 'Twice', 'Used')       # columns only the formulas need: they are there, but hidden
 
 
 # ---- 1. words ------------------------------------------------------------------------------------
@@ -273,6 +279,9 @@ class Book:
         self.spec, self.today, self.free = spec, today or dt.date.today(), free
         self.key, self.title, self.accent = spec['key'], spec['title'], spec.get('accent', '#0F766E')
         self.tabs = [copy.copy(tab) for tab in spec['tabs']]          # the rows of a free edition never change the full one
+        for tab in self.tabs:
+            tab.rows = ROOM.get(self.key, {}).get(tab.name, tab.rows)
+        _add_checks(self)
         if free:
             for tab in self.tabs:
                 if tab.kind in ('log', 'list', 'months'):
@@ -419,6 +428,8 @@ HELP = {'text': 'Type it in your own words.', 'note': 'Anything you want to reme
         'rate': 'Type the rate in rupees.', 'pct': 'Type the percent, like 5.', 'list': 'Choose from the menu. You can change the words on the Settings tab.',
         'ref': 'Choose the name from the menu.', 'month': 'Choose the month.'}
 
+COMMON_HELP = {'Old Balance': 'What was still open before this book began. A minus number lowers it, for a gift or a half month.'}
+
 
 def _head_width(book, names, wide):
     """A heading may take two lines; its longest word must fit on one."""
@@ -473,7 +484,7 @@ def _table(wb, book, tab):
         elif column.kind == 'pct':
             limits.append((area, 0, 100))
     sheet['formula_validations'], sheet['number_limits'] = menus, limits
-    sheet['conditions'] = [(f'{_col(tab.index(name))}2:{_col(tab.index(name))}{tab.last}', book.formula(rule, tab, 2), *more)
+    sheet['conditions'] = _repair_colours(book, tab) + [(f'{_col(tab.index(name))}2:{_col(tab.index(name))}{tab.last}', book.formula(rule, tab, 2), *more)
                            for name, rule, *more in tab.more.get('colours', ())]
     return sheet
 
@@ -649,10 +660,71 @@ def _words_tab(wb, book):
 
 
 # ---- 5. dashboard --------------------------------------------------------------------------------------
+NUMBERS = ('money', 'num', 'rate', 'pct')
+
+
+def _named(book, tab):
+    """The first column of this tab is a name or number that other tabs look up: it may stand there only once."""
+    return tab.kind in ('log', 'list') and not tab.columns[0].formula and (tab.kind == 'list' or bool(_rows_that_name(book, tab)))
+
+
+def _rows_that_name(book, tab):
+    return [(t, c) for t in book.tabs if t.kind in ('log', 'list') for c in t.columns if c.kind == 'ref' and not c.formula and c.arg == tab.name]
+
+
+def _add_checks(book):
+    """Two hidden columns in every list of names: is the name there twice, and how many rows of other tabs use it."""
+    for tab in book.tabs:
+        if not _named(book, tab):
+            continue
+        name, same = tab.columns[0].name, f'COUNTIF([{tab.name}.{tab.columns[0].name}],{{{tab.columns[0].name}}})'
+        used = '+'.join(f'COUNTIF([{t.name}.{c.name}],{{{name}}})' for t, c in _rows_that_name(book, tab))
+        tab.columns = tab.columns + [Column('Twice', 'num', formula=f'IF({same}>1,1,0)')] + ([Column('Used', 'num', formula=f'({used})/MAX(1,{same})')] if used else [])
+
+
+def _repair_colours(book, tab):
+    """Red cells: a word where a number or a date belongs ("500/-"), a name written twice."""
+    out = []
+    for c, column in enumerate(tab.columns):
+        cell, area = f'{_col(c)}2', f'{_col(c)}2:{_col(c)}{tab.last}'
+        if not column.formula and column.kind in NUMBERS + ('date',):
+            out.append((area, f'ISTEXT(${cell})', 0))
+    if _named(book, tab):
+        out.append((f'A2:A{tab.last}', f'AND($A2<>"",COUNTIF($A$2:$A${tab.last},$A2)>1)', 0))
+    return out
+
+
+def _to_repair(book):
+    """The number of cells to repair: words in number cells, names written twice, names that are not in their list."""
+    parts = []
+    for tab in book.tabs:
+        if tab.kind not in ('log', 'list'):
+            continue
+        for column in tab.columns:
+            if not column.formula and column.kind in NUMBERS:
+                parts.append(f'COUNTA({tab.area(column.name)})-COUNT({tab.area(column.name)})')
+            elif not column.formula and column.kind == 'ref':
+                parts.append(f'COUNTA({tab.area(column.name)})')
+        names = [c.name for c in tab.columns]
+        if 'Twice' in names:
+            parts.append(f'SUM({tab.area("Twice")})')
+        if 'Used' in names:
+            parts[-1] += f'-ROUND(SUM({tab.area("Used")}),0)'
+    return '+'.join(parts)
+
+
+def _wrong_dates(book, tab, name):
+    """Outside the year, not a real date (24.12.2026), or no date in a row that is filled."""
+    area = tab.area(name)
+    other = next((c for c in tab.columns if not c.formula and c.name != name), None)
+    empty = f'+COUNTIFS({area},"",{tab.area(other.name)},"<>")' if other else ''
+    return f'COUNTIF({area},"<"&{book.formula("START")})+COUNTIF({area},">="&{book.formula("EDATE(START,12)")})+COUNTA({area})-COUNT({area}){empty}'
+
+
 def dashboard_layout(book):
     """Rows of the parts, shared by the writer, the pictures and the tests."""
     top = book.spec['dashboard'].get('top')
-    row = 12
+    row = 13
     out = {'top': row, 'check': 10}
     row += (TOP + 3) if top else 0
     out['months'] = row
@@ -693,14 +765,21 @@ def _dashboard(wb, book):
             conditions.append((f'{_col(c)}{row + 1}', f'N({_col(c)}{row + 1})>0', 0 if warn[0] == 'red' else 1))
     dated = [(t, next(c.name for c in t.columns if c.kind == 'date' and not c.formula)) for t in book.tabs
              if t.kind == 'log' and any(c.kind == 'date' and not c.formula for c in t.columns) and not t.more.get('undated')]
-    outside = '+'.join(f'COUNTIF({t.area(n)},"<"&{book.formula("START")})+COUNTIF({t.area(n)},">="&{book.formula("EDATE(START,12)")})' for t, n in dated)
+    outside = '+'.join(_wrong_dates(book, t, n) for t, n in dated)
     if dated:
-        put(at['check'], 0, look.S_NOTE, book.word('Rows with a date outside your year (should be 0)'))
+        put(at['check'], 0, look.S_NOTE, book.word('Rows with a wrong or missing date (should be 0)'))
         for c in range(1, 4):
             put(at['check'], c, look.S_NOTE)
         put(at['check'], 4, look.S_INT, outside)
         merges.append(f'A{at["check"]}:D{at["check"]}')
         conditions.append((f'E{at["check"]}', f'N(E{at["check"]})>0', 0))
+    row = at['check'] + 1
+    put(row, 0, look.S_NOTE, book.word('Cells to repair: a word in a money cell, a name written twice or not in your list (should be 0)'))
+    for c in range(1, 4):
+        put(row, c, look.S_NOTE)
+    put(row, 4, look.S_INT, _to_repair(book))
+    merges.append(f'A{row}:D{row}')
+    conditions.append((f'E{row}', f'N(E{row})>0', 0))
     top = spec.get('top')
     if top:                                          # (title, tab, order column, 'large'|'small', [shown columns])
         title, name, order, way, shown = top
@@ -780,7 +859,7 @@ def _dashboard(wb, book):
                        'series': [(title, f'{name}$B${row + 2}:$B${row + 6}')], 'series_cells': [book.word(title)], 'bars': True, 'col': 7, 'row': 18, 'to_col': 15, 'to_row': 33})
     sheet.update(merges=merges, conditions=conditions, charts=charts, gridlines=False)
     sheet['formula_validations'] = [('B3', "'Words'!$A$2:$A$13")]
-    sheet['heights'] = {**(sheet.get('heights') or {}), 1: 36, 2: 34, 5: 34, 6: 32, 8: 34, 9: 32, at['check']: 22, at['months'] + 1: 40}
+    sheet['heights'] = {**(sheet.get('heights') or {}), 1: 36, 2: 34, 5: 34, 6: 32, 8: 34, 9: 32, at['check']: 22, at['check'] + 1: 34, at['months'] + 1: 40}
     if group:
         sheet['heights'].update({at['group'] + 1: 40, at['group'] + 8: 40})
     return sheet
@@ -792,7 +871,8 @@ GENERAL_STEPS = ['Open the Settings tab. Choose your language, the year and the 
 PHONE_STEPS = ['Only a phone? Install the free Google Sheets app and open this file with it.',
                'To send a page on WhatsApp, take a screenshot of the Dashboard or of the printed page.',
                'Save one copy in another place every month.']
-GOOD_TO_KNOW = ['Pale blue cells: you type. Grey cells: they fill in by themselves.',
+GOOD_TO_KNOW = ['Type only the number: 500, not 500/-. The sheet writes the rupee sign.', 'Two people with the same name? Add a second word, like Ravi Shop and Ravi Home.',
+                'Pale blue cells: you type. Grey cells: they fill in by themselves.',
                 'You can change the language on any day. Your old rows still count.',
                 'Next year: save a new copy, clear your rows and change the year on the Settings tab.',
                 'Locked cells have no password: Review > Unprotect Sheet.',
@@ -859,7 +939,7 @@ def _instructions(wb, book):
         cells[row, 1] = (None, look.S_SECTION, None)
         cells[row, 2] = (None, STYLE['section_para'], book.word(tab.about))
         heights[row] = 8 + 21 * max(lines_needed(translate(tab.about, code) or tab.about, 54) for code, _ in LANGUAGES)
-        rows = [(c.name, bool(c.formula), c.help or book.spec.get('help', {}).get(c.name) or ('Fills in by itself.' if c.formula else HELP[c.kind])) for c in tab.columns if c.name not in HELPERS]
+        rows = [(c.name, bool(c.formula), c.help or book.spec.get('help', {}).get(c.name) or COMMON_HELP.get(c.name) or ('Fills in by itself.' if c.formula else HELP[c.kind])) for c in tab.columns if c.name not in HELPERS]
         for name, calculated, help_ in rows:
             row += 1
             cells[row, 0] = (None, look.S_SHOW_BOLD, book.word(name))
