@@ -78,8 +78,26 @@ def _photo(ctx, db, now):
     return today_card.go_on(ctx, head)
 
 
+_NAMED = re.compile(r'(.{3,30}?)\s+(?:pani\s+)?(?:cheddam|chedham|modalu\s+pettu|modalu\s+pedadam|start\s+cheddam)', re.I)
+
+
+def _named(text, ctx, db, now):
+    """"pinterest pani cheddam", "amazon cheddam": the open task with that name, also when it was not on today's card."""
+    import today_card as card
+    found = _NAMED.fullmatch(text.rstrip('.!? '))
+    if not found or not takes_today(db):
+        return None
+    wanted = found[1].lower().strip()
+    row = next((r for r in card.open_tasks(db, now, ctx.get('products_dir'), resting=True)
+                if re.search(r'\b' + re.escape(wanted) + r'\b', (r['words'] + ' ' + r['key'].replace(':', ' ')).lower())), None)
+    return card.show(row, ctx) if row else None
+
+
 def _words(text, ctx, db, now):
     import today_card as card
+    named = _named(text, ctx, db, now)
+    if named:
+        return named
     if text == card.START:
         return card.start(ctx)
     if text == card.MORE:

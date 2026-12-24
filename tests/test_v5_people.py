@@ -124,6 +124,18 @@ class InTheChat(Chat):
         self.assertIn('tick pettaledu', text)
         self.assertNotIn('done', card.memory('account:kdp', self.db))
 
+    def test_every_open_task_can_be_called_by_its_name(self):
+        import today_card as card
+        import tg_today
+        self.shop()
+        rows = card.open_tasks(self.db, self.now, self.home)
+        self.assertGreaterEqual(len(rows), 8)
+        for row in rows:
+            word = row['key'].split(':')[-1]
+            self.assertTrue(self.say(f'{word} pani cheddam'), word)
+            self.assertEqual(card.state(self.db)['current']['key'].split(':')[-1], word)
+        self.assertIsNone(tg_today.handle('zebra pani cheddam', self.ctx()))
+
     def test_spoken_words_press_the_buttons(self):
         import today_card as card
         self.shop()
