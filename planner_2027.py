@@ -385,7 +385,7 @@ class Year:
                 ("Contacts for home and work", T("", ["Who or what", "Name", "Phone or e-mail"], [1.6, 1.6, 2], [], 24, ["Doctor", "Dentist", "School", "Landlord", "Electrician", "Plumber", "Insurance", "Bank"]), "No passwords here, please."),
                 ("Waiting for", T("", ["What", "From whom", "Since", "Here"], [2.8, 1.5, .9, .6], [], 22), "Answers, parcels and papers that others owe you."),
                 ("Read, watch, visit", K(C("To read"), C("To watch"), C("To visit")), ""),
-                ("Notes 1", ("lines", ""), ""), ("Notes 2", ("lines", ""), ""), ("Notes 3", ("dots", ""), "Dots, 5 mm apart: for lists, tables and drawings."), ("Notes 4", ("dots", ""), "")]
+                ("Notes 1", ("lines", ""), ""), ("Notes 2", ("lines", ""), ""), ("Notes 3", ("dots", ""), "Dots, 6 mm apart: for lists, tables and drawings."), ("Notes 4", ("dots", ""), "")]
 
     def examples(self):
         """A filled month, its plan and a filled week, all marked EXAMPLE."""
@@ -729,8 +729,11 @@ class Year:
                 if f"d{day + timedelta(n)}" in self.at]
         done = (day - self.first).days + 1
         total = (self.last - self.first).days + 1
-        book.sheet(label(day), [(self.year_name, "year" if not self.only else "index"), (MONTHS[day.month - 1], tab), (f"Week {number}", f"w{start}")],
-                   f"{DAY_NAMES[day.weekday()]}" + ("" if self.only else f", day {done} of {total}"), tab, side)
+        if self.only:                       # the free sample: one page without a date, to copy
+            book.sheet("My day", [(self.year_name, "index"), (MONTHS[day.month - 1], tab)], "Date: ______________    Copy this page for every full day. In the full planner each day has its own.", tab, [])
+            return book.put(self.ed["day"](day))
+        book.sheet(label(day), [(self.year_name, "year"), (MONTHS[day.month - 1], tab), (f"Week {number}", f"w{start}")],
+                   f"{DAY_NAMES[day.weekday()]}, day {done} of {total}", tab, side)
         book.put(self.ed["day"](day))
 
 

@@ -855,7 +855,7 @@ def render_art_pdf_page(pdf: Any, design_info: Dict[str, str], palette: Dict[str
             pdf.text_center(w / 2, y, line, sub_size, color=secondary)
             y -= sub_h
     # The print check wants a number on every sheet. It stands alone in the margin; the picture files have none.
-    pdf.text_center(w / 2, 38, f"Page {design_index} of {total_designs}", 7, color=ensure_contrast(accent, bg, 4.6))
+    pdf.text_center(w / 2, 38, f"Page {design_index} of {total_designs}", 8, color=ensure_contrast(accent, bg, 4.6))
 
 
 

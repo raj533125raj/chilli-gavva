@@ -211,7 +211,7 @@ def chart(pdf, st, x, top, w, bottom, columns=None, lines=10, side="Write your n
 def field(pdf, st, x, top, w, bottom, signs=()):
     """Squared paper with a compass and a row of signs: a plan seen from above."""
     low = bottom + (30 if signs else 0)
-    step = 14.17
+    step = 17.01                                             # 6 mm
     cols, rows = int(w / step), int((top - 4 - low) / step)
     x0, y0 = x + (w - cols * step) / 2, top - 4 - rows * step
     for c in range(cols + 1):

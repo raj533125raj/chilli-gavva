@@ -230,12 +230,12 @@ def pocket(book):
                     if y < 46:
                         break
             else:
-                while y > 60:
+                while y > 66:
                     pdf.line(10, y, pw - 10, y, color=st["line"], width=.6)
                     y -= 18
                 for k in range(3):
-                    pdf.box(10, 12 + 14 * k, 8, color=st["accent"])
-                    pdf.line(24, 12 + 14 * k, pw - 10, 12 + 14 * k, color=st["line"], width=.6)
+                    pdf.box(10, 12 + 17.1 * k, 8, color=st["accent"])
+                    pdf.line(24, 12 + 17.1 * k, pw - 10, 12 + 17.1 * k, color=st["line"], width=.6)
             pdf.pages[-1].append("Q")
             pdf.pages[-1] += turned
     mid = left + width / 2

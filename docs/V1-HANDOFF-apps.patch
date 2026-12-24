@@ -12,15 +12,24 @@ index 1178ad24..4d50d011 100644
          return "Follow the install guide with the file you like, then keep the original download as a backup."
      if guide and not (facts.get("written") or {}):
 diff --git a/site_extras.py b/site_extras.py
-index ba159c18..9d036c42 100644
+index ba159c18..98fb3cde 100644
 --- a/site_extras.py
 +++ b/site_extras.py
+@@ -29,7 +29,7 @@ PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('january_k
+          # 24 Dec jobs, each used as soon as its file exists: U2 custom work, U5 partners
+          ('custom_page', 'made-for-you'), ('partner_page', 'partners'),
+          # 24 Dec, second round: V1 apps, V2 templates and spreadsheet answers, V3 books, V4 India
+-         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('book_pages', 'books'),
++         ('app_pages', 'apps'), ('planner_free', 'free-planners'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('book_pages', 'books'),
+          ('india_pages', 'india'))
+ # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
+ TOPICS = {
 @@ -325,7 +325,7 @@ def _page_title(path):
  def home_links(site, base):
      """The 'Free' block for the plain home page."""
      parts = []
 -    for folder, heading in (('tools', 'Free tools'), ('printables', 'Free printables')):
-+    for folder, heading in (('tools', 'Free tools'), ('printables', 'Free printables'), ('apps', 'Free apps')):
++    for folder, heading in (('tools', 'Free tools'), ('printables', 'Free printables'), ('free-planners', 'Free planners for January'), ('apps', 'Free apps')):
          rows = _links(site, folder, base, _page_title)
          if rows:
              parts.append('<h2><a href="' + e(base + '/' + folder + '/') + '">' + heading + '</a></h2><ul>' + ''.join(
@@ -46,6 +55,19 @@ index 3778cf3e..7ac8c2dd 100644
      return ('<nav class="chips" aria-label="Topics">' + ''.join('<a href="' + e(u) + '">' + e(n) + '</a>' for u, n in links) + '</nav>') if links else ''
  
  
+diff --git a/tests/test_t4_b_look.py b/tests/test_t4_b_look.py
+index a3eb1144..e691eeb8 100644
+--- a/tests/test_t4_b_look.py
++++ b/tests/test_t4_b_look.py
+@@ -54,6 +54,8 @@ class Look(Site):
+         self.assertLessEqual(len(site_look.STYLE.encode()), 15 * 1024)
+         self.look()
+         for path in self.site.rglob('*.html'):
++            if path.name == 'app.html':
++                continue                # an offline app is one closed file to save, not a page of the site
+             text = path.read_text()
+             self.assertEqual(text.count('<style>'), 1, path)
+             self.assertEqual(text.count('class="site-head"'), 1, path)
 diff --git a/tools/sell_proof.py b/tools/sell_proof.py
 index 581a4c14..f3a9d37d 100644
 --- a/tools/sell_proof.py
