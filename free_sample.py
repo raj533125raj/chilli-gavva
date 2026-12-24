@@ -127,6 +127,13 @@ def short_name(name,limit):
     return ' '.join(words).rstrip(' ,:-')[:limit]
 
 
+def sample_title(paid):
+    """The sample's own title, never longer than the shop's 70 characters (the old limit made 80 and the gate held the sample)."""
+    import listing_truth
+    front,end='Free sample: ',' - Preview PDF'
+    return front+short_name(paid,listing_truth.TITLE_MAX-len(front)-len(end))+end
+
+
 def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,compact=False,kit=False):
     import sell_ready
     import tg_listed
@@ -193,7 +200,7 @@ def build(aid,products_dir=None,db_path=None,*,member_spec=None,paid_url=None,co
             draw.rectangle((0,0,1280,90),fill='#264b49')
             draw.text((40,22),'FREE JANUARY 2027 KIT - 5 PAGES TO PRINT' if kit else 'FREE SAMPLE - '+short_name(pack['title'],52),fill='white',font=mockups.font('bold',26))
             cover.save(stage/'cover.png','PNG');ImageOps.fit(cover,(600,600)).save(stage/'thumbnail.png','PNG')
-        title='Free sample: '+short_name(pack['title'],53)+' - Preview PDF'
+        title=sample_title(pack['title'])
         description=('Not sure whether this layout fits your needs? Try three real content pages from '+pack['title']+'. This free sample contains a four-page PDF: '
                      'three product content previews followed by a page naming the full version. Download and unzip the files, '
                      'open sample.pdf in a PDF reader, and read the included guide. Workbook and HTML products are shown as rendered '

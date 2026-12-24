@@ -139,7 +139,7 @@ def sample_name(folder):
         paid = str(json.loads((Path(folder) / 'sample.json').read_text()).get('full_pack_title') or '')
     except (OSError, ValueError, AttributeError):
         return ''
-    name = 'Free sample: ' + free_sample.short_name(paid, 53) + ' - Preview PDF' if paid else ''
+    name = free_sample.sample_title(paid) if paid else ''
     return name if name and audit._names_the_files(name, folder, 'sample') else ''
 
 

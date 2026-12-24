@@ -114,6 +114,14 @@ class OwnNames(unittest.TestCase):
                     self.assertEqual(listing_truth.front_group(title)[0], '')
                     self.assertLessEqual(title.lower().count(angle[0].lower()), 1)
 
+    def test_the_free_sample_of_a_long_name_fits_the_shop(self):
+        import free_sample
+        for paid in ('Payment Set-Aside Tracker Spreadsheet for Independent Contractors', 'Resume, Cover Letter and Job Tracker Templates for Job Seekers', 'Habit Log'):
+            title = free_sample.sample_title(paid)
+            self.assertLessEqual(len(title), listing_truth.TITLE_MAX)
+            self.assertRegex(title, r'^Free sample: \S.*[a-z] - Preview PDF$')
+            self.assertNotRegex(title, r'(?i)\b(?:for|and|with) - Preview PDF$')
+
     def test_who_it_is_for_is_read_from_the_front_of_a_name(self):
         for name, group, title in (
                 ('Used Car Buyers Vehicle Binder Planner', 'Used Car Buyers', 'Vehicle Binder Planner for Used Car Buyers'),
