@@ -104,7 +104,7 @@ class PluginLoaderTests(unittest.TestCase):
             f.write("syntax error here !!!\n")
 
         stderr_buf = io.StringIO()
-        with mock.patch("sys.stderr", stderr_buf):
+        with mock.patch("sys.stderr", stderr_buf), mock.patch.object(ti, "_PLUGIN_IMPORT_ERRORS_LOGGED", set()):
             plugins1 = ti.discover_plugins(repo_root=d.name)
             plugins2 = ti.discover_plugins(repo_root=d.name)
 

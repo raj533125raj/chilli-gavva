@@ -106,7 +106,8 @@ def rounds(name, limit):
     def forget():
         """A real process loads its files and runs its tests at the same time of day, so each clock time loads them again."""
         for key, module in list(sys.modules.items()):
-            place = getattr(module, '__file__', None)
+            # a folder of modules without __init__.py has no file, but it remembers its old modules
+            place = getattr(module, '__file__', None) or next(iter(getattr(module, '__path__', ())), None)
             if key != '__main__' and place and Path(place).resolve().is_relative_to(ROOT):
                 del sys.modules[key]
 

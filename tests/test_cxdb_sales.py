@@ -9,6 +9,8 @@ from gumroad_api import APIError
 import selltest
 import export_status
 
+NOW=dt.datetime(2026,11,28,12,tzinfo=dt.timezone.utc)   # the sales below are of these days
+
 
 class Sales(unittest.TestCase):
     def setUp(self):
@@ -17,7 +19,7 @@ class Sales(unittest.TestCase):
         with auto.connect(self.db) as conn:
             conn.execute("INSERT INTO gumroad_attempts VALUES(1,1,'2026-11-27','disabled','p','https://gumroad.com/l/p','sheets','Families Budget Spreadsheet Records')")
         self.sale={'id':'sale-one','product_id':'p','created_at':'2026-11-27T19:00:00Z','price':int('4'+'00'),'currency':'usd','email':'name@example.com'}
-    def watch(self,send=None):return sales.watch(self.db,client=self.client,send=send or self.messages.append)
+    def watch(self,send=None):return sales.watch(self.db,now=NOW,client=self.client,send=send or self.messages.append)
     def test_pagination_duplicates_private_ledger_and_count_only_public(self):
         self.client.list_sales.side_effect=[{'sales':[self.sale],'next_page_key':'two'}, {'sales':[self.sale,dict(self.sale,id='sale-two')]}]
         self.assertEqual(self.watch(),2)

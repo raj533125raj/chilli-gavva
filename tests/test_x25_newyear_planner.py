@@ -32,7 +32,8 @@ class NewYearTests(unittest.TestCase):
     @unittest.skipUnless(visual_qa.available(), 'Pillow and Poppler required')
     def test_actual_a4_letter_linked_pdf_pack_has_zero_visual_flags(self):
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp) / test_cache.build_product(planner.spec(2027), 1, tmp)
+            with patch('product_year.edition_year', return_value=2027):      # 72 pages: a year of 365 days
+                folder = Path(tmp) / test_cache.build_product(planner.spec(2027), 1, tmp)
             pdfs = list(folder.glob('*.pdf'))
             self.assertEqual(len(pdfs), 2)
             for i, pdf in enumerate(pdfs):

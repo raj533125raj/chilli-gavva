@@ -88,6 +88,7 @@ class RunTests(unittest.TestCase):
         for path in (temp / "chilli-pictures-old", temp / "chilli-ci-parity-x", temp / "other-app",
                      upload / ".prepare-old", upload / "12-real-pack"):
             os.utime(path, (old, old))
+        os.utime(temp / "chilli-meme-new", (time.time(), time.time()))
         note = recipes._clean_temp({}, self.db, temp_root=temp, upload_root=upload)
         self.assertEqual(note, "2 old temp folders removed")
         self.assertEqual(sorted(p.name for p in temp.iterdir()), ["chilli-ci-parity-x", "chilli-meme-new", "other-app"])
