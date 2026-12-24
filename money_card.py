@@ -127,6 +127,9 @@ def text(db_path=None, now=None, products_dir=None):
     came, back = sources(*month, db_path), second_sales(*month, db_path)
     lines.append(f"Sales {'/'.join(word(s['count']) for s in sold)}; malli konnavallu {back}"
                  + ('; ' + ', '.join(f'{k} {v}' for k, v in list(came.items())[:3]) if came else ''))
+    read = auto.get('sales_read_day', '', db_path)
+    if sold[-1]['count'] is not None and read and read != spans[0][1]:
+        lines[-1] += f' (ee roju store chadavaledu; last {read})'
     best, more = sold[-1]['best'], others(*month, db_path)
     tail = ([f"Best: #{best[0]} ({best[1]})"] if best else []) + [f'{k} {v}' for k, v in more.items()]
     if tail:

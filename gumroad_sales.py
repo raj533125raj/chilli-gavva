@@ -52,6 +52,12 @@ def watch(db_path=None, now=None, client=None, send=None):
         analytics=None;site_base=''
     prior = auto.get('sales_cursor',None,db_path)
     after = (dt.date.fromisoformat(prior[:10])-dt.timedelta(days=1)).isoformat() if prior else None
+    # U6-K-1: 'after' hides older sales, so a refund of last week's sale was never seen once a newer sale came. The first read of
+    # a day therefore goes back 60 days. The mark is set first: if that long read fails, the next run does the short one.
+    today = auto.local_day(now)
+    if after and auto.get('sales_deep_day', '', db_path) != today:
+        auto.put('sales_deep_day', today, db_path)
+        after = min(after, (dt.date.fromisoformat(today) - dt.timedelta(days=60)).isoformat())
     newest = prior
     page, seen = None, set()
     new_sale_callbacks = []
