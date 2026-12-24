@@ -376,6 +376,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | plantilla tabla de amortización excel |  | /es/plantilla-tabla-de-amortizacion/ | https://www.bing.com/osjson.aspx?query=plantilla%20tabla%20de%20amortizacion%20excel |
 | plantilla horario semanal excel |  | /es/plantilla-horario-semanal/ | https://www.bing.com/osjson.aspx?query=plantilla%20horario%20semanal |
 | plantilla control de gastos mensuales |  | /es/plantilla-control-de-gastos/ | https://www.bing.com/osjson.aspx?query=plantilla%20control%20de%20gastos |
+| hospital bag checklist printable |  | /templates/hospital-bag-checklist/ | https://www.bing.com/osjson.aspx?query=hospital%20bag%20checklist%20printable |
+| newborn checklist printable |  | /templates/newborn-checklist/ | https://www.bing.com/osjson.aspx?query=newborn%20checklist%20printable |
+| baby registry checklist |  | /templates/baby-registry-checklist/ | https://www.bing.com/osjson.aspx?query=baby%20registry%20checklist |
+| babysitter checklist |  | /templates/babysitter-checklist/ | https://www.bing.com/osjson.aspx?query=babysitter%20checklist |
+| new job checklist |  | /templates/new-job-checklist/ | https://www.bing.com/osjson.aspx?query=new%20job%20checklist |
 
 ## Kept for the endless list
 
