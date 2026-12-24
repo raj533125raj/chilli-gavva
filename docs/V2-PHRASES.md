@@ -386,6 +386,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | job interview checklist |  | /templates/job-interview-checklist/ | https://www.bing.com/osjson.aspx?query=job%20interview%20checklist |
 | exam checklist for students |  | /templates/exam-checklist/ | https://www.bing.com/osjson.aspx?query=exam%20checklist |
 | exam day checklist |  | /templates/exam-day-checklist/ | https://www.bing.com/osjson.aspx?query=exam%20day%20checklist |
+| back to school checklist |  | /templates/back-to-school-checklist/ | https://www.bing.com/osjson.aspx?query=back%20to%20school%20checklist |
+| college packing checklist |  | /templates/college-packing-checklist/ | https://www.bing.com/osjson.aspx?query=college%20packing%20checklist |
+| home maintenance checklist printable |  | /templates/home-maintenance-checklist/ | https://www.bing.com/osjson.aspx?query=home%20maintenance%20checklist%20printable |
+| pet sitter checklist |  | /templates/pet-sitter-checklist/ | https://www.bing.com/osjson.aspx?query=pet%20sitter%20checklist |
+| birthday party checklist |  | /templates/birthday-party-checklist/ | https://www.bing.com/osjson.aspx?query=birthday%20party%20checklist |
 
 ## Kept for the endless list
 
