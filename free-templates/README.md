@@ -119,6 +119,11 @@ Las mismas hojas con todo en español: títulos, menús y ejemplo.
 - [Vacaciones de empleados](../site_assets/es/plantilla-vacaciones-empleados/plantilla-vacaciones-empleados.xlsx?raw=true): Cuántos días tiene cada persona, cuántos ha usado y cuántos le quedan.
 - [Turnos de trabajo](../site_assets/es/plantilla-turnos-de-trabajo/plantilla-turnos-de-trabajo.xlsx?raw=true): Una semana con todas las personas, sus horas por día, el límite de cada una y el costo.
 - [Presupuesto de boda](../site_assets/es/plantilla-presupuesto-boda/plantilla-presupuesto-boda.xlsx?raw=true): El plan, los precios reales, lo pagado y lo que falta, con el costo por invitado.
+- [Lista de invitados](../site_assets/es/plantilla-lista-de-invitados/plantilla-lista-de-invitados.xlsx?raw=true): Quién viene, cuántos niños, cuántos menús vegetarianos y cuántos sitios quedan libres.
+- [Base de datos de clientes](../site_assets/es/plantilla-base-de-datos-clientes/plantilla-base-de-datos-clientes.xlsx?raw=true): Nombre, correo, teléfono y último contacto, con un aviso cuando toca escribir.
+- [Tabla de amortización](../site_assets/es/plantilla-tabla-de-amortizacion/plantilla-tabla-de-amortizacion.xlsx?raw=true): Cada cuota de un préstamo con su interés, su capital y lo que queda por pagar.
+- [Horario semanal de clases](../site_assets/es/plantilla-horario-semanal/plantilla-horario-semanal.xlsx?raw=true): De lunes a viernes con las horas calculadas: escribes la primera clase y los descansos.
+- [Control de gastos e ingresos](../site_assets/es/plantilla-control-de-gastos/plantilla-control-de-gastos.xlsx?raw=true): Un mes de gastos e ingresos, en efectivo y en el banco, con el saldo en cada línea.
 
 ## Open them in Google Sheets
 
