@@ -16,8 +16,8 @@ Ee details robot ki, chat ki eppudu pampakandi. Meere Amazon page lo matrame ray
 
 ## B. Prathi book ki: sumaru 10 nimishalu (time inka measure cheyaledu)
 
-Mundu Telegram lo `/books` pampandi. Tarvata `/books 1` pampithe oka ZIP vastundi. Computer lo ZIP teravandi: `inside.pdf`, `cover.pdf`, `UPLOAD.txt`.
-`UPLOAD.txt` lo prathi box ki answer varusaga undi. Copy, paste.
+Mundu Telegram lo `/books` pampandi. Tarvata `/books 1` pampithe oka ZIP vastundi. Computer lo ZIP teravandi: `inside.pdf`, `cover.pdf`, **UPLOAD.txt**.
+**UPLOAD.txt** lo prathi box ki answer varusaga undi. Copy, paste.
 
 1. KDP lo **Create** nokkandi, **Paperback** enchukondi.
 2. **Page 1, Paperback Details**
