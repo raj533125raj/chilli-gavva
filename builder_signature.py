@@ -584,6 +584,89 @@ NOTE:
 """
 
 
+def get_pack_readme() -> str:
+    """V1-H-1: the install text of a pack for sale, in English like everything else a buyer gets."""
+    parts = ["HOW TO INSTALL YOUR EMAIL SIGNATURE", "=" * 35, "",
+             "THE QUICK WAY",
+             "1. Open signature-maker.html in your browser (a double click). It works without internet.",
+             "2. Type your name, role, phone, e-mail and website once.",
+             "3. Choose a design and a colour, then press Copy.",
+             "4. Paste it into the signature settings of your e-mail program (steps below).", "",
+             "BY HAND",
+             "Open one of the signature_*.html files in your browser, copy the design and replace these words:"]
+    parts += [f"    {word:<10} {what}" for word, what in PLACEHOLDER_HELP] + [""]
+    for name, steps, help_lines in GUIDE_CLIENTS:
+        parts += [name.upper(), *[f"{n}. {step}" for n, step in enumerate(steps, 1)], *[f"   Help: {line}" for line in help_lines], ""]
+    parts += ["Send a test e-mail to yourself before you use it. For your own use; please do not resell the files."]
+    return "\n".join(parts) + "\n"
+
+
+MAKER_COLOURS = [("Blue", "#2563eb"), ("Green", "#2f7d4f"), ("Teal", "#0d7f78"), ("Berry", "#9d2c5a"), ("Brick", "#a5452b"),
+                 ("Violet", "#6146a6"), ("Night", "#1f2937"), ("Ochre", "#8a6414")]
+MAKER = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signature maker</title><style>
+body{font:17px/1.5 Arial,Helvetica,sans-serif;margin:0;background:#f4f5f7;color:#1c2430}
+main{max-width:1000px;margin:0 auto;padding:22px;display:grid;grid-template-columns:320px 1fr;gap:26px}
+h1{font-size:26px;margin:0 0 4px}header{max-width:1000px;margin:0 auto;padding:22px 22px 0}
+label{display:block;font-weight:bold;margin:12px 0 4px}input[type=text]{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #8a93a0;border-radius:6px}
+button{font:inherit;padding:11px 16px;border-radius:6px;border:1px solid #1c2430;background:#fff;cursor:pointer;margin:0 6px 8px 0;min-height:44px}
+button[aria-pressed=true],.main{background:#1c2430;color:#fff}button.dot,button.dot[aria-pressed=true]{width:44px;padding:0;color:transparent;overflow:hidden}
+.dot[aria-pressed=true]{outline:3px solid #1c2430;outline-offset:2px}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+#show{background:#fff;border:1px solid #d5d9df;border-radius:8px;padding:22px;overflow:auto;min-height:190px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Signature maker</h1><p>Type your details once. Nothing leaves this computer; close the page and your words are gone.</p></header>
+<main><section id="fields"></section>
+<section><p id="designs"></p><p id="colours"></p><div id="show"></div>
+<p><button class="main" id="copy">Copy the signature</button> <span id="said" role="status"></span></p>
+<p>Then paste it into the signature settings of your e-mail program. The steps are in the install guide.</p></section></main>
+<script>
+const DESIGNS=/*DESIGNS*/, COLOURS=/*COLOURS*/, FIELDS=/*FIELDS*/;
+let design=0, colour="";
+const $=id=>document.getElementById(id), values={};
+const safe=t=>t.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function draw(){let h=DESIGNS[design].html; if(colour)h=h.split(DESIGNS[design].accent).join(colour);
+ for(const f of FIELDS){const v=(values[f[0]]||"").trim(); h=h.split(f[0]).join(v?safe(v):f[0]);}
+ $("show").innerHTML=h;
+ const box=[...$("show").querySelectorAll("td table")].find(t=>/^\\s*(LOGO|AVATAR)/.test(t.textContent)&&t.textContent.trim().length<20);
+ if(box){const link=(values.picture||"").trim();
+  if(/^https:/i.test(link)){const i=new Image();i.src=link;i.width=76;i.alt="";box.replaceWith(i)}else box.parentElement.remove();}
+ document.querySelectorAll("#designs button").forEach((b,i)=>b.setAttribute("aria-pressed",i===design));
+ document.querySelectorAll("#colours button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===colour));}
+FIELDS.forEach((f,i)=>{const l=document.createElement("label"),x=document.createElement("input");l.textContent=f[1];l.htmlFor=x.id="f"+i;x.type="text";
+ x.oninput=()=>{values[f[0]]=x.value;draw()};$("fields").append(l,x)});
+DESIGNS.forEach((d,i)=>{const b=document.createElement("button");b.textContent=d.name;b.onclick=()=>{design=i;draw()};$("designs").append(b)});
+[["As designed",""]].concat(COLOURS).forEach(c=>{const b=document.createElement("button");b.textContent=c[0];b.title=c[0];b.setAttribute("aria-label",c[0]);b.dataset.c=c[1];
+ if(c[1]){b.className="dot";b.style.background=c[1]}b.onclick=()=>{colour=c[1];draw()};$("colours").append(b)});
+$("copy").onclick=()=>{const r=document.createRange();r.selectNodeContents($("show"));const s=getSelection();s.removeAllRanges();s.addRange(r);
+ let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+ $("said").textContent=ok?"Copied. Now paste it into your e-mail settings.":"The signature is marked. Press Ctrl+C, or Cmd+C on a Mac.";if(ok)s.removeAllRanges()};
+draw();
+</script></body></html>
+"""
+
+
+def signature_maker(spec: dict | None = None) -> str:
+    """One offline page: type the details once, choose design and colour, copy."""
+    import json
+    spec = spec or {}
+    designs = []
+    for index, tdef in enumerate(TEMPLATE_DEFS):
+        whole = render_template_html(index, spec)
+        body = re.search(r"<body[^>]*>(.*)</body>", whole, re.S | re.I)
+        designs.append({"name": tdef["name"], "accent": str(spec.get("accent_color") or tdef["accent_color"]), "html": (body.group(1) if body else whole).strip()})
+    fields = [(word, what[0].upper() + what[1:]) for word, what in PLACEHOLDER_HELP]
+    fields += [(word, label) for word, label in (("[COMPANY]", "Your company"), ("[ADDRESS]", "Address")) if any(word in d["html"] for d in designs)]
+    fields.append(("picture", "Web address of your logo or photo (you can leave it empty)"))
+    data = {"DESIGNS": designs, "COLOURS": MAKER_COLOURS, "FIELDS": fields}
+    page = MAKER
+    for name, value in data.items():
+        page = page.replace(f"/*{name}*/", json.dumps(value, ensure_ascii=False).replace("</", "<\\/"))
+    return page
+
+
 def _get_font(size: int, bold: bool = False):
     """Loads Inter font from repo if available, else PIL default font."""
     if not HAS_PILLOW:
@@ -1019,6 +1102,9 @@ def build(spec: dict | None = None, out_dir: str | None = None) -> dict:
             name = f"{base}-install-guide-{size}.pdf"
             build_install_guide(os.path.join(out_dir, name), size, title, spec)
             manifest["guides"].append(name)
+        atomic_write(readme_path, get_pack_readme())
+        atomic_write(os.path.join(out_dir, "signature-maker.html"), signature_maker(spec))
+        manifest["guides"].append("signature-maker.html")
 
     manifest["files"] = ([t["filename"] for t in manifest["templates"]]
                          + [p["filename"] for p in manifest["previews"]]
