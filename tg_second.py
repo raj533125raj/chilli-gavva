@@ -4,7 +4,7 @@ import re
 
 COMMANDS = [{'cmd': '/second', 'category': 'Sell', 'words': ['second pack'],
              'help_en': '/second on|off - next-pack line in files; /second yes 10|15|20 - buyers-only code; /second stop',
-             'help_te': '/second - konna vallu rendo pack konela: files lo okka line, receipt lo code'}]
+             'help_te': 'rendo pack'}]
 TEXT = re.compile(r'(?:/second|second pack)(?:@\w+)?(?:\s+(?:(on|off|stop|status)|yes\s+(10|15|20)))?', re.I)
 
 

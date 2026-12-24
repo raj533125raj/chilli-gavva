@@ -4,7 +4,7 @@ import re
 
 COMMANDS = [{'cmd': '/money', 'category': 'Sell', 'words': ['money card'],
              'help_en': '/money - private: visitors, checkouts, sales, sources, best product, one next step',
-             'help_te': '/money - ee roju, 7, 30 rojulu: visitors, sales, best product, oka next step'}]
+             'help_te': 'shop card'}]
 TEXT = re.compile(r'(?:/money|money card)(?:@\w+)?', re.I)
 
 

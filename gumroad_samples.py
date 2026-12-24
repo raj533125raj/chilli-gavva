@@ -180,10 +180,10 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
     kit_parent=kit_row['parent'] if kit_row else january_kit.parent_for(db_path,now)
     if kit_parent in listed and january_kit.year(now) and not (kit_row and kit_row['aid'] in attempts) and auto.get('sample_plan_on',False,db_path) is True:
         found=next((p for p in auto.choices(db_path,products_dir,now,{'include':{kit_parent}}) if p.aid==kit_parent and p.price>0),None)
-        if found:parents={kit_niche:found}
+        if found:parents={kit_niche:found,**{k:p for k,p in parents.items() if p.aid!=found.aid}}   # first, and never instead of the others
     import sample_plan   # T5-J-1: more than one sample per kind, only while the owner has the plan ON
     wanted=[aid for aid in sample_plan.next_parents(db_path,now) if aid in listed and aid not in {p.aid for p in parents.values()}]
-    if wanted and kit_niche not in parents:
+    if wanted:
         for parent in sorted(auto.choices(db_path,products_dir,now,{'include':set(wanted)}),key=lambda p:wanted.index(p.aid) if p.aid in wanted else 99):
             if parent.aid in wanted and parent.price>0:parents.setdefault(parent.kind+':'+str(parent.aid),parent)
     result=[]

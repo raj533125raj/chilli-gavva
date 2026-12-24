@@ -4,10 +4,10 @@ import re
 
 COMMANDS = [{'cmd': '/receipt', 'category': 'Sell', 'words': ['receipt'],
              'help_en': '/receipt on|off - thank-you and how-to-open words after buying; /receipt undo N',
-             'help_te': '/receipt on - konna tarvata thank-you + files ela open cheyali; /receipt undo 12'},
+             'help_te': 'thank-you'},
             {'cmd': '/refund', 'category': 'Sell', 'words': ['refund'],
              'help_en': '/refund no|14|30 - choose one refund rule for the shop',
-             'help_te': '/refund - 3 choices; mee choice lekunda emi maaradu'}]
+             'help_te': 'refund rule'}]
 RECEIPT = re.compile(r'/?receipt(?:@\w+)?(?:\s+(?:(on|off|status)|undo\s+#?(\d{1,9})))?', re.I)
 REFUND = re.compile(r'/?refund(?:@\w+)?(?:\s+(no|none|14|30|stop|status))?', re.I)
 

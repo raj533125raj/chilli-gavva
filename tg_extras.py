@@ -4,7 +4,7 @@ import re
 
 COMMANDS = [{'cmd': '/extras', 'category': 'Sell', 'words': ['shop extras'],
              'help_en': '/extras - facts table on product pages; New Year code taken off by itself; both off at first',
-             'help_te': '/extras - product page lo facts table; New Year code ade taggutundi; meere ON cheyali'}]
+             'help_te': '2 switches'}]
 TEXT = re.compile(r'(?:/extras|shop extras)(?:@\w+)?(?:\s+(facts|auto)\s+(on|off))?', re.I)
 
 

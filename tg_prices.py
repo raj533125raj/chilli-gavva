@@ -11,7 +11,7 @@ KEYBOARD = [[YES], [KEEP]]
 SHOWN = 'prices_shown'
 COMMANDS = [{'cmd': '/prices', 'category': 'Sell', 'words': ['prices', 'dharalu'],
              'help_en': '/prices - today and suggested price of every product; /prices undo; /prices min 5',
-             'help_te': '/prices - ippudu entha, entha pettali; mee yes tho matrame marutundi'}]
+             'help_te': 'price table'}]
 TEXT = re.compile(r'(?:/?prices|dharalu)(?:@\w+)?(?:\s+(yes|keep|undo|status|min\s+(\d{1,3}(?:\.\d{1,2})?)))?', re.I)
 
 

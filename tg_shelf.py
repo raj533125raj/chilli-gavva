@@ -6,7 +6,7 @@ OFF, KEEP = '🗑 Avi store nunchi teeyi', '✋ Anni unchu'
 SHOWN = 'shelf_shown'
 COMMANDS = [{'cmd': '/shelf', 'category': 'Sell', 'words': ['shelf'],
              'help_en': '/shelf - the 8 products to show first, and doubles to keep or take off',
-             'help_te': '/shelf - mundu chupinchalsina 8 products; okate laaga unnavi unchala teeyala'}]
+             'help_te': 'mundu 8'}]
 TEXT = re.compile(r'/?shelf(?:@\w+)?', re.I)
 
 

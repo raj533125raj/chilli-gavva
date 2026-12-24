@@ -4,7 +4,7 @@ import re
 
 COMMANDS = [{'cmd': '/keep', 'category': 'Sell', 'words': ['keep or stop'],
              'help_en': '/keep - weekly decision per product; /keep 12 views 40 checkouts 2; /keep line 12; /keep undo 12',
-             'help_te': '/keep - prathi product: unchala, baagu cheyala, aapala; oka step matrame'}]
+             'help_te': 'decision'}]
 TEXT = re.compile(r'(?:/keep|keep or stop)(?:@\w+)?(?:\s+(?:(line|undo)\s+#?(\d{1,9})|#?(\d{1,9})\s+views\s+(\d{1,7})(?:\s+checkouts\s+(\d{1,6}))?))?', re.I)
 
 
