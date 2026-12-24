@@ -1,4 +1,4 @@
-# Does Your Resume Match the Job Ad? A Keyword Check
+# Which Words From the Job Ad Belong in Your Resume?
 
 **Meta description:** Compare your resume with a job ad in ten minutes: find the words that matter, add only what is true and keep the layout plain.
 

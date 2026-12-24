@@ -134,7 +134,7 @@ class NewYear(Site):
                 if shown:
                     block = home[home.index('id="start-2027"'):]
                     block = block[:block.index('</section>')]
-                    for part in ('/tools/calendar-2027-maker/', '/printables/monthly-budget/', '/printables/habit-grid/'):
+                    for part in ('/january-kit/', '/calendar-2027/', '/printables/habit-grid/'):   # U3-J: page_calendar
                         self.assertIn(part, block)
                     self.assertEqual(len(set(re.findall(r'/listed-\d+/"', block))), 3)
                     body = home[home.index('<main>'):home.index('</main>')]

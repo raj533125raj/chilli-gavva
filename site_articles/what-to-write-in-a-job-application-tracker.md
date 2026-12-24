@@ -1,4 +1,4 @@
-# What to Write in a Job Application Tracker
+# What to Write Down About Every Job You Apply For
 
 **Meta description:** Six columns are enough to keep a job search in order: date, company, role, source, follow-up day and status. With clear examples.
 

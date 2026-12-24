@@ -1,0 +1,15 @@
+diff --git a/owner_setup.py b/owner_setup.py
+index 4fb41dc4..4aec9a01 100644
+--- a/owner_setup.py
++++ b/owner_setup.py
+@@ -123,7 +123,9 @@ def _reply(db_path=None, page=0):
+         feeds = pinterest_rss.live_feeds(db_path)
+         page = max(0, min(int(page), (len(feeds)-1)//2))
+         selected = feeds[page*2:page*2+2]
+-        text = (card_line(db_path)+'\nBusiness account + claimed website kavali.\n'
++        import tg_pinterest   # U3-D: account, tag, claim, feeds; each tick comes from its own check or Done button
++        ticks = sum(done for _key, done in tg_pinterest.progress(db_path))
++        text = (card_line(db_path)+f'\nPinterest {ticks}/4 ✅ Business account + claimed website kavali: /pinterest start\n'
+                 'Settings → Create Pins in bulk → Auto-publish → Connect RSS feed → board → Save\n'
+                 +'\n'.join('Copy: '+f['url'] for f in selected))
+         buttons = [{'text': 'Done', 'callback_data': 'Setup done pins'}]

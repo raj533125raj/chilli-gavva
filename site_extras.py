@@ -24,9 +24,10 @@ ASSETS = Path(__file__).resolve().parent / 'site_assets'
 SHOP_NAME = 'Chilli Gavva'
 LEFT_OUT_KEY = 'site_extras_left_out'
 # (module, its folder on the site). A module that does not exist yet is skipped.
-PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('topic_pages', ''),
-         # 24 Dec jobs, each used as soon as its file exists: U3 calendars, U2 custom work, U5 partners
-         ('calendar_pages', 'calendar-2027'), ('custom_page', 'made-for-you'), ('partner_page', 'partners'))
+PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('january_kit', 'january-kit'), ('calendar_pages', 'calendar-2027'),
+         ('calendar_2028', 'calendar-2028'), ('topic_pages', ''),
+         # 24 Dec jobs, each used as soon as its file exists: U2 custom work, U5 partners
+         ('custom_page', 'made-for-you'), ('partner_page', 'partners'))
 # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
 TOPICS = {
     'job-search': ('Job search', ('resume', 'job', 'cover letter', 'interview', 'career')),
@@ -193,7 +194,7 @@ def _part(name):
 
 def owned_names():
     """Top-level names of the site that belong to the extra pages (site_builder keeps them when it cleans up)."""
-    return {folder for _n, folder in PARTS if folder} | set(TOPICS) | {'guides', 'share_items.json'}
+    return {folder for _n, folder in PARTS if folder} | set(TOPICS) | {'guides', 'share_items.json', 'boards'}   # boards = pin_factory's feeds (U3)
 
 
 def _clear(site):
@@ -275,26 +276,25 @@ def page_problems(site, slug, base, urls=()):
 
 
 # ---- new year --------------------------------------------------------------------------------------------
-NEW_YEAR = ('2026-12-26', '2027-01-15')   # first and last day (owner's local day); after it the block is gone
-NEW_YEAR_FREE = (('tools', 'calendar-2027-maker'), ('printables', 'monthly-budget'), ('printables', 'habit-grid'))
-
-
 def new_year(site, models, base, db_path=None):
-    """(free things [(url, title, line, picture)], 3 products) between the two days, else None."""
-    if not NEW_YEAR[0] <= auto.local_day(None) <= NEW_YEAR[1]:
+    """(free things [(url, title, line, picture)], 3 products, heading) that lead the home page today (page_calendar), else None."""
+    import page_calendar
+    today = page_calendar.front(auto.local_day(None))
+    if not today:
         return None
+    heading, pages, topics = today
     try:
         items = json.loads((Path(site) / 'share_items.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return None
-    urls = [base + '/' + folder + '/' + slug + '/' for folder, slug in NEW_YEAR_FREE]
-    free = [(i['link'], i['title'].split(':')[0], i['line'], i['picture']) for u in urls for i in items if i['link'] == u]
+    urls = [base + '/' + page + '/' for page in pages]
+    free = [(i['link'], i['title'].split(':')[0], i['line'], i['picture']) for u in urls for i in items if i['link'] == u][:3]
     packs = []
-    for topic in ('planners-2027', 'budget', 'debt-payoff', 'job-search'):   # one per topic, the first that fits
+    for topic in topics:   # one per topic, the first that fits
         pack = next((m for m in models if model_topic(m) == topic), None)
         if pack is not None and len(packs) < 3:
             packs.append(pack)
-    return (free, packs) if free else None
+    return (free, packs, heading) if free else None
 
 
 def new_year_plain(site, models, base, db_path=None):
@@ -303,7 +303,7 @@ def new_year_plain(site, models, base, db_path=None):
     if not found:
         return ''
     rows = [(u, t) for u, t, _l, _p in found[0]] + [(m['url'], m['title']) for m in found[1]]
-    return '<section id="start-2027"><h2>Start 2027</h2><ul>' + ''.join(
+    return '<section id="start-2027"><h2>' + e(found[2]) + '</h2><ul>' + ''.join(
         '<li><a href="' + e(u) + '">' + e(t) + '</a></li>' for u, t in rows) + '</ul></section>'
 
 
@@ -347,6 +347,16 @@ def after_render(site, models, base, db_path=None, products=None):
     import site_look
     if site_look.is_on(db_path):
         site_look.apply(site, models, base, db_path, products)
+    try:   # U3-C-1: the six Pinterest feeds, only pins whose page is online by now
+        import pin_factory
+        pin_factory.build(site, models, base, db_path, products=products)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        LOG.warning('pin feeds skipped: %s: %s', type(exc).__name__, str(exc)[:120])
+    try:   # U3-G: three ways on from every page
+        import page_links
+        page_links.apply(site, base)
+    except (OSError, ValueError, KeyError) as exc:
+        LOG.warning('next links skipped: %s: %s', type(exc).__name__, str(exc)[:120])
     import site_finish
     site_finish.finish(site, base, db_path)
     return bool(block)

@@ -4,7 +4,8 @@ from html.parser import HTMLParser
 import google_verification as verification
 import gumroad_autolist as auto
 
-LINKS = {'google': 'https://search.google.com/search-console', 'bing': 'https://www.bing.com/webmasters/'}
+LINKS = {'google': 'https://search.google.com/search-console', 'bing': 'https://www.bing.com/webmasters/',
+         'pinterest': 'https://www.pinterest.com/settings/'}
 
 
 class Tag(HTMLParser):
@@ -47,18 +48,21 @@ def extract(text, expected=''):
         if tag.bad or len(tag.tags) != 1:
             return None
         attrs = tag.tags[0]
-        engine = {'google-site-verification': 'google', 'msvalidate.01': 'bing'}.get(str(attrs.get('name')).lower())
+        engine = {'google-site-verification': 'google', 'msvalidate.01': 'bing', 'p:domain_verify': 'pinterest'}.get(str(attrs.get('name')).lower())
         code = attrs.get('content') or ''
     else:
         engine, code = expected, text
-    pattern = verification.BING_RX if engine == 'bing' else r'[A-Za-z0-9_-]{8,256}'
+    pattern = {'bing': verification.BING_RX, 'pinterest': verification.PINTEREST_RX}.get(engine, r'[A-Za-z0-9_-]{8,256}')
     if engine not in LINKS or not re.fullmatch(pattern, code) or verification.secret_guard.scan_text(code):
         return None
     return engine, code
 
 
 def live_text(engine):
-    name = 'Google' if engine == 'google' else 'Bing'
+    if engine == 'pinterest':
+        return ('Pinterest tag LIVE ✅. Ippudu Pinterest lo Verify nokkandi.\nSettings → Link to Pinterest → Websites: Claim → Continue → address → Verify'
+                + '\nNext: Verify ayyaka /pinterest start')
+    name = verification.ENGINES[engine][0]
     return f'{name} tag LIVE ✅. Ippudu {name} lo Verify nokkandi\nNext: {LINKS[engine]}'
 
 
@@ -85,7 +89,7 @@ def observe(body, db_path=None, now=None, notify=True):
     head = str(body).split('</head>', 1)[0]
     row = site_launch_check.saved(db_path)
     states = dict(row.get('verify') or {})
-    for engine, getter, key in [('google', verification.meta, verification.KEY), ('bing', verification.bing_meta, verification.BING_KEY)]:
+    for engine, (_name, key, getter, _save) in verification.ENGINES.items():
         tag = getter(db_path)
         if not tag:
             continue

@@ -117,7 +117,7 @@ def verify(args, ctx):
         lines = site_launch_check.verify_lines(db, ctx.get('products_dir'))
         nxt = next((l.split('→ ')[-1] for l in lines if '→ /site verify' in l), '/site status')
         return '\n'.join(lines) + '\nNext: ' + nxt
-    if len(args) < 2 or args[0].lower() not in ('google', 'bing'):
+    if len(args) < 2 or args[0].lower() not in google_verification.ENGINES:
         return 'Ila pampandi: /site verify google CODE leda /site verify bing CODE.\nNext: /site help'
     engine, code = args[0].lower(), ' '.join(args[1:])   # a pasted whole <meta ...> tag has spaces
     if code.lstrip().startswith('<'):
@@ -127,10 +127,7 @@ def verify(args, ctx):
             return 'Google/Bing verification meta tag matrame pampandi.\nNext: /site help'
         code = parsed[1]
     try:
-        if engine == 'google':
-            google_verification.set_code(code, db)
-        else:
-            google_verification.set_bing(code, db)
+        google_verification.ENGINES[engine][3](code, db)
     except ValueError as exc:
         return str(exc) + '\nNext: /site help'
     built = False
@@ -139,11 +136,11 @@ def verify(args, ctx):
         import selltest
         listed_site.prepare(db, ctx.get('products_dir'))
         home = selltest.products_root(ctx.get('products_dir')) / 'listed-site' / 'index.html'
-        tag = (google_verification.meta if engine == 'google' else google_verification.bing_meta)(db)
+        tag = google_verification.ENGINES[engine][2](db)
         built = bool(tag) and home.is_file() and tag in home.read_text(encoding='utf-8').split('</head>')[0]
     except (OSError, ValueError):
         pass
-    name = 'Google' if engine == 'google' else 'Bing'
+    name = google_verification.ENGINES[engine][0]
     first = (name + ' code save chesanu; site build home page head lo tag undi ✅.' if built else
              name + ' code save chesanu; next Site build lo home page head lo meta tag untundi.')
     import site_seo   # R1-B-1: ask for the publish now; LIVE is checked and told by the robot

@@ -281,6 +281,13 @@ def feeds(db_path=None):
     return list((auto.get(STATE_KEY, {}, db_path) or {}).get('feeds') or [])
 
 
+def owner_feeds(db_path=None):
+    """The feeds the owner connects: pin_factory's six boards (U3) when they are built, else the product feeds."""
+    import pin_factory
+    six = [dict(slug=r['board'], board=r['name'], url=r['url'], items=r['items']) for r in pin_factory.status(db_path).get('feeds') or []]
+    return six or feeds(db_path)
+
+
 def live_check(db_path=None, fetch=None):
     """S1-G-1: GET every feed of the last build on the public site. Saves and returns the URLs that really answer with
     an RSS feed that has items."""
@@ -289,7 +296,7 @@ def live_check(db_path=None, fetch=None):
         import site_health
         fetch = site_health.http_get
     good = []
-    for row in feeds(db_path):
+    for row in owner_feeds(db_path):
         try:
             code, body = fetch(row['url'])
         except (OSError, ValueError):
@@ -304,7 +311,7 @@ def live_feeds(db_path=None):
     """The feeds the owner may connect: built, not empty, and read on the live site."""
     import gumroad_autolist as auto
     good = set(auto.get(LIVE_KEY, [], db_path) or [])
-    return [f for f in feeds(db_path) if int(f.get('items') or 0) > 0 and f.get('url') in good]
+    return [f for f in owner_feeds(db_path) if int(f.get('items') or 0) > 0 and f.get('url') in good]
 
 
 def live_problem(db_path=None):
@@ -312,7 +319,7 @@ def live_problem(db_path=None):
     import gumroad_autolist as auto
     if live_feeds(db_path):
         return ''
-    built = feeds(db_path)
+    built = owner_feeds(db_path)
     why = auto.get(ERROR_KEY, '', db_path)
     if not built and not why:
         import listed_site
