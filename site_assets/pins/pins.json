@@ -10980,6 +10980,30 @@
   "least": 48
  },
  {
+  "id": "ans-split-by-comma-1",
+  "page": "spreadsheet-help/split-by-comma",
+  "board": "small-business",
+  "season": false,
+  "headline": "Split Text at a Comma",
+  "title": "Split Text at a Comma: short spreadsheet answer",
+  "description": "Mark the cells and choose Data, Text to columns, Delimited, Comma. With formulas: =TRIM(LEFT(A2,FIND(\",\",A2)-1)) gives the first part. Make sure that the columns to the right are empty. They are overwritten. The page has a small table and a sample file to download.",
+  "bytes": 84956,
+  "mark": "108e486e2bd8",
+  "least": 44
+ },
+ {
+  "id": "ans-split-by-comma-2",
+  "page": "spreadsheet-help/split-by-comma",
+  "board": "small-business",
+  "season": false,
+  "headline": "Make sure that the columns to the right are empty",
+  "title": "Split Text at a Comma, step by step in a spreadsheet",
+  "description": "Make sure that the columns to the right are empty. They are overwritten. Use the menu for a list that you split once. Use the formulas when new lines are added later. If you see #VALUE!: There is no comma in this cell. Write FIND(\",\",A2&\",\") to avoid the error. Free answer with a sample file.",
+  "bytes": 87178,
+  "mark": "bf4abb274698",
+  "least": 44
+ },
+ {
   "id": "ans-add-months-to-date-1",
   "page": "spreadsheet-help/add-months-to-date",
   "board": "study-habits",
@@ -11052,6 +11076,30 @@
   "least": 48
  },
  {
+  "id": "ans-extract-number-1",
+  "page": "spreadsheet-help/extract-number",
+  "board": "small-business",
+  "season": false,
+  "headline": "Extract a Number From Text",
+  "title": "Extract a Number From Text: short spreadsheet answer",
+  "description": "If the number stands in front, use =VALUE(LEFT(A2,FIND(\" \",A2)-1)). If it stands at the end, take the part after the last space. Look where the number stands: in front or at the end. The page has a small table and a sample file to download.",
+  "bytes": 90091,
+  "mark": "9998694186eb",
+  "least": 48
+ },
+ {
+  "id": "ans-extract-number-2",
+  "page": "spreadsheet-help/extract-number",
+  "board": "small-business",
+  "season": false,
+  "headline": "Look where the number stands: in front or at the end",
+  "title": "Extract a Number From Text, step by step in a spreadsheet",
+  "description": "Look where the number stands: in front or at the end. Copy the formula that fits. VALUE makes a real number out of it, so that you can add up. If you see #VALUE!: There is no space, as in “60cm”. Take the unit away instead: =VALUE(SUBSTITUTE(A2,\"cm\",\"\")). Free answer with a sample file.",
+  "bytes": 90265,
+  "mark": "6b277a8ff3b4",
+  "least": 44
+ },
+ {
   "id": "ans-hours-to-decimal-1",
   "page": "spreadsheet-help/hours-to-decimal",
   "board": "study-habits",
@@ -11097,6 +11145,30 @@
   "description": "Mark the column with the words, then type the word in quotes. Mark the numbers. For a second condition change to AVERAGEIFS and put the numbers in front. If you see #DIV/0!: No row fits, so there is nothing to average. Look for a spelling mistake or a space at the end. Free answer with a sample file.",
   "bytes": 87997,
   "mark": "fc30bcdf24fb",
+  "least": 44
+ },
+ {
+  "id": "ans-text-between-1",
+  "page": "spreadsheet-help/text-between",
+  "board": "small-business",
+  "season": false,
+  "headline": "Extract Text Between Two Characters",
+  "title": "Extract Text Between Two Characters: short spreadsheet answer",
+  "description": "Use =MID(A2,FIND(\"(\",A2)+1,FIND(\")\",A2)-FIND(\"(\",A2)-1). Change the two brackets into your own signs. Write the first sign and the last sign in quotes. The page has a small table and a sample file to download.",
+  "bytes": 89432,
+  "mark": "bd12fe1caf05",
+  "least": 48
+ },
+ {
+  "id": "ans-text-between-2",
+  "page": "spreadsheet-help/text-between",
+  "board": "small-business",
+  "season": false,
+  "headline": "Write the first sign and the last sign in quotes",
+  "title": "Extract Text Between Two Characters, step by step in a spreadsheet",
+  "description": "Write the first sign and the last sign in quotes. MID begins one place after the first sign. The length is the distance between both signs, minus one. If you see #VALUE!: One of the signs is missing in this cell. IFERROR( … ,\"\") leaves it empty. Free answer with a sample file.",
+  "bytes": 89173,
+  "mark": "5b61acabc845",
   "least": 44
  },
  {
@@ -11148,6 +11220,30 @@
   "least": 48
  },
  {
+  "id": "ans-capitalize-first-letter-1",
+  "page": "spreadsheet-help/capitalize-first-letter",
+  "board": "small-business",
+  "season": false,
+  "headline": "Capitalize Only the First Letter",
+  "title": "Capitalize Only the First Letter: short spreadsheet answer",
+  "description": "Use =UPPER(LEFT(A2,1))&LOWER(MID(A2,2,200)). For every word in a cell use =PROPER(A2). Type the formula next to the text. The page has a small table and a sample file to download.",
+  "bytes": 90168,
+  "mark": "0ef9b10c83b9",
+  "least": 48
+ },
+ {
+  "id": "ans-capitalize-first-letter-2",
+  "page": "spreadsheet-help/capitalize-first-letter",
+  "board": "small-business",
+  "season": false,
+  "headline": "If names come out wrong",
+  "title": "Capitalize Only the First Letter, step by step in a spreadsheet",
+  "description": "Type the formula next to the text. Copy the new column and paste it as values over the old one. Read through names. They have their own rules. If names come out wrong: PROPER writes “Mcdonald” and “O'Neil” or “Van Dyk” by its own rule. Correct such names by hand. Free answer with a sample file.",
+  "bytes": 87555,
+  "mark": "6ffcaffdb808",
+  "least": 44
+ },
+ {
   "id": "ans-text-to-date-1",
   "page": "spreadsheet-help/text-to-date",
   "board": "study-habits",
@@ -11193,6 +11289,30 @@
   "description": "Write the start, the rate as a percent and the years. Copy the formula that fits your bank: monthly or yearly. The interest alone is the result minus the start. If the result is huge: The rate is written as 4 and not as 4%. Type the percent sign. Free answer with a sample file.",
   "bytes": 86643,
   "mark": "5e171f1b8e35",
+  "least": 44
+ },
+ {
+  "id": "ans-first-letters-1",
+  "page": "spreadsheet-help/first-letters",
+  "board": "small-business",
+  "season": false,
+  "headline": "Get the Initials of a Name",
+  "title": "Get the Initials of a Name: short spreadsheet answer",
+  "description": "Use =LEFT(A2,1)&MID(A2,FIND(\" \",A2)+1,1) for first and last name. It takes the first letter and the letter after the first space. With three names this formula takes the first two. For the last name use the answer “last word of a cell”. Type the formula next to the name. The page has a small table and a sample file to download.",
+  "bytes": 84503,
+  "mark": "14e9e5bc6ab1",
+  "least": 48
+ },
+ {
+  "id": "ans-first-letters-2",
+  "page": "spreadsheet-help/first-letters",
+  "board": "small-business",
+  "season": false,
+  "headline": "Type the formula next to the name",
+  "title": "Get the Initials of a Name, step by step in a spreadsheet",
+  "description": "Type the formula next to the name. Pull it down. Look for twins: two people can have the same letters. If you see #VALUE!: There is only one word in the cell. =IFERROR( … ,LEFT(A2,1)) gives one letter then. Free answer with a sample file.",
+  "bytes": 90315,
+  "mark": "b2e0389f7fe4",
   "least": 44
  },
  {

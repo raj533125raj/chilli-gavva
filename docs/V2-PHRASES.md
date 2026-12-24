@@ -293,6 +293,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel count words in cell |  | /spreadsheet-help/count-words/ | https://www.bing.com/osjson.aspx?query=excel%20count%20words%20in%20cell |
 | excel sum every other row |  | /spreadsheet-help/sum-every-other-row/ | https://www.bing.com/osjson.aspx?query=excel%20sum%20every%20other%20row |
 | excel sum multiple sheets |  | /spreadsheet-help/sum-multiple-sheets/ | https://www.bing.com/osjson.aspx?query=excel%20sum%20multiple%20sheets |
+| excel split text by comma |  | /spreadsheet-help/split-by-comma/ | https://www.bing.com/osjson.aspx?query=excel%20split%20text%20by%20comma |
+| excel extract number from text |  | /spreadsheet-help/extract-number/ | https://www.bing.com/osjson.aspx?query=excel%20extract%20number%20from%20text |
+| excel extract text between two characters |  | /spreadsheet-help/text-between/ | https://www.bing.com/osjson.aspx?query=excel%20extract%20text%20between |
+| excel capitalize first letter |  | /spreadsheet-help/capitalize-first-letter/ | https://www.bing.com/osjson.aspx?query=excel%20capitalize%20first%20letter |
+| excel first letter of each word |  | /spreadsheet-help/first-letters/ | https://www.bing.com/osjson.aspx?query=excel%20first%20letter%20of%20each%20word |
 
 ## Kept for the endless list
 

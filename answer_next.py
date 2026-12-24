@@ -308,3 +308,33 @@ A('sum-multiple-sheets', 'sums', 'Sum the Same Cell on Several Sheets', 'Use =SU
   ('Click into the cell for the result and type =SUM(', 'Click on the first tab, hold Shift and click on the last one, then click on the cell.', 'Close the bracket and press Enter.'),
   ('If a month is missing in the sum', 'Its tab stands outside of the first and the last one. Move it in between.'), 'Google Sheets does not know Jan:Mar. Write =Jan!B4+Feb!B4 there, as in this example; it works everywhere.',
   tab2=[('Jan', (('What', 't'), ('Amount', 'n')), [('Tea', 90), ('Coffee', 60), ('Sum', ('=SUM(B2:B3)', 150, 'n'))]), ('Feb', (('What', 't'), ('Amount', 'n')), [('Tea', 110), ('Coffee', 70), ('Sum', ('=SUM(B2:B3)', 180, 'n'))])], sheet='cash-flow-forecast', phrase='excel sum multiple sheets')
+# ---- list 23
+A('split-by-comma', 'text', 'Split Text at a Comma', 'Mark the cells and choose Data, Text to columns, Delimited, Comma.', 'With formulas: =TRIM(LEFT(A2,FIND(",",A2)-1)) gives the first part.',
+  'B2 C2', (('Text', 't'), ('First', 't', '=TRIM(LEFT(A{r},FIND(",",A{r})-1))'), ('The rest', 't', '=TRIM(MID(A{r},FIND(",",A{r})+1,100))')),
+  [('Field, Rosa', 'Field', 'Rosa'), ('Oak, 60 cm, white', 'Oak', '60 cm, white'), ('Hart,Noel', 'Hart', 'Noel')],
+  ('Make sure that the columns to the right are empty. They are overwritten.', 'Use the menu for a list that you split once.', 'Use the formulas when new lines are added later.'),
+  ('If you see #VALUE!', 'There is no comma in this cell. Write FIND(",",A2&",") to avoid the error.'), 'Google Sheets has =SPLIT(A2,","), new Excel versions have =TEXTSPLIT(A2,","). LibreOffice: Data, Text to columns.',
+  sheet='client-list', phrase='excel split text by comma')
+A('extract-number', 'text', 'Extract a Number From Text', 'If the number stands in front, use =VALUE(LEFT(A2,FIND(" ",A2)-1)).', 'If it stands at the end, take the part after the last space.',
+  'B2 E2', (('Text', 't'), ('Number', 'n', '=VALUE(LEFT(A{r},FIND(" ",A{r})-1))')), [('60 cm', 60), ('12.5 kg', '12.5'), ('8 pieces', 8)],
+  ('Look where the number stands: in front or at the end.', 'Copy the formula that fits.', 'VALUE makes a real number out of it, so that you can add up.'),
+  ('If you see #VALUE!', 'There is no space, as in “60cm”. Take the unit away instead: =VALUE(SUBSTITUTE(A2,"cm","")).'), 'Same in all three. Google Sheets can also use =REGEXEXTRACT(A2,"[0-9.]+") for a number anywhere.',
+  right=((('At the end', 't'), ('Number', 'n', '=VALUE(TRIM(RIGHT(SUBSTITUTE(D{r}," ",REPT(" ",50)),50)))')), [('Room 14', 14), ('Order no. 1182', '1,182'), ('Row B 7', 7)]), sheet='inventory-list', phrase='excel extract number from text')
+A('text-between', 'text', 'Extract Text Between Two Characters', 'Use =MID(A2,FIND("(",A2)+1,FIND(")",A2)-FIND("(",A2)-1).', 'Change the two brackets into your own signs.',
+  'B2', (('Text', 't'), ('Inside', 't', '=MID(A{r},FIND("(",A{r})+1,FIND(")",A{r})-FIND("(",A{r})-1)')),
+  [('Oak shelf (60 cm)', '60 cm'), ('Lamp (white) new', 'white'), ('Noel Hart (Workshop)', 'Workshop')],
+  ('Write the first sign and the last sign in quotes.', 'MID begins one place after the first sign.', 'The length is the distance between both signs, minus one.'),
+  ('If you see #VALUE!', 'One of the signs is missing in this cell. IFERROR( … ,"") leaves it empty.'), 'Works in all three. If both signs are the same, begin the second FIND after the first: FIND("-",A2,FIND("-",A2)+1).',
+  sheet='price-list', phrase='excel extract text between two characters')
+A('capitalize-first-letter', 'text', 'Capitalize Only the First Letter', 'Use =UPPER(LEFT(A2,1))&LOWER(MID(A2,2,200)).', 'For every word in a cell use =PROPER(A2).',
+  'B2 C2', (('Text', 't'), ('First letter', 't', '=UPPER(LEFT(A{r},1))&LOWER(MID(A{r},2,200))'), ('Every word', 't', '=PROPER(A{r})')),
+  [('oak shelf, small', 'Oak shelf, small', 'Oak Shelf, Small'), ('GREEN TEA', 'Green tea', 'Green Tea'), ('rosa field', 'Rosa field', 'Rosa Field')],
+  ('Type the formula next to the text.', 'Copy the new column and paste it as values over the old one.', 'Read through names. They have their own rules.'),
+  ('If names come out wrong', 'PROPER writes “Mcdonald” and “O\'Neil” or “Van Dyk” by its own rule. Correct such names by hand.'), 'Same in all three. LibreOffice also has it in the menu Format, Text.',
+  sheet='guest-list', phrase='excel capitalize first letter')
+A('first-letters', 'text', 'Get the Initials of a Name', 'Use =LEFT(A2,1)&MID(A2,FIND(" ",A2)+1,1) for first and last name.', 'It takes the first letter and the letter after the first space.',
+  'B2 C2', (('Name', 't'), ('Initials', 't', '=LEFT(A{r},1)&MID(A{r},FIND(" ",A{r})+1,1)'), ('With points', 't', '=LEFT(A{r},1)&". "&MID(A{r},FIND(" ",A{r})+1,1)&"."')),
+  [('Rosa Field', 'RF', 'R. F.'), ('Noel Hart', 'NH', 'N. H.'), ('Mira Stone', 'MS', 'M. S.')],
+  ('Type the formula next to the name.', 'Pull it down.', 'Look for twins: two people can have the same letters.'),
+  ('If you see #VALUE!', 'There is only one word in the cell. =IFERROR( … ,LEFT(A2,1)) gives one letter then.'), 'No difference between the programs.',
+  say='With three names this formula takes the first two. For the last name use the answer “last word of a cell”.', sheet='class-list', phrase='excel first letter of each word')
