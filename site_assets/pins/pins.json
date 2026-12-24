@@ -10812,6 +10812,30 @@
   "least": 48
  },
  {
+  "id": "ans-if-cell-contains-1",
+  "page": "spreadsheet-help/if-cell-contains",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a Cell Contains a Word",
+  "title": "If a Cell Contains a Word: short spreadsheet answer",
+  "description": "Use =IF(ISNUMBER(SEARCH(\"tea\",A2)),\"yes\",\"no\"). SEARCH does not care about capital letters. FIND does. SEARCH gives the place of the word or an error. ISNUMBER turns this into true or false. Write the word in quotes. The page has a small table and a sample file to download.",
+  "bytes": 90848,
+  "mark": "b1c7b9972423",
+  "least": 44
+ },
+ {
+  "id": "ans-if-cell-contains-2",
+  "page": "spreadsheet-help/if-cell-contains",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a wrong line says “yes”",
+  "title": "If a Cell Contains a Word, step by step in a spreadsheet",
+  "description": "Write the word in quotes. Put your own answers in place of “yes” and “no”. For more words put one IF into the other, as in column C. If a wrong line says “yes”: “steam” contains “tea” as well. Look for \" tea\" with a space, or check the list by eye. Free answer with a sample file.",
+  "bytes": 89426,
+  "mark": "3d654767c0b1",
+  "least": 48
+ },
+ {
   "id": "ans-first-day-of-month-1",
   "page": "spreadsheet-help/first-day-of-month",
   "board": "study-habits",
@@ -10860,6 +10884,30 @@
   "least": 44
  },
  {
+  "id": "ans-if-and-or-1",
+  "page": "spreadsheet-help/if-and-or",
+  "board": "small-business",
+  "season": false,
+  "headline": "IF With AND and OR Together",
+  "title": "IF With AND and OR Together: short spreadsheet answer",
+  "description": "Put AND or OR into the first part: =IF(AND(B2>=50,OR(C2=\"yes\",D2=\"yes\")),\"in\",\"out\"). AND wants everything to be true, OR is happy with one. Say the rule aloud: at least 50 points, and a paper or a talk. The page has a small table and a sample file to download.",
+  "bytes": 91216,
+  "mark": "065962e453e9",
+  "least": 44
+ },
+ {
+  "id": "ans-if-and-or-2",
+  "page": "spreadsheet-help/if-and-or",
+  "board": "small-business",
+  "season": false,
+  "headline": "If the wrong rows are “in”",
+  "title": "IF With AND and OR Together, step by step in a spreadsheet",
+  "description": "Say the rule aloud: at least 50 points, and a paper or a talk. “And” becomes AND( , ), “or” becomes OR( , ). Put them into the first part of IF, then the two answers. If the wrong rows are “in”: Look at the brackets. OR must stand inside of AND, or the 50 points are no longer needed. Free answer with a sample file.",
+  "bytes": 85992,
+  "mark": "bc94b6ad8b52",
+  "least": 48
+ },
+ {
   "id": "ans-add-months-to-date-1",
   "page": "spreadsheet-help/add-months-to-date",
   "board": "study-habits",
@@ -10906,6 +10954,30 @@
   "bytes": 87156,
   "mark": "ae7970a05618",
   "least": 44
+ },
+ {
+  "id": "ans-if-blank-1",
+  "page": "spreadsheet-help/if-blank",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a Cell Is Blank, Show Nothing",
+  "title": "If a Cell Is Blank, Show Nothing: short spreadsheet answer",
+  "description": "Use =IF(A2=\"\",\"\",A2*B2). The two quotes mean “empty”. You can put a word or a 0 there instead. Test the cell that is sometimes empty. The page has a small table and a sample file to download.",
+  "bytes": 86376,
+  "mark": "d4cf0400830d",
+  "least": 44
+ },
+ {
+  "id": "ans-if-blank-2",
+  "page": "spreadsheet-help/if-blank",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a sum below shows #VALUE!",
+  "title": "If a Cell Is Blank, Show Nothing, step by step in a spreadsheet",
+  "description": "Test the cell that is sometimes empty. Write what should be shown then: \"\" or a word. Write the normal formula as the last part. If a sum below shows #VALUE!: It adds with +. An “empty” text cannot be added like that. SUM leaves it out. Free answer with a sample file.",
+  "bytes": 84366,
+  "mark": "afc6ac76851d",
+  "least": 48
  },
  {
   "id": "ans-hours-to-decimal-1",
@@ -11388,6 +11460,30 @@
   "least": 48
  },
  {
+  "id": "ans-if-date-between-1",
+  "page": "spreadsheet-help/if-date-between",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If a Date Is Between Two Dates",
+  "title": "If a Date Is Between Two Dates: short spreadsheet answer",
+  "description": "Use =IF(AND(A2>=D2,A2<=D3),\"yes\",\"no\") with the two dates in cells. Pull it down only after you have fixed D2 and D3 with F4. Write the first and the last date into two cells. The page has a small table and a sample file to download.",
+  "bytes": 88308,
+  "mark": "96e35df00daf",
+  "least": 44
+ },
+ {
+  "id": "ans-if-date-between-2",
+  "page": "spreadsheet-help/if-date-between",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If every row says “no”",
+  "title": "If a Date Is Between Two Dates, step by step in a spreadsheet",
+  "description": "Write the first and the last date into two cells. Type the formula. Click on D2 and D3 inside it and press F4, so that they stay when you pull it down. To count the dates use =COUNTIFS(A:A,\">=\"&D2,A:A,\"<=\"&D3). If every row says “no”: The dates in column A are text. Real dates stand on the right side of the cell. Free answer with a sample file.",
+  "bytes": 91350,
+  "mark": "6a842b978eaa",
+  "least": 48
+ },
+ {
   "id": "ans-absolute-value-1",
   "page": "spreadsheet-help/absolute-value",
   "board": "budget",
@@ -11482,5 +11578,29 @@
   "bytes": 85443,
   "mark": "980932566d24",
   "least": 48
+ },
+ {
+  "id": "ans-count-if-not-blank-1",
+  "page": "spreadsheet-help/count-if-not-blank",
+  "board": "budget",
+  "season": false,
+  "headline": "Count Cells That Are Not Blank",
+  "title": "Count Cells That Are Not Blank: short spreadsheet answer",
+  "description": "Use =COUNTA(A2:A7). It counts words, numbers and dates. If formulas show an empty text, use =SUMPRODUCT(--(LEN(A2:A7)>0)). Mark the cells that you want to count. The page has a small table and a sample file to download.",
+  "bytes": 87047,
+  "mark": "cd5ea92da7cb",
+  "least": 48
+ },
+ {
+  "id": "ans-count-if-not-blank-2",
+  "page": "spreadsheet-help/count-if-not-blank",
+  "board": "budget",
+  "season": false,
+  "headline": "Mark the cells that you want to count",
+  "title": "Count Cells That Are Not Blank, step by step in a spreadsheet",
+  "description": "Mark the cells that you want to count. Take COUNTA for all, COUNT for numbers only. With a condition use COUNTIFS and the rule \"<>\". If the number is too high: Some cells hold a space or a formula with \"\". They look empty but are not. The formula with LEN leaves out the second kind. Free answer with a sample file.",
+  "bytes": 88008,
+  "mark": "2a2660a50291",
+  "least": 44
  }
 ]

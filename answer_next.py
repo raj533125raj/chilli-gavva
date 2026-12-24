@@ -248,3 +248,33 @@ A('seconds-to-minutes', 'dates', 'Convert Seconds to Minutes and Seconds', 'Divi
   ('Decide: a text to read, or a time to count with.', 'For a time divide by 86400, because a day has so many seconds.', 'Right click, Format cells, Custom, and type [m]:ss or h:mm:ss.'),
   ('If 62 minutes show as 2', 'The format is m:ss. The square brackets in [m]:ss let the minutes go over 60.'), 'Same in all three. The menu for own formats has another name in each.',
   sheet='golf-scorecard', phrase='excel convert seconds to minutes and seconds')
+# ---- list 21
+A('if-cell-contains', 'lookup', 'If a Cell Contains a Word', 'Use =IF(ISNUMBER(SEARCH("tea",A2)),"yes","no").', 'SEARCH does not care about capital letters. FIND does.',
+  'B2 C2', (('Text', 't'), ('Tea?', 't', '=IF(ISNUMBER(SEARCH("tea",A{r})),"yes","no")'), ('Group', 't', '=IF(ISNUMBER(SEARCH("tea",A{r})),"Tea",IF(ISNUMBER(SEARCH("coffee",A{r})),"Coffee","Other"))')),
+  [('Green tea, 100 g', 'yes', 'Tea'), ('Coffee beans', 'no', 'Coffee'), ('TEA cups', 'yes', 'Tea'), ('Sugar', 'no', 'Other')],
+  ('Write the word in quotes.', 'Put your own answers in place of “yes” and “no”.', 'For more words put one IF into the other, as in column C.'),
+  ('If a wrong line says “yes”', '“steam” contains “tea” as well. Look for " tea" with a space, or check the list by eye.'), 'Works the same in all three programs.',
+  say='SEARCH gives the place of the word or an error. ISNUMBER turns this into true or false.', sheet='expense-report', phrase='excel if cell contains specific text')
+A('if-and-or', 'lookup', 'IF With AND and OR Together', 'Put AND or OR into the first part: =IF(AND(B2>=50,OR(C2="yes",D2="yes")),"in","out").', 'AND wants everything to be true, OR is happy with one.',
+  'E2', (('Name', 't'), ('Points', 'n'), ('Paper', 't'), ('Talk', 't'), ('Result', 't', '=IF(AND(B{r}>=50,OR(C{r}="yes",D{r}="yes")),"in","out")')),
+  [('Asha', 72, 'yes', 'no', 'in'), ('Noel', 48, 'yes', 'yes', 'out'), ('Mira', 60, 'no', 'no', 'out'), ('Theo', 50, 'no', 'yes', 'in')],
+  ('Say the rule aloud: at least 50 points, and a paper or a talk.', '“And” becomes AND( , ), “or” becomes OR( , ).', 'Put them into the first part of IF, then the two answers.'),
+  ('If the wrong rows are “in”', 'Look at the brackets. OR must stand inside of AND, or the 50 points are no longer needed.'), 'No difference between the programs.',
+  sheet='gradebook', phrase='excel if and or')
+A('if-blank', 'lookup', 'If a Cell Is Blank, Show Nothing', 'Use =IF(A2="","",A2*B2). The two quotes mean “empty”.', 'You can put a word or a 0 there instead.',
+  'C2', (('Pieces', 'n'), ('Price', 'n'), ('Amount', 'n', '=IF(A{r}="","",A{r}*B{r})'), ('With a word', 't', '=IF(A{r}="","still open","ok")')),
+  [(4, 12, 48, 'ok'), (None, 12, '', 'still open'), (2, 30, 60, 'ok')],
+  ('Test the cell that is sometimes empty.', 'Write what should be shown then: "" or a word.', 'Write the normal formula as the last part.'),
+  ('If a sum below shows #VALUE!', 'It adds with +. An “empty” text cannot be added like that. SUM leaves it out.'), 'Same in all three. ISBLANK(A2) is only true if the cell has no formula in it.',
+  sheet='invoice-template', phrase='excel if blank then blank')
+A('if-date-between', 'dates', 'If a Date Is Between Two Dates', 'Use =IF(AND(A2>=D2,A2<=D3),"yes","no") with the two dates in cells.', 'Pull it down only after you have fixed D2 and D3 with F4.',
+  'B2', (('Date', 'd'), ('In between?', 't')), [('2027-01-19', ('=IF(AND(A2>=D2,A2<=D3),"yes","no")', 'no', 't')), ('2027-02-10', ('=IF(AND(A3>=D2,A3<=D3),"yes","no")', 'yes', 't')), ('2027-02-28', ('=IF(AND(A4>=D2,A4<=D3),"yes","no")', 'yes', 't')), ('2027-03-01', ('=IF(AND(A5>=D2,A5<=D3),"yes","no")', 'no', 't'))],
+  ('Write the first and the last date into two cells.', 'Type the formula. Click on D2 and D3 inside it and press F4, so that they stay when you pull it down.', 'To count the dates use =COUNTIFS(A:A,">="&D2,A:A,"<="&D3).'),
+  ('If every row says “no”', 'The dates in column A are text. Real dates stand on the right side of the cell.'), 'Works the same in all three. On a Mac use Cmd and T if F4 does nothing.',
+  right=((('From and to', 'd'),), [('2027-02-01',), ('2027-02-28',)]), sheet='leave-tracker', phrase='excel if date is between 2 dates')
+A('count-if-not-blank', 'sums', 'Count Cells That Are Not Blank', 'Use =COUNTA(A2:A7). It counts words, numbers and dates.', 'If formulas show an empty text, use =SUMPRODUCT(--(LEN(A2:A7)>0)).',
+  'E2 E3 E4', (('Name', 't'), ('Paid', 'n')), [('Asha', 20), ('Noel', None), (None, None), ('Mira', 20), ('Theo', 15), (None, None)],
+  ('Mark the cells that you want to count.', 'Take COUNTA for all, COUNT for numbers only.', 'With a condition use COUNTIFS and the rule "<>".'),
+  ('If the number is too high', 'Some cells hold a space or a formula with "". They look empty but are not. The formula with LEN leaves out the second kind.'), 'No difference between the programs.',
+  right=((('Question', 't'), ('Count', 'n')), [('Names', ('=COUNTA(A2:A7)', 4, 'n')), ('Longer than nothing', ('=SUMPRODUCT(--(LEN(A2:A7)>0))', 4, 'n')), ('Names that paid', ('=COUNTIFS(A2:A7,"<>",B2:B7,"<>")', 3, 'n'))]),
+  sheet='attendance-sheet', phrase='excel count if not blank')

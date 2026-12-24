@@ -283,6 +283,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel convert seconds to minutes and seconds |  | /spreadsheet-help/seconds-to-minutes/ | https://www.bing.com/osjson.aspx?query=excel%20convert%20seconds%20to%20minutes |
 | excel round to nearest 5 |  | /spreadsheet-help/round-to-nearest-5/ | https://www.bing.com/osjson.aspx?query=excel%20round%20to%20nearest%205 |
 | excel round up to nearest 10 |  | /spreadsheet-help/round-up-to-10/ | https://www.bing.com/osjson.aspx?query=excel%20round%20up%20to%20nearest%2010 |
+| excel if cell contains specific text |  | /spreadsheet-help/if-cell-contains/ | https://www.bing.com/osjson.aspx?query=excel%20if%20cell%20contains |
+| excel if and or |  | /spreadsheet-help/if-and-or/ | https://www.bing.com/osjson.aspx?query=excel%20if%20and%20or |
+| excel if blank then blank |  | /spreadsheet-help/if-blank/ | https://www.bing.com/osjson.aspx?query=excel%20if%20blank%20then |
+| excel if date is between 2 dates |  | /spreadsheet-help/if-date-between/ | https://www.bing.com/osjson.aspx?query=excel%20if%20date%20is |
+| excel count if not blank |  | /spreadsheet-help/count-if-not-blank/ | https://www.bing.com/osjson.aspx?query=excel%20count%20if%20not%20blank |
 
 ## Kept for the endless list
 
