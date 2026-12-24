@@ -1,0 +1,67 @@
+# V2-SHEETS — every free sheet, checked a second time (V2-B-2)
+
+Every formula of the empty page and of the example is calculated by our own small calculator (free_sheets_calc.py), then the main results are compared with plain Python.
+Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
+
+| File | Size (KB) | Formulas on the page | Results compared | Result |
+|---|---|---|---|---|
+| loan-amortization-schedule.xlsx | 13.1 | 363 | 3 | right |
+| net-worth-sheet.xlsx | 6.5 | 16 | 2 | right |
+| rent-payment-tracker.xlsx | 7.6 | 51 | 3 | right |
+| electricity-bill-sheet.xlsx | 10.8 | 39 | 3 | right |
+| fuel-log.xlsx | 8.8 | 83 | 3 | right |
+| trip-expense-split.xlsx | 9.3 | 51 | 3 | right |
+| petty-cash-log.xlsx | 7.7 | 30 | 3 | right |
+| price-comparison.xlsx | 9.8 | 96 | 2 | right |
+| attendance-sheet.xlsx | 12.2 | 104 | 2 | right |
+| weekly-timesheet.xlsx | 7.1 | 32 | 3 | right |
+| invoice-template.xlsx | 6.7 | 18 | 2 | right |
+| inventory-list.xlsx | 9.8 | 87 | 2 | right |
+| stock-count-sheet.xlsx | 8.8 | 59 | 2 | right |
+| expense-report.xlsx | 7.2 | 13 | 3 | right |
+| mileage-log.xlsx | 8.0 | 31 | 2 | right |
+| employee-schedule.xlsx | 8.1 | 44 | 2 | right |
+| price-list.xlsx | 8.9 | 112 | 1 | right |
+| purchase-order.xlsx | 7.4 | 35 | 2 | right |
+| sales-tracker.xlsx | 12.6 | 57 | 2 | right |
+| cash-count-sheet.xlsx | 6.0 | 20 | 2 | right |
+| profit-and-loss.xlsx | 8.6 | 69 | 3 | right |
+| cash-flow-forecast.xlsx | 8.2 | 39 | 1 | right |
+| break-even-analysis.xlsx | 10.8 | 53 | 3 | right |
+| overtime-calculator.xlsx | 7.2 | 43 | 2 | right |
+| commission-calculator.xlsx | 7.9 | 103 | 2 | right |
+| recipe-cost-calculator.xlsx | 7.9 | 44 | 2 | right |
+| project-tracker.xlsx | 8.2 | 30 | 3 | right |
+| gantt-chart.xlsx | 12.1 | 340 | 2 | right |
+| to-do-list.xlsx | 8.0 | 31 | 2 | right |
+| call-log.xlsx | 7.3 | 3 | 2 | right |
+| client-list.xlsx | 8.3 | 55 | 3 | right |
+| visitor-log.xlsx | 7.5 | 29 | 2 | right |
+| equipment-checkout-log.xlsx | 7.6 | 29 | 2 | right |
+| key-log.xlsx | 6.9 | 24 | 2 | right |
+| maintenance-log.xlsx | 8.5 | 52 | 3 | right |
+| leave-tracker.xlsx | 8.3 | 60 | 3 | right |
+| quotation-template.xlsx | 6.7 | 19 | 2 | right |
+| action-item-tracker.xlsx | 8.4 | 80 | 3 | right |
+| gradebook.xlsx | 9.2 | 63 | 2 | right |
+| weighted-grade-calculator.xlsx | 6.2 | 19 | 2 | right |
+| gpa-calculator.xlsx | 7.9 | 43 | 2 | right |
+| class-list.xlsx | 8.7 | 93 | 2 | right |
+| homework-tracker.xlsx | 7.9 | 29 | 3 | right |
+| reading-log.xlsx | 7.6 | 32 | 2 | right |
+| classroom-seating-plan.xlsx | 7.4 | 69 | 2 | right |
+| grocery-list.xlsx | 7.8 | 31 | 2 | right |
+| home-inventory.xlsx | 8.5 | 38 | 2 | right |
+| plant-watering-schedule.xlsx | 8.1 | 50 | 2 | right |
+| car-maintenance-log.xlsx | 7.4 | 10 | 2 | right |
+| freezer-inventory.xlsx | 9.4 | 87 | 2 | right |
+| moving-budget.xlsx | 8.6 | 55 | 2 | right |
+| guest-list.xlsx | 7.9 | 6 | 3 | right |
+| wedding-budget.xlsx | 8.3 | 53 | 2 | right |
+| party-budget.xlsx | 7.1 | 26 | 2 | right |
+| potluck-sign-up.xlsx | 7.0 | 12 | 2 | right |
+| gift-list.xlsx | 7.7 | 30 | 2 | right |
+| travel-itinerary.xlsx | 8.6 | 60 | 2 | right |
+| volunteer-sign-up.xlsx | 7.7 | 39 | 3 | right |
+| league-table.xlsx | 9.8 | 120 | 3 | right |
+| fundraising-tracker.xlsx | 7.2 | 10 | 3 | right |
