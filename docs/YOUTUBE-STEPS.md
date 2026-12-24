@@ -14,6 +14,11 @@ Robot Google lo login avvadu; kinda steps meere cheyali. Emi migilindo eppudaina
 
 Ee moodu values chat lo leda file lo ekkada pettakandi. Aapadaniki: `/youtube off`.
 
+## Modata okka test video (U4-E)
+- `/youtube on` ante modata **okka** video matrame veltundi. 24 gantala tarvata adi andariki kanipistondo ledo robot login lekunda chustundi.
+- Public ayithe: robot adugutundi, malli `/youtube on` ante roju 1 video. Lock ayithe: robot upload OFF, meere upload cheyali (`/week on`).
+- Malli try cheyali ante: `/youtube test`. Nijamaina account tho ikkada inka check cheyaledu.
+
 ## Telusukovalsinavi
 - Google rule: check cheyani kotha API project nundi upload ayina videos **Private** ga undipovachu. Public cheyadaniki Google audit kavali
   (https://support.google.com/youtube/contact/yt_api_form). Anduke `/shorts` tho meere share cheyadam ippudu easy.

@@ -77,8 +77,20 @@ def handle(text, ctx):
     db = ctx.get('db_path')
     word = (match[1] if match else '') or 'status'
     word = word.lower()
+    if word == 'test':                                       # after a locked test: try one more video
+        auto_state = youtube_upload.test_state(db).get('state')
+        if auto_state == 'wait':
+            return {'text': youtube_upload.status_text(db)}
+        youtube_upload.auto.put(youtube_upload.TEST, {}, db)
+        word = 'on'
     if word == 'on':
+        if youtube_upload.test_state(db).get('state') in ('locked', 'wait'):
+            return {'text': youtube_upload.status_text(db)}
         youtube_upload.set_on(True, db)
+        if youtube_upload.test_state(db).get('state') != 'public':
+            extra = '' if youtube_upload.configured() else '\nSetup inka ledu: docs/YOUTUBE-STEPS.md (okkasari).'
+            return {'text': 'YouTube auto ON ✅ modata okka test video matrame veltundi; 24 gantala tarvata public ga undo ledo cheptanu.' + extra
+                    + '\nNext: /youtube off (undo)'}
         extra = '' if youtube_upload.configured() else '\nSetup inka ledu: docs/YOUTUBE-STEPS.md (okkasari).'
         return {'text': 'YouTube auto ON ✅ ready video rojuki 1 upload chestanu.' + extra + '\nNext: /youtube off (undo)'}
     if word == 'off':

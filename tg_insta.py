@@ -9,9 +9,9 @@ import tempfile
 from pathlib import Path
 
 COMMANDS = [{'cmd': '/insta', 'category': 'Posts', 'words': ['insta'],
-             'help_en': '/insta N - 5 Instagram pictures + caption for product N (you post them by hand)',
-             'help_te': '/insta 12 - Pack 12 ki 5 Instagram pictures + caption; meere post cheyali'}]
-TEXT = re.compile(r'/?insta(?:@\w+)?(?:\s+#?(\d{1,9}))?', re.I)
+             'help_en': '/insta week - 7 ready Instagram sets; /insta N - 5 pictures + caption for product N (you post them by hand)',
+             'help_te': '/insta week - 7 rojula Instagram sets; /insta 12 - Pack 12 ki 5 pictures + caption'}]
+TEXT = re.compile(r'/?insta(?:@\w+)?(?:\s+(week|#?\d{1,9}))?', re.I)
 SIZE = (1080, 1350)
 
 
@@ -76,7 +76,14 @@ def handle(text, ctx):
         return None
     if not match[1]:
         return {'text': 'Instagram ki 5 pictures + caption chestanu; meere post cheyali.\nNext: /insta 12 (mee Pack number)'}
-    aid = int(match[1])
+    if match[1].lower() == 'week':                           # U4-F-1: the next seven of thirty sets
+        import social_sets
+        sent, left = social_sets.send_week(ctx)
+        if not sent:
+            return {'text': ('30 sets anni pampanu.' if not left else 'Sets pampadam kudaraledu.') + '\nNext: /insta 12 (mee Pack number)'}
+        return {'text': f'{len(sent)} Instagram sets paina unnayi ✅ (okkoti 5 pictures + caption); inka {left} migilayi.\n'
+                        'Rojuki okati: pictures save → Instagram → + → Post; caption copy.\nNext: /insta week (vachhe vaaram)'}
+    aid = int(match[1].lstrip('#'))
     with tempfile.TemporaryDirectory() as folder:
         try:
             paths, caption = build(aid, folder, ctx.get('db_path'), ctx.get('products_dir'))

@@ -108,6 +108,50 @@ class Client:
         return video_id
 
 
+TEST = 'youtube_test'        # U4-E: {'state': 'wait' | 'public' | 'locked', 'id': video id, 'at': ISO time, 'aid': product}
+TEST_HOURS = 24
+LOOK_URL = 'https://www.youtube.com/oembed?format=json&url='
+
+
+def test_state(db_path=None):
+    row = auto.get(TEST, {}, db_path)
+    return row if isinstance(row, dict) else {}
+
+
+def look(video_id, opener=None):
+    """'public' | 'locked' | '' (no clear answer). Asks YouTube's public embed address like any visitor: no login, no extra permission."""
+    page = 'https://www.youtube.com/watch?v=' + urllib.parse.quote(str(video_id), safe='')
+    try:
+        with (opener or urllib.request.urlopen)(urllib.request.Request(LOOK_URL + urllib.parse.quote(page, safe='')), timeout=20) as response:
+            return 'public' if isinstance(json.load(response), dict) else ''
+    except urllib.error.HTTPError as exc:
+        code = exc.code
+        exc.close()
+        return 'locked' if code in (401, 403, 404) else ''
+    except (OSError, ValueError):
+        return ''
+
+
+def check_test(db_path=None, now=None, opener=None):
+    """Once per robot run: 24 hours after the ONE test video, is it public? The daily upload then waits for the owner's own yes."""
+    row = test_state(db_path)
+    if row.get('state') != 'wait' or (opener is None and auto.guardrails._TEST_DATABASE is not None):
+        return ''
+    now = now or dt.datetime.now(dt.timezone.utc)
+    if now - dt.datetime.fromisoformat(row['at']) < dt.timedelta(hours=TEST_HOURS):
+        return ''
+    found = look(row['id'], opener)
+    if not found:
+        return ''
+    auto.put(TEST, dict(row, state=found), db_path)
+    set_on(False, db_path)
+    import message_diet
+    text = ('YouTube test video andariki kanipistondi ✅ Ippudu roju upload ON cheyochu.\nNext: /youtube on' if found == 'public' else
+            'YouTube test video ni public ga chupinchadam ledu; robot upload OFF. Videos meere upload cheyandi.\nNext: /week on')
+    message_diet.enqueue(text, db_path, now, group='post')
+    return found
+
+
 def _schema(conn):
     conn.execute('CREATE TABLE IF NOT EXISTS youtube_uploads (aid INTEGER PRIMARY KEY, day TEXT NOT NULL, '
                  'state TEXT NOT NULL, video_id TEXT)')
@@ -169,6 +213,8 @@ def upload_short(aid, video, title, db_path=None, now=None, env=None, client=Non
         return 'done', 'uploaded ' + str(old[1])
     if old and old[0] in ('working', 'uncertain'):
         return 'skipped', 'mundu upload confirm kaaledu; repeat cheyanu'
+    if test_state(db_path).get('state') == 'locked':
+        return 'skipped', 'YouTube test video public kaadu; meere upload cheyandi'
     sample = gumroad_samples.lead_link(int(aid), db_path)
     row = tg_listed.get_listed(int(aid), db_path)
     if not row:
@@ -186,6 +232,8 @@ def upload_short(aid, video, title, db_path=None, now=None, env=None, client=Non
         conn.execute('BEGIN IMMEDIATE')
         if conn.execute('SELECT COUNT(*) FROM youtube_uploads WHERE day=?', (auto.local_day(now),)).fetchone()[0] >= DAILY:
             return 'skipped', 'ee roju 1 YouTube upload ayyindi'
+        if test_state(db_path).get('state') == 'wait':
+            return 'skipped', 'YouTube test video check avvali (24 gantalu)'
         conn.execute("INSERT OR REPLACE INTO youtube_uploads VALUES(?,?,'working',NULL)", (int(aid), auto.local_day(now)))
     client = client or Client(env['YOUTUBE_CLIENT_ID'], env['YOUTUBE_CLIENT_SECRET'], env['YOUTUBE_REFRESH_TOKEN'])
     try:
@@ -197,6 +245,12 @@ def upload_short(aid, video, title, db_path=None, now=None, env=None, client=Non
     with auto.connect(db_path) as conn:
         conn.execute("UPDATE youtube_uploads SET state='uploaded',video_id=? WHERE aid=?", (video_id, int(aid)))
     import message_diet
+    if test_state(db_path).get('state') != 'public':         # the first upload is the test: nothing more until it was read back
+        at = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
+        auto.put(TEST, {'state': 'wait', 'id': video_id, 'at': at, 'aid': int(aid)}, db_path)
+        message_diet.enqueue(f'YouTube ki okka test video pampanu. {TEST_HOURS} gantala tarvata public ga undo ledo chusta.\n'
+                             f'https://youtube.com/shorts/{video_id}\nNext: /youtube', db_path, now, group='post')
+        return 'done', 'uploaded ' + video_id
     message_diet.enqueue(f'YouTube Short upload chesanu ✅ Pack #{aid}\nhttps://youtube.com/shorts/{video_id}\nNext: /youtube',
                          db_path, now, group='post')
     return 'done', 'uploaded ' + video_id
@@ -221,10 +275,17 @@ def status_text(db_path=None, env=None):
     """/youtube status: ON or OFF and exactly one missing thing (at most 5 lines, one Next)."""
     kind, name = missing(db_path, env)
     head = 'YouTube: ' + ('ON' if is_on(db_path) else 'OFF') + f'; rojuki max {DAILY} upload.'
+    test = test_state(db_path).get('state')
+    if test == 'locked':
+        return head + '\nTest video public ga ledu, anduke robot upload cheyadu. Videos meere upload cheyandi.\nNext: /week on'
+    if test == 'wait':
+        return head + f'\nTest video vellindi; {TEST_HOURS} gantala tarvata public ga undo ledo chustanu. Appati varaku inka upload ledu.\nNext: repu /youtube status'
     if kind == 'secret':
         left = SECRETS.index(name) + 1
         return (head + f'\nOkkati kavali ({left}/{len(SECRETS)}): GitHub Secret ' + name + '\n' + STEPS[name]
                 + '\nChat lo pampakandi; GitHub Secrets lo matrame (docs/YOUTUBE-STEPS.md).\nNext: add chesaka /youtube status')
+    if kind == 'switch' and test == 'public':
+        return head + '\nTest video public ga undi ✅. Roju upload ON cheyochu.\nNext: /youtube on'
     if kind == 'switch':
         return head + '\nSetup ready ✅. Okkati migilindi: ON cheyadam.\nNext: /youtube on'
-    return head + '\nAnni ready ✅; kotha video unte robot upload chestundi.\nNext: /youtube off (aapali ante)'
+    return head + '\nAnni ready ✅; ' + ('kotha video unte robot upload chestundi.' if test == 'public' else 'modata okka test video matrame veltundi.') + '\nNext: /youtube off (aapali ante)'

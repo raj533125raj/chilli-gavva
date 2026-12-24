@@ -75,12 +75,38 @@ def build(aid, folder, db_path=None, products_dir=None, now=None, env=None, runn
     day = dt.date.fromisoformat(auto.local_day(now))
     script = short_scripts.for_topic(title, day, used, facts) or short_scripts.for_link(url, facts)
     sample = bool(gumroad_samples.lead_link(int(aid), db_path))
+    if runner is None:                                       # U4-A: the product's own sheet fills itself (real ffmpeg only)
+        made = _filling(pack, folder, title, script, env)
+        if made:
+            return made, video_caption(made, script, url, aid, db_path, now), (script or {}).get('key', '')
     options = {} if runner is None else {'runner': runner}
     result = short_video.make(pack, folder, sample, env=env, script=script, **options)
     import gumroad_offers
     offer = gumroad_offers.mention(int(aid), db_path, now)   # T5-I-1: only while the code really runs
     caption = short_video.caption_text(result['texts'], script, result['title'], url + ('\n' + offer if offer else ''))
     return result, caption, (script or {}).get('key', '')
+
+
+def _filling(pack, folder, title, script, env=None):
+    """The "it fills itself" video from the pack's own workbook, or None: no video tool, or no workbook that can be shown."""
+    import sell_ready
+    import short_kinds
+    from tools import short_video
+    ffmpeg = short_video.ffmpeg_path(env)
+    if not ffmpeg:
+        return None
+    clip = short_kinds.for_pack(pack, title, (script or {}).get('hook', ''))
+    if clip is None or any(sell_ready.check_money_text(t) for t in clip.texts()):
+        return None
+    video = short_kinds.encode(clip, Path(folder) / short_video.VIDEO_FILE, ffmpeg)
+    return dict(video=str(video), frames=[], texts=clip.texts()[:-1], title=short_video.short_title(title), total=clip.seconds, reason='', kind='sheet')
+
+
+def video_caption(made, script, url, aid, db_path=None, now=None):
+    import gumroad_offers
+    from tools import short_video
+    offer = gumroad_offers.mention(int(aid), db_path, now)
+    return short_video.caption_text(made['texts'], script, made['title'], 'The entries are made up.\n' + url + ('\n' + offer if offer else ''))
 
 
 def _senders(ctx=None):
@@ -123,6 +149,9 @@ def due(db_path=None, now=None):
     if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now):
         return False
     if auto.get(WANTED, None, db_path):
+        return True
+    import social_week                                       # U4-C: the weekly pack needs the same tool
+    if auto.get(social_week.WANTED, None, db_path) or social_week.due(db_path, now):
         return True
     if not is_on(db_path):
         return False
