@@ -450,3 +450,30 @@ A('header-and-footer', 'printing', 'Header and Footer on Every Page', 'Choose In
   ('Choose Insert, Header & Footer, and click into the left, middle or right box.', 'Type, for example, Page &P of &N.', 'Go back with View, Normal.'),
   ('If a & does not print', 'It starts a code. Type && for one real sign, as in “Hart && Field”.'), 'LibreOffice: Insert, Headers and footers. Google Sheets: File, Print, Headers & footers.',
   sheet='client-list', phrase='excel print header and footer on every page')
+# ---- list 28
+A('wrap-text', 'lists', 'Wrap Text in a Cell', 'Click “Wrap text” on the Home tab, or press Alt, H, W one after the other.', 'If the row stays too low, double click on the line below its row number.',
+  '', (('Task', 't'), ('Note', 't')), [('Order material', 'Ask for two offers and\ncompare the delivery days'), ('Photos', 'Morning light, white wall\nand one picture by hand')],
+  ('Mark the cells and click “Wrap text”.', 'Set the width of the column first, then the height of the row.', 'For a break at a place you choose press Alt and Enter.'),
+  ('If the row does not grow', 'Its height was set by hand, or the cell is merged. Use “AutoFit row height”; merged cells never grow by themselves.'), 'Google Sheets: Format, Wrapping, Wrap. LibreOffice: Format, Align text, Wrap text.',
+  sheet='action-item-tracker', phrase='excel wrap text')
+A('merge-cells', 'lists', 'Merge Cells Without Losing Text', 'The merge button keeps only the first cell. Join the text first: =A2&" "&B2.', 'For a heading over a table better use “Center across selection”.',
+  'C2', (('First', 't'), ('Last', 't'), ('Together', 't', '=A{r}&" "&B{r}')), [('Rosa', 'Field', 'Rosa Field'), ('Noel', 'Hart', 'Noel Hart'), ('Mira', 'Stone', 'Mira Stone')],
+  ('Write the joined text into a new column.', 'Copy it and paste it as values.', 'Now you can delete the two old columns.'),
+  ('If sorting no longer works', 'Merged cells are in the way. Mark the table and choose “Unmerge cells”.'), '“Center across selection” stands in Excel under Format cells, Alignment. Google Sheets and LibreOffice only have merging.',
+  sheet='guest-list', phrase='excel merge cells without losing data')
+A('copy-formula-down', 'lists', 'Copy a Formula Down the Whole Column', 'Double click on the small square at the lower right corner of the cell.', 'It fills down to the last row of the column beside it.',
+  'C2', (('Pieces', 'n'), ('Price', 'n'), ('Amount', 'n', '=A{r}*B{r}')), [(8, 40, 320), (16, 3.5, 56), (3, 28, 84), (50, 1.2, 60)],
+  ('Type the formula into the first row.', 'Click on the cell and double click on the square.', 'For a part only, mark the cells and press Ctrl and D.'),
+  ('If it stops too early', 'There is an empty cell in the column beside it. Mark the range by hand and press Ctrl and D.'), 'The double click works in all three. Google Sheets may also offer to fill the column for you.',
+  say='A2 becomes A3, then A4. If a cell must stay the same, press F4 on it, and it gets dollar signs.', sheet='invoice-template', phrase='excel copy formula down column')
+A('date-format', 'dates', 'Change the Date Format', 'Right click, Format cells, Custom, and type for example dd/mm/yyyy or d mmm yyyy.', 'The date itself stays the same, only the look changes.',
+  'B2 C2 D2', (('Date', 'd'), ('dd/mm/yyyy', 't', '=TEXT(A{r},"dd/mm/yyyy")'), ('d mmm yyyy', 't', '=TEXT(A{r},"d mmm yyyy")'), ('yyyy-mm', 't', '=TEXT(A{r},"yyyy-mm")')),
+  [('2027-01-19', '19/01/2027', '19 Jan 2027', '2027-01'), ('2027-12-05', '05/12/2027', '5 Dec 2027', '2027-12')],
+  ('Mark the cells and open Format cells.', 'Choose “Custom” and type the pattern.', 'In a sentence use TEXT: ="Until "&TEXT(A2,"d mmm yyyy").'),
+  ('If the look does not change', 'The cell holds text, not a date. Convert it first with Data, Text to columns, Date.'), 'The letters are the same in English versions. In other languages the program may want other letters, such as T for day in German.',
+  sheet='content-calendar', phrase='excel date format')
+A('progress-bar', 'lists', 'Progress Bar in a Cell', 'Mark the percent cells and choose Conditional formatting, Data bars.', 'With a formula: =REPT("█",ROUND(B2*10,0)) draws up to ten blocks.',
+  'C2', (('Task', 't'), ('Done', 'p'), ('Bar', 't', '=REPT("█",ROUND(B{r}*10,0))&REPT("░",10-ROUND(B{r}*10,0))')), [('Plan', 1.0, '██████████'), ('Build', 0.6, '██████░░░░'), ('Test', 0.25, '███░░░░░░░'), ('Photos', 0, '░░░░░░░░░░')],
+  ('Write the percent into one column.', 'Copy the formula into the next one.', 'Give the bar a colour with the normal font colour.'),
+  ('If data bars are all full', 'The longest bar is 100% only if you say so. Open the rule and set the smallest value to 0 and the largest to 1.'), 'Data bars exist in Excel and LibreOffice, not in Google Sheets. The formula works in all three.',
+  sheet='project-tracker', phrase='excel progress bar in cell')

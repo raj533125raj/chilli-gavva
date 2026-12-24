@@ -11484,6 +11484,30 @@
   "least": 44
  },
  {
+  "id": "ans-wrap-text-1",
+  "page": "spreadsheet-help/wrap-text",
+  "board": "small-business",
+  "season": false,
+  "headline": "Wrap Text in a Cell",
+  "title": "Wrap Text in a Cell: short spreadsheet answer",
+  "description": "Click “Wrap text” on the Home tab, or press Alt, H, W one after the other. If the row stays too low, double click on the line below its row number. Mark the cells and click “Wrap text”. The page has a small table and a sample file to download.",
+  "bytes": 71309,
+  "mark": "f3744f5b4953",
+  "least": 44
+ },
+ {
+  "id": "ans-wrap-text-2",
+  "page": "spreadsheet-help/wrap-text",
+  "board": "small-business",
+  "season": false,
+  "headline": "If the row does not grow",
+  "title": "Wrap Text in a Cell, step by step in a spreadsheet",
+  "description": "Mark the cells and click “Wrap text”. Set the width of the column first, then the height of the row. For a break at a place you choose press Alt and Enter. If the row does not grow: Its height was set by hand, or the cell is merged. Use “AutoFit row height”; merged cells never grow by themselves. Free answer with a sample file.",
+  "bytes": 90066,
+  "mark": "7ebb522c99b7",
+  "least": 44
+ },
+ {
   "id": "ans-text-between-1",
   "page": "spreadsheet-help/text-between",
   "board": "small-business",
@@ -11580,6 +11604,30 @@
   "least": 48
  },
  {
+  "id": "ans-merge-cells-1",
+  "page": "spreadsheet-help/merge-cells",
+  "board": "small-business",
+  "season": false,
+  "headline": "Merge Cells Without Losing Text",
+  "title": "Merge Cells Without Losing Text: short spreadsheet answer",
+  "description": "The merge button keeps only the first cell. Join the text first: =A2&\" \"&B2. For a heading over a table better use “Center across selection”. Write the joined text into a new column. The page has a small table and a sample file to download.",
+  "bytes": 85371,
+  "mark": "968d08ed4d08",
+  "least": 44
+ },
+ {
+  "id": "ans-merge-cells-2",
+  "page": "spreadsheet-help/merge-cells",
+  "board": "small-business",
+  "season": false,
+  "headline": "If sorting no longer works",
+  "title": "Merge Cells Without Losing Text, step by step in a spreadsheet",
+  "description": "Write the joined text into a new column. Copy it and paste it as values. Now you can delete the two old columns. If sorting no longer works: Merged cells are in the way. Mark the table and choose “Unmerge cells”. Free answer with a sample file.",
+  "bytes": 88039,
+  "mark": "856da602e0af",
+  "least": 48
+ },
+ {
   "id": "ans-capitalize-first-letter-1",
   "page": "spreadsheet-help/capitalize-first-letter",
   "board": "small-business",
@@ -11649,6 +11697,30 @@
   "description": "Write the start, the rate as a percent and the years. Copy the formula that fits your bank: monthly or yearly. The interest alone is the result minus the start. If the result is huge: The rate is written as 4 and not as 4%. Type the percent sign. Free answer with a sample file.",
   "bytes": 86643,
   "mark": "5e171f1b8e35",
+  "least": 44
+ },
+ {
+  "id": "ans-copy-formula-down-1",
+  "page": "spreadsheet-help/copy-formula-down",
+  "board": "small-business",
+  "season": false,
+  "headline": "Copy a Formula Down the Whole Column",
+  "title": "Copy a Formula Down the Whole Column: short spreadsheet answer",
+  "description": "Double click on the small square at the lower right corner of the cell. It fills down to the last row of the column beside it. A2 becomes A3, then A4. Type the formula into the first row. The page has a small table and a sample file to download.",
+  "bytes": 82728,
+  "mark": "01e26eb4662f",
+  "least": 44
+ },
+ {
+  "id": "ans-copy-formula-down-2",
+  "page": "spreadsheet-help/copy-formula-down",
+  "board": "small-business",
+  "season": false,
+  "headline": "If it stops too early",
+  "title": "Copy a Formula Down the Whole Column, step by step in a spreadsheet",
+  "description": "Type the formula into the first row. Click on the cell and double click on the square. For a part only, mark the cells and press Ctrl and D. If it stops too early: There is an empty cell in the column beside it. Mark the range by hand and press Ctrl and D. Free answer with a sample file.",
+  "bytes": 88968,
+  "mark": "2bada653dea0",
   "least": 44
  },
  {
@@ -11722,6 +11794,30 @@
   "bytes": 89776,
   "mark": "4795f74a80ec",
   "least": 48
+ },
+ {
+  "id": "ans-progress-bar-1",
+  "page": "spreadsheet-help/progress-bar",
+  "board": "small-business",
+  "season": false,
+  "headline": "Progress Bar in a Cell",
+  "title": "Progress Bar in a Cell: short spreadsheet answer",
+  "description": "Mark the percent cells and choose Conditional formatting, Data bars. With a formula: =REPT(\"█\",ROUND(B2*10,0)) draws up to ten blocks. Write the percent into one column. The page has a small table and a sample file to download.",
+  "bytes": 90174,
+  "mark": "449ead08bc41",
+  "least": 48
+ },
+ {
+  "id": "ans-progress-bar-2",
+  "page": "spreadsheet-help/progress-bar",
+  "board": "small-business",
+  "season": false,
+  "headline": "If data bars are all full",
+  "title": "Progress Bar in a Cell, step by step in a spreadsheet",
+  "description": "Write the percent into one column. Copy the formula into the next one. Give the bar a colour with the normal font colour. If data bars are all full: The longest bar is 100% only if you say so. Open the rule and set the smallest value to 0 and the largest to 1. Free answer with a sample file.",
+  "bytes": 92074,
+  "mark": "d2e32f7ab5da",
+  "least": 44
  },
  {
   "id": "ans-add-text-to-number-1",
@@ -12177,6 +12273,30 @@
   "description": "Type the formula next to the number. Choose the step in the second part. Use CEILING for prices or packs that must not be too small. If you see #NUM!: The number is negative and the step is positive. Give both the same sign: =MROUND(A2,-5). Free answer with a sample file.",
   "bytes": 90954,
   "mark": "604e36e9ca57",
+  "least": 44
+ },
+ {
+  "id": "ans-date-format-1",
+  "page": "spreadsheet-help/date-format",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Change the Date Format",
+  "title": "Change the Date Format: short spreadsheet answer",
+  "description": "Right click, Format cells, Custom, and type for example dd/mm/yyyy or d mmm yyyy. The date itself stays the same, only the look changes. Mark the cells and open Format cells. The page has a small table and a sample file to download.",
+  "bytes": 84938,
+  "mark": "218c57e7d9d5",
+  "least": 44
+ },
+ {
+  "id": "ans-date-format-2",
+  "page": "spreadsheet-help/date-format",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If the look does not change",
+  "title": "Change the Date Format, step by step in a spreadsheet",
+  "description": "Mark the cells and open Format cells. Choose “Custom” and type the pattern. In a sentence use TEXT: =\"Until \"&TEXT(A2,\"d mmm yyyy\"). If the look does not change: The cell holds text, not a date. Convert it first with Data, Text to columns, Date. Free answer with a sample file.",
+  "bytes": 87948,
+  "mark": "e2f1e313d15c",
   "least": 44
  },
  {

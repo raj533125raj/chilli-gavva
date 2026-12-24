@@ -318,6 +318,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel center print area on page |  | /spreadsheet-help/center-on-page/ | https://www.bing.com/osjson.aspx?query=excel%20center%20on%20page%20when%20printing |
 | excel histogram |  | /spreadsheet-help/histogram/ | https://www.bing.com/osjson.aspx?query=excel%20histogram |
 | excel print header and footer on every page |  | /spreadsheet-help/header-and-footer/ | https://www.bing.com/osjson.aspx?query=excel%20print%20header |
+| excel wrap text |  | /spreadsheet-help/wrap-text/ | https://www.bing.com/osjson.aspx?query=excel%20wrap%20text |
+| excel merge cells without losing data |  | /spreadsheet-help/merge-cells/ | https://www.bing.com/osjson.aspx?query=excel%20merge%20cells |
+| excel copy formula down column |  | /spreadsheet-help/copy-formula-down/ | https://www.bing.com/osjson.aspx?query=excel%20copy%20formula%20down |
+| excel progress bar in cell |  | /spreadsheet-help/progress-bar/ | https://www.bing.com/osjson.aspx?query=excel%20progress%20bar%20in%20cell |
+| excel date format |  | /spreadsheet-help/date-format/ | https://www.bing.com/osjson.aspx?query=excel%20date%20format |
 
 ## Kept for the endless list
 
