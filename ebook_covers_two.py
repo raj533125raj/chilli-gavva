@@ -124,6 +124,91 @@ def _hundred(p, b, ink, hot):
     p.fill(x + w - 1.4, y - 1.4, 2.8, 2.8, "#ffffff")
 
 
+def _beds(p, b, ink, hot):
+    """Three rows in the earth, each with a label stick; the notebook of the garden is the soil."""
+    p.fill(-5, -5, 110, 21, "#5a3b28")
+    p.fill(-5, 13.5, 110, 2.5, "#7a5338")
+    def leaf(x, y, turn, long, colour, fat=.32):
+        p.poly(spin(curve((x, y), (x - long * fat, y + long * .5), (x, y + long)) + curve((x, y + long), (x + long * fat, y + long * .5), (x, y)), x, y, turn), colour)
+    for turn, long in ((-58, 20), (-30, 27), (0, 31), (30, 27), (58, 20)):      # lettuce
+        leaf(18, 15, turn, long, "#7cc36a", .42)
+    p.path([(50, 15), (50, 56)], "#2f7a46", 1.8)                               # bean with red flowers
+    for y, side in ((23, 1), (31, -1), (39, 1), (47, -1)):
+        leaf(50, y, -62 * side, 15, "#4f9d58", .4)
+    for x, y in ((45.4, 41), (55, 51), (50, 58)):
+        p.disc(x, y, 3.4, hot)
+        p.disc(x, y, 1.3, "#ffd166")
+    p.poly(curve((73, 15), (72, 4), (80, -4)) + curve((80, -4), (88, 4), (87, 15)), hot)   # carrot, in the earth and above it
+    for turn in (-32, -11, 11, 32):
+        leaf(80, 14, turn, 29, "#4f9d58", .16)
+    for x, n in ((33.5, 3), (65, 2), (93, 3)):
+        p.fill(x - .8, 9, 1.6, 14, "#e9d8b4")
+        p.soft(x - 5, 21, 10, 9, 1, "#ffffff")
+        for i in range(n):
+            p.fill(x - 3.4, 27 - i * 2.4, 6.8 - i * 1.6, .9, ink)
+
+
+def _kitchen(p, b, ink, hot):
+    """A kitchen table that is a school in the morning: book, pencil, apple, mug, under a lamp."""
+    p.path([(50, 76), (50, 72)], "#ffffff", 1)
+    p.poly([(43, 72), (57, 72), (65, 60), (35, 60)], hot)
+    p.poly(curve((44, 60), (50, 54), (56, 60)), "#ffe7a8")
+    p.fill(4, 20, 92, 5, "#ffffff")
+    for x in (12, 83):
+        p.fill(x, -5, 5, 25, "#ffffff")
+    p.poly([(50, 27), (50, 44), (28, 47), (28, 30)], "#ffffff")                 # open book, standing towards us
+    p.poly([(50, 27), (50, 44), (72, 47), (72, 30)], "#eef3ea")
+    p.path([(50, 26.6), (50, 44)], ink, .9)
+    for i in range(4):
+        p.path([(32, 42.6 - i * 3.3), (46.5, 40.6 - i * 3.3)], ink, .9)
+    p.poly([(56, 33), (67, 34.4), (61.5, 42)], hot)
+    p.fill(28, 25, 44, 2, ink)
+    p.disc(83, 31, 6, "#d9523c")                                               # apple
+    p.disc(80.6, 31.6, 5.4, "#d9523c")
+    p.path([(82, 36), (83.4, 40)], "#7a4a2a", 1.2)
+    p.poly(curve((83.2, 38), (87, 42), (90, 39)) + curve((90, 39), (87, 36.6), (83.2, 38)), "#8fce7b")
+    p.soft(9, 25, 12, 13, 1.6, "#ffd166")                                      # mug with pencils
+    for x, top, colour in ((11.4, 49, hot), (14.6, 53, "#ffffff"), (17.6, 47, "#8fce7b")):
+        p.fill(x - 1.1, 38, 2.2, top - 38, colour)
+        p.poly([(x - 1.1, top), (x + 1.1, top), (x, top + 3)], "#f3d9b8")
+
+
+def _lamp_book(p, b, ink, hot):
+    """An open book under the moon, with a bookmark; its pages are hills."""
+    p.disc(74, 58, 12, "#ffe7a8")
+    p.disc(79, 61, 10.5, "#3a2f5b")
+    for x, y, r in ((16, 66, 1), (32, 55, .8), (52, 64, 1.1), (45, 49, .7), (90, 40, .9), (12, 46, .7)):
+        p.disc(x, y, r, "#ffffff")
+    for lift, colour in ((0, hot), (3, "#ffffff"), (5, "#eadfcf"), (7, "#ffffff")):
+        p.poly([(50, 9 + lift)] + curve((50, 9 + lift), (30, 18 + lift), (6, 12 + lift)) + curve((6, 30 + lift), (30, 38 + lift), (50, 29 + lift)), colour)
+        p.poly([(50, 9 + lift)] + curve((50, 9 + lift), (70, 18 + lift), (94, 12 + lift)) + curve((94, 30 + lift), (70, 38 + lift), (50, 29 + lift)), colour)
+    p.path([(50, 16), (50, 36)], ink, .9)
+    for i in range(4):
+        y = 34 - i * 4.4
+        p.path(curve((12, y), (30, y + 4), (45, y - 1.6)), "#b9ac9a", .9)
+        if i != 1:
+            p.path(curve((55, y - 1.6), (70, y + 4), (88, y)), "#b9ac9a", .9)
+    p.poly([(60, 34), (65, 35.2), (65, 8), (62.5, 11), (60, 7.4)], hot)
+
+
+def _letters(p, b, ink, hot):
+    """Three envelopes; the open one shows a letter whose first line is already written."""
+    def envelope(x, y, w, h, colour, flap):
+        p.fill(x, y, w, h, colour)
+        p.poly([(x, y + h), (x + w, y + h), (x + w / 2, y + h * .42)], flap)
+        p.path([(x, y + h), (x + w / 2, y + h * .42), (x + w, y + h)], ink, .9)
+    envelope(50, 36, 42, 26, "#ffffff", "#e8eef2")
+    envelope(6, 30, 42, 26, "#ffd166", "#f2b93c")
+    p.fill(25, 14, 54, 47, "#ffffff")
+    p.path([(25, 14), (25, 61), (79, 61), (79, 14)], ink, .9)
+    p.fill(30, 52, 20, 3.4, hot)
+    for i, w in enumerate((43, 39, 43, 28)):
+        p.fill(30, 45 - i * 4.4, w, 1.6, "#9fb0ba")
+    x, y, w, h = 19, 3, 66, 30
+    p.poly([(x, y), (x + w, y), (x + w, y + h), (x + w / 2, y + 10), (x, y + h)], hot)
+    p.path([(x, y + h), (x + w / 2, y + 10), (x + w, y + h)], "#ffffff", 1.2)
+
+
 # key: (paper colour, words, accent, picture, title lines, sub colour); the lines are the real title of the book
 ART = {
     "first-flat": ("#2d4a7c", "#ffffff", "#ff8a5b", _key, (("Your First", 18), ("Flat", 27, "#ffd166")), "#d5dff0"),
@@ -133,4 +218,8 @@ ART = {
     "side-job-records": ("#1d3b3f", "#ffffff", "#f29b38", _clock, (("Side Job", 21, "#ffc27a"), ("Records", 21)), "#cfe0e1"),
     "one-big-thing": ("#b23a48", "#ffffff", "#2b8a9e", _jar, (("One", 22), ("Big Thing", 18.5, "#ffd98a")), "#f8d9dc"),
     "spreadsheet-exercises": ("#23304f", "#ffffff", "#3fa58c", _hundred, (("100", 25, "#ffd166"), ("Spreadsheet", 15), ("Exercises", 17.5)), "#d3dcee"),
+    "garden-notes": ("#dcebc9", "#234a2c", "#e2603f", _beds, (("A Garden", 20.5), ("in Notes", 22, "#c2472b")), "#3f5f44"),
+    "teaching-at-home": ("#35608a", "#ffffff", "#f2934a", _kitchen, (("School at the", 13.4), ("Kitchen", 19.5, "#ffd98a"), ("Table", 19.5)), "#d6e4f1"),
+    "reading-more": ("#3a2f5b", "#ffffff", "#e8705f", _lamp_book, (("Read", 27, "#ffd98a"), ("More Books", 17.6)), "#ddd6ee"),
+    "work-letters": ("#7fb8b0", "#17383b", "#d1495b", _letters, (("60 Letters", 18.4, "#9c2338"), ("for Work", 21)), "#1f4a4d"),
 }
