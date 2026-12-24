@@ -79,7 +79,14 @@ def dance(t):
             'Free seats': sum(max(0, b['Seats'] - sum(s['Batch'] == b['Batch'] for s in t('Students'))) for b in t('Batches')), 'Share of the teachers this month': share}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance}
+def daycare(t):
+    late = [{**r, 'Amount': (r['Minutes Late'] + 29) // 30 * 50, 'Paid': 0} for r in t('Late Fetching')]
+    owes = who_owes(t('Children'), 'Child', dt.date(2026, 4, 1), t('Fees'), extras=late)
+    return {'Children': len(owes), 'Children noted today': sum(r['Date'] == DAY for r in t('Day Notes')), 'Things still to bring': sum(r.get('Brought') != 'Yes' for r in t('Things To Bring')),
+            'Fees this month': month(t('Fees'), 'Date', 'Amount'), 'Fees still to come': sum(max(0, b) for b in owes.values()), 'Late fetching this month': month(t('Late Fetching'), 'Date')}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
