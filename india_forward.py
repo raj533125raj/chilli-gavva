@@ -34,18 +34,28 @@ PEOPLE = {
         'hi': 'नमस्ते! घर का खर्च, किराया, स्कूल फ़ीस और त्योहार एक पेज पर देखने के लिए एक मुफ़्त Excel फ़ाइल है। हिंदी में है।\n{link}\nफ़ोन पर भी खुलती है।',
         'en': 'Hello! Here is a free Excel file for the home: daily spending, rent, school fees and festivals on one page, in Telugu, Hindi and English.\n{link}\nIt also opens on a phone.'}),
 }
+CALENDAR = ('Everybody, for the new year', 'calendar-2027', {
+    'te': 'నమస్తే! 2027 భారత్ క్యాలెండర్, ప్రభుత్వ సెలవులతో, తెలుగులో ఉచితంగా ఉంది. ప్రింట్ చేసి ఇంట్లో లేదా షాప్‌లో పెట్టుకోవచ్చు.\n{link}\nమీ రాష్ట్ర సెలవులు వేరుగా ఉండవచ్చు, అవి రాసుకోండి.',
+    'hi': 'नमस्ते! सरकारी छुट्टियों के साथ 2027 का भारत कैलेंडर हिंदी में मुफ़्त है। प्रिंट करके घर या दुकान में लगाएँ।\n{link}\nआपके राज्य की छुट्टियाँ अलग हो सकती हैं, उन्हें लिख लें।',
+    'en': 'Hello! Here is a free India 2027 calendar with the public holidays, in English, Hindi and Telugu. Print it for your home or shop.\n{link}\nYour state may have other holidays: write them in.'})
 RULES = ('Mimmalni telisina vaallaki, groups ki matrame pampandi.', 'Oka group ki oke message. Rendo sari pampakandi.', 'Evaraina "vaddu" ante akkade aapandi, sorry cheppandi.',
          'Group admin rules mundu chudandi.', 'Vaalla peru, phone number robot ki pampakandi.')
 
 
+def row_of(person):
+    return CALENDAR if person == 'calendar' else PEOPLE[person]
+
+
 def link(person, base):
-    return f"{base.rstrip('/')}/india/{PEOPLE[person][1]}/"
+    return f"{base.rstrip('/')}/india/{row_of(person)[1]}/"
 
 
 def text(person, language, url):
-    return PEOPLE[person][2][language].format(link=url)
+    return row_of(person)[2][language].format(link=url)
 
 
 def picture(person, language):
     """The square picture; the English text goes with the Telugu one."""
+    if person == 'calendar':
+        return FORWARD.parent / 'india-calendar-2027.jpg'
     return FORWARD / f"{person}-{'te' if language == 'en' else language}.jpg"
