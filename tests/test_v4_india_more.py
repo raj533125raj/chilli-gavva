@@ -153,7 +153,14 @@ def gym(t):
             'Fees this month': month(t('Memberships'), 'Date', 'Paid'), 'Fees still to come': total(t('Memberships'), 'Price') - total(t('Memberships'), 'Paid'), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym}
+def driving(t):
+    ahead = [(s['Test Day'] - DAY).days for s in t('Students') if not s.get('Test Result')]
+    papers = [(c[name] - DAY).days for c in t('Cars') for name in ('Insurance Until', 'Smoke Paper Until')]
+    return {'Lessons today': sum(r['Date'] == DAY for r in t('Lessons')), 'Tests in the next 14 days': sum(0 <= d <= 14 for d in ahead), 'Car papers that end in 30 days': sum(d <= 30 for d in papers),
+            'Fees this month': month(t('Payments'), 'Date', 'Amount'), 'Fees still to come': total(t('Students'), 'Fee') - total(t('Payments'), 'Amount'), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
