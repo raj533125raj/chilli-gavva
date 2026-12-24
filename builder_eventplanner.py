@@ -237,8 +237,8 @@ def normalize_event_spec(spec: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "palette": pal_key,
         "event_date": parsed_date,
         "event_date_str": event_date_str,
-        "venue": str(raw.get("venue") or "[VENUE NAME / LOCATION]").strip(),
-        "hosts": str(raw.get("hosts") or "[HOST / COUPLE / CELEBRANT]").strip(),
+        "venue": str(raw.get("venue") or "_________________________").strip(),
+        "hosts": str(raw.get("hosts") or "_________________________").strip(),
         "custom_notes": str(raw.get("notes") or "").strip(),
     }
 
@@ -324,6 +324,7 @@ class EventPlannerPdfBuilder:
         # cover page keeps its frame clear
         self.pdf = pdf_design.Pdf(self.page_size_name, style=style,
                                   footer=f"{self.spec['title']} · {self.page_size_name} · for personal use")
+        self.pdf.style = dict(self.pdf.style, page=None) if self.pdf.style else None      # white paper costs no ink
         self.pdf.footer_from = 1  # X23: every printable page carries its real page number.
         self.w, self.h = self.pdf.w, self.pdf.h
         self.margin = 42.0
@@ -426,7 +427,7 @@ class EventPlannerPdfBuilder:
         # Subtitle / Event Type & Edition
         y -= 8
         event_label = self.spec["event_type"].replace("_", " ").title()
-        self.pdf.text_center(self.w / 2.0, y, f"Master Organizing Guide & Keepsake Workbook for {event_label}", size=11, bold=False, color=self.c_muted)
+        self.pdf.text_center(self.w / 2.0, y, f"Everything for your {event_label.lower()} in one place", size=11, bold=False, color=self.c_muted)
 
         # Decorative ornament line
         y -= 25
@@ -465,7 +466,7 @@ class EventPlannerPdfBuilder:
             ("02. Countdown Checklist (12 Mo → 1 Day)", "Phase-by-phase actionable milestones"),
             ("03. Guest List & RSVP Tracker", "Name, count, RSVP confirmation & dietary"),
             ("04. Vendor Contacts & Services Directory", "Clean blank directories for all event partners"),
-            ("05. Master Budget Planning Worksheet", "Itemized categories, planned vs actual (no money)"),
+            ("05. Master Budget Planning Worksheet", "Itemized categories, planned and actual"),
             ("06. Seating Chart & Table Grid Layout", "Table numbers, guest seats & arrangement"),
             ("07. Master Day-of Schedule & Timeline", "Hour-by-hour order of events with lead roles"),
             ("08. Packing & Emergency Essentials", "Checklists for personal, attire & venue kits"),
@@ -489,7 +490,7 @@ class EventPlannerPdfBuilder:
         y = self._draw_page_header("Event Vision & Planning Foundation", "Section 01", "Vision & Setup")
 
         # 1. Vision & Concept Box
-        self.pdf.text(self.margin, y, "1. EVENT CONCEPT & VIBE", size=10, bold=True, color=self.c_primary)
+        self.pdf.text(self.margin, y, "1. HOW IT SHOULD FEEL", size=10, bold=True, color=self.c_primary)
         y -= 14
         self.pdf.round_rect(self.margin, y - 55, self.content_w, 55, 4, fill=self.c_bg_soft, stroke=self.c_line, width=0.5)
         self.pdf.text(self.margin + 12, y - 20, "Theme / Aesthetic: ___________________________________________________________", size=9, color=self.c_muted)
@@ -501,7 +502,7 @@ class EventPlannerPdfBuilder:
         # Left column: Venue & Logistics
         self.pdf.text(self.margin, y, "2. VENUE & LOGISTICS", size=10, bold=True, color=self.c_primary)
         # Right column: Key Point of Contacts
-        self.pdf.text(self.margin + col_w + 20, y, "3. KEY EVENT LEADS & VIPs", size=10, bold=True, color=self.c_primary)
+        self.pdf.text(self.margin + col_w + 20, y, "3. WHO LEADS WHAT", size=10, bold=True, color=self.c_primary)
         y -= 14
 
         # Draw left and right boxes
@@ -527,11 +528,11 @@ class EventPlannerPdfBuilder:
         rx = self.margin + col_w + 30
         ry = y - 22
         right_fields = [
-            "Master Coordinator: ____________",
-            "Primary Host Lead: _____________",
-            "Transport / Logistics: _________",
-            "VIP Hospitality Lead: __________",
-            "Vendor Liaison: ________________",
+            "Runs the day: _________________",
+            "Host: __________________________",
+            "Rides and parking: _____________",
+            "Looks after guests: ___________",
+            "Talks to suppliers: ____________",
         ]
         for rf in right_fields:
             self.pdf.text(rx, ry, rf, size=8.5, color=self.c_dark)
@@ -647,8 +648,8 @@ class EventPlannerPdfBuilder:
         columns = [
             ("Category / Service", 110),
             ("Vendor Company & Contact Person", 150),
-            ("Phone / Mobile (Blank)", 90),
-            ("Email Address (Blank)", self.content_w - (110 + 150 + 90 + 64)),
+            ("Phone", 90),
+            ("E-mail", self.content_w - (110 + 150 + 90 + 64)),
             ("Status", 64),
         ]
 
@@ -689,11 +690,11 @@ class EventPlannerPdfBuilder:
         Blank lines only for owner's handwritten numbers.
         """
         self.pdf.new_page()
-        y = self._draw_page_header("Master Event Budget Worksheet", "Zero-Currency Columns Only", "Budget")
+        y = self._draw_page_header("Master Event Budget Worksheet", "Planned and actual", "Budget")
 
         # Instruction Note emphasizing personal use & manual entry
         self.pdf.round_rect(self.margin, y - 24, self.content_w, 24, 4, fill=self.c_bg_soft, stroke=self.c_line, width=0.5)
-        self.pdf.text(self.margin + 10, y - 16, "INSTRUCTION: Enter your own estimated and actual figures manually in your local currency.", size=8, bold=True, color=self.c_primary)
+        self.pdf.text(self.margin + 10, y - 16, "Write what you planned and what it really was, in your own currency.", size=8, bold=True, color=self.c_primary)
         y -= 34
 
         col_cat = 120
@@ -837,7 +838,7 @@ class EventPlannerPdfBuilder:
             ("01:00 PM", "Core Ceremony & Rituals start"),
             ("02:30 PM", "Ceremony concludes & congratulations"),
             ("03:00 PM", "Luncheon / Refreshment service begins"),
-            ("05:00 PM", "Evening reset / Rest break for VIPs"),
+            ("05:00 PM", "Evening reset / Rest break for the family"),
             ("06:30 PM", "Evening reception / Celebrations start"),
             ("07:30 PM", "Speeches, performances & cake cutting"),
             ("08:30 PM", "Dinner banquet served"),
@@ -1115,7 +1116,9 @@ class EventPlannerPdfBuilder:
             "keywords": "event planner, wedding planner, printable, rsvp, schedule, checklist",
             "creator": "Chilli Gavva event planner builder",
         }
-        self.pdf.save(str(out_f), title=self.spec["title"], meta=meta)
+        import planner_kinds
+        style = self.theme["slug"] if self.theme is not None else planner_kinds.accent_style("#%02x%02x%02x" % tuple(self.palette["primary"]))
+        self.files = planner_kinds.finish(self.pdf, out_f, self.spec["title"], "wedding" if self.spec["event_type"] == "wedding" else "event", style, meta)
         return pages_rendered
 
 
@@ -1178,7 +1181,7 @@ def render_cover_image(out_path: Union[str, Path], spec: Dict[str, Any]) -> None
         "12-Mo Countdown",
         "Guest List & RSVP",
         "Vendor Directory",
-        "Zero-Currency Budget",
+        "Budget",
         "Seating Grid",
         "Day-of Schedule",
     ]
@@ -1293,7 +1296,7 @@ def render_preview_image(out_path: Union[str, Path], spec: Dict[str, Any], previ
             "col_right_items": [
                 "✔ Hour-by-hour order of events from setup to send-off",
                 "✔ Dedicated Muhurtham / Auspicious ceremony slot",
-                "✔ Clear assignments for coordinators, vendors & VIPs",
+                "✔ Clear assignments for coordinators, vendors & family",
                 "✔ Buffer slots for unforeseen delays & transit times",
                 "✔ Printable format ready for clipboard & binder use",
             ],
@@ -1321,7 +1324,7 @@ def render_preview_image(out_path: Union[str, Path], spec: Dict[str, Any], previ
         },
         3: {
             "badge": "PAGE SPOTLIGHT · SECTION 03",
-            "title": "Zero-Currency Budget & Vendor Contacts",
+            "title": "Budget & Vendor Contacts",
             "desc": "Manage finances with clean blank lines, zero preset amounts, and a full vendor directory.",
             "col_left_title": "Master Budget Worksheet:",
             "col_left_items": [
@@ -1417,7 +1420,7 @@ This printable event planning system is designed to provide complete peace of mi
 2. **Countdown Checklist (12 Months → 1 Day)**: Phased milestones ensuring no deadline is missed.
 3. **Guest List & RSVP Tracker**: Track headcount, RSVP status, dietary needs, and table allocation.
 4. **Vendor Contacts Directory**: Clean blank directories to record venue, catering, decor, and photo leads.
-5. **Master Budget Worksheet (Zero-Currency)**: Structured blank lines with columns for Item, Planned, and Actual. Write your own numbers in your home currency.
+5. **Master Budget Worksheet**: Structured blank lines with columns for Item, Planned, and Actual. Write your own numbers in your home currency.
 6. **Seating Chart & Grid Layout**: 6-table diagram cards to arrange family and friends effortlessly.
 7. **Day-of Master Schedule**: Detailed hour-by-hour program with key coordinator roles.
    *(Indian Edition includes dedicated Auspicious Muhurtham time slot).*
@@ -1426,16 +1429,18 @@ This printable event planning system is designed to provide complete peace of mi
 10. **Gift Tracker & Registry Log**: Record gifts received and celebrate generous family and friends.
 11. **Thank-You Note Tracker**: Keep gratitude on track post-event with easy delivery status marks.
 12. **Notes & Vision Sketches**: Freeform grid and lined space for mood boards and ideas.
+13. **More pages**: a guide page, a filled example, and pages for guests, food, the room, helpers, costs and the time after. A second contents page leads to each of them.
 
 ---
 
-## How to Print and Use (Tenglish Guidance)
+## How to Print and Use
 
 - **Print Scale**: Print PDFs at **100% scale** (Actual Size / Do not fit). Do not scale or shrink.
 - **Paper Choice**: 100-120 GSM bright white paper recommended for durability and clean pen writing.
 - **Binder Filing**: Three-hole or two-hole punch the left margin for ring binder storage, or clip onto a clipboard for day-of coordination.
-- **Digital Annotation**: GoodNotes, Notability, or any PDF annotation app lo direct ga open chesi Apple Pencil / stylus tho fill cheyochu.
-- **Budget Entry**: Budget sheet lo columns matrame unnay (Item, Planned, Actual). Me local currency lo amounts enter cheskondi.
+- **On a tablet**: Open the PDF in any app that can write on PDF files and fill it in with a pen.
+- **Budget**: The budget pages have empty columns (item, planned, actual). Write your own numbers in your own currency.
+- **Ink saving**: The files with ink-saving in the name have the same pages without coloured areas.
 
 ---
 
@@ -1484,11 +1489,11 @@ def build(spec: Optional[Dict[str, Any]] = None, out_dir: Optional[Union[str, Pa
     pdf_spec = dict(norm, theme=spec.get("theme")) if spec.get("theme") else norm   # CCC-8: keep the pack theme
     builder_a4 = EventPlannerPdfBuilder(pdf_spec, page_size_name="A4")
     builder_a4.build_pdf(out_path / a4_filename)
-    created_files.append(a4_filename)
+    created_files.extend(builder_a4.files)
 
     builder_letter = EventPlannerPdfBuilder(pdf_spec, page_size_name="Letter")
     builder_letter.build_pdf(out_path / letter_filename)
-    created_files.append(letter_filename)
+    created_files.extend(builder_letter.files)
 
     # 2. Build Cover & Preview PNGs (if Pillow available)
     if HAS_PILLOW:
