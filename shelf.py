@@ -76,8 +76,9 @@ def first(db_path=None, products_dir=None, now=None):
         topic = 'bundle' if row['aid'] in bundles else row['topic']
         (more if topic in seen else new).append(row)
         seen.add(topic)
+    front = auto.get('shelf_front', [], db_path) or []             # what was really sold, and its neighbours (money_card)
     # a second pack of a topic with a picture still comes before a new topic that is only a grey box
-    return sorted(new + more, key=lambda r: r['picture'] is False)[:COUNT]
+    return sorted(new + more, key=lambda r: (r['aid'] not in front, front.index(r['aid']) if r['aid'] in front else 0, r['picture'] is False))[:COUNT]
 
 
 def public_rows(db_path=None, products_dir=None, now=None):
