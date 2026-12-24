@@ -29,7 +29,7 @@ PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('january_k
          # 24 Dec jobs, each used as soon as its file exists: U2 custom work, U5 partners
          ('custom_page', 'made-for-you'), ('partner_page', 'partners'),
          # 24 Dec, second round: V1 apps, V2 templates and spreadsheet answers, V3 books, V4 India
-         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('which_pages', 'which'), ('book_pages', 'books'),
+         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('which_pages', 'which'), ('es_pages', 'es'), ('book_pages', 'books'),
          ('india_pages', 'india'))
 # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
 TOPICS = {
@@ -360,6 +360,8 @@ def after_render(site, models, base, db_path=None, products=None):
     try:   # U3-G: three ways on from every page
         import page_links
         page_links.apply(site, base)
+        import es_pages
+        es_pages.headings(site)
     except (OSError, ValueError, KeyError) as exc:
         LOG.warning('next links skipped: %s: %s', type(exc).__name__, str(exc)[:120])
     import site_finish

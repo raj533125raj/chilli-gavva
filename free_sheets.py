@@ -154,7 +154,7 @@ class Layout:
         if rights:
             self.widths += [2.5] + [max(b['columns'][i]['width'] for b in rights if i < len(b['columns'])) for i in range(max(len(b['columns']) for b in rights))]
         full = len(self.widths) - 1
-        self.span(1, 0, full, self.sheet['title'] + (' - example' if self.filled else ''),
+        self.span(1, 0, full, self.sheet['title'] + ((' - ejemplo' if self.sheet.get('lang') == 'es' else ' - example') if self.filled else ''),
                   style=self.style(size=16, bold=True, ink='FFFFFF', fill=self.accent, border=False))
         self.heights[1] = 30
         self.span(2, 0, full, self.sheet['hint'], style=self.style(size=10, italic=True, ink=SOFT, border=False, wrap=True))
@@ -437,7 +437,7 @@ def is_wide(sheet):
 
 
 def layouts(sheet):
-    return [(sheet['tab'], Layout(sheet, False)), ('Example', Layout(sheet, True))]
+    return [(sheet['tab'], Layout(sheet, False)), ('Ejemplo' if sheet.get('lang') == 'es' else 'Example', Layout(sheet, True))]
 
 
 def write(sheet, target, today=dt.date(2027, 1, 20)):
@@ -464,6 +464,9 @@ def _pack(sheet, tabs, target, values, wide):
     files, extra, number = {}, '', 0
     for i, (name, tab) in enumerate(tabs):
         files[f'xl/worksheets/sheet{i + 1}.xml'] = _sheet_xml(tab, styles, values.get(name, {}), accent, sheet['long'], wide, i, bool(tab.charts))
+        if sheet.get('lang') == 'es':
+            files[f'xl/worksheets/sheet{i + 1}.xml'] = files[f'xl/worksheets/sheet{i + 1}.xml'].replace(
+                'Free sheet from Chilli Gavva, for personal use', 'Hoja gratis de Chilli Gavva, para uso personal').replace('Page &amp;P of', 'Página &amp;P de')
         if tab.charts:
             import sheet_polish as look
             anchors, links = [], []

@@ -206,6 +206,31 @@ def which(only=()):
     print(sum(f.stat().st_size for f in out.iterdir()), 'bytes', len(list(out.iterdir())), 'pictures')
 
 
+def spanish(only=()):
+    """The Spanish editions: file, picture and share picture, with the names of the months in Spanish."""
+    import es_pages
+    out, english = ROOT / 'site_assets' / es_pages.MAIN, _shown
+
+    def shown(value, xf, book):
+        text, right = english(value, xf, book)
+        return (es_pages._say(dict(r.split('=') for r in es_pages.COMMON.split('|')), text[:3], False) + text[3:] if int(xf.get('numFmtId', 0)) in (174, 175) else text), right
+    for i in es_pages.load():
+        if only and i['slug'] not in only:
+            continue
+        sheet, folder = es_pages.translate(i), out / i['slug']
+        folder.mkdir(parents=True, exist_ok=True)
+        raw, target = io.BytesIO(), folder / (i['slug'] + '.xlsx')
+        fs.write(sheet, raw)
+        if not target.is_file() or target.read_bytes() != raw.getvalue():
+            target.write_bytes(raw.getvalue())
+        with mock.patch.dict(globals(), _shown=shown):
+            drawn = sheet_picture_of(target, sheet, tab='Ejemplo')
+        save(drawn, folder / 'picture.jpg', width=1000, limit=70 * 1024)
+        share_picture(drawn, i['title'], 'Plantilla de Excel gratis, con ejemplo', fs.GROUPS[sheet['group']][1], folder)
+        (folder / 'card.jpg').unlink()
+        print(i['slug'], target.stat().st_size)
+
+
 def table(_rest=()):
     """docs/V2-SHEETS.md: file, size, formulas and the result of the second calculation."""
     sys.path.insert(0, str(ROOT / 'tests'))

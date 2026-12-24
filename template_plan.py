@@ -7,7 +7,7 @@ import datetime as dt
 
 PER_DAY = 10
 STATE_KEY = 'v2_pages_online'
-TURN = ('sheet', 'answer', 'sheet', 'answer', 'letter', 'sheet', 'answer', 'which', 'answer')      # a mixed day
+TURN = ('sheet', 'answer', 'sheet', 'answer', 'letter', 'sheet', 'answer', 'which', 'answer', 'es')      # a mixed day
 # Phrases with strong pages in front of them (docs/V2-PHRASES.md, no "yes" under Easy): they wait until the easy ones are out.
 HARD = set('''loan-amortization-schedule invoice-template weekly-timesheet inventory-list expense-report gantt-chart to-do-list project-tracker
 profit-and-loss purchase-order gpa-calculator attendance-sheet wedding-budget mileage-log sales-tracker notice-to-vacate-letter reference-letter
@@ -27,7 +27,7 @@ def _part(name):
 def waiting_line():
     """Every page of the plan in the order it goes online. A shelf or topic page comes with its first pages, never empty."""
     import free_sheets
-    lists = {'sheet': ['templates/' + s['slug'] for s in free_sheets.load()], 'letter': [], 'answer': [], 'which': []}
+    lists = {'sheet': ['templates/' + s['slug'] for s in free_sheets.load()], 'letter': [], 'answer': [], 'which': [], 'es': []}
     hard = {'templates/' + s for s in HARD}
     docs, answers = _part('free_docs'), _part('answer_pages')
     if docs:
@@ -35,6 +35,9 @@ def waiting_line():
     which = _part('which_pages')
     if which:
         lists['which'] = ['which/' + i['slug'] for i in which.load()]
+    spanish = _part('es_pages')
+    if spanish:
+        lists['es'] = ['es/' + i['slug'] for i in spanish.load()]
     topics = {}
     if answers:
         rows = answers.load()

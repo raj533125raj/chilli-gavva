@@ -46,6 +46,9 @@ def text(online=()):
     help_rows = [a for a in answer_pages.load() if 'spreadsheet-help/' + a['slug'] in online]
     if help_rows:
         out += ['## Short spreadsheet answers', ''] + [f'- [{a["title"]}]({SITE}/spreadsheet-help/{a["slug"]}/)' for a in help_rows] + ['']
+    import es_pages
+    out += ['## Plantillas en español', '', 'Las mismas hojas con todo en español: títulos, menús y ejemplo.', '']
+    out += [f'- [{i["title"]}](../site_assets/es/{i["slug"]}/{i["slug"]}.xlsx?raw=true): {i["page"]["line"]}' for i in es_pages.load()] + ['']
     out += ['## Open them in Google Sheets', '', 'Download the file, open Google Drive, and drag the file into the window. Then open it with Google Sheets.', '',
             '## Licence', '', 'Use the files for yourself, your family, your class, your club or your own small business. You may change them and print them as often as you like. '
             'Please do not sell them and do not upload them somewhere else as your own; a link to this page is welcome.', '',
