@@ -278,3 +278,33 @@ A('count-if-not-blank', 'sums', 'Count Cells That Are Not Blank', 'Use =COUNTA(A
   ('If the number is too high', 'Some cells hold a space or a formula with "". They look empty but are not. The formula with LEN leaves out the second kind.'), 'No difference between the programs.',
   right=((('Question', 't'), ('Count', 'n')), [('Names', ('=COUNTA(A2:A7)', 4, 'n')), ('Longer than nothing', ('=SUMPRODUCT(--(LEN(A2:A7)>0))', 4, 'n')), ('Names that paid', ('=COUNTIFS(A2:A7,"<>",B2:B7,"<>")', 3, 'n'))]),
   sheet='attendance-sheet', phrase='excel count if not blank')
+# ---- list 22
+A('count-characters', 'text', 'Count Characters in a Cell', 'Use =LEN(A2). It counts letters, numbers, signs and spaces.', 'For one letter only: =LEN(A2)-LEN(SUBSTITUTE(A2,"a","")).',
+  'B2 C2 D2', (('Text', 't'), ('All', 'n', '=LEN(A{r})'), ('Without spaces', 'n', '=LEN(SUBSTITUTE(A{r}," ",""))'), ('Only “a”', 'n', '=LEN(A{r})-LEN(SUBSTITUTE(A{r},"a",""))')),
+  [('Oak shelf', 9, 8, 1), ('Banana', 6, 6, 3), ('Harbor Lane 4', 13, 11, 2)],
+  ('Type the formula next to the text.', 'For a whole list add everything up: =SUMPRODUCT(LEN(A2:A4)).', 'For a limit show a word: =IF(LEN(A2)>40,"too long","ok").'),
+  ('If the number is higher than expected', 'There are spaces at the end. =LEN(TRIM(A2)) counts without them.'), 'Works the same in all three programs.',
+  say='SUBSTITUTE takes out all “a”. What is missing afterwards is the number of them.', sheet='content-calendar', phrase='excel count characters in cell')
+A('count-words', 'text', 'Count Words in a Cell', 'Count the spaces and add 1: =LEN(TRIM(A2))-LEN(SUBSTITUTE(TRIM(A2)," ",""))+1.', 'For empty cells put IF(A2="",0, … ) around it.',
+  'B2', (('Text', 't'), ('Words', 'n', '=IF(TRIM(A{r})="",0,LEN(TRIM(A{r}))-LEN(SUBSTITUTE(TRIM(A{r})," ",""))+1)')),
+  [('Oak shelf with two brackets', 5), ('Lamp', 1), ('  Open  on Sunday ', 3), (None, 0)],
+  ('Copy the formula and pull it down.', 'TRIM takes away spaces at both ends and double ones inside.', 'Add up the column for the whole list.'),
+  ('If a line break stands in the cell', 'It is not a space and is not counted. Change it first: SUBSTITUTE(A2,CHAR(10)," ").'), 'Works in all three. Google Sheets has a shorter way: =COUNTA(SPLIT(A2," ")).',
+  sheet='book-list', phrase='excel count words in cell')
+A('count-checkboxes', 'lists', 'Count Ticked Checkboxes', 'Use =COUNTIF(B2:B6,TRUE). A ticked box is TRUE, an empty one FALSE.', 'The share that is done: =COUNTIF(B2:B6,TRUE)/COUNTA(A2:A6).',
+  'E2 E3', (('Task', 't'), ('Done', 't')), [('Order material', True), ('Call the vendor', True), ('Build the frame', False), ('Photos', False), ('Send the bill', True)],
+  ('Insert the boxes: in Google Sheets with Insert, Checkbox; in Microsoft 365 with Insert, Checkbox too.', 'Type the formula with the cells of the boxes.', 'Give the second result the percent format.'),
+  ('If the answer is 0', 'Older boxes from the Developer menu float above the cells. Right click, Format control, and link each one to a cell first.'), 'LibreOffice has no box inside a cell. There use a menu with “yes” and “no”, and count =COUNTIF(B2:B6,"yes").',
+  right=((('Question', 't'), ('Answer', 'n')), [('Ticked', ('=COUNTIF(B2:B6,TRUE)', 3, 'n')), ('Share', ('=COUNTIF(B2:B6,TRUE)/COUNTA(A2:A6)', '60.0%', 'p')), ('Open', ('=COUNTIF(B2:B6,FALSE)', 2, 'n'))]),
+  say='The sample file holds TRUE and FALSE. That is what a box writes into its cell.', sheet='to-do-list', phrase='how to count checkboxes in excel')
+A('sum-every-other-row', 'sums', 'Sum Every Other Row', 'Use =SUMPRODUCT((MOD(ROW(B2:B7),2)=0)*B2:B7) for even rows, and =1 for odd ones.', 'For every third row write 3 instead of 2.',
+  'E2 E3', (('What', 't'), ('Amount', 'n')), [('Plan', 100), ('Real', 90), ('Plan', 80), ('Real', 95), ('Plan', 60), ('Real', 50)],
+  ('Look at the row number of the first cell you want.', 'Even number: take =0. Odd number: take =1.', 'If the rows have a name, SUMIF is easier and safer.'),
+  ('If the sum changes after you insert a row', 'All rows below move by one, so even becomes odd. SUMIF with a word in column A does not have this problem.'), 'Works the same in all three programs.',
+  right=((('Rows', 't'), ('Sum', 'n')), [('Even (2, 4, 6)', ('=SUMPRODUCT((MOD(ROW(B2:B7),2)=0)*B2:B7)', 240, 'n')), ('Odd (3, 5, 7)', ('=SUMPRODUCT((MOD(ROW(B2:B7),2)=1)*B2:B7)', 235, 'n')), ('Safer', ('=SUMIF(A2:A7,"Plan",B2:B7)', 240, 'n'))]),
+  sheet='job-costing-sheet', phrase='excel sum every other row')
+A('sum-multiple-sheets', 'sums', 'Sum the Same Cell on Several Sheets', 'Use =SUM(Jan:Mar!B5). It adds B5 of every tab from Jan to Mar.', 'The tabs must stand next to each other, and all tables must look the same.',
+  'B2', (('What', 't'), ('Sum', 'n')), [('Both months', ("=Jan!B4+Feb!B4", 330, 'n'))],
+  ('Click into the cell for the result and type =SUM(', 'Click on the first tab, hold Shift and click on the last one, then click on the cell.', 'Close the bracket and press Enter.'),
+  ('If a month is missing in the sum', 'Its tab stands outside of the first and the last one. Move it in between.'), 'Google Sheets does not know Jan:Mar. Write =Jan!B4+Feb!B4 there, as in this example; it works everywhere.',
+  tab2=[('Jan', (('What', 't'), ('Amount', 'n')), [('Tea', 90), ('Coffee', 60), ('Sum', ('=SUM(B2:B3)', 150, 'n'))]), ('Feb', (('What', 't'), ('Amount', 'n')), [('Tea', 110), ('Coffee', 70), ('Sum', ('=SUM(B2:B3)', 180, 'n'))])], sheet='cash-flow-forecast', phrase='excel sum multiple sheets')

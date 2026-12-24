@@ -288,6 +288,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel if blank then blank |  | /spreadsheet-help/if-blank/ | https://www.bing.com/osjson.aspx?query=excel%20if%20blank%20then |
 | excel if date is between 2 dates |  | /spreadsheet-help/if-date-between/ | https://www.bing.com/osjson.aspx?query=excel%20if%20date%20is |
 | excel count if not blank |  | /spreadsheet-help/count-if-not-blank/ | https://www.bing.com/osjson.aspx?query=excel%20count%20if%20not%20blank |
+| how to count checkboxes in excel |  | /spreadsheet-help/count-checkboxes/ | https://www.bing.com/osjson.aspx?query=how%20to%20count%20checkboxes%20in |
+| excel count characters in cell |  | /spreadsheet-help/count-characters/ | https://www.bing.com/osjson.aspx?query=excel%20count%20characters |
+| excel count words in cell |  | /spreadsheet-help/count-words/ | https://www.bing.com/osjson.aspx?query=excel%20count%20words%20in%20cell |
+| excel sum every other row |  | /spreadsheet-help/sum-every-other-row/ | https://www.bing.com/osjson.aspx?query=excel%20sum%20every%20other%20row |
+| excel sum multiple sheets |  | /spreadsheet-help/sum-multiple-sheets/ | https://www.bing.com/osjson.aspx?query=excel%20sum%20multiple%20sheets |
 
 ## Kept for the endless list
 

@@ -10764,6 +10764,54 @@
   "least": 48
  },
  {
+  "id": "ans-count-checkboxes-1",
+  "page": "spreadsheet-help/count-checkboxes",
+  "board": "small-business",
+  "season": false,
+  "headline": "Count Ticked Checkboxes",
+  "title": "Count Ticked Checkboxes: short spreadsheet answer",
+  "description": "Use =COUNTIF(B2:B6,TRUE). A ticked box is TRUE, an empty one FALSE. The share that is done: =COUNTIF(B2:B6,TRUE)/COUNTA(A2:A6). The sample file holds TRUE and FALSE. That is what a box writes into its cell. The page has a small table and a sample file to download.",
+  "bytes": 86425,
+  "mark": "c7380a6ee1a7",
+  "least": 44
+ },
+ {
+  "id": "ans-count-checkboxes-2",
+  "page": "spreadsheet-help/count-checkboxes",
+  "board": "small-business",
+  "season": false,
+  "headline": "If the answer is 0",
+  "title": "Count Ticked Checkboxes, step by step in a spreadsheet",
+  "description": "Type the formula with the cells of the boxes. Give the second result the percent format. If the answer is 0: Older boxes from the Developer menu float above the cells. Right click, Format control, and link each one to a cell first. Free answer with a sample file.",
+  "bytes": 86110,
+  "mark": "44ec317f6638",
+  "least": 44
+ },
+ {
+  "id": "ans-count-characters-1",
+  "page": "spreadsheet-help/count-characters",
+  "board": "small-business",
+  "season": false,
+  "headline": "Count Characters in a Cell",
+  "title": "Count Characters in a Cell: short spreadsheet answer",
+  "description": "Use =LEN(A2). It counts letters, numbers, signs and spaces. For one letter only: =LEN(A2)-LEN(SUBSTITUTE(A2,\"a\",\"\")). SUBSTITUTE takes out all “a”. What is missing afterwards is the number of them. Type the formula next to the text. The page has a small table and a sample file to download.",
+  "bytes": 88138,
+  "mark": "a8b875022721",
+  "least": 48
+ },
+ {
+  "id": "ans-count-characters-2",
+  "page": "spreadsheet-help/count-characters",
+  "board": "small-business",
+  "season": false,
+  "headline": "If the number is higher than expected",
+  "title": "Count Characters in a Cell, step by step in a spreadsheet",
+  "description": "Type the formula next to the text. For a whole list add everything up: =SUMPRODUCT(LEN(A2:A4)). For a limit show a word: =IF(LEN(A2)>40,\"too long\",\"ok\"). If the number is higher than expected: There are spaces at the end. =LEN(TRIM(A2)) counts without them. Free answer with a sample file.",
+  "bytes": 84196,
+  "mark": "1fad75894f5a",
+  "least": 44
+ },
+ {
   "id": "ans-quarter-from-date-1",
   "page": "spreadsheet-help/quarter-from-date",
   "board": "study-habits",
@@ -10833,6 +10881,30 @@
   "description": "Write the word in quotes. Put your own answers in place of “yes” and “no”. For more words put one IF into the other, as in column C. If a wrong line says “yes”: “steam” contains “tea” as well. Look for \" tea\" with a space, or check the list by eye. Free answer with a sample file.",
   "bytes": 89426,
   "mark": "3d654767c0b1",
+  "least": 48
+ },
+ {
+  "id": "ans-count-words-1",
+  "page": "spreadsheet-help/count-words",
+  "board": "small-business",
+  "season": false,
+  "headline": "Count Words in a Cell",
+  "title": "Count Words in a Cell: short spreadsheet answer",
+  "description": "Count the spaces and add 1: =LEN(TRIM(A2))-LEN(SUBSTITUTE(TRIM(A2),\" \",\"\"))+1. For empty cells put IF(A2=\"\",0, … ) around it. Copy the formula and pull it down. The page has a small table and a sample file to download.",
+  "bytes": 91700,
+  "mark": "cc28b8309d63",
+  "least": 44
+ },
+ {
+  "id": "ans-count-words-2",
+  "page": "spreadsheet-help/count-words",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a line break stands in the cell",
+  "title": "Count Words in a Cell, step by step in a spreadsheet",
+  "description": "Copy the formula and pull it down. TRIM takes away spaces at both ends and double ones inside. Add up the column for the whole list. If a line break stands in the cell: It is not a space and is not counted. Change it first: SUBSTITUTE(A2,CHAR(10),\" \"). Free answer with a sample file.",
+  "bytes": 84190,
+  "mark": "0985896c63fe",
   "least": 48
  },
  {
@@ -11601,6 +11673,54 @@
   "description": "Mark the cells that you want to count. Take COUNTA for all, COUNT for numbers only. With a condition use COUNTIFS and the rule \"<>\". If the number is too high: Some cells hold a space or a formula with \"\". They look empty but are not. The formula with LEN leaves out the second kind. Free answer with a sample file.",
   "bytes": 88008,
   "mark": "2a2660a50291",
+  "least": 44
+ },
+ {
+  "id": "ans-sum-every-other-row-1",
+  "page": "spreadsheet-help/sum-every-other-row",
+  "board": "budget",
+  "season": false,
+  "headline": "Sum Every Other Row",
+  "title": "Sum Every Other Row: short spreadsheet answer",
+  "description": "Use =SUMPRODUCT((MOD(ROW(B2:B7),2)=0)*B2:B7) for even rows, and =1 for odd ones. For every third row write 3 instead of 2. Look at the row number of the first cell you want. The page has a small table and a sample file to download.",
+  "bytes": 86114,
+  "mark": "eac0ec8a78fc",
+  "least": 44
+ },
+ {
+  "id": "ans-sum-every-other-row-2",
+  "page": "spreadsheet-help/sum-every-other-row",
+  "board": "budget",
+  "season": false,
+  "headline": "If the sum changes after you insert a row",
+  "title": "Sum Every Other Row, step by step in a spreadsheet",
+  "description": "Look at the row number of the first cell you want. Even number: take =0. Odd number: take =1. If the rows have a name, SUMIF is easier and safer. If the sum changes after you insert a row: All rows below move by one, so even becomes odd. SUMIF with a word in column A does not have this problem. Free answer with a sample file.",
+  "bytes": 87352,
+  "mark": "cdb0ac89c199",
+  "least": 48
+ },
+ {
+  "id": "ans-sum-multiple-sheets-1",
+  "page": "spreadsheet-help/sum-multiple-sheets",
+  "board": "budget",
+  "season": false,
+  "headline": "Sum the Same Cell on Several Sheets",
+  "title": "Sum the Same Cell on Several Sheets: short spreadsheet answer",
+  "description": "Use =SUM(Jan:Mar!B5). It adds B5 of every tab from Jan to Mar. The tabs must stand next to each other, and all tables must look the same. Click into the cell for the result and type =SUM( The page has a small table and a sample file to download.",
+  "bytes": 87791,
+  "mark": "d98d67f707cb",
+  "least": 44
+ },
+ {
+  "id": "ans-sum-multiple-sheets-2",
+  "page": "spreadsheet-help/sum-multiple-sheets",
+  "board": "budget",
+  "season": false,
+  "headline": "If a month is missing in the sum",
+  "title": "Sum the Same Cell on Several Sheets, step by step in a spreadsheet",
+  "description": "Click into the cell for the result and type =SUM( Click on the first tab, hold Shift and click on the last one, then click on the cell. Close the bracket and press Enter. If a month is missing in the sum: Its tab stands outside of the first and the last one. Move it in between. Free answer with a sample file.",
+  "bytes": 86795,
+  "mark": "42c5fb7fbfe6",
   "least": 44
  }
 ]
