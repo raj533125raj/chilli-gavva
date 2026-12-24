@@ -12,11 +12,13 @@ try:
 except ImportError:
     PIL = None
 import book_pages
+import ebook_words
 import money_card
 import second_shelves as s
 import telegram_inbox
 
 NOW = dt.datetime(2026, 12, 24, 10, tzinfo=dt.timezone.utc)
+BOOKS = len(ebook_words.BOOKS)
 PACKS = {"focus sheets": "/none/11-focus", "craft fair": "/none/12-fair", "time block": "/none/10-time"}
 
 
@@ -52,7 +54,7 @@ class Tasks(Desk):
     @unittest.skipUnless(PIL, "Pillow needed")
     def test_a_real_book_folder_from_go_to_live(self):
         said = self.say("/shelves")
-        self.assertIn("Google Play Books 10/0/0", said)
+        self.assertIn(f"Google Play Books {BOOKS}/0/0", said)
         self.assertIn("itch.io 3/0/0", said)
         said = self.say("/shelves go")
         self.assertIn("Google Play Books: A Year of Small Budgets", said)
@@ -65,7 +67,7 @@ class Tasks(Desk):
         self.assertIn("live", said)
         self.assertEqual(s.book_links(self.db), {"small-budgets": {"Google Play Books": "https://play.google.com/store/books/details?id=AbCd_12345"}})
         self.assertEqual(book_pages.shop_links({"db": self.db}, "small-budgets"), s.book_links(self.db)["small-budgets"])
-        self.assertIn("10/0/0", self.say("/shelves").split("Kindle")[1])
+        self.assertIn(f"{BOOKS}/0/0", self.say("/shelves").split("Kindle")[1])
         self.assertEqual(s.task(self.db, NOW)["item"], "calm-job-search")
 
     def test_the_task_stays_the_same_and_the_week_has_a_limit(self):
@@ -133,7 +135,7 @@ class Evening(Desk):
         self.assertEqual(s.evening_line(self.db, NOW), "")
         s.run(self.db, NOW)
         line = s.evening_line(self.db, NOW)
-        self.assertIn("13 titles", line)
+        self.assertIn(f"{BOOKS + len(PACKS)} titles", line)
         self.assertNotIn("\n", line)
         s.mark_reported(self.db)
         s.run(self.db, NOW + dt.timedelta(days=9))
