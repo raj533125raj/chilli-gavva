@@ -1,4 +1,5 @@
 """Offline delivery regressions: real files and encryption only in temp directories."""
+import test_cache  # a pack another test already built is only copied
 import json
 import os
 from pathlib import Path
@@ -65,8 +66,9 @@ class DeliveryTests(unittest.TestCase):
         return fake_spec(prompt, size)
 
     def run_pipeline(self, **kwargs):
-        return pipeline.run_pending(self.db, self.out, self.llm,
-                                    notify_fn=lambda text: self.sent.append(text) or True, **kwargs)
+        with test_cache.through():
+            return pipeline.run_pending(self.db, self.out, self.llm,
+                                        notify_fn=lambda text: self.sent.append(text) or True, **kwargs)
 
     def state(self, aid):
         with pipeline.connect(self.db) as conn:

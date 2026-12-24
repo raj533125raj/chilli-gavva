@@ -1,4 +1,5 @@
 """Owner journey end to end: /list, /approve, build, /sell, /listed, /today."""
+import test_cache  # a pack another test already built is only copied
 import os
 import shutil
 import socket
@@ -181,7 +182,8 @@ class Harness(unittest.TestCase):
         self.assertEqual(guardrails.get_approval(aid, self.db)["status"], "approved")
 
     def build(self, aid):
-        result = product_pipeline.run_pending(self.db, str(self.products), fake_spec, max_builds=1)
+        with test_cache.through():
+            result = product_pipeline.run_pending(self.db, str(self.products), fake_spec, max_builds=1)
         self.assertEqual(len(result), 1, result)
         self.assertIn(result[0]["status"], {"prepared", "ready"}, result)
         folder = result[0]["folder"]

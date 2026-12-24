@@ -73,8 +73,9 @@ def surroundings():
         pillow = PIL.__version__
     except ImportError:
         pillow = 'none'
-    switches = {name: value for name, value in os.environ.items() if name.startswith('CHILLI_')
-                and name not in (PLACE, 'CHILLI_TEST_JOBS', 'CHILLI_TEST_CHUNK_TIMEOUT')}
+    # Not in the name: where a test keeps its packs. No builder reads these two (looked at for all 27 kinds, 25 Dec 2026).
+    switches = {name: value for name, value in os.environ.items() if name.startswith('CHILLI_') and name not in (
+        PLACE, 'CHILLI_TEST_JOBS', 'CHILLI_TEST_CHUNK_TIMEOUT', 'CHILLI_PRODUCTS_DIR', 'CHILLI_MARKETING_DIR')}
     return [sys.version, pillow, bool(shutil.which('pdftoppm')), dt.datetime.now(dt.timezone.utc).date().isoformat(), switches]
 
 

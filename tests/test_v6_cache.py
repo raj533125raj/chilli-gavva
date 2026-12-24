@@ -51,6 +51,13 @@ class CacheTests(unittest.TestCase):
             (root / name).write_text('one')
         return root
 
+    def test_only_settings_that_change_a_pack_are_in_its_name(self):
+        name = test_cache.key(['x'])
+        with mock.patch.dict(os.environ, {'CHILLI_PRODUCTS_DIR': '/one', 'CHILLI_MARKETING_DIR': '/two'}):
+            self.assertEqual(test_cache.key(['x']), name)
+        with mock.patch.dict(os.environ, {'CHILLI_NEW_SWITCH': 'on'}):
+            self.assertNotEqual(test_cache.key(['x']), name)
+
     def test_the_same_recipe_is_made_once(self):
         first, value = test_cache.keep(['x', 1], self.make)
         second, again = test_cache.keep(['x', 1], self.make)

@@ -1,6 +1,7 @@
 """Q1-D-1: one variant of each of the top 3 packs (real views first, else niche score) as a NEW Draft that waits
 for the owner, then is built for real: India edition sheets (DD/MM/YYYY, no dollar sign), dark/light planners
 (another theme). Faked clock; temporary folders; nothing is listed or posted."""
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import os
 import tempfile
@@ -80,8 +81,9 @@ class Flow(unittest.TestCase):
         self.addCleanup(proven_specs_p1.uninstall, draft_writer)
 
     def run_day(self):
-        return product_pipeline.run_pending(self.db, self.out, llm=lambda *a, **k: None,
-                                            notify_fn=lambda _t: True, day=NOW.date().isoformat())
+        with test_cache.through():
+            return product_pipeline.run_pending(self.db, self.out, llm=lambda *a, **k: None,
+                                                notify_fn=lambda _t: True, day=NOW.date().isoformat())
 
     def parents(self, which):
         ids = []
