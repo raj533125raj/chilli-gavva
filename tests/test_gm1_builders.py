@@ -145,6 +145,7 @@ class HabitTrackerTests(unittest.TestCase):
     def test_all_expected_files_exist(self):
         expected = {
             "habit_tracker_a4.pdf", "habit_tracker_letter.pdf",
+            "habit-tracker-ink-saving-A4.pdf", "habit-tracker-ink-saving-Letter.pdf",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }
@@ -163,10 +164,10 @@ class HabitTrackerTests(unittest.TestCase):
         self.assertTrue((self.tmp / "habit_tracker_letter.pdf").read_bytes().startswith(b"%PDF"))
 
     def test_a4_pdf_page_count(self):
-        self.assertEqual(_pdf_pages(self.tmp / "habit_tracker_a4.pdf"), 5 + 21)      # T2-E: 21 more pages behind the old five
+        self.assertEqual(_pdf_pages(self.tmp / "habit_tracker_a4.pdf"), 5 + 24)      # T2-E: 21 more pages behind the old five
 
     def test_letter_pdf_page_count(self):
-        self.assertEqual(_pdf_pages(self.tmp / "habit_tracker_letter.pdf"), 5 + 21)
+        self.assertEqual(_pdf_pages(self.tmp / "habit_tracker_letter.pdf"), 5 + 24)
 
     def test_pdf_contains_title(self):
         data = (self.tmp / "habit_tracker_a4.pdf").read_bytes()
@@ -223,7 +224,7 @@ class HabitTrackerTests(unittest.TestCase):
     def test_manifest_lists_paper_sizes(self):
         manifest = json.loads((self.tmp / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["paper_sizes"], ["a4", "letter"])
-        self.assertEqual(manifest["pages_per_pdf"], 5 + 21)
+        self.assertEqual(manifest["pages_per_pdf"], 5 + 24)
 
     def test_build_is_deterministic(self):
         with tempfile.TemporaryDirectory() as other:
@@ -390,6 +391,7 @@ class RecipeBookTests(unittest.TestCase):
     def test_all_expected_files_exist(self):
         expected = {
             "recipe_book_a4.pdf", "recipe_book_letter.pdf",
+            "recipe-book-ink-saving-A4.pdf", "recipe-book-ink-saving-Letter.pdf",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }
@@ -408,20 +410,20 @@ class RecipeBookTests(unittest.TestCase):
         self.assertTrue((self.tmp / "recipe_book_letter.pdf").read_bytes().startswith(b"%PDF"))
 
     def test_two_card_layout_page_count(self):
-        self.assertEqual(_pdf_pages(self.tmp / "recipe_book_a4.pdf"), 8 + 17)      # T2-E: 17 more pages behind the old ones
+        self.assertEqual(_pdf_pages(self.tmp / "recipe_book_a4.pdf"), 8 + 18)      # T2-E: 17 more pages behind the old ones
 
     def test_letter_pdf_has_same_page_count(self):
-        self.assertEqual(_pdf_pages(self.tmp / "recipe_book_letter.pdf"), 8 + 17)
+        self.assertEqual(_pdf_pages(self.tmp / "recipe_book_letter.pdf"), 8 + 18)
 
     def test_one_card_layout_page_count(self):
         with tempfile.TemporaryDirectory() as other:
             builder_recipe.build({"recipes_per_page": 1}, other)
-            self.assertEqual(_pdf_pages(Path(other) / "recipe_book_a4.pdf"), 12 + 17)
+            self.assertEqual(_pdf_pages(Path(other) / "recipe_book_a4.pdf"), 12 + 18)
 
     def test_four_card_layout_page_count(self):
         with tempfile.TemporaryDirectory() as other:
             builder_recipe.build({"recipes_per_page": 4}, other)
-            self.assertEqual(_pdf_pages(Path(other) / "recipe_book_a4.pdf"), 6 + 17)
+            self.assertEqual(_pdf_pages(Path(other) / "recipe_book_a4.pdf"), 6 + 18)
 
     def test_pdf_contains_title(self):
         self.assertIn(b"Everyday Recipe Book & Meal Planner", (self.tmp / "recipe_book_a4.pdf").read_bytes())
@@ -472,7 +474,7 @@ class RecipeBookTests(unittest.TestCase):
 
     def test_manifest_lists_paper_sizes(self):
         self.assertEqual(self.manifest["paper_sizes"], ["a4", "letter"])
-        self.assertEqual(self.manifest["pages_per_pdf"], 8 + 17)
+        self.assertEqual(self.manifest["pages_per_pdf"], 8 + 18)
 
     def test_build_is_deterministic(self):
         with tempfile.TemporaryDirectory() as other:
@@ -644,6 +646,7 @@ class StudyPlannerTests(unittest.TestCase):
     def test_all_expected_files_exist(self):
         expected = {
             "study_planner_a4.pdf", "study_planner_letter.pdf",
+            "study-planner-ink-saving-A4.pdf", "study-planner-ink-saving-Letter.pdf",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }
@@ -662,10 +665,10 @@ class StudyPlannerTests(unittest.TestCase):
         self.assertTrue((self.tmp / "study_planner_letter.pdf").read_bytes().startswith(b"%PDF"))
 
     def test_a4_pdf_page_count(self):
-        self.assertEqual(_pdf_pages(self.tmp / "study_planner_a4.pdf"), 6 + 26)
+        self.assertEqual(_pdf_pages(self.tmp / "study_planner_a4.pdf"), 6 + 30)
 
     def test_letter_pdf_page_count(self):
-        self.assertEqual(_pdf_pages(self.tmp / "study_planner_letter.pdf"), 6 + 26)
+        self.assertEqual(_pdf_pages(self.tmp / "study_planner_letter.pdf"), 6 + 30)
 
     def test_pdf_contains_title(self):
         self.assertIn(b"Exam & Study Planner", (self.tmp / "study_planner_a4.pdf").read_bytes())
@@ -713,7 +716,7 @@ class StudyPlannerTests(unittest.TestCase):
     def test_manifest_records_tracker_settings(self):
         self.assertEqual(self.manifest["chapters_per_subject"], 12)
         self.assertEqual(self.manifest["pomodoro_cycles"], 8)
-        self.assertEqual(self.manifest["pages_per_pdf"], 6 + 26)
+        self.assertEqual(self.manifest["pages_per_pdf"], 6 + 30)
 
     def test_manifest_lists_paper_sizes(self):
         self.assertEqual(self.manifest["paper_sizes"], ["a4", "letter"])
@@ -742,7 +745,7 @@ class StudyPlannerTests(unittest.TestCase):
     def test_twelve_pomodoro_cycles_build(self):
         with tempfile.TemporaryDirectory() as other:
             builder_study.build({"pomodoro_cycles": 12}, other)
-            self.assertEqual(_pdf_pages(Path(other) / "study_planner_a4.pdf"), 6 + 26)
+            self.assertEqual(_pdf_pages(Path(other) / "study_planner_a4.pdf"), 6 + 30)
 
     def test_long_title_is_accepted(self):
         title = "My Complete Exam Revision And Study Planner For The Final Semester"

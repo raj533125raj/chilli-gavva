@@ -279,7 +279,10 @@ def ink_name(name, base=""):
 
     Always a finished shop name: product_builder.standard_pdf_names leaves it alone, so the coloured file keeps the
     main name, and with the pack's own short name it is sorted (and so read and pictured) behind the coloured file."""
-    lead, size = re.fullmatch(r"(.+)[-_]([^-_]+)\.pdf", str(name)).groups()
+    parts = re.fullmatch(r"(.+)[-_]([^-_]+)\.pdf", str(name))
+    if not parts:                                        # a file name without a paper size
+        return f"{base or os.path.splitext(str(name))[0]}-ink-saving.pdf"
+    lead, size = parts.groups()
     lead = re.sub(r"[^a-z0-9]+", "-", str(base or lead).lower()).strip("-")
     return f"{lead}-ink-saving-{'A4' if size.lower() == 'a4' else 'Letter'}.pdf"
 

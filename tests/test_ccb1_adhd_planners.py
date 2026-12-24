@@ -51,7 +51,8 @@ class AdhdPlannerTests(unittest.TestCase):
         for edition in EDITIONS:
             with self.subTest(edition):
                 out, names = self.out[edition]
-                self.assertEqual(sorted(names), sorted(["adhd_planner_a4.pdf", "adhd_planner_letter.pdf", "cover.png",
+                self.assertEqual(sorted(names), sorted(["adhd_planner_a4.pdf", "adhd_planner_letter.pdf",
+                                                        "adhd-planner-ink-saving-A4.pdf", "adhd-planner-ink-saving-Letter.pdf", "cover.png",
                                                         "preview_1.png", "preview_2.png", "preview_3.png",
                                                         "README.txt", "LICENSE.txt", "manifest.json"]))
                 a4, letter = pdf_pages(out / "adhd_planner_a4.pdf"), pdf_pages(out / "adhd_planner_letter.pdf")
@@ -69,7 +70,7 @@ class AdhdPlannerTests(unittest.TestCase):
                 self.assertTrue(titles[0].startswith("How to Use"))
                 for number, text in enumerate(pages, 1):
                     self.assertIn(f"Page {number} of {len(pages)}", text)
-                    if number > 1:
+                    if 1 < number <= len(titles) + 1:             # the pages behind them come from planner_kinds
                         self.assertIn(titles[number - 2], text)
                     self.assertIsNone(re.search(r"\b20\d\d\b", text), text[:120])
                     self.assertIsNone(re.search(r"\b(January|February|March|April|June|July|August|September|"

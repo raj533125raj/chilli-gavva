@@ -71,6 +71,7 @@ class TeacherBuilderTests(unittest.TestCase):
     def test_all_expected_files_exist(self):
         expected = {
             "teacher_planner_a4.pdf", "teacher_planner_letter.pdf",
+            "teacher-planner-ink-saving-A4.pdf", "teacher-planner-ink-saving-Letter.pdf",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }

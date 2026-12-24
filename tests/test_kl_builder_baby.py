@@ -71,6 +71,7 @@ class BabyBuilderTests(unittest.TestCase):
     def test_all_expected_files_exist(self):
         expected = {
             "baby_tracker_a4.pdf", "baby_tracker_letter.pdf",
+            "baby-tracker-ink-saving-A4.pdf", "baby-tracker-ink-saving-Letter.pdf",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }

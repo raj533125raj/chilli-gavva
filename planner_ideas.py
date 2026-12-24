@@ -3,6 +3,7 @@
 PAGES[key] = (title, draw, line under the title). draw(book) fills the free area below the heading, on A4, Letter, A5
 and Half Letter. SETS says which planner gets which page.
 """
+import pdf_design
 from pdf_design import BOTTOM, fit_text, text_width, wrap_text
 from planner_pages import C, K, L, R, T
 
@@ -201,6 +202,7 @@ def pocket(book):
     left, width, high = book.left, book.width, top - BOTTOM
     # the sheet lies on its side: four pages along the height, two across the width
     pw, ph = high / 4, width / 2
+    book.turned = []
     names = [("My week", ""), "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
     # lower row, left to right, seen with the sheet turned: back cover (Sunday), cover, Monday, Tuesday; upper row upside down: Saturday, Friday, Thursday, Wednesday
     order = [["Sunday", "My week", "Monday", "Tuesday"], ["Saturday", "Friday", "Thursday", "Wednesday"]]
@@ -212,13 +214,21 @@ def pocket(book):
                 a, b, cc, d, e, f = 0, 1, -1, 0, left + width, BOTTOM + c * pw
             else:
                 a, b, cc, d, e, f = 0, -1, 1, 0, left, BOTTOM + (c + 1) * pw
+            turned = []
             pdf.pages[-1].append(f"q {a} {b} {cc} {d} {e:.1f} {f:.1f} cm")
             pdf.rect(0, 0, pw, ph, color=st["cell"], width=.6)
-            pdf.text(10, ph - 22, name, 13 if name != "My week" else 18, True, st["accent"])
+
+            def write(x, y, words, size, color, m=(a, b, cc, d, e, f)):
+                """Turned words, placed on the paper itself: readers of the file see where they really stand."""
+                red, green, blue = pdf_design._rgb(color)
+                px, py = m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]
+                turned.append(f"{red:.3f} {green:.3f} {blue:.3f} rg BT /F2 {size:g} Tf {m[0]} {m[1]} {m[2]} {m[3]} {px:.1f} {py:.1f} Tm ({pdf_design._pdf_text(words)}) Tj ET 0 g")
+                book.turned.append((px, py, px + m[0] * pdf_design.text_width(words, size, True), py + m[1] * pdf_design.text_width(words, size, True)))
+            write(10, ph - 22, name, 13 if name != "My week" else 18, st["accent"])
             y = ph - 40
             if name == "My week":
                 for words in ("From, to", "The one big thing", "Do not forget", "Call", "Buy"):
-                    pdf.text(10, y, words, 7.5, True, st["muted"])
+                    write(10, y, words, 7.5, st["muted"])
                     pdf.line(10, y - 20, pw - 10, y - 20, color=st["line"], width=.6)
                     pdf.line(10, y - 38, pw - 10, y - 38, color=st["line"], width=.6)
                     y -= 52
@@ -232,6 +242,7 @@ def pocket(book):
                     pdf.box(10, 12 + 14 * k, 8, color=st["accent"])
                     pdf.line(24, 12 + 14 * k, pw - 10, 12 + 14 * k, color=st["line"], width=.6)
             pdf.pages[-1].append("Q")
+            pdf.pages[-1] += turned
     mid = left + width / 2
     pdf.line(mid, BOTTOM + pw, mid, BOTTOM + 3 * pw, color=st["ink"], width=2.2)
 

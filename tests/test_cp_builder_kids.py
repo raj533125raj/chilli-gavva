@@ -42,6 +42,7 @@ class KidsBuilderTests(unittest.TestCase):
     def test_all_files_exist(self):
         expected = {
             "kids_chore_reward_a4.pdf", "kids_chore_reward_letter.pdf",
+            "kids-chore-reward-ink-saving-A4.pdf", "kids-chore-reward-ink-saving-Letter.pdf",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }

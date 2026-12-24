@@ -93,6 +93,33 @@ class Packs(unittest.TestCase):
             readme = next(self.folders[name].glob("README*")).read_text()
             self.assertIn(f"{len(self.pages[name])} p", readme, name)
 
+    def test_the_print_check_and_the_deep_check_have_nothing_to_say(self):
+        import pdf_print_check
+        import product_qa_deep
+        for name in KINDS:
+            folder = self.folders[name]
+            with self.subTest(name):
+                self.assertEqual([p for path in sorted(Path(folder).glob("*.pdf")) for p in pdf_print_check.check(path)], [])
+                self.assertEqual(product_qa_deep.check_folder(str(folder))["problems"], [])
+
+    def test_a_page_whose_packed_data_ends_in_a_line_mark_is_not_lost(self):
+        import product_qa_deep
+        import zlib
+        for number in range(9000):                                       # packed data that ends in the byte 13
+            text = f"BT /F1 9 Tf 50 60 Td (Page 1 of 3 {'x' * (number % 50)}{number * 7919}) Tj ET"
+            packed = zlib.compress(text.encode())
+            if packed.endswith(b"\r"):
+                break
+        self.assertTrue(packed.endswith(b"\r"))
+        streams = [packed] + [zlib.compress(f"BT /F1 9 Tf 50 60 Td (Page {n} of 3) Tj ET".encode()) for n in (2, 3)]
+        body = b"%PDF-1.4\n" + b"".join(b"%d 0 obj\n<< /Type /Page /MediaBox [0 0 595 842] >>\nendobj\n<< /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream\nendobj\n"
+                                        % (n, len(data), data) for n, data in enumerate(streams, 1))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x.pdf"
+            path.write_bytes(body)
+            problems, _meta = product_qa_deep._check_pdf_pure_python(str(path), "x.pdf")
+        self.assertNotIn("page_number_out_of_order", {p["kind"] for p in problems})
+
     def test_links_and_bookmarks_stay_inside(self):
         for name in KINDS:
             data = next(p for p in sorted(self.folders[name].glob("*.pdf")) if re.search(r"(?i)[-_]a4\.pdf$", p.name) and "ink" not in p.name).read_bytes()
@@ -123,12 +150,15 @@ class ProblemPages(unittest.TestCase):
                 book.page(title, sub, "Problem solvers")
                 planner_ideas.draw(book, page)
             self.assertEqual(len(book.pdf.pages), 10)
+            self.assertEqual(len(book.turned), 12)                              # the turned words stay on the printable part too
+            for x0, y0, x1, y1 in book.turned:
+                self.assertTrue(36 <= min(x0, x1) and max(x0, x1) <= book.w - 36 and 36 <= min(y0, y1) and max(y0, y1) <= book.pdf.h - 36, (size, x0, y0, x1, y1))
 
     def test_the_folding_page_stays_free_of_automatic_lines(self):
         import planner_ideas
         for module in ("builder_kids", "builder_habit", "builder_teacher"):
             for page in Packs.pages_of(module):
-                if planner_ideas.PAGES["pocket"][0] in words(page) and "Wednesday" in words(page):
+                if planner_ideas.PAGES["pocket"][0] in words(page) and "Cut around the frame" in words(page):
                     self.assertNotIn("Notes", words(page).split())
                     break
             else:

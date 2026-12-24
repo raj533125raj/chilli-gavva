@@ -41,6 +41,7 @@ class SmallBusinessBuilderTests(unittest.TestCase):
     def test_all_files_exist(self):
         expected = {
             "small_business_log_a4.pdf", "small_business_log_letter.pdf",
+            "small-business-log-ink-saving-A4.pdf", "small-business-log-ink-saving-Letter.pdf",
             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
             "README.txt", "LICENSE.txt", "manifest.json",
         }
