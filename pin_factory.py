@@ -96,6 +96,10 @@ class Sheet:
         first = {1: 1.0, 2: 0.58, 3: 0.46}.get(cols, 1 / cols)
         widths = [room * first] + [room * (1 - first) / max(1, cols - 1)] * (cols - 1)
         size = size if cols <= 3 else 30
+        # Smaller letters rather than a word cut in two.
+        while size > 18 and any(mockups.font("bold" if n == 0 else "regular", size).getlength(word) > w - 16
+                                for n, row in enumerate([head] + list(rows)) for c, w in zip(row, widths) for word in mockups.plain(str(c)).split()):
+            size -= 1
         for n, row in enumerate([head] + list(rows)):
             fnt = mockups.font("bold" if n == 0 else "regular", size)
             cells = [pin_ready.wrap(mockups.plain(str(c)), fnt, int(w - 16)) for c, w in zip(row, widths)]
@@ -135,6 +139,11 @@ def _list_sheet(title, rows, mark="box", lead=""):
 def sheet_picture(name):
     """The picture of the real page behind a pin (see pin_words)."""
     kind, _, rest = name.partition(":")
+    if kind == "list" and rest == "kit":
+        import january_kit
+        import free_printables
+        short = {p["slug"]: p["short"] for p in free_printables.PRINTABLES}
+        return _list_sheet("January kit", [short[s] + ": " + line for s, _f, line in january_kit.PAGES])
     if kind == "list":
         import holidays_2027 as hol
         page = Sheet(900, 1180)

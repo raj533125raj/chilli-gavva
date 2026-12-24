@@ -337,6 +337,10 @@ function show(r,v){var d=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],f=+v.first,
               ("Can I print it on A4 and Letter?", "Yes. The table fits the paper you choose in the print window.")]),
 ]
 
+import free_tools_more  # noqa: E402  (job U3-I: eight makers, same rules)
+
+TOOLS += free_tools_more.more(F, ROWS, MONTHS_JS)
+
 RUN_JS = """
 function el(i){return document.getElementById(i);}
 function num(x){var s=(Math.round(x*100)/100).toFixed(2).split('.');return s[0].replace(/\\B(?=([0-9]{3})+(?![0-9]))/g,',')+(s[1]==='00'?'':'.'+s[1]);}
@@ -442,7 +446,7 @@ def build_pages(ctx):
     items = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
         {"@type": "ListItem", "position": n, "name": t["title"], "url": u} for n, (t, u) in enumerate(made, 1)]}
     hub = sx.write_page(ctx, "tools", "Free Tools for Money, Work and Study",
-                        f"{len(made)} free tools that run in your browser: debt payoff, budget, invoices, resume words, study plans and a 2027 calendar.",
+                        f"{len(made)} free tools that run in your browser: budget, bills, savings, invoices, study plans, chores, meals and a 2027 calendar.",
                         body, [("Free tools", f"{base}/tools/")], sx.copy_asset(ctx, "share/tools.jpg", "tools/share.jpg"), (items,))
     return [hub] + [u for _t, u in made]
 

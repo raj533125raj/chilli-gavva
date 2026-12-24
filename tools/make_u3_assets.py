@@ -87,6 +87,8 @@ def result_sheet(tool):
         page.text(re.sub(r'\s{2,}', ', ', result['line'].strip()), 36, gap=20)
     tables = result.get('tables') or ([{'name': '', 'head': result['head'], 'rows': result['rows']}] if result.get('rows') else [])
     for table in tables[:2]:
+        if page.y > page.h - 320:      # a heading never stands alone at the end
+            break
         if table['name']:
             page.text(table['name'], 40, 'bold', gap=8)
         page.table(table['head'], table['rows'])
@@ -103,9 +105,12 @@ def pin_page(name):
     kind, _, rest = name.partition(':')
     if kind in ('pdf', 'pdf-zoom'):
         stem, _, number = rest.partition(':')
-        path = next(p for p in (OUT / 'calendar-2027' / (stem + '.pdf'), OUT / 'printables' / (stem + '-Letter.pdf'), OUT / 'kit' / (stem + '.pdf')) if p.is_file())
+        path = next(p for p in (OUT / 'calendar-2027' / (stem + '.pdf'), OUT / 'calendar-2028' / (stem + '.pdf'), OUT / 'printables' / (stem + '-Letter.pdf'), OUT / 'kit' / (stem + '.pdf')) if p.is_file())
         page = shot(path, int(number or 1), 120)
         return page.crop((0, 0, page.width, round(page.height * 0.62))) if kind == 'pdf-zoom' else page
+    if kind == 'kit':
+        with Image.open(OUT / 'january-kit' / 'kit.jpg') as opened:
+            return opened.convert('RGB')
     if kind == 'result':
         return result_sheet(next(t for t in free_tools.TOOLS if t['slug'] == rest))
     if kind == 'shots':
@@ -168,7 +173,50 @@ def make_pins(only=''):
     return rows
 
 
-STEPS = {'calendars': make_calendars, 'pins': make_pins}
+def make_kit():
+    """The two ZIP files and the pictures of /january-kit/, from the committed free printables."""
+    import zipfile
+    import january_kit as kit
+    folder = OUT / kit.ROOT
+    folder.mkdir(parents=True, exist_ok=True)
+    for size in kit.SIZES:
+        with zipfile.ZipFile(folder / kit.zip_name(size), 'w', zipfile.ZIP_DEFLATED) as pack:
+            rows = [('READ-ME.txt', kit.readme(size).encode())] + [
+                (f'{n}-{slug}-{size}.pdf', (OUT / 'printables' / f'{stem}-{size}.pdf').read_bytes()) for n, (slug, stem, _l) in enumerate(kit.PAGES, 1)]
+            for name, data in rows:      # a fixed date: the same pages always make the same file
+                pack.writestr(zipfile.ZipInfo(name, (2026, 12, 24, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+    pages = [shot(OUT / 'printables' / f'{stem}-Letter.pdf') for _s, stem, _l in kit.PAGES]
+    image = Image.new('RGB', (1000, 1000), '#d9e8e4')
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(image)
+    places = [(150, 30, 340), (510, 30, 340), (40, 520, 290), (355, 520, 290), (670, 520, 290)]
+    for page, (x, y, w) in zip(pages, places):
+        small = page.resize((w, round(page.height * w / page.width)), Image.Resampling.LANCZOS)
+        draw.rectangle((x + 7, y + 7, x + w + 7, y + small.height + 7), fill='#a9c2bb')
+        image.paste(small, (x, y))
+    image.save(folder / 'kit.jpg', 'JPEG', quality=82, optimize=True, progressive=True)
+    share_picture('january-kit', 'FREE DOWNLOAD', 'January kit', 'Calendar, budget, habits, bills and one goal.', 'planners-2027', image)
+    return list(kit.SIZES)
+
+
+def make_next():
+    """The 2028 calendar, drawn one after the other."""
+    import calendar_2028 as nxt
+    folder = OUT / nxt.ROOT
+    folder.mkdir(parents=True, exist_ok=True)
+    made = nxt.files()
+    with tempfile.TemporaryDirectory() as temp:
+        for name, (_pages, draw) in made.items():
+            raw = Path(temp) / (name + '.pdf')
+            draw().save(str(raw), title=name.replace('-', ' '))
+            base.shrink_pdf(raw, folder / (name + '.pdf'), name)
+    page = shot(folder / '2028-year-sunday-Letter.pdf')
+    framed(page, (600, 776), folder / '2028-year.jpg')
+    share_picture('calendar-2028', 'FREE PRINTABLE', '2028 calendar', 'The year on one page, or one month a page.', 'planners-2027', page)
+    return list(made)
+
+
+STEPS = {'calendars': make_calendars, 'kit': make_kit, 'next': make_next, 'pins': make_pins}
 
 
 def main(argv):

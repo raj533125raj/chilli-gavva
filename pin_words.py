@@ -194,8 +194,24 @@ TOOL = {
                             "Study hours calculator for exams", "How to plan study time before an exam", "How many hours a day should you study?"),
     "study-timetable-maker": (("Your study week in one minute", "Free timetable maker"), ("Subjects mixed over the week", "Move them as you like"), ("Best study timetable? A light one", "Two or three blocks a day"),
                               "Study timetable maker, free and printable", "How to spread subjects over a study week", "How to make a study schedule that is not too full"),
-    "calendar-2027-maker": (("Your own 2027 calendar page", "Free calendar maker"), ("Type your dates, then print", "Birthdays, trips, renewals"), ("Any month, your week start", "Nothing is saved or sent"),
-                            "2027 calendar maker: print any month with your dates", "How to make a calendar with birthdays on it", "Printable calendar with your own events"),
+    "calendar-2027-maker": (("Any month of 2027, your title", "Free calendar maker"), ("Pick a month, press print", "Then add birthdays by hand"), ("Sunday or Monday? You choose", "Nothing is saved or sent"),
+                            "2027 calendar maker: print any month you need", "How to add birthdays and bills to a printed calendar", "Make a 2027 month calendar with a Monday start"),
+    "bill-calendar-maker": (("Which payday pays which bill?", "Free bill calendar maker"), ("Bills on a calendar page", "Type, look, print"), ("What about a bill on day 31?", "And yearly bills"),
+                            "Bill calendar maker with due dates and paydays", "How to make a bill payment calendar", "Monthly bill calendar: questions and answers"),
+    "no-spend-month-tracker": (("Your rules, 31 boxes", "Free no-spend tracker"), ("Four steps to a no-spend month", "Write the rules first"), ("Do groceries count?", "No-spend questions"),
+                               "No-spend month tracker printable with your rules", "How to do a no-spend month", "No-spend January: what is allowed?"),
+    "meal-plan-maker": (("Seven dinners, one list", "Free meal plan maker"), ("Look in the fridge first", "Then type what is missing"), ("Five planned dinners are enough", "Leave two evenings open"),
+                        "Weekly meal planner with shopping list to print", "How to plan dinners for a week", "Meal planning for beginners: keep it small"),
+    "chore-chart-maker": (("Whose turn is it?", "Free chore chart maker"), ("Every job, a day and a name", "Print it for the fridge"), ("One person gets fewer turns?", "Fair does not mean equal"),
+                          "Family chore chart maker with weekly turns", "How to set up a chore chart at home", "Rotating chore chart: questions and answers"),
+    "savings-challenge-maker": (("Your goal, your number of weeks", "Free challenge maker"), ("Look at the largest step first", "Then print the chart"), ("Skipped a step? Do it later", "The total stays the same"),
+                                "Savings challenge maker for any goal", "How to make your own savings challenge", "26 week or 52 week savings challenge?"),
+    "invoice-number-helper": (("What comes after 2027-001?", "Free invoice number list"), ("Use each number only once", "Also when you cancel"), ("Letters in the number?", "Yes, you can"),
+                              "Invoice number generator with due dates", "How to number your invoices", "Invoice number format: questions and answers"),
+    "exam-countdown-plan": (("A topic for each day until the exam", "Free exam planner"), ("Hardest topics first", "Then questions, then repeat"), ("Two exams? Make two plans", "Each gets its own days"),
+                            "Exam study planner by day, free to print", "How to spread topics before an exam", "How to plan for two exams at the same time"),
+    "weekly-schedule-maker": (("Your real week on one page", "Free schedule maker"), ("Fixed hours first", "Then meals, then tasks"), ("Night shift? Write two lines", "Schedule questions"),
+                              "Weekly schedule maker by the hour, printable", "How to make a weekly schedule", "Weekly schedule template for shifts and school"),
     "resume-keyword-match": (("Does your resume match the ad?", "Free keyword check"), ("Find the missing words", "Add only what is true"), ("Paste the ad, paste your resume", "The text stays on your page"),
                              "Resume keyword checker, free and private", "How to match your resume to a job description", "Resume keywords: which words matter?"),
 }
@@ -234,13 +250,30 @@ def tool_pins():
             continue
         a, b, c, t1, t2, t3 = TOOL[t["slug"]]
         board = "calendars-2027" if t["slug"] == "calendar-2027-maker" else board_of(t["topic"], t["title"])
-        season = t["slug"] in ("calendar-2027-maker", "budget-50-30-20", "savings-goal-date", "sinking-fund-calculator", "debt-payoff-calculator")
+        season = t["slug"] in ("calendar-2027-maker", "bill-calendar-maker", "no-spend-month-tracker", "savings-challenge-maker", "weekly-schedule-maker", "budget-50-30-20", "savings-goal-date", "sinking-fund-calculator", "debt-payoff-calculator")
         faq = " ".join(q + " " + x for q, x in t["faq"])
         rows = ((a, "result", t1, join(t["intro"], t["line"], "It runs in the page, with no sign-up.")), (b, "steps", t2, join(" ".join(t["steps"]), "The free tool does the sum.")),
                 (c, "faq", t3, join(faq, t["about"], f"Try the free {t['short'].lower()} page.")))
         for k, ((head, note), kind, title, text) in enumerate(rows, 1):
             out.append(_pin(f"tool-{t['slug']}-{k}", "tools/" + t["slug"], board, f"{kind}:{'tool/' if kind != 'result' else ''}{t['slug']}", head, note, title, text, season))
     return out
+
+
+def kit_pins():
+    """The January kit and the 2028 calendar (its pins wait until that page is online, July 2027)."""
+    import calendar_2028 as nxt
+    import january_kit as kit
+    tips = " ".join(line for _s, _f, line in kit.PAGES)
+    rows = (("kit-1", kit.ROOT, "study-habits", "kit:five", "Five free pages for January", "One ZIP, no sign-up", "Free January printables: calendar, budget, habits, bills, goal", kit.DESC, True),
+            ("kit-2", kit.ROOT, "budget", "list:kit", "What to do in week one", "Free January kit", "New year reset checklist with five free printables", tips + " All five pages come in one free download.", True),
+            ("kit-3", kit.ROOT, "calendars-2027", "pdf:calendar-2027-monday", "Calendar plus four helpers", "Free download, A4 or Letter", "Free printable planner kit for January 2027",
+             "Print the 2027 calendar and one other page today. The rest of the kit can wait: a budget page, a habit grid, a bill list and a goal page. " + " ".join(kit.FAQ[3]), True),
+            ("next-2028-1", nxt.ROOT, "calendars-2027", "pdf:2028-year-sunday-Letter", "2028 on one page", "Free PDF, no sign-up", "2028 calendar printable, whole year on one page", nxt.DESC + " " + nxt.facts(), False),
+            ("next-2028-2", nxt.ROOT, "calendars-2027", "pdf:2028-12-months-monday-A4:2", "2028 has a 29 February", "Twelve pages to print", "Printable monthly calendar 2028 with Monday start",
+             "Twelve pages in one free file, one for each month of 2028. The leap day is a Tuesday. Mark birthdays, weddings and school breaks first, and leave the rest open. A4 and US Letter.", False),
+            ("next-2028-3", nxt.ROOT, "calendars-2027", "pdf:2028-12-months-sunday-Letter:9", "Planning next year already?", "Start with the fixed dates", "2028 planning calendar: what to write in first",
+             "Weddings, trips and contracts are often fixed a year ahead. Print the month you need and write them in with a pencil. Then add the bills that come once a year. Free to download and print.", False))
+    return [_pin(pid, page, board, sheet, head, note, title, join(text, "Free for personal use."), season) for pid, page, board, sheet, head, note, title, text, season in rows]
 
 
 def topic_pins():
@@ -315,4 +348,4 @@ def guide_pins(folder=None):
 
 
 def entries():
-    return calendar_pins() + printable_pins() + tool_pins() + topic_pins() + guide_pins()
+    return calendar_pins() + printable_pins() + tool_pins() + kit_pins() + topic_pins() + guide_pins()
