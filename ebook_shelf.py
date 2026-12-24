@@ -164,11 +164,13 @@ def form(shop, data):
                 ("KDP Select", "Do not tick it", False, "It allows this eBook only at Amazon."), ("Territories", "All territories (worldwide rights)", False, ""),
                 ("Price", "Your decision", False, "The robot tells our advice only in your own chat."), ("Publish", "Publish Your Kindle eBook. This is your decision.", False, "Amazon needs one to three days, the first time up to five.")]
     if shop == "google-play":
-        return [("Add book", "Sell an ebook on Google Play", False, "eBook only, no audiobook."), ("Book ID", "Get a GGKEY from Google (no ISBN needed)", False, ""), ("Title", data["title"], True, ""), ("Subtitle", data["subtitle"], True, ""),
-                ("Description", data["description"], True, ""), ("Language", "English", False, ""), ("Genres", "\n".join(data["categories"]), False, "Look for the nearest names."), ("Contributors", f"Author: {data['author']}", False, "Or your own name or pen name."),
-                ("Preview", "20 %", False, "The smallest preview is enough; one chapter is free on our own site."), ("DRM", "Your choice", False, ""),
-                ("Content file", "book.epub", False, ""), ("Cover file", "cover.jpg", False, ""), ("Price", "Your decision", False, "The robot tells our advice only in your own chat. Use the same price as at Amazon: Amazon may follow a lower one."),
-                ("Review and publish", "Look at the preview, then Publish. This is your decision.", False, "It is there within a day.")]
+        return [("Book Catalog, then Add Book", "Sell ebook on Google Play", False, "eBook only, no audiobook."), ("Book ID", "Get a Google book ID (GGKEY)", False, "No ISBN needed. Then Save & Continue."),
+                ("Title", data["title"], True, ""), ("Subtitle", data["subtitle"], True, ""), ("Description", data["description"], True, ""), ("Language", "English", False, ""),
+                ("Genre", "\n".join(data["categories"]), False, "Look for the nearest names."), ("Contributors", f"{data['author']}, role: Author", False, "Or your own name or pen name. Use the same one for every book."),
+                ("Settings: Preview limit", "20 %", False, "One chapter is free on our own site. Do not take 100 %."), ("Settings: DRM", "Your choice", False, "When it is on, buyers cannot download the file."),
+                ("Content: book file", "book.epub", False, "Wait until File processing status is finished."), ("Content: cover", "cover.jpg", False, ""),
+                ("Pricing", "Your decision", False, "The robot tells our advice only in your own chat. Use the same price as at Amazon: Amazon may follow a lower one. Google may round a price by up to 5 %; you can switch that off in the Payment Center."),
+                ("Review, then Publish", "Look at everything once more. Publishing is your decision.", False, "It is there within a day.")]
     return [("Book file (first)", "book.pdf", False, "Page 1 is the cover, as they ask."), ("EPUB (optional)", "book.epub", False, ""), ("Title", data["title"], True, ""), ("Subtitle", data["subtitle"], True, ""), ("Author", data["author"], False, "Or your own name or pen name."),
             ("Language", "English", False, ""), ("Category", "\n".join(data["categories"]), False, "The nearest name in their list."), ("Preview pages", "4 to 13", False, "Ten pages in a row."), ("Description", data["description"], True, ""),
             ("Price", "Your decision", False, "The robot tells our advice only in your own chat.")]
