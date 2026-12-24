@@ -38,6 +38,7 @@ ALLOWED_MISSING = {
     "listing-profile.private.json": "owner's private per-pack profile inside encrypted products, never a public repo file",
     "listing.md": "generated per-pack listing file inside upload packs",
     "checklist.txt": "generated per-pack checklist inside upload packs",
+    "UPLOAD.txt": "answers for the book form, written into every book ZIP by kdp_books.py",
     "alt.txt": "generated alt-text file inside marketing pack folders",
     "caption.txt": "generated caption file inside marketing pack folders",
     "pins.json": "generated pin variants file inside marketing pack folders",

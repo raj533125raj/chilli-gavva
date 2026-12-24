@@ -103,7 +103,17 @@ def rounds(name, limit):
             super().startTest(test)
             put(self.moment)
 
+    def forget():
+        """A real process loads its files and runs its tests at the same time of day, so each clock time loads them again."""
+        for key, module in list(sys.modules.items()):
+            place = getattr(module, '__file__', None)
+            if key != '__main__' and place and Path(place).resolve().is_relative_to(ROOT):
+                del sys.modules[key]
+
     def play(moment=None, shuffle=None):
+        if moment:
+            put(moment)
+            forget()
         suite = unittest.defaultTestLoader.loadTestsFromName(name)
         if shuffle is not None:      # test classes stay together (setUpClass), their order and the order inside them changes
             groups = {}
@@ -136,6 +146,7 @@ def rounds(name, limit):
             row['left_out'] = 'too slow for a quick test'
         else:
             plan += [(label, play(moment)[0]) for label, moment in CLOCKS.items()]
+            forget()
             plan += [(f'order {number}', play(shuffle=number)[0]) for number in range(1, ORDERS + 1)]
             stop = threading.Event()
 
