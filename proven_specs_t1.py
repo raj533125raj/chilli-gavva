@@ -14,7 +14,7 @@ def specs(_sheet):
                 "Bills By Paycheck (Columns: Bill, Due Date, Amount, Paid From, Status)",
                 "Spending Log (Columns: Date, Store, Category, Amount)",
                 "Category Plan (Columns: Category, Planned Amount, Spent Amount, Left)"],
-               [("Households", "households paid every two weeks who match bills to pay days"),
+               [("Families", "families paid every two weeks who match bills to pay days"),
                 ("Shift Workers", "shift workers whose pay arrives on changing dates")],
                ["paycheck budget", "household budget", "2027 budget", "budget spreadsheet", "bill planner"],
                how=["Make a copy of the workbook in Google Sheets or open it in Excel.",

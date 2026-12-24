@@ -28,9 +28,9 @@ class January(unittest.TestCase):
                       mock.patch("rest_window.in_rest_window", return_value=False), mock.patch("guardrails.can_call_llm", return_value=False)):
             patch.start()
             self.addCleanup(patch.stop)
+        proven_specs_t2.uninstall(draft_writer)                      # the robot already has them (proven_specs_p1 adds them)
         self.assertEqual(proven_specs_t2.install(draft_writer), 4)
         self.assertEqual(proven_specs_t2.install(draft_writer), 0)
-        self.addCleanup(proven_specs_t2.uninstall, draft_writer)
 
     def draft(self, key):
         agent, topic = proven_specs_t2.TOPICS[key]
