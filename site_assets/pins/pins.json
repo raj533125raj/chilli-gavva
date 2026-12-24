@@ -13342,5 +13342,65 @@
   "bytes": 87532,
   "mark": "24104a871fdb",
   "least": 44
+ },
+ {
+  "id": "which-bar-chart-vs-histogram-1",
+  "page": "which/bar-chart-vs-histogram",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Bar Chart vs Histogram",
+  "title": "Bar Chart vs Histogram: side by side with an example",
+  "description": "A bar chart compares things with names, like cities. A histogram shows how often numbers fall into ranges, like ages from 20 to 29. Below the bars: Names or Ranges of numbers. Space between bars: Yes or No. Order of the bars: You choose or Fixed, from small to large. Question: Which one is largest? or Where do most values lie?. Sorting the bars of a histogram: The ranges have their own order. The free page has the whole answer.",
+  "bytes": 90955,
+  "mark": "0ac3a53d2f55",
+  "least": 48
+ },
+ {
+  "id": "which-weighted-vs-unweighted-gpa-1",
+  "page": "which/weighted-vs-unweighted-gpa",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Weighted vs Unweighted GPA",
+  "title": "Weighted vs Unweighted GPA: side by side with an example",
+  "description": "An unweighted GPA counts every class the same, up to 4.0. A weighted GPA gives extra points for harder classes, often up to 5.0. Highest value: Often 5.0 or 4.0. Harder classes: Count more or Count the same. Shows: Grades and courage or Grades only. Easy to compare: Only inside one school or Between schools. Sending a weighted number without its scale: A 4.0 can be perfect or just good. If a form does not say which one it wants, ask, or give both. The free page has the whole answer.",
+  "bytes": 88886,
+  "mark": "0d55b6b081a2",
+  "least": 44
+ },
+ {
+  "id": "which-resume-vs-cv-1",
+  "page": "which/resume-vs-cv",
+  "board": "job-search",
+  "season": false,
+  "headline": "Resume vs CV",
+  "title": "Resume vs CV: side by side with an example",
+  "description": "In the United States a resume is one or two pages for one job, and a CV is the full list for research and teaching. In Europe CV often just means resume. Length: One page, two at most or As long as needed. Has: What fits this job or Everything: papers, talks, courses. You change it: For each application or When something new comes. Used for: Most jobs in the US and Canada or Universities, research, medicine. The free page has the whole answer.",
+  "bytes": 89531,
+  "mark": "9bd32626347e",
+  "least": 44
+ },
+ {
+  "id": "which-weekly-or-daily-planner-1",
+  "page": "which/weekly-or-daily-planner",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Weekly vs Daily Planner",
+  "title": "Weekly vs Daily Planner: side by side with an example",
+  "description": "A weekly planner shows seven days at once and fits most people. A daily planner has room for every hour and fits full days. You see: The whole week or One day, hour by hour. Room for one day: Five to eight lines or A full page. Time to fill it in: Ten minutes on Sunday or Five minutes every evening. Pages a year: 53 or 365. Buying the daily one to become more orderly: Empty pages feel bad. The free page has the whole answer.",
+  "bytes": 84444,
+  "mark": "0e820ec2142e",
+  "least": 48
+ },
+ {
+  "id": "which-gantt-chart-vs-kanban-1",
+  "page": "which/gantt-chart-vs-kanban",
+  "board": "small-business",
+  "season": false,
+  "headline": "Gantt Chart vs Kanban Board",
+  "title": "Gantt Chart vs Kanban Board: side by side with an example",
+  "description": "A Gantt chart shows when each task happens. A Kanban board shows where each task stands. Take the first for a fixed end date, the second for work that never stops. Shows: Bars on a calendar or Cards in columns. Good for: A move, a building, a launch or Repairs, orders, a team list. Late tasks: You see what moves with them or You see a card that stays. Care it needs: New dates after each change or Move a card, done. The free page has the whole answer.",
+  "bytes": 89498,
+  "mark": "3adac3b0a1af",
+  "least": 44
  }
 ]

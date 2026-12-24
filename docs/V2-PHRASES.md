@@ -394,6 +394,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | budget vs forecast |  | /which/budget-vs-forecast/ | https://www.bing.com/osjson.aspx?query=budget%20vs%20forecast |
 | index match vs vlookup |  | /which/index-match-vs-vlookup/ | https://www.bing.com/osjson.aspx?query=index%20match%20vs%20vlookup |
 | mean vs median |  | /which/mean-vs-median/ | https://www.bing.com/osjson.aspx?query=mean%20vs%20median |
+| bar chart vs histogram |  | /which/bar-chart-vs-histogram/ | https://www.bing.com/osjson.aspx?query=bar%20chart%20vs%20histogram |
+| weighted vs unweighted gpa |  | /which/weighted-vs-unweighted-gpa/ | https://www.bing.com/osjson.aspx?query=weighted%20vs%20unweighted%20gpa |
+| resume vs cv |  | /which/resume-vs-cv/ | https://www.bing.com/osjson.aspx?query=resume%20vs%20cv |
+| weekly planner vs daily planner |  | /which/weekly-or-daily-planner/ | https://www.bing.com/osjson.aspx?query=weekly%20vs%20daily%20planner |
+| gantt chart vs kanban |  | /which/gantt-chart-vs-kanban/ | https://www.bing.com/osjson.aspx?query=gantt%20chart%20vs |
 
 ## Kept for the endless list
 

@@ -150,3 +150,53 @@ V('mean-vs-median', 'Mean vs Median', 'mean vs median', 'students', ('student', 
   ('Taking the middle of a list that is not sorted', 'Sort first. With an even count take the two in the middle and their mean: for 2, 4, 6, 9 the median is 5.'),
   (('Is average the same as mean?', 'In daily talk yes. In statistics average can also mean the median or the mode, so say which one you took.'), ('What is the mode?', 'The value that comes most often. For shoe sizes in a shop it is more useful than the two others.'), ('Which one should a report show?', 'For pay and rent the median, for grades often the mean. Write the word next to the number.')),
   ('templates/gradebook', 'spreadsheet-help/average-without-zeros', 'spreadsheet-help/weighted-average'), [('3,440', 17200 / 5), ('2,100', sorted([1900, 2000, 9000, 2200, 2100])[2]), ('2,050', 8200 / 4)])
+
+V('bar-chart-vs-histogram', 'Bar Chart vs Histogram', 'bar chart vs histogram', 'students', ('student', 'study', 'school'), 'Bar chart', 'Histogram',
+  'A bar chart compares things with names, like cities. A histogram shows how often numbers fall into ranges, like ages from 20 to 29.', '',
+  [('Below the bars', 'Names', 'Ranges of numbers'), ('Space between bars', 'Yes', 'No'), ('Order of the bars', 'You choose', 'Fixed, from small to large'), ('Question', 'Which one is largest?', 'Where do most values lie?')],
+  ('Ten test results', 'The points are 42, 55, 58, 61, 64, 67, 68, 73, 79 and 91. For a histogram you count them in ranges.', ('Range', 'Results', 'How many'), [('40 to 49', '42', '1'), ('50 to 59', '55, 58', '2'), ('60 to 69', '61, 64, 67, 68', '4'), ('70 to 79', '73, 79', '2'), ('80 to 89', '', '0'), ('90 to 99', '91', '1')]),
+  ('Each bar has a name', 'You compare shops, months or people', 'You want the largest bar first'), ('You have many single numbers', 'You want to see the shape', 'You look for values far away from the others'),
+  'For a class: a bar chart shows the mean of each class. A histogram shows if one class has a large gap in the middle.',
+  ('Sorting the bars of a histogram', 'The ranges have their own order. If you sort by size the shape is gone, and with it the reason for the chart.'),
+  (('How many ranges are right?', 'Five to ten for a normal list. With too many every bar is 1, with too few all is one block.'), ('Is an empty range left out?', 'No. The gap at 80 to 89 is a result too.'), ('What about a column chart?', 'It is a bar chart that stands up. The difference to a histogram stays the same.')),
+  ('spreadsheet-help/histogram', 'spreadsheet-help/bar-chart', 'templates/gradebook'), [(str(sum(lo <= p <= lo + 9 for p in (42, 55, 58, 61, 64, 67, 68, 73, 79, 91))), n) for lo, n in ((40, 1), (50, 2), (60, 4), (80, 0))])
+
+V('weighted-vs-unweighted-gpa', 'Weighted vs Unweighted GPA', 'weighted vs unweighted gpa', 'students', ('student', 'college', 'school'), 'Weighted', 'Unweighted',
+  'An unweighted GPA counts every class the same, up to 4.0. A weighted GPA gives extra points for harder classes, often up to 5.0.', '',
+  [('Highest value', 'Often 5.0', '4.0'), ('Harder classes', 'Count more', 'Count the same'), ('Shows', 'Grades and courage', 'Grades only'), ('Easy to compare', 'Only inside one school', 'Between schools')],
+  ('Four classes, both ways', 'This school adds one point for honors and AP classes. Yours can have another rule.', ('Class', 'Grade', 'Weighted', 'Unweighted'), [('AP Biology', 'A', '5.0', '4.0'), ('Art', 'A', '4.0', '4.0'), ('Honors English', 'B', '4.0', '3.0'), ('History', 'B', '3.0', '3.0'), ('GPA', '', '4.00', '3.50')]),
+  ('You take harder classes', 'Your school ranks with it', 'The form asks for it'), ('You compare with another school', 'All your classes are regular', 'The form says “on a 4.0 scale”'),
+  'Know both numbers. Write the scale next to it each time: 4.00 of 5.0, or 3.50 of 4.0. Without the scale nobody can read it.',
+  ('Sending a weighted number without its scale', 'A 4.0 can be perfect or just good. If a form does not say which one it wants, ask, or give both.'),
+  (('Which one do colleges look at?', 'Many look at both and at the classes themselves, and some work out their own number. The page of the college says more.'), ('How many extra points are normal?', 'Often 0.5 for honors and 1.0 for AP. Every school sets its own rule.'), ('Do longer classes count more?', 'With credits yes: multiply each grade by its credits and divide by all credits.')),
+  ('templates/gpa-calculator', 'templates/weighted-grade-calculator', 'spreadsheet-help/weighted-average'), [('4.00', (5 + 4 + 4 + 3) / 4), ('3.50', (4 + 4 + 3 + 3) / 4)])
+
+V('resume-vs-cv', 'Resume vs CV', 'resume vs cv', 'job-search', ('resume', 'job', 'cover letter'), 'Resume', 'CV',
+  'In the United States a resume is one or two pages for one job, and a CV is the full list for research and teaching.', 'In Europe CV often just means resume.',
+  [('Length', 'One page, two at most', 'As long as needed'), ('Has', 'What fits this job', 'Everything: papers, talks, courses'), ('You change it', 'For each application', 'When something new comes'), ('Used for', 'Most jobs in the US and Canada', 'Universities, research, medicine')],
+  ('The same person, both papers', 'What Omar puts into each one after eight years of work.', ('Part', 'Resume', 'CV'), [('Jobs', 'The last 3', 'All 5'), ('Courses', 'The 2 that fit', 'All 11'), ('Papers and talks', 'None', '6'), ('Pages', '1', '4')]),
+  ('A company looks for somebody', 'The ad says resume', 'You have little time to convince'), ('You apply at a university', 'You ask for a research grant', 'The ad in Europe says CV: then send the short kind'),
+  'Keep one long list of everything you have done. It is your CV, and each resume is a page that you pick out of it.',
+  ('Sending four pages because the ad says CV', 'Look at the country and the kind of work. A shop in Dublin that asks for a CV wants one or two pages.'),
+  (('Do I add a photo?', 'In the US and the UK usually not. In some other countries it is still normal. Look at local examples.'), ('What goes first?', 'What the job needs most. For many that is the last job, for students the studies.'), ('Can I use the same file for all jobs?', 'You can, but change at least the first lines and the skills to the words of the ad.')),
+  ('blog/how-to-write-a-resume-for-a-job-application', 'blog/does-your-resume-match-the-job-ad'), [])
+
+V('weekly-or-daily-planner', 'Weekly vs Daily Planner', 'weekly planner vs daily planner', 'planners-2027', ('weekly planner', 'daily planner', 'planner'), 'Weekly planner', 'Daily planner',
+  'A weekly planner shows seven days at once and fits most people. A daily planner has room for every hour and fits full days.', '',
+  [('You see', 'The whole week', 'One day, hour by hour'), ('Room for one day', 'Five to eight lines', 'A full page'), ('Time to fill it in', 'Ten minutes on Sunday', 'Five minutes every evening'), ('Pages a year', '53', '365')],
+  ('One Tuesday, both ways', 'The same day has three lines in one planner and a page in the other.', ('Weekly planner', 'Daily planner'), [('Dentist 9:00', '9:00 dentist, leave at 8:35'), ('Report', '10:30 to 12:00 report, part 2'), ('Call Mira', '15:15 call Mira about the room')]),
+  ('You have fewer than six fixed times a day', 'You want to see free evenings', 'You stop using planners in February'), ('Your day is cut into many pieces', 'You plan by the hour', 'You also want notes on the page'),
+  'Use the week for the plan and a daily page only for full days. Loose pages are good for this, a bound book is not.',
+  ('Buying the daily one to become more orderly', 'Empty pages feel bad. Begin with a week on one page, and change when it is too small three weeks in a row.'),
+  (('What about a monthly planner?', 'It is for birthdays, trips and dates. It works well together with one of the two others.'), ('Which one is better for students?', 'A week, because classes repeat each week. In the time of exams a page a day helps.'), ('Paper or phone?', 'The phone is good at reminding. Paper is good at showing a week at a glance. Many people use both.')),
+  ('templates/hourly-schedule', 'templates/class-schedule'), [])
+
+V('gantt-chart-vs-kanban', 'Gantt Chart vs Kanban Board', 'gantt chart vs kanban', 'small-business', ('client', 'planner', 'small business'), 'Gantt chart', 'Kanban board',
+  'A Gantt chart shows when each task happens. A Kanban board shows where each task stands.', 'Take the first for a fixed end date, the second for work that never stops.',
+  [('Shows', 'Bars on a calendar', 'Cards in columns'), ('Good for', 'A move, a building, a launch', 'Repairs, orders, a team list'), ('Late tasks', 'You see what moves with them', 'You see a card that stays'), ('Care it needs', 'New dates after each change', 'Move a card, done')],
+  ('The same four tasks', 'On the board you see at once that only one person can work now. On the chart you see that Friday is in danger.', ('Task', 'Gantt chart', 'Kanban board'), [('Plan', 'Monday to Tuesday', 'Done'), ('Order', 'Wednesday', 'Doing'), ('Build', 'Thursday to Friday', 'Waiting for the order'), ('Test', 'Friday', 'To do')]),
+  ('The end date is fixed', 'Tasks wait for each other', 'Somebody asks: when is it finished?'), ('New work comes in every day', 'The order changes often', 'Too many things are half done'),
+  'Large steps on a small Gantt chart, daily work on the board. Each card carries the name of its step.',
+  ('Drawing 80 bars', 'Nobody keeps them up to date. Ten to twenty steps are enough for the chart, and the small things go to the board or a list.'),
+  (('Can I do both in a spreadsheet?', 'A Gantt chart yes, with colored cells. For a board a list with a status column and a filter does the same job.'), ('How many cards may be in “doing”?', 'A good rule is one or two for each person. That limit is the heart of the method.'), ('What is a milestone?', 'A day on which something important is ready. On the chart it is a point and not a bar.')),
+  ('templates/gantt-chart', 'templates/project-tracker', 'templates/sprint-planning'), [])
