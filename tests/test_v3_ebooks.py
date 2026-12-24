@@ -54,6 +54,10 @@ class Books(unittest.TestCase):
         data["keywords"] = ["calm job search"] + data["keywords"][1:]
         self.assertTrue(any("only what the title says" in b for b in ebook_shelf.check_words(data)))
 
+    def test_a_picture_that_does_not_exist_is_named(self):
+        book = ebook_kit.parse("title: T\nsubtitle: S\nauthor: A\n---\n# One\n{pic calendar-2027: A year}\n")
+        self.assertIn("One: there is no picture 'calendar-2027'", ebook_reader.problems(book))
+
     def test_no_picture_touches_the_words_of_a_cover(self):
         for key, book in self.all.items():
             for high in (160, 150):

@@ -146,6 +146,8 @@ def problems(book, others=()):
             if a == "h" and b == "h":
                 bad.append(f"section without text in {chapter['title']!r}")
         for block in chapter["blocks"]:
+            if block[0] == "pic" and not (ebook_kit.PRINTABLES / f"{block[1]}-Letter.pdf").is_file():
+                bad.append(f"{chapter['title']}: there is no picture {block[1]!r}")
             if block[0] == "table":
                 bad += [f"{chapter['title']}: {f}" for f in table_faults(block[1])]
                 if len(block[1][0]) > 6:
