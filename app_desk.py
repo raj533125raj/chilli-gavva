@@ -25,6 +25,10 @@ def app_drafts(db_path=None):
     return _rows(db_path, "offline_app_drafts", "app")
 
 
+def planner_drafts(db_path=None):
+    return _rows(db_path, "year_planner_drafts", "edition")
+
+
 def evening_line(db_path=None, now=None):
     """One short line: today's Draft, or new free app pages that the owner has not heard of."""
     import app_pages
@@ -35,7 +39,7 @@ def evening_line(db_path=None, now=None):
     if not Path(db_path or guardrails.DB_PATH).is_file():
         return ""
     day = auto.local_day(now)
-    names = ([planner_2027_shop.title(k) for k, d in _rows(db_path, "year_planner_drafts", "edition").items() if d == day]
+    names = ([planner_2027_shop.title(k) for k, d in planner_drafts(db_path).items() if d == day]
              + [app_shop.title(k) for k, d in app_drafts(db_path).items() if d == day])
     if len(names) == 1:
         return f"{'App' if names[0].endswith(app_shop.WORD) else 'Planner'}: {names[0]} Draft ready, /list lo choodandi."

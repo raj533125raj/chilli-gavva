@@ -26,6 +26,7 @@ import product_builder as pb
 import product_pipeline as pipeline
 import sell_ready
 import tg_apps
+import tg_planners
 import truth_check
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -182,6 +183,28 @@ class Desk(unittest.TestCase):
                 self.assertLessEqual(len(text.splitlines()), 5)
                 self.assertEqual([i for i, l in enumerate(text.splitlines()) if l.startswith("Next:")], [len(text.splitlines()) - 1])
             self.assertIsNone(tg_apps.handle("/applause", {"db_path": db}))
+
+    def test_year_planners_can_be_turned_on_and_off_by_the_owner(self):
+        import planner_2027_shop as year
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(pipeline, "_allowed", return_value=True), \
+                mock.patch("supply.room_today", return_value=3), mock.patch.object(pb, "PRODUCTS_DIR", temp):
+            db, start = os.path.join(temp, "robot.db"), dt.datetime(2026, 12, 26, 6, tzinfo=dt.timezone.utc)
+            say = lambda text: tg_planners.handle(text, {"db_path": db})["text"]
+            texts = [say("/yearplanners")]
+            self.assertIn("OFF", texts[0])
+            self.assertIsNone(app_desk.run(db, start))
+            texts.append(say("/yearplanners on"))
+            ids = [app_desk.run(db, start + dt.timedelta(days=n)) for n in range(3)]
+            self.assertIsNone(app_desk.run(db, start + dt.timedelta(days=2)))
+            rows = [guardrails.get_approval(i, db) for i in ids]
+            self.assertEqual([(r["status"], r["title"].split("] ")[1]) for r in rows], [("pending", year.title(k)) for k in year.ORDER[:3]])
+            texts += [say("year planners"), say("/yearplanners off")]
+            self.assertIn("Drafts: 3", texts[2])
+            self.assertIsNone(app_desk.run(db, start + dt.timedelta(days=3)))
+            for text in texts:
+                self.assertLessEqual(len(text.splitlines()), 5)
+                self.assertEqual([i for i, l in enumerate(text.splitlines()) if l.startswith("Next:")], [len(text.splitlines()) - 1])
+            self.assertIsNone(tg_planners.handle("/yearplannersx", {"db_path": db}))
 
 
 if __name__ == "__main__":
