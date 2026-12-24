@@ -247,6 +247,19 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         DELIVERING.reset(marker)
 
 
+def claim(name, db_path=None, now=None):
+    """V5-E-1: a part that sends a file by itself (one short video) takes one of the 6 places of the day first. False = no
+    place is left: it waits for tomorrow. The two cards keep their own places. Asked for by the owner = no claim needed."""
+    today = day(now)
+    digest = hashlib.sha256(('claim|' + str(name)).encode()).hexdigest()
+    with connect(db_path) as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        kinds = [row[0] for row in conn.execute('SELECT kind FROM message_sends WHERE day=?', (today,))]
+        if len(kinds) >= 4 or kinds.count('urgent') >= 2:   # two places stay free for a sale
+            return False
+        return conn.execute("INSERT OR IGNORE INTO message_sends(day,hash,kind) VALUES(?,?,'urgent')", (today, digest)).rowcount == 1
+
+
 def sunday_extras(db_path=None, now=None, kind='evening'):
     """B11-E-1: the Sunday-only parts that used to make the Sunday card ~25 lines; shown by /more sunday."""
     parts=[]
@@ -488,7 +501,20 @@ def card(kind, db_path=None, now=None, event_limit=None):
     except ImportError:   # lead 22 Dec (#2186): last_green keeps THIS file while older code has no owner_setup
         setup_line=''
     if setup_line:lines[1]=setup_line+'; '+lines[1]
+    quiet_card=False
+    if kind=='evening':
+        try:   # V5-E-2: with the card of the day ON the evening tells only news; tasks and unchanged facts wait in /more
+            import today_card, today_quiet
+            if today_card.is_on(db_path):
+                lines,calm=today_quiet.split(lines,db_path,now)
+                with _overflow_connect(db_path) as conn:
+                    conn.executemany('INSERT OR IGNORE INTO card_overflow(day,kind,text) VALUES(?,?,?)',[(day(now),kind,x) for x in calm])
+                quiet_card=True
+        except Exception as exc:
+            print(f'quiet evening skipped: {type(exc).__name__}')
     lines=fit(lines,kind,db_path,now)
+    if quiet_card:
+        return '\n'.join(lines+[today_quiet.next_line(db_path,now)])
     try:   # B11-F-1 / B12-U4: the ONE Next is /todo: the top 5 (one per kind) + how many more in /todo all
         import owner_todo
         shown,rest=owner_todo.shown_and_rest(db_path,now)
@@ -580,6 +606,10 @@ def scheduled(send, db_path=None, now=None):
         if sent:
             card_reminders.mark_delivered(reminded,db_path)   # B11-E-1: the week starts only when it was sent
             if build=='evening':
+                try:
+                    import today_card, today_quiet
+                    if today_card.is_on(db_path):today_quiet.remember(text,db_path,now)
+                except Exception:pass
                 gumroad_retitle.mark_reported(rendered,db_path)
                 listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('live_rebuild').mark_reported(db_path); parts_reported(told_parts,db_path,now); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1
             with connect(db_path) as conn:

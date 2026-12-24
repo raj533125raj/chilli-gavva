@@ -321,8 +321,14 @@ def videos(db, now, products):
         return task('videos', f'{len(waiting)} videos schedule cheyadam', 2.4, [step(
             'Paina chat lo videos, title, description unnayi.\nYouTube Studio → Create → Upload → Schedule. Okka sari 7 pettochu.', link='https://studio.youtube.com',
             taps=('Create', 'Upload videos', 'Visibility', 'Schedule'), minutes=10, choices=(('✅ Anni pettanu', '/week done'),), nxt='ayyaka button nokkandi.')], every=1, group='social')
-    if social_week.is_on(db) or not accounts_guide.finished('youtube', db):
+    if not accounts_guide.finished('youtube', db):
         return None
+    if social_week.is_on(db):
+        if not social_week.work_left(db, now):
+            return None
+        return task('videos_send', 'Ee vaaram 7 videos teppinchukovadam', 2.4, [step(
+            'Daadapu 30 messages vastayi: video, title, description, tags.\nMeeku time unnappude nokkandi.', minutes=1,
+            choices=(('📥 Ippudu pampu', '/week videos'),), nxt='button nokkandi.')], every=1, group='social')
     return task('videos_on', 'Vaaraniki 7 ready videos ON', 2.4, [step(
         'Videos, titles, descriptions ee chat ki vastayi. Upload meere chestaru.', minutes=1, choices=(('✅ Videos ON', '/week on'),), nxt='button nokkandi.')], group='social')
 

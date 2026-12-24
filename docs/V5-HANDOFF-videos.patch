@@ -1,0 +1,49 @@
+diff --git a/social_week.py b/social_week.py
+index fe802d61..4be50f61 100644
+--- a/social_week.py
++++ b/social_week.py
+@@ -256,6 +256,17 @@ def deliver(send, tool, db_path=None, products_dir=None, now=None, make=None, cl
+     return sent
+ 
+ 
++def by_itself(db_path=None):
++    """V5-E-1: a pack is about 30 messages. With the card of the day ON it comes only when the owner presses "send" there."""
++    if auto.get(WANTED, None, db_path):
++        return True
++    try:
++        import today_card
++        return is_on(db_path) and not today_card.is_on(db_path)
++    except ImportError:
++        return is_on(db_path)
++
++
+ def run(db_path=None, now=None, send=None, tool=None, products_dir=None, make=None):
+     """Once per robot run (cowork_channel.robot_day)."""
+     import guardrails
+@@ -266,7 +277,7 @@ def run(db_path=None, now=None, send=None, tool=None, products_dir=None, make=No
+         youtube_upload.check_test(db_path, now)              # U4-E: 24 hours after the one test video
+     except (OSError, ValueError, KeyError):
+         pass
+-    if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now) or not (is_on(db_path) or auto.get(WANTED, None, db_path)):
++    if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now) or not by_itself(db_path):
+         return []
+     tool = tool or short_video.ffmpeg_path(None)
+     if not tool or not (work_left(db_path, now) if is_on(db_path) else rows(db_path, "state='planned'")):
+diff --git a/tg_shorts.py b/tg_shorts.py
+index cf2ef46f..3d8108e5 100644
+--- a/tg_shorts.py
++++ b/tg_shorts.py
+@@ -194,7 +194,12 @@ def daily(db_path=None, now=None, senders=None, products_dir=None, env=None, run
+     with connect(db_path) as conn:
+         if conn.execute('SELECT 1 FROM shorts_sent WHERE day=? AND automatic=1', (auto.local_day(now),)).fetchone():
+             return None
+-    for aid, _title in products(db_path, products_dir, now)[:3]:
++    rows = products(db_path, products_dir, now)[:3]
++    if rows:
++        import message_diet                                  # V5-E-1: the video counts as one of the 6 messages of the day
++        if not getattr(message_diet, 'claim', lambda *a: True)('short video', db_path, now):
++            return None
++    for aid, _title in rows:
+         try:
+             deliver(aid, senders, db_path, products_dir, now, True, env, runner)
+             return aid
