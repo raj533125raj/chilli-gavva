@@ -110,10 +110,10 @@ def live_check(urls, fetch, sharing=None):
 
 
 def live_tags(base, fetch, db_path=None):
-    """P3-H-1: {'google'|'bing': 'live' | 'missing'} for each verification code the owner saved, read from the LIVE
+    """P3-H-1: {'google'|'bing'|'pinterest': 'live' | 'missing'} for each verification code the owner saved, read from the LIVE
     home page head (what Search Console / Bing read). Engines without a saved code are left out."""
     import google_verification
-    tags = {'google': google_verification.meta(db_path), 'bing': google_verification.bing_meta(db_path)}
+    tags = {engine: tag(db_path) for engine, (_name, _key, tag, _save) in google_verification.ENGINES.items()}
     tags = {k: v for k, v in tags.items() if v}
     if not tags:
         return {}

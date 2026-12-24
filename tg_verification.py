@@ -19,6 +19,11 @@ def handle(text, ctx):
     db = ctx.get('db_path')
     expected = auto.get('setup_verification_engine', '', db)
     parsed = verification_paste.extract(text, expected)
+    if parsed[0] == 'pinterest' if parsed else re.search(r'domain_verify|pinterest-[A-Za-z0-9]+\.html', str(text)):
+        import tg_pinterest
+        answer = tg_pinterest.tag_answer(parsed, db, ctx.get('now'))
+        if answer:
+            return {'text': answer}
     if parsed is None:
         if str(text).lstrip().startswith('<meta'):
             return {'text': 'Google/Bing verification meta tag matrame pampandi.\nNext: /setup'}
@@ -33,6 +38,6 @@ def handle(text, ctx):
     if row and row.get('state') == 'live':
         import site_launch_check
         if site_launch_check.saved(db).get('verify', {}).get(engine) == 'live':
-            auto.put('verification_told_'+engine, auto.get(verification_paste.verification.KEY if engine == 'google' else verification_paste.verification.BING_KEY, '', db), db)
+            auto.put('verification_told_'+engine, auto.get(verification_paste.verification.ENGINES[engine][1], '', db), db)
             return {'text': verification_paste.live_text(engine)}
     return {'text': text}
