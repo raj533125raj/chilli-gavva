@@ -32,8 +32,10 @@ class Net:
 
     def __init__(self, products=len(NAMES), pages=12):
         self.calls, self.change = [], {}
-        cards = [{'name': name, 'thumbnail_url': 'https://files.gumroad.com/t', 'permalink': 'x'} for name in NAMES]
+        cards = [{'name': name, 'thumbnail_url': 'https://files.gumroad.com/t', 'id': 'S' + name[:3],
+                  'url': f'{SHOP}/l/pack-{n}?layout=profile'} for n, name in enumerate(NAMES)]
         data = {'props': {'sections': [{'search_results': {'total': 7, 'products': cards}}]}}
+        self.data = data
         self.pages = {SHOP + '/': f'<div data-page="{html.escape(json.dumps(data))}">'.encode(),
                       SHOP + '/robots.txt': b'User-agent: *\nDisallow: /checkout',
                       'https://t.me/s/ourchannel': b'<div class="tgme_widget_message">',
@@ -220,6 +222,51 @@ class LiveCheck(unittest.TestCase):
             live_check.run(self.db, NOW)
         self.assertIn(('live_check', 'run'), cowork_channel.PARTS)
         self.assertIn('live_check', message_diet.EVENING_PARTS)
+
+    def test_a_bundle_without_a_picture_in_the_shop(self):
+        """24 Dec 2026, seen in the real shop: both bundles stood there as an empty folder sign."""
+        cards = self.net.data['props']['sections'][0]['search_results']['products']
+        cards.append({'name': 'Student Bundle: 3 Packs', 'thumbnail_url': None, 'id': 'bundle==', 'url': SHOP + '/l/pack-167?layout=profile'})
+        self.net.pages[SHOP + '/'] = f'<div data-page="{html.escape(json.dumps(self.net.data))}">'.encode()
+        self.day()
+        self.assertEqual(live_check.wanted(self.db), ['bundle=='])
+        self.assertIn('picture leni product undi (Student Bundle: 3 Packs)', live_check.evening_line(self.db))
+        cards[-1]['thumbnail_url'] = 'https://files.gumroad.com/t'
+        self.net.pages[SHOP + '/'] = f'<div data-page="{html.escape(json.dumps(self.net.data))}">'.encode()
+        self.day(1)
+        self.assertEqual(live_check.wanted(self.db), [])
+
+    def test_pictures_once_a_week_and_the_shop_card(self):
+        drawn = []
+
+        def draw(url, target):
+            drawn.append(url)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b'jpg')
+            return True
+        for n in (0, 1, 6, 7):
+            live_check.weekly_pictures(self.db, NOW + dt.timedelta(days=n), draw=draw)
+        self.assertEqual(drawn, [SHOP + '/', SITE] * 2)
+        import tg_health
+        sent, photos = [], []
+        ctx = {'db_path': self.db, 'now': NOW, 'send_text': lambda text, **_k: sent.append(text),
+               'send_photo': lambda path, caption='': photos.append(path)}
+        tg_health.handle('/health shop', ctx)
+        self.assertIn('inka jaragaledu', sent[-1])
+        self.net.pages[f'{SHOP}/l/pack-0.json'] = json.dumps(product(0, covers=[], price_cents=None, price_formatted=None,
+                                                                     display_price=None)).encode()
+        self.day()
+        tg_health.handle('/health shop', ctx)
+        self.assertEqual(len(photos), 4)
+        self.assertIn('price ledu (Garden Budget Sheet)', sent[-1])
+        for text in sent:
+            self.assertLessEqual(len(text.splitlines()), 5)
+            self.assertEqual(text.count('Next:'), 1)
+
+    def test_without_a_browser_nothing_is_drawn(self):
+        with mock.patch('shop_page._chrome', return_value=None):
+            self.assertEqual(live_check.weekly_pictures(self.db, NOW), [])
+            self.assertFalse(live_check.phone_picture(SITE, self.home / 'x.jpg'))
 
     def test_an_empty_shop_and_a_broken_database_row(self):
         empty = str(self.home / 'empty.db')

@@ -72,6 +72,16 @@ def _get_utc_now(ctx: Dict[str, Any]) -> datetime.datetime:
 def handle_health(text: str, ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Execute 10-part system health check and return formatted card."""
     db_path = ctx.get("db_path")
+    if text.lower().split()[1:] == ["shop"]:   # V6-F: what the daily buyer check saw, with the weekly phone pictures
+        import live_check
+        card, pictures = live_check.card(db_path)
+        if callable(ctx.get("send_photo")):
+            for picture in pictures:
+                ctx["send_photo"](str(picture), caption="Phone lo ila kanipistundi: " + ("shop" if "shop" in picture.name else "website"))
+        if callable(ctx.get("send_text")):
+            ctx["send_text"](card)
+            return {"handled": True}
+        return {"text": card}
     now_dt = _get_utc_now(ctx)
     send_text = ctx.get("send_text")
 

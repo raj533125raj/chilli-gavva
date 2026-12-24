@@ -79,7 +79,7 @@ class Walk:
 
     def __init__(self, fetch, db_path=None, now=None, pause=PAUSE, sleep=time.sleep):
         self.fetch, self.db_path, self.now, self.pause, self.sleep = fetch, db_path, now, pause, sleep
-        self.count, self.closed, self.seen, self.unknown, self.judged = 0, set(), {}, 0, set()
+        self.count, self.closed, self.seen, self.unknown, self.judged, self.ids = 0, set(), {}, 0, set(), {}
 
     def get(self, url):
         """(status, type, bytes); status 0 = not known (network, bot wall): never called broken."""
@@ -154,8 +154,15 @@ def look_shop(walk, shop):
              for card in (section.get('search_results') or {}).get('products') or [] if isinstance(card, dict)]
     if not cards and not re.search(r'/l/[A-Za-z0-9_-]+', text):
         return [('shop_empty', shop, '')]
-    bare = [card for card in cards if not card.get('thumbnail_url')]
-    return [('shop_picture', shop, str(card.get('name') or '')) for card in bare[:1]]
+    found = []
+    for card in cards:                                      # a card without a picture is an empty folder sign in the shop
+        address = str(card.get('url') or '').split('?')[0]
+        if address.startswith('https://'):
+            walk.judged.add('card ' + address)
+            walk.ids[address] = str(card.get('id') or '')
+            if not card.get('thumbnail_url'):
+                found.append(('shop_picture', 'card ' + address, str(card.get('name') or '')))
+    return found
 
 
 def look_product(walk, row, names, size=None):
@@ -178,6 +185,7 @@ def look_product(walk, row, names, size=None):
     if not isinstance(product, dict) or not product.get('name'):
         return []
     walk.judged.add(url)
+    walk.ids[url] = str(product.get('id') or '')
     found = []
     if product.get('is_published') is False:
         found.append('hidden')
@@ -364,7 +372,7 @@ def walk_once(db_path=None, now=None, fetch=None, products_dir=None, turn=None, 
     except Stop:
         pass
     return {'requests': walk.count, 'unknown': walk.unknown, 'problems': [list(p) for p in problems],
-            'judged': sorted(walk.judged), 'turn': turn}
+            'judged': sorted(walk.judged), 'ids': walk.ids, 'turn': turn}
 
 
 def run(db_path=None, now=None, fetch=None, products_dir=None, sleep=time.sleep):
@@ -387,8 +395,11 @@ def run(db_path=None, now=None, fetch=None, products_dir=None, sleep=time.sleep)
     still = {(p[0], p[1]) for p in today + keep}
     told = [t for t in old.get('told') or [] if tuple(t) in still]
     saved = dict(day=day, requests=result['requests'], unknown=result['unknown'], turn=result['turn'],
-                 open=(today + keep)[:60], told=told)
+                 open=(today + keep)[:60], told=told,
+                 ids={**(old.get('ids') or {}), **result['ids']})
     auto.put(STATE, saved, db_path)
+    if fetch is None:
+        weekly_pictures(db_path, now, products_dir)
     return saved
 
 
@@ -398,11 +409,13 @@ def stumbles(db_path=None):
 
 
 def wanted(db_path=None):
-    """Store ids of products whose page the guarded repair should take first today."""
+    """Store ids of products (also bundles) whose page the guarded repair should take first today."""
     import gumroad_autolist as auto
-    open_now = {p[1] for p in (auto.get(STATE, {}, db_path) or {}).get('open') or []
-                if p[0] in ('picture', 'name', 'other', 'hidden')}
-    return [row['id'] for row in our_products(db_path) if row['url'] in open_now and row['id']]
+    saved = auto.get(STATE, {}, db_path) or {}
+    ids = {**(saved.get('ids') or {}), **{row['url']: row['id'] for row in our_products(db_path) if row['id']}}
+    found = [ids.get(p[1].removeprefix('card '), '') for p in saved.get('open') or []
+             if p[0] in ('shop_picture', 'picture', 'name', 'other', 'hidden')]
+    return list(dict.fromkeys(i for i in found if i))
 
 
 def _new(db_path):
@@ -430,3 +443,89 @@ def mark_reported(db_path=None):
     if saved:
         saved['told'] = [[p[0], p[1]] for p in stumbles(db_path)]
         auto.put(STATE, saved, db_path)
+
+
+# ---- V6-F-3: how a phone sees the shop and the website, once a week -----------------------------
+def picture_folder(products_dir=None):
+    import product_builder
+    return Path(products_dir or os.environ.get('CHILLI_PRODUCTS_DIR') or product_builder.PRODUCTS_DIR) / 'live-check'
+
+
+def phone_picture(url, target, browser=None, limit=60):
+    """One page of ours in a real browser with the width of a phone; False when it could not be drawn."""
+    import shutil
+    import subprocess
+    import tempfile
+    import shop_page
+    browser = browser or shop_page._chrome()
+    if not browser or not str(url).startswith('https://'):
+        return False
+    with tempfile.TemporaryDirectory(prefix='chilli-phone-', ignore_cleanup_errors=True) as tmp:
+        raw = Path(tmp) / 'page.png'
+        work = subprocess.Popen([browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--disable-extensions',
+                                 '--disable-background-networking', f"--user-data-dir={Path(tmp) / 'profile'}", '--window-size=500,1080',
+                                 '--virtual-time-budget=8000', f'--screenshot={raw}', url],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        size, end = -1, time.monotonic() + limit
+        while work.poll() is None and time.monotonic() < end:
+            now = raw.stat().st_size if raw.is_file() else -1
+            if now > 0 and now == size:
+                break                      # the picture is complete; the browser itself often stays open longer
+            size = now
+            time.sleep(.5)
+        if work.poll() is None:
+            work.kill()
+        work.wait()
+        if not raw.is_file() or not raw.stat().st_size:
+            return False
+        from PIL import Image
+        with Image.open(raw) as picture:
+            Path(target).parent.mkdir(parents=True, exist_ok=True)
+            fresh = Path(target).with_suffix('.new')
+            picture.convert('RGB').save(fresh, 'JPEG', quality=80, optimize=True)
+        shutil.move(fresh, target)
+    return True
+
+
+def weekly_pictures(db_path=None, now=None, products_dir=None, draw=None):
+    """Two pictures, at most every seven days. Returns the new files; [] when nothing is due or no browser is here."""
+    import gumroad_autolist as auto
+    import selltest_site
+    import shop_page
+    day = dt.date.fromisoformat(auto.local_day(now))
+    last = auto.get(STATE + '_pictures', '', db_path) or ''
+    if last and (day - dt.date.fromisoformat(last)).days < 7 or draw is None and not shop_page._chrome():
+        return []
+    hosts = [urlsplit(row['url']).hostname for row in our_products(db_path)]
+    if not hosts:
+        return []
+    auto.put(STATE + '_pictures', day.isoformat(), db_path)      # taken first: a browser that hangs does so once a week
+    done = []
+    for name, url in (('phone-shop.jpg', f'https://{max(set(hosts), key=hosts.count)}/'),
+                      ('phone-website.jpg', selltest_site.base_url(db_path).rstrip('/') + '/')):
+        target = picture_folder(products_dir) / name
+        if (draw or phone_picture)(url, target):
+            done.append(target)
+    return done
+
+
+def card(db_path=None, products_dir=None):
+    """(text, [pictures]) for /health shop."""
+    import gumroad_autolist as auto
+    saved = auto.get(STATE, {}, db_path) or {}
+    pictures = [p for p in (picture_folder(products_dir) / n for n in ('phone-shop.jpg', 'phone-website.jpg')) if p.is_file()]
+    if not saved.get('day'):
+        return 'Buyer check inka jaragaledu; robot next run lo chestundi.\nNext: repu /health shop chudandi.', pictures
+    rows = sorted(stumbles(db_path), key=lambda p: WORDS[p[0]][1] != 'owner')
+    lines = [f"Buyer check {saved['day']}: {saved.get('requests', 0)} pages chusanu" +
+             (f", {saved['unknown']} teliyaledu (network)" if saved.get('unknown') else '')]
+    for problem, url, name in (row[:3] for row in rows[:3]):
+        words, who = WORDS[problem]
+        lines.append('- ' + words + (f' ({name[:40].rstrip()})' if name and problem != 'button' else f' ({urlsplit(url).path[-40:]})')
+                     + ('' if who == 'owner' else ': robot fix chestundi'))
+    if not rows:
+        lines.append('Buyer ki ibbandi emi kanipinchaledu \u2705')
+    if len(rows) > 3:
+        lines[0] += f'; motham {len(rows)}'
+    step = STEPS[rows[0][0]] if rows and WORDS[rows[0][0]][1] == 'owner' else 'emi cheyyakkarledu'
+    return '\n'.join(lines + [f'Next: {step}.']), pictures

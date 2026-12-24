@@ -1,0 +1,56 @@
+diff --git a/listing_repairs.py b/listing_repairs.py
+index 161dbc4c0..b28391cc9 100644
+--- a/listing_repairs.py
++++ b/listing_repairs.py
+@@ -521,6 +521,16 @@ def store_page_first(details, db_path=None):
+     return sorted(details, key=lambda product: str(product.get('id')) in hidden)
+ 
+ 
++def buyer_first(details, db_path=None):
++    """V6-F-2: products a buyer stumbled over in the daily walk (live_check) come before every other repair."""
++    try:
++        import live_check
++        wanted = set(live_check.wanted(db_path))
++    except Exception:
++        return list(details)
++    return sorted(details, key=lambda product: str(product.get('id')) not in wanted)
++
++
+ def _aid(folder):
+     try:
+         return int(Path(folder).name.split('-', 1)[0])
+@@ -722,8 +732,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
+         except (APIError,AttributeError,TypeError,ValueError):
+             catalog = None
+         changed = []
+-        for product in ([] if blocked else promise_first(store_page_first(details, db_path), lambda p: audit.local_pack(
+-                p, db_path, auto.selltest.products_root(products_dir)))):   # a young unconfirmed write: read-only check today
++        for product in ([] if blocked else buyer_first(promise_first(store_page_first(details, db_path), lambda p: audit.local_pack(
++                p, db_path, auto.selltest.products_root(products_dir))), db_path)):   # a young unconfirmed write: read-only check today
+             if product.get('published') not in (True, 'true') or product.get('deleted'):
+                 continue
+             folder, role, _members = audit.live_folder(product, db_path, auto.selltest.products_root(products_dir))
+diff --git a/tests/test_v6_buyer_first.py b/tests/test_v6_buyer_first.py
+new file mode 100644
+index 000000000..7875a83da
+--- /dev/null
++++ b/tests/test_v6_buyer_first.py
+@@ -0,0 +1,18 @@
++"""V6-F-2 (part of the lead's patch): what a buyer stumbles over is repaired first."""
++import unittest
++from unittest import mock
++
++import listing_repairs
++
++
++class BuyerFirst(unittest.TestCase):
++    def test_the_buyers_problem_comes_first_and_the_rest_keeps_its_order(self):
++        rows = [{'id': n} for n in 'abcd']
++        with mock.patch('live_check.wanted', return_value=['c']):
++            self.assertEqual([r['id'] for r in listing_repairs.buyer_first(rows)], list('cabd'))
++        with mock.patch('live_check.wanted', side_effect=OSError):
++            self.assertEqual(listing_repairs.buyer_first(rows), rows)
++
++
++if __name__ == '__main__':
++    unittest.main()
