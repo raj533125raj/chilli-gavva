@@ -135,7 +135,7 @@ def _things(ctx, slug):
     items = [i for i in ctx["items"] if i["topic"] == slug]
     packs = [m for m in ctx["models"] if sx.model_topic(m) == slug]
     guides = [g for g in sx.guides(ctx) if sx.topic_of(g[1]) == slug]
-    return ([i for i in items if i["kind"] == "tool"], [i for i in items if i["kind"] == "printable"], packs, guides)
+    return ([i for i in items if i["kind"] == "tool"], [i for i in items if i["kind"] in ("kit", "printable") or (i["kind"] == "calendar" and i["slug"] in ("year", "next-year"))], packs, guides)
 
 
 def _tiles(items):

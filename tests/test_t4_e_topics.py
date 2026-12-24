@@ -27,7 +27,7 @@ class Topics(Site):
     def test_page_shows_only_its_own_things(self):
         self.build()
         debt = (self.site / 'debt-payoff' / 'index.html').read_text()
-        main = debt[debt.index('<main>'):debt.index('</main>')]
+        main = debt[debt.index('<main>'):debt.index('<section class="next">')]      # U3-G: the list after it leads to other topics
         self.assertIn('/tools/debt-payoff-calculator/', main)
         self.assertIn('/printables/debt-payoff-chart/', main)
         self.assertIn('/listed-2/', main)

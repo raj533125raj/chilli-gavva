@@ -91,8 +91,8 @@ def finish(site, base, db_path=None, today=None):
 
 
 def _day(page, rel, known, today):
-    """The day the page's words last changed. The digest leaves out the style, so a new colour is no new content."""
-    text = re.sub(r'<style>.*?</style>', '', page.read_text(encoding='utf-8'), flags=re.S)
+    """The day the page's words last changed. The digest leaves out the style and the "What next?" list, so a new colour or neighbour is no new content."""
+    text = re.sub(r'<style>.*?</style>|<section class="next">.*?</section>', '', page.read_text(encoding='utf-8'), flags=re.S)
     mark = hashlib.sha256(text.encode()).hexdigest()[:16]
     old = known.get(rel)
     return [mark, old[1] if old and old[0] == mark else today]

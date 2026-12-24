@@ -368,7 +368,7 @@ def month_page_html(ctx, month):
             + f"<h2>Public holidays in {name} 2027</h2>" + _holiday_table(month)
             + f'<p>The calendars with holidays printed in are on the <a href="{sx.e(year)}#holidays">2027 calendar page</a>.</p>')
     product = sx.pick_product(ctx["models"], ("2027", "planner", "calendar"), "planners-2027")
-    body += sx.product_card(product, "calendar", stem, "When you want more than a calendar")
+    body += sx.product_card(product, "printable", stem, "When you want more than a calendar")
     others = [(f"{base}/{ROOT}/{SLUGS[n - 1]}/", f"{MONTHS[n - 1]} 2027") for n in (month - 1, month + 1) if 1 <= n <= 12]
     body += "<h2>More months</h2><ul>" + "".join(f'<li><a href="{sx.e(u)}">{sx.e(t)}</a></li>' for u, t in others) + f'<li><a href="{sx.e(year)}">The whole year 2027</a></li></ul>'
     body += sx.faq_html(FAQ[:2] + FAQ[3:])
@@ -413,7 +413,7 @@ def year_page_html(ctx, months):
              "<h2>All public holidays in our 2027 calendars</h2>" + _holiday_table()
              + "<ul>" + "".join(f'<li>{sx.e(hol.COUNTRIES[c])}: {sx.e(hol.NOTES[c])} Source: <a rel="noopener" href="{sx.e(link)}">{sx.e(name)}</a>.</li>'
                                 for c, (name, link) in hol.SOURCES.items()) + "</ul>")
-    body += sx.product_card(sx.pick_product(ctx["models"], ("2027", "planner", "calendar"), "planners-2027"), "calendar", "year-2027", "When you want more than a calendar")
+    body += sx.product_card(sx.pick_product(ctx["models"], ("2027", "planner", "calendar"), "planners-2027"), "printable", "calendar-2027", "When you want more than a calendar")
     body += sx.faq_html(FAQ)
     image = sx.copy_asset(ctx, "share/calendar-year.jpg", f"{ROOT}/share.jpg")
     items = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [

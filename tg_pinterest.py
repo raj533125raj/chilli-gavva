@@ -73,7 +73,7 @@ def start(db_path=None,feed=0):
     last=feed==len(feeds)-1
     buttons=([] if not feed else [('Back',f'Pinterest feed {feed}')])+([('Anni ayyayi','Pinterest done feeds')] if last else [('Next board',f'Pinterest feed {feed+2}')])
     return {'text':f"Pinterest 4/4: board {feed+1}/{len(feeds)}\nSettings → Create Pins in bulk → Auto-publish → Connect RSS feed\n"
-                   f"Copy: {row['url']}\nBoard peru: {row['board']} (lekapothe Create board)\n"
+                   f"Copy: {row['url']}\nBoard peru: {row['board']} (lekapothe Create board nokkandi)\n"
                    'Next: Save ayyaka '+('Anni ayyayi' if last else 'Next board')+' nokkandi.','keyboard':_buttons(*buttons)}
 
 
