@@ -118,7 +118,14 @@ def vegetable(t):
             'Bought this month': month(t('Buying'), 'Date', amount), 'Thrown away this month': month(t('Thrown Away'), 'Date', lambda r: int(r['Quantity'] * rate[r['Item']] + .5))}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable}
+def bakery(t):
+    days = [(r['Needed On'] - DAY).days for r in t('Cake Orders') if r['Status'] not in ('Delivered', 'Cancelled')]
+    return {'Cakes for today': sum(d == 0 for d in days), 'Cakes in the next 3 days': sum(0 < d <= 3 for d in days), 'Items to buy now': to_buy(t('Ingredients'), 'Item', t('Purchases'), []),
+            'Counter sales this month': month(t('Day Book'), 'Date', lambda r: r['Cash Sales'] + r['UPI Sales']), 'Money from orders this month': month(t('Cake Orders'), 'Ordered On', 'Advance') + month(t('Payments'), 'Date', 'Amount'),
+            'Still to come': total(t('Cake Orders'), 'Price') - total(t('Cake Orders'), 'Advance') - total(t('Payments'), 'Amount')}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
