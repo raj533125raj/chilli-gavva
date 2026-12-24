@@ -50,8 +50,8 @@ jobs:
   cycle:
     if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
-    # Lead push137: tests step 75 + the rest.
-    timeout-minutes: 120
+    # Lead push139: tests step 100 + the rest.
+    timeout-minutes: 150
     outputs:
       inbox_started: ${{ steps.inbox.outputs.started }}
     steps:
@@ -248,7 +248,8 @@ jobs:
         # Lead fix push124: 9,500+ tests hit 28 min (#1065-#1075 timed out -> old code ran -> save failed).
         # Lead fix push136: 11,500+ tests hit 45 min after push135 (#2167 timed out); nightly passed in 65 min.
         # Lead fix push137: a slow GitHub machine needed 50.5 min (#2186).
-        timeout-minutes: 75
+        # Lead push139: 45 min for push138 (#2311); 97 more test files and deeper products need about a quarter more.
+        timeout-minutes: 100
         env:
           CHILLI_TEST: "1"
           TEST_SUITE: ${{ steps.test_plan.outputs.suite || 'full' }}

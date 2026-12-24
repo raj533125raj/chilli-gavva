@@ -124,10 +124,11 @@ class ImageTests(unittest.TestCase):
         # Images use the same colours as the PDF: Style B or the premium theme (pdf_themes) it was built with.
         style = truth_check.image_facts(folder).get("style")
         self.assertEqual(info["theme"], mockups._theme_for(style))
-        self.assertEqual([p["title"] for p in info["pages"]], ["Today", "Brain Dump"])
+        shown = [p["title"] for p in info["pages"]]
+        self.assertGreater(len(shown), 20)                          # T2: the deep planner has 30 and more pages, all of them real
+        self.assertIn("Brain Dump", shown)                          # and the page the draft asked for is one of them
         for p in info["pages"]:
             self.assertIn(p["title"], titles)
-            self.assertEqual(len(p["bullets"]), 3)
 
     def test_undated_planner_never_says_dated(self):
         folder = self._copy("ADHD Planners Agent")

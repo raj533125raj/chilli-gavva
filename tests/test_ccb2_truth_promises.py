@@ -235,7 +235,7 @@ class SheetTests(unittest.TestCase):
 
     def test_resume_job_tracker_tabs(self):
         folder = built("resume")
-        self.assertIn("8 sheets in the Excel workbook: Start Here tab, Instructions tab, Job Applications tab", what_you_get(folder))
+        self.assertIn("9 sheets in the Excel workbook: Start Here tab, Dashboard tab, Instructions tab, Job Applications tab", what_you_get(folder))
 
     def test_tab_line_names_every_real_tab(self):
         self.assertIn("— spreadsheet (.xlsx); tabs: Start Here, Dashboard, Income Log, Settings, Example, Instructions", what_you_get(built("sheets")))

@@ -167,6 +167,16 @@ class Handoff(Base):
             self.assertEqual(send.call_count, 1)
             self.assertIn('connected ✅', send.call_args.args[2])
 
+    def test_a_broken_helper_never_stops_the_other_messages(self):
+        """Lead push139: this look ran for every message without a guard; one missing file would have stopped the whole inbox."""
+        updates = [{'update_id': 1, 'message': FORWARD}, {'update_id': 2, 'message': {'chat': {'id': int(OWNER)}, 'text': '2+2'}}]
+        with patch('telegram_inbox.fetch_updates', return_value=updates), patch('telegram_inbox.acknowledge_update'), \
+                patch('channel_check.forwarded', side_effect=RuntimeError('broken')), \
+                patch('telegram_inbox.send_text', return_value=True) as send, patch('builtins.print') as said:
+            inbox.process_updates('TEST', OWNER, self.db)
+        self.assertIn('answered 2 messages', str(send.call_args_list))      # both got through, in one friendly answer
+        self.assertTrue(any('RuntimeError' in str(call.args) for call in said.call_args_list))
+
 
 if __name__ == '__main__':
     unittest.main()

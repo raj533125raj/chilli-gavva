@@ -2548,9 +2548,14 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             continue
 
         # T5-A-1: a channel post forwarded by the owner connects the buyer channel (channel_check asks Telegram).
-        if "edited_message" not in upd and str((msg.get("chat") or {}).get("id", "")) == str(owner_chat_id):
-            import channel_check
-            note = channel_check.forwarded(msg, token, db_path)
+        if ("edited_message" not in upd and (msg.get("forward_origin") or msg.get("forward_from_chat"))
+                and str((msg.get("chat") or {}).get("id", "")) == str(owner_chat_id)):
+            try:
+                import channel_check
+                note = channel_check.forwarded(msg, token, db_path)
+            except Exception as exc:      # this extra never stops the other messages
+                print(f"[telegram_inbox] forwarded channel post not checked: {type(exc).__name__}")
+                note = ""
             if note:
                 stats["text"] += 1
                 send_text(token, owner_chat_id, note)

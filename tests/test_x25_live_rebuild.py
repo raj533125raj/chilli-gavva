@@ -41,10 +41,10 @@ class LiveRebuildTests(unittest.TestCase):
                 rows.append((aid, 'fixture', ''))
             clock = dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)
             with mock.patch('design_review.live_packs', return_value=rows), mock.patch.object(pipeline, '_allowed', return_value=True):
-                for day in range(6):
+                self.assertEqual(live.MAX_PER_DAY, 3)      # lead push139: as many as the shop's own page repairs a day
+                for day in range(4):
                     result = live.run_daily(db, products, clock + dt.timedelta(days=day))
-                    self.assertEqual(len(result), 2, result)
-                    self.assertEqual([r['state'] for r in result], ['ready', 'ready'], result)
+                    self.assertEqual([r['state'] for r in result], ['ready'] * 3, result)
                     self.assertEqual(live.run_daily(db, products, clock + dt.timedelta(days=day)), [])
             for aid, _, _ in rows:
                 pack = tg_files.find_ready_pack_dir(aid, {'products_dir': str(products)})
