@@ -274,6 +274,10 @@ def main(argv=None):
     parser.add_argument('--home', default=None)
     parser.add_argument('--packs', default=None, help='shared folder of finished packs, as tools/run_tests_chunked.py gives it')
     args = parser.parse_args(argv)
+    places = os.pathsep.join([os.path.dirname(sys.executable), *os.environ.get('V6_TOOLS_PATH', '').split(os.pathsep), '/usr/bin', '/bin'])
+    if not args.table and not shutil.which('pdftoppm', path=places):
+        # Without it the PDF tests skip themselves and every number would look far too good.
+        parser.error('pdftoppm is not in V6_TOOLS_PATH: the PDF tests would skip and the times would be wrong')
     rows = load(args.out)
     if args.table:
         Path(args.table).write_text(table(rows))
