@@ -160,7 +160,17 @@ def driving(t):
             'Fees this month': month(t('Payments'), 'Date', 'Amount'), 'Fees still to come': total(t('Students'), 'Fee') - total(t('Payments'), 'Amount'), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving}
+def flower(t):
+    days = [(r['Needed On'] - DAY).days for r in t('Orders') if r['Status'] not in ('Delivered', 'Cancelled')]
+    owes = []
+    for h in t('Daily Homes'):
+        off = sum(max(0, (min(r['Until'], DAY) - r['Date']).days + 1) for r in t('Days Off') if r['Customer'] == h['Customer'])
+        owes.append(((DAY - h['Start On']).days + 1 - off) * h['Rate For A Day'] - sum(r['Amount'] for r in t('Payments') if r['Customer'] == h['Customer']))
+    return {'Orders for today': sum(d == 0 for d in days), 'Orders in the next 3 days': sum(0 < d <= 3 for d in days), 'Orders: still to come': total(t('Orders'), lambda r: r['Price'] - r['Advance'] - (r.get('Paid Later') or 0)),
+            'Daily homes: still to come': sum(max(0, o) for o in owes), 'Counter sales this month': month(t('Day Book'), 'Date', lambda r: r['Cash Sales'] + r['UPI Sales']), 'Bought this month': month(t('Buying'), 'Date', lambda r: r['Quantity'] * r['Rate'])}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving, 'flower': flower}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
