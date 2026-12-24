@@ -222,6 +222,8 @@ class YearBook(pdf_book.Book):
             self.tap((x - 1, y, self.w, y + step), key)
 
     def put(self, node, top=None):
+        if callable(node):                               # a page of planner_ideas draws itself
+            return node(self)
         self.draw(node, self.left, top or self.y, self.width, BOTTOM)
 
     def save_year(self, path, front, keys, outline, subject):
@@ -375,7 +377,10 @@ class Year:
     def common_back(self):
         names = [MONTHS[m - 1] for _y, m in self.months]
         half = lambda part: R(*[(1, K(*[T(n, ["Day", "Name", "Idea"], [.6, 1.6, 1.4], [], 19) for n in part[i:i + 2]])) for i in (0, 2, 4)])
-        return [("Birthdays, first half", half(names[:6]), "Copy them into the month pages once."), ("Birthdays, second half", half(names[6:]), ""),
+        import planner_ideas
+        own = {title for _group, title, _node, _sub in self.ed["pages"]}
+        solvers = [page for page in (planner_ideas.PAGES[key] for key in planner_ideas.SETS["year"]) if page[0] not in own]
+        return solvers + [("Birthdays, first half", half(names[:6]), "Copy them into the month pages once."), ("Birthdays, second half", half(names[6:]), ""),
                 ("Contacts", T("", ["Name", "Phone or e-mail", "Remember"], [1.6, 2, 1.6], [], 24), "The people you call when something happens."),
                 ("Contacts for home and work", T("", ["Who or what", "Name", "Phone or e-mail"], [1.6, 1.6, 2], [], 24, ["Doctor", "Dentist", "School", "Landlord", "Electrician", "Plumber", "Insurance", "Bank"]), "No passwords here, please."),
                 ("Waiting for", T("", ["What", "From whom", "Since", "Here"], [2.8, 1.5, .9, .6], [], 22), "Answers, parcels and papers that others owe you."),

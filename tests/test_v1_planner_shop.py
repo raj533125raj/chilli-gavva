@@ -87,7 +87,7 @@ class Pack(unittest.TestCase):
             listing = (folder / "listing.md").read_text()
             self.assertIn("26 extra pages are made only for", listing)
             self.assertIn("are hyperlinks", listing)
-            self.assertIn("page count: 505, Half Letter", listing)
+            self.assertIn("page count: 512, Half Letter", listing)
             report = sell_ready.evaluate_pack(pipeline.prepare_upload(folder.name, temp))
             self.assertEqual(report["status"], sell_ready.STATUS_SELLABLE, report)
 
