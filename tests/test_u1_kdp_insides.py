@@ -87,6 +87,25 @@ class KdpInsides(Shelf):
                     close = [b - a for a, b in zip(ys, ys[1:]) if 7.5 < b - a < MM7 - 0.05]
                     self.assertFalse(close, (key, number, pages[number - 1]["kind"], span, close[:3]))
 
+    def test_the_seven_day_names_of_a_month_have_one_form(self):
+        """Lead push139: the large print planner said "Monday, Tuesday, Wed, Thu, Friday": all in full or all short."""
+        import kdp_pages
+        for size in (9, 12, 16, 17):
+            said = []
+
+            class Pen:
+                def text(self, _x, _y, text, *_a):
+                    said.append(text)
+
+                def fill(self, *_a):
+                    pass
+                line = fill
+            look = type('K', (), {'label': size, 'big': 1.0})()
+            _least, _share, draw = kdp_pages.month_grid(2027, 1)(look, 600)
+            draw(Pen(), 30, 580, 700, 600)
+            names = said[:7]
+            self.assertIn(names, [list(kdp_pages.DAYS), [d[:3] for d in kdp_pages.DAYS]], size)
+
     def test_no_two_books_share_pages(self):
         keys = {k: [kdp_pages.content_key(s, p["part"]) for s, p in zip(sheets, pages)] for k, (_, pages, sheets) in self.books.items()}
         worst = 0

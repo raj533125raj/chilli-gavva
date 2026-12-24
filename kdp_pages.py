@@ -254,9 +254,9 @@ def month_grid(year=None, month=None, share=1, least=260, big=False):
             col = (x1 - x0) / 7
             weeks = calendar.Calendar(0).monthdayscalendar(year, month) if year else [[0] * 7] * 6
             c.fill(x0, top - head, x1 - x0, head, SOFT)
+            whole = all(kdp_pdf.width(d, k.label, True) < col - 6 for d in DAYS)      # all seven in full or all seven short
             for i, d in enumerate(DAYS):
-                name = d if kdp_pdf.width(d, k.label, True) < col - 6 else d[:3]
-                c.text(x0 + i * col + 4, top - head + 5, name, k.label, True, INK)
+                c.text(x0 + i * col + 4, top - head + 5, d if whole else d[:3], k.label, True, INK)
             high = (h - head) / len(weeks)
             for r in range(len(weeks) + 1):
                 c.line(x0, top - head - r * high, x1, top - head - r * high, LINE)
