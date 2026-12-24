@@ -185,3 +185,35 @@ A('square-root', 'sums', 'Square Root and Other Roots', 'Use =SQRT(A2) or =A2^0.
   ('Type the formula next to the number.', 'Use brackets around 1/3, or the program divides afterwards.', 'For the long side of a triangle use =SQRT(A2^2+B2^2).'),
   ('If you see #NUM!', 'The number is negative. A negative number has no normal square root.'), 'The formula is the same in all three programs.',
   sheet='square-footage-calculator', phrase='excel square root')
+# ---- list 19
+A('text-to-date', 'dates', 'Convert Text to a Date', 'For text such as 20270119 use =DATE(LEFT(A2,4),MID(A2,5,2),RIGHT(A2,2)).', 'DATE takes year, month and day, so there is no doubt about the order.',
+  'B2', (('Text', 't'), ('Date', 'd', '=DATE(LEFT(A{r},4),MID(A{r},5,2),RIGHT(A{r},2))'), ('Weekday number', 'n', '=WEEKDAY(B{r},2)')),
+  [('20270119', '2027-01-19', 2), ('20270228', '2027-02-28', 7), ('20271231', '2027-12-31', 5)],
+  ('Look where year, month and day stand in your text.', 'For 19/01/2027 the formula is =DATE(RIGHT(A2,4),MID(A2,4,2),LEFT(A2,2)).', 'Give the cell a date format.'),
+  ('If days and months are swapped', 'The program has read 03/04 in the order of its country setting. DATE with LEFT, MID and RIGHT decides it for good.'), 'Works in all three. Excel can also do it without a formula: Data, Text to columns, step 3, Date.',
+  say='A real date can be counted with. Column C shows the weekday, Monday is 1.', sheet='bank-reconciliation', phrase='excel convert text to date')
+A('days-in-month', 'dates', 'Number of Days in a Month', 'Use =DAY(EOMONTH(A2,0)). It takes the last day of the month and reads its number.', 'February in a leap year is right by itself.',
+  'B2 C2', (('Date', 'd'), ('Days', 'n', '=DAY(EOMONTH(A{r},0))'), ('Days left', 'n', '=EOMONTH(A{r},0)-A{r}')),
+  [('2027-01-19', 31, 12), ('2027-02-10', 28, 18), ('2028-02-10', 29, 19), ('2027-04-30', 30, 0)],
+  ('Type any date of the month.', 'Copy the formula. If you see a date, choose the format “Number”.', 'For a cost per day divide the monthly amount by this number.'),
+  ('If you see #VALUE!', 'The cell holds the word “January”. Type a date, for example 1 January 2027.'), 'No difference between the programs.',
+  sheet='rent-payment-tracker', phrase='excel number of days in month')
+A('weeks-between-dates', 'dates', 'Weeks Between Two Dates', 'Subtract and divide by 7: =(B2-A2)/7. For full weeks use =INT((B2-A2)/7).', 'The rest in days is =MOD(B2-A2,7).',
+  'C2 D2 E2', (('From', 'd'), ('To', 'd'), ('Weeks', 'n', '=(B{r}-A{r})/7'), ('Full weeks', 'n', '=INT((B{r}-A{r})/7)'), ('Days more', 'n', '=MOD(B{r}-A{r},7)')),
+  [('2027-01-04', '2027-02-15', 6, 6, 0), ('2027-01-19', '2027-04-23', '13.4286', 13, 3), ('2027-03-01', '2027-03-05', '0.5714', 0, 4)],
+  ('Write the earlier date first.', 'Choose the formula: with decimals or full weeks only.', 'Set the format of the result to “Number”.'),
+  ('If the result is a date', 'The cell took over the date format. Change it to “Number”.'), 'Same in all three. LibreOffice also has a function =WEEKS(A2,B2,0).',
+  sheet='project-tracker', phrase='excel how many weeks between two dates')
+A('days-until', 'dates', 'Count the Days Until a Date', 'Subtract today: =A2-TODAY(). The number gets smaller every day by itself.', 'A minus means that the day has passed.',
+  'B2 C2', (('Date', 'd'), ('Days', 'n', '=A{r}-TODAY()'), ('In words', 't', '=IF(B{r}<0,"over",IF(B{r}=0,"today",B{r}&" days"))')),
+  [('2027-01-25', 5, '5 days'), ('2027-01-20', 0, 'today'), ('2027-03-31', 70, '70 days'), ('2027-01-10', -10, 'over')],
+  ('Write the date.', 'Type the formula, with empty brackets after TODAY.', 'Set the format to “Number” if you see a date.'),
+  ('If you want working days only', 'Use =NETWORKDAYS(TODAY(),A2). It counts Monday to Friday, both days included.'), 'Works the same in all three programs.',
+  sheet='study-planner', phrase='excel days until date')
+A('sequence-of-dates', 'dates', 'Make a List of Dates', 'Write the first date and below it =A2+1. Pull it down as far as you need.', 'Take +7 for weeks and EDATE for months.',
+  'A3 B3 C3 D3', (('Every day', 'd'), ('Every week', 'd'), ('Every month', 'd'), ('Working days', 'd')),
+  [('2027-01-29', '2027-01-29', '2027-01-29', '2027-01-29'), (('=A2+1', '2027-01-30', 'd'), ('=B2+7', '2027-02-05', 'd'), ('=EDATE(C2,1)', '2027-02-28', 'd'), ('=WORKDAY(D2,1)', '2027-02-01', 'd')),
+   (('=A3+1', '2027-01-31', 'd'), ('=B3+7', '2027-02-12', 'd'), ('=EDATE(C3,1)', '2027-03-28', 'd'), ('=WORKDAY(D3,1)', '2027-02-02', 'd'))],
+  ('Type the first date.', 'Write the formula into the cell below it.', 'Pull it down. Change the first date, and the whole list moves.'),
+  ('If the months slip from 31 to 28', 'EDATE counts from the cell above, and February has cut it. Count from the first date instead: =EDATE(C2,2) for the third line.'), 'Same in all three. New Excel versions and Google Sheets can also fill the list with SEQUENCE.',
+  sheet='content-calendar', phrase='excel sequence of dates')

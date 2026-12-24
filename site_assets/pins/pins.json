@@ -11004,6 +11004,30 @@
   "least": 48
  },
  {
+  "id": "ans-text-to-date-1",
+  "page": "spreadsheet-help/text-to-date",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Convert Text to a Date",
+  "title": "Convert Text to a Date: short spreadsheet answer",
+  "description": "For text such as 20270119 use =DATE(LEFT(A2,4),MID(A2,5,2),RIGHT(A2,2)). DATE takes year, month and day, so there is no doubt about the order. A real date can be counted with. Column C shows the weekday, Monday is 1. Look where year, month and day stand in your text. The page has a small table and a sample file to download.",
+  "bytes": 91978,
+  "mark": "a3dc23ebd1a4",
+  "least": 48
+ },
+ {
+  "id": "ans-text-to-date-2",
+  "page": "spreadsheet-help/text-to-date",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If days and months are swapped",
+  "title": "Convert Text to a Date, step by step in a spreadsheet",
+  "description": "Look where year, month and day stand in your text. For 19/01/2027 the formula is =DATE(RIGHT(A2,4),MID(A2,4,2),LEFT(A2,2)). Give the cell a date format. If days and months are swapped: The program has read 03/04 in the order of its country setting. DATE with LEFT, MID and RIGHT decides it for good. Free answer with a sample file.",
+  "bytes": 88136,
+  "mark": "b90775036d1c",
+  "least": 44
+ },
+ {
   "id": "ans-compound-interest-1",
   "page": "spreadsheet-help/compound-interest",
   "board": "budget",
@@ -11025,6 +11049,30 @@
   "description": "Write the start, the rate as a percent and the years. Copy the formula that fits your bank: monthly or yearly. The interest alone is the result minus the start. If the result is huge: The rate is written as 4 and not as 4%. Type the percent sign. Free answer with a sample file.",
   "bytes": 86643,
   "mark": "5e171f1b8e35",
+  "least": 44
+ },
+ {
+  "id": "ans-days-in-month-1",
+  "page": "spreadsheet-help/days-in-month",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Number of Days in a Month",
+  "title": "Number of Days in a Month: short spreadsheet answer",
+  "description": "Use =DAY(EOMONTH(A2,0)). It takes the last day of the month and reads its number. February in a leap year is right by itself. Type any date of the month. The page has a small table and a sample file to download.",
+  "bytes": 82548,
+  "mark": "b2285bdcd303",
+  "least": 44
+ },
+ {
+  "id": "ans-days-in-month-2",
+  "page": "spreadsheet-help/days-in-month",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Type any date of the month",
+  "title": "Number of Days in a Month, step by step in a spreadsheet",
+  "description": "Type any date of the month. Copy the formula. If you see a date, choose the format “Number”. For a cost per day divide the monthly amount by this number. If you see #VALUE!: The cell holds the word “January”. Type a date, for example 1 January 2027. Free answer with a sample file.",
+  "bytes": 90994,
+  "mark": "a42397d10da1",
   "least": 44
  },
  {
@@ -11052,6 +11100,30 @@
   "least": 48
  },
  {
+  "id": "ans-weeks-between-dates-1",
+  "page": "spreadsheet-help/weeks-between-dates",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Weeks Between Two Dates",
+  "title": "Weeks Between Two Dates: short spreadsheet answer",
+  "description": "Subtract and divide by 7: =(B2-A2)/7. For full weeks use =INT((B2-A2)/7). The rest in days is =MOD(B2-A2,7). Write the earlier date first. The page has a small table and a sample file to download.",
+  "bytes": 86011,
+  "mark": "a5da29297900",
+  "least": 44
+ },
+ {
+  "id": "ans-weeks-between-dates-2",
+  "page": "spreadsheet-help/weeks-between-dates",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If the result is a date",
+  "title": "Weeks Between Two Dates, step by step in a spreadsheet",
+  "description": "Write the earlier date first. Choose the formula: with decimals or full weeks only. Set the format of the result to “Number”. If the result is a date: The cell took over the date format. Change it to “Number”. Free answer with a sample file.",
+  "bytes": 82856,
+  "mark": "729e187cde13",
+  "least": 48
+ },
+ {
   "id": "ans-discount-1",
   "page": "spreadsheet-help/discount",
   "board": "budget",
@@ -11076,6 +11148,30 @@
   "least": 44
  },
  {
+  "id": "ans-days-until-1",
+  "page": "spreadsheet-help/days-until",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Count the Days Until a Date",
+  "title": "Count the Days Until a Date: short spreadsheet answer",
+  "description": "Subtract today: =A2-TODAY(). The number gets smaller every day by itself. A minus means that the day has passed. Write the date. The page has a small table and a sample file to download.",
+  "bytes": 86501,
+  "mark": "f0bfe88b48b6",
+  "least": 48
+ },
+ {
+  "id": "ans-days-until-2",
+  "page": "spreadsheet-help/days-until",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If you want working days only",
+  "title": "Count the Days Until a Date, step by step in a spreadsheet",
+  "description": "Write the date. Type the formula, with empty brackets after TODAY. Set the format to “Number” if you see a date. If you want working days only: Use =NETWORKDAYS(TODAY(),A2). It counts Monday to Friday, both days included. Free answer with a sample file.",
+  "bytes": 83665,
+  "mark": "02b0ebc41c4d",
+  "least": 44
+ },
+ {
   "id": "ans-sales-tax-1",
   "page": "spreadsheet-help/sales-tax",
   "board": "budget",
@@ -11097,6 +11193,30 @@
   "description": "Use the first formula to add the tax, the second to take it out. Round to two places, as on a bill. If the way back is wrong: 108 minus 8% is 99.36, not 100. Divide by 1.08 instead. Free answer with a sample file.",
   "bytes": 87179,
   "mark": "03d9d4009077",
+  "least": 44
+ },
+ {
+  "id": "ans-sequence-of-dates-1",
+  "page": "spreadsheet-help/sequence-of-dates",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Make a List of Dates",
+  "title": "Make a List of Dates: short spreadsheet answer",
+  "description": "Write the first date and below it =A2+1. Pull it down as far as you need. Take +7 for weeks and EDATE for months. Type the first date. The page has a small table and a sample file to download.",
+  "bytes": 82803,
+  "mark": "30884db36931",
+  "least": 44
+ },
+ {
+  "id": "ans-sequence-of-dates-2",
+  "page": "spreadsheet-help/sequence-of-dates",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If the months slip from 31 to 28",
+  "title": "Make a List of Dates, step by step in a spreadsheet",
+  "description": "Type the first date. Write the formula into the cell below it. Pull it down. Change the first date, and the whole list moves. If the months slip from 31 to 28: EDATE counts from the cell above, and February has cut it. Count from the first date instead: =EDATE(C2,2) for the third line. Free answer with a sample file.",
+  "bytes": 90479,
+  "mark": "81226603e79b",
   "least": 44
  },
  {

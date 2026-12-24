@@ -273,6 +273,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel difference between two numbers |  | /spreadsheet-help/difference-two-numbers/ | https://www.bing.com/osjson.aspx?query=excel%20difference%20between%20two%20numbers |
 | excel absolute value |  | /spreadsheet-help/absolute-value/ | https://www.bing.com/osjson.aspx?query=excel%20absolute%20value |
 | excel square root |  | /spreadsheet-help/square-root/ | https://www.bing.com/osjson.aspx?query=excel%20square%20root |
+| excel convert text to date |  | /spreadsheet-help/text-to-date/ | https://www.bing.com/osjson.aspx?query=excel%20convert%20text%20to%20date |
+| excel number of days in month |  | /spreadsheet-help/days-in-month/ | https://www.bing.com/osjson.aspx?query=excel%20number%20of%20days%20in%20month |
+| excel how many weeks between two dates |  | /spreadsheet-help/weeks-between-dates/ | https://www.bing.com/osjson.aspx?query=excel%20how%20many%20weeks%20between |
+| excel days until date |  | /spreadsheet-help/days-until/ | https://www.bing.com/osjson.aspx?query=excel%20days%20until |
+| excel sequence of dates |  | /spreadsheet-help/sequence-of-dates/ | https://www.bing.com/osjson.aspx?query=excel%20sequence%20of%20dates |
 
 ## Kept for the endless list
 
