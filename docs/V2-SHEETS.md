@@ -95,3 +95,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | golf-scorecard.xlsx | 7.8 | 33 | 2 | right |
 | daily-sales-report.xlsx | 10.3 | 104 | 4 | right |
 | asset-register.xlsx | 9.4 | 32 | 3 | right |
+| vendor-comparison.xlsx | 8.0 | 51 | 4 | right |
+| order-tracker.xlsx | 9.8 | 63 | 4 | right |
+| rental-property-spreadsheet.xlsx | 8.3 | 39 | 3 | right |
+| class-schedule.xlsx | 6.6 | 25 | 2 | right |
+| interview-scorecard.xlsx | 6.3 | 7 | 4 | right |

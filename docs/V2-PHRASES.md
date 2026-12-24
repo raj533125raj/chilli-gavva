@@ -213,6 +213,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | golf scorecard excel template |  | /templates/golf-scorecard/ | https://www.bing.com/osjson.aspx?query=golf%20scorecard%20excel%20template |
 | daily sales report excel template |  | /templates/daily-sales-report/ | https://www.bing.com/osjson.aspx?query=daily%20sales%20report%20excel%20template |
 | asset register template excel |  | /templates/asset-register/ | https://www.bing.com/osjson.aspx?query=asset%20register%20template%20excel |
+| vendor comparison template excel |  | /templates/vendor-comparison/ | https://www.bing.com/osjson.aspx?query=vendor%20comparison%20template%20excel |
+| order tracking spreadsheet template |  | /templates/order-tracker/ | https://www.bing.com/osjson.aspx?query=order%20tracking%20spreadsheet |
+| rental property spreadsheet template |  | /templates/rental-property-spreadsheet/ | https://www.bing.com/osjson.aspx?query=rental%20property%20spreadsheet |
+| weekly class schedule template excel |  | /templates/class-schedule/ | https://www.bing.com/osjson.aspx?query=class%20schedule%20excel%20template |
+| interview scorecard template excel |  | /templates/interview-scorecard/ | https://www.bing.com/osjson.aspx?query=interview%20scorecard%20template%20excel |
 
 ## Kept for the endless list
 
