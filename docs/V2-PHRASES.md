@@ -263,6 +263,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel compare two lists |  | /spreadsheet-help/compare-two-lists/ | https://www.bing.com/osjson.aspx?query=excel%20compare%20two%20lists |
 | excel find position of character in string |  | /spreadsheet-help/find-position/ | https://www.bing.com/osjson.aspx?query=excel%20find%20position%20of |
 | excel lookup closest value |  | /spreadsheet-help/closest-value/ | https://www.bing.com/osjson.aspx?query=excel%20lookup%20closest%20value |
+| excel compound interest formula |  | /spreadsheet-help/compound-interest/ | https://www.bing.com/osjson.aspx?query=excel%20compound%20interest |
+| excel loan payment formula |  | /spreadsheet-help/loan-payment/ | https://www.bing.com/osjson.aspx?query=excel%20loan%20payment%20formula |
+| excel discount formula |  | /spreadsheet-help/discount/ | https://www.bing.com/osjson.aspx?query=excel%20discount%20formula |
+| excel sales tax formula |  | /spreadsheet-help/sales-tax/ | https://www.bing.com/osjson.aspx?query=excel%20sales%20tax%20formula |
+| excel profit margin formula |  | /spreadsheet-help/profit-margin/ | https://www.bing.com/osjson.aspx?query=excel%20profit%20margin%20formula |
 
 ## Kept for the endless list
 

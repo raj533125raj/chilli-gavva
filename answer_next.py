@@ -124,3 +124,34 @@ A('find-position', 'text', 'Find the Position of a Character', 'Use =FIND("-",A2
   ('Type the sign in quotes, then the cell.', 'For the second place begin one step after the first.', 'Use both numbers in MID to cut out what stands between.'),
   ('If you see #VALUE!', 'The sign is not in this cell. =IFERROR(FIND("-",A2),0) shows 0 instead.'), 'No difference between the programs.',
   sheet='inventory-list', phrase='excel find position of character in string')
+# ---- list 17
+A('compound-interest', 'sums', 'Compound Interest Formula', 'Use =A2*(1+B2/12)^(12*C2): start, yearly rate, years. This counts interest every month.', 'For once a year take =A2*(1+B2)^C2.',
+  'D2 E2', (('Start', 'n'), ('Rate a year', 'p'), ('Years', 'n'), ('Monthly', 'm', '=A{r}*(1+B{r}/12)^(12*C{r})'), ('Once a year', 'm', '=A{r}*(1+B{r})^C{r}')),
+  [(1000, 0.04, 1, '1,040.74', '1,040.00'), (1000, 0.04, 10, '1,490.83', '1,480.24'), (2500, 0.06, 5, '3,372.13', '3,345.56')],
+  ('Write the start, the rate as a percent and the years.', 'Copy the formula that fits your bank: monthly or yearly.', 'The interest alone is the result minus the start.'),
+  ('If the result is huge', 'The rate is written as 4 and not as 4%. Type the percent sign.'), 'The sign ^ works in all three. =FV(B2/12,12*C2,0,-A2) gives the same.',
+  say='The numbers are examples. They are no offer and no advice.', sheet='net-worth-sheet', phrase='excel compound interest formula')
+A('loan-payment', 'sums', 'Monthly Loan Payment Formula (PMT)', 'Use =PMT(B2/12,C2*12,-A2): rate per month, number of months, loan with a minus.', 'The minus makes the result positive.',
+  'D2 E2', (('Loan', 'n'), ('Rate a year', 'p'), ('Years', 'n'), ('Each month', 'm', '=PMT(B{r}/12,C{r}*12,-A{r})'), ('Interest in all', 'm', '=PMT(B{r}/12,C{r}*12,-A{r})*C{r}*12-A{r}')),
+  [(10000, 0.06, 3, '304.22', '951.90'), (10000, 0.06, 5, '193.33', '1,599.68'), (200000, 0.045, 25, '1,111.66', '133,499.49')],
+  ('Write the loan, the yearly rate and the years.', 'Divide the rate by 12 and multiply the years by 12.', 'Compare two running times: a longer one costs less a month and more in all.'),
+  ('If the number is far too high', 'The rate was not divided by 12, or the years were not turned into months.'), 'PMT works the same in all three programs.',
+  say='The numbers are examples. Fees and special conditions of a bank are not in the formula.', sheet='loan-amortization-schedule', phrase='excel loan payment formula')
+A('discount', 'sums', 'Discount Formula', 'New price: =A2*(1-B2). Percent of a discount: =(A2-C2)/A2.', 'Type the discount as a percent, for example 15%.',
+  'C2 D2', (('Old price', 'm'), ('Discount', 'p'), ('New price', 'm', '=A{r}*(1-B{r})'), ('You save', 'm', '=A{r}*B{r}')),
+  [(80.0, 0.15, '68.00', '12.00'), (45.0, 0.2, '36.00', '9.00'), (120.0, 0.05, '114.00', '6.00')],
+  ('Write the old price and the percent.', 'Type the formula and pull it down.', 'To find the old price from the new one, divide: =C2/(1-B2).'),
+  ('If the price is negative', 'The discount is 15 and not 15%. Type the percent sign.'), 'Works the same in all three programs.',
+  say='15% less means that 85% are left. That is what 1-B2 says.', sheet='price-list', phrase='excel discount formula')
+A('sales-tax', 'sums', 'Add or Take Out Sales Tax', 'Add it with =A2*(1+B2). Take it out of a full price with =C2/(1+B2).', 'Never subtract the percent from the full price; that gives too little.',
+  'C2 D2', (('Without tax', 'm'), ('Tax', 'p'), ('With tax', 'm', '=ROUND(A{r}*(1+B{r}),2)'), ('Back again', 'm', '=ROUND(C{r}/(1+B{r}),2)'), ('Tax amount', 'm', '=C{r}-A{r}')),
+  [(100.0, 0.08, '108.00', '100.00', '8.00'), (49.9, 0.08, '53.89', '49.90', '3.99'), (20.0, 0.2, '24.00', '20.00', '4.00')],
+  ('Write the price and your tax rate.', 'Use the first formula to add the tax, the second to take it out.', 'Round to two places, as on a bill.'),
+  ('If the way back is wrong', '108 minus 8% is 99.36, not 100. Divide by 1.08 instead.'), 'No difference between the programs.',
+  say='The rates are examples. Which rate counts for you depends on your place and product.', sheet='invoice-template', phrase='excel sales tax formula')
+A('profit-margin', 'sums', 'Profit Margin Formula', 'Subtract the cost from the price and divide by the price: =(B2-A2)/B2.', 'Give the cell the percent format.',
+  'C2 D2', (('Cost', 'm'), ('Price', 'm'), ('Margin', 'p', '=(B{r}-A{r})/B{r}'), ('Price for 40%', 'm', '=A{r}/(1-0.4)')),
+  [(12.0, 20.0, '40.0%', '20.00'), (30.0, 40.0, '25.0%', '50.00'), (9.0, 8.0, '-12.5%', '15.00')],
+  ('Write all costs of one piece, also the packing.', 'Type the formula and press the % button.', 'To find a price for a margin you want, divide the cost by 1 minus the margin.'),
+  ('If you see more than 100%', 'You have divided by the cost. That is the markup, not the margin.'), 'Works the same in all three programs.',
+  say='Cost 12 and price 20: 8 are left, and 8 of 20 are 40%.', sheet='break-even-analysis', phrase='excel profit margin formula')

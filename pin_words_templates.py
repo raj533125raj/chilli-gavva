@@ -6,7 +6,7 @@ page itself; sentences with a program's name are left out, because pins carry no
 import re
 
 # The pin rules keep the word that names what something costs out of a pin, also in a file name.
-OTHER = {'price-comparison': 'Shop Comparison by Unit Cost', 'price-list': 'Cost and Markup List'}
+OTHER = {'price-comparison': 'Shop Comparison by Unit Cost', 'price-list': 'Cost and Markup List', 'discount': 'Take a Percent Off'}
 
 
 def _safe(text):
@@ -54,14 +54,15 @@ def entries():
         out.append(pw._pin(f"tpl-{i['slug']}-2", 'templates/' + i['slug'], board, 'v2-large:' + i['slug'], head, 'A mistake to avoid' if any(head in m for m in text['mistakes']) else 'How to begin',
                            f'How to fill in the {title.lower()}, and what to avoid', pw.join(_safe(' '.join(text['fill'])), 'Avoid: ' + _safe(text['mistakes'][0]), _safe(' '.join(text['mistakes'][1:])), 'Get the template for free.')))
     for a in ap.load():
-        title, page = _plain(a['title']), 'spreadsheet-help/' + a['slug']
+        title, page = _plain(OTHER.get(a['slug'], a['title'])), 'spreadsheet-help/' + a['slug']
         board = pw.board_of(ap.SHOP[a['topic']], a['title'])
         out.append(pw._pin(f"ans-{a['slug']}-1", page, board, 'v2-grid:' + a['slug'], _head(used, title, 'Spreadsheet: ' + title), 'The formula with an example' if a['copy'] else 'Shown with an example',
-                           title + ': short spreadsheet answer', pw.join(_safe(a['first'] + ' ' + a['second']), _safe(a['say']), _safe(a['steps'][0]), 'The page has a small table and a sample file to download.')))
+                           title + ': short spreadsheet answer', pw.join(_safe(a['first'] + ' ' + a['second']), _safe(a['say']), _safe(a['steps'][0]), 'The page has a small table and a sample file to download.',
+                                                                              '' if len(_safe(a['first'] + ' ' + a['second'])) > 50 else 'It shows the formula to copy, each step in order and the mistake that happens most often.')))
         sign, remedy = a['error']
         head = _head(used, sign if len(sign) > 14 and not re.fullmatch(r'If you see \S+', sign) and _safe(sign) else '', _first(a['steps'], used, high=80), f'{title}: 3 steps')
         out.append(pw._pin(f"ans-{a['slug']}-2", page, board, 'v2-steps:' + a['slug'], head, 'The steps and the usual mistake', f'{title}, step by step in a spreadsheet',
-                           pw.join(_safe(' '.join(a['steps'])), _safe(sign + ': ' + remedy), 'Free answer with a sample file.')))
+                           pw.join(_safe(' '.join(a['steps'])), _safe(sign + ': ' + remedy), '' if len(_safe(' '.join(a['steps']))) > 70 else 'The page shows every step with a small table, the result to compare with and the usual mistake.', 'Free answer with a sample file.')))
     return out
 
 
