@@ -274,6 +274,29 @@ def two_pages(front, back, height):
     return dark
 
 
+def small_picture(info, numbers, pdf):
+    """600x600 for the shop's list: the name once, big enough to read, and three real pages below it."""
+    import mockups
+    from PIL import Image, ImageDraw, ImageFilter
+    theme = info["theme"]
+    canvas = Image.new("RGB", mockups.THUMB_SIZE, theme["bg"])
+    draw, wide = ImageDraw.Draw(canvas), canvas.width
+    draw.ellipse((-90, 230, wide + 90, 1000), fill=theme["accent"])
+    rows, face = mockups.fit(info["name"], "bold", 50, 30, wide - 50, 3)
+    y = 26
+    for row in rows:
+        mockups.draw_text(draw, ((wide - mockups.text_w(row, face)) / 2, y), row, face, theme["ink"])
+        y += mockups._line_h(face)
+    top = y + 22
+    pages = [mockups.render_pdf_page(pdf, number, height) for number, height in zip(numbers, (430, 430, 480))]
+    for picture, x, down in zip(pages, (18, wide - 18 - pages[1].width, (wide - pages[2].width) // 2), (34, 34, 0)):
+        shade = Image.new("L", canvas.size, 0)
+        ImageDraw.Draw(shade).rectangle((x, top + down + 5, x + picture.width, top + down + picture.height), fill=95)
+        canvas.paste((20, 26, 32), (0, 0), shade.filter(ImageFilter.GaussianBlur(9)))
+        canvas.paste(picture.convert("RGB"), (x, top + down))
+    return canvas
+
+
 def pictures(folder, spec, edition):
     """The shop pictures: real pages of the A4 file, the ones a buyer wants to see. Same names as mockups.write_mockups."""
     import mockups
@@ -300,14 +323,16 @@ def pictures(folder, spec, edition):
         day = page("d2027-01-04", "A page for every day of 2027", ["Real dates, 365 day pages", "Room for times and tasks", "Tabs lead to every month"], week)
     own = page("own2", f"{len(names)} extra pages for {ed['short_who']}", [drawn[0], plain[0], drawn[1]], f"own{names.index(drawn[1]) + 1}")
     example = page("example2", "Filled examples show the way", ["A month, a plan and a week", "Clearly marked as example", "Your own pages stay empty"], "example1")
-    month = page({"": "m2027-1", "school": "m2027-8", "undated": "m2028-1"}[kind], "Every month", ["Weeks with numbers", "Room for notes below", "Tap a day to open it"])
+    month_key = {"": "m2027-1", "school": "m2027-8", "undated": "m2028-1"}[kind]
+    key_of_day = {"": "d2027-01-04", "school": "d2027-08-02", "undated": "d1-4"}[kind]
+    month = page(month_key, "Every month", ["Weeks with numbers", "Room for notes below", "Tap a day to open it"])
     info["name"] = title(edition)
     info["chips"] = [f"{len(year.items)} pages", "A4, A5, US Letter, Half Letter", {"": "Dated 2027", "school": "August 2027 to July 2028", "undated": "Start any day"}[kind], "Linked tabs"]
     info["label"] = {"": "PRINTABLE \u00b7 2027", "school": "PRINTABLE \u00b7 2027-28", "undated": "PRINTABLE \u00b7 UNDATED"}[kind]
     info["description"] = f"Days, weeks and months, with {len(names)} extra pages for {ed['short_who']}."
     info["pages"] = [month, day, own, example]
     cover = mockups.cover_image(info)
-    images = {"cover.png": cover, "pinterest.png": mockups.pin_image(info), "thumbnail.png": mockups.thumbnail_image(info, cover)}
+    images = {"cover.png": cover, "pinterest.png": mockups.pin_image(info), "thumbnail.png": small_picture(info, [year.at[k] for k in (key_of_day, month_key, "own2")], pdf)}
     images.update({f"preview-{n}.png": mockups.preview_image(info, p) for n, p in enumerate((day, own, example), 1)})
     for name, image in images.items():
         image.save(os.path.join(folder, name), "PNG")
