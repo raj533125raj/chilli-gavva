@@ -115,6 +115,10 @@ class IndiaKit(unittest.TestCase):
                         for code, _ in self.kit.LANGUAGES:
                             self.assertLessEqual(self.kit.lines_needed(self.kit.translate(column.name, code) or column.name, width), 2, (book.key, column.name, _col(0)))
 
+    def test_a_slip_refuses_a_word_that_would_print_zero(self):
+        with self.assertRaises(ValueError):
+            self.kit.slip('Slip', '', 'Orders.Order No', 'Order', [('Phone', 'phone', 'Phone')])
+
     def test_same_day_same_bytes(self):
         with tempfile.TemporaryDirectory() as other:
             self.kit.build(self.kit.Book(self.books['taxi'].spec, DAY), other, 'taxi', guide=False, csv_copies=False)

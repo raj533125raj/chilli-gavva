@@ -125,7 +125,22 @@ def bakery(t):
             'Still to come': total(t('Cake Orders'), 'Price') - total(t('Cake Orders'), 'Advance') - total(t('Payments'), 'Amount')}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery}
+def pickle(t):
+    price = {p['Item']: p['Price'] for p in t('Products')}
+    worth = lambda r: r['Jars'] * price[r['Item']] + r['Courier Charge']  # noqa: E731
+    here = [(p['Old Stock'] + sum(b['Jars'] for b in t('Batches') if b['Item'] == p['Item']) - sum(o['Jars'] for o in t('Orders') if o['Item'] == p['Item'])) <= p['Make Again At'] for p in t('Products')]
+    return {'Orders to send': sum(not r.get('Sent On') for r in t('Orders')), 'Money still to come': total(t('Orders'), worth) - total(t('Orders'), 'Paid'), 'Products to make again': sum(here), 'Sales this month': month(t('Orders'), 'Date', worth),
+            'Batches that end in 30 days': sum(0 < (b['Use Before'] - DAY).days <= 30 for b in t('Batches') if b.get('Finished') != 'Yes'), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
+
+
+def bookshop(t):
+    price = {b['Item']: b['Selling Rate'] for b in t('Books')}
+    here = [b['Old Stock'] + sum(p['Quantity'] for p in t('Purchases') if p['Item'] == b['Item']) - sum(p['Quantity'] for p in t('Sales') + t('Returns') if p['Item'] == b['Item']) <= b['Buy Again At'] for b in t('Books')]
+    return {'Counter sales this month': month(t('Sales'), 'Date', lambda r: r['Quantity'] * (r.get('Special Rate') or price[r['Item']])), 'Titles to buy now': sum(here), 'Open orders': sum(r['Status'] not in ('Given', 'Cancelled') for r in t('Orders')),
+            'Customers still pay': total(t('Orders'), lambda r: r['Price'] - r['Advance'] - (r.get('Paid Later') or 0)), 'You still pay suppliers': total(t('Purchases'), lambda r: r['Quantity'] * r['Rate'] - r['Paid Now']), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')

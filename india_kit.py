@@ -267,6 +267,9 @@ def by_month(about, *cols):
 def slip(name, about, number_from, title, lines, items=None, foot='Thank you', pick=3):
     """A page to print or to photograph: choose a number, everything else is looked up.
     number_from: 'Tab.Column'; lines: (label, kind, column); items: (tab, key column, [columns])."""
+    wrong = [line[1] for line in lines if line[1] not in ('text', 'num', 'money', 'rate', 'date')]
+    if wrong:                                      # any other word would print 0 on the page, a phone number too
+        raise ValueError(f'{name}: a slip line cannot be {wrong}')
     return Tab(name, 'slip', about, source=number_from, title=title, lines=lines, items=items, foot=foot, pick=pick)
 
 
