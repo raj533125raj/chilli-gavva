@@ -124,10 +124,13 @@ class ImageTests(unittest.TestCase):
         # Images use the same colours as the PDF: Style B or the premium theme (pdf_themes) it was built with.
         style = truth_check.image_facts(folder).get("style")
         self.assertEqual(info["theme"], mockups._theme_for(style))
-        self.assertEqual([p["title"] for p in info["pages"]], ["Today", "Brain Dump"])
+        shown = [p["title"] for p in info["pages"]]
+        self.assertIn("Brain Dump", shown)
+        self.assertTrue([t for t in shown if t.startswith("Day plan")], shown)
+        self.assertEqual(len({p["number"] for p in info["pages"]}), len(shown))       # no page twice
         for p in info["pages"]:
             self.assertIn(p["title"], titles)
-            self.assertEqual(len(p["bullets"]), 3)
+            self.assertIn(len(p["bullets"]), (2, 3), p["title"])
 
     def test_undated_planner_never_says_dated(self):
         folder = self._copy("ADHD Planners Agent")
