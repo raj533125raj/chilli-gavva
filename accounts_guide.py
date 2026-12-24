@@ -34,24 +34,40 @@ def s(say, minutes, copy='', link='', taps=(), paste='', nxt='', picture=''):
     return today_tasks.step(say, copy, link, taps, minutes, paste=paste, nxt=nxt, picture=picture)
 
 
-ORDER = ('kdp', 'contra', 'youtube', 'notion', 'gplay')         # Pinterest has its own task: the robot checks each of its four steps
+ORDER = ('kdp', 'contra', 'youtube', 'notion', 'gplay', 'facebook', 'linkedin', 'fabrica', 'kofi', 'behance')         # Pinterest has its own task: the robot checks each of its four steps
 NAMES = {'kdp': 'Amazon KDP (paper books)', 'contra': 'Contra (custom orders)', 'youtube': 'YouTube channel', 'notion': 'Notion marketplace',
-         'gplay': 'Google Play Books', 'pinterest': 'Pinterest'}
-VALUE = {'kdp': 3.8, 'contra': 3.6, 'youtube': 2.4, 'notion': 1.8, 'gplay': 1.5}
+         'gplay': 'Google Play Books', 'pinterest': 'Pinterest', 'facebook': 'Facebook page', 'linkedin': 'LinkedIn page',
+         'fabrica': 'Creative Fabrica', 'kofi': 'Ko-fi', 'behance': 'Behance'}
+VALUE = {'kdp': 3.8, 'contra': 3.6, 'youtube': 2.4, 'notion': 1.8, 'gplay': 1.5, 'facebook': 1.4, 'linkedin': 1.3, 'fabrica': 1.2, 'kofi': 1.1, 'behance': 1.0}
 WHY = {'kdp': '20 books ready ga unnayi. Account unte ne upload cheyagalam.',
        'contra': 'Evaraina "naaku file chesi pettandi" ani adigite ikkada order istaru.',
        'youtube': 'Ready videos ki oka chotu. Free.',
        'notion': 'Notion vade vallu templates ikkade vethukutaru.',
-       'gplay': 'Rendo book shop. India nunchi e-book matrame ammochu.'}
+       'gplay': 'Rendo book shop. India nunchi e-book matrame ammochu.',
+       'facebook': 'Mana posts ki oka chotu; mee sontha profile vere ga untundi.',
+       'linkedin': 'Chinna shops, udyogam vethikevallu ikkada untaru.',
+       'fabrica': 'Printables kosam ne vache pedda market. Vaallu chusi avunu leda kaadu antaru.',
+       'kofi': 'Inko chinna store. India ki dabbu vastundo mundu chudali.',
+       'behance': 'Mana photos ni design vaallu chustaru. Idi chupinchadaniki, ammadaniki kaadu.'}
 NEED = {'kdp': 'laptop, ID card, bank passbook, PAN, phone',
         'contra': 'Gmail, oka photo leda logo, bank details',
         'youtube': 'Gmail, phone',
         'notion': 'laptop, Notion login',
-        'gplay': 'Gmail, bank details, PAN'}
+        'gplay': 'Gmail, bank details, PAN',
+        'facebook': 'mee Facebook login, logo photo',
+        'linkedin': 'laptop, mee LinkedIn login, logo photo',
+        'fabrica': 'Gmail, mana store address',
+        'kofi': 'Gmail, PayPal unte adi',
+        'behance': 'Gmail, 3 product photos'}
 SOURCES = {'kdp': ('kdp.amazon.com/en_US/help/topic/G200620010', 'kdp.amazon.com/en_US/help/topic/G201274690'),
            'contra': ('contra.com/faq/independents/services', 'contra.com/policies/terms'),
            'youtube': ('support.google.com/youtube/answer/1646861', 'support.google.com/youtube/answer/9722880'),
            'notion': ('notion.com/help/selling-on-marketplace', 'notion.com/help/template-gallery-guidelines-and-terms'),
+           'facebook': ('messenger.com/help/104002523024878',),
+           'linkedin': ('linkedin.com/help/linkedin/answer/a543852',),
+           'fabrica': ('help.creativefabrica.com/hc/en-us/articles/360015099500-How-can-I-open-a-store', 'creativefabrica.com/the-artistry/designer-stories/how-to-open-a-store-on-creative-fabrica/'),
+           'kofi': ('help.ko-fi.com/hc/en-us/articles/360009712917-Ko-fi-Shop-Sell-digital-physical-products',),
+           'behance': ('behance.net/blog/sell-downloadable-assets-on-behance',),
            'gplay': ('support.google.com/books/partner/answer/3250840', 'support.google.com/books/partner/table/6052428'),
            'pinterest': ('help.pinterest.com/en/business/article/claim-your-website',)}
 
@@ -95,6 +111,31 @@ def _steps(key):
             s('Payment Center → Add a Payment Profile nokkandi.\nPeru, address, bank details meere rayandi.', 6, link='https://play.google.com/books/publish', taps=('Payment Center', 'Add a Payment Profile')),
             s('Tax information adigite nijam rayandi. Doubt unte tax person ni adagandi.\nIdi lekapothe dollar sales dabbu Google aaputundi.', 6, link='https://play.google.com/books/publish', taps=('Payment Center', 'Payment profile', 'Tax information')),
             s('Account ready. Book pettadam ippude vaddu; files ready ayyaka nene adugutanu.', 1)]
+    if key == 'facebook':
+        return [
+            s('Facebook app → Menu → Pages → Create nokkandi.\nRendu rakalu chupisthe Public page ane daanni nokkandi, adi andariki kanipistundi.', 2, link='https://www.facebook.com/pages/create', taps=('Menu', 'Pages', 'Create', 'Public page')),
+            s('Page name lo paina peru paste cheyandi.\nCategory lo "Shopping & retail" ani vethiki enchukondi. Tarvata marchochu.', 2, copy=SHOP, taps=('Page name', 'Category', 'Create Page')),
+            s('Bio lo paina text paste cheyandi.\nPhone number, WhatsApp adigite Skip nokkandi.', 2, copy=ABOUT, taps=('Bio', 'Skip', 'Done'))]
+    if key == 'linkedin':
+        return [
+            s('Laptop lo linkedin.com teravandi → For Business → Create a Company Page → Company.\nPhone app lo ee button undakapovachu.', 2, link='https://www.linkedin.com/company/setup/new/', taps=('For Business', 'Create a Company Page', 'Company')),
+            s('Name lo paina peru paste cheyandi. Size: chinnadi enchukondi.\nCompany e-mail kavali ani adigite aapeyandi; adi mana daggara ledu.', 3, copy=SHOP, taps=('Name', 'Organization size', 'Organization type', 'Create page')),
+            s('About lo paina text paste cheyandi → Save.\nUdyogulu, clients gurinchi emi rayakandi; nijam ga unnade rayali.', 2, copy=ABOUT, taps=('Edit page', 'About', 'Save'))]
+    if key == 'fabrica':
+        return [
+            s('creativefabrica.com teravandi → Sign up. Idi free account.\nCard details adigite aapeyandi, ivvakkarledu.', 3, link='https://www.creativefabrica.com', taps=('Sign up',)),
+            s('My Account → "Turn my account into a Designer Account" nokkandi.\nAkkada mana store address adugutaru; adi mee daggara undi, pettandi.', 3, link='https://www.creativefabrica.com/my-account/', taps=('My Account', 'Turn my account into a Designer Account')),
+            s('Enduku ammali ani adigite paina text paste cheyandi → Submit.\nStore meede ani chupinchamani adagochu; vaallu cheppinatte cheyandi.', 3, copy=ABOUT, taps=('Designer Request', 'Submit')),
+            s('Answer e-mail lo vastundi. Kaadu ante 2 nelala tarvata malli adagochu.\nEmi files pettakandi; avunu vachaka nene chepta.', 1)]
+    if key == 'kofi':
+        return [
+            s('ko-fi.com teravandi → Sign up. Idi free ga istaru.\nPeru lo paina peru paste cheyandi.', 3, copy=SHOP, link='https://ko-fi.com', taps=('Sign up', 'Name')),
+            s('Settings → Payment lo PayPal leda Stripe adugutundi. Password, bank details akkada matrame rayandi.\nIndia ki dabbu vastundo nenu check cheyaledu; kudarakapothe ikkade aapeyandi.', 4, taps=('Settings', 'Payment', 'Connect PayPal')),
+            s('Page lo About lo paina text paste cheyandi.\nProducts ippude pettakandi; dabbu daari pani chesaka matrame.', 2, copy=ABOUT, taps=('Edit page', 'About', 'Save'))]
+    if key == 'behance':
+        return [
+            s('behance.net teravandi → Sign up. Gmail tho cheyochu.\nPeru lo paina peru paste cheyandi.', 3, copy=SHOP, link='https://www.behance.net', taps=('Sign up', 'Name')),
+            s('Create a Project → 3 product photos pettandi → Publish.\nMana photos matrame. "Attach Files" muttukokandi, adi ammadaniki.', 5, taps=('Create a Project', 'Image', 'Publish'), picture='gig')]
     raise KeyError(key)
 
 
@@ -184,7 +225,7 @@ def list_text(db_path=None):
     for key in ('pinterest',) + ORDER:
         mark_ = '✅' if finished(key, db_path) else '🚫' if 'account:' + key in never else '⬜'
         marks.append(f'{mark_} {NAMES[key]}')
-    return ('Accounts, okkokkati ga:\n' + ' · '.join(marks[:3]) + '\n' + ' · '.join(marks[3:]) + '\n' + PRIVATE
+    return ('Accounts, okkokkati ga:\n' + ' · '.join(marks[:6]) + '\n' + ' · '.join(marks[6:]) + '\n' + PRIVATE
             + '\nNext: /today (leda okati mundu kavali ante: /accounts youtube)')
 
 

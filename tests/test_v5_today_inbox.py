@@ -31,6 +31,14 @@ class Handler(Chat):
         self.assertIn('step 2/2', self.through('✅ Ayyindi (1/2)')[-1])
         self.assertIn('Pani bb', self.through(card.LATER)[-1])
 
+    def test_every_question_reaches_its_own_answer(self):
+        import today_answers
+        self.shop()
+        for _f, questions in today_answers.QUESTIONS:
+            for text in questions:
+                want = today_answers.answer(text, self.db).split('\n')[0][:22]
+                self.assertIn(want, self.through(text)[-1], text)
+
     @unittest.skipUnless(PATCHED, 'needs the handoff patch')
     def test_bare_today_and_link(self):
         self.assertFalse(inbox._daily_card(self.db))

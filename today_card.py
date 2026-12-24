@@ -104,8 +104,9 @@ def open_tasks(db_path=None, now=None, products_dir=None, rows=None, resting=Fal
             continue                                                       # done once and nothing in the store can prove it
         liked = .3 if row['every'] and int(mem.get('count') or 0) >= 3 and not mem.get('later') else 0
         started = .4 if int(mem.get('step') or 0) else 0                   # finish what is begun
-        out.append((-(row['value'] + liked + started - .3 * min(3, int(mem.get('later') or 0))), len(out), row))
-    return [row for _v, _n, row in sorted(out, key=lambda t: t[:2])]
+        turns = 0 if row['key'].split(':')[0] == 'order' else int(mem.get('seen') or 0) // 3      # on three cards, never opened: others first
+        out.append((turns, -(row['value'] + liked + started - .3 * min(3, int(mem.get('later') or 0))), len(out), row))
+    return [row for _t, _v, _n, row in sorted(out, key=lambda t: t[:3])]
 
 
 def choose(rows, db_path=None, budget=BUDGET, most=MOST):
@@ -205,6 +206,8 @@ def run(db_path=None, now=None, send=None, products_dir=None):
         save(db_path, asked=day, sent=day)
     else:
         save(db_path, sent=day, silent=int(state(db_path).get('silent') or 0) + 1)
+        for key in (state(db_path).get('plan') or {}).get('keys') or []:
+            remember(key, db_path, seen=int(memory(key, db_path).get('seen') or 0) + 1)
     return kind
 
 
@@ -297,6 +300,8 @@ def pictures(row, n, ctx, folder):
 
 def show(row, ctx, head='', n=None):
     """Send one step: pictures, the text to copy alone, then what to do with the buttons."""
+    if memory(row['key'], ctx.get('db_path')).get('seen'):
+        remember(row['key'], ctx.get('db_path'), seen=0)
     import tempfile
     db = ctx.get('db_path')
     n = position(row, db) if n is None else n

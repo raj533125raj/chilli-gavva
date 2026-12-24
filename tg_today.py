@@ -12,15 +12,21 @@ COMMANDS = [{'cmd': '/today', 'category': 'Sell', 'words': ['ivala emi cheyali',
              'help_en': '/today - your next small step (10 minutes a day); /today list, on, off, week',
              'help_te': 'Ee roju mee pani: okko step, 10 nimishalu lopu'},
             {'cmd': '/accounts', 'category': 'Sell', 'words': ['accounts'],
-             'help_en': '/accounts - Amazon, Contra, YouTube, Notion, Google Play: one account after the other',
+             'help_en': '/accounts - Amazon, Contra, YouTube, Notion, Google Play: one account after the other (also Facebook, LinkedIn, Ko-fi ...)',
              'help_te': 'Amazon, YouTube lanti accounts okkokkati ga'}]
 PRIORITY = 60
-_COMMAND = re.compile(r'/(?:today|pani)(?:@\w+)?(?:\s+(on|off|list|week|back|all|posts))?', re.I)
+_COMMAND = re.compile(r'/(?:today|pani)(?:@\w+)?(?:\s+(on|off|list|week|back|all|posts|family|sale(?:\s+\d)?))?', re.I)
 _ACCOUNTS = re.compile(r'/?accounts(?:@\w+)?(?:\s+(\w+))?', re.I)
 _LINK = re.compile(r'/link(?:@\w+)?(?:\s+<?(\S+?)>?)?', re.I)
 _ASKS = re.compile(r'(?:(?:ivala|ivvala|eeroju|ee roju|nedu)\s+(?:em|emi|ye|yemi)\s+(?:cheyy?ali|cheyy?ala|pani)|(?:ivala|ee roju|naa)\s+pani(?: enti| emiti)?|pani\s+cheppu|'
                    r'em\s+pani|(?:today|ivala)\s+task)', re.I)
 _MORE = re.compile(r'(?:tarvata|taruvata|tarvatha)(?:\s+(?:enti|emiti|em|emi))?|inka(?:\s+(?:em|emi|emaina))?(?:\s+(?:unda|cheyy?ali))?|next\s+pani|inko\s+pani', re.I)
+_MEANS = re.compile(r'(.{2,60}?)\s+(?:ante\s+(?:enti|emiti|em|ento)|ardam\s+kaaledu|artham\s+kaaledu)', re.I)
+# the same buttons said aloud or typed; only while a step is open
+_SPOKEN = ((re.compile(r'(?:adi\s+)?(?:ayy?i?poy?indi|ayyindi|ayindi|chesa(?:nu)?|chesesa(?:nu)?|done|finish)(?:\s+andi)?', re.I), 'done'),
+           (re.compile(r'(?:repu|tarvata|later|ippudu kaadu)(?:\s+(?:chesta(?:nu)?|chuddam|cheddam))|later|ippudu kaadu', re.I), 'later'),
+           (re.compile(r'(?:venakki|venakku|back)(?:\s+(?:vellu|vellandi|po))?', re.I), 'back'),
+           (re.compile(r'(?:page|site)\s+(?:vere ga|vere laaga|different ga)\s+undi|(?:adi|button)\s+kanipinchatledu', re.I), 'help'))
 _DONE = re.compile(r'(?:✅\s*)?(?:ayyindi|aipoyindi|ayipoyindi|chesesanu)\s*(\(\d{1,2}/\d{1,2}\))?', re.I)
 
 
@@ -98,7 +104,14 @@ def _words(text, ctx, db, now):
     done = _DONE.fullmatch(text)
     if done and (_open(db) or text.startswith('✅')):
         return card.press(ctx, 'done', done[1] or '')
-    if _open(db) and len(text) <= 60:
+    if _open(db) and len(text) <= 80:
+        import today_other_page
+        what = next((w for pattern, w in _SPOKEN if pattern.fullmatch(text.rstrip('.!? '))), '')
+        if what:
+            return card.press(ctx, what)
+        seen = today_other_page.answer(text)
+        if seen:
+            return {'text': seen}
         row, n = card.current(db, now, ctx.get('products_dir'))
         if row and any(text == label for label, _c in row['steps'][n]['choices']):
             return card.press(ctx, 'choice', text)
@@ -117,6 +130,14 @@ def _command(word, ctx, db, now):
     if word == 'week':
         import today_week
         return {'text': today_week.text(db, now, ctx.get('products_dir'))}
+    if word == 'family':
+        import today_family
+        forward, said = today_family.card(card._date(now))
+        ctx['send_text'](forward)
+        return {'text': said}
+    if word.startswith('sale'):
+        import today_buyer
+        return {'text': today_buyer.first_sale(int((word.split() + ['1'])[1]))}
     if word in ('back', 'all'):
         return card.press(ctx, word)
     if word == 'posts':                                      # what /today showed before V5
@@ -133,11 +154,15 @@ def handle(text, ctx):
     photo = bool((ctx.get('message') or {}).get('photo'))
     if not (command or accounts or link or photo or raw) or not _owner(ctx):
         return None
+    import today_short                                       # "naa daggara 2 nimishale undi"
+    short = today_short.ASKS.fullmatch(plain)
     db, now = ctx.get('db_path'), ctx.get('now')
     engine, kept = _sending(ctx)
     import today_card as card
     if photo:
         found = _photo(engine, db, now)
+    elif short:
+        found = today_short.reply(engine)
     elif command:
         found = _command((command[1] or '').lower(), engine, db, now)
     elif accounts:
@@ -159,10 +184,20 @@ def handle(text, ctx):
         found = card.press(engine, 'link', raw)
     elif _ASKS.fullmatch(plain):
         found = card.start(engine)
+    elif _MEANS.fullmatch(plain) and __import__('today_words').explain(_MEANS.fullmatch(plain)[1]):
+        found = {'text': __import__('today_words').explain(_MEANS.fullmatch(plain)[1])}
     elif _MORE.fullmatch(plain):
         found = card.start(engine, more=True)
     else:
-        found = _words(raw, engine, db, now)
+        import today_answers
+        import today_buyer
+        wrote = today_buyer.answer(str(text or ''))
+        if wrote:
+            if wrote[1]:
+                engine['send_text'](wrote[1])
+            return {'text': wrote[0]} if not kept else {'text': '\n'.join([wrote[1], wrote[0]])}
+        said = today_answers.answer(raw, db, now, ctx.get('products_dir'))
+        found = {'text': said} if said else _words(raw, engine, db, now)
     if found and kept:
         return {'text': '\n'.join(kept[-1:])}
     return found
