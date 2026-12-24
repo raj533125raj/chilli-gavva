@@ -307,9 +307,9 @@ def show(row, ctx, head='', n=None):
         try:
             paths = pictures(row, n, ctx, folder)
             if len(paths) > 1 and callable(ctx.get('send_media_group')):
-                ctx['send_media_group'](paths, caption=row['words'])
+                ctx['send_media_group'](paths, caption=row['words'] + '\nNext: kinda unna message chudandi.')
             elif paths and callable(ctx.get('send_photo')):
-                ctx['send_photo'](paths[0], caption=row['words'])
+                ctx['send_photo'](paths[0], caption=row['words'] + '\nNext: kinda unna message chudandi.')
         except Exception as exc:                                            # a picture is a help, never a wall
             print(f'today picture skipped: {type(exc).__name__}')
     if now['run']:
