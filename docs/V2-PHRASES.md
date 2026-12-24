@@ -83,7 +83,7 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | permission slip template field trip | yes | /templates/permission-slip/ | https://www.bing.com/osjson.aspx?query=permission%20slip%20template |
 | thank you letter template for donation | yes | /templates/thank-you-letter/ | https://www.bing.com/osjson.aspx?query=thank%20you%20letter%20template |
 | resignation letter template simple |  | /templates/resignation-letter/ | https://www.bing.com/osjson.aspx?query=resignation%20letter%20template |
-| receipt template word editable |  | /templates/receipt/ | https://www.bing.com/osjson.aspx?query=receipt%20template%20word |
+| receipt template word editable |  | /templates/receipt-template/ | https://www.bing.com/osjson.aspx?query=receipt%20template%20word |
 | work order form template word | yes | /templates/work-order/ | https://www.bing.com/osjson.aspx?query=work%20order%20template%20word |
 | incident report form template word |  | /templates/incident-report/ | https://www.bing.com/osjson.aspx?query=incident%20report%20template%20word |
 | authorization letter template to claim | yes | /templates/authorization-letter/ | https://www.bing.com/osjson.aspx?query=authorization%20letter%20template |

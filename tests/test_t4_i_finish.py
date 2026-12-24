@@ -42,7 +42,7 @@ class Finish(Site):
         rows = self.rows()
         self.assertTrue(all(r.findtext(MOD) == '2026-12-23' for r in rows.values()))
         self.assertGreaterEqual(len(rows['tools/debt-payoff-calculator/'].findall(IMG)), 1)
-        with patch('gumroad_autolist.local_day', lambda now=None: '2026-12-24'):
+        with patch('gumroad_autolist.local_day', lambda now=None: '2026-12-24'), patch('template_plan.PER_DAY', 0):   # V2: no new pages on this day
             self.build()
             self.assertEqual((self.site / 'sitemap.xml').read_bytes(), first)      # nothing changed: same file
             page = self.site / 'tools' / 'debt-payoff-calculator' / 'index.html'

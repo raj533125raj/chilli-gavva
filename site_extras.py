@@ -325,7 +325,7 @@ def _page_title(path):
 def home_links(site, base):
     """The 'Free' block for the plain home page."""
     parts = []
-    for folder, heading in (('tools', 'Free tools'), ('printables', 'Free printables')):
+    for folder, heading in (('templates', 'Free templates'), ('spreadsheet-help', 'Spreadsheet help'), ('tools', 'Free tools'), ('printables', 'Free printables')):
         rows = _links(site, folder, base, _page_title)
         if rows:
             parts.append('<h2><a href="' + e(base + '/' + folder + '/') + '">' + heading + '</a></h2><ul>' + ''.join(
