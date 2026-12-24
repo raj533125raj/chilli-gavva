@@ -1,4 +1,5 @@
 """B12-U1: false truth-gate blocks removed, real lies fixed at the source — one test per reason held."""
+import test_cache  # a pack another test already built is only copied
 import os
 import sys
 import tempfile
@@ -100,7 +101,7 @@ class PrintRulesOnlyWhereTheyApply(unittest.TestCase):
         import sell_proof
         with tempfile.TemporaryDirectory() as out:
             for kind in ("wall_art", "digital_planner"):
-                folder = product_builder.build_product(sell_proof.spec_for(kind), 7, out_dir=out)
+                folder = test_cache.build_product(sell_proof.spec_for(kind), 7, out_dir=out)
                 kinds = {p["kind"] for p in product_qa_deep.check_folder(os.path.join(out, folder))["problems"]}
                 self.assertNotIn("missing_pdf_size", kinds, kind)
                 self.assertNotIn("print_navigation", kinds, kind)

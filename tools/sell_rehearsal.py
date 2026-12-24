@@ -129,6 +129,56 @@ def save_restore(root,db,products,key):
     return saved
 
 
+def morning(root,live_shape,start):
+    """Approved rows and real packs that passed the real gates, in this folder. Returns the owner messages it sent."""
+    import guardrails
+    import listing_builder
+    import notify
+    import product_builder as builder
+    from tools.sell_proof import spec_for
+    products,db,sent=root/'products',root/'agent_data.db',[]
+    def send(text):return notify.send(text,str(db),start)
+    kinds=((51,'sheets'),(52,'resume'))
+    if live_shape:
+        kinds=tuple((51+i,('sheets','resume')[i%2]) for i in range(12))
+        # Real production tables, no copied owner data or credentials.
+        with guardrails.connect(str(db)) as conn:
+            for aid in range(51,109):
+                spec=spec_for(('sheets','resume')[(aid-51)%2])
+                conn.execute("INSERT INTO approvals(id,ts,kind,title,payload,status) VALUES(?,?,'public_draft',?,?,'approved')",
+                    (aid,start.isoformat(),spec.get('name','Buyer Pack'),json.dumps(spec)))
+    with patch.object(builder,'PRODUCTS_DIR',str(products)),patch.object(guardrails,'DB_PATH',str(db)), \
+            patch.object(guardrails,'KILL_FILE',str(root/'KILL_SWITCH')), \
+            patch.object(notify,'_post',side_effect=lambda token,chat,text:sent.append(str(text)) or True):
+        for index,(aid,kind) in enumerate(kinds):
+            spec=spec_for(kind)
+            if not live_shape:
+                with guardrails.connect(str(db)) as conn:
+                    conn.execute("INSERT INTO approvals(id,ts,kind,title,payload,status) VALUES(?,?,'public_draft',?,?,'approved')",
+                                 (aid,start.isoformat(),spec.get('name',kind),json.dumps(spec)))
+            folder=builder.build_product(spec,aid,out_dir=str(products))
+            builder._record(str(db),aid,'built',folder)
+            verdict=builder.truth_check_folder(aid,folder,db_path=str(db),out_dir=str(products),notify_fn=send)
+            require(verdict['verdict']=='ready','Buyer pack did not pass the real gates')
+            (products/'upload'/folder/listing_builder.PROFILE).write_text(json.dumps({'price_cents':int('2'+'00')}))
+            if live_shape and index==9:
+                require(len(builder.builds(str(db)))==10,'Initial ten real packs missing')
+                print('BIG-16 DAY: initial 58 approved rows + 10 actual packs',flush=True)
+                with guardrails.connect(str(db)) as conn:
+                    require(conn.execute("SELECT COUNT(*) FROM approvals WHERE status='approved'").fetchone()[0]==58,'Initial schema shape changed')
+    return sent
+
+
+def prepared(root,live_shape,start):
+    """The same morning for every rehearsal of one test run: really built and checked once, then copied."""
+    if os.environ.get('CHILLI_TEST')!='1':
+        return morning(root,live_shape,start)
+    import test_cache
+    files,sent=test_cache.keep(['sell_rehearsal.morning',live_shape,start.isoformat()],lambda folder:morning(Path(folder),live_shape,start))
+    test_cache.copy(files,root)
+    return list(sent)
+
+
 def rehearse(live_shape=False, test_timeout=False, buyerready=False):
     import daily_receipts
     import guardrails
@@ -149,7 +199,6 @@ def rehearse(live_shape=False, test_timeout=False, buyerready=False):
     world=OfflineAPI();sent=[];public_posts=[];fallback_mode="current"
     with tempfile.TemporaryDirectory(prefix='sell-rehearsal-state-') as tmp,ExitStack() as stack:
         root=Path(tmp);products=root/'products';db=root/'agent_data.db'
-        if buyerready:auto.put('buyer_ready_on', True, str(db))
         stack.enter_context(patch.object(builder,'PRODUCTS_DIR',str(products)))
         stack.enter_context(patch.object(guardrails,'DB_PATH',str(db)))
         stack.enter_context(patch.object(guardrails,'KILL_FILE',str(root/'KILL_SWITCH')))
@@ -161,35 +210,13 @@ def rehearse(live_shape=False, test_timeout=False, buyerready=False):
         # Bind every notification to this real rehearsal day, even in a clock sweep.
         current=[start]
         def send(text):return notify.send(text,str(db),current[0])
-        kinds=((51,'sheets'),(52,'resume'))
+        sent+=prepared(root,live_shape,start)
+        if buyerready:auto.put('buyer_ready_on', True, str(db))
         if live_shape:
-            kinds=tuple((51+i,('sheets','resume')[i%2]) for i in range(12))
-            # Real production tables, no copied owner data or credentials.
-            with guardrails.connect(str(db)) as conn:
-                for aid in range(51,109):
-                    spec=spec_for(('sheets','resume')[(aid-51)%2])
-                    conn.execute("INSERT INTO approvals(id,ts,kind,title,payload,status) VALUES(?,?,'public_draft',?,?,'approved')",
-                        (aid,start.isoformat(),spec.get('name','Buyer Pack'),json.dumps(spec)))
             auto.put('public_channel','@buyer_packs',str(db))
             import telegram_inbox
             stack.enter_context(patch.object(telegram_inbox,'send_photo',
                 side_effect=lambda token,target,path,caption='':public_posts.append((target,path,caption)) or True))
-        for index,(aid,kind) in enumerate(kinds):
-            spec=spec_for(kind)
-            if not live_shape:
-                with guardrails.connect(str(db)) as conn:
-                    conn.execute("INSERT INTO approvals(id,ts,kind,title,payload,status) VALUES(?,?,'public_draft',?,?,'approved')",
-                                 (aid,start.isoformat(),spec.get('name',kind),json.dumps(spec)))
-            folder=builder.build_product(spec,aid,out_dir=str(products))
-            builder._record(str(db),aid,'built',folder)
-            verdict=builder.truth_check_folder(aid,folder,db_path=str(db),out_dir=str(products),notify_fn=send)
-            require(verdict['verdict']=='ready','Buyer pack did not pass the real gates')
-            (products/'upload'/folder/listing_builder.PROFILE).write_text(json.dumps({'price_cents':int('2'+'00')}))
-            if live_shape and index==9:
-                require(len(builder.builds(str(db)))==10,'Initial ten real packs missing')
-                print('BIG-16 DAY: initial 58 approved rows + 10 actual packs',flush=True)
-                with guardrails.connect(str(db)) as conn:
-                    require(conn.execute("SELECT COUNT(*) FROM approvals WHERE status='approved'").fetchone()[0]==58,'Initial schema shape changed')
         if live_shape:print('BIG-16 DAY: two new real packs and kits built',flush=True)
         before_day=root/'before-day.db'
         shutil.copy2(db,before_day)

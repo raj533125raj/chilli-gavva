@@ -1,3 +1,4 @@
+import test_cache  # a pack another test already built is only copied
 import tempfile
 from pathlib import Path
 import unittest
@@ -16,7 +17,7 @@ class BuyerUseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for i, kind in enumerate(('sheets', 'planner', 'family_budget', 'debt_payoff', 'freelance_set_aside', 'job_application'), 1):
                 with self.subTest(kind=kind):
-                    folder = Path(tmp) / pb.build_product(sell_proof.spec_for(kind), i, tmp)
+                    folder = Path(tmp) / test_cache.build_product(sell_proof.spec_for(kind), i, tmp)
                     readme = (folder / 'README.md').read_text()
                     for phrase in ('Start here', 'Who it is for', 'Three-step workflow', 'Filled example', '1.', '2.', '3.'):
                         self.assertIn(phrase, readme)

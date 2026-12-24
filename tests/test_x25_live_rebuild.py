@@ -1,3 +1,4 @@
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 from pathlib import Path
 import tempfile
@@ -34,17 +35,17 @@ class LiveRebuildTests(unittest.TestCase):
                     conn.execute("UPDATE approvals SET status='approved' WHERE id=?", (aid,))
                 spec, why = pb.fallback_spec(pb.niche_for_draft(title, draft), draft)
                 self.assertIsNone(why)
-                folder = pb.build_product(spec, aid, str(products))
+                folder = test_cache.build_product(spec, aid, str(products))
                 pb._record(db, aid, 'built', folder)
                 pack = pipeline.prepare_upload(folder, str(products))
                 listings[aid] = (pack / 'listing.txt').read_bytes()
                 rows.append((aid, 'fixture', ''))
             clock = dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)
             with mock.patch('design_review.live_packs', return_value=rows), mock.patch.object(pipeline, '_allowed', return_value=True):
-                for day in range(6):
+                for day in range(4):     # three a day (lead push139), so twelve packs need four days
                     result = live.run_daily(db, products, clock + dt.timedelta(days=day))
-                    self.assertEqual(len(result), 2, result)
-                    self.assertEqual([r['state'] for r in result], ['ready', 'ready'], result)
+                    self.assertEqual(len(result), 3, result)
+                    self.assertEqual([r['state'] for r in result], ['ready'] * 3, result)
                     self.assertEqual(live.run_daily(db, products, clock + dt.timedelta(days=day)), [])
             for aid, _, _ in rows:
                 pack = tg_files.find_ready_pack_dir(aid, {'products_dir': str(products)})
@@ -62,7 +63,7 @@ class LiveRebuildTests(unittest.TestCase):
             with guardrails.connect(db) as conn:
                 conn.execute("UPDATE approvals SET status='approved' WHERE id=?", (aid,))
             spec, why = pb.fallback_spec(pb.niche_for_draft(title, draft), draft)
-            folder = pb.build_product(spec, aid, str(root))
+            folder = test_cache.build_product(spec, aid, str(root))
             pb._record(db, aid, 'built', folder)
             pack = pipeline.prepare_upload(folder, str(root))
             before = (pack / 'product.zip').read_bytes()

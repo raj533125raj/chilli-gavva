@@ -1,4 +1,5 @@
 """Approved artwork, default-OFF transport, exact live bytes and guarded fake publishing."""
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import json
 from pathlib import Path
@@ -80,7 +81,7 @@ class AllFormats(__import__('unittest').TestCase):
             products=Path(tmp)/'products';db=str(Path(tmp)/'robot.db')
             for aid,kind in PACKS:
                 with self.subTest(kind=kind):
-                    folder=pb.build_product(spec_for(kind),aid,out_dir=str(products))
+                    folder=test_cache.build_product(spec_for(kind),aid,out_dir=str(products))
                     ready=pb.truth_check_folder(aid,folder,db_path=db,out_dir=str(products),notify_fn=lambda text:False)
                     self.assertEqual(ready['verdict'],'ready')
                     result=drafts.build(aid,products/'upload'/folder,products,db)

@@ -2,6 +2,7 @@
 claims true. Packs are really built in a temp folder; drawing needs Pillow + poppler (skipped without)."""
 from __future__ import annotations
 
+import test_cache  # a pack another test already built is only copied
 import os
 import shutil
 import sys
@@ -44,7 +45,7 @@ def build(niche, number):
         os.makedirs(out)
         spec, reason = pb.parse_spec(fixture._reply(niche.split()[0].lower(), fixture.REPLIES[niche]), niche)
         assert reason is None, reason
-        _BUILT[niche] = Path(out) / pb.build_product(spec, number, out)
+        _BUILT[niche] = Path(out) / test_cache.build_product(spec, number, out)
     return _BUILT[niche]
 
 

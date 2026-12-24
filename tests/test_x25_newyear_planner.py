@@ -1,3 +1,4 @@
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 from pathlib import Path
 import tempfile
@@ -31,7 +32,7 @@ class NewYearTests(unittest.TestCase):
     @unittest.skipUnless(visual_qa.available(), 'Pillow and Poppler required')
     def test_actual_a4_letter_linked_pdf_pack_has_zero_visual_flags(self):
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp) / pb.build_product(planner.spec(2027), 1, tmp)
+            folder = Path(tmp) / test_cache.build_product(planner.spec(2027), 1, tmp)
             pdfs = list(folder.glob('*.pdf'))
             self.assertEqual(len(pdfs), 2)
             for i, pdf in enumerate(pdfs):

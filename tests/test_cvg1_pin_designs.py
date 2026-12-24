@@ -3,6 +3,7 @@ ready files that pass pin_ready's checker; posted only through pinterest_api.run
 with one Pin per pack per day and the shared 5-a-day cap. Fake Pinterest client, temp folders only."""
 from __future__ import annotations
 
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import json
 import os
@@ -59,7 +60,7 @@ def premium_pack():
         niche = "ADHD Planners Agent"
         spec, reason = pb.parse_spec(fixture._reply("adhd", fixture.REPLIES[niche]), niche)
         assert reason is None, reason
-        _PACK = Path(out) / pb.build_product(spec, 12, out)
+        _PACK = Path(out) / test_cache.build_product(spec, 12, out)
         premium_covers.write_set(str(_PACK))
         sell_previews.write(str(_PACK))
     return _PACK

@@ -1,4 +1,5 @@
 """Owner-only experiment selection and durable membership."""
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import os
 import tempfile
@@ -82,7 +83,7 @@ class RealCandidateTests(unittest.TestCase):
                 aid=guardrails.request_approval('public_draft','Draft: Focus Planner '+str(index),'PDF planner',db_path=db)
                 guardrails.decide(aid,True,db_path=db)
                 spec=sell_proof.spec_for('planner');spec['short_name']='focus-'+str(index)
-                folder=pb.build_product(spec,aid,out_dir=str(products))
+                folder=test_cache.build_product(spec,aid,out_dir=str(products))
                 pb._record(db,aid,'built',folder)
                 result=pb.truth_check_folder(aid,folder,db_path=db,out_dir=str(products),notify_fn=lambda text:True)
                 self.assertEqual(result['verdict'],'ready',result)

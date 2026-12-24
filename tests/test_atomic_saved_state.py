@@ -13,9 +13,19 @@ import state_store
 ROOT=Path(__file__).resolve().parents[1]
 
 
+NAMES={'STATUS_PATH','LOCK_DIR','POINTER','_lock_path'}
+KEYS=('status.json','.scheduler_locks','products.version')
+
+
+def names_saved_state(tree):
+    return any(isinstance(n,ast.Name) and n.id in NAMES or isinstance(n,ast.Attribute) and n.attr in NAMES or
+               isinstance(n,ast.Constant) and isinstance(n.value,str) and any(key in n.value for key in KEYS) for n in ast.walk(tree))
+
+
 def unsafe_writes(source):
     """Track saved-path literals and aliases into direct open/write calls."""
     tree=ast.parse(source)
+    if not names_saved_state(tree):return []   # nothing to follow: every trail starts at one of these names
     if any(isinstance(n, (ast.FunctionDef, ast.ClassDef)) for n in tree.body):
         global_lines=[ast.unparse(n) for n in tree.body if isinstance(n,(ast.Assign,ast.AnnAssign))]
         results=[]
@@ -23,12 +33,12 @@ def unsafe_writes(source):
             if isinstance(node,(ast.FunctionDef,ast.ClassDef)):
                 results.extend(unsafe_writes('\n'.join(global_lines + [ast.unparse(n) for n in node.body])))
         return results
-    tainted={'STATUS_PATH','LOCK_DIR','POINTER','_lock_path'}
+    tainted=set(NAMES)
     def sensitive(node):
         return any(isinstance(n,ast.Name) and n.id in tainted or
             isinstance(n,ast.Attribute) and n.attr in tainted or
             isinstance(n,ast.Constant) and isinstance(n.value,str) and any(
-                key in n.value for key in ('status.json','.scheduler_locks','products.version'))
+                key in n.value for key in KEYS)
             for n in ast.walk(node))
     for _ in range(6):
         for node in ast.walk(tree):
