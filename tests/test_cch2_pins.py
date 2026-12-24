@@ -4,6 +4,7 @@
 link placeholder; the checker fails on a wrong size, empty text or text running off the image. marketing_auto
 makes them only for SELLABLE packs (the /sell judge) and keeps them in the private marketing folder.
 """
+import test_cache  # a pack another test already made is only copied
 import copy
 import datetime
 import hashlib
@@ -321,7 +322,7 @@ class SellProofTests(unittest.TestCase):
         import sell_proof
         import teams_report
         with tempfile.TemporaryDirectory() as tmp:
-            row = sell_proof.prove("planner", Path(tmp))
+            row = sell_proof.prove("planner", Path(tmp), make=test_cache.dressed)
             self.assertEqual(row["status"], "SELLABLE", row)
             products = Path(tmp) / "planner" / "products"
             folder = products / "marketing" / Path(row["pack"]).name / "pinterest"

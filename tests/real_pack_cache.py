@@ -30,26 +30,18 @@ _CACHE: dict = {}
 def _build_one(task):
     """Worker: one real pack. Returns (kind, folder). Runs in its own process."""
     index, kind, products, build_db = task
-    import gumroad_images
-    import marketing_auto
-    import product_builder as pb
     import sell_proof
-    import store_kits
     import test_cache
-    folder = test_cache.build_product(sell_proof.spec_for(kind), index, out_dir=str(products))
-    report = pb.truth_check_folder(
-        index, folder, db_path=build_db, out_dir=str(products),
-        notify_fn=lambda _text: False,
-    )
-    if report.get("verdict") != "ready":
-        raise AssertionError(f"{kind}: truth check {report.get('verdict')}: {report.get('problems')}")
-    pack = Path(products) / "upload" / folder
-    if not (pack / "product.zip").is_file():
+    alone = Path(build_db).parent / "alone" / kind      # same steps as tools/sell_proof.py, made once per test run
+    facts = test_cache.dressed(sell_proof.spec_for(kind), index, alone)
+    folder = facts["folder"]
+    if facts["verdict"] != "ready":
+        raise AssertionError(f"{kind}: truth check {facts['verdict']}: {facts['problems']}")
+    if not facts["zip"]:
         raise AssertionError(f"{kind}: upload pack has no product.zip")
-    store_kits.build(pack)
-    if gumroad_images.available():
-        gumroad_images.for_pack(pack)
-    marketing_auto.build_for_pack(pack, build_db, products_dir=products)
+    for place in (folder, f"upload/{folder}", f"marketing/{folder}"):
+        (Path(products) / place).parent.mkdir(parents=True, exist_ok=True)
+        (alone / "products" / place).rename(Path(products) / place)
     return kind, folder
 
 

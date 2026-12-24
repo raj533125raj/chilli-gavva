@@ -1,4 +1,5 @@
 """Registered formats remain covered by proof, buyer profiles and private marketing."""
+import test_cache  # a pack another test already made is only copied
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,7 +31,7 @@ class NewFormatsSellTests(unittest.TestCase):
     def test_upload_pack_uses_its_recorded_buyer_profile_after_title_sanitization(self):
         import store_kits
         with tempfile.TemporaryDirectory() as tmp:
-            row = sell_proof.prove('kids_chore_reward', Path(tmp))
+            row = sell_proof.prove('kids_chore_reward', Path(tmp), make=test_cache.dressed)
             self.assertIn(row['status'], ('SELLABLE','ALMOST'), row)
             pack = Path(row['pack'])
             info = store_kits.parse_listing_file(pack/'listing.txt')

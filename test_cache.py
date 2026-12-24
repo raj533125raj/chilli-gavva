@@ -192,3 +192,30 @@ def build_product(spec, approval_id, out_dir=None, folder_name=None):
     for place, data in places.items():
         (target / place).write_bytes(data.replace(mark, str(approval_id).encode()))
     return target.name
+
+
+def dressed(spec, approval_id, base):
+    """tools/sell_proof.dress, but a pack that was already dressed in this test run is only copied to base."""
+    from tools import sell_proof
+    import next_step
+    import product_year
+
+    class Unsure(Exception):
+        """A step was too slow or failed on this busy computer: use this result once, never keep it."""
+
+    def make(folder):
+        facts = sell_proof.dress(spec, approval_id, folder)
+        if facts['failed']:
+            raise Unsure
+        return facts
+    marks = [code_mark(ROOT / name) for name in ('marketing', 'tools', 'scripts')]
+    try:
+        recipe = ['dressed', product_year.refresh(spec), approval_id, marks]
+        json.dumps(recipe)
+        if next_step.is_on():
+            raise Unsure
+        files, facts = keep(recipe, make)
+    except (TypeError, ValueError, Unsure):
+        return sell_proof.dress(spec, approval_id, base)
+    shutil.copytree(files, base, dirs_exist_ok=True)      # with the old time stamps: the order of the steps stays visible
+    return dict(facts)

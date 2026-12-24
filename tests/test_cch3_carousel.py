@@ -4,6 +4,7 @@ One carousel of 5-8 slides at 1080 x 1350 in the pack theme, caption <= 2,200 ch
 alt text per slide; the checker (same style as the Pin checker) fails on a wrong size, empty or long text, too
 many hashtags and text running off the slide. marketing_auto makes it only for SELLABLE packs.
 """
+import test_cache  # a pack another test already made is only copied
 import datetime
 import json
 import sys
@@ -236,7 +237,7 @@ class SellProofTests(unittest.TestCase):
         import sell_ready
         import teams_report
         with tempfile.TemporaryDirectory() as tmp:
-            row = sell_proof.prove("wall_art", Path(tmp))
+            row = sell_proof.prove("wall_art", Path(tmp), make=test_cache.dressed)
             self.assertEqual(row["status"], "SELLABLE", row)
             products = Path(tmp) / "wall_art" / "products"
             name = Path(row["pack"]).name

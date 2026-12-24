@@ -34,7 +34,7 @@ class MoneySellLineTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.tmp.name)
-        cls.rows = {kind: sell_proof.prove(kind, cls.root) for kind in KINDS}
+        cls.rows = {kind: sell_proof.prove(kind, cls.root, make=test_cache.dressed) for kind in KINDS}
 
     @classmethod
     def tearDownClass(cls):
