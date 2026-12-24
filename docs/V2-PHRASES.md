@@ -268,6 +268,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel discount formula |  | /spreadsheet-help/discount/ | https://www.bing.com/osjson.aspx?query=excel%20discount%20formula |
 | excel sales tax formula |  | /spreadsheet-help/sales-tax/ | https://www.bing.com/osjson.aspx?query=excel%20sales%20tax%20formula |
 | excel profit margin formula |  | /spreadsheet-help/profit-margin/ | https://www.bing.com/osjson.aspx?query=excel%20profit%20margin%20formula |
+| excel markup formula |  | /spreadsheet-help/markup/ | https://www.bing.com/osjson.aspx?query=excel%20markup%20formula |
+| excel cumulative percentage |  | /spreadsheet-help/cumulative-percentage/ | https://www.bing.com/osjson.aspx?query=excel%20cumulative%20percentage |
+| excel difference between two numbers |  | /spreadsheet-help/difference-two-numbers/ | https://www.bing.com/osjson.aspx?query=excel%20difference%20between%20two%20numbers |
+| excel absolute value |  | /spreadsheet-help/absolute-value/ | https://www.bing.com/osjson.aspx?query=excel%20absolute%20value |
+| excel square root |  | /spreadsheet-help/square-root/ | https://www.bing.com/osjson.aspx?query=excel%20square%20root |
 
 ## Kept for the endless list
 

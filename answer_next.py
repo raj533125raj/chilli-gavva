@@ -155,3 +155,33 @@ A('profit-margin', 'sums', 'Profit Margin Formula', 'Subtract the cost from the 
   ('Write all costs of one piece, also the packing.', 'Type the formula and press the % button.', 'To find a price for a margin you want, divide the cost by 1 minus the margin.'),
   ('If you see more than 100%', 'You have divided by the cost. That is the markup, not the margin.'), 'Works the same in all three programs.',
   say='Cost 12 and price 20: 8 are left, and 8 of 20 are 40%.', sheet='break-even-analysis', phrase='excel profit margin formula')
+# ---- list 18
+A('markup', 'sums', 'Markup Formula', 'Price from cost: =A2*(1+B2). Markup from a price: =(C2-A2)/A2.', 'Markup is counted from the cost, margin from the price.',
+  'C2 D2 E2', (('Cost', 'm'), ('Markup', 'p'), ('Price', 'm', '=A{r}*(1+B{r})'), ('Markup back', 'p', '=(C{r}-A{r})/A{r}'), ('Margin', 'p', '=(C{r}-A{r})/C{r}')),
+  [(10.0, 0.5, '15.00', '50.0%', '33.3%'), (12.0, 1.0, '24.00', '100.0%', '50.0%'), (40.0, 0.25, '50.00', '25.0%', '20.0%')],
+  ('Write the cost and the markup.', 'Type the formula for the price.', 'Look at the margin beside it. It is always the smaller number.'),
+  ('If your profit is lower than you planned', 'You may have added 30% markup and expected 30% margin. For 30% margin divide the cost by 0.7.'), 'No difference between the programs.',
+  sheet='price-list', phrase='excel markup formula')
+A('cumulative-percentage', 'sums', 'Cumulative Percentage', 'Add up from the top and divide by the whole: =SUM(B2:B2)/SUM(B:B), with the first B2 fixed.', 'The last row must show 100%.',
+  'C2 D3', (('What', 't'), ('Amount', 'n'), ('Share', 'p', '=B{r}/SUM(B:B)'), ('Up to here', 'p')),
+  [('Rent', 500, '50.0%', ('=C2', '50.0%', 'p')), ('Food', 300, '30.0%', ('=D2+C3', '80.0%', 'p')), ('Bus', 150, '15.0%', ('=D3+C4', '95.0%', 'p')), ('Other', 50, '5.0%', ('=D4+C5', '100.0%', 'p'))],
+  ('Sort the list, the largest amount first.', 'Work out the share of each row.', 'Take the share of the first row, then always add the next one to the cell above.'),
+  ('If the last row is not 100%', 'The total stands in column B as well and is counted. Put it into another column.'), 'Works the same in all three programs.',
+  say='Two of four rows make 80% here. This is why people sort such lists.', sheet='expense-report', phrase='excel cumulative percentage')
+A('difference-two-numbers', 'sums', 'Difference Between Two Numbers', 'Use =ABS(A2-B2). It is never negative, whichever number is larger.', 'Without ABS the sign shows the direction: =B2-A2.',
+  'C2 D2 E2', (('One', 'n'), ('Two', 'n'), ('Difference', 'n', '=ABS(A{r}-B{r})'), ('With sign', 'n', '=B{r}-A{r}'), ('In percent', 'p', '=(B{r}-A{r})/A{r}')),
+  [(80, 100, 20, 20, '25.0%'), (100, 80, 20, -20, '-20.0%'), (45, 45, 0, 0, '0.0%')],
+  ('Write both numbers side by side.', 'Take ABS when only the size matters.', 'For percent divide by the number you start from.'),
+  ('If you see #VALUE!', 'One of the cells is text, for example “80 kg”. Write the unit into the heading instead.'), 'Works the same in all three programs.',
+  sheet='electricity-bill-sheet', phrase='excel difference between two numbers')
+A('absolute-value', 'sums', 'Absolute Value (ABS)', 'Use =ABS(A2). It takes the minus away and leaves positive numbers as they are.', 'To add up without the minus signs use =SUMPRODUCT(ABS(A2:A5)).',
+  'B2 E2', (('Number', 'n'), ('ABS', 'n', '=ABS(A{r})')), [(-12, 12), (7, 7), (-3.5, 3.5), (0, 0)],
+  ('Type the formula next to the number.', 'Pull it down.', 'To keep only the results, copy them and paste them as values.'),
+  ('If you want the opposite', 'To make a number always negative, use =-ABS(A2).'), 'ABS works in all three programs.',
+  right=((('Sum', 't'), ('Result', 'n')), [('Without signs', ('=SUMPRODUCT(ABS(A2:A5))', '22.5', 'n')), ('Normal', ('=SUM(A2:A5)', '-8.5', 'n'))]), sheet='bank-reconciliation', phrase='excel absolute value')
+A('square-root', 'sums', 'Square Root and Other Roots', 'Use =SQRT(A2) or =A2^0.5. For the third root write =A2^(1/3).', 'The sign ^ means “to the power of”.',
+  'B2 C2 D2', (('Number', 'n'), ('Root', 'n', '=SQRT(A{r})'), ('With ^', 'n', '=A{r}^0.5'), ('Squared', 'n', '=A{r}^2')),
+  [(9, 3, 3, 81), (2, '1.4142', '1.4142', 4), (144, 12, 12, '20,736')],
+  ('Type the formula next to the number.', 'Use brackets around 1/3, or the program divides afterwards.', 'For the long side of a triangle use =SQRT(A2^2+B2^2).'),
+  ('If you see #NUM!', 'The number is negative. A negative number has no normal square root.'), 'The formula is the same in all three programs.',
+  sheet='square-footage-calculator', phrase='excel square root')
