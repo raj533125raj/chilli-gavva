@@ -366,3 +366,33 @@ A('sort-by-last-name', 'lists', 'Sort by Last Name', 'Put the last name into a h
   ('Write the helper formula next to the names and pull it down.', 'Mark the whole table, not only the names.', 'Choose Data, Sort, and take the helper column.'),
   ('If phone numbers land at the wrong name', 'Only one column was sorted. Undo with Ctrl and Z, mark all columns, and sort again.'), 'Works the same in all three programs.',
   say='The example is already sorted by column B.', sheet='class-list', phrase='excel sort by last name')
+# ---- list 25
+A('sort-by-month', 'lists', 'Sort Dates by Month, Not by Year', 'Put the month into a helper column with =MONTH(A2) and sort by it.', 'To keep the days in order too, use =MONTH(A2)*100+DAY(A2).',
+  'C2', (('Birthday', 'd'), ('Name', 't'), ('Helper', 'n', '=MONTH(A{r})*100+DAY(A{r})')), [('1990-01-12', 'Asha', 112), ('1948-01-28', 'Rosa', 128), ('2015-06-03', 'Theo', 603), ('1988-11-30', 'Noel', '1,130')],
+  ('Write the helper formula and pull it down.', 'Mark the whole table.', 'Sort by the helper column, smallest first.'),
+  ('If April comes before January', 'The months are words, and words are sorted by letters. Use real dates and the helper column.'), 'The formula is the same in all three programs.',
+  say='12 January becomes 112 and 28 January 128. The year no longer matters.', sheet='birthday-list', phrase='excel sort by month')
+A('first-monday-of-month', 'dates', 'First Monday of a Month', 'Use =A2+MOD(8-WEEKDAY(A2,2),7), where A2 is the first day of the month.', 'For another weekday change the 8: 9 is Tuesday, 12 is Friday.',
+  'B2 C2', (('First day', 'd'), ('First Monday', 'd', '=A{r}+MOD(8-WEEKDAY(A{r},2),7)'), ('Second Tuesday', 'd', '=A{r}+MOD(9-WEEKDAY(A{r},2),7)+7')),
+  [('2027-01-01', '2027-01-04', '2027-01-12'), ('2027-02-01', '2027-02-01', '2027-02-09'), ('2027-03-01', '2027-03-01', '2027-03-09'), ('2027-05-01', '2027-05-03', '2027-05-11')],
+  ('Write the first day of the month.', 'Copy the formula and choose a date format.', 'Add 7 for the second one, 14 for the third.'),
+  ('If the result is one week late', 'You have added 8 without MOD. MOD gives 0 when the first day is already a Monday.'), 'No difference between the programs.',
+  sheet='content-calendar', phrase='excel first monday of month')
+A('age-in-months', 'dates', 'Age in Years and Months', 'Use DATEDIF: =DATEDIF(A2,B2,"Y") for years and =DATEDIF(A2,B2,"YM") for the months after that.', 'All months together: =DATEDIF(A2,B2,"M").',
+  'C2 D2 E2', (('Born', 'd'), ('On', 'd'), ('Years', 'n', '=DATEDIF(A{r},B{r},"Y")'), ('Months more', 'n', '=DATEDIF(A{r},B{r},"YM")'), ('All months', 'n', '=DATEDIF(A{r},B{r},"M")')),
+  [('2024-05-10', '2027-01-20', 2, 8, 32), ('2026-11-20', '2027-01-20', 0, 2, 2), ('1990-02-01', '2027-01-20', 36, 11, 443)],
+  ('Write the birthday and the day you look at. For today use =TODAY().', 'Copy the formulas.', 'For a sentence: =C2&" years, "&D2&" months".'),
+  ('If you see #NUM!', 'The second date lies before the first one.'), 'Excel does not show DATEDIF in its list of functions, but it works. LibreOffice and Google Sheets know it too.',
+  sheet='birthday-list', phrase='excel calculate age in months')
+A('return-multiple-values', 'lookup', 'Look Up All Matching Rows', 'In Microsoft 365 and Google Sheets use =FILTER(B2:B7,A2:A7="North").', 'In every version you can join them in one cell or set a filter.',
+  'E2 E3', (('Area', 't'), ('Shop', 't')), [('North', 'Harbor Lane'), ('South', 'Mill Road'), ('North', 'Lake Club'), ('South', 'Red House'), ('North', 'Blue Gate'), ('West', 'Old Oaks')],
+  ('Try FILTER first. Leave room below, because it fills several cells.', 'If you see #NAME?, use INDEX with SMALL, as in E2 and E3.', 'For a quick look the normal filter button is enough.'),
+  ('If you see #SPILL!', 'There is something in the cells below. Empty them.'), 'LibreOffice has FILTER from version 24.8. The way with INDEX works everywhere.',
+  right=((('North', 't'), ('Shop', 't')), [('First', ('=INDEX(B:B,SUMPRODUCT(SMALL((A2:A7<>"North")*1000+ROW(A2:A7),1)))', 'Harbor Lane', 't')), ('Second', ('=INDEX(B:B,SUMPRODUCT(SMALL((A2:A7<>"North")*1000+ROW(A2:A7),2)))', 'Lake Club', 't')), ('Third', ('=INDEX(B:B,SUMPRODUCT(SMALL((A2:A7<>"North")*1000+ROW(A2:A7),3)))', 'Blue Gate', 't'))]),
+  say='Rows that do not fit get 1000 added, so that they come last. The 1, 2 or 3 at the end takes the first, second or third row.', sheet='client-list', phrase='excel lookup return multiple values')
+A('median-if', 'sums', 'Median With a Condition', 'There is no MEDIANIF. Put =IF(A2="North",B2,"") into a helper column and take the MEDIAN of it.', 'MEDIAN leaves out the empty texts.',
+  'C2 F2', (('Area', 't'), ('Hours', 'n'), ('Helper', 't')),
+  [('North', 4, ('=IF(A2="North",B2,"")', 4, 'n')), ('South', 9, ('=IF(A3="North",B3,"")', '', 'n')), ('North', 5, ('=IF(A4="North",B4,"")', 5, 'n')), ('North', 40, ('=IF(A5="North",B5,"")', 40, 'n')), ('South', 7, ('=IF(A6="North",B6,"")', '', 'n'))],
+  ('Write the formula into a new column and pull it down.', 'Take the median of this column.', 'Hide the helper column if it is in your way.'),
+  ('If the median lies between two numbers', 'With an even count the program takes the middle of the two central values. That is right.'), 'Works in all three. Microsoft 365 and Google Sheets can do it in one cell: =MEDIAN(FILTER(B2:B6,A2:A6="North")).',
+  right=((('North', 't'), ('Hours', 'n')), [('Median', ('=MEDIAN(C2:C6)', 5, 'n')), ('Average', ('=AVERAGE(C2:C6)', '16.3333', 'n'))]), say='The median is the middle number. One value of 40 pulls the average up to 16, the median stays at 5.', sheet='gradebook', phrase='excel median if')

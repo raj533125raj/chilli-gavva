@@ -303,6 +303,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel random name from list |  | /spreadsheet-help/random-name/ | https://www.bing.com/osjson.aspx?query=excel%20random%20names%20from%20list |
 | excel add text to number |  | /spreadsheet-help/add-text-to-number/ | https://www.bing.com/osjson.aspx?query=excel%20add%20text%20to%20number |
 | excel random number between range |  | /spreadsheet-help/random-number/ | https://www.bing.com/osjson.aspx?query=excel%20random%20number |
+| excel sort by month |  | /spreadsheet-help/sort-by-month/ | https://www.bing.com/osjson.aspx?query=excel%20sort%20by%20month |
+| excel lookup return multiple values |  | /spreadsheet-help/return-multiple-values/ | https://www.bing.com/osjson.aspx?query=excel%20lookup%20return%20multiple%20values |
+| excel first monday of month |  | /spreadsheet-help/first-monday-of-month/ | https://www.bing.com/osjson.aspx?query=excel%20first%20monday%20of%20month |
+| excel calculate age in months |  | /spreadsheet-help/age-in-months/ | https://www.bing.com/osjson.aspx?query=excel%20calculate%20age%20in%20months |
+| excel median if |  | /spreadsheet-help/median-if/ | https://www.bing.com/osjson.aspx?query=excel%20median%20if |
 
 ## Kept for the endless list
 

@@ -11124,6 +11124,30 @@
   "least": 48
  },
  {
+  "id": "ans-sort-by-month-1",
+  "page": "spreadsheet-help/sort-by-month",
+  "board": "small-business",
+  "season": false,
+  "headline": "Sort Dates by Month, Not by Year",
+  "title": "Sort Dates by Month, Not by Year: short spreadsheet answer",
+  "description": "Put the month into a helper column with =MONTH(A2) and sort by it. To keep the days in order too, use =MONTH(A2)*100+DAY(A2). 12 January becomes 112 and 28 January 128. The year no longer matters. Write the helper formula and pull it down. The page has a small table and a sample file to download.",
+  "bytes": 89134,
+  "mark": "a1d0f921d90b",
+  "least": 44
+ },
+ {
+  "id": "ans-sort-by-month-2",
+  "page": "spreadsheet-help/sort-by-month",
+  "board": "small-business",
+  "season": false,
+  "headline": "If April comes before January",
+  "title": "Sort Dates by Month, Not by Year, step by step in a spreadsheet",
+  "description": "Write the helper formula and pull it down. Mark the whole table. Sort by the helper column, smallest first. If April comes before January: The months are words, and words are sorted by letters. Use real dates and the helper column. Free answer with a sample file.",
+  "bytes": 88344,
+  "mark": "26bd86bd3b0a",
+  "least": 44
+ },
+ {
   "id": "ans-extract-number-1",
   "page": "spreadsheet-help/extract-number",
   "board": "small-business",
@@ -11289,6 +11313,30 @@
   "description": "Type the word with a star on both sides. To take the word from a cell, write \"*\"&D2&\"*\". Look at the lines that were counted. A short word can hide in a longer one. If the sum is too high: “Teapot” contains “tea” as well. Take a second rule away: minus SUMIF with \"*teapot*\". Free answer with a sample file.",
   "bytes": 91355,
   "mark": "444e0b16974c",
+  "least": 48
+ },
+ {
+  "id": "ans-return-multiple-values-1",
+  "page": "spreadsheet-help/return-multiple-values",
+  "board": "small-business",
+  "season": false,
+  "headline": "Look Up All Matching Rows",
+  "title": "Look Up All Matching Rows: short spreadsheet answer",
+  "description": "In every version you can join them in one cell or set a filter. Rows that do not fit get 1000 added, so that they come last. The 1, 2 or 3 at the end takes the first, second or third row. Try FILTER first. Leave room below, because it fills several cells. The page has a small table and a sample file to download.",
+  "bytes": 89270,
+  "mark": "f25cf8a3bb60",
+  "least": 44
+ },
+ {
+  "id": "ans-return-multiple-values-2",
+  "page": "spreadsheet-help/return-multiple-values",
+  "board": "small-business",
+  "season": false,
+  "headline": "Try FILTER first",
+  "title": "Look Up All Matching Rows, step by step in a spreadsheet",
+  "description": "Try FILTER first. Leave room below, because it fills several cells. If you see #NAME?, use INDEX with SMALL, as in E2 and E3. For a quick look the normal filter button is enough. If you see #SPILL!: There is something in the cells below. Empty them. Free answer with a sample file.",
+  "bytes": 85871,
+  "mark": "3de80fdcb9d7",
   "least": 48
  },
  {
@@ -11796,6 +11844,30 @@
   "least": 44
  },
  {
+  "id": "ans-first-monday-of-month-1",
+  "page": "spreadsheet-help/first-monday-of-month",
+  "board": "study-habits",
+  "season": false,
+  "headline": "First Monday of a Month",
+  "title": "First Monday of a Month: short spreadsheet answer",
+  "description": "Use =A2+MOD(8-WEEKDAY(A2,2),7), where A2 is the first day of the month. For another weekday change the 8: 9 is Tuesday, 12 is Friday. Write the first day of the month. The page has a small table and a sample file to download.",
+  "bytes": 87048,
+  "mark": "e6e354a8ce9a",
+  "least": 44
+ },
+ {
+  "id": "ans-first-monday-of-month-2",
+  "page": "spreadsheet-help/first-monday-of-month",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If the result is one week late",
+  "title": "First Monday of a Month, step by step in a spreadsheet",
+  "description": "Write the first day of the month. Copy the formula and choose a date format. Add 7 for the second one, 14 for the third. If the result is one week late: You have added 8 without MOD. MOD gives 0 when the first day is already a Monday. Free answer with a sample file.",
+  "bytes": 88560,
+  "mark": "8904996f944a",
+  "least": 44
+ },
+ {
   "id": "ans-square-root-1",
   "page": "spreadsheet-help/square-root",
   "board": "budget",
@@ -11818,6 +11890,30 @@
   "bytes": 90419,
   "mark": "0af7e96e0f24",
   "least": 44
+ },
+ {
+  "id": "ans-age-in-months-1",
+  "page": "spreadsheet-help/age-in-months",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Age in Years and Months",
+  "title": "Age in Years and Months: short spreadsheet answer",
+  "description": "Use DATEDIF: =DATEDIF(A2,B2,\"Y\") for years and =DATEDIF(A2,B2,\"YM\") for the months after that. All months together: =DATEDIF(A2,B2,\"M\"). Write the birthday and the day you look at. For today use =TODAY(). The page has a small table and a sample file to download.",
+  "bytes": 85807,
+  "mark": "ebec1dd23515",
+  "least": 44
+ },
+ {
+  "id": "ans-age-in-months-2",
+  "page": "spreadsheet-help/age-in-months",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Write the birthday and the day you look at",
+  "title": "Age in Years and Months, step by step in a spreadsheet",
+  "description": "Write the birthday and the day you look at. For today use =TODAY(). Copy the formulas. For a sentence: =C2&\" years, \"&D2&\" months\". If you see #NUM!: The second date lies before the first one. Free answer with a sample file.",
+  "bytes": 82748,
+  "mark": "16a252d6a956",
+  "least": 48
  },
  {
   "id": "ans-round-to-nearest-5-1",
@@ -11961,6 +12057,30 @@
   "description": "Type an equal sign and one of the formulas. Pull it down for more numbers. Copy, then paste special, Values, before you show them to others. If a number comes twice: That is normal for chance. For numbers without doubles write 1 to 50 in one column, =RAND() beside it, and sort by the second column. Free answer with a sample file.",
   "bytes": 87590,
   "mark": "62fea902c9a3",
+  "least": 44
+ },
+ {
+  "id": "ans-median-if-1",
+  "page": "spreadsheet-help/median-if",
+  "board": "budget",
+  "season": false,
+  "headline": "Median With a Condition",
+  "title": "Median With a Condition: short spreadsheet answer",
+  "description": "There is no MEDIANIF. Put =IF(A2=\"North\",B2,\"\") into a helper column and take the MEDIAN of it. MEDIAN leaves out the empty texts. The median is the middle number. One value of 40 pulls the average up to 16, the median stays at 5. Write the formula into a new column and pull it down. The page has a small table and a sample file to download.",
+  "bytes": 87118,
+  "mark": "d1cf567c078d",
+  "least": 44
+ },
+ {
+  "id": "ans-median-if-2",
+  "page": "spreadsheet-help/median-if",
+  "board": "budget",
+  "season": false,
+  "headline": "If the median lies between two numbers",
+  "title": "Median With a Condition, step by step in a spreadsheet",
+  "description": "Write the formula into a new column and pull it down. Take the median of this column. Hide the helper column if it is in your way. If the median lies between two numbers: With an even count the program takes the middle of the two central values. That is right. Free answer with a sample file.",
+  "bytes": 89258,
+  "mark": "a1acf014ebf7",
   "least": 44
  }
 ]
