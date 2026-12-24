@@ -110,6 +110,20 @@ def _jar(p, b, ink, hot):
     p.poly([circle(50, 30.6, 12 if k % 2 == 0 else 5, a=90 + k * 36, b=91 + k * 36)[0] for k in range(10)], hot)
 
 
+def _hundred(p, b, ink, hot):
+    """A hundred cells; the coloured ones climb like stairs, and the last one is chosen."""
+    w, h, x0, y0 = 8.4, 5.3, 8, 4
+    for c in range(10):
+        for r in range(10):
+            x, y = x0 + c * w, y0 + r * h
+            p.fill(x + .35, y + .35, w - .7, h - .7, ("#ffd166" if r == c else hot) if r <= c else "#ffffff")
+            if r == c and c < 9:
+                p.path([(x + 2.6, y + 2.6), (x + 3.8, y + 1.4), (x + 6, y + 4)], ink, .9)
+    x, y = x0 + 9 * w, y0 + 9 * h
+    p.path([(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y - .5)], "#ffffff", 1.4)
+    p.fill(x + w - 1.4, y - 1.4, 2.8, 2.8, "#ffffff")
+
+
 # key: (paper colour, words, accent, picture, title lines, sub colour); the lines are the real title of the book
 ART = {
     "first-flat": ("#2d4a7c", "#ffffff", "#ff8a5b", _key, (("Your First", 18), ("Flat", 27, "#ffd166")), "#d5dff0"),
@@ -118,4 +132,5 @@ ART = {
     "small-events": ("#5b2a55", "#ffffff", "#f27d72", _table, (("Small", 24), ("Events", 24, "#ffd166")), "#ecd9ea"),
     "side-job-records": ("#1d3b3f", "#ffffff", "#f29b38", _clock, (("Side Job", 21, "#ffc27a"), ("Records", 21)), "#cfe0e1"),
     "one-big-thing": ("#b23a48", "#ffffff", "#2b8a9e", _jar, (("One", 22), ("Big Thing", 18.5, "#ffd98a")), "#f8d9dc"),
+    "spreadsheet-exercises": ("#23304f", "#ffffff", "#3fa58c", _hundred, (("100", 25, "#ffd166"), ("Spreadsheet", 15), ("Exercises", 17.5)), "#d3dcee"),
 }
