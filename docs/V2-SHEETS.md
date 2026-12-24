@@ -100,3 +100,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | rental-property-spreadsheet.xlsx | 8.3 | 39 | 3 | right |
 | class-schedule.xlsx | 6.6 | 25 | 2 | right |
 | interview-scorecard.xlsx | 6.3 | 7 | 4 | right |
+| membership-list.xlsx | 11.5 | 111 | 4 | right |
+| delivery-schedule.xlsx | 9.2 | 53 | 4 | right |
+| workout-log.xlsx | 10.0 | 78 | 3 | right |
+| test-case-template.xlsx | 7.4 | 4 | 4 | right |
+| hourly-schedule.xlsx | 8.0 | 37 | 2 | right |

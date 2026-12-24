@@ -218,6 +218,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | rental property spreadsheet template |  | /templates/rental-property-spreadsheet/ | https://www.bing.com/osjson.aspx?query=rental%20property%20spreadsheet |
 | weekly class schedule template excel |  | /templates/class-schedule/ | https://www.bing.com/osjson.aspx?query=class%20schedule%20excel%20template |
 | interview scorecard template excel |  | /templates/interview-scorecard/ | https://www.bing.com/osjson.aspx?query=interview%20scorecard%20template%20excel |
+| club membership list template excel |  | /templates/membership-list/ | https://www.bing.com/osjson.aspx?query=membership%20list%20template%20excel |
+| weekly delivery schedule template excel |  | /templates/delivery-schedule/ | https://www.bing.com/osjson.aspx?query=delivery%20schedule%20template%20excel |
+| free workout log template excel |  | /templates/workout-log/ | https://www.bing.com/osjson.aspx?query=workout%20log%20excel%20template |
+| simple test case template excel |  | /templates/test-case-template/ | https://www.bing.com/osjson.aspx?query=test%20case%20template%20excel |
+| hourly schedule template excel |  | /templates/hourly-schedule/ | https://www.bing.com/osjson.aspx?query=hourly%20schedule%20template%20excel |
 
 ## Kept for the endless list
 
