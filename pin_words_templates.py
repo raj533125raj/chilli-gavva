@@ -45,14 +45,14 @@ def entries():
     import template_pages as tp
     out, used = [], set()
     for i in tp.everything():
-        sheet, text = 'blocks' in i, i['page']
+        sheet, text, tick = 'blocks' in i, i['page'], i['group'] == 'lists'
         board, title = pw.board_of(i['topic'], i['title'] + ' ' + ' '.join(i['words'])), OTHER.get(i['slug'], i['title'])
-        kind = 'Free spreadsheet with an empty tab and the same tab filled with an example.' if sheet else 'Free letter for Word and as a PDF.'
-        out.append(pw._pin(f"tpl-{i['slug']}-1", 'templates/' + i['slug'], board, 'v2-page:' + i['slug'], _head(used, title), 'Free spreadsheet, no sign-up' if sheet else 'Free Word file and PDF',
-                           title + (': free spreadsheet template with an example' if sheet else ' template: free Word file and PDF'), pw.join(_safe(text['line']), _safe(text['intro']), _safe(text['fill'][0]) if len(_safe(text['line'] + ' ' + text['intro'])) < 60 else '', kind)))
+        kind = 'Free spreadsheet with an empty tab and the same tab filled with an example.' if sheet else 'Free checklist to print, and a Word file to change it.' if tick else 'Free letter for Word and as a PDF.'
+        out.append(pw._pin(f"tpl-{i['slug']}-1", 'templates/' + i['slug'], board, 'v2-page:' + i['slug'], _head(used, title), 'Free spreadsheet, no sign-up' if sheet else 'Free page to print' if tick else 'Free Word file and PDF',
+                           title + (': free spreadsheet template with an example' if sheet else ' to print: free PDF and Word file' if tick else ' template: free Word file and PDF'), pw.join(_safe(text['line']), _safe(text['intro']), _safe(text['fill'][0]) if len(_safe(text['line'] + ' ' + text['intro'])) < 60 else '', kind)))
         head = _head(used, _first(text['mistakes'], used), _first(text['fill'], used), 'Three mistakes with a ' + title.lower())
         out.append(pw._pin(f"tpl-{i['slug']}-2", 'templates/' + i['slug'], board, 'v2-large:' + i['slug'], head, 'A mistake to avoid' if any(head in m for m in text['mistakes']) else 'How to begin',
-                           f'How to fill in the {title.lower()}, and what to avoid', pw.join(_safe(' '.join(text['fill'])), 'Avoid: ' + _safe(text['mistakes'][0]), _safe(' '.join(text['mistakes'][1:])), 'Get the template for free.')))
+                           f'How to fill in the {title.lower()}, and what to avoid', pw.join(_safe(' '.join(text['fill'])), 'Avoid: ' + _safe(text['mistakes'][0]), _safe(' '.join(text['mistakes'][1:])), 'Print it for free.' if tick else 'Get the template for free.')))
     for a in ap.load():
         title, page = _plain(OTHER.get(a['slug'], a['title'])), 'spreadsheet-help/' + a['slug']
         board = pw.board_of(ap.SHOP[a['topic']], a['title'])

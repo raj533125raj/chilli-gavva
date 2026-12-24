@@ -155,7 +155,7 @@ def letters(only=()):
             subprocess.run(['pdftoppm', '-r', '110', '-png', '-singlefile', str(Path(temp) / 'x.pdf'), str(Path(temp) / 'x')], check=True)
             page = Image.open(Path(temp) / 'x.png').convert('RGB')
         save(page, folder / 'picture.jpg', width=900)
-        share_picture(page, item['title'], 'Free Word template and PDF', fd.ACCENT, folder, tall=True)
+        share_picture(page, item['title'], 'Free checklist to print' if item['group'] == 'lists' else 'Free Word template and PDF', fd.ACCENT, folder, tall=True)
         print(slug, 'room left', [round(r) for r in rooms], (folder / f'{slug}.docx').stat().st_size)
 
 

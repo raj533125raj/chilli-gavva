@@ -323,6 +323,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel copy formula down column |  | /spreadsheet-help/copy-formula-down/ | https://www.bing.com/osjson.aspx?query=excel%20copy%20formula%20down |
 | excel progress bar in cell |  | /spreadsheet-help/progress-bar/ | https://www.bing.com/osjson.aspx?query=excel%20progress%20bar%20in%20cell |
 | excel date format |  | /spreadsheet-help/date-format/ | https://www.bing.com/osjson.aspx?query=excel%20date%20format |
+| moving checklist printable |  | /templates/moving-checklist/ | https://www.bing.com/osjson.aspx?query=moving%20checklist%20printable |
+| change of address checklist |  | /templates/change-of-address-checklist/ | https://www.bing.com/osjson.aspx?query=change%20of%20address%20checklist |
+| first apartment checklist printable |  | /templates/first-apartment-checklist/ | https://www.bing.com/osjson.aspx?query=first%20apartment%20checklist%20printable |
+| move out cleaning checklist |  | /templates/move-out-cleaning-checklist/ | https://www.bing.com/osjson.aspx?query=move%20out%20cleaning%20checklist |
+| rental inspection checklist |  | /templates/rental-inspection-checklist/ | https://www.bing.com/osjson.aspx?query=rental%20inspection%20checklist |
 
 ## Kept for the endless list
 

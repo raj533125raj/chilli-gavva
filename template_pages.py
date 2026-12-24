@@ -12,7 +12,7 @@ from pathlib import Path
 import template_plan as plan
 
 MAIN, SHORT_TITLE = 'templates', 60
-GROUPS = (('letters', 'Letters and forms'), ('money', 'Money'), ('work', 'Work and shop'), ('school', 'School'), ('home', 'Home'), ('events', 'Events and clubs'))
+GROUPS = (('letters', 'Letters and forms'), ('lists', 'Checklists to print'), ('money', 'Money'), ('work', 'Work and shop'), ('school', 'School'), ('home', 'Home'), ('events', 'Events and clubs'))
 # A pack for a special group of people is offered only on a page that is about them.
 NARROW = set('pet musician gear textbook college saas maintenance wedding freelancer teacher nurse student couple'.split())
 SEARCH = '''(function(){var q=document.getElementById("find"),n=document.getElementById("found"),c=[].slice.call(document.querySelectorAll(".shelf article")),s=[].slice.call(document.querySelectorAll(".shelf"));function go(){var w=q.value.toLowerCase().split(/\\s+/).filter(Boolean),k=0;c.forEach(function(a){var t=(a.textContent+" "+(a.getAttribute("data-w")||"")).toLowerCase(),ok=w.every(function(x){return t.indexOf(x)>-1});a.hidden=!ok;if(ok)k++});s.forEach(function(x){x.hidden=!x.querySelector("article:not([hidden])")});n.textContent=w.length?(k?k+(k==1?" thing fits":" things fit"):"Nothing fits. Try a shorter word, for example list or budget."):""}q.addEventListener("input",go);q.form.addEventListener("submit",function(e){e.preventDefault();go()})})();'''
@@ -171,7 +171,7 @@ def page(ctx, item):
     if not picture or not share or not card or not all(u for u, _l in links):
         raise sx.PageProblem(key, 'file or picture missing')
     wide, high = _picture_size(f'{folder}/picture.jpg')
-    title = titled(item['title'], *((': Free Excel Template With an Example', ': Free Excel Template', ' for Excel, Free') if sheet else (': Free Word Template and PDF', ': Free Word Template', ' for Word, Free')))
+    title = titled(item['title'], *((': Free Excel Template With an Example', ': Free Excel Template', ' for Excel, Free') if sheet else (': Free Printable PDF and Word', ': Free Printable PDF', ': Free to Print') if item['group'] == 'lists' else (': Free Word Template and PDF', ': Free Word Template', ' for Word, Free')))
     buttons = ''.join(f'<a class="button{" second" if n else ""}" href="{sx.e(u)}" download>{sx.e(label)}</a>' for n, (u, label) in enumerate(links))
     if sheet:
         import free_sheets

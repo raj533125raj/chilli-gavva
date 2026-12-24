@@ -30,9 +30,9 @@ def text(online=()):
     items = tp.everything()
     sheets, letters = sum('blocks' in i for i in items), sum('blocks' not in i for i in items)
     names = {g: n for g, n in tp.GROUPS}
-    order = [g for g in ('money', 'work', 'school', 'home', 'events', 'letters') if g in names]
+    order = [g for g in ('money', 'work', 'school', 'home', 'events', 'letters', 'lists') if g in names]
     out = ['# Free templates for Excel, LibreOffice, Google Sheets and Word', '',
-           f'{sheets} spreadsheets and {letters} letters and forms, free for personal use. Each spreadsheet has an empty tab and the same tab filled with an example. '
+           f'{sheets} spreadsheets and {letters} letters, forms and checklists, free for personal use. Each spreadsheet has an empty tab and the same tab filled with an example. '
            'Each letter comes as a Word file and as a PDF in A4 and US Letter. No sign-up, no macros, no locked cells.', '',
            'Click on a picture to download the file.' + (f' The newest ones, with short instructions, are on [our template page]({SITE}/templates/).' if 'templates' in online else ''), '',
            ' · '.join(f'[{names[g]}](#{re.sub(r"[^a-z -]", "", names[g].lower()).replace(" ", "-")})' for g in order), '']

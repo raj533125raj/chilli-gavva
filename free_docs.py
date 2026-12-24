@@ -7,6 +7,7 @@ import re
 
 SIZES = ('A4', 'Letter')
 NOTE = 'A simple pattern, not legal advice. Free page from Chilli Gavva, for personal use.'
+LIST_NOTE = 'A simple list to change as you like, not legal advice. Free page from Chilli Gavva, for personal use.'
 ACCENT = '1E5A7A'
 LOOK = {'font': 'Calibri', 'head_font': 'Calibri', 'accent': ACCENT, 'size': 22, 'title': 44, 'title_align': 'left', 'heading': 'rule', 'caps': False, 'margin': 1080}
 SLOT = re.compile(r'\{([^{}|]+)\|([^{}|]*)\}')
@@ -17,6 +18,16 @@ def D(slug, title, phrase, kind, topic, words, blocks, line, intro, fill, how, m
     """kind 'letter' = [hints] in the text, 'form' = lines to write on. The page texts have the same keys as those of the sheets."""
     DOCS.append(dict(slug=slug, title=title, phrase=phrase, kind=kind, group='letters', topic=topic, words=words, parts=blocks, heading=heading or title, tags=(), long=False,
                      page=dict(line=line, intro=intro, fill=fill, how=(how, ''), mistakes=mistakes, faq=faq)))
+
+
+def L(slug, title, phrase, topic, words, top, sections, line, intro, fill, how, mistakes, faq):
+    """A checklist to print: lines at the top and sections of tick boxes in two columns ('+' = ticked in the example)."""
+    D(slug, title, phrase, 'form', topic, words, ([('f', top)] if top else []) + [('k', sections)], line, intro, fill, how, mistakes, faq)
+    DOCS[-1]['group'] = 'lists'
+
+
+def note(item):
+    return LIST_NOTE if item['group'] == 'lists' else NOTE
 
 
 def text(value, kind, filled):
@@ -56,6 +67,15 @@ def _word_page(doc, item, filled):
                     doc.para('☒ ' + text(row[1:], kind, True))
                 else:
                     (doc.check if what == 'c' else doc.bullet)(text(row.lstrip('+'), kind, filled))
+        elif what == 'k':
+            for name, rows in rest[0]:
+                doc.heading(name)
+                for row in rows:
+                    doc.para('☒ ' + text(row[1:], kind, True)) if filled and row[0] == '+' else doc.check(text(row.lstrip('+'), kind, filled))
+            if not filled:
+                doc.heading('Your own points')
+                for _n in range(3):
+                    doc.check('_' * 34)
         elif what == 'space':
             doc.table([[rest[1] if filled else '\n']], [1], header=False) if rest[1] and filled else doc.table([['']] * rest[0], [1], header=False)
         elif what == 'sign':
@@ -64,7 +84,7 @@ def _word_page(doc, item, filled):
 
 def write_word(item, path, paper='A4'):
     from docx_writer import Doc
-    doc = Doc(paper, LOOK, title=item['title'], footer=NOTE if item['kind'] == 'form' else '')
+    doc = Doc(paper, LOOK, title=item['title'], footer=note(item) if item['kind'] == 'form' else '')
     _word_page(doc, item, False)
     doc.page_break()
     _word_page(doc, item, True)
@@ -164,6 +184,8 @@ def _draw(item, size, filled, air):
                     pdf.text(margin + 2, y, '•', 11, True, accent)
                 y = paragraph(text(row.lstrip('+'), kind, filled), margin + 18, width - 18, y) - 4 * air
             y -= 6 * air
+        elif what == 'k':
+            y = _columns(pdf, rest[0], margin, width, y, filled, air, big)
         elif what == 'space':
             top = y
             for n in range(rest[0]):
@@ -185,8 +207,41 @@ def _draw(item, size, filled, air):
                 pdf.line(x, y, x + share, y, color=line)
                 pdf.text(x, y - 13, name, 9, False, soft)
             y -= 32
-    pdf.text(margin, 34, NOTE, 8, color=soft)
+    pdf.text(margin, 34, note(item), 8, color=soft)
     return pdf, y - 46
+
+
+def _columns(pdf, sections, margin, width, y, filled, air, big):
+    """Sections of tick boxes in two columns; a section is never cut, both columns end as evenly as possible."""
+    import pdf_design as pd
+    half, size, lead, soft = (width - 24) / 2, 10.5 * big, 13.5 * min(air, 1.25), 5.5 * air
+    rows = [(name, [(row, pd.wrap_text(text(row.lstrip('+'), 'form', filled), size, half - 18)) for row in items]) for name, items in sections]
+    high = [22 * big + 6 * air + sum(len(lines) * lead + soft for _r, lines in items) + 6 * air for _n, items in rows]
+    cut = min(range(1, len(rows) + 1), key=lambda n: max(sum(high[:n]), sum(high[n:])))
+    for x, part in ((margin, rows[:cut]), (margin + half + 24, rows[cut:])):
+        at = y
+        for name, items in part:
+            at -= 12 * big
+            pdf.text(x, at, name, 12 * big, True, '#' + ACCENT)
+            at -= 10 * big + 6 * air
+            for row, lines in items:
+                pdf.box(x, at - 1.5, 10, '#' + ACCENT)
+                if filled and row[0] == '+':
+                    pdf.line(x + 2, at + 3, x + 4.5, at + 0.5, color='#1D2B2A', width=1.4)
+                    pdf.line(x + 4.5, at + 0.5, x + 9, at + 7.5, color='#1D2B2A', width=1.4)
+                for one in lines:
+                    pdf.text(x + 18, at, one, size, False, '#1D2B2A')
+                    at -= lead
+                at -= soft
+            at -= 6 * air
+        free = int((at - 62 - 28) // 25)                       # the shorter column has room for the reader's own points
+        if free >= 3 and sum(high[:cut] if x == margin else high[cut:]) < max(sum(high[:cut]), sum(high[cut:])):
+            pdf.text(x, at - 12 * big, 'Your own points', 12 * big, True, '#' + ACCENT)
+            for n in range(min(free, 7)):
+                spot = at - 12 * big - 20 - 25 * n
+                pdf.box(x, spot - 1.5, 10, '#' + ACCENT)
+                pdf.line(x + 18, spot - 2, x + half, spot - 2, color='#9AA7A2')
+    return y - max(sum(high[:cut]), sum(high[cut:]))
 
 
 def write_pdf(item, path, size, filled=False):
@@ -200,6 +255,7 @@ def write_pdf(item, path, size, filled=False):
 def load():
     if not DOCS:
         import free_docs_texts  # noqa: F401  (fills DOCS)
+        import free_docs_lists  # noqa: F401
     return DOCS
 
 
