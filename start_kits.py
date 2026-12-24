@@ -78,12 +78,12 @@ def _deep(item):
         return False
 
 
-def groups(paid, now=None, taken=(), deep=_deep):
-    """{slug: (label, [members])}. taken: member sets of bundles that exist already."""
+def groups(paid, now=None, taken=(), deep=_deep, first=()):
+    """{slug: (label, [members])}. taken: member sets of bundles that exist already; first: packs the weekly decision wants in a kit."""
     made_for = year(now)
     if made_for is None:
         return {}
-    good = [p for p in sorted(paid, key=lambda p: p.aid) if p.price > 0 and not p.sample_parent and not p.bundle_members
+    good = [p for p in sorted(paid, key=lambda p: (p.aid not in first, p.aid)) if p.price > 0 and not p.sample_parent and not p.bundle_members
             and all(int(y) == made_for for y in re.findall(r'\b20\d\d\b', p.name)) and deep(p)]
     out, sets = {}, {frozenset(t) for t in taken}
     for kind, (_name, least, _jobs) in KITS.items():

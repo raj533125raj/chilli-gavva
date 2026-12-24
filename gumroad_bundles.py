@@ -348,7 +348,8 @@ def choices(db_path=None, products_dir=None, now=None):
     import start_kits
     live = {r["buyer"]: frozenset(r["members"]) for r in rows(db_path)
             if (attempts.get(r["aid"]) or {}).get("state") in ("listed", "working", "uncertain")}
-    kits = start_kits.groups(paid, now, [ids for buyer, ids in live.items() if not buyer.startswith("start-")])
+    kits = start_kits.groups(paid, now, [ids for buyer, ids in live.items() if not buyer.startswith("start-")],
+                             first=set(auto.get("keep_bundle_first", [], db_path) or []))
     same = [frozenset(m.aid for m in members) for _label, members in kits.values()]
     # U6-C-1: the kits have a season, so they go first; the same packs are never sold in two bundles.
     candidates = {**kits, **{slug: row for slug, row in candidates.items() if slug in live or frozenset(m.aid for m in row[1]) not in same}}
