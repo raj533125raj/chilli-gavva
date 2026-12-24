@@ -33,6 +33,8 @@ PARTS = ('fonts', 'specs', 'recipes', 'site_assets/fonts')
 TEXTS = ('.py', '.json', '.txt', '.csv', '.toml')
 _CODE = {}
 _OWN = None
+NUMBER, NAME = 990000017, 'pack'            # stand-ins; every copy gets its own number and folder name
+NUMBERED = ('build-format.json', 'listing.md')
 COUNTS = {'built': 0, 'copied': 0, 'thrown_away': 0}
 
 
@@ -155,17 +157,38 @@ def copy(source, target):
 def build_product(spec, approval_id, out_dir=None, folder_name=None):
     """product_builder.build_product, but a pack that was already made in this test run is only copied."""
     import product_builder
+    import next_step
     import product_year
+    import resume_profiles
     if out_dir is None:
         raise ValueError('a test must name its own products folder')
     fresh = product_year.refresh(spec)
     try:
         json.dumps(fresh)
-    except (TypeError, ValueError):   # something in the recipe has no stable text: never guess, build it
+        sure = not next_step.is_on()   # that line in a pack comes from the shop's own list of the moment
+    except (TypeError, ValueError):    # something in the recipe has no stable text
+        sure = False
+    if not sure:                       # never guess, build it
         return product_builder.build_product(spec, approval_id, out_dir=out_dir, folder_name=folder_name)
 
     def make(folder):
-        return product_builder.build_product(spec, approval_id, out_dir=str(folder), folder_name=folder_name)
-    files, name = keep(['build_product', fresh, approval_id, folder_name], make)
-    copy(files / name, Path(out_dir) / name)
-    return name
+        return product_builder.build_product(spec, number, out_dir=str(folder), folder_name=NAME)
+    # Six live packs get their own files because of their number (resume_profiles.BY_ID): they are kept apart.
+    number = NUMBER if type(approval_id) is int and approval_id not in resume_profiles.BY_ID else approval_id
+    files, name = keep(['build_product', fresh, number], make)
+    target = Path(out_dir) / (folder_name or f"{approval_id}-{fresh['short_name']}")
+    if number == approval_id:
+        copy(files / name, target)
+        return target.name
+    # The number of the draft stands in two small text files and nowhere else (looked at for all 27 kinds, 24 Dec
+    # 2026). Should it ever turn up in another file, the kept pack is not good enough: build a real one.
+    mark, places = str(NUMBER).encode(), {}
+    for path in sorted((files / name).rglob('*')):
+        if path.is_file() and mark in (data := path.read_bytes()):
+            places[str(path.relative_to(files / name))] = data
+    if set(places) - set(NUMBERED):
+        return product_builder.build_product(spec, approval_id, out_dir=out_dir, folder_name=folder_name)
+    copy(files / name, target)
+    for place, data in places.items():
+        (target / place).write_bytes(data.replace(mark, str(approval_id).encode()))
+    return target.name

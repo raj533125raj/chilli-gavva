@@ -144,6 +144,48 @@ class CacheTests(unittest.TestCase):
             test_cache.build_product(spec, 7, out_dir=str(two))
         self.assertEqual((real / name / 'listing.md').read_bytes(), (two / name / 'listing.md').read_bytes())
         self.assertNotIn(str(self.home), json.dumps((two / name / 'README.md').read_text()))
+        # Another number and another folder name: the same as a real one, without building again.
+        three, four = self.home / 'three', self.home / 'four'
+        product_builder.build_product(spec, 471, out_dir=str(three), folder_name='own-name')
+        with mock.patch.object(product_builder, 'build_product', side_effect=AssertionError('built again')):
+            self.assertEqual(test_cache.build_product(spec, 471, out_dir=str(four), folder_name='own-name'), 'own-name')
+        self.assertEqual(test_cache.contents(three), test_cache.contents(four))
+        self.assertIn('#471.', (four / 'own-name' / 'listing.md').read_text())
+
+    def test_numbers_that_change_a_pack_are_kept_apart(self):
+        import next_step
+        import product_builder
+        import resume_profiles
+        asked = []
+
+        def build(spec, number, out_dir=None, folder_name=None):
+            asked.append(number)
+            folder = Path(out_dir) / (folder_name or f'{number}-x')
+            folder.mkdir(parents=True, exist_ok=True)
+            return folder.name
+        self.assertIn(57, resume_profiles.BY_ID)
+        with mock.patch.object(product_builder, 'build_product', build):
+            for number in (57, 5, 6, 58, 57):
+                test_cache.build_product({'kind': 'x', 'short_name': 'x'}, number, out_dir=str(self.home / 'out'))
+            self.assertEqual(asked, [57, test_cache.NUMBER, 58])
+            with mock.patch.object(next_step, 'is_on', return_value=True):
+                test_cache.build_product({'kind': 'x', 'short_name': 'x'}, 5, out_dir=str(self.home / 'out'))
+        self.assertEqual(asked[-1], 5)
+
+    def test_a_pack_that_hides_its_number_elsewhere_is_built_for_real(self):
+        import product_builder
+        asked = []
+
+        def build(spec, number, out_dir=None, folder_name=None):
+            asked.append(number)
+            folder = Path(out_dir) / (folder_name or f'{number}-x')
+            folder.mkdir(parents=True)
+            (folder / 'guide.txt').write_text(f'number {number}')
+            return folder.name
+        with mock.patch.object(product_builder, 'build_product', build):
+            name = test_cache.build_product({'kind': 'x', 'short_name': 'x'}, 5, out_dir=str(self.home / 'out'))
+        self.assertEqual(asked, [test_cache.NUMBER, 5])
+        self.assertEqual((self.home / 'out' / name / 'guide.txt').read_text(), 'number 5')
 
 
 if __name__ == '__main__':
