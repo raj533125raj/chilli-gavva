@@ -398,3 +398,14 @@ class Calc(sc.Book):
         if unit == 'MD':
             return (b - month_add(a, months)).days
         raise sc.Unsupported('DATEDIF ' + unit)
+
+    # ---- the same for a whole list at once (inside SUMPRODUCT)
+    def f_month(self, n, s): return self.each(lambda v: day_of(v).month, n, s)
+    def f_year(self, n, s): return self.each(lambda v: day_of(v).year, n, s)
+
+    def f_countif(self, n, s):
+        values, wanted = self.flat([n[0]], s), self.evaluate(n[1], s)
+        count = lambda t: sum(sc.criterion(v, t) for v in values)
+        return [count(t) for t in wanted] if isinstance(wanted, list) else count(wanted)
+
+    def f_indirect(self, n, s): return self.evaluate(sc.Parser(text(self.one(n, 0, s))).parse(), s)

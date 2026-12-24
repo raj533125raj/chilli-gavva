@@ -85,12 +85,12 @@ def wrapped(draw, text, face, width):
     return lines
 
 
-def share_picture(source, title, small, color, folder, tall=False):
+def share_picture(source, title, small, color, folder, tall=False, whole=False):
     """share.jpg (1200 x 630) and card.jpg (480 x 252): the name in large letters beside the real page."""
     from PIL import Image, ImageDraw
     canvas = Image.new('RGB', (1200, 630), '#F4F1EA')
     page = source if isinstance(source, Image.Image) else Image.open(source).convert('RGB')
-    width = 560 if tall else max(820, min(1300, round(520 * page.width / page.height)))
+    width = min(660, round(510 * page.width / page.height)) if whole else 560 if tall else max(820, min(1300, round(520 * page.width / page.height)))
     page = page.resize((width, round(page.height * width / page.width)), Image.Resampling.LANCZOS)
     x, y = (560, 52) if tall else (500, 70)
     draw = ImageDraw.Draw(canvas)
@@ -157,6 +157,40 @@ def letters(only=()):
         save(page, folder / 'picture.jpg', width=900)
         share_picture(page, item['title'], 'Free Word template and PDF', fd.ACCENT, folder, tall=True)
         print(slug, 'room left', [round(r) for r in rooms], (folder / f'{slug}.docx').stat().st_size)
+
+
+def answers(only=()):
+    """The sample files of the short answers and one share picture for each topic."""
+    from PIL import Image, ImageDraw
+    import answer_pages as ap
+    out = Path(ap.__file__).resolve().parent / 'site_assets' / ap.MAIN
+    (out / 'files').mkdir(parents=True, exist_ok=True)
+    for a in ap.load():
+        if not only or a['slug'] in only:
+            ap.write_sample(a, out / 'files' / (a['slug'] + '.xlsx'))
+    show = dict(dates='time-past-midnight', sums='percentage-of-total', lookup='vlookup', lists='highlight-duplicates', printing='print-gridlines', charts='average-line', text='split-names', errors='divide-by-zero')
+    for topic in ap.TOPICS:
+        cells = ap.cells(ap.get(show[topic[0]]))['Answer']
+        columns, rows = min(3, max(c for _r, c in cells) + 1), max(r for r, _c in cells)
+        high = min(104, 580 // (rows + 1))
+        picture = Image.new('RGB', (70 + 230 * columns, high * (rows + 1)), 'white')
+        draw = ImageDraw.Draw(picture)
+        for r in range(rows + 1):
+            for c in range(-1, columns):
+                value, formula, kind, expected = cells.get((r, c), (None, None, 't', None))
+                x, y, edge = (70 + 230 * c, high * r, 230) if c >= 0 else (0, high * r, 70)
+                side = r == 0 or c < 0
+                head = kind == 'head' and not side
+                draw.rectangle((x, y, x + edge, y + high), fill='#E6EAE7' if side else '#' + ap.COLORS[topic[0]] if head else '#FFF0C2' if formula else 'white', outline='#B9C4BE', width=2)
+                words = (ap.letter(c) if c >= 0 else '') if r == 0 else str(r) if c < 0 else ap.shown(ap.stored(expected if formula else value, kind), kind)
+                face = font(30, 'SemiBold' if head or side else 'Regular')
+                while words and draw.textlength(words, font=face) > edge - 24:
+                    words = words[:-1]
+                draw.text((x + 12, y + high / 2 - 19), words, font=face, fill='white' if head else '#1D2B2A')
+        share_picture(picture, topic[1], 'Short answers with a sample file', ap.COLORS[topic[0]], out, whole=True)
+        (out / 'share.jpg').replace(out / (topic[0] + '.jpg'))
+        (out / 'card.jpg').replace(out / (topic[0] + '-card.jpg'))
+    print(len(list((out / 'files').iterdir())), 'files', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()))
 
 
 def table(_rest=()):
