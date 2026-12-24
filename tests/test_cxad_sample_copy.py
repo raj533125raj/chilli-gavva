@@ -34,7 +34,7 @@ class SampleListingTests(unittest.TestCase):
         self.assertIn('Full version page in sample.pdf',fields['description'])
         self.assertEqual(json.loads((folder/'sample.json').read_text())['full_pack_title'],full)
         self.assertIn(url,(folder/'README.txt').read_text())
-        self.assertTrue(any(url in line for line in sample_pdf.pdf_pages(folder/'sample.pdf')[3][1]))
+        self.assertTrue(any(url in line for line in free_sample.pages(folder/'sample.pdf')[3][1]))
         self.assertTrue(listing_lint.quality_report(folder)['ok'])
         self.assertIsNone(__import__('sell_ready').check_money_text((folder/'listing.txt').read_text()))
 

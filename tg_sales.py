@@ -44,7 +44,7 @@ COMMANDS = [
         ],
         "category": "Reports",
         "help_en": "Record a sale or view sales summary: /sales [today|week|month|all|undo]",
-        "help_te": "Sale note record cheyadaniki leda summary choodadaniki: /sales [today|week|month|all|undo]",
+        "help_te": "sales note",
     }
 ]
 

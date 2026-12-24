@@ -5,7 +5,7 @@ import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
 ALIASES = {'site': 'site', 'pins': 'pins', 'pinterest': 'pins', 'channel': 'channel', 'telegram': 'channel',
-           'video': 'video', 'youtube': 'video', 'community': 'community', 'sample': 'sample'}   # P2-F-1
+           'video': 'video', 'youtube': 'video', 'community': 'community', 'sample': 'sample', 'pack': 'pack'}   # P2-F-1; U6-D-1: the next-pack line in a paid file
 UTM_FIELDS = ('utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content')
 
 
@@ -41,6 +41,21 @@ def source_of(sale, site_base=''):
     return 'unknown'
 
 
+def _mark_buyer(conn, sale_id, sale):
+    """U6-I-1: a private mark, so a second order of the same buyer can be counted. No name, address or buyer number is kept."""
+    import hashlib
+    import secrets
+    who = str(sale.get('purchaser_id') or sale.get('email') or sale.get('purchase_email') or '').strip().lower()
+    if not who:
+        return
+    conn.execute('CREATE TABLE IF NOT EXISTS sale_buyers(sale_id TEXT PRIMARY KEY, buyer TEXT NOT NULL, order_mark TEXT NOT NULL)')
+    conn.execute('CREATE TABLE IF NOT EXISTS sale_buyer_salt(one INTEGER PRIMARY KEY CHECK(one=1), salt TEXT NOT NULL)')
+    conn.execute('INSERT OR IGNORE INTO sale_buyer_salt VALUES(1,?)', (secrets.token_hex(16),))
+    salt = conn.execute('SELECT salt FROM sale_buyer_salt').fetchone()[0]
+    mark = lambda value: hashlib.sha256((salt + value).encode()).hexdigest()[:24]
+    conn.execute('INSERT OR IGNORE INTO sale_buyers VALUES(?,?,?)', (sale_id, mark(who), mark(str(sale.get('order_id') or sale_id))))
+
+
 def record(conn, sale_id, ledger_id, sale, site_base=''):
     schema(conn)
     fields = {k: sale[k][:2048] for k in ('referrer',) + UTM_FIELDS if isinstance(sale.get(k), str)}
@@ -67,6 +82,7 @@ def record(conn, sale_id, ledger_id, sale, site_base=''):
     conn.execute('INSERT INTO sale_sources(sale_id,ledger_id,source,evidence,real) VALUES(?,?,?,?,?) '
                  'ON CONFLICT(sale_id) DO UPDATE SET source=excluded.source,evidence=excluded.evidence,real=excluded.real',
                  (sale_id, ledger_id, source, json.dumps(fields), real))
+    _mark_buyer(conn, sale_id, sale)
     return source, real
 
 

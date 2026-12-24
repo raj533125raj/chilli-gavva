@@ -48,7 +48,7 @@ class SampleTests(unittest.TestCase):
                         with zipfile.ZipFile(folder/'product.zip') as archive:
                             self.assertEqual(set(archive.namelist()),{'sample.pdf','README.txt','LICENSE.txt'})
                             self.assertTrue(archive.read('sample.pdf').startswith(b'%PDF'))
-                        sampled=sample_pdf.pdf_pages(folder/'sample.pdf');self.assertEqual(len(sampled),4)
+                        sampled=free_sample.pages(folder/'sample.pdf');self.assertEqual(len(sampled),4)
                         self.assertTrue(any('FULL VERSION' in line for line in sampled[3][1]))
                         guides=__import__('file_facts').workbook_guides(p.name for p in (products/pack['folder']).iterdir())     # T1-B-6: a workbook's guide is not its content
                         pdfs=sorted((p for p in (products/pack['folder']).glob('*.pdf') if p.name not in guides),key=lambda p:(not p.name.endswith('-A4.pdf'),p.name))

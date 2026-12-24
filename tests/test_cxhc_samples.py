@@ -32,7 +32,7 @@ class FreeSamples(ReadyPacksFixture):
             self.assertIn(section,sample.description)
         self.assertEqual(sample.description.count('Q:'),3)
         self.assertIn('Instant download',sample.description)
-        self.assertEqual(len(sample_pdf.pdf_pages(sample.pack/'sample.pdf')),3)
+        self.assertEqual(len(free_sample.pages(sample.pack/'sample.pdf')),3)
         meta=json.loads((sample.pack/'sample.json').read_text())
         self.assertEqual(len(meta['source_pages']),2)
         samples.check(sample.pack,'https://gumroad.com/l/paid')

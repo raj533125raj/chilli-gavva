@@ -24,6 +24,9 @@ class Sales(unittest.TestCase):
         self.assertEqual(self.client.list_sales.call_args.kwargs['page_key'],'two')
         self.client.list_sales.side_effect=None;self.client.list_sales.return_value={'sales':[self.sale]}
         self.assertEqual(self.watch(),0);self.assertEqual(len(self.messages),2)
+        # U6-K-1: the first read of a day goes back 60 days (an old sale can be refunded), every other read stays short.
+        self.assertLess(self.client.list_sales.call_args.kwargs['after'],'2026-11-26')
+        self.assertEqual(self.watch(),0);self.assertEqual(len(self.messages),2)
         self.assertEqual(self.client.list_sales.call_args.kwargs['after'],'2026-11-26')
         self.assertEqual(selltest.stats(self.db),[{'id':1,'day':'2026-11-28','sales':2,'views':0,'views_unknown':True}])
         public=export_status.build_status(self.db)

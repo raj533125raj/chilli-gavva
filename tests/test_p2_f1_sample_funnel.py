@@ -54,7 +54,7 @@ class SampleFunnel(unittest.TestCase):
                 mock.patch("gumroad_samples.check", side_effect=lambda f, link: seen.__setitem__("check", link)), \
                 mock.patch("listing_description.make", return_value="Three real pages."), \
                 mock.patch("cowork_samples.fit_for", return_value=None), \
-                mock.patch("sample_pdf.pdf_pages", return_value=[1, 2, 3]), \
+                mock.patch("free_sample.pages", return_value=[1, 2, 3]), \
                 mock.patch("listing_fields.parse_fields", return_value={"title": "Sample", "description": "x"}), \
                 mock.patch("listing_builder.Listing", side_effect=lambda *a, **k: a):
             listing = gumroad_samples.build(parent, 500, self.db, None)

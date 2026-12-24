@@ -9,7 +9,7 @@ import gumroad_autolist as auto
 import store_write
 
 SWITCH = 'sample_plan_on'
-COUNT = 5
+COUNT = 8
 
 
 def missing(db_path=None, now=None):
@@ -21,7 +21,7 @@ def missing(db_path=None, now=None):
     day = dt.date.fromisoformat(auto.local_day(now))
     ordered = season.peak_first(rows, lambda r: r[1], day)
     picked, late, seen = [], [], set()
-    for aid, title in ordered:                      # one of each kind first, so five samples show five different things
+    for aid, title in ordered:                      # one of each kind first, so the first samples show different things
         peak = season.peak_of(title, day)
         key = peak['key'] if peak else title.lower().split()[0]
         (late if key in seen else picked).append((aid, title))
@@ -39,7 +39,7 @@ def card_text(db_path=None, now=None):
     names = '; '.join(f'#{aid} {title[:34]}' for aid, title in rows[:COUNT])
     on = auto.get(SWITCH, False, db_path) is True
     return (f'Free samples: {total - len(rows)}/{total} paid products ki unnayi. Plan ' + ('ON' if on else 'OFF') + '.\n'
-            + ('Tarvata 5: ' + names if names else 'Anni products ki sample undi ✅')
+            + (f'Tarvata {min(COUNT, len(rows))}: ' + names if names else 'Anni products ki sample undi ✅')
             + '\nNext: ' + ('/samples off (aapali ante)' if on else '/samples on'))
 
 

@@ -559,6 +559,47 @@ def _create_fan_cover(member_covers: List[str], output_path: str) -> None:
     canvas.save(output_path, "PNG")
 
 
+def titled_cover(member_covers: List[str], output_path: str, title: str, line: str = "") -> None:
+    """U6-C-1: the bundle's own name, big enough for a phone, above its members' real covers (never cut, never turned).
+
+    Falls back to the fan when a cover or the font is missing."""
+    fonts = Path(__file__).resolve().parent / "fonts"
+    try:
+        covers = [Image.open(c).convert("RGB") for c in member_covers[:4]]
+        def font(name, size): return ImageFont.truetype(str(fonts / f"Inter-{name}.ttf"), size)
+        font("Bold", 60)
+    except (OSError, ValueError):
+        return _create_fan_cover(member_covers, output_path)
+    canvas = Image.new("RGB", (COVER_WIDTH, COVER_HEIGHT), (22, 54, 48))
+    draw = ImageDraw.Draw(canvas)
+    def wrap(face):
+        rows = [""]
+        for word in title.split():
+            longer = (rows[-1] + " " + word).strip()
+            if rows[-1] and draw.textlength(longer, font=face) > COVER_WIDTH - 140:
+                rows.append(word)
+            else:
+                rows[-1] = longer
+        return rows
+    size = 78
+    while size > 40 and (len(wrap(font("Bold", size))) > 2 or max(draw.textlength(r, font=font("Bold", size)) for r in wrap(font("Bold", size))) > COVER_WIDTH - 140):
+        size -= 2
+    y = 58
+    for row in wrap(font("Bold", size)):
+        draw.text((70, y), row, font=font("Bold", size), fill="white")
+        y += int(size * 1.2)
+    draw.text((70, y + 14), line or f"{len(covers)} complete packs in one download", font=font("Regular", 36), fill=(196, 226, 214))
+    top, gap = y + 84, 28
+    wide = min((COVER_WIDTH - 140 - gap * (len(covers) - 1)) // len(covers), (COVER_HEIGHT - 50 - top) * 16 // 9)
+    high = wide * 9 // 16
+    x, y = (COVER_WIDTH - wide * len(covers) - gap * (len(covers) - 1)) // 2, top + max(0, (COVER_HEIGHT - 50 - top - high) // 2)
+    for cover in covers:
+        draw.rectangle((x - 5, y - 5, x + wide + 4, y + high + 4), fill="white")
+        canvas.paste(cover.resize((wide, high), Image.Resampling.LANCZOS), (x, y))
+        x += wide + gap
+    canvas.save(output_path, "PNG")
+
+
 def _create_fallback_card(text: str) -> Image.Image:
     """Create a placeholder card image if cover is missing."""
     card = Image.new("RGBA", (640, 360), (235, 238, 245, 255))

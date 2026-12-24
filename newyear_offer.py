@@ -20,10 +20,11 @@ def _utc(now=None):
 
 
 def window(now=None):
-    """(code, start, end) of the running or next season."""
+    """(code, start, end) of the running or next season. U6-G-1: the store ends the code when 10 January is over everywhere
+    (12:00 UTC on the 11th); at 00:00 UTC a buyer in America would have lost it on the afternoon of the promised last day."""
     now = _utc(now)
-    first = now.year - 1 if now < dt.datetime(now.year, 1, 11, tzinfo=UTC) else now.year
-    return f'NEWYEAR{first + 1}', dt.datetime(first, 12, 26, tzinfo=UTC), dt.datetime(first + 1, 1, 11, tzinfo=UTC)
+    first = now.year - 1 if now < dt.datetime(now.year, 1, 11, 12, tzinfo=UTC) else now.year
+    return f'NEWYEAR{first + 1}', dt.datetime(first, 12, 26, tzinfo=UTC), dt.datetime(first + 1, 1, 11, 12, tzinfo=UTC)
 
 
 def state(db_path=None):
@@ -45,7 +46,7 @@ def say_yes(percent, db_path=None, now=None):
     row = state(db_path)
     if row.get('name') == name and row.get('state') in ('sending', 'ready'):
         return False                                  # one code: a different percent needs /newyear stop first
-    _put({}, db_path, name=name, percent=percent, state='yes', start=start.isoformat())
+    _put({}, db_path, name=name, percent=percent, state='yes', start=start.isoformat(), end=_end.isoformat())
     return True
 
 
@@ -107,10 +108,10 @@ def run(db_path=None, now=None, client=None):
 
 
 def active(db_path=None, now=None):
-    """The code while buyers can really use it, else ''."""
+    """The code while buyers can really use it, else ''. Our own words stop when the 11th begins, a little before the code does."""
     row = state(db_path)
     name, start, end = window(now)
-    return name if row.get('state') == 'ready' and row.get('name') == name and start <= _utc(now) < end else ''
+    return name if row.get('state') == 'ready' and row.get('name') == name and start <= _utc(now) < end - dt.timedelta(hours=12) else ''
 
 
 def mention(db_path=None, now=None):
@@ -136,12 +137,19 @@ def card_text(db_path=None, now=None):
             'Next: okkati pampandi (percent meere enchukondi)')
 
 
+def _over(row, now=None):
+    return row.get('state') == 'ready' and bool(row.get('end')) and _utc(now) >= dt.datetime.fromisoformat(row['end'])
+
+
 def evening_line(db_path=None, now=None):
+    row = state(db_path)
+    if _over(row, now):                              # told once, so nobody keeps talking about a code that is gone
+        return '' if row.get('told_end') else f"New Year offer aipoyindi; code {row['name']} ippudu pani cheyyadu"
     code = active(db_path, now)
     return f'New Year offer nadustondi (code {code})' if code and state(db_path).get('reported') != code else ''
 
 
-def mark_reported(db_path=None):
+def mark_reported(db_path=None, now=None):
     row = state(db_path)
     if row.get('state') == 'ready':
-        _put(row, db_path, reported=row['name'])
+        _put(row, db_path, reported=row['name'], **({'told_end': True} if _over(row, now) else {}))

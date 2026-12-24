@@ -52,6 +52,12 @@ def watch(db_path=None, now=None, client=None, send=None):
         analytics=None;site_base=''
     prior = auto.get('sales_cursor',None,db_path)
     after = (dt.date.fromisoformat(prior[:10])-dt.timedelta(days=1)).isoformat() if prior else None
+    # U6-K-1: 'after' hides older sales, so a refund of last week's sale was never seen once a newer sale came. The first read of
+    # a day therefore goes back 60 days. The mark is set first: if that long read fails, the next run does the short one.
+    today = auto.local_day(now)
+    if after and auto.get('sales_deep_day', '', db_path) != today:
+        auto.put('sales_deep_day', today, db_path)
+        after = min(after, (dt.date.fromisoformat(today) - dt.timedelta(days=60)).isoformat())
     newest = prior
     page, seen = None, set()
     new_sale_callbacks = []
@@ -138,13 +144,13 @@ def sale_notice(title, sample=False, source='unknown', download=False):
     return prefix + title + (' — source: ' + source if not sample else '') + '\nNext: /selltest list'
 
 
-def first_sale_notice(title, source):
+def first_sale_notice(title, source, like=()):
     title = ' '.join(str(title).split())[:90]
     return (f'Sale vachindi 🎉 Modati real sale — {title}; source: {source}\n'
-            '1. Gumroad Content/Reviews page lo honest rating adagandi; rewards vaddu.\n'
-            '2. Ee Pack laanti marokati tayaru cheyandi.\n'
-            '3. Ide niche ki posts penchandi.\n'
-            'Next: /sales week')
+            '1. Thank-you draft ready: /list lo undi.\n'
+            + ('2. Ilantivi mundu chupistanu: ' + ', '.join(f'#{n}' for n in like) + '.\n' if like else '2. Ide niche ki posts penchandi.\n')
+            + '3. Reviews lo honest rating adagandi; rewards vaddu.\n'
+            + 'Next: /money')
 
 
 def claim_first_sale(sale_id, db_path=None):
@@ -192,7 +198,9 @@ def deliver(db_path,rows,send):
                 attribution = conn.execute('SELECT source,real FROM sale_sources WHERE sale_id=?', (sid,)).fetchone()
             source = attribution[0] if attribution else 'unknown'
             first = aid not in sample_ids and claim_first_sale(sid, db_path)
-            text = first_sale_notice(row['title'], source) if first else sale_notice(
+            import money_card
+            like = money_card.after_first_sale(aid, row['title'], db_path) if first else ()
+            text = first_sale_notice(row['title'], source, like) if first else sale_notice(
                 row['title'], aid in sample_ids, source, bool(attribution and not attribution[1]))
             sent=send(text)
         except Exception:
