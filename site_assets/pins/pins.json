@@ -10212,6 +10212,30 @@
   "least": 44
  },
  {
+  "id": "ans-second-largest-1",
+  "page": "spreadsheet-help/second-largest",
+  "board": "small-business",
+  "season": false,
+  "headline": "Find the Second Largest Value",
+  "title": "Find the Second Largest Value: short spreadsheet answer",
+  "description": "Use =LARGE(B2:B6,2). The 2 stands for second place, 3 for third. SMALL does the same from the other end. Type the formula with your own range. The page has a small table and a sample file to download.",
+  "bytes": 85614,
+  "mark": "07c5f36fb236",
+  "least": 48
+ },
+ {
+  "id": "ans-second-largest-2",
+  "page": "spreadsheet-help/second-largest",
+  "board": "small-business",
+  "season": false,
+  "headline": "If first and second are equal",
+  "title": "Find the Second Largest Value, step by step in a spreadsheet",
+  "description": "Type the formula with your own range. To see whose value it is, look it up with INDEX and MATCH. If the best value is there twice, take the second formula. If first and second are equal: LARGE counts both 95s. The second formula looks for the largest value below the best one. Free answer with a sample file.",
+  "bytes": 91115,
+  "mark": "20425d3b3127",
+  "least": 44
+ },
+ {
   "id": "ans-freeze-rows-1",
   "page": "spreadsheet-help/freeze-rows",
   "board": "small-business",
@@ -10284,6 +10308,30 @@
   "least": 44
  },
  {
+  "id": "ans-max-if-1",
+  "page": "spreadsheet-help/max-if",
+  "board": "small-business",
+  "season": false,
+  "headline": "Largest Value With a Condition (MAXIFS)",
+  "title": "Largest Value With a Condition (MAXIFS): short spreadsheet answer",
+  "description": "Use =MAXIFS(C2:C7,A2:A7,\"North\"): first the numbers, then where to look, then what to look for. MINIFS gives the smallest one. Mark the numbers first, then the column with the condition. The page has a small table and a sample file to download.",
+  "bytes": 85436,
+  "mark": "bfe37d44b71d",
+  "least": 44
+ },
+ {
+  "id": "ans-max-if-2",
+  "page": "spreadsheet-help/max-if",
+  "board": "small-business",
+  "season": false,
+  "headline": "Mark the numbers first, then the column with the condition",
+  "title": "Largest Value With a Condition (MAXIFS), step by step in a spreadsheet",
+  "description": "Mark the numbers first, then the column with the condition. Add more pairs if you need a second condition. Put the word into a cell and use the cell, so that you can change it. Use =SUMPRODUCT(MAX((A2:A7=\"North\")*C2:C7)) there. Free answer with a sample file.",
+  "bytes": 88393,
+  "mark": "8faeb5b5fcaf",
+  "least": 48
+ },
+ {
   "id": "ans-rows-to-columns-1",
   "page": "spreadsheet-help/rows-to-columns",
   "board": "small-business",
@@ -10353,6 +10401,30 @@
   "description": "Write each category once into column D. Type the formula next to the first one. Check at the end: the sums together must be as large as the whole column. If a category shows too little: Some rows are written differently, for example “Food ” with a space at the end. A drop-down list keeps the words the same. Free answer with a sample file.",
   "bytes": 87359,
   "mark": "efe6ade34a85",
+  "least": 44
+ },
+ {
+  "id": "ans-min-greater-than-0-1",
+  "page": "spreadsheet-help/min-greater-than-0",
+  "board": "small-business",
+  "season": false,
+  "headline": "Smallest Value Greater Than 0",
+  "title": "Smallest Value Greater Than 0: short spreadsheet answer",
+  "description": "Use =MINIFS(B2:B6,B2:B6,\">0\"). It leaves out zeros and empty cells. A normal MIN would answer 0. The second way counts the zeros and takes the number that comes after them. Type the range twice: once for the numbers, once for the rule. The page has a small table and a sample file to download.",
+  "bytes": 85641,
+  "mark": "346f615c489e",
+  "least": 44
+ },
+ {
+  "id": "ans-min-greater-than-0-2",
+  "page": "spreadsheet-help/min-greater-than-0",
+  "board": "small-business",
+  "season": false,
+  "headline": "Type the range twice: once for the numbers, once for the rule",
+  "title": "Smallest Value Greater Than 0, step by step in a spreadsheet",
+  "description": "Type the range twice: once for the numbers, once for the rule. Write the rule in quotes: \">0\". For the name of the shop use INDEX with MATCH on the result. The second formula works in every version. Free answer with a sample file.",
+  "bytes": 91952,
+  "mark": "3d5e7f3f219a",
   "least": 44
  },
  {
@@ -10620,6 +10692,30 @@
   "least": 48
  },
  {
+  "id": "ans-average-if-1",
+  "page": "spreadsheet-help/average-if",
+  "board": "budget",
+  "season": false,
+  "headline": "Average With a Condition (AVERAGEIF)",
+  "title": "Average With a Condition (AVERAGEIF): short spreadsheet answer",
+  "description": "Use =AVERAGEIF(A2:A7,\"North\",C2:C7): where to look, what to look for, what to average. With two conditions take AVERAGEIFS; there the numbers come first. Mark the column with the words, then type the word in quotes. The page has a small table and a sample file to download.",
+  "bytes": 91519,
+  "mark": "5b0740817130",
+  "least": 44
+ },
+ {
+  "id": "ans-average-if-2",
+  "page": "spreadsheet-help/average-if",
+  "board": "budget",
+  "season": false,
+  "headline": "Mark the column with the words, then type the word in quotes",
+  "title": "Average With a Condition (AVERAGEIF), step by step in a spreadsheet",
+  "description": "Mark the column with the words, then type the word in quotes. Mark the numbers. For a second condition change to AVERAGEIFS and put the numbers in front. If you see #DIV/0!: No row fits, so there is nothing to average. Look for a spelling mistake or a space at the end. Free answer with a sample file.",
+  "bytes": 87997,
+  "mark": "fc30bcdf24fb",
+  "least": 44
+ },
+ {
   "id": "ans-time-difference-minutes-1",
   "page": "spreadsheet-help/time-difference-minutes",
   "board": "study-habits",
@@ -10642,5 +10738,29 @@
   "bytes": 85608,
   "mark": "6bed0aa858dd",
   "least": 44
+ },
+ {
+  "id": "ans-sum-if-contains-1",
+  "page": "spreadsheet-help/sum-if-contains",
+  "board": "budget",
+  "season": false,
+  "headline": "Sum if a Cell Contains Text",
+  "title": "Sum if a Cell Contains Text: short spreadsheet answer",
+  "description": "Put stars around the word: =SUMIF(A2:A6,\"*tea*\",B2:B6). The star stands for any other letters, before or after the word. Capital and small letters make no difference here. Type the word with a star on both sides. The page has a small table and a sample file to download.",
+  "bytes": 87309,
+  "mark": "1fea185bdb4e",
+  "least": 44
+ },
+ {
+  "id": "ans-sum-if-contains-2",
+  "page": "spreadsheet-help/sum-if-contains",
+  "board": "budget",
+  "season": false,
+  "headline": "If the sum is too high",
+  "title": "Sum if a Cell Contains Text, step by step in a spreadsheet",
+  "description": "Type the word with a star on both sides. To take the word from a cell, write \"*\"&D2&\"*\". Look at the lines that were counted. A short word can hide in a longer one. If the sum is too high: “Teapot” contains “tea” as well. Take a second rule away: minus SUMIF with \"*teapot*\". Free answer with a sample file.",
+  "bytes": 91355,
+  "mark": "444e0b16974c",
+  "least": 48
  }
 ]

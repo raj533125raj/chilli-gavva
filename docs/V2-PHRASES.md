@@ -248,6 +248,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel add months to date |  | /spreadsheet-help/add-months-to-date/ | https://www.bing.com/osjson.aspx?query=excel%20add%20months%20to%20date |
 | excel convert hours to decimal |  | /spreadsheet-help/hours-to-decimal/ | https://www.bing.com/osjson.aspx?query=excel%20convert%20hours%20to%20decimal |
 | excel time difference in minutes |  | /spreadsheet-help/time-difference-minutes/ | https://www.bing.com/osjson.aspx?query=excel%20time%20difference%20in%20minutes |
+| excel second largest value |  | /spreadsheet-help/second-largest/ | https://www.bing.com/osjson.aspx?query=excel%20second%20largest%20value |
+| excel max if |  | /spreadsheet-help/max-if/ | https://www.bing.com/osjson.aspx?query=excel%20max%20if |
+| excel min if greater than 0 |  | /spreadsheet-help/min-greater-than-0/ | https://www.bing.com/osjson.aspx?query=excel%20min%20if%20greater%20than%200 |
+| excel average if |  | /spreadsheet-help/average-if/ | https://www.bing.com/osjson.aspx?query=excel%20average%20if |
+| excel sum if cell contains text |  | /spreadsheet-help/sum-if-contains/ | https://www.bing.com/osjson.aspx?query=excel%20sum%20if%20cell%20contains%20text |
 
 ## Kept for the endless list
 
