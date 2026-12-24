@@ -140,7 +140,20 @@ def bookshop(t):
             'Customers still pay': total(t('Orders'), lambda r: r['Price'] - r['Advance'] - (r.get('Paid Later') or 0)), 'You still pay suppliers': total(t('Purchases'), lambda r: r['Quantity'] * r['Rate'] - r['Paid Now']), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop}
+def gym(t):
+    length = {p['Plan']: p['Months'] for p in t('Plans')}
+    last = {}
+    for r in t('Memberships'):
+        last[r['Member']] = max(last.get(r['Member'], r), r, key=lambda x: x['Start On'])
+    ends = []
+    for r in last.values():
+        months_ = r['Start On'].month - 1 + length[r['Plan']]
+        ends.append((dt.date(r['Start On'].year + months_ // 12, months_ % 12 + 1, r['Start On'].day) - DAY).days - 1)
+    return {'Members with a running plan': sum(d >= 0 for d in ends), 'Plans that end in 7 days': sum(0 <= d <= 7 for d in ends), 'Ended and not renewed': sum(d < 0 for d in ends),
+            'Fees this month': month(t('Memberships'), 'Date', 'Paid'), 'Fees still to come': total(t('Memberships'), 'Price') - total(t('Memberships'), 'Paid'), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
