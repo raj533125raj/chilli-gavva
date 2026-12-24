@@ -338,3 +338,31 @@ A('first-letters', 'text', 'Get the Initials of a Name', 'Use =LEFT(A2,1)&MID(A2
   ('Type the formula next to the name.', 'Pull it down.', 'Look for twins: two people can have the same letters.'),
   ('If you see #VALUE!', 'There is only one word in the cell. =IFERROR( … ,LEFT(A2,1)) gives one letter then.'), 'No difference between the programs.',
   say='With three names this formula takes the first two. For the last name use the answer “last word of a cell”.', sheet='class-list', phrase='excel first letter of each word')
+# ---- list 24
+A('add-text-to-number', 'text', 'Add Text to a Number', 'Best way: give the cell the format 0 "kg". It shows 12 kg, and you can still count with it.', 'With a formula it is =A2&" kg", but the result is text.',
+  'B2 C2', (('Number', 'n'), ('As text', 't', '=A{r}&" kg"'), ('Rounded', 't', '=TEXT(A{r},"0.00")&" kg"')), [(12, '12 kg', '12.00 kg'), (7.5, '7.5 kg', '7.50 kg'), (3, '3 kg', '3.00 kg')],
+  ('Right click, Format cells, Custom.', 'Type 0 "kg" and press OK.', 'Use the formula only for a sentence, for example ="Sum: "&TEXT(A2,"0.00").'),
+  ('If a sum shows 0', 'The cells hold text such as “12 kg”. Keep plain numbers in one column and add the unit with the format.'), 'Custom formats are the same in all three. In Google Sheets they are under Format, Number, Custom number format.',
+  sheet='recipe-cost-calculator', phrase='excel add text to number')
+A('random-number', 'sums', 'Random Number Between Two Numbers', 'Use =RANDBETWEEN(1,100). You get a new number every time something changes.', 'To keep a number, copy the cell and paste it as a value.',
+  '', (('Task', 't'), ('Formula', 't')), [('Whole number, 1 to 100', "RANDBETWEEN(1,100)"), ('A dice', "RANDBETWEEN(1,6)"), ('Between 0 and 1', "RAND()"), ('Steps of 5, 5 to 50', "5*RANDBETWEEN(1,10)")],
+  ('Type an equal sign and one of the formulas.', 'Pull it down for more numbers.', 'Copy, then paste special, Values, before you show them to others.'),
+  ('If a number comes twice', 'That is normal for chance. For numbers without doubles write 1 to 50 in one column, =RAND() beside it, and sort by the second column.'), 'RANDBETWEEN and RAND work in all three programs.',
+  say='The formulas stand here as text, because their results change all the time.', sheet='raffle-ticket-tracker', phrase='excel random number between range')
+A('random-name', 'lookup', 'Pick a Random Name From a List', 'Use =INDEX(A2:A6,RANDBETWEEN(1,COUNTA(A2:A6))).', 'Press F9 for the next name.',
+  'D4', (('Name', 't'),), [('Asha',), ('Noel',), ('Mira',), ('Theo',), ('Rosa',)],
+  ('Write the names below each other, without a gap.', 'Copy the formula and change the range.', 'For several winners put =RAND() next to each name, sort by it, and take the first ones.'),
+  ('If the name changes again and again', 'Every change draws again. Copy the cell and paste it as a value to keep the winner.'), 'Same in all three. In Google Sheets press Ctrl and R to draw again.',
+  right=((('What', 't'), ('Result', 't')), [('Names in the list', ('=COUNTA(A2:A6)', 5, 'n')), ('Number drawn', (3, None, 'n')), ('This name', ('=INDEX(A2:A6,D3)', 'Mira', 't'))]),
+  say='Here the drawn number 3 is typed by hand, so that you can see how it works. Put =RANDBETWEEN(1,D2) there to let chance decide.', sheet='raffle-ticket-tracker', phrase='excel random name from list')
+A('unique-list', 'lists', 'Make a List Without Doubles', 'In Microsoft 365 and Google Sheets use =UNIQUE(A2:A7).', 'In older versions mark the first time a name comes up: =IF(COUNTIF(A2:A2,A2)=1,"new",""), with the first A2 fixed.',
+  'B2', (('Name', 't'), ('First time?', 't')),
+  [('Asha', ('=IF(COUNTIF(A2:A2,A2)=1,"new","")', 'new', 't')), ('Noel', ('=IF(COUNTIF(A2:A3,A3)=1,"new","")', 'new', 't')), ('Asha', ('=IF(COUNTIF(A2:A4,A4)=1,"new","")', '', 't')), ('Mira', ('=IF(COUNTIF(A2:A5,A5)=1,"new","")', 'new', 't')), ('Noel', ('=IF(COUNTIF(A2:A6,A6)=1,"new","")', '', 't')), ('Asha', ('=IF(COUNTIF(A2:A7,A7)=1,"new","")', '', 't'))],
+  ('Try =UNIQUE(A2:A7) first.', 'If you see #NAME?, use column B, and filter for “new”.', 'Copy the visible names to another place.'),
+  ('If a name comes twice', 'One of them has a space at the end. Clean the column with TRIM first.'), 'LibreOffice has UNIQUE from version 24.8. The way in column B works in every version.',
+  say='The range grows by one row each time. So the first Asha is “new”, the second is not.', sheet='client-list', phrase='excel unique list')
+A('sort-by-last-name', 'lists', 'Sort by Last Name', 'Put the last name into a helper column and sort by it.', 'For “First Last” in one cell the helper is =TRIM(RIGHT(SUBSTITUTE(A2," ",REPT(" ",50)),50)).',
+  'B2', (('Name', 't'), ('Last name', 't', '=TRIM(RIGHT(SUBSTITUTE(A{r}," ",REPT(" ",50)),50))')), [('Rosa Field', 'Field'), ('Anna Maria Hart', 'Hart'), ('Omar Lind', 'Lind'), ('Mira Stone', 'Stone')],
+  ('Write the helper formula next to the names and pull it down.', 'Mark the whole table, not only the names.', 'Choose Data, Sort, and take the helper column.'),
+  ('If phone numbers land at the wrong name', 'Only one column was sorted. Undo with Ctrl and Z, mark all columns, and sort again.'), 'Works the same in all three programs.',
+  say='The example is already sorted by column B.', sheet='class-list', phrase='excel sort by last name')

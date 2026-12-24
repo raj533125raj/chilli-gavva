@@ -10884,6 +10884,30 @@
   "least": 48
  },
  {
+  "id": "ans-unique-list-1",
+  "page": "spreadsheet-help/unique-list",
+  "board": "small-business",
+  "season": false,
+  "headline": "Make a List Without Doubles",
+  "title": "Make a List Without Doubles: short spreadsheet answer",
+  "description": "In older versions mark the first time a name comes up: =IF(COUNTIF(A2:A2,A2)=1,\"new\",\"\"), with the first A2 fixed. The range grows by one row each time. So the first Asha is “new”, the second is not. Try =UNIQUE(A2:A7) first. The page has a small table and a sample file to download.",
+  "bytes": 91246,
+  "mark": "8f752baf4284",
+  "least": 44
+ },
+ {
+  "id": "ans-unique-list-2",
+  "page": "spreadsheet-help/unique-list",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a name comes twice",
+  "title": "Make a List Without Doubles, step by step in a spreadsheet",
+  "description": "Try =UNIQUE(A2:A7) first. If you see #NAME?, use column B, and filter for “new”. Copy the visible names to another place. If a name comes twice: One of them has a space at the end. Clean the column with TRIM first. Free answer with a sample file.",
+  "bytes": 85108,
+  "mark": "f01b5175cff5",
+  "least": 48
+ },
+ {
   "id": "ans-count-words-1",
   "page": "spreadsheet-help/count-words",
   "board": "small-business",
@@ -10978,6 +11002,30 @@
   "bytes": 85992,
   "mark": "bc94b6ad8b52",
   "least": 48
+ },
+ {
+  "id": "ans-sort-by-last-name-1",
+  "page": "spreadsheet-help/sort-by-last-name",
+  "board": "small-business",
+  "season": false,
+  "headline": "Sort by Last Name",
+  "title": "Sort by Last Name: short spreadsheet answer",
+  "description": "Put the last name into a helper column and sort by it. For “First Last” in one cell the helper is =TRIM(RIGHT(SUBSTITUTE(A2,\" \",REPT(\" \",50)),50)). The example is already sorted by column B. Write the helper formula next to the names and pull it down. The page has a small table and a sample file to download.",
+  "bytes": 90016,
+  "mark": "82525c1beffb",
+  "least": 48
+ },
+ {
+  "id": "ans-sort-by-last-name-2",
+  "page": "spreadsheet-help/sort-by-last-name",
+  "board": "small-business",
+  "season": false,
+  "headline": "If phone numbers land at the wrong name",
+  "title": "Sort by Last Name, step by step in a spreadsheet",
+  "description": "Write the helper formula next to the names and pull it down. Mark the whole table, not only the names. Choose Data, Sort, and take the helper column. If phone numbers land at the wrong name: Only one column was sorted. Undo with Ctrl and Z, mark all columns, and sort again. Free answer with a sample file.",
+  "bytes": 86728,
+  "mark": "71340e723c60",
+  "least": 44
  },
  {
   "id": "ans-split-by-comma-1",
@@ -11145,6 +11193,30 @@
   "description": "Mark the column with the words, then type the word in quotes. Mark the numbers. For a second condition change to AVERAGEIFS and put the numbers in front. If you see #DIV/0!: No row fits, so there is nothing to average. Look for a spelling mistake or a space at the end. Free answer with a sample file.",
   "bytes": 87997,
   "mark": "fc30bcdf24fb",
+  "least": 44
+ },
+ {
+  "id": "ans-random-name-1",
+  "page": "spreadsheet-help/random-name",
+  "board": "small-business",
+  "season": false,
+  "headline": "Pick a Random Name From a List",
+  "title": "Pick a Random Name From a List: short spreadsheet answer",
+  "description": "Use =INDEX(A2:A6,RANDBETWEEN(1,COUNTA(A2:A6))). Press F9 for the next name. Here the drawn number 3 is typed by hand, so that you can see how it works. Put =RANDBETWEEN(1,D2) there to let chance decide. Write the names below each other, without a gap. The page has a small table and a sample file to download.",
+  "bytes": 83162,
+  "mark": "ea8a1b684cd3",
+  "least": 44
+ },
+ {
+  "id": "ans-random-name-2",
+  "page": "spreadsheet-help/random-name",
+  "board": "small-business",
+  "season": false,
+  "headline": "If the name changes again and again",
+  "title": "Pick a Random Name From a List, step by step in a spreadsheet",
+  "description": "Write the names below each other, without a gap. Copy the formula and change the range. For several winners put =RAND() next to each name, sort by it, and take the first ones. If the name changes again and again: Every change draws again. Copy the cell and paste it as a value to keep the winner. Free answer with a sample file.",
+  "bytes": 88961,
+  "mark": "cf98f0539603",
   "least": 44
  },
  {
@@ -11362,6 +11434,30 @@
   "bytes": 89776,
   "mark": "4795f74a80ec",
   "least": 48
+ },
+ {
+  "id": "ans-add-text-to-number-1",
+  "page": "spreadsheet-help/add-text-to-number",
+  "board": "small-business",
+  "season": false,
+  "headline": "Add Text to a Number",
+  "title": "Add Text to a Number: short spreadsheet answer",
+  "description": "Best way: give the cell the format 0 \"kg\". It shows 12 kg, and you can still count with it. With a formula it is =A2&\" kg\", but the result is text. Right click, Format cells, Custom. The page has a small table and a sample file to download.",
+  "bytes": 82196,
+  "mark": "160acd4985b6",
+  "least": 48
+ },
+ {
+  "id": "ans-add-text-to-number-2",
+  "page": "spreadsheet-help/add-text-to-number",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a sum shows 0",
+  "title": "Add Text to a Number, step by step in a spreadsheet",
+  "description": "Right click, Format cells, Custom. Type 0 \"kg\" and press OK. Use the formula only for a sentence, for example =\"Sum: \"&TEXT(A2,\"0.00\"). If a sum shows 0: The cells hold text such as “12 kg”. Keep plain numbers in one column and add the unit with the format. Free answer with a sample file.",
+  "bytes": 90136,
+  "mark": "1a650acde3ea",
+  "least": 44
  },
  {
   "id": "ans-weeks-between-dates-1",
@@ -11841,6 +11937,30 @@
   "description": "Click into the cell for the result and type =SUM( Click on the first tab, hold Shift and click on the last one, then click on the cell. Close the bracket and press Enter. If a month is missing in the sum: Its tab stands outside of the first and the last one. Move it in between. Free answer with a sample file.",
   "bytes": 86795,
   "mark": "42c5fb7fbfe6",
+  "least": 44
+ },
+ {
+  "id": "ans-random-number-1",
+  "page": "spreadsheet-help/random-number",
+  "board": "budget",
+  "season": false,
+  "headline": "Random Number Between Two Numbers",
+  "title": "Random Number Between Two Numbers: short spreadsheet answer",
+  "description": "Use =RANDBETWEEN(1,100). You get a new number every time something changes. To keep a number, copy the cell and paste it as a value. The formulas stand here as text, because their results change all the time. Type an equal sign and one of the formulas. The page has a small table and a sample file to download.",
+  "bytes": 91435,
+  "mark": "48ce257e2528",
+  "least": 48
+ },
+ {
+  "id": "ans-random-number-2",
+  "page": "spreadsheet-help/random-number",
+  "board": "budget",
+  "season": false,
+  "headline": "If a number comes twice",
+  "title": "Random Number Between Two Numbers, step by step in a spreadsheet",
+  "description": "Type an equal sign and one of the formulas. Pull it down for more numbers. Copy, then paste special, Values, before you show them to others. If a number comes twice: That is normal for chance. For numbers without doubles write 1 to 50 in one column, =RAND() beside it, and sort by the second column. Free answer with a sample file.",
+  "bytes": 87590,
+  "mark": "62fea902c9a3",
   "least": 44
  }
 ]

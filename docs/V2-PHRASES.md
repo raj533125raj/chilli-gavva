@@ -298,6 +298,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel extract text between two characters |  | /spreadsheet-help/text-between/ | https://www.bing.com/osjson.aspx?query=excel%20extract%20text%20between |
 | excel capitalize first letter |  | /spreadsheet-help/capitalize-first-letter/ | https://www.bing.com/osjson.aspx?query=excel%20capitalize%20first%20letter |
 | excel first letter of each word |  | /spreadsheet-help/first-letters/ | https://www.bing.com/osjson.aspx?query=excel%20first%20letter%20of%20each%20word |
+| excel unique list |  | /spreadsheet-help/unique-list/ | https://www.bing.com/osjson.aspx?query=excel%20unique%20list |
+| excel sort by last name |  | /spreadsheet-help/sort-by-last-name/ | https://www.bing.com/osjson.aspx?query=excel%20sort%20by%20last%20name |
+| excel random name from list |  | /spreadsheet-help/random-name/ | https://www.bing.com/osjson.aspx?query=excel%20random%20names%20from%20list |
+| excel add text to number |  | /spreadsheet-help/add-text-to-number/ | https://www.bing.com/osjson.aspx?query=excel%20add%20text%20to%20number |
+| excel random number between range |  | /spreadsheet-help/random-number/ | https://www.bing.com/osjson.aspx?query=excel%20random%20number |
 
 ## Kept for the endless list
 
