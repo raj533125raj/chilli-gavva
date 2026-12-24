@@ -35,6 +35,7 @@ INDEXNOW_KEY = 'indexnow_key'
 GOOGLE_FILE_KEY = 'google_site_file'
 BLOG_PER_NICHE_WEEK = 2
 INDEXNOW_URL = 'https://api.indexnow.org/indexnow'
+INDEXNOW_SENT_KEY, INDEXNOW_WAIT_KEY = 'indexnow_sent', 'indexnow_wait'   # U3-E-1: {page: mark of its words}
 INDEXNOW_ON_KEY = 'indexnow_on'   # Q3-C-1: owner switch, OFF by default (/site indexnow on|off)
 FORBIDDEN_SCHEMA = ('offers', 'price', 'pricecurrency', 'review', 'aggregaterating', 'lowprice', 'highprice')
 
@@ -107,6 +108,7 @@ def request(db_path=None, now=None):
     row = {'ts': _stamp(now), 'day': auto.local_day(now), 'digest': auto.get('pages_catalog', None, db_path),
            'listed': sorted(tg_listed.listed_ids(db_path)), 'reason': reason, 'tags': tags_mark(db_path)}
     auto.put(REQUEST_KEY, row, db_path)
+    auto.put(INDEXNOW_WAIT_KEY, unsent_pages(db_path), db_path)      # what this publish tells IndexNow
     return row
 
 
@@ -145,6 +147,8 @@ def record_result(state, detail='', db_path=None, now=None, run_ts=''):
     """The last website publish result: started -> running -> live / failed (from the publish.yml runs)."""
     row = {'state': state, 'detail': str(detail)[:80], 'ts': run_ts or _stamp(now), 'day': auto.local_day(now)}
     auto.put(RESULT_KEY, row, db_path)
+    if state == 'live':
+        mark_sent(db_path)
     return row
 
 
@@ -181,6 +185,8 @@ def record_runs(runs, db_path=None, jobs=None):
         state, detail = 'failed', f"publish.yml {run.get('conclusion') or 'failed'}"
     row = dict(last, state=state, detail=detail)
     auto.put(RESULT_KEY, row, db_path)
+    if state == 'live':
+        mark_sent(db_path)
     return row
 
 
@@ -280,15 +286,44 @@ def indexnow_after_publish(site, db_path=None, opener=None):
     return ('sent' if status else 'skipped'), status
 
 
+def unsent_pages(db_path=None):
+    """U3-E-1: {page: mark} of the pages whose words IndexNow has not heard yet (new or changed since the last ping).
+    publish.yml cannot save anything, so the robot's own run keeps the list: request() notes it, a live publish ticks it off."""
+    import site_finish
+    sent = auto.get(INDEXNOW_SENT_KEY, {}, db_path) or {}
+    return {rel: row[0] for rel, row in (auto.get(site_finish.DATES_KEY, {}, db_path) or {}).items() if sent.get(rel) != row[0]}
+
+
+def mark_sent(db_path=None):
+    """A publish is live: with the switch ON its pages were sent. Returns the number of pages ticked off."""
+    waiting = auto.get(INDEXNOW_WAIT_KEY, {}, db_path) or {}
+    if not waiting or not indexnow_on(db_path):
+        return 0
+    import site_finish
+    known = auto.get(site_finish.DATES_KEY, {}, db_path) or {}
+    sent = {**(auto.get(INDEXNOW_SENT_KEY, {}, db_path) or {}), **waiting}
+    auto.put(INDEXNOW_SENT_KEY, {rel: mark for rel, mark in sent.items() if rel in known}, db_path)
+    auto.put(INDEXNOW_WAIT_KEY, {}, db_path)
+    return len(waiting)
+
+
+def never_sent(db_path=None):
+    """Pages IndexNow never heard of at all, sorted."""
+    sent = auto.get(INDEXNOW_SENT_KEY, {}, db_path) or {}
+    return sorted(rel for rel in unsent_pages(db_path) if rel not in sent)
+
+
 def indexnow_status_line(db_path=None):
     """Short Tenglish part of the first /site status line (keeps the reply within 5 lines)."""
     if indexnow_on(db_path):
-        return 'IndexNow: ON ✅ (publish tarvata Bing/Yandex ki cheptundi)'
+        left = len(never_sent(db_path))
+        return 'IndexNow: ON ✅ (publish tarvata Bing/Yandex ki cheptundi' + (f'; {left} pages inka cheppaledu' if left else '') + ')'
     return 'IndexNow: OFF (/site indexnow on)'
 
 
 def indexnow(site, db_path=None, opener=None):
-    """Tell Bing/Yandex/others (IndexNow) about every sitemap URL. Free, no login. Returns HTTP status or 0."""
+    """Tell Bing/Yandex/others (IndexNow) about every new or changed sitemap URL. Free, no login. Returns HTTP status or 0
+    (0 also when there is nothing new)."""
     import selltest_site
     key = indexnow_key(db_path, create=False)
     urls = sitemap_urls(site)
@@ -296,7 +331,12 @@ def indexnow(site, db_path=None, opener=None):
         return 0
     base = selltest_site.base_url(db_path)
     host = urlsplit(base).hostname
-    urls = [u for u in urls if urlsplit(u).hostname == host][:10000]
+    import site_finish
+    dated, waiting = auto.get(site_finish.DATES_KEY, {}, db_path) or {}, unsent_pages(db_path)
+    quiet = {base + '/' + rel for rel in dated if rel not in waiting}      # heard already, words unchanged
+    urls = [u for u in urls if urlsplit(u).hostname == host and u not in quiet][:10000]
+    if not urls:
+        return 0
     body = json.dumps({'host': host, 'key': key, 'keyLocation': base + '/' + key + '.txt', 'urlList': urls}).encode()
     opener = opener or urllib.request.urlopen
     try:
