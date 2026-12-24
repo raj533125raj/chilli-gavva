@@ -127,7 +127,7 @@ class Site(ReadyPacksFixture):
 
     def test_site_check_says_zero_pin_feeds_and_setup_shows_only_a_live_feed(self):
         listed_site.prepare(self.db, self.products)
-        url = pinterest_rss.feeds(self.db)[0]["url"]
+        url = pinterest_rss.owner_feeds(self.db)[0]["url"]          # U3: the six board feeds
         for key, value in (("site_health", {"state": "live"}), ("connected_public_channel", "@example"),
                            ("setup_bio_done", True), ("site_publish_result", {"state": "live"})):
             auto.put(key, value, self.db)
@@ -135,10 +135,10 @@ class Site(ReadyPacksFixture):
 
         def fetch(link):
             if link == url:
-                return (200, (self.site / "pins" / url.rsplit("/", 1)[1]).read_text()) if live["feed"] else (404, "")
+                return (200, (self.site / "boards" / url.rsplit("/", 1)[1]).read_text()) if live["feed"] else (404, "")
             return 200, "<html>ok</html>"
         row = site_launch_check.run(self.db, fetch, self.site, NOW)
-        self.assertIn("0 pin feeds live (1 built)", row["seo"])
+        self.assertIn("0 pin feeds live (6 built)", row["seo"])
         self.assertFalse(row["ok"])
         self.assertNotIn(url, owner_setup.reply(self.db)["text"])
         self.assertNotIn(url, pinterest_rss.owner_steps(self.db))
@@ -150,6 +150,9 @@ class Site(ReadyPacksFixture):
         self.assertEqual(len(pinterest_rss.todo_rows(self.db)), 1)
 
     def test_a_failed_feed_build_is_named_in_the_site_check(self):
+        no_boards = mock.patch("pin_factory.build", side_effect=ValueError("x"))      # U3: neither these feeds nor the old ones
+        no_boards.start()
+        self.addCleanup(no_boards.stop)
         with mock.patch.object(pinterest_rss, "build", side_effect=ValueError("x")):
             listed_site.prepare(self.db, self.products)
         self.assertEqual(pinterest_rss.live_problem(self.db), "0 pin feeds (ValueError)")

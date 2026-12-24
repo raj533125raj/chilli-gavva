@@ -193,7 +193,7 @@ def _part(name):
 
 def owned_names():
     """Top-level names of the site that belong to the extra pages (site_builder keeps them when it cleans up)."""
-    return {folder for _n, folder in PARTS if folder} | set(TOPICS) | {'guides', 'share_items.json'}
+    return {folder for _n, folder in PARTS if folder} | set(TOPICS) | {'guides', 'share_items.json', 'boards'}   # boards = pin_factory's feeds (U3)
 
 
 def _clear(site):
@@ -347,6 +347,11 @@ def after_render(site, models, base, db_path=None, products=None):
     import site_look
     if site_look.is_on(db_path):
         site_look.apply(site, models, base, db_path, products)
+    try:   # U3-C-1: the six Pinterest feeds, only pins whose page is online by now
+        import pin_factory
+        pin_factory.build(site, models, base, db_path, products=products)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        LOG.warning('pin feeds skipped: %s: %s', type(exc).__name__, str(exc)[:120])
     import site_finish
     site_finish.finish(site, base, db_path)
     return bool(block)
