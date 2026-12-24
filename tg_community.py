@@ -3,8 +3,8 @@ import os
 import re
 
 COMMANDS = [{'cmd': '/drafts community', 'category': 'Posts', 'words': ['community drafts', 'email drafts'],
-             'help_en': '/drafts community | /drafts email - helpful answer and follower update drafts (you post them)',
-             'help_te': '/drafts community - ee vaaram 3 helpful answers; /drafts email - followers update draft'},
+             'help_en': '/drafts community - one full answer a day | /drafts email - follower update drafts (you post them)',
+             'help_te': '/drafts community - rojuki oka helpful answer; /drafts email - followers update draft'},
             {'cmd': '/affiliate', 'category': 'Sell', 'words': ['affiliate'],
              'help_en': '/affiliate - Gumroad affiliates guide; /affiliate done after you turn it on',
              'help_te': '/affiliate - Gumroad affiliate guide; ON chesaka /affiliate done'}]
@@ -36,17 +36,20 @@ def handle(text, ctx):
                         'Robot settings marchadu, dabbu move cheyadu.\nNext: /affiliate done (ON chesaka)'}
     kind = drafts[1].lower()
     send = ctx.get('send_text')
-    if kind == 'community':
-        rows = community.community_rows(db)
-        texts = [community.community_text(r) for r in rows]
-        empty = 'Community drafts inka levu (Sunday robot 3 chestundi).\nNext: /team plan'
-    else:
-        rows = community.email_rows(db)
-        texts = [community.email_text(r) for r in rows]
-        empty = 'Email update drafts inka levu (kotha listing + free sample followers unte chestundi).\nNext: /team plan'
+    if kind == 'community':                                        # U5-J: one full answer a day, ready to copy
+        row = community.daily(db, ctx.get('now'))
+        if row is None:
+            return {'text': 'Anni answers okkasari ichanu ✅ Kothavi raasthe malli vastayi.\nNext: /partners'}
+        keys = {'inline_keyboard': [[{'text': f"Open {row['place']}"[:60], 'url': row['url']}]]} if row['url'] else None
+        if not callable(send) or send(row['answer'], keyboard=keys) is False:
+            return {'text': 'Answer pampaledu, konchem tarvata malli try cheyandi.\nNext: /drafts community'}
+        return {'text': f"Ee roju answer {row['number']}/{row['total']} — question: {row['question']}\nPlace: {row['place']}. Rule: {row['rule']}\n"
+                        'Ilaanti question akkada unte matrame, mee maatallo marchi meeru post cheyandi. Robot post cheyadu.\nNext: repu /drafts community'}
+    rows = community.email_rows(db)
+    texts = [community.email_text(r) for r in rows]
+    empty = 'Email update drafts inka levu (kotha listing + free sample followers unte chestundi).\nNext: /team plan'
     if not texts:
         return {'text': empty}
     sent = sum(1 for body in texts if callable(send) and send(body) is not False)
-    what = 'community answer drafts' if kind == 'community' else 'email update drafts'
-    return {'text': f'{sent} {what} pampanu. Chadivi, marchi, meere post/send cheyandi.\n'
+    return {'text': f'{sent} email update drafts pampanu. Chadivi, marchi, meere post/send cheyandi.\n'
                     'Robot evariki post leda DM cheyadu.\nNext: /team plan'}

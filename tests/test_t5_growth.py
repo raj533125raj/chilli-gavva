@@ -168,8 +168,8 @@ class Answers(Growth):
     ROWS = json.loads(community.ANSWERS.read_text(encoding='utf-8'))
 
     def test_every_answer_is_complete_different_and_clean(self):
-        self.assertEqual(len(self.ROWS), 18)
-        self.assertEqual(len({r['question'] for r in self.ROWS}), 18)
+        self.assertEqual(len(self.ROWS), 30)          # U5-J-1: 18 -> 30
+        self.assertEqual(len({r['question'] for r in self.ROWS}), 30)
         firsts = set()
         for row in self.ROWS:
             text = row['answer']
@@ -178,17 +178,17 @@ class Answers(Growth):
             self.assertFalse(re.search(r'https?:|worked for me|\bI (made|use|did)\b|guarantee|\bbest\b', text, re.I), text)
             community._safe(text)
             firsts.add(text.splitlines()[0])
-        self.assertEqual(len(firsts), 18)
+        self.assertEqual(len(firsts), 30)
 
     def test_three_a_week_never_the_same_question_twice(self):
         goods = [dict(id=1, title='Monthly Budget Sheet'), dict(id=2, title='Resume Kit'), dict(id=3, title='Weekly Planner')]
         seen = []
-        for week in range(6):
+        for week in range(10):
             for slot in (1, 2, 3):
                 row = community.make_community(slot, goods, self.db, NOW + dt.timedelta(days=7 * week))
                 seen += [row['question']] if row else []
         self.assertEqual(len(seen), len(set(seen)))
-        self.assertEqual(len(seen), 15)                      # money, resume, planner and general answers once, then silence
+        self.assertEqual(len(seen), 23)                      # money, resume, planner and general answers once, then silence
         again = community.make_community(1, goods, self.db, NOW)
         self.assertEqual(again['question'], seen[0])         # the same place and week stays the same draft
 
