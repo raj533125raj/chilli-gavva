@@ -23,6 +23,7 @@ SEASONS = {
     "market_days": ((1, 2, 3, 8, 9), "spring and winter markets"), "home_care": ((2, 3, 8, 9), "spring and fall checks"),
 }
 DATED_FROM, DATED_LAST = (6, 1), (1, 31)       # next year's planners from 1 June; this year's leave after 31 January
+DATED_LIVE_BY = (1, 5)     # a planner that is live later than this misses the weeks in which people buy one (lead, 24 Dec)
 
 
 # ---- price --------------------------------------------------------------------------------------------------
@@ -141,7 +142,7 @@ def shelf(db_path=None, now=None):
         late, why = False, ""
         if item.get("year"):
             ready_on = today + dt.timedelta(days=kdp_rules.REVIEW_DAYS[1])
-            late = bool(year) and today.year == year and ready_on > dt.date(year, *DATED_LAST)
+            late = bool(year) and ready_on > dt.date(year, *DATED_LIVE_BY)
             why = f"{shown['year']} planner"
         out.append({"n": n, "key": shown["key"], "title": shown["title"], "state": state, "sold": row.get("sold", 0), "url": row.get("url", ""),
                     "listed": not item.get("year") or year is not None or state != "ready", "late": late, "dated": bool(item.get("year")), "why": why})
@@ -149,8 +150,10 @@ def shelf(db_path=None, now=None):
 
 
 def book_calendar(db_path=None, now=None):
-    """Books still to upload, best first: dated planners while there is time, then the season's books, then the rest."""
-    month, todo = _now(now).month, []
+    """Books still to upload, best first: dated planners while there is time, then the season's books, then the rest.
+    Only two new books a week: when Amazon's own check (3 to 4 weeks) would end after the first days of January, one dated
+    planner stays in the second place in case the check is quicker; the others wait for the next year."""
+    today, month, todo = _now(now).date(), _now(now).month, []
     for row in shelf(db_path, now):
         if row["state"] != "ready" or not row["listed"]:
             continue
@@ -162,7 +165,12 @@ def book_calendar(db_path=None, now=None):
         else:
             rank = 2
         todo.append((rank, row["n"], row))
-    return [row for _, _, row in sorted(todo, key=lambda t: t[:2])]
+    out = [row for _, _, row in sorted(todo, key=lambda t: t[:2])]
+    hope = next((row for row in out if row["dated"] and row["late"]), None)
+    if hope and today + dt.timedelta(days=kdp_rules.REVIEW_DAYS[1]) <= dt.date(dated_year(now), *DATED_LAST):
+        out.remove(hope)
+        out.insert(1, hope)
+    return out
 
 
 # ---- one quiet line a week ---------------------------------------------------------------------------------------

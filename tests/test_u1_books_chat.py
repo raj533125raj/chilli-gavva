@@ -69,7 +69,7 @@ class Chat(Desk):
         said = self.say("/books")
         self.good(said)
         self.assertIn(f"ready {len(kdp_books.SHELF)}", said)
-        self.assertIn("/books 1 pampandi", said)
+        self.assertIn("/books 5 pampandi", said)      # 24 December: too late to start with a 2027 planner
         said = self.say("/books 8")
         self.good(said)
         names = [s[0] for s in self.sent]
@@ -144,8 +144,12 @@ class Calendar(Desk):
 
     def test_dated_books_come_first_and_leave_in_time(self):
         dated = [n for n, b in enumerate(kdp_books.SHELF, 1) if b.get("year")]
-        self.assertEqual(self.first(2026, 12, 24)[:4], dated)
-        self.assertEqual(self.first(2027, 1, 3)[:4], dated)
+        self.assertEqual(self.first(2026, 12, 8)[:4], dated)          # live by 5 January even when the check takes 4 weeks
+        make = [b["make"] for b in kdp_books.SHELF]
+        for day in ((2026, 12, 24), (2027, 1, 3)):                    # too late for four of them: one tries, the season's books lead
+            order = self.first(*day)
+            self.assertEqual([make[n - 1] for n in order[:3]], ["income_expense", make[0], "garden_log"])
+            self.assertEqual(order[-3:], dated[1:])
         self.assertEqual(self.first(2027, 1, 4)[-4:], dated)          # Amazon's check would end after January
         self.assertEqual(self.first(2027, 1, 31)[-4:], dated)
         for day in ((2027, 2, 1), (2027, 5, 31)):

@@ -48,7 +48,9 @@ Mundu Telegram lo `/books` pampandi. Tarvata `/books 1` pampithe oka ZIP vastund
 
 - Ee rakam books ni Amazon check cheyadaniki **3 nunchi 4 vaaralu** pattachu.
 - **Vaaraniki 2 kotha paperbacks matrame** submit cheyochu. Count Sunday (UTC) malli modalavutundi.
-- So 2027 books mundu pampandi: 3 January lopu pampithe January lo live avvochu.
+- Vaaraniki 2 matrame, check ki 3-4 vaaralu: 24 December tarvata pampina 2027 planner January chivarlo live avvochu, appatiki ekkuva mandi koneyochu.
+  So modati vaaram: **5** (Income and Expense Log, year antha ammudavutundi) + **1** (2027 planner, check tondaraga ayithe manchidi).
+  Tarvata: 11 (garden), 13 (wedding), 6... Migilina 2027 planners vachche June lo robot 2028 ga maarustundi.
 - Live ayyaka Amazon page address copy chesi `/books 1 done <link>` pampandi.
 - Sale kanipiste `/books 1 sale` pampandi.
 - India lo Amazon.in ee paperbacks ammadu. US, UK, Europe lanti stores lo ammutundi.
