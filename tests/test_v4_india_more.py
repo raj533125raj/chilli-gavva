@@ -86,7 +86,16 @@ def daycare(t):
             'Fees this month': month(t('Fees'), 'Date', 'Amount'), 'Fees still to come': sum(max(0, b) for b in owes.values()), 'Late fetching this month': month(t('Late Fetching'), 'Date')}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare}
+def library(t):
+    late = lambda r: max(0, ((r.get('Back On') or DAY) - r['Lent On']).days - 14)  # noqa: E731
+    fines = [{'Member': r['Member'], 'Amount': max(0, 2 * late(r) - (r.get('Fine Paid') or 0)), 'Paid': 0} for r in t('Lending')]
+    owes = who_owes(t('Members'), 'Member', dt.date(2026, 4, 1), t('Fees'), extras=fines)
+    out = [r for r in t('Lending') if not r.get('Back On')]
+    return {'Books lent out now': len(out), 'Books that are late': sum(late(r) > 0 for r in out), 'Members': len(owes), 'Fees this month': month(t('Fees'), 'Date', 'Amount'),
+            'Fees still to come': sum(max(0, b) for b in owes.values()), 'Fines still to come': total(fines, 'Amount')}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
