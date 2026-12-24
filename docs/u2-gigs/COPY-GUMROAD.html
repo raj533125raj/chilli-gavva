@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gumroad Commission to copy</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;color:#1f2933;background:#f6f8fa}
+h1{font-size:24px}h2{margin-top:40px;border-top:3px solid #1e5a7a;padding-top:16px}section{background:#fff;border:1px solid #dde3e8;border-radius:10px;margin:12px 0;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0 0}
+button{font:inherit;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#1e5a7a;color:#fff}button.done{background:#386641}</style></head><body>
+<h1>Gumroad Commission: tap Copy, then paste</h1><p>Choose the product type "Commission". One box = one field. Picture: gumroad-commission.jpg. You type the price yourself.</p><section><header><strong>Name</strong><button type="button">Copy</button></header><pre>Custom Spreadsheet, Resume or Printable Planner, Made for You</pre></section><section><header><strong>Summary</strong><button type="button">Copy</button></header><pre>Tell me what you need in your own words. I build the file and check it against your list.</pre></section><section><header><strong>Description</strong><button type="button">Copy</button></header><pre>No template fits? Tell me what you need, and I build one file for exactly that.
+
+Choose one:
+- A spreadsheet for Excel or Google Sheets, with your columns, totals and a dashboard
+- A resume in two layouts with a cover letter, as Word and PDF files
+- A printable planner or log book with your title and your boxes
+
+How it works:
+1. You order and pay the first half.
+2. I send you a numbered list of what I understood, and at most five questions.
+3. You say yes, and I build it.
+4. You get the files and the same list, checked point by point. The second half is due when the work is finished.
+
+One round of changes is included. If I cannot make what you need, I tell you at once and give the first half back.
+
+Not included: remote help on your computer, long projects, links to a bank, and advice about health, law, tax or investing.
+
+About our tools: I build files with my own software, which was made with AI help, and I check every file against your list before you get it. If you want work without any AI, tell me first.</pre></section><section><header><strong>Question to the buyer</strong><button type="button">Copy</button></header><pre>What should the file do for you? Two or three sentences are enough.</pre></section>
+<script>document.addEventListener('click',function(e){var b=e.target;if(b.tagName!=='BUTTON')return;var t=b.closest('section').querySelector('pre').textContent;
+function ok(){b.textContent='Copied';b.className='done'}
+function old(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();var y=document.execCommand('copy');a.remove();if(y)ok();else b.textContent='Mark the text'}
+if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,old);else old()});</script></body></html>
