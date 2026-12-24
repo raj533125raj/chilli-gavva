@@ -204,7 +204,7 @@ def description(edition):
     ed, (base, kind) = words_of(edition), split(edition)
     extra = f"{len(ed['pages'])} extra pages are made only for {ed['short_who']}. {HIGHLIGHTS[base]} "
     drawn = [title for _group, title, *_ in planner_drawn.EXTRA[base]]
-    extra += f"Some of them are drawings to colour or to write into: {', '.join(drawn[:-1])} and {drawn[-1]}. "
+    extra += f"There are drawings to colour or to write into, too: {', '.join(drawn[:-1])} and {drawn[-1]}. "
     if kind == "undated":
         return (f"{PROBLEM[base]} This undated planner is made for {ed['who']}. Start on any day and in any year: "
                 f"every day has its own page with day and month printed, and you circle the weekday. {extra}"
@@ -259,26 +259,47 @@ def build(folder, spec):
     return files, steps(edition) + ["The two files with ink-saving in the name have no day pages; use them when you want a thin book."]
 
 
+def two_pages(front, back, height):
+    """Two real pages as one picture: the second one looks out behind the first, nothing is drawn by hand."""
+    from PIL import Image, ImageFilter
+    step = round(front.width * .42)
+    picture = Image.new("RGBA", (front.width + step, height), (0, 0, 0, 0))
+    picture.paste(back.convert("RGBA"), (step, 0))
+    shade = Image.new("L", picture.size, 0)
+    shade.paste(105, (0, height - front.height, front.width + 5, height))
+    shade = shade.filter(ImageFilter.GaussianBlur(9))
+    dark = Image.composite(Image.new("RGBA", picture.size, (20, 30, 35, 255)), picture, shade)
+    dark.putalpha(picture.split()[3])                                                 # the shadow falls on the page behind only
+    dark.paste(front.convert("RGBA"), (0, height - front.height))
+    return dark
+
+
 def pictures(folder, spec, edition):
     """The shop pictures: real pages of the A4 file, the ones a buyer wants to see. Same names as mockups.write_mockups."""
     import mockups
     pdf = os.path.join(folder, next(n for n in sorted(os.listdir(folder)) if n.endswith("-A4.pdf") and "ink-saving" not in n))
     year, info = year_of(edition), mockups.product_info(folder, spec)
     ed, kind = words_of(edition), split(edition)[1]
-    names = [name for _group, name in own_pages(edition)]
+    own_names = own_pages(edition)
+    names = [name for _group, name in own_names]
+    drawn = [title for _group, title, *_ in planner_drawn.EXTRA[split(edition)[0]]]
+    plain = [name for group, name in own_names[2:] if group != own_names[1][0] and name not in drawn and not re.search(r"\d", name)]
 
-    def page(key, words, bullets):
+    def page(key, words, bullets, behind=None):
         number = year.at[key]
-        return {"number": number, "title": words, "bullets": bullets, "kind": "page", "picture": lambda h: mockups.render_pdf_page(pdf, number, h)}
+        real = lambda n, h: mockups.render_pdf_page(pdf, n, h)
+        return {"number": number, "title": words, "bullets": bullets, "kind": "page",
+                "picture": (lambda h: two_pages(real(number, round(h * .87)), real(year.at[behind], round(h * .87)), h)) if behind else lambda h: real(number, h)}
 
+    week = [key for key in year.at if key.startswith("w")][1]
     if kind == "undated":
-        day = page("d1-4", "A page for every day of any year", ["Day and month are printed", "You circle the weekday", "Tabs lead to every month"])
+        day = page("d1-4", "A page for every day of any year", ["Day and month are printed", "You circle the weekday", "Tabs lead to every month"], week)
     elif kind:
-        day = page("d2027-08-02", "A page for every day of the school year", ["Real dates, August to July", "Room for times and tasks", "Tabs lead to every month"])
+        day = page("d2027-08-02", "A page for every day of the school year", ["Real dates, August to July", "Room for times and tasks", "Tabs lead to every month"], week)
     else:
-        day = page("d2027-01-04", "A page for every day of 2027", ["Real dates, 365 day pages", "Room for times and tasks", "Tabs lead to every month"])
-    own = page("own2", f"{len(names)} extra pages for {ed['short_who']}", [names[1], names[3], names[7]])
-    example = page("example2", "Filled examples show the way", ["A month, a plan and a week", "Clearly marked as example", "Your own pages stay empty"])
+        day = page("d2027-01-04", "A page for every day of 2027", ["Real dates, 365 day pages", "Room for times and tasks", "Tabs lead to every month"], week)
+    own = page("own2", f"{len(names)} extra pages for {ed['short_who']}", [drawn[0], plain[0], drawn[1]], f"own{names.index(drawn[1]) + 1}")
+    example = page("example2", "Filled examples show the way", ["A month, a plan and a week", "Clearly marked as example", "Your own pages stay empty"], "example1")
     month = page({"": "m2027-1", "school": "m2027-8", "undated": "m2028-1"}[kind], "Every month", ["Weeks with numbers", "Room for notes below", "Tap a day to open it"])
     info["name"] = title(edition)
     info["chips"] = [f"{len(year.items)} pages", "A4, A5, US Letter, Half Letter", {"": "Dated 2027", "school": "August 2027 to July 2028", "undated": "Start any day"}[kind], "Linked tabs"]
