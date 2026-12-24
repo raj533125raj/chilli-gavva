@@ -1,5 +1,5 @@
 """V4 endless list: each new workbook has all its words, fits its headings, and its Dashboard is counted a second time here
-from the invented rows (small edition: 30 rows a tab, so it stays quick). No clock, no network."""
+from the invented rows (tabs cut to 200 rows, so it stays quick). No clock, no network."""
 import datetime as dt
 import tempfile
 import unittest
@@ -27,18 +27,29 @@ def total(rows, amount):
 def medical(t):
     left = [(r['Use Before'] - DAY).days for r in t('Purchases') if r.get('Sold Out') != 'Yes']
     bought = total(t('Purchases'), lambda r: r['Quantity'] * r['Rate'])
-    buy = 0
-    for item in t('Stock'):
-        after = sum(r['Quantity'] for r in t('Purchases') if r['Item'] == item['Item'] and r['Date'] > item['Counted On'])
-        back = sum(r['Quantity'] for r in t('Returns') if r['Item'] == item['Item'] and r['Date'] > item['Counted On'])
-        buy += item['Counted'] + after - back <= item['Buy Again At']
     return {'Sales this month': month(t('Day Book'), 'Date', lambda r: r['Cash Sales'] + r['UPI Sales'] + (r['Card Sales'] or 0)),
-            'Batches that end in 90 days': sum(0 < d <= 90 for d in left), 'Last day is over: take off the shelf': sum(d <= 0 for d in left), 'Items to buy now': buy,
+            'Batches that end in 90 days': sum(0 < d <= 90 for d in left), 'Last day is over: take off the shelf': sum(d <= 0 for d in left), 'Items to buy now': to_buy(t('Stock'), 'Item', t('Purchases'), t('Returns')),
             'Still to pay to suppliers': total(t('Suppliers'), 'Old Balance') + bought - total(t('Payments'), 'Amount') - total(t('Returns'), 'Taken Off'),
             'Money to come for returns': total(t('Returns'), 'Money Expected') - total(t('Returns'), 'Taken Off')}
 
 
-COUNT_AGAIN = {'medical': medical}
+def to_buy(items, name, bought, used):
+    """Items at or under their mark: counted, plus what came, minus what went after that day."""
+    found = 0
+    for item in items:
+        after = lambda rows: sum(r['Quantity'] for r in rows if r[name] == item[name] and r['Date'] > item['Counted On'])  # noqa: E731
+        found += item['Counted'] + after(bought) - after(used) <= item['Buy Again At']
+    return found
+
+
+def mobile(t):
+    open_ = [r for r in t('Repairs') if r['Status'] not in ('Ready', 'Given back', 'Not repaired')]
+    return {'Phones to repair': len(open_), 'Promised day is over': sum(r['Promised On'] < DAY for r in open_), 'Ready, not fetched yet': sum(r['Status'] == 'Ready' for r in t('Repairs')),
+            'Received this month': month(t('Repairs'), 'Date', 'Advance') + month(t('Payments'), 'Date', 'Amount'),
+            'Still to come': total(t('Repairs'), 'Price') - total(t('Repairs'), 'Advance') - total(t('Payments'), 'Amount'), 'Parts to buy now': to_buy(t('Parts'), 'Part', t('Purchases'), t('Parts Used'))}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
@@ -50,7 +61,9 @@ class IndiaMore(unittest.TestCase):
         self.assertEqual(sorted(COUNT_AGAIN), sorted(india_more.KEYS))
         with tempfile.TemporaryDirectory() as temp:
             for key in india_more.KEYS:
-                book = india_books.book(key, DAY, free=True)
+                book = india_books.book(key, DAY)
+                for tab in book.tabs:
+                    tab.rows = min(tab.rows, 200)                 # the same formulas over fewer empty rows
                 india_kit.build(book, temp, key, guide=False, csv_copies=False)
                 opened = india_kit.open_filled(Path(temp) / f'{key}.xlsx', book)
                 shown = {opened.value('Dashboard', f'{c}{r}'): opened.value('Dashboard', f'{c}{r + 1}') for r in (5, 8) for c in 'ACE'}
