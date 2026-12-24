@@ -422,3 +422,31 @@ A('external-links', 'errors', 'Find and Remove Links to Other Files', 'Choose Da
   ('Save a copy of the file first.', 'Search for the sign [ with Ctrl and F, and look in formulas.', 'Copy the values over them, or choose “Break link”.'),
   ('If the question comes back', 'A link can also hide in a name (Formulas, Name manager), in a chart or in a drop-down list.'), 'LibreOffice: Edit, Links to external files. Google Sheets uses IMPORTRANGE; delete the formula there.',
   sheet='price-list', phrase='excel external links')
+# ---- list 27
+A('line-chart', 'charts', 'Line Chart With Two Lines', 'Mark the table with its headings and choose Insert, Line chart. Every column becomes a line.', 'The first column gives the names below.',
+  '', (('Month', 't'), ('This year', 'n'), ('Last year', 'n')), [('Jan', 40, 32), ('Feb', 55, 41), ('Mar', 35, 44), ('Apr', 70, 52)],
+  ('Mark the cells with the headings.', 'Choose Insert, Line, and take the kind with dots.', 'Write a title that says what the lines show.'),
+  ('If the months became a line too', 'They are numbers, such as 1, 2, 3. Choose “Select data” and take this line out.'), 'LibreOffice: Insert, Chart, Line. Google Sheets: Insert, Chart, then “Line chart” on the right.',
+  chart=dict(kind='line', title='Orders this year and last year', categories="'Answer'!$A$2:$A$5", series=[('This year', "'Answer'!$B$2:$B$5"), ('Last year', "'Answer'!$C$2:$C$5")], data=[('Jan', 40, 32), ('Feb', 55, 41), ('Mar', 35, 44), ('Apr', 70, 52)]), tweak='line',
+  say='Lines are right for time. For things without an order, such as shops, take bars.', sheet='sales-tracker', phrase='excel line chart with multiple lines')
+A('stacked-bar-chart', 'charts', 'Stacked Bar Chart', 'Mark the table and choose Insert, Column chart, Stacked. Each column shows its parts and the whole.', 'Put the most important part at the bottom.',
+  'D2', (('Month', 't'), ('Shop', 'n'), ('Online', 'n'), ('Together', 'n', '=B{r}+C{r}')), [('Jan', 40, 20, 60), ('Feb', 35, 30, 65), ('Mar', 45, 25, 70), ('Apr', 50, 40, 90)],
+  ('Mark the months and the parts, but not the total.', 'Choose the second small picture in the menu, “Stacked”.', 'Use two to four parts. With more, nobody can read it.'),
+  ('If the columns are twice as high', 'The total was marked too and stands on top of its own parts. Take it out.'), 'LibreOffice: Insert, Chart, Column, “Stacked”. Google Sheets: chart type “Stacked column chart”.',
+  chart=dict(kind='stacked', title='Orders in the shop and online', categories="'Answer'!$A$2:$A$5", series=[('Shop', "'Answer'!$B$2:$B$5"), ('Online', "'Answer'!$C$2:$C$5")], data=[('Jan', 40, 20), ('Feb', 35, 30), ('Mar', 45, 25), ('Apr', 50, 40)]), tweak='stacked', sheet='sales-tracker', phrase='excel stacked bar chart')
+A('histogram', 'charts', 'Histogram: How Often Each Size Comes Up', 'Count the values in steps with COUNTIFS, then draw a column chart from the counts.', 'Excel 2016 or newer also has Insert, Statistic chart, Histogram.',
+  'E2', (('Points', 'n'),), [(52,), (61,), (64,), (68,), (71,), (73,), (75,), (78,), (84,), (91,)],
+  ('Choose steps that are easy to say, for example ten points.', 'Count each step with the formula.', 'Mark the steps and the counts, and insert a column chart. Set the gap between columns to almost 0.'),
+  ('If one value is counted twice', 'Two steps share a border. Use “from” with >= and “to” with < only.'), 'Google Sheets has “Histogram chart”. In LibreOffice use the counted table, as here.',
+  right=((('From', 'n'), ('Step', 't'), ('Count', 'n', '=COUNTIFS(A2:A11,">="&C{r},A2:A11,"<"&C{r}+10)')), [(50, '50-59', 1), (60, '60-69', 3), (70, '70-79', 4), (80, '80-89', 1), (90, '90-99', 1)]),
+  chart=dict(kind='column', title='How many people reached how many points', categories="'Answer'!$D$2:$D$6", series=[('People', "'Answer'!$E$2:$E$6")], data=[('50-59', 1), ('60-69', 3), ('70-79', 4), ('80-89', 1), ('90-99', 1)]), tweak='histogram', sheet='gradebook', phrase='excel histogram')
+A('center-on-page', 'printing', 'Center a Table on the Printed Page', 'Choose Page layout, Margins, Custom margins, and tick “Horizontally”.', '“Vertically” puts it into the middle from top to bottom as well.',
+  '', (('Item', 't'), ('Place', 't'), ('Pieces', 'n')), [('Oak shelf', 'Row 1', 8), ('Bracket', 'Row 1', 16), ('Lamp', 'Row 2', 3)],
+  ('Open Page layout, Margins, Custom margins.', 'Tick “Horizontally” under “Center on page”.', 'Look at the preview before you print.'),
+  ('If the table still stands to the left', 'There is something in a cell far to the right, or a print area with empty columns. Set the print area again.'), 'LibreOffice: Format, Page style, Page, Table alignment. Google Sheets: File, Print, Formatting, Alignment.',
+  tweak='center', say='The sample file has this setting. Open the print preview to see it.', sheet='price-list', phrase='excel center print area on page')
+A('header-and-footer', 'printing', 'Header and Footer on Every Page', 'Choose Insert, Header & Footer. Type your text, or use the buttons for page, date and file name.', 'You see it in the page view and on paper, not in the normal view.',
+  '', (('Code', 't'), ('What it prints', 't')), [('&P', 'the page number'), ('&N', 'the number of pages'), ('&D', 'the date of printing'), ('&F', 'the name of the file'), ('&A', 'the name of the tab')],
+  ('Choose Insert, Header & Footer, and click into the left, middle or right box.', 'Type, for example, Page &P of &N.', 'Go back with View, Normal.'),
+  ('If a & does not print', 'It starts a code. Type && for one real sign, as in “Hart && Field”.'), 'LibreOffice: Insert, Headers and footers. Google Sheets: File, Print, Headers & footers.',
+  sheet='client-list', phrase='excel print header and footer on every page')

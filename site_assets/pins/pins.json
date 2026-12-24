@@ -9300,6 +9300,30 @@
   "least": 44
  },
  {
+  "id": "ans-line-chart-1",
+  "page": "spreadsheet-help/line-chart",
+  "board": "budget",
+  "season": false,
+  "headline": "Line Chart With Two Lines",
+  "title": "Line Chart With Two Lines: short spreadsheet answer",
+  "description": "Mark the table with its headings and choose Insert, Line chart. Every column becomes a line. The first column gives the names below. Lines are right for time. For things without an order, such as shops, take bars. Mark the cells with the headings. The page has a small table and a sample file to download.",
+  "bytes": 78007,
+  "mark": "863757949efd",
+  "least": 44
+ },
+ {
+  "id": "ans-line-chart-2",
+  "page": "spreadsheet-help/line-chart",
+  "board": "budget",
+  "season": false,
+  "headline": "If the months became a line too",
+  "title": "Line Chart With Two Lines, step by step in a spreadsheet",
+  "description": "Mark the cells with the headings. Choose Insert, Line, and take the kind with dots. Write a title that says what the lines show. If the months became a line too: They are numbers, such as 1, 2, 3. Choose “Select data” and take this line out. Free answer with a sample file.",
+  "bytes": 83231,
+  "mark": "b4139dfc0c67",
+  "least": 48
+ },
+ {
   "id": "ans-uppercase-1",
   "page": "spreadsheet-help/uppercase",
   "board": "small-business",
@@ -9468,6 +9492,30 @@
   "least": 48
  },
  {
+  "id": "ans-stacked-bar-chart-1",
+  "page": "spreadsheet-help/stacked-bar-chart",
+  "board": "budget",
+  "season": false,
+  "headline": "Stacked Bar Chart",
+  "title": "Stacked Bar Chart: short spreadsheet answer",
+  "description": "Mark the table and choose Insert, Column chart, Stacked. Each column shows its parts and the whole. Put the most important part at the bottom. Mark the months and the parts, but not the total. The page has a small table and a sample file to download.",
+  "bytes": 79841,
+  "mark": "84807691b4a3",
+  "least": 48
+ },
+ {
+  "id": "ans-stacked-bar-chart-2",
+  "page": "spreadsheet-help/stacked-bar-chart",
+  "board": "budget",
+  "season": false,
+  "headline": "If the columns are twice as high",
+  "title": "Stacked Bar Chart, step by step in a spreadsheet",
+  "description": "Mark the months and the parts, but not the total. Choose the second small picture in the menu, “Stacked”. Use two to four parts. With more, nobody can read it. If the columns are twice as high: The total was marked too and stands on top of its own parts. Take it out. Free answer with a sample file.",
+  "bytes": 87006,
+  "mark": "d2a3d478e2eb",
+  "least": 44
+ },
+ {
   "id": "ans-text-before-character-1",
   "page": "spreadsheet-help/text-before-character",
   "board": "small-business",
@@ -9612,6 +9660,54 @@
   "least": 48
  },
  {
+  "id": "ans-center-on-page-1",
+  "page": "spreadsheet-help/center-on-page",
+  "board": "budget",
+  "season": false,
+  "headline": "Center a Table on the Printed Page",
+  "title": "Center a Table on the Printed Page: short spreadsheet answer",
+  "description": "Choose Page layout, Margins, Custom margins, and tick “Horizontally”. “Vertically” puts it into the middle from top to bottom as well. The sample file has this setting. Open the print preview to see it. Open Page layout, Margins, Custom margins. The page has a small table and a sample file to download.",
+  "bytes": 85143,
+  "mark": "d95563a77ec0",
+  "least": 44
+ },
+ {
+  "id": "ans-center-on-page-2",
+  "page": "spreadsheet-help/center-on-page",
+  "board": "budget",
+  "season": false,
+  "headline": "If the table still stands to the left",
+  "title": "Center a Table on the Printed Page, step by step in a spreadsheet",
+  "description": "Open Page layout, Margins, Custom margins. Tick “Horizontally” under “Center on page”. Look at the preview before you print. If the table still stands to the left: There is something in a cell far to the right, or a print area with empty columns. Set the print area again. Free answer with a sample file.",
+  "bytes": 90966,
+  "mark": "0f23c9577353",
+  "least": 48
+ },
+ {
+  "id": "ans-histogram-1",
+  "page": "spreadsheet-help/histogram",
+  "board": "budget",
+  "season": false,
+  "headline": "Histogram: How Often Each Size Comes Up",
+  "title": "Histogram: How Often Each Size Comes Up: short spreadsheet answer",
+  "description": "Count the values in steps with COUNTIFS, then draw a column chart from the counts. Choose steps that are easy to say, for example ten points. The page has a small table and a sample file to download.",
+  "bytes": 86689,
+  "mark": "d23242bb5b27",
+  "least": 44
+ },
+ {
+  "id": "ans-histogram-2",
+  "page": "spreadsheet-help/histogram",
+  "board": "budget",
+  "season": false,
+  "headline": "If one value is counted twice",
+  "title": "Histogram: How Often Each Size Comes Up, step by step in a spreadsheet",
+  "description": "Choose steps that are easy to say, for example ten points. Count each step with the formula. Mark the steps and the counts, and insert a column chart. Set the gap between columns to almost 0. If one value is counted twice: Two steps share a border. Use “from” with >= and “to” with < only. Free answer with a sample file.",
+  "bytes": 86221,
+  "mark": "3aa973464326",
+  "least": 44
+ },
+ {
   "id": "ans-text-to-number-1",
   "page": "spreadsheet-help/text-to-number",
   "board": "small-business",
@@ -9754,6 +9850,30 @@
   "bytes": 84325,
   "mark": "22021da36e55",
   "least": 48
+ },
+ {
+  "id": "ans-header-and-footer-1",
+  "page": "spreadsheet-help/header-and-footer",
+  "board": "budget",
+  "season": false,
+  "headline": "Header and Footer on Every Page",
+  "title": "Header and Footer on Every Page: short spreadsheet answer",
+  "description": "Choose Insert, Header & Footer. Type your text, or use the buttons for page, date and file name. You see it in the page view and on paper, not in the normal view. Choose Insert, Header & Footer, and click into the left, middle or right box. The page has a small table and a sample file to download.",
+  "bytes": 85351,
+  "mark": "51d807a56b66",
+  "least": 48
+ },
+ {
+  "id": "ans-header-and-footer-2",
+  "page": "spreadsheet-help/header-and-footer",
+  "board": "budget",
+  "season": false,
+  "headline": "If a & does not print",
+  "title": "Header and Footer on Every Page, step by step in a spreadsheet",
+  "description": "Choose Insert, Header & Footer, and click into the left, middle or right box. Type, for example, Page &P of &N. Go back with View, Normal. If a & does not print: It starts a code. Type && for one real sign, as in “Hart && Field”. Free answer with a sample file.",
+  "bytes": 90663,
+  "mark": "710b63a8541e",
+  "least": 44
  },
  {
   "id": "ans-leading-zeros-1",

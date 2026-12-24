@@ -313,6 +313,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel show formulas |  | /spreadsheet-help/show-formulas/ | https://www.bing.com/osjson.aspx?query=excel%20show%20formulas |
 | excel null error |  | /spreadsheet-help/null-error/ | https://www.bing.com/osjson.aspx?query=excel%20null%20error |
 | excel external links |  | /spreadsheet-help/external-links/ | https://www.bing.com/osjson.aspx?query=excel%20external%20links |
+| excel line chart with multiple lines |  | /spreadsheet-help/line-chart/ | https://www.bing.com/osjson.aspx?query=excel%20line%20chart |
+| excel stacked bar chart |  | /spreadsheet-help/stacked-bar-chart/ | https://www.bing.com/osjson.aspx?query=excel%20stacked%20bar%20chart |
+| excel center print area on page |  | /spreadsheet-help/center-on-page/ | https://www.bing.com/osjson.aspx?query=excel%20center%20on%20page%20when%20printing |
+| excel histogram |  | /spreadsheet-help/histogram/ | https://www.bing.com/osjson.aspx?query=excel%20histogram |
+| excel print header and footer on every page |  | /spreadsheet-help/header-and-footer/ | https://www.bing.com/osjson.aspx?query=excel%20print%20header |
 
 ## Kept for the endless list
 
