@@ -105,3 +105,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | workout-log.xlsx | 10.0 | 78 | 3 | right |
 | test-case-template.xlsx | 7.4 | 4 | 4 | right |
 | hourly-schedule.xlsx | 8.0 | 37 | 2 | right |
+| cash-book.xlsx | 9.6 | 71 | 3 | right |
+| issue-log.xlsx | 8.8 | 55 | 5 | right |
+| change-log.xlsx | 7.7 | 4 | 3 | right |
+| study-planner.xlsx | 8.3 | 52 | 4 | right |
+| okr-tracker.xlsx | 7.4 | 18 | 2 | right |

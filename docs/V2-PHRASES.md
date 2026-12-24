@@ -221,8 +221,13 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | club membership list template excel |  | /templates/membership-list/ | https://www.bing.com/osjson.aspx?query=membership%20list%20template%20excel |
 | weekly delivery schedule template excel |  | /templates/delivery-schedule/ | https://www.bing.com/osjson.aspx?query=delivery%20schedule%20template%20excel |
 | free workout log template excel |  | /templates/workout-log/ | https://www.bing.com/osjson.aspx?query=workout%20log%20excel%20template |
-| simple test case template excel |  | /templates/test-case-template/ | https://www.bing.com/osjson.aspx?query=test%20case%20template%20excel |
+| test case template excel |  | /templates/test-case-template/ | https://www.bing.com/osjson.aspx?query=test%20case%20template%20excel |
 | hourly schedule template excel |  | /templates/hourly-schedule/ | https://www.bing.com/osjson.aspx?query=hourly%20schedule%20template%20excel |
+| monthly cash book excel template |  | /templates/cash-book/ | https://www.bing.com/osjson.aspx?query=cash%20book%20excel%20template |
+| issue log template excel |  | /templates/issue-log/ | https://www.bing.com/osjson.aspx?query=return%20log%20template%20excel |
+| simple change log template excel |  | /templates/change-log/ | https://www.bing.com/osjson.aspx?query=return%20log%20template%20excel |
+| monthly study planner template excel |  | /templates/study-planner/ | https://www.bing.com/osjson.aspx?query=study%20planner%20excel |
+| simple okr template excel |  | /templates/okr-tracker/ | https://www.bing.com/osjson.aspx?query=okr%20template%20excel |
 
 ## Kept for the endless list
 
