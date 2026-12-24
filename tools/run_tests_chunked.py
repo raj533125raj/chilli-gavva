@@ -489,6 +489,8 @@ def run_all_chunked(
     # Real runs: one private temp folder per chunk (resolved path, so a /var -> /private/var
     # link on a Mac cannot confuse path comparisons). Removed again at the end.
     temp_root = os.path.realpath(tempfile.mkdtemp(prefix="chilli_tests_")) if real_run else None
+    if temp_root:   # V6-B: finished test packs are made once per run and shared by all files (test_cache.py)
+        run_env["CHILLI_TEST_CACHE"] = os.path.join(temp_root, "packs")
     if jobs > 1:
         log_func(f"[run_tests_chunked] Running up to {jobs} chunks side by side.")
 
