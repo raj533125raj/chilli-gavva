@@ -1,0 +1,85 @@
+"""V6-C-1: the right tests for each change."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import test_lanes as lanes  # noqa: E402
+
+
+def row(files=(), folders=(), missing=(), blind=''):
+    return {'files': list(files), 'folders': list(folders), 'missing': list(missing), 'blind': blind}
+
+
+TESTS = ['tests.test_a', 'tests.test_b', 'tests.test_c', 'tests.test_secret_guard']
+MAP = {'form': lanes.FORM, 'tests': {
+    'tests.test_a': row(['a.py', 'tests/test_a.py'], missing=['later_module']),
+    'tests.test_b': row(['b.py', 'specs/one.json', 'tests/test_b.py'], ['specs']),
+    'tests.test_c': row(['tests/test_c.py'], blind='git'),
+    'tests.test_secret_guard': row(['tests/test_secret_guard.py'])}}
+
+
+class Choice(unittest.TestCase):
+    def picked(self, *changes, tests=TESTS):
+        found, _why = lanes.lane(list(changes), MAP, tests)
+        return None if found is None else sorted(name[len('tests.test_'):] for name in found)
+
+    def test_only_tests_that_opened_the_file_the_blind_ones_and_the_guards(self):
+        self.assertEqual(self.picked(('M', 'a.py')), ['a', 'c', 'secret_guard'])
+        self.assertEqual(self.picked(('M', 'specs/one.json')), ['b', 'c', 'secret_guard'])
+        self.assertEqual(self.picked(('M', 'docs/nobody-reads-this.md')), ['c', 'secret_guard'])
+        self.assertEqual(self.picked(('M', 'tests/test_a.py')), ['a', 'c', 'secret_guard'])
+
+    def test_new_and_deleted_files(self):
+        self.assertEqual(self.picked(('A', 'specs/two.json')), ['b', 'c', 'secret_guard'])          # b lists the folder
+        self.assertEqual(self.picked(('A', 'specs/deep/two.json')), ['b', 'c', 'secret_guard'])
+        self.assertEqual(self.picked(('A', 'later_module.py')), ['a', 'c', 'secret_guard'])         # a looked for it
+        self.assertEqual(self.picked(('D', 'b.py')), ['b', 'c', 'secret_guard'])
+        self.assertEqual(self.picked(('A', 'tests/test_new.py'), tests=TESTS + ['tests.test_new']), ['c', 'new', 'secret_guard'])
+
+    def test_anything_unclear_means_all_tests(self):
+        for path in ('requirements.txt', 'tests/listing_fixtures.py', 'tools/run_tests_chunked.py', '.github/workflows/agent.yml', 'test_cache.py'):
+            self.assertIsNone(self.picked(('M', path)), path)
+        self.assertIsNone(self.picked(('T', 'a.py')))
+        for broken in (None, {}, {'form': 0, 'tests': MAP['tests']}, {'form': lanes.FORM, 'tests': {}}):
+            self.assertIsNone(lanes.lane([('M', 'a.py')], broken, TESTS)[0])
+
+    def test_the_robots_own_state_wakes_no_test(self):
+        self.assertEqual(self.picked(('M', 'agent_data.db.enc'), ('M', 'web/data/status.json')), ['c', 'secret_guard'])
+
+
+class Recorder(unittest.TestCase):
+    def test_a_real_process_and_its_child_are_written_down(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, watch, out = Path(folder).resolve() / 'repo', Path(folder).resolve() / 'watch', Path(folder).resolve() / 'touch'
+            (root / 'texts').mkdir(parents=True)
+            watch.mkdir()
+            (watch / 'sitecustomize.py').write_text(lanes.RECORDER)
+            (root / 'used.py').write_text('import os\nopen(os.path.join("texts", "one.txt")).read()\n')
+            (root / 'child.py').write_text('open("texts/two.txt").read()\n')
+            for name in ('one', 'two', 'three'):
+                (root / 'texts' / f'{name}.txt').write_text(name)
+            (root / 'main.py').write_text(
+                'import os, subprocess, sys\nimport used\ntry:\n    import not_there_yet\nexcept ImportError:\n    pass\n'
+                'os.listdir("texts")\nsubprocess.run([sys.executable, "child.py"], check=True)\n')
+            env = {'PATH': os.environ.get('PATH', ''), 'PYTHONPATH': f'{watch}{os.pathsep}{root}',
+                   'V6_TOUCH_FILE': str(out), 'V6_TOUCH_ROOT': str(root)}
+            subprocess.run([sys.executable, 'main.py'], cwd=root, env=env, check=True, timeout=30)
+            found = lanes.read_record(out)
+            self.assertEqual(found['files'],
+                             ['child.py', 'main.py', 'texts/one.txt', 'texts/two.txt', 'used.py'])
+            self.assertEqual((found['folders'], found['blind']), (['texts'], ''))
+            self.assertIn('not_there_yet', found['missing'])
+            # A child that got a clean environment is not seen: this test is then always run.
+            (root / 'main.py').write_text('import subprocess, sys\nsubprocess.run([sys.executable, "child.py"], env={}, check=True)\n')
+            subprocess.run([sys.executable, 'main.py'], cwd=root, env=env, check=True, timeout=30)
+            self.assertTrue(lanes.read_record(out)['blind'].startswith('python'))
+        self.assertTrue(lanes.read_record(Path(folder) / 'none')['blind'])
+
+
+if __name__ == '__main__':
+    unittest.main()

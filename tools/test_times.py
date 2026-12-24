@@ -22,6 +22,9 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import test_lanes  # noqa: E402
+
 LIMIT = 1500  # seconds for one file; a busy Mac may need twice the time GitHub gives
 
 # Functions whose own time is worth knowing: module -> names.
@@ -169,14 +172,14 @@ def measure(name, home, limit=LIMIT, root=ROOT, packs=None):
         (work / 'watch').mkdir()
         (work / 'tmp').mkdir()
         (work / 'home').mkdir()
-        (work / 'watch' / 'sitecustomize.py').write_text(WATCHER)
+        (work / 'watch' / 'sitecustomize.py').write_text(WATCHER + test_lanes.RECORDER)
         notes = work / 'notes.jsonl'
         here = os.path.dirname(sys.executable)
         env = {'PATH': os.pathsep.join([here, *os.environ.get('V6_TOOLS_PATH', '').split(os.pathsep), '/usr/bin', '/bin']),
                'HOME': str(work / 'home'), 'TZ': 'UTC', 'CHILLI_TEST': '1', 'GITHUB_ACTIONS': 'true', 'CI': 'true',
                'LANG': 'C.UTF-8', 'TMPDIR': os.path.realpath(work / 'tmp'), 'PYTHONDONTWRITEBYTECODE': '1',
                'PYTHONPATH': os.pathsep.join([str(work / 'watch'), str(root), str(Path(root) / 'tests')]),
-               'V6_TIMES_FILE': str(notes), 'V6_TIMES_HEAVY': json.dumps(HEAVY)}
+               'V6_TOUCH_FILE': str(work / 'touch'), 'V6_TOUCH_ROOT': str(root), 'V6_TIMES_FILE': str(notes), 'V6_TIMES_HEAVY': json.dumps(HEAVY)}
         if packs:   # as in a real test run: one folder of finished packs for all files
             env['CHILLI_TEST_CACHE'] = str(Path(packs).resolve())
         cpu, began = child_cpu(), time.monotonic()
@@ -191,6 +194,7 @@ def measure(name, home, limit=LIMIT, root=ROOT, packs=None):
         row['tests'] = int(ran.group(1)) if ran else 0
         row['red'] = sorted(set(re.findall(r'^(?:FAIL|ERROR): (.+)$', output, re.M)))[:20]
         row.update(read_notes(notes))
+        row['touched'] = test_lanes.read_record(work / 'touch')
         return row
     finally:
         shutil.rmtree(work, ignore_errors=True)
