@@ -481,8 +481,9 @@ def _build_pdf(path: Path, paper: str, norm: Dict[str, Any], pages) -> int:
     for index in range(len(pages) + 1):
         pdf.new_page()
         draw_page(pdf, norm, pages, index)
-    pdf.save(str(path), title=norm["title"])
-    return len(pages) + 1
+    import planner_kinds
+    planner_kinds.finish(pdf, path, norm["title"], FORMAT, planner_kinds.accent_style(norm["accent"]), base=norm.get("file_base", ""))
+    return len(pdf.pages)
 
 
 def render_page(norm, pages, index, height_px=700) -> "Image.Image":
@@ -514,6 +515,8 @@ def _readme(norm, pages_total) -> str:
         norm["title"], "=" * min(60, len(norm["title"])), "",
         "WHAT IS INSIDE",
         f"- {FORMAT}_a4.pdf and {FORMAT}_letter.pdf: the same {pages_total} undated pages in A4 and US Letter",
+        "- The two files with ink-saving in the name: the same pages without coloured areas",
+        "- After the planner pages: a guide, a filled example and more pages for hard days, home and people",
         "- cover.png and three preview images", "",
         "HOW TO PRINT",
         "1. Open the PDF for your paper size.",
@@ -525,9 +528,11 @@ def _readme(norm, pages_total) -> str:
 
 
 def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
+    import planner_kinds
     if not HAS_PILLOW:
         raise RuntimeError("Pillow is required for the ADHD planner previews")
     norm = normalize_spec(spec)
+    norm["file_base"] = str(spec.get("short_name") or "")
     pages = page_list(norm["edition"])
     out_path = Path(out_dir).resolve()
     temp = Path(tempfile.mkdtemp(prefix="adhd_planner_build_"))
@@ -537,7 +542,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
         for paper in PAPERS:
             name = f"{FORMAT}_{paper}.pdf"
             total = _build_pdf(temp / name, paper, norm, pages)
-            names.append(name)
+            names += [name, planner_kinds.ink_name(name, norm["file_base"])]
         daily = next(i for i, p in enumerate(pages, 1) if "Daily" in p[0] or "Brain Dump" == p[0])
         other = next(i for i, p in enumerate(pages, 1) if i > daily and p[0] != pages[daily - 1][0])
         review = next(i for i, p in enumerate(pages, 1) if "Review" in p[0] or "Grid" in p[0])
