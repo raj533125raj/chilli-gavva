@@ -5,6 +5,7 @@ kdp_rules. No people, no logos, no brand, no picture generator.
 """
 import io
 
+import ebook_covers_two
 import kdp_covers
 import kdp_pdf
 import kdp_rules
@@ -252,6 +253,7 @@ ART = {
     "family-home": ("#8ecdd6", "#173b4d", "#d9523c", _house, (("Running", 20), ("a Home", 21), ("for Busy Families", 10.8, "#9c2f1c")), "#1f4a5c"),
     "small-markets": ("#a83c2a", "#ffffff", "#2a7f8e", _tag, (("Selling", 19.4), ("at Small", 16, "#ffd98a"), ("Markets", 18)), "#f8dccf"),
 }
+ART.update(ebook_covers_two.ART)
 
 
 def _front(p, book):

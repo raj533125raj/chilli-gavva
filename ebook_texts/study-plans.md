@@ -111,7 +111,7 @@ An hour only counts if it can hold one **study block**: 50 minutes of work and 1
 Go through the week day by day and ask of every free gap:
 
 1. Is it a full hour without a break in it?
-2. Does it end before nine in the evening, or before the time when you stop understanding what you read?
+2. Is it over by nine in the evening, or by the time when you stop understanding what you read?
 3. Is there a place to sit at that time, and is it quiet enough for you?
 4. Did it exist last week as well, or is it there only when everything goes well?
 
@@ -222,7 +222,7 @@ A task may be moved once. If it is circled for the second Sunday in a row, movin
 ## May I use the empty evening for something nice?
 Yes, that is what it is for. But fill it on the day itself, not two weeks ahead. Once Thursday holds a standing dinner, it is a dinner, and you have no empty evening any more.
 
-There is one more rule for the empty places, and it is the one people break first. When a week goes well, do **not** use them to get ahead. Go outside. A plan that swallows its own reserve in the good weeks has none in week ten, and week ten is coming.
+There is one more rule for the empty places, and it is the one people break first. When a week goes well, do **not** use them to get ahead. Go outside. A plan that swallows its own reserve in the good weeks has none in week eleven, and week eleven is coming.
 ## What if the week falls apart on Tuesday?
 Then you do not redraw the week. Look at what is left of it. Tomas lost both of his Tuesday blocks in the second week, because the pipes in the flat burst and he spent the afternoon with a bucket.
 
@@ -522,7 +522,7 @@ The letters needed one more agreement. They come from real people, so names and 
 On 23 March there were no letters. Jonas did not answer in the group chat. By 26 March the others were writing about him instead of to him, which is the sign that you should act.
 
 1. **Day 1 after the date:** one friendly private message with a question that can be answered in a word. "Are the letters coming today or tomorrow?"
-2. **Day 3:** offer a smaller piece. "Two letters are enough for now. Can you send two by Friday?"
+2. **Day 3:** offer a smaller piece. "Two letters are enough for now. Can you send two by tomorrow evening?"
 3. **Day 5:** the second person takes over the task. Tell the quiet one plainly and without a sermon.
 4. **Day 7:** if the mark is at risk, tell the teacher as a group, with facts and dates only.
 
@@ -840,7 +840,7 @@ He sorted the topics of both on the first two days. The Biology chapter 9 that h
 | Statistics | 9 | 3 | 4 | 2 |
 | Biology | 11 | 4 | 4 | 3 |
 
-Five C topics in total. Each got two blocks, which used up 10 of the 28. The B topics got one each, which makes 8 more. The last 10 went to old questions and to mistakes.
+Five C topics in total. Sorting took 2 of the 28 blocks. Each C topic got two, which makes 10, and the B topics got one each, which makes 8. The last 8 went to old questions and to mistakes.
 ## The first exam is over. What now?
 This is the most dangerous afternoon of the week. You are tired, you are relieved or annoyed, and everyone on the steps wants to compare question four.
 
