@@ -8,6 +8,10 @@ import re
 
 import planner_2027
 from planner_2027_editions import EDITIONS, ORDER
+from planner_2027_groups import GROUPS_SHOP
+from planner_2027_life import LIFE_SHOP
+from planner_2027_more import SHOP
+from planner_2027_skills import SKILLS_SHOP
 
 WORD = "Daily And Weekly"
 MADE_FOR = {"everyday": "adults", "student": "students", "teacher": "teachers", "freelancer": "freelancers", "family": "families",
@@ -40,7 +44,11 @@ TAGS = {
 }
 
 
+MORE_WORDS = {**SHOP, **LIFE_SHOP, **SKILLS_SHOP, **GROUPS_SHOP}
 SHOP_NAMES = {"everyday": "Busy Adults", "wedding": "Couples Wedding", "job": "Job Seekers"}   # a shop title names its buyer
+for _key, _words in MORE_WORDS.items():                    # the further editions bring their own shop words
+    SHOP_NAMES[_key], MADE_FOR[_key], KEYS[_key] = _words["name"], _words["made_for"], _words["keys"] + ("daily",)
+    TAGS[_key], PROBLEM[_key] = _words["tags"], _words["problem"]
 
 
 SCHOOL = [f"{e}+school" for e in ("teacher", "student", "family")]          # August 2027 to July 2028, offered from April 2027
@@ -188,6 +196,7 @@ HIGHLIGHTS = {     # written by hand from the real page names; test_v1_planner_2
     "job": "Collect your wishes, your strengths and the places you would like to work. Follow every application, prepare for each interview, note what was said "
            "afterwards, and compare offers side by side before you decide.",
 }
+HIGHLIGHTS.update({key: words["more"] for key, words in MORE_WORDS.items()})
 
 
 def description(edition):

@@ -359,8 +359,11 @@ EDITIONS["job"] = {
 }
 
 ORDER = ["everyday", "student", "teacher", "freelancer", "family", "wedding", "shop", "job"]
-try:                                                       # further editions of the endless list, one dict each
-    from planner_2027_more import MORE
-    EDITIONS.update(MORE)
-except ImportError:
-    pass
+from planner_2027_groups import GROUPS  # noqa: E402  the further editions of the endless list, one dict each
+from planner_2027_life import LIFE  # noqa: E402
+from planner_2027_more import MORE  # noqa: E402
+from planner_2027_skills import SKILLS  # noqa: E402
+
+for _more in (MORE, LIFE, SKILLS, GROUPS):
+    EDITIONS.update(_more)
+    ORDER += list(_more)

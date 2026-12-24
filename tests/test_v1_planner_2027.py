@@ -166,6 +166,19 @@ class Editions(unittest.TestCase):
                 if a < b:
                     self.assertLessEqual(len(own[a] & own[b]) / min(len(own[a]), len(own[b])), .5, (a, b))
 
+    def test_no_line_looks_cut_to_the_shop_check(self):
+        """ "the 5th" at some lengths reads as a broken word there and stops the whole pack (seen in two planners)."""
+        import truth_check
+
+        def walk(x):
+            if isinstance(x, str):
+                yield x
+            elif isinstance(x, (dict, list, tuple)):
+                for y in (x.values() if isinstance(x, dict) else x):
+                    yield from walk(y)
+        bad = [(k, w) for k in EDITIONS for w in walk(EDITIONS[k]) if len(w) in truth_check.CUT_LIMITS and truth_check.looks_cut(w)]
+        self.assertEqual(bad, [])
+
     def test_words(self):
         self.assertEqual(ORDER, [n for n in ORDER if n in EDITIONS])
         for name, ed in EDITIONS.items():
