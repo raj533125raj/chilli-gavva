@@ -39,7 +39,7 @@ def say_yes(percent, db_path=None, now=None):
         return False
     start = _utc(now).replace(hour=0, minute=0, second=0, microsecond=0)
     _put({}, db_path, name='THANKS' + ''.join(secrets.choice(LETTERS) for _ in range(6)), percent=percent, state='yes',
-         start=start.isoformat(), end=(start + dt.timedelta(days=DAYS)).isoformat())
+         start=start.isoformat(), end=(start + dt.timedelta(days=DAYS, hours=12)).isoformat())     # the last day is over everywhere
     return True
 
 
