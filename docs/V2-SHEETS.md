@@ -80,3 +80,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | decision-matrix.xlsx | 7.2 | 38 | 3 | right |
 | checkbook-register.xlsx | 8.0 | 33 | 3 | right |
 | bank-reconciliation.xlsx | 6.9 | 3 | 3 | right |
+| bill-of-materials.xlsx | 9.0 | 81 | 3 | right |
+| content-calendar.xlsx | 9.0 | 68 | 4 | right |
+| employee-training-tracker.xlsx | 9.2 | 64 | 3 | right |
+| skills-matrix.xlsx | 7.3 | 28 | 3 | right |
+| applicant-tracker.xlsx | 9.2 | 59 | 3 | right |

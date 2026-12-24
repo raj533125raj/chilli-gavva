@@ -198,6 +198,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | weighted decision matrix excel template |  | /templates/decision-matrix/ | https://www.bing.com/osjson.aspx?query=weighted%20decision%20matrix%20excel |
 | checkbook register excel template |  | /templates/checkbook-register/ | https://www.bing.com/osjson.aspx?query=checkbook%20register%20excel |
 | bank reconciliation template excel |  | /templates/bank-reconciliation/ | https://www.bing.com/osjson.aspx?query=bank%20reconciliation%20template%20excel |
+| simple bill of materials template excel |  | /templates/bill-of-materials/ | https://www.bing.com/osjson.aspx?query=bill%20of%20materials%20template%20excel |
+| content calendar excel template |  | /templates/content-calendar/ | https://www.bing.com/osjson.aspx?query=content%20calendar%20excel%20template |
+| employee training tracker excel template |  | /templates/employee-training-tracker/ | https://www.bing.com/osjson.aspx?query=employee%20training%20tracker%20excel |
+| skills matrix template excel |  | /templates/skills-matrix/ | https://www.bing.com/osjson.aspx?query=skills%20matrix%20template%20excel |
+| applicant tracking spreadsheet template |  | /templates/applicant-tracker/ | https://www.bing.com/osjson.aspx?query=applicant%20tracking%20spreadsheet |
 
 ## Kept for the endless list
 
