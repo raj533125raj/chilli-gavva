@@ -80,6 +80,15 @@ const plainMoney = v => v === undefined || v === null || v === "" ? "" : (v / 10
 const nice = d => d ? day(d) : "";
 const day = d => `${DAYS[L.day(d).getDay()]} ${L.day(d).getDate()} ${MONTHS[L.day(d).getMonth()]}${d.slice(0, 4) === today().slice(0, 4) ? "" : " " + d.slice(0, 4)}`;
 const longDay = d => d ? L.day(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+const SUMS = ["total", "hours", "earned", "yearly"], isNum = f => ["money", "number"].includes(f.type) || SUMS.includes(f.type);
+function amountOf(f, row) {                                   // the number behind a field, also when it is worked out from others
+  if (f.type === "total") return L.invoice(row).total;
+  if (f.type === "hours") return L.worked(row.from, row.to, row.pause) || 0;
+  if (f.type === "earned") return Math.round((L.worked(row.from, row.to, row.pause) || 0) * ((byId("clients", row.client) || {}).rate || 0) / 60);
+  if (f.type === "yearly") return L.perYear(row.price, row.every);
+  return row[f.k] || 0;
+}
+const amountText = (f, n) => f.type === "hours" ? L.hours(n) : f.type === "number" ? String(Math.round(n * 100) / 100) : money(n);
 const fits = (rule, row) => !rule || [].concat(rule).every(o => o.v.includes(row[o.k]));
 function shown(f, row) {
   const v = row[f.k];
@@ -87,13 +96,15 @@ function shown(f, row) {
   if (f.type === "date") return nice(v);
   if (f.type === "check") return v ? "yes" : "";
   if (f.type === "ref") { const other = byId(f.list, v); return other ? String(other[listSpec(f.list).name]) : ""; }
-  if (f.type === "total") return money(L.invoice(row).total);
+  if (SUMS.includes(f.type)) return f.type === "hours" && !row.to ? "running" : amountText(f, amountOf(f, row));
+  if (f.type === "month") return v ? `${MONTHS[+v.slice(5) - 1]} ${v.slice(0, 4)}` : "";
   if (f.type === "lines") return (row[f.k] || []).map(x => x.what).filter(Boolean).join(", ");
   return v === undefined || v === null ? "" : String(v);
 }
 function sorter(f) {
   if (["money", "number"].includes(f.type)) return r => r[f.k] === "" || r[f.k] === undefined || r[f.k] === null ? -Infinity : Number(r[f.k]);
-  if (f.type === "total") return r => L.invoice(r).total;
+  if (SUMS.includes(f.type)) return r => amountOf(f, r);
+  if (f.type === "month") return r => r[f.k] || "9999";
   if (f.type === "date") return r => r[f.k] || "9999";
   if (f.type === "choice") return r => f.options.indexOf(r[f.k]);
   return r => shown(f, r).toLowerCase();
@@ -123,6 +134,7 @@ function field(f, row, inputs) {
   else if (f.type === "check") input = h("input", { id, type: "checkbox", checked: !!v });
   else if (f.type === "choice") input = h("select", { id }, (f.empty ? [""] : []).concat(f.options).map(o => h("option", { value: o }, o || "–")));
   else if (f.type === "ref") input = h("select", { id }, h("option", { value: "" }, "–"), [...list(f.list)].sort((a, b) => nameOf(f.list, a).localeCompare(nameOf(f.list, b))).map(r => h("option", { value: r.id }, nameOf(f.list, r))));
+  else if (f.type === "month") { const at = v || today().slice(0, 7), d = L.day(at + "-15"), some = Array.from({ length: 49 }, (_, i) => { const x = new Date(d.getFullYear(), d.getMonth() - 24 + i, 15, 12); return L.iso(x).slice(0, 7); }); input = h("select", { id }, some.map(x => h("option", { value: x }, shown(f, { [f.k]: x })))); input.value = at; }
   else if (f.type === "lines") input = lineEditor(id, v || [], f);
   else input = h("input", { id, type: f.type === "date" ? "date" : f.type === "time" ? "time" : "text", inputmode: ["money", "number"].includes(f.type) ? "decimal" : undefined, value: f.type === "money" ? plainMoney(v) : v ?? "", list: f.suggest ? "s-" + f.k : undefined, autocomplete: "off" });
   if (["choice", "ref"].includes(f.type)) input.value = v ?? (f.empty || f.type === "ref" ? "" : f.options[0]);
@@ -157,12 +169,12 @@ function lineEditor(id, lines, f) {
 function edit(key, row, more) {
   const spec = listSpec(key), fresh = !row;
   if (fresh && full(key)) return;
-  const start = { ...Object.fromEntries(spec.fields.filter(f => f.start !== undefined).map(f => [f.k, f.start === "today" ? today() : typeof f.start === "string" && f.start.startsWith("today+") ? L.add(today(), +f.start.slice(6)) : f.start === "next" ? L.nextNumber(list(key).filter(r => !r.example).map(r => r[f.k]), today().slice(0, 4) + "-001") : f.start])), ...(row || {}), ...(more || {}) };
+  const start = { ...Object.fromEntries(spec.fields.filter(f => f.start !== undefined).map(f => [f.k, f.start === "today" ? today() : typeof f.start === "string" && f.start.startsWith("today+") ? L.add(today(), +f.start.slice(6)) : f.start === "next" ? L.nextNumber(list(key).filter(r => key === "tables" || !r.example).map(r => r[f.k]), key === "tables" ? "Table 1" : today().slice(0, 4) + "-001") : f.start])), ...(row || {}), ...(more || {}) };
   const inputs = {}, problem = h("p", { class: "bad", role: "alert" });
   const form = h("form", { onsubmit: e => {
     e.preventDefault(); const out = {};
     for (const f of spec.fields) {
-      if (f.type === "total") continue;
+      if (SUMS.includes(f.type)) continue;
       const i = inputs[f.k]; let v;
       if (f.type === "check") v = i.checked;
       else if (f.type === "lines") { const r = i.read(); if (r.error) { problem.textContent = r.error; return; } v = r.value; }
@@ -173,7 +185,7 @@ function edit(key, row, more) {
     }
     close();
     change(fresh ? `${spec.one} saved.` : "Changed.", s => { if (fresh) s.lists[key].push({ id: uid(), ...more, ...out }); else { const r = s.lists[key].find(r => r.id === row.id); Object.assign(r, out); delete r.example; } });
-  } }, h("h2", {}, fresh ? "New: " + spec.one : spec.one), problem, h("div", { class: "fields" }, spec.fields.filter(f => f.type !== "total").map(f => field(f, start, inputs))),
+  } }, h("h2", {}, fresh ? "New: " + spec.one : spec.one), problem, h("div", { class: "fields" }, spec.fields.filter(f => !SUMS.includes(f.type)).map(f => field(f, start, inputs))),
     h("div", { class: "bar" }, h("button", { class: "main", type: "submit" }, "Save"), button("Cancel", close), !fresh && spec.copy ? button("Copy", () => { close(); const c = { ...row }; delete c.id; delete c.example; spec.fields.filter(f => f.start === "next").forEach(f => delete c[f.k]); edit(key, null, c); }) : "",
       !fresh ? button("Delete", () => remove(key, row), "danger") : ""));
   open(form);
@@ -198,13 +210,13 @@ views.table = page => {
     if (m.pick) rows = rows.filter(r => (choice.type === "ref" ? r[choice.k] === m.pick : r[choice.k] === m.pick));
     if (words.length) rows = rows.filter(r => { const all = spec.fields.map(f => shown(f, r)).join(" ").toLowerCase(); return words.every(w => all.includes(w)); });
     rows = rows.map(r => [value(r), r]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0) * (m.down ? -1 : 1)).map(x => x[1]);
-    headRow.replaceChildren(...fields.map(c => h("th", { "aria-sort": c.k === m.sort ? (m.down ? "descending" : "ascending") : undefined, class: ["money", "number", "total"].includes(c.type) ? "num" : "" }, button(c.label + (c.k === m.sort ? (m.down ? " ↓" : " ↑") : ""), () => { m.down = m.sort === c.k ? !m.down : false; m.sort = c.k; fill(); }))));
+    headRow.replaceChildren(...fields.map(c => h("th", { "aria-sort": c.k === m.sort ? (m.down ? "descending" : "ascending") : undefined, class: isNum(c) ? "num" : "" }, button(c.label + (c.k === m.sort ? (m.down ? " ↓" : " ↑") : ""), () => { m.down = m.sort === c.k ? !m.down : false; m.sort = c.k; fill(); }))));
     body.replaceChildren(...rows.slice(0, m.show).map(r => h("tr", { class: "click", onclick: e => { if (!e.target.closest("button,input")) edit(page.list, r); } }, fields.map((c, i) => {
       const words = shown(c, r), late = c.type === "date" && c.due && r[c.k] && r[c.k] < today() && !isDone(spec, r);
-      return h("td", { "data-label": c.label, class: (["money", "number", "total"].includes(c.type) ? "num" : "") + (late ? " bad" : "") }, i === 0 ? button(words || "(open)", () => edit(page.list, r), "small") : c.type === "choice" && words ? h("span", { class: "tag" }, words) : words + (late ? " · late" : ""));
+      return h("td", { "data-label": c.label, class: (isNum(c) ? "num" : "") + (late ? " bad" : "") }, i === 0 ? button(words || "(open)", () => edit(page.list, r), "small") : c.type === "choice" && words ? h("span", { class: "tag" }, words) : words + (late ? " · late" : ""));
     }))));
     const sums = fields.filter(c => c.sum);
-    foot.replaceChildren(sums.length && rows.length ? h("tr", { class: "sum" }, fields.map((c, i) => h("td", { "data-label": c.label, class: "num" }, c.sum ? money(rows.reduce((n, r) => n + (c.type === "total" ? L.invoice(r).total : r[c.k] || 0), 0)) : i === 0 ? "Total" : ""))) : "");
+    foot.replaceChildren(sums.length && rows.length ? h("tr", { class: "sum" }, fields.map((c, i) => h("td", { "data-label": c.label, class: "num" }, c.sum ? amountText(c, rows.reduce((n, r) => n + amountOf(c, r), 0)) : i === 0 ? "Total" : ""))) : "");
     count.textContent = `${rows.length} ${rows.length === 1 ? spec.one.toLowerCase() : spec.many.toLowerCase()}` + (rows.length > m.show ? `, the first ${m.show} are shown` : "");
     more.replaceChildren(...(rows.length > m.show ? [button(`Show ${Math.min(CHUNK, rows.length - m.show)} more`, () => { m.show += CHUNK; fill(); }), button("Show all", () => { m.show = 1e9; fill(); })] : []));
   };
@@ -241,20 +253,20 @@ views.today = page => {
   const now = today(), end = L.add(now, page.days || 7), out = [];
   for (const rule of page.rules) {
     const spec = listSpec(rule.list), rows = list(rule.list).filter(r => r[rule.date] && r[rule.date] <= end && !isDone(spec, r) && fits(rule.only, r)).sort((a, b) => a[rule.date] < b[rule.date] ? -1 : 1);
-    const part = (title, some, cls) => some.length ? h("div", { class: "box" }, h("h2", { class: cls }, title), some.slice(0, 40).map(r => h("div", { class: "card" }, button(nameOf(rule.list, r), () => edit(rule.list, r), "title"), h("div", { class: "muted" }, [nice(r[rule.date]), ...(rule.lines || []).map(k => shown(spec.fields.find(f => f.k === k), r))].filter(Boolean).join(" · ")))), some.length > 40 ? h("p", { class: "muted" }, `and ${some.length - 40} more`) : "") : "";
-    out.push(part(`${rule.title}: late`, rows.filter(r => r[rule.date] < now), "bad"), part(`${rule.title}: today`, rows.filter(r => r[rule.date] === now)), part(`${rule.title}: next ${page.days || 7} days`, rows.filter(r => r[rule.date] > now)));
+    const part = (title, some, cls) => some.length ? h("div", { class: "box" }, h("h2", { class: cls }, title), some.slice(0, 40).map(r => h("div", { class: "card" }, button(nameOf(rule.list, r), () => edit(rule.list, r), "title"), h("div", { class: "muted" }, [nice(r[rule.date]), ...(rule.lines || []).map(k => shown(spec.fields.find(f => f.k === k), r))].filter(Boolean).join(" · ")), rule.roll ? h("div", { class: "row noprint" }, button(rule.roll, () => change("The next date is set.", s => { const x = s.lists[rule.list].find(x => x.id === r.id); x.keep = +(x.keepOf === x[rule.date] ? x.keep : x[rule.date].slice(8)); x[rule.date] = L.nextDate(x[rule.date], x.every, x.keep); x.keepOf = x[rule.date]; delete x.example; }), "small")) : "")), some.length > 40 ? h("p", { class: "muted" }, `and ${some.length - 40} more`) : "") : "";
+    out.push(rule.soon ? "" : part(`${rule.title}: late`, rows.filter(r => r[rule.date] < now), "bad"), part(`${rule.title}: today`, rows.filter(r => r[rule.date] === now)), part(`${rule.title}: next ${page.days || 7} days`, rows.filter(r => r[rule.date] > now)));
   }
   const cards = (page.facts || []).map(f => { const spec = listSpec(f.list), rows = list(f.list).filter(r => fits(f.only, r) && (!f.month || (r[f.month] || "").slice(0, 7) === now.slice(0, 7)));
-    return h("div", {}, h("span", { class: "muted" }, f.label), h("b", {}, f.sum ? money(rows.reduce((n, r) => n + (f.sum === "total" ? L.invoice(r).total : r[f.sum] || 0), 0)) : String(rows.length)), spec ? "" : ""); });
+    return h("div", {}, h("span", { class: "muted" }, f.label), h("b", {}, f.sum ? (c => amountText(c, Math.round(rows.reduce((n, r) => n + amountOf(c, r), 0) / (f.per || 1))))(spec.fields.find(x => x.k === f.sum)) : String(rows.length)), spec ? "" : ""); });
   return h("section", {}, h("p", { class: "muted" }, day(now)), cards.length ? h("div", { class: "facts" }, cards) : "", out.some(Boolean) ? out : h("div", { class: "box" }, h("p", {}, page.calm || "Nothing is due in the next days.")),
     h("div", { class: "bar" }, (page.add || []).map((k, i) => button(`+ ${listSpec(k).one}`, () => edit(k), i ? "" : "main", i ? {} : { "data-new": "" }))));
 };
 
 views.months = page => {
   const now = today(), m = remember(page, { year: now.slice(0, 4) }), spec = listSpec(page.list), rows = list(page.list).filter(r => r[page.date] && fits(page.only, r));
-  const years = [...new Set([now.slice(0, 4), ...rows.map(r => r[page.date].slice(0, 4))])].sort(), value = (r, c) => c.sum === "count" ? 1 : c.sum === "total" ? L.invoice(r).total : c.less ? (r[c.sum] || 0) - (r[c.less] || 0) : r[c.sum] || 0;
+  const years = [...new Set([now.slice(0, 4), ...rows.map(r => r[page.date].slice(0, 4))])].sort(), of = c => spec.fields.find(f => f.k === c.sum), value = (r, c) => c.sum === "count" ? 1 : c.less ? (r[c.sum] || 0) - (r[c.less] || 0) : amountOf(of(c), r);
   const table = MONTHS.map((name, i) => { const some = rows.filter(r => r[page.date].slice(0, 7) === m.year + "-" + String(i + 1).padStart(2, "0")); return [name, page.cols.map(c => some.reduce((n, r) => n + value(r, c), 0))]; });
-  const top = Math.max(1, ...table.map(r => Math.abs(r[1][0]))), show = (c, v) => c.sum === "count" ? String(v) : money(v);
+  const top = Math.max(1, ...table.map(r => Math.abs(r[1][0]))), show = (c, v) => c.sum === "count" ? String(v) : amountText(of(c), v);
   const by = page.group && (() => { const f = spec.fields.find(f => f.k === page.group), map = new Map(); rows.filter(r => r[page.date].startsWith(m.year)).forEach(r => { const k = shown(f, r) || "(open)"; map.set(k, (map.get(k) || 0) + value(r, page.cols[0])); }); return [...map].sort((a, b) => b[1] - a[1]).slice(0, 20); })();
   return h("section", {}, h("div", { class: "bar" }, h("label", {}, "Year ", h("select", { onchange: e => { m.year = e.target.value; draw(); } }, years.map(y => h("option", { selected: y === m.year }, y))))),
     h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Month"), page.cols.map(c => h("th", { class: "num" }, c.label)), h("th", {}, h("span", { class: "sr" }, "Bar")))), h("tbody", {}, table.map(r => h("tr", {}, h("td", {}, r[0]), r[1].map((v, i) => h("td", { class: "num" }, v ? show(page.cols[i], v) : "")), h("td", {}, h("div", { class: "meter", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(0, r[1][0]) / top * 100}%` }))))), h("tr", { class: "sum" }, h("td", {}, "Year"), page.cols.map((c, i) => h("td", { class: "num" }, show(c, table.reduce((n, r) => n + r[1][i], 0)))), h("td", {}))))),
@@ -277,14 +289,90 @@ views.week = page => {
     h("div", { class: "week" }, days.map(d => col(d, day(d))), col("", "No day yet")));
 };
 
+const few = (marks, n) => marks.filter(n).map(x => `${x} ${n(x)}`).join(" · ");
 views.grid = page => {
-  const now = today(), m = remember(page, { month: now.slice(0, 7) }), rows = list(page.list), marks = page.marks || ["✓"], count = new Date(+m.month.slice(0, 4), +m.month.slice(5), 0).getDate(), days = Array.from({ length: count }, (_, i) => m.month + "-" + String(i + 1).padStart(2, "0"));
+  const now = today(), m = remember(page, { month: now.slice(0, 7) }), pick = page.pick && listSpec(page.list).fields.find(f => f.k === page.pick), rows = list(page.list).filter(r => !pick || !m.pick || r[pick.k] === m.pick).sort((a, b) => page.pick ? nameOf(page.list, a).localeCompare(nameOf(page.list, b)) : 0), marks = page.marks || ["✓"], count = new Date(+m.month.slice(0, 4), +m.month.slice(5), 0).getDate(), days = Array.from({ length: count }, (_, i) => m.month + "-" + String(i + 1).padStart(2, "0"));
   const step = n => { const d = L.day(m.month + "-15"); d.setMonth(d.getMonth() + n); m.month = L.iso(d).slice(0, 7); draw(); };
   const tick = (id, d) => { focusNext = id + d; change("Changed.", s => { const t = (s.ticks[page.list] ??= {})[id] ??= {}, next = marks[marks.indexOf(t[d]) + 1]; if (next) t[d] = next; else delete t[d]; }, true); };
-  return h("section", {}, h("div", { class: "bar" }, button("← Month", () => step(-1)), h("b", {}, `${MONTHS[+m.month.slice(5) - 1]} ${m.month.slice(0, 4)}`), button("Month →", () => step(1)), button(`+ ${listSpec(page.list).one}`, () => edit(page.list), "main", { "data-new": "" })),
+  return h("section", {}, h("div", { class: "bar" }, button("← Month", () => step(-1)), h("b", {}, `${MONTHS[+m.month.slice(5) - 1]} ${m.month.slice(0, 4)}`), button("Month →", () => step(1)), button(`+ ${listSpec(page.list).one}`, () => edit(page.list), "main", { "data-new": "" }),
+      pick ? h("select", { "aria-label": pick.label, onchange: e => { m.pick = e.target.value; draw(); } }, h("option", { value: "" }, pick.label + ": all"), list(pick.list).map(r => h("option", { value: r.id, selected: r.id === m.pick }, nameOf(pick.list, r)))) : "",
+      page.all && rows.length && m.month === now.slice(0, 7) ? button(page.all, () => change("Today is filled in. Change the ones who are not here.", s => { const t = s.ticks[page.list] ??= {}; rows.forEach(r => { (t[r.id] ??= {})[now] ??= marks[0]; }); })) : ""),
     page.legend ? h("p", { class: "muted" }, page.legend) : "",
-    rows.length ? h("div", { class: "scroll" }, h("table", { class: "grid" }, h("thead", {}, h("tr", {}, h("th", {}, listSpec(page.list).one), h("th", {}, "Month"), page.streak ? h("th", {}, "In a row") : "", days.map(d => h("th", { class: d === now ? "now" : "" }, DAYS[L.day(d).getDay()][0], h("br"), String(+d.slice(8)))))),
-      h("tbody", {}, rows.map(r => { const t = (state.ticks[page.list] || {})[r.id] || {}; return h("tr", {}, h("td", {}, button(nameOf(page.list, r), () => edit(page.list, r), "title small", { style: "width:auto;justify-content:flex-start;background:none;color:inherit" })), h("td", {}, marks.length > 1 ? marks.map(x => `${x} ${days.filter(d => t[d] === x).length}`).join("  ") : `${days.filter(d => t[d]).length}${r.goal ? " of " + r.goal * Math.round(count / 7) : ""}`), page.streak ? h("td", {}, String(L.streak(t, now))) : "", days.map(d => h("td", { class: d === now ? "now" : "" }, button(t[d] || "", () => tick(r.id, d), "", { "aria-pressed": t[d] ? "true" : "false", "aria-label": `${nameOf(page.list, r)}, ${day(d)}${t[d] ? ": " + t[d] : ""}`, "data-key": r.id + d })))); })))) : h("div", { class: "box" }, h("p", {}, page.empty || "Nothing here yet.")));
+    rows.length ? h("div", { class: "scroll" }, h("table", { class: "grid" }, h("thead", {}, h("tr", {}, h("th", {}, listSpec(page.list).one), h("th", {}, "Month"), page.streak ? h("th", {}, "In a row") : "", page.year ? h("th", {}, "Year") : "", days.map(d => h("th", { class: d === now ? "now" : "" }, DAYS[L.day(d).getDay()][0], h("br"), String(+d.slice(8)))))),
+      h("tbody", {}, rows.map(r => { const t = (state.ticks[page.list] || {})[r.id] || {}; return h("tr", {}, h("td", {}, button(nameOf(page.list, r), () => edit(page.list, r), "title small", { style: "width:auto;justify-content:flex-start;background:none;color:inherit" })), h("td", { class: "nb" }, marks.length > 1 ? few(marks, x => days.filter(d => t[d] === x).length) : `${days.filter(d => t[d]).length}${r.goal ? " of " + r.goal * Math.round(count / 7) : ""}`), page.streak ? h("td", {}, String(L.streak(t, now))) : "", page.year ? h("td", { class: "nb" }, few(marks.slice(1), x => Object.keys(t).filter(d => d.startsWith(m.month.slice(0, 4)) && t[d] === x).length)) : "", days.map(d => h("td", { class: d === now ? "now" : "" }, button(t[d] || "", () => tick(r.id, d), "", { "aria-pressed": t[d] ? "true" : "false", "data-m": String(marks.indexOf(t[d])), "aria-label": `${nameOf(page.list, r)}, ${day(d)}${t[d] ? ": " + t[d] : ""}`, "data-key": r.id + d })))); })))) : h("div", { class: "box" }, h("p", {}, page.empty || "Nothing here yet.")));
+};
+
+// ---- a list to tick in the shop: grouped, and things you often need come back with one press ----
+views.check = page => {
+  const spec = listSpec(page.list), by = spec.fields.find(f => f.k === page.by), m = remember(page, { shop: "" }), shop = spec.fields.find(f => f.k === page.pick), all = list(page.list);
+  const on = all.filter(r => r.on && (!m.shop || r[shop.k] === m.shop)), groups = by.options.map(o => [o, on.filter(r => (r[by.k] || by.options[by.options.length - 1]) === o)]).filter(g => g[1].length);
+  const quick = h("input", { placeholder: "Write and press Enter: milk, 2 l", "aria-label": "New on the list", "data-key": "quick", "data-search": "", list: "s-known", autocomplete: "off" }), shops = [...new Set(all.map(r => r[shop.k]).filter(Boolean))].sort();
+  const add = e => { e.preventDefault(); const [name, ...rest] = quick.value.split(","), t = name.trim(), much = rest.join(",").trim(); if (!t) return; const old = all.find(r => nameOf(page.list, r).toLowerCase() === t.toLowerCase()); if (!old && full(page.list)) return; focusNext = "quick";
+    change("On the list.", s => { if (old) { const x = s.lists[page.list].find(x => x.id === old.id); x.on = true; x.got = false; if (much) x.much = much; } else s.lists[page.list].push({ id: uid(), [spec.name]: t, much, [by.k]: by.options[by.options.length - 1], [shop.k]: m.shop, on: true, got: false }); }, true); };
+  const usual = all.filter(r => !r.on && r.often), got = on.filter(r => r.got);
+  return h("section", {}, h("form", { class: "bar noprint", onsubmit: add }, h("div", { class: "grow" }, quick, h("datalist", { id: "s-known" }, all.map(r => h("option", { value: nameOf(page.list, r) })))), h("button", { class: "main", type: "submit" }, "Put on the list"),
+      shops.length > 1 ? h("select", { "aria-label": "Shop", onchange: e => { m.shop = e.target.value; draw(); } }, h("option", { value: "" }, "All shops"), shops.map(x => h("option", { value: x, selected: x === m.shop }, x))) : "", got.length ? button(`Take ${got.length} ticked away`, () => change("Bought things are off the list. The app remembers them.", s => s.lists[page.list].forEach(r => { if (r.on && r.got && (!m.shop || r[shop.k] === m.shop)) { r.on = r.got = false; r.last = today(); } }))) : ""),
+    h("p", { class: "muted", role: "status" }, on.length ? `${on.length - got.length} of ${on.length} still to get` : "The list is empty."),
+    h("div", { class: "aisles" }, groups.map(([name, rows]) => h("div", { class: "box" }, h("h2", {}, name), rows.map(r => h("div", { class: "row pick" }, h("label", { class: r.got ? "done" : "" }, h("input", { type: "checkbox", checked: !!r.got, "data-key": "g" + r.id, onchange: () => change("Changed.", s => { const x = s.lists[page.list].find(x => x.id === r.id); x.got = !x.got; }, true) }), " ", nameOf(page.list, r), r.much ? h("span", { class: "muted" }, " · " + r.much) : ""), button("…", () => edit(page.list, r), "small noprint", { "aria-label": "Change " + nameOf(page.list, r) })))))),
+    usual.length ? h("div", { class: "box noprint" }, h("h2", {}, "Often needed"), h("div", { class: "bar", style: "margin:0" }, usual.map(r => button("+ " + nameOf(page.list, r), () => change("On the list.", s => { const x = s.lists[page.list].find(x => x.id === r.id); x.on = true; x.got = false; }, true), "small")))) : "");
+};
+
+// ---- the same rows, put together by one field, with sums: made for printing ----
+views.groups = page => {
+  const spec = listSpec(page.list), m = remember(page, { by: page.by[0] }), f = spec.fields.find(x => x.k === m.by), cols = page.cols.map(k => spec.fields.find(x => x.k === k)), rows = list(page.list).filter(r => fits(page.only, r)), map = new Map(), sums = cols.filter(c => c.sum);
+  (f.type === "ref" ? [...list(f.list)].sort((a, b) => nameOf(f.list, a).localeCompare(nameOf(f.list, b), undefined, { numeric: true })).map(r => nameOf(f.list, r)) : f.options || []).forEach(k => map.set(k, []));
+  rows.forEach(r => { const k = shown(f, r) || page.none || "Without a group"; map.set(k, [...(map.get(k) || []), r]); });
+  const line = (name, some, cls) => h("tr", { class: cls || "sum" }, cols.map((c, i) => h("td", { class: isNum(c) ? "num" : "" }, c.sum ? amountText(c, some.reduce((n, r) => n + amountOf(c, r), 0)) : i === 0 ? name : "")));
+  return h("section", {}, h("div", { class: "bar noprint" }, page.by.length > 1 ? h("label", {}, "Put together by ", h("select", { onchange: e => { m.by = e.target.value; draw(); } }, page.by.map(k => h("option", { value: k, selected: k === m.by }, spec.fields.find(x => x.k === k).label)))) : "", button("Print or save as PDF", () => print(), "main")),
+    [...map].filter(([, some]) => some.length).map(([name, some]) => h("div", { class: "box keep" }, h("h2", {}, name, " ", h("small", { class: "muted" }, `${some.length} ${some.length === 1 ? spec.one.toLowerCase() : spec.many.toLowerCase()}`)), h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, cols.map(c => h("th", { class: isNum(c) ? "num" : "" }, c.label)))),
+      h("tbody", {}, some.sort((a, b) => nameOf(page.list, a).localeCompare(nameOf(page.list, b))).map(r => h("tr", {}, cols.map((c, i) => h("td", { class: isNum(c) ? "num" : "" }, i ? shown(c, r) : button(shown(c, r) || "(open)", () => edit(page.list, r), "small"))))), sums.length ? line("Together", some) : ""))))),
+    rows.length ? sums.length ? h("div", { class: "facts" }, sums.map(c => h("div", {}, h("span", { class: "muted" }, "All: " + c.label), h("b", {}, amountText(c, rows.reduce((n, r) => n + amountOf(c, r), 0)))))) : "" : h("div", { class: "box" }, h("p", {}, "Nothing here yet."), button(`+ ${spec.one}`, () => edit(page.list), "main", { "data-new": "" })));
+};
+
+// ---- guests at tables ----
+views.seats = page => {
+  const guests = list("guests").filter(g => g.answer !== "No"), tables = [...list("tables")].sort((a, b) => nameOf("tables", a).localeCompare(nameOf("tables", b), undefined, { numeric: true })), m = remember(page, { words: "" });
+  const put = (id, table) => change(table ? `Sits at ${nameOf("tables", byId("tables", table))}.` : "Has no seat now.", s => { s.lists.guests.find(g => g.id === id).table = table; });
+  const col = (id, title, seats, note) => {
+    const some = guests.filter(g => (byId("tables", g.table) ? g.table : "") === id).sort((a, b) => (a.group || "").localeCompare(b.group || "") || nameOf("guests", a).localeCompare(nameOf("guests", b))), need = some.reduce((n, g) => n + (Number(g.people) || 1), 0), over = id && need > seats;
+    const found = some.filter(g => !m.words || nameOf("guests", g).toLowerCase().includes(m.words.toLowerCase()));
+    const el = h("section", { class: "col", "aria-label": title, ondragover: e => { e.preventDefault(); el.classList.add("over"); }, ondragleave: () => el.classList.remove("over"), ondrop: e => { e.preventDefault(); const g = byId("guests", e.dataTransfer.getData("text/plain")); if (g && (g.table || "") !== id) put(g.id, id); else el.classList.remove("over"); } },
+      h("h3", {}, id ? button(title, () => edit("tables", byId("tables", id)), "title") : title), h("p", { class: over ? "bad" : "muted", style: "margin:.2rem 0" }, id ? (over ? `${need - seats} too many: ${need} for ${seats} seats` : `${need} of ${seats} seats` + (need < seats ? `, ${seats - need} free` : ", full")) : `${need} without a seat`), note ? h("p", { class: "muted", style: "margin:.2rem 0" }, note) : "",
+      found.map(g => h("article", { class: "card", draggable: "true", ondragstart: e => e.dataTransfer.setData("text/plain", g.id) }, button(nameOf("guests", g) + (Number(g.people) > 1 ? ` (${g.people})` : ""), () => edit("guests", g), "title"), [g.group, g.eats, g.answer === "Open" ? "no answer yet" : ""].filter(Boolean).map(t => h("div", { class: "muted" }, t)),
+        h("select", { class: "small noprint", "aria-label": "Table for " + nameOf("guests", g), "data-key": "t" + g.id, onchange: e => put(g.id, e.target.value) }, h("option", { value: "" }, "No seat yet"), tables.map(t => h("option", { value: t.id, selected: t.id === id }, nameOf("tables", t)))))));
+    return el;
+  };
+  const people = guests.reduce((n, g) => n + (Number(g.people) || 1), 0), seats = tables.reduce((n, t) => n + (Number(t.seats) || 0), 0);
+  return h("section", {}, h("div", { class: "bar noprint" }, button("+ Guest", () => edit("guests"), "main", { "data-new": "" }), button("+ Table", () => edit("tables")), h("div", { class: "grow" }, h("input", { type: "search", placeholder: "Search a guest", "aria-label": "Search a guest", "data-search": "", "data-key": "find", value: m.words, onchange: e => { m.words = e.target.value; draw(); } }))),
+    h("div", { class: "facts" }, h("div", {}, h("span", { class: "muted" }, "People to seat"), h("b", {}, String(people))), h("div", {}, h("span", { class: "muted" }, "Seats"), h("b", { class: seats < people ? "bad" : "" }, String(seats))), h("div", {}, h("span", { class: "muted" }, "No answer yet"), h("b", {}, String(guests.filter(g => g.answer === "Open").length)))),
+    h("div", { class: "board" }, col("", "No seat yet", 0), tables.map(t => col(t.id, nameOf("tables", t), Number(t.seats) || 0, t.note))));
+};
+
+// ---- a clock and one week of work ----
+views.clock = page => {
+  const now = today(), first = state.set.week, m = remember(page, { from: L.monday(now, first) }), rows = list("work"), open = rows.find(r => r.from && !r.to), hhmm = () => new Date().toTimeString().slice(0, 5), days = Array.from({ length: 7 }, (_, i) => L.add(m.from, i));
+  const last = rows[rows.length - 1] || {}, who = h("select", { "aria-label": "Client" }, h("option", { value: "" }, "No client"), list("clients").map(c => h("option", { value: c.id, selected: c.id === last.client }, nameOf("clients", c)))), what = h("input", { placeholder: "What are you doing?", "aria-label": "What are you doing?", list: "s-what" }), hrs = { type: "hours" };
+  const sum = some => some.reduce((n, r) => n + (r.to ? amountOf(hrs, r) : 0), 0), week = rows.filter(r => r.date >= days[0] && r.date <= days[6]);
+  return h("section", {}, h("div", { class: "box noprint" }, open ? h("div", { class: "bar", style: "margin:0" }, h("b", {}, `Running since ${open.from}`), h("span", { class: "grow" }, [open.date === now ? "" : nice(open.date), open.what, shown({ k: "client", type: "ref", list: "clients" }, open)].filter(Boolean).join(" · ")), button("Stop", () => { change("Saved. You can add a break or a note.", s => { const x = s.lists.work.find(r => r.id === open.id); x.to = hhmm(); }); edit("work", byId("work", open.id)); }, "main", { "data-new": "" }))
+      : h("form", { class: "bar", style: "margin:0", onsubmit: e => { e.preventDefault(); if (full("work")) return; change("The clock runs. You can close this page; it goes on.", s => s.lists.work.push({ id: uid(), date: now, from: hhmm(), to: "", pause: "", client: who.value, what: what.value.trim() })); } }, h("button", { class: "main", type: "submit" }, "Start"), h("div", { class: "grow" }, what, h("datalist", { id: "s-what" }, [...new Set(rows.map(r => r.what).filter(Boolean))].slice(0, 200).map(w => h("option", { value: w })))), who, button("+ Earlier work", () => edit("work"), "", { "data-new": "" }))),
+    h("div", { class: "bar" }, button("← Week", () => { m.from = L.add(m.from, -7); draw(); }), button("This week", () => { m.from = L.monday(today(), state.set.week); draw(); }), button("Week →", () => { m.from = L.add(m.from, 7); draw(); }), h("b", {}, `${day(days[0])} to ${day(days[6])}`)),
+    h("div", { class: "facts" }, h("div", {}, h("span", { class: "muted" }, "This week"), h("b", {}, L.hours(sum(week)))), state.set.goal ? h("div", {}, h("span", { class: "muted" }, `Goal ${state.set.goal}:00`), h("b", { class: sum(week) >= state.set.goal * 60 ? "good" : "" }, sum(week) >= state.set.goal * 60 ? "+" + L.hours(sum(week) - state.set.goal * 60) : L.hours(state.set.goal * 60 - sum(week)) + " to go")) : "", h("div", {}, h("span", { class: "muted" }, "Earned"), h("b", {}, money(week.reduce((n, r) => n + (r.to ? amountOf({ type: "earned" }, r) : 0), 0))))),
+    h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Day", "From, to", "Client", "What"].map(x => h("th", {}, x)), h("th", { class: "num" }, "Hours"))), h("tbody", {}, days.flatMap(d => { const some = week.filter(r => r.date === d).sort((a, b) => a.from < b.from ? -1 : 1); return [...some.map((r, i) => h("tr", {}, h("td", {}, i ? "" : day(d)), h("td", {}, button(`${r.from} to ${r.to || "…"}`, () => edit("work", r), "small"), r.pause ? h("span", { class: "muted" }, ` break ${r.pause} min`) : ""), h("td", {}, shown({ k: "client", type: "ref", list: "clients" }, r)), h("td", {}, r.what || ""), h("td", { class: "num" }, r.to ? L.hours(amountOf(hrs, r)) : "running"))), some.length !== 1 ? h("tr", { class: some.length ? "sum" : "" }, h("td", {}, some.length ? "" : day(d)), h("td", {}, some.length ? "Together" : "–"), h("td", {}), h("td", {}), h("td", { class: "num" }, some.length ? L.hours(sum(some)) : "")) : ""]; })))),
+    h("p", { class: "noprint" }, h("label", {}, "Hours I want to work in a week ", h("input", { style: "width:5rem", inputmode: "numeric", value: state.set.goal || "", "data-key": "goal", onchange: e => { const v = Math.min(120, Math.max(0, Math.round(Number(e.target.value)) || 0)); change("Changed.", s => { s.set.goal = v; }, true); } }))));
+};
+
+// ---- rent: one row for each home, one box for each month ----
+views.rent = page => {
+  const now = today(), m = remember(page, { year: now.slice(0, 4) }), homes = list("homes"), pays = list("pays").filter(p => p.kind === "Rent"), years = [...new Set([now.slice(0, 4), ...[...pays.map(p => p.month), ...homes.map(h => h.start)].map(x => (x || "").slice(0, 4)).filter(Boolean)])].sort();
+  const cell = (r, i) => { const k = m.year + "-" + String(i + 1).padStart(2, "0"), paid = pays.filter(p => p.home === r.id && p.month === k).reduce((n, p) => n + (p.amount || 0), 0), rent = (r.rent2 && r.from2 && r.from2.slice(0, 7) <= k ? r.rent2 : r.rent) || 0, live = (!r.start || r.start.slice(0, 7) <= k) && (!r.end || r.end.slice(0, 7) >= k), due = k + "-" + String(Math.min(28, Math.max(1, Number(r.day) || 1))).padStart(2, "0");
+    return { k, paid, rent, live, state: !live && !paid ? "" : paid >= rent && rent ? "paid" : paid ? "part" : due < now ? "late" : "open", left: live ? Math.max(0, rent - paid) : 0, due }; };
+  const all = homes.map(r => ({ r, cells: MONTHS.map((_, i) => cell(r, i)) })), late = all.flatMap(x => x.cells.filter(c => c.left && c.due < now)).reduce((n, c) => n + c.left, 0), got = all.flatMap(x => x.cells).reduce((n, c) => n + c.paid, 0);
+  const NAMES = { paid: "paid", part: "part", late: "late", open: "open", "": "" };
+  return h("section", {}, h("div", { class: "bar" }, h("label", {}, "Year ", h("select", { onchange: e => { m.year = e.target.value; draw(); } }, years.map(y => h("option", { selected: y === m.year }, y)))), button("+ Payment", () => edit("pays"), "main", { "data-new": "" }), button("+ Home", () => edit("homes"))),
+    h("div", { class: "facts" }, h("div", {}, h("span", { class: "muted" }, "Rent paid for " + m.year), h("b", {}, money(got) || "0")), h("div", {}, h("span", { class: "muted" }, "Open and late in " + m.year), h("b", { class: late ? "bad" : "good" }, money(late)))),
+    homes.length ? h("div", { class: "scroll" }, h("table", { class: "rent" }, h("thead", {}, h("tr", {}, h("th", {}, "Home"), h("th", { class: "num" }, "Rent"), MONTHS.map(x => h("th", {}, x)), h("th", { class: "num" }, "Paid"))), h("tbody", {}, all.map(({ r, cells }) => h("tr", {}, h("td", {}, button(nameOf("homes", r), () => edit("homes", r), "small"), h("div", { class: "muted" }, r.who || "")), h("td", { class: "num" }, money(r.rent)),
+      cells.map((c, i) => h("td", { class: c.state + (c.left && c.due < now ? " over" : "") }, c.live || c.paid ? button(NAMES[c.state], () => c.left ? edit("pays", null, { home: r.id, month: c.k, amount: c.left, kind: "Rent" }) : go("pays"), "small", { "aria-label": `${nameOf("homes", r)}, ${MONTHS[i]}: ${NAMES[c.state]}${c.left ? ", " + money(c.left) + " open" : ""}` }) : "")), h("td", { class: "num" }, money(cells.reduce((n, c) => n + c.paid, 0)))))))) : h("div", { class: "box" }, h("p", {}, "Begin with a home: its name, who lives there, the rent and the day it is due.")),
+    h("p", { class: "muted" }, "Press a box to write a payment. The rest of the month is filled in for you."));
 };
 
 // ---- invoice and quote on paper ----
@@ -390,13 +478,13 @@ function openBackup() {
 }
 function saveCsv(key) {
   const spec = listSpec(key), fields = spec.fields;
-  download(`${SPEC.key}-${key}-${today()}.csv`, "\ufeff" + [fields.map(f => f.label), ...list(key).map(r => fields.map(f => f.type === "money" ? plainMoney(r[f.k]) : f.type === "total" ? plainMoney(L.invoice(r).total) : f.type === "date" ? r[f.k] || "" : shown(f, r)))].map(r => r.map(L.csvCell).join(",")).join("\r\n"), "text/csv");
+  download(`${SPEC.key}-${key}-${today()}.csv`, "\ufeff" + [fields.map(f => f.label), ...list(key).map(r => fields.map(f => f.type === "money" ? plainMoney(r[f.k]) : f.type === "hours" ? (amountOf(f, r) / 60).toFixed(2) : SUMS.includes(f.type) ? plainMoney(amountOf(f, r)) : f.type === "date" ? r[f.k] || "" : shown(f, r)))].map(r => r.map(L.csvCell).join(",")).join("\r\n"), "text/csv");
 }
 function example() {
-  const now = today(), date = v => typeof v === "string" && /^@-?\d+$/.test(v) ? L.add(now, +v.slice(1)) : v;
+  const now = today(), date = v => typeof v === "string" && /^@-?\d+$/.test(v) ? L.add(now, +v.slice(1)) : /^@m/.test(v) ? L.iso(new Date(+now.slice(0, 4), +now.slice(5, 7) - 1 + +v.slice(2).split(":")[0], +v.split(":")[1])) : v;
   change("The example is here. You find the button to take it away at the top.", s => {
-    for (const [key, rows] of Object.entries(SPEC.example.lists)) rows.forEach((r, i) => s.lists[key].push({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, date(v)])), id: r.id || "ex-" + key + i, example: 1 }));
-    for (const [key, rows] of Object.entries(SPEC.example.ticks || {})) for (const [id, days] of Object.entries(rows)) for (const n of days) ((s.ticks[key] ??= {})[id] ??= {})[L.add(now, Array.isArray(n) ? n[0] : n)] = Array.isArray(n) ? n[1] : "✓";
+    for (const [key, rows] of Object.entries(SPEC.example.lists)) rows.forEach((r, i) => s.lists[key].push({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (listSpec(key).fields.find(f => f.k === k) || {}).type === "month" ? date(v).slice(0, 7) : date(v)])), id: r.id || "ex-" + key + i, example: 1 }));
+    for (const [key, rows] of Object.entries(SPEC.example.ticks || {})) for (const [id, days] of Object.entries(rows)) for (const n of days) if (!SPEC.example.workdays || L.day(L.add(now, Array.isArray(n) ? n[0] : n)).getDay() % 6) ((s.ticks[key] ??= {})[id] ??= {})[L.add(now, Array.isArray(n) ? n[0] : n)] = Array.isArray(n) ? n[1] : "✓";
   });
 }
 const hasExample = () => SPEC.lists.some(l => list(l.key).some(r => r.example));
@@ -429,7 +517,8 @@ function draw() {
   $("nav .in").replaceChildren(...PAGES.map(p => button(p.title, () => go(p.key), "", { "aria-current": p.key === page ? "page" : undefined })));
   const tab = $("nav [aria-current]"); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 20;
   notices();
-  $("#page").replaceChildren(h("h2", { class: "sr", tabindex: "-1" }, here.title), views[here.kind](here));
+  const view = views[here.kind](here), m = memory[here.key] || {}, when = m.month ? `, ${MONTHS[+m.month.slice(5) - 1]} ${m.month.slice(0, 4)}` : m.from ? `, week from ${longDay(m.from)}` : m.year ? ", " + m.year : "";
+  $("#page").replaceChildren(h("h2", { class: "sr" + (here.kind === "paper" ? "" : " top"), tabindex: "-1" }, here.title, h("span", { class: "only", "aria-hidden": "true" }, when + " · " + SPEC.title)), view);
   const wide = $(".grid th.now"), box = wide && wide.closest(".scroll");
   if (box && !was) box.scrollLeft = Math.max(0, wide.offsetLeft + wide.offsetWidth - box.clientWidth);
   const back = focusNext || was; focusNext = "";

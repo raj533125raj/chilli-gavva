@@ -6,6 +6,7 @@ The full pack is named only when it is really for sale.
 """
 import app_kit
 import app_shop
+import app_shop_more
 import site_extras as sx
 
 # slug on the site, topic, page title, description, what the free one holds, own words, questions
@@ -78,6 +79,8 @@ PAGES = {
              ("Can I plan several exams?", "The full app plans several exams side by side. The free edition holds one."))),
 }
 
+PAGES.update(app_shop_more.PAGES)
+
 
 def _own(key, base, model):
     page = PAGES[key]
@@ -127,6 +130,6 @@ def build_pages(ctx):
               "The free editions have a small number of entries and no end date.</p>"
               "<h2>One thing to know</h2><p>Entries live in the browser you use. Save a backup file once a week, and before you clean the browser or change to another one.</p>")
     schema = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": n, "name": r[1], "url": r[0]} for n, r in enumerate(rows, 1)]}
-    sx.write_page(ctx, "apps", "Free Offline Apps: Invoices, Budget, Study and More", "Six small apps that work in your browser without internet and without an account: invoices, budget, week, orders, job search and study.",
+    sx.write_page(ctx, "apps", "Free Offline Apps: Invoices, Budget, Study and More", "Small apps that work in your browser without internet and without an account: invoices, budget, hours, rent, study, wedding tables and more.",
                   body, [("Apps", hub)], rows[0][3], (schema,))
     return [hub] + links

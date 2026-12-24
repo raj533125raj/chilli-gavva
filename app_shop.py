@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path
 
+import app_shop_more
 import app_specs
 
 APPS = app_specs.APPS
@@ -76,11 +77,12 @@ PACKS = {
                ("Every exam with date and room", ["More than one exam", "What to bring along", "The plan follows the dates"])],
         paper=["topics", "mistakes"]),
 }
-ORDER = ["invoice-desk", "year-budget", "study-plan", "week-board", "job-board", "order-desk"]
+PACKS.update(app_shop_more.PACKS)
+ORDER = ["invoice-desk", "year-budget", "study-plan", "week-board", "job-board", "order-desk", *app_shop_more.PACKS]
 COMMON = ("It is one file that opens in the web browser of your computer. There is no account, no subscription and no internet needed, and your entries stay in your browser. "
           "Save everything as a backup file whenever you like and open it again on another computer. "
           "An example with invented names shows how it looks when it is filled, and one press takes it away. "
-          "A short printable guide in A4 and US Letter shows how to start and adds two pages to fill in by hand. "
+          "A short printable guide in A4 and US Letter shows how to start and has two sheets to fill in by hand. "
           "It is made for a computer with a current browser; a phone can show the pages, but does not always keep what you type into a file.")
 
 

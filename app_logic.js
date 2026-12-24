@@ -151,6 +151,25 @@ const Logic = (() => {
     return { plan: plan.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0), left };
   }
 
+  // Minutes of work between two times, less the break. Past midnight counts on. "" when a time is missing.
+  function worked(from, to, pause) {
+    const at = t => { const m = String(t || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; }, a = at(from), b = at(to);
+    if (a === null || b === null) return "";
+    return Math.max(0, (b < a ? b + 1440 : b) - a - (Number(pause) || 0));
+  }
+  const hours = min => Math.floor(min / 60) + ":" + pad(Math.round(min % 60));
+
+  // What comes back: how often in a year, and the next date after one. The day of the month stays (31 Jan, 28 Feb, 31 Mar).
+  const EVERY = { "Every week": [52, 0], "Every month": [12, 1], "Every 3 months": [4, 3], "Every 6 months": [2, 6], "Every year": [1, 12], "Every 2 years": [.5, 24] };
+  const perYear = (price, every) => Math.round((price || 0) * (EVERY[every] || [0])[0]);
+  function nextDate(date, every, keep) {
+    const n = (EVERY[every] || [0, 0])[1];
+    if (every === "Every week") return add(date, 7);
+    if (!n) return date;
+    const [y, m, d] = date.split("-").map(Number), first = new Date(y, m - 1 + n, 1, 12), end = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    return iso(new Date(first.getFullYear(), first.getMonth(), Math.min(keep || d, end), 12));
+  }
+
   // Read a backup file. Returns {data} or {error}.
   function backup(text, app) {
     let data;
@@ -161,6 +180,6 @@ const Logic = (() => {
     return { data };
   }
 
-  return { iso, day, add, gap, monday, cents, readDate, dateOrder, csv, csvCell, columns, bank, learn, invoice, nextNumber, streak, study, backup };
+  return { iso, day, add, gap, monday, cents, readDate, dateOrder, csv, csvCell, columns, bank, learn, invoice, nextNumber, worked, hours, perYear, nextDate, streak, study, backup };
 })();
 if (typeof module !== "undefined") module.exports = Logic;

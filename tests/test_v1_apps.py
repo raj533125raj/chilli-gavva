@@ -48,6 +48,10 @@ a.equal(p.left[0].minutes, 555);
 a.ok(L.backup("no json", "k").error); a.ok(L.backup('{"kit":1,"app":"other","lists":{}}', "k").error);
 a.ok(L.backup('{"kit":1,"app":"k","lists":{"a":[{"name":"no id"}]}}', "k").error);
 a.ok(L.backup('{"kit":1,"app":"k","lists":{"a":[{"id":"1"}]}}', "k").data);
+a.equal(L.worked("08:30", "12:00", 15), 195); a.equal(L.worked("22:00", "01:30", ""), 210); a.equal(L.worked("08:00", "", 5), ""); a.equal(L.hours(195), "3:15");
+a.equal(L.perYear(1299, "Every month"), 15588); a.equal(L.perYear(690, "Every week"), 35880); a.equal(L.perYear(9000, "Every 2 years"), 4500);
+let d = "2027-01-31", seen = []; for (let n = 0; n < 3; n++) seen.push(d = L.nextDate(d, "Every month", 31));
+a.deepEqual(seen, ["2027-02-28", "2027-03-31", "2027-04-30"]); a.equal(L.nextDate("2028-02-29", "Every year"), "2029-02-28"); a.equal(L.nextDate("2026-12-28", "Every week"), "2027-01-04");
 console.log("fine");
 """
 
@@ -92,9 +96,10 @@ class Files(unittest.TestCase):
                     self.assertIn(page.get("list") or next(iter(lists)), lists)
                     for rule in page.get("rules", []):
                         self.assertTrue({rule["date"], *rule["lines"]} <= set(lists[rule["list"]]))
-                    for name in ("date", "by", "group"):
-                        if page.get(name):
-                            self.assertIn(page[name], lists[page["list"]])
+                    for name in ("date", "by", "group", "pick", "cols"):
+                        named = page.get(name) or []
+                        for one in [named] if isinstance(named, str) else named:
+                            self.assertIn(one["sum"] if isinstance(one, dict) else one, {*lists[page["list"]], "count"})
                 for fields in lists.values():
                     for field in fields.values():
                         self.assertIn(field.get("list") or next(iter(lists)), lists)
@@ -143,6 +148,7 @@ class Pack(unittest.TestCase):
             for name in names:
                 if name.endswith(".pdf"):
                     self.assertEqual(pdf_print_check.check(os.path.join(out, folder, name)), [], name)
+            self.assertIn(shop.description("week-board"), Path(out, folder, "listing.md").read_text(encoding="utf-8"))      # no number was changed on the way
             pack = pipeline.prepare_upload(folder, out)
             self.assertEqual(sell_ready.evaluate_pack(pack)["status"], "SELLABLE")
             import zipfile

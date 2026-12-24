@@ -6,6 +6,7 @@ import os
 
 import app_kit
 import app_shop
+import app_shop_more
 import pdf_book
 from planner_pages import C, K, L, R, T
 
@@ -43,6 +44,10 @@ SHEETS = {   # paper for days without a screen; type it into the app later
     "topics": ("Cut an exam into pieces", R((3.2, T("Topics", ["Topic", "Minutes", "How hard, 1 to 3", "Done"], [3.4, 1, 1.3, .7])), (.9, K(L("Exam, date, room"), L("Bring along"))))),
     "mistakes": ("Mistakes worth keeping", R((3, T("Learn from them", ["Question", "What I wrote", "What is right"], [1.4, 1.4, 1.8])), (.8, L("Look at these again the day before")))),
 }
+
+FIRST.update(app_shop_more.FIRST)
+SHEETS.update(app_shop_more.SHEETS)
+THEME.update({key: pack["theme"] for key, pack in app_shop_more.PACKS.items()})
 
 
 def guide(path, size, key, short_name):

@@ -10,7 +10,7 @@ BASE = harness.BASE
 
 
 class Apps(harness.Site):
-    def test_hub_and_six_apps_are_real_pages_with_a_free_edition(self):
+    def test_hub_and_every_app_are_real_pages_with_a_free_edition(self):
         urls = self.build()
         hub = (self.site / 'apps' / 'index.html').read_text()
         seen = set()
@@ -45,7 +45,7 @@ class Apps(harness.Site):
         self.assertNotIn('/l/p9', (self.site / 'apps/order-tracker/index.html').read_text())
 
     def test_the_words_about_the_free_edition_are_its_real_limits(self):
-        numbers = {'five': 5, 'one': 1, 'three': 3, 'twelve': 12}
+        numbers = {'five': 5, 'one': 1, 'three': 3, 'eight': 8, 'two': 2, 'twelve': 12}
         for key, page in app_pages.PAGES.items():
             said = {numbers.get(w.lower(), int(w) if w.isdigit() else 0) for w in re.findall(r'\w+', page['free'])} - {0}
             limits = set(app_shop.APPS[key]['limits'].values())

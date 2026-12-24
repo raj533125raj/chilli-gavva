@@ -125,5 +125,8 @@ STUDY = dict(
     words=["study planner app", "exam countdown"])
 
 APPS = {spec["key"]: spec for spec in (INVOICE, BUDGET, WEEK, ORDERS, JOBS, STUDY)}
+import app_specs_more  # noqa: E402  (it uses F and _list from above)
+
+APPS.update(app_specs_more.MORE)
 for _spec in APPS.values():
     _spec.setdefault("foot", FOOT)
