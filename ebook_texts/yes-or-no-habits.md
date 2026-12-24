@@ -171,7 +171,7 @@ Then use them as patterns. Nearly all of them were made with one of four tools. 
 ## Ten minutes with the pencil
 Go back over your dots. Copy the marked questions onto a sheet, at most six, and change the words until they fit your home. No bench, no balcony, no children? Swap the object. Read each one aloud and answer it for yesterday.
 
-Have you got more than six dots? Cross out those that would be a present for somebody else's idea of you. If there are none at all, sleep on it. Tomorrow, watch for the first moment at which you mutter something. That is where your question is.
+Have you got more than six dots? Cross out those that only other people want from you. If there are none at all, sleep on it. Tomorrow, watch for the first moment at which you mutter something. That is where your question is.
 
 {notes 6: The questions I marked, in my own words}
 # Choosing two, and leaving the rest
@@ -216,9 +216,9 @@ Before a question goes onto the grid, it gets a slip of paper with five lines. T
 > What counts: no thing on the table, the fruit bowl may stay.
 > Why I want it: so that breakfast starts with bread and not with moving piles.
 
-The third line is the most important one. The **small version** is the same action, shrunk to two minutes. It counts as a full tick. You are not cheating when you use it. You invented it on a good day for precisely this evening.
+The third line is the most important one. The **small version** is the same action, shrunk to a few minutes. It counts as a full tick. You are not cheating when you use it. You invented it on a good day for precisely this evening.
 ## How small may the small version be?
-So small that refusing it would take longer. Odile's is one page of the Italian book, read aloud while standing. Viggo's is to put his keys, pass and water bottle into the bag and nothing else. The sandwich can wait for the petrol station.
+So small that refusing it would take longer. Odile's is one page of the Italian book, read aloud while standing. Viggo's is to put his keys, pass and water bottle into the bag and nothing else. He can buy a sandwich on the way.
 
 | Full version | Small version | Minutes |
 |---|---|---|
@@ -292,7 +292,7 @@ There are only three signs in this book:
 ## When exactly do I fill it in?
 On the same evening or the next morning, but at a fixed moment. Odile ticks her Italian immediately, while the book is still open. Viggo's day ends at strange times, so he has tied it to the toothbrush: brush, tick, bed. It works at 20:30 and at 1:15.
 
-If you come to the page in the morning and yesterday is still open, answer in one breath. If you do not know, it is a no. Never fill in more than one day backwards. A grid filled in on Friday for the whole week is a short story.
+If you come to the page in the morning and yesterday is still open, answer in one breath. If you do not know, it is a no. Never fill in more than one day backwards. If you fill in the whole week on Friday, half of it is guesswork.
 ## Does it have to be paper?
 No. A spreadsheet can do it, with one line per question and one column per day, and a small **y** in the cell. The formula **=COUNTIF(B2:AF2,"y")** counts the ticks from the 1st to the 31st. If you sit at the same computer every evening anyway, that is a good place.
 
@@ -362,14 +362,14 @@ Not feelings, unless you like to. Four kinds of short note are useful, and all o
 
 One word is enough. If you find yourself writing sentences, you are doing a different habit, and it is called a diary.
 ## Which decisions wait until the eighth day?
-Do not add a line in the first week. Do not make the question harder because it goes well. Do not swap one of the two for another because it goes badly. You may move the page, the pen, the clock and the basket as often as you like. The question itself has earned a fair trial, and seven days are the minimum.
+Do not add a line in the first week. Do not make the question harder because it goes well. Do not swap one of the two for another because it goes badly. You may move the page, the pen, the clock and the basket as often as you like. The question itself needs a fair trial. Seven days are the minimum, and the end of the month is a better moment to change it.
 
 There is one exception. If you notice on day two that the question cannot be answered, because you stand there every evening and argue, then it is not a bad habit but a bad sentence. Repair it at once and go on. The old ticks stay.
 ## Your first evening: twelve minutes
 Before you go to bed tonight, do both things once in the small version, even if your start is planned for Monday. It is a dress rehearsal. You will find the missing pen, the wrong shelf or the alarm problem today, when it does not count.
 
 [ ] I did both small versions once
-[ ] I know what woke up the neighbours, so to speak
+[ ] I know which object got in the way, and I have moved it
 [ ] The start day is on the sheet
 [ ] I have a free edge for notes
 
@@ -583,7 +583,7 @@ If you cannot decide between D and W, start with W. It is pleasant to do more th
 # Habits with children, or with a Ludo
 As soon as a second person can see the page, two things happen. They want a line of their own, or they begin to check yours. Both can be pleasant, and both can end in slammed doors. By the last section you will have one shared sheet with clear owners, and a sentence for the moment when somebody wants to tick for somebody else.
 ## What happened at the kitchen table on 31 January?
-Hedda had just hung up her February page. Ivy wanted one too. Sam said that he did not want one, and that was why he stayed.
+Hedda had just hung up her February page. Ivy wanted one too. Sam said that he did not want one, but he stayed at the table to listen.
 
 **Hedda:** You can each have one line. What shall I write for you, Sam? "Is your room tidy?"
 
@@ -605,7 +605,7 @@ Hedda had just hung up her February page. Ivy wanted one too. Sam said that he d
 
 **Hedda:** That is a better question than mine. Write it down.
 
-Sam's answer about the room is worth a small frame of its own. A line that somebody else has written is an order with a box behind it. Orders are sometimes necessary in a family. They belong on the list of chores, and you may talk about them there. On the grid, each person writes their own question.
+Sam's answer about the room is the most useful sentence in this talk. A line that somebody else has written is an order, even if it has a box to tick. Orders are sometimes necessary in a family. They belong on the list of chores, and you may talk about them there. On the grid, each person writes their own question.
 ## What does the shared sheet look like?
 It is one page with one line per person, and a coloured dot in front of each name. Hedda's private lines stay on her own page beside the light switch. On the family page there is only what everyone may read.
 
@@ -664,7 +664,7 @@ Odile stayed with her sister from Friday 12 March to Saturday 20 March, nine day
 > 12 to 20 March: one page of Italian, aloud, in the bathroom before breakfast.
 > Book: photocopy of nine pages, folded into the washbag.
 > Boxes: Fr Sa Su Mo Tu We Th Fr Sa
-> The weekly calls: dashes. I am sitting next to one of them.
+> The weekly calls: dashes until I am home again.
 
 She did it on six of the nine days. At home that month she did 16 of 22. Together that makes 22 of 31, her lowest month so far, and she was perfectly content with it. When she came back, the book was not a stranger.
 ## What makes a good away version?
@@ -682,7 +682,7 @@ The guitar gets a dash because it does not fit into the bus. An honest pause is 
 ## What if the visitors come to me?
 Hedda's parents-in-law came on Saturday 27 March and stayed until Saturday 3 April. Eight days, two extra people, one kitchen table. In the evenings they sat around it with cards and nuts until eleven.
 
-She considered clearing the table around them. Then she took the pen and drew a line through eight boxes in the table row, in advance, on the evening of the 26th. She wrote "Family" across it. The table had a better job that week.
+She considered clearing the table around them. Then she took the pen and drew a line through eight boxes in the table row, in advance, on the evening of the 26th: the last five in March and the first three on the new April page. She wrote "Family" across it. The table had a better job that week.
 
 What is the difference between this and giving up? The two dates. A pause has a last day, and it is written down before the first one.
 ## What if I did not plan the pause?
@@ -713,7 +713,7 @@ Make the card. Copy, photograph or tear out what you need for the away version, 
 
 And if you forget the card at home? Then use the back of a receipt. If you forget the whole habit, you have been on holiday, and that is what the holiday was for. The box marked "back" still waits.
 # How to stop a habit on purpose
-Most habits are not stopped. They fade, and the page hangs there until May with eleven ticks in February, looking at you. It is much kinder to end them. After this chapter you can take a line off your grid in five minutes, with a date and a reason, and nothing will be left over that pricks you.
+Most habits are not stopped. They fade, and the page hangs there until May with eleven ticks in February, looking at you. It is much kinder to end them. After this chapter you can take a line off your grid in five minutes, with a date and a reason, and no half-forgotten line will be left to bother you.
 ## Which reasons are good enough?
 There are three, and each of them is enough on its own.
 
@@ -734,7 +734,7 @@ Look at three months in a row, and then do a test without the box. Hedda's quest
 
 On 1 April she covered the line with a strip of paper. On 14 April she looked at her desk: a note for tomorrow on every working day, apart from one. The habit had moved out of the page and into the desk. She crossed the line out.
 
-If it had been three or four, she would have taken the strip off again. It costs nothing to go back.
+If three or four notes had been missing, she would have taken the strip off again. It costs nothing to go back.
 ## What did Viggo do about the phone?
 | Month | Ticks | Days | What he had changed |
 |---|---|---|---|
@@ -760,7 +760,7 @@ One part of it stayed, the better part. You often find that a habit you end has 
 
 Then cross the line out with a ruler. The ruler matters more than you might think. A line drawn with a ruler looks as if somebody meant it.
 ## What comes into the empty line?
-Nothing, for a week at least. After that you may look at the Later list. In May, Viggo turned his page over and found the guitar there, in his own handwriting from January. In January it had failed the test of the worst day. Now he changed the question: "Did I take the guitar off its stand and play until the timer rang, **before I ate**?" He bought no new guitar. He bought a stand.
+Nothing for a week, if you would have to think of something new. A question from the Later list that has reached its month may start at once. When Viggo turned his April page over, he found "guitar, May" there, copied month by month since January. So he began on 1 May. In January it had failed the test of the worst day. Now he changed the question: "Did I take the guitar off its stand and play until the timer rang, **before I ate**?" He bought no new guitar. He bought a stand.
 ## Is stopping something not simply giving up?
 Here are two versions of the same month, so that you can compare them.
 
@@ -781,7 +781,7 @@ Take the habit that you have had on a page, on an app or on your conscience for 
 [ ] The reason is one of the three
 [ ] I have written down what stays
 [ ] The line is crossed out with a ruler
-[ ] The space stays empty for a week
+[ ] The space stays empty for a week, or goes to a question whose month has come
 
 What if you regret it on the next day? Wait until the first of the month. If you still miss it then, it was not the third reason, and you have learned something for the price of a few empty days.
 
@@ -822,10 +822,10 @@ Ask: what would I have to do on most days so that the next step gets finished al
 > Goal: on 30 June there is a bed in the box room, and a desk, and the door shuts.
 > The habit from 1 April: "Did one thing from the box room go into the box by the front door?"
 > The sum: 91 days until the end of June. If two out of three days work, that is about 60 things.
-> She counted what was in there: far more than 60, but most of it in four big pieces.
+> She counted what was in there: far more than 60 things, and a few of them too big for any box.
 > So: small things by the box, big things as steps with a date.
 
-In April she had 21 ticks, in May 20 and in June 23. That makes 64 things: a fondue set, eleven curtain rings (counted as one), a globe with countries that no longer exist. The four big pieces were steps: the wardrobe to a cousin, the exercise bike to a neighbour, a stall at the flea market, two days of painting. The bed was in on Sunday 4 July, four days late. The door shuts.
+In April she had 21 ticks, in May 20 and in June 23. That makes 64 things: a fondue set, eleven curtain rings (counted as one), a globe with countries that no longer exist. The rest were steps with a date: the wardrobe went to a cousin, the exercise bike to a neighbour, a load of other things to a stall at the flea market, and two days were for painting. The bed was in on Sunday 4 July, four days late. The door shuts.
 
 No habit in the world would have carried away the wardrobe. And no list of steps would have got rid of the globe.
 ## What if I tick every day and the goal does not move?
@@ -848,7 +848,7 @@ Write the sentence with a date in it. Fill in how you know it is done, so that y
 [ ] I have done the sum: days, ticks, pieces
 [ ] Both pages hang side by side or lie in the same folder
 
-If the sum does not work, you have found out on the first evening. That is early. Make the goal smaller, move the date, or let go of one of the four big pieces.
+If the sum does not work, you have found out on the first evening. That is early. Make the goal smaller, move the date, or strike out one of the steps.
 # Twelve grids in a folder
 On New Year's Eve Odile takes a folder from the shelf. There are twelve pages in it, some with coffee on them. Together they weigh less than a letter, and they know more about her year than she does. When you have read this chapter you can plan twelve pages now and read them at the end in one evening.
 ## What did the three of them have at the end?
@@ -874,7 +874,7 @@ There is not a single full month among them. Look through the table again if you
 ## What can I see in twelve pages that I cannot see in one?
 Lay them on the floor in three rows of four and stand on a chair, carefully. From up there you see the grey patches.
 
-Hedda's are in July and August. The children are at home, the evenings are long, and the table is used until midnight. She had noticed this in neither month, only wondered. Next year she will draw a pause for the three weeks of the school holidays, or move the question to the morning. She has not decided yet.
+Hedda's are in July and August. The children are at home, the evenings are long, and the table is used until midnight. While it was happening she had only wondered why she was so slack. Next year she will draw a pause for three weeks of the school holidays, or move the question to the morning. She has not decided yet.
 
 Odile's grey patch is October. The lunch in Bologna was over, and the goal had been crossed out with a ruler. The habit had lost its direction for a while. In November she wrote a new sentence on a new page: at Easter she wants to tell the story of how the oven caught fire.
 
@@ -960,7 +960,7 @@ If you have to make a new question in a hurry, run through these four and take t
 > Two in a row: the small version, as early as possible.
 > Three or four: the small version, and move an object.
 > Five or more: read the slip aloud, then keep, shrink or stop.
-> Never double, never backwards, never a new sheet in the middle.
+> Never double, never more than one day backwards, never a new sheet in the middle.
 ## What do I do in the first thirty days?
 | Day | What I do | Minutes |
 |---|---|---|

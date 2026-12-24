@@ -106,7 +106,7 @@ Go back to your count. Take the jobs that happen at least once a week and that s
 
 Washing used to be the great battlefield. For Greta it ended in the wardrobe, for Femi at the moment when the machine beeped. Both were sure they had done the washing.
 ## Who takes what?
-Nobody hands out jobs. You choose in turns, youngest first, with the slips open on the table. After each round you look at the sum of minutes. That way Max, who is five, got "set out the spoons and cups" before a grown-up could decide that he was too small, and Tobi got the evening walk because he wanted headphones and an hour without questions.
+Nobody hands out jobs. You choose in turns, youngest first, with the slips open on the table. After each round you look at the sum of minutes. That way Max, who is five, got "set out the spoons and cups" before a grown-up could decide that he was too small, and Tobi got the evening walk because he wanted headphones and twenty minutes without questions.
 
 Three kinds of jobs came out of it.
 - **Fixed jobs** stay with one person for a month: Femi takes over all washing, Greta the bathroom, Tobi the evening walk with Bruno.
@@ -135,13 +135,13 @@ Agree on this beforehand, or the chart gets a policeman. Their rule: one reminde
 
 The last part is hardest for the one who has always done everything. Greta went to bed on a Wednesday with a full sink in the kitchen. In the morning it was still full, and Femi washed up before coffee without a word. Neither has forgotten it.
 ## A chart for two, or for one and a half
-Samir's chart for the twins has four slips and no weeks: Yara cat bowl, Idris shoes, and after three days they swap. Adults living alone with small children do not need a chart for themselves. They need a list of what may be left undone, which is what the next chapter is for.
+Samir's chart for the twins has two slips and no weeks: Yara cat bowl, Idris shoes, and on their next stay they swap. Adults living alone with small children do not need a chart for themselves. They need a list of what may be left undone, which is what the next chapter is for.
 
 If your chart has died, do not make a prettier one. Ask at the table: "Which line did we stop ticking first?" Repair that line and leave the others as they are. To begin, give yourselves a quarter of an hour and one battlefield: write the sentence "It is done when" for the job you argue about most.
 # One Small Job a Day in Samir's Flat
 Samir's flat has two rooms, a kitchen, a bathroom and a cat who sheds. He used to clean it on Friday from two to five, just before the twins arrived, and then he was too tired to play. Go through one week with him. What comes out of it is a seven-day plan of your own with fifteen minutes on six days and nothing on one.
 ## How do you cut a flat into six pieces?
-Do not go by rooms. Go by what gets on your nerves, and cut until a piece fits into a quarter of an hour. Samir walked round with his phone, talked into it for four minutes, and wrote down what he had said. Eleven things. Then he sorted them by one question: how many days can this wait before I am ashamed or somebody slips?
+Do not go by rooms. Go by what gets on your nerves, and cut until a piece fits into a quarter of an hour. Samir walked round with his phone, talked into it for four minutes, and wrote down what he had said. Thirteen things. Then he sorted them by one question: how many days can this wait before I am ashamed or somebody slips?
 
 | Can wait | What |
 |---|---|
@@ -165,7 +165,7 @@ Since the twins are there every second week, he has a full plan and a quiet one.
 | Saturday | bathroom again, quick | kitchen floor or oven, in turns |
 | Sunday | hall and shoes | nothing |
 
-In both columns the day off is the one that is already full. On Wednesdays the twins have football until six. Write your free day in first and defend it.
+While the twins are there, the day off is the one that is already full: on Wednesdays they have football until six. In the quiet week it is Sunday, simply because he likes a slow Sunday. Write your free day in first and defend it.
 ## The week from Monday to Sunday
 **Monday 1 February, 19:40.** Bathroom. The timer is set to fifteen minutes. He starts with the basin, then the toilet, then the floor, from top to bottom and from clean to dirty. The shower gets nothing this time. At 19:55 the timer rings, and he stops with the cloth in his hand. The mirror still has toothpaste on it. It will survive.
 
@@ -179,7 +179,7 @@ In both columns the day off is the one that is already full. On Wednesdays the t
 
 **Saturday, 9:30.** The quiet week has begun, and the oven should have had its turn. Samir slept until half past ten and then read a newspaper.
 
-**Sunday.** The oven is still brown inside. Does he do it today? In the quiet week Sunday is the free day, and he leaves it free. Monday belongs to the bathroom again. The oven will come round in a fortnight, and until then it bakes just as well.
+**Sunday.** The oven is still brown inside. Does he do it today? In the quiet week Sunday is the free day, and he leaves it free. Monday belongs to the bathroom again. The oven gets the next quiet Saturday, in a fortnight, and until then it bakes just as well.
 ## What do you need for a quarter of an hour?
 Mostly the walk to the cupboard is what eats up the time. One bucket stands in the bathroom, one in the kitchen, each with the same things.
 [ ] Two cloths, one colour for the toilet and another for the rest
@@ -193,9 +193,9 @@ Keep them high up, where children cannot reach, and read the label before you us
 
 Use the sheet in the picture as a hunting ground. Strike out what does not exist in your home, circle at most six weekly jobs, and give each one a day. Clean behind appliances every season? Samir laughed and crossed it out. In May he looked behind the fridge and put it back in.
 ## How does a family of five do it?
-Greta and Femi took the same six slots and put a name beside each. The parents have two evenings each, Tobi one, and one belongs to Lena with a grown-up. So everybody cleans once or twice a week for a quarter of an hour, and Saturday's forty minutes together handle the sheets and floors. If you have a house, repeat the slices: "upstairs bathroom" and "downstairs toilet" are two different days.
+Greta and Femi took the same six slots and put a name beside each. The parents have two evenings each, Tobi one, and one belongs to Lena with a grown-up. So everyone except Max cleans once or twice a week for a quarter of an hour, and Saturday's forty minutes together handle the sheets and floors. If you have a house, repeat the slices: "upstairs bathroom" and "downstairs toilet" are two different days.
 
-Ruth has cleaned her house on Fridays for forty years and intends to go on. Caleb asked her for one slice and got the stairs. If a way works, a book has no business there.
+Ruth has done her cleaning on Fridays for forty years and intends to go on. Caleb asked her for one slice and got the stairs. If a way works, a book has no business there.
 ## Fifteen minutes are never enough
 Then the piece is too big. "Kitchen" is a whole morning. "Stove and the tiles behind it" is a quarter of an hour. Cut it in two and give the second half to next week. After a month without cleaning, the first bathroom really does take an hour. Do it once with a friend or loud music, and start the slices after that.
 
@@ -400,7 +400,7 @@ Yara and Idris can read, but not at five past seven. They got five drawings on a
 
 Children who can tell the time want the clock and no pictures. Tobi has a single sentence on his door: "Bus 7:26". He missed it twice in January, walked for thirty-five minutes each time, and has caught it since. His parents had agreed not to drive him, and found it much harder than he did.
 ## Two grown-ups in one bathroom
-At Greta's five people share one bathroom between 6:30 and 7:30. For years they fell over each other. Then they hung a small timetable on the door: Femi 6:20, Greta 6:35, Tobi 6:50, Lena and Max from 7:05. It is only four lines long. Hair and make-up moved to a mirror in the hall.
+At Greta's five people share one bathroom between 6:20 and 7:30. For years they fell over each other. Then they hung a small timetable on the door: Femi 6:20, Greta 6:35, Tobi 6:50, Lena and Max from 7:05. It is only four lines long. Hair and make-up moved to a mirror in the hall.
 
 The jobs were divided by child and no longer by task. In the morning Femi has Max from bed to nursery, Greta has Lena, and nobody calls across the corridor, "Has he got his shoes on?" The one who has the child knows.
 ## When the twins change homes
@@ -415,7 +415,7 @@ A family meeting sounds like folded arms. So Greta and Femi do not call it that.
 1. **Look back:** one thing that worked. (2 minutes)
 2. **Look ahead:** each day, who is where, who drives. (5 minutes)
 3. **Dinners:** choose five. (3 minutes)
-4. **Jobs:** move the peg, one repair to the chart. (3 minutes)
+4. **Jobs:** who has which from tomorrow, one repair to the chart. (3 minutes)
 5. **One wish each.** (2 minutes)
 
 Together that is fifteen. The order matters. If you begin with complaints, you never reach Thursday.
@@ -450,13 +450,13 @@ There is a silence. Greta looks at Femi. Femi looks at the calendar. In earlier 
 
 **Femi:** "I cook it on Tuesday and you may have bread with it. The other four?"
 
-Pancakes, soup, noodles, baked potatoes. Femi writes. Six minutes are left.
+Pancakes, soup, noodles, baked potatoes. Femi writes. Five minutes are left.
 
-**Greta:** "The peg moves. Hall is now mine and Max's. Any trouble with a job?"
+**Greta:** "The peg moves tomorrow. Then the hall is mine and Max's. Any trouble with a job?"
 
 **Lena:** "The lunch boxes smell."
 
-**Greta:** "Then we change the sentence. Done when closed, in the fridge, and washed out with hot water the evening before. Agreed?"
+**Greta:** "Then the sentence gets two new parts. Something fresh in each, after last week's biscuits. And washed out with hot water before anything goes in. Agreed?"
 
 **Tobi:** "Wish. I want to be asked before somebody promises that I will look after Max."
 
@@ -530,7 +530,7 @@ Ask each other, month by month: what surprised us last year? Go through the bank
 
 Divided by 12, that makes 165 a month. In a spreadsheet: `=SUM(C2:C8)/12`. The money goes into its own account or its own envelope on the day after payday. When the car insurance arrives in March, it is a bill like any other and no longer a catastrophe.
 
-There is a snag in the first year. By March only 165 or 330 are in the pot, and the bill says 540. Either start with a lump sum, or ask the insurer about paying in parts for this one year. Greta and Femi put 300 in at the beginning, from what had been meant for a new sofa. The old sofa was informed.
+There is a snag in the first year. By March only 165 or 330 are in the pot, and the bill says 540. Either start with a lump sum, or ask the insurer about paying in parts for this one year. Greta and Femi put 500 in at the beginning, from what had been meant for a new sofa. That covers March and also the bills of April and May, which follow before the pot has had time to fill. The old sofa stays for another year.
 {pic bill-list: Our bill list. Each bill stands there once, with its due day and amount, and gets a tick in the column of the month when it is paid}
 
 For bills that come every month or quarter, a list like the one in the picture will do. Hang it inside the cupboard door. Two people can see at a glance whether the water has been paid, without a question that sounds like a reproach.
@@ -609,7 +609,7 @@ Part 6 looks like a joke and is used the most. "Kitchen wall: matt white, number
 
 "Remarks" is where the money is. A hose from 2009 made Caleb look at the hoses of the washing machine and the toilet. The next one would have gone at night.
 ## The year of a small house
-Write down only what comes round again in your home. Prices are Ruth's, from her own receipts.
+Write down only what comes round again in your home. Prices are Ruth's, from her own receipts and one offer for the gutters.
 
 | Month | Job | Who | Cost |
 |---|---|---|---|
@@ -726,7 +726,7 @@ This is about dishes, lifts and laundry. For anything to do with the illness its
 
 **Saturday.** The together job is dropped. All sleep until nine. One load of sheets, windows open.
 
-**Sunday 14 March.** Quarter hour with tea. Only one question: what has to be caught up on? It was three things out of the fifteen that had not been done.
+**Sunday 14 March.** Quarter hour with tea. Only one question: what has to be caught up on? It was three things out of the twelve that had been left.
 ## The envelope
 | Must happen | Can wait a week | Is cancelled |
 |---|---|---|
@@ -757,7 +757,7 @@ Samir has nobody to alternate with. His list has three names: Nadia, a neighbour
 [ ] A game or a film that is only available when someone is ill
 [ ] The list with the three names, the school's number and that of your workplace
 
-Check it when the clocks change or at some other fixed point in the year. After the bug, fill it again the same week. Femi put two rows on the shopping list on Sunday, buckets not among them.
+Check it when the clocks change or at some other fixed point in the year. After the bug, fill it again the same week. Femi wrote crackers and washing powder on the shopping list the same Sunday.
 ## Everyone is well again and the house looks like a railway station
 Do not start on Saturday morning with everything. Take the "can wait" column and work through it from top to bottom, with one thing a day, exactly as in the cleaning plan. The washing comes first because people need trousers. After five days no one could tell.
 
@@ -765,7 +765,7 @@ And say thank you, by name and for something definite. "Tobi, you were out with 
 
 If you write such an envelope this evening, allow twelve minutes and do it with a second person. Begin with the right-hand column. It is the most pleasant of the three.
 # Agnes Is Coming for Four Nights
-Visitors, a feast with fourteen people, two weeks away: each of them throws the ordinary week off its hooks. You will not need a new system for any of them. You need three short lists that can be used again, and after this chapter they will be hanging inside a cupboard.
+Visitors, a feast with fourteen people, two weeks away: each of them upsets the ordinary week. You will not need a new system for any of them. You need three short lists that can be used again, and after this chapter they will be hanging inside a cupboard.
 ## What did it look like the last time Agnes came?
 Ruth's sister Agnes and her husband Tom come once a year. Last spring Ruth cleaned for three days, cooked for four, and on the evening they left she lay down on the sofa in her coat. "It was lovely," she said. June asked why she looked like that, then.
 
@@ -805,7 +805,7 @@ Every family has at least one day in the year when everybody comes and the same 
 
 They now start three weeks beforehand with a page, and the page has four columns: dish, who brings it, cold or hot, which plate it goes on. The last one sounds petty. It prevents five people from standing in the kitchen at noon with five bowls and one oven.
 1. Write down what was on the table last year.
-2. Strike out what came back into the kitchen almost untouched. With them it was two salads and a pudding out of loyalty.
+2. Strike out what came back into the kitchen almost untouched. With them it was two salads and a pudding that was only made because it always had been.
 3. Ask everyone who comes to bring one definite thing. "Bring something" produces four potato salads. "Could you bring bread for fourteen, cut?" produces bread.
 4. Keep two hot dishes for yourselves, at most. There is one oven.
 5. Give the washing-up a time and three names before the meal begins, and nobody who cooked is among them.
@@ -828,7 +828,7 @@ The house has a list of its own. It hangs by the front door and the last person 
 For Bruno and the tomatoes there was a sheet, and Femi wrote it as though to a friendly person from another planet.
 
 > For Mrs Adler, 17 to 31 July
-> Bruno: one cup at seven, one cup at six, from the blue bin. Water always. Morning walk round the pond; he pulls when he sees swans.
+> Bruno: one cup at seven, one cup at six, from the blue bin. Water always. Three walks a day, the long one in the morning round the pond; he pulls when he sees swans.
 > Tomatoes: one can every evening, on the ground and not on the leaves.
 > Post on the hall table. Bin out on Tuesday evening.
 > If something is odd: ring Femi. If Bruno is ill: the vet's number is on the fridge, please go straight away, we pay.
@@ -991,6 +991,8 @@ Together that is a little over four hours in an ordinary week. You are spending 
 | 28 | quarter hour, one repair to the chart | 15 minutes |
 | 29 | hand over one whole job | 10 minutes |
 | 30 | walk round with tea and take down what no one reads | 10 minutes |
+
+Begin on a Monday if you can. Then the three quarter hours, on days 14, 21 and 28, all fall on a Sunday.
 
 Do not skip day 30. A sheet no one looks at makes the others invisible as well.
 ## What if only one of us joins in?

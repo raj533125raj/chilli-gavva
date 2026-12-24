@@ -7,7 +7,7 @@ By ten o'clock tonight you can have a place for every paper, a week with four sh
 
 Three people do the work with you in this book. They are invented, but their numbers add up and their mistakes are ordinary ones.
 
-**Tamsin** is 31 and has been the night receptionist of a hotel for six years. She sleeps until two in the afternoon and wants a job in daylight. **Idris** is 52. He led the late shift in a food warehouse for a long time, until it closed on 18 December. His last resume is nineteen years old and mentions a fax machine. **Jola** is 43, worked in accounts, and then looked after her father for almost two years. She wants to work from home, and she worries about the empty place in her resume.
+**Tamsin** is 31 and has been the night receptionist of a hotel for almost six years. She sleeps until two in the afternoon and wants a job in daylight. **Idris** is 52. He led the late shift in a food warehouse for a long time, until it closed on 18 December. His last resume is nineteen years old and mentions a fax machine. **Jola** is 43, worked in accounts, and then looked after her father for almost two years. She wants to work from home, and she worries about the empty place in her resume.
 
 ## What do I need on the table?
 Less than you think. Clear the plates first.
@@ -29,7 +29,7 @@ Tamsin did this on Sunday 10 January, her night off. This is her evening as it w
 | 19:20 | Wrote down every job with month and year | Half a page, two dates missing |
 | 19:50 | Looked for the missing dates in old contracts | Both dates, one surprise |
 | 20:15 | Moved the cat, twice | A cat on the printer |
-| 20:20 | Put four appointments in the calendar | A week with edges |
+| 20:20 | Put four appointments in the calendar | Four fixed times in the week |
 | 20:40 | Wrote the sentence about what she wants | One sentence |
 | 21:00 | Stopped | An evening |
 
@@ -64,7 +64,9 @@ If your days are free, do the four appointments, and then do one hour a day that
 ## What do I want, in one sentence?
 Twenty minutes, pen and pad, no computer. Finish this sentence three different ways: "I am looking for a job where I ... , at ... , for about ... a month."
 
-Tamsin's first try was "something better". Her third was: "I am looking for a job where I keep an office running, in the daytime, less than forty minutes from home, for about 2,300 a month or more." Now an ad can be wrong. Before, none of them could.
+Tamsin's first try was "something better". Her third was: "I am looking for a job where I keep an office running, in the daytime, less than forty minutes from home, for about 2,300 a month or more."
+
+With that sentence beside her she could see at once that an ad did not fit. As long as she only wanted "something better", every ad looked possible.
 
 {notes 6: My sentence, third version}
 
@@ -104,14 +106,14 @@ Now the arithmetic. Write each need in a row and give yourself points: 2 if you 
 
 | Need | Tamsin's evidence | Points |
 | Calendars of three partners | Room and event calendar of the hotel | 1 |
-| Phone and door | Six years of nothing else | 2 |
+| Phone and door | Every shift for almost six years | 2 |
 | Orders and suppliers | Orders linen and breakfast goods twice a week | 2 |
 | Travel, broken trains | Finds beds and taxis for stranded guests | 2 |
 | Minutes and spreadsheets | Night report, a simple list of room faults | 1 |
 | Drawing archive | None | 0 |
 | Total | | 8 |
 
-Eight of twelve. Our three use a simple rule: half the points or more, and no wall. A **wall** is something you cannot climb by learning quickly: a licence the ad demands, a place you cannot live in, hours that collide with your child's school. One wall and the ad goes away, even at eleven points.
+Six needs with two points each make twelve, so Tamsin has eight of twelve. Our three use a simple rule: half the points or more, and no wall. A **wall** is something you cannot climb by learning quickly: a licence the ad demands, a place you cannot live in, hours that collide with your child's school. One wall and the ad goes away, even at eleven points out of twelve.
 
 The archive is not a wall. The ad calls it welcome, and "welcome", "a plus" and "ideally" are the words of people making a wish.
 
@@ -123,7 +125,7 @@ Jola reads other ads. Hers all say remote, and it means something different in e
 
 | Question | What one ad said | What Jola wrote beside it |
 | Where may I live? | "Remote within the region" | Fine |
-| When must I be there? | "Core hours 9 to 15" | Father's appointments are at 8, so fine |
+| When must I be there? | "Core hours 9 to 15" | I like to start early, so fine |
 | How often in the office? | Not a word | Ask before Thursday |
 | Whose computer? | "Equipment is provided" | Good, mine is from 2016 |
 
@@ -193,7 +195,7 @@ Four parts, and not every line needs all of them:
 Write the line, then read it aloud and ask "says who?" If the answer is a chart, a colleague or your own memory of a certain Tuesday, it stays.
 
 ## Which jobs get space?
-The last ten years get the lines, the older ones get a row each. Idris gave the warehouse five lines as shift leader and two as picker. The bakery he drove for in the nineties became "Delivery driver, 1998 to 2003" and nothing more, though he told his daughter it was the best job he ever had.
+The last ten years get the lines, the older ones get a row each. Idris gave the warehouse five lines as shift leader and two as picker. The bakery he drove for before that became "Delivery driver, 1998 to 2003" and nothing more, though he told his daughter it was the best job he ever had.
 
 Within a job, the order follows the ad. Dunmore asked for correct stock figures first, so the line with 4.1 and 1.6 stands on top. For the next ad, from a paper wholesaler that wanted a planner of shifts, the line about the 14 people went up. That is what "fitting the resume" means. You move stones; you do not carve new ones.
 
@@ -271,7 +273,7 @@ Compare what the reader learns from each version:
 You want the reader to be left with the last question.
 
 ## And if I have been away from work?
-Lead with what you can do, and let the dates speak further down. Jola writes: "Accounts assistant with nine years in supplier invoices and bank matching, about 180 invoices a month. Ready to start at once, from home."
+Lead with what you can do, and let the dates speak further down. Jola writes: "Accounts assistant with nine years in supplier invoices and bank matching, about 180 invoices a month. Looking for a position from home, free from 1 March."
 
 There is no apology in it. The gap has its own row and later in this book its own chapter. The top of the page is not the place for it, in the same way that you would not open the door to a guest and begin with the leaking roof.
 
@@ -281,7 +283,7 @@ Last, although it stands first. You cannot write the label before you know what 
 It will then appear twice on the page, once in the summary and once under the job. That is allowed here. Say it a little differently, or shorten it above and give the years below.
 
 ## A label for you, in fifteen minutes
-Set the timer. Write the worst version first, with every empty word you know; it clears the pipe. Then work through this list.
+Set the timer. Write the worst version first, with every empty word you know, so that you can see them and strike them out. Then work through this list.
 
 [ ] Cross out each word that a colleague of yours would also use about themselves
 [ ] Write what you are in the ad's own words, as far as they are true
@@ -294,7 +296,7 @@ Set the timer. Write the worst version first, with every empty word you know; it
 > They are not lies. They are only free, and the reader knows it.
 
 ## I have three good facts. Which one?
-The one that answers line one or two of the ad. Not the one you are proudest of. Idris was proudest of the pocket guide for new pickers. Dunmore had put training fifth. For the garden centre a week later, training was first, and up went the guide: "Shift leader who trained 22 new pickers and wrote the guide they still use."
+The one that answers line one or two of the ad. Not the one you are proudest of. Idris was proudest of the pocket guide for new pickers. Dunmore had put training fifth. For the garden centre a week later, training was first, and up went the guide: "Shift leader who trained 22 new pickers and wrote the pocket guide they learned from."
 
 So the two lines change with every application. It costs four minutes once you have the sheet. Put the used ones into a list in your Resume folder with the company behind them, and by the sixth application you will be choosing instead of writing.
 
@@ -306,7 +308,7 @@ Older advice says that a resume should open with your career objective. It was u
 One warning about help. Amina was good because she asked questions and typed nothing. When a friend, a service or a program writes the lines for you, read them the next morning and strike out whatever you would not say with your own mouth. In the interview your mouth is what you will have with you.
 
 # A Cover Letter Made of Three Sentences
-A cover letter takes most people two hours, of which one hour and forty minutes are spent on the first line. We will write the middle first. At the end you hold a letter of less than two hundred words, and a frame that makes the next one a matter of forty minutes.
+A cover letter can eat a whole evening, and most of it goes on the first line. We will write the middle first. At the end you hold a letter of less than two hundred words, and a frame that makes the next one a matter of forty minutes.
 
 ## What are the three sentences?
 On a pad, not on the screen, finish these:
@@ -324,21 +326,21 @@ Jola wrote hers on Thursday 21 January for a group of seven animal practices, Li
 > I entered about 180 supplier invoices a month at Norden Tiles, and matched two bank accounts so that we could close the month on the fourth working day.
 > It would suit both of us because you send one practice's papers at a time, and I like finishing one pile before I open the next.
 
-The fact in the third line came from the ad itself. It said that each practice hands in its papers on a different weekday. Most people read over that. For somebody who has to do the work, it is the most interesting line on the page.
+The fact in the third line came from the ad itself. It said that each practice hands in its papers on a different day of the month. Most people read over that. For somebody who has to do the work, it is the most interesting line on the page.
 
 ## How do they become a letter?
 Put a hinge between them and keep your hands off the rest. This is what Jola sent.
 
 > Application as accounts assistant, supplier invoices
 > Dear Mr Okoro,
-> Seven practices, each with its own pile of supplier invoices on its own weekday: that is the work I know and would like to do for you.
+> Seven practices, each with its own pile of supplier invoices on its own day of the month: that is the work I know and would like to do for you.
 > For nine years I was an accounts assistant at Norden Tiles. I entered around 180 supplier invoices a month and matched two bank accounts, and we closed each month on the fourth working day. When a receipt was missing, I was the one who rang, and people still picked up the phone.
 > From March 2025 to November 2026 I cared for a member of my family. During that time I finished an evening course in bookkeeping. My weekdays are free again.
 > I work well from home with one pile in front of me at a time, and the monthly day in your office suits me. I could start on 1 March, and I am happy to do a small test task.
 > Kind regards,
 > Jola Wick
 
-It has around 155 words. Count yours; past two hundred, the reader begins to scroll.
+It has just under 160 words. Count yours; past two hundred, the reader begins to scroll.
 
 ## What if I do not know the name?
 Look for it for five minutes: the ad, the company's team page, the switchboard. "Good morning, I am writing to you about the accounts position. Whom may I address the letter to?" is a call of forty seconds, and nobody has ever been angry about it.
@@ -351,7 +353,7 @@ Here are four first lines our three wrote, and what became of them.
 | First try | The trouble | What went out |
 | I am writing to apply for the position advertised | They know; it is in the subject | Seven practices, each with its own pile |
 | I have always been fascinated by architecture | Not true, and it showed | You need three calendars that do not collide |
-| Due to the closure of my employer | Begins with a funeral | Correct stock figures are what I did every night |
+| Due to the closure of my employer | Begins with bad news | Correct stock figures are what I did every night |
 | I believe I am the perfect candidate | Says who? | At a hotel desk, the phone, the door and the supplier all come at once |
 
 The right-hand lines share one habit: a thing you can see is in each of them.
@@ -407,7 +409,7 @@ Tamsin's list on Friday 5 February, after four weeks of the routine:
 Six rows in four weeks. Beside Idris's 23 in one week it looks idle.
 
 ## So what came of the 23?
-By that same Friday: two automatic refusals within the hour, one refusal signed by a person, and twenty times nothing. He could not follow up, because he had written down only eleven of the names. One woman did call. She said "It's about your application", he said "Which one?", and he still turns red when he tells it.
+By that same Friday: two automatic refusals within the hour, one refusal signed by a person, one telephone call, and nineteen times nothing. He could not follow up, because he had written down only eleven of the names. The call did not help either. The woman said "It's about your application", he said "Which one?", and he still turns red when he tells it.
 
 He began the routine on Monday 1 February with a clean sheet. The 23 stayed in a file called January. He does not look at it.
 
@@ -467,7 +469,7 @@ Idris wrote to Coldharbour Paper on 4 February. The fourteen days ended on Thurs
 
 > Subject: Warehouse planner, my application of 4 February
 > Dear Ms Farrow,
-> two weeks ago I applied for the position of warehouse planner. I am still interested, above all in the change to two shifts that your advertisement mentions; I planned a late shift of 14 people for years.
+> Two weeks ago I applied for the position of warehouse planner. I am still interested, above all in the change to two shifts that your advertisement mentions; I planned a late shift of 14 people for years.
 > Can you tell me when you expect to decide? If anything is missing from my papers, I will send it the same day.
 > Kind regards,
 > Idris Bell
@@ -479,7 +481,7 @@ Write on the same day, or by noon on the next. A thank-you note has one purpose 
 
 > Subject: Thank you, and the question about the calendars
 > Dear Ms Adeyemi,
-> thank you for the talk this morning and for the walk through the model room.
+> Thank you for the talk this morning and for the walk through the model room.
 > You asked how I would handle it when two partners want the same hour. My answer was short. At the hotel I keep one rule: whoever has a guest from outside goes first, and the other one hears it from me before they see it in the calendar.
 > I would like to work with you and look forward to your news next week.
 > Kind regards,
@@ -492,7 +494,7 @@ Give them two working days beyond it. Then reply to the last e-mail in the threa
 
 > Subject: Re: Your interview at Linden Vets
 > Dear Mr Okoro,
-> in our talk on the 9th you mentioned a decision by the 16th. Is there any news yet?
+> In our talk on the 9th you mentioned a decision by the 16th. Is there any news yet?
 > I am still glad to take the position. If it needs another week, that is no trouble; I would only like to plan.
 > Kind regards,
 > Jola Wick
@@ -525,7 +527,7 @@ Hers brought an answer after two hours. The practice manager had broken a wrist,
 Tamsin had the last case. Ferris Languages answered her follow-up with an invitation, and by then she had learned that the "office assistant" would teach evening classes. She wrote: "Thank you for the invitation. I have looked at the hours again, and evenings are not possible for me, so I would like to withdraw." It felt rude for a minute and correct for the rest of the week.
 
 ## May I call instead?
-If the ad gives a number for questions, call. The best time is mid-morning, not Monday. Have the folder open and this sentence in front of you: "Good morning, my name is Idris Bell. I applied as a warehouse planner on the fourth of February. Do you have a minute, or shall I call at a better time?" Then be quiet. The silence belongs to them.
+If the ad gives a number for questions, call. The best time is mid-morning, not Monday. Have the folder open and this sentence in front of you: "Good morning, my name is Idris Bell. I applied as a warehouse planner on the fourth of February. Do you have a minute, or shall I call at a better time?" Then wait for the answer, even if it takes a few seconds.
 
 If you reach a machine, say the name, the position, your number twice and slowly, and nothing else.
 
@@ -537,7 +539,7 @@ Fifteen minutes for you: choose the oldest open row, take the first e-mail from 
 {notes 6: Which rows on my list are due this Friday?}
 
 # Six Stories for One Interview
-Interviewers ask hundreds of different questions and want to hear about a handful of things. If you have six stories ready, you have an answer to most of what comes. You will build the first one tonight and the other five by the weekend.
+Interviewers ask hundreds of different questions and want to hear about a handful of things. If you have six stories ready, you have an answer to most of what comes. You will build the first one tonight and the others on the five evenings after it.
 
 ## Why stories?
 "Are you good under pressure?" can be answered with "Yes". Everybody does. It can also be answered with a night in December when the scanner system failed at 22:15 with four trucks at the gate. After that, nobody asks the question a second time.
@@ -576,7 +578,7 @@ Written with corners:
 It has an unpleasant detail in it, the wrong crate. Keep such things. A story in which everything went perfectly sounds like an advertisement.
 
 ## Do I have to tell them about a mistake?
-They will probably ask, and "I am a perfectionist" has been worn through at the elbows. Choose a real mistake of middle size: it cost something, nobody was hurt, and you changed a habit.
+They will probably ask, and they have heard "I am a perfectionist" too often to believe it. Choose a real mistake of middle size: it cost something, nobody was hurt, and you changed a habit.
 
 Idris let a pallet of yoghurt stand on the ramp for three hours because he had assumed that somebody else would move it. The whole pallet was thrown away. Since then he ends each handover with "Who has it?" and waits for a name. The story takes forty seconds. When he tells it, people usually nod, because each of them has a pallet somewhere.
 
@@ -604,7 +606,7 @@ For the five years a simple, true sentence is enough. Idris says: "In a warehous
 If you do not know something, say so and say how you would find out. It comes better from you now than from your first week.
 
 ## Your card for tonight
-Twenty minutes and an index card. Write the six kinds down the left side and a title beside each, no more. Then choose the easiest one and write out its corners on the back. The next five evenings each get one story and ten minutes. Take the card with you. Nobody has ever been refused a job for having a card in a bag, and most people never have to look at it.
+Twenty minutes and an index card. Write the six kinds down the left side and a title beside each, no more. Then choose the easiest one and write out its corners on the back. The next five evenings each get one story and ten minutes. Take the card with you. It can stay in your bag, and you may read the six titles once more before you ring the bell.
 
 [ ] Six titles
 [ ] One story written out, with something in it that went wrong
@@ -684,7 +686,7 @@ On the bench again, at 11:15, Tamsin ate her sandwich and wrote for seven minute
 Do this even when you are sure that you will remember. In four days you will have met other people in another room, and they will all be called Martin.
 
 ## Fifteen minutes with your pad
-Write your own sixty seconds: now, good at, why here. Speak it to the kitchen wall with a watch. After that, choose four questions from the table and put them into words you would use. If "What do people here complain about?" is too bold for you, "What would you change first?" fetches nearly the same answer in a better coat.
+Write your own sixty seconds: now, good at, why here. Speak it to the kitchen wall with a watch. After that, choose four questions from the table and put them into words you would use. If "What do people here complain about?" is too bold for you, "What would you change first?" is more polite and usually brings out the same thing.
 
 {notes 6: My four questions for the next talk}
 
@@ -733,14 +735,14 @@ She read it standing up, in her coat. Then she did what she had written on the l
 
 It looks almost childish on paper. That is the idea. At ten past four on such a Thursday you are not at your cleverest, and a list that a child could follow is the right size.
 
-Her application for that Thursday was half finished. She sent it at 16:00 the day after, one day late, and the sky stayed up.
+Her application for that Thursday was half finished. She sent it at 16:00 the day after. It was one day late by her own plan and still well before the closing date.
 
 ## Do I answer a no?
 If you talked to people, yes, the next day, in four lines. You do it for two reasons. It is decent, and small towns are small.
 
 > Subject: Re: Your application
 > Dear Ms Adeyemi,
-> thank you for letting me know, and so promptly. I am sorry, of course; I liked the office.
+> Thank you for letting me know, and so promptly. I am sorry, of course; I liked the office.
 > If you have a minute: is there one thing I could show better next time?
 > I wish you a good start with the new colleague. If the bees ever call again, you have my number.
 > Tamsin Reyes
@@ -752,7 +754,7 @@ That on this day they took somebody else. You do not know who else was there, wh
 
 So look at the talk, not at yourself. One line is enough: "Next time I will ..." If nothing comes, write "nothing to change" and mean it.
 
-After five refusals without a single invitation, look at the resume and the ads you choose. After three talks without an offer, look at the stories. Idris, with his 20 silences, had been changing his typeface.
+After five refusals without a single invitation, look at the resume and the ads you choose. After three talks without an offer, look at the stories. Idris, with his 19 silences, had been changing his typeface.
 
 ## And if there is no answer at all?
 Then the date they named is your friend. Two working days later you write; a week after that you write again, shorter; then you close the row. The words are in chapter 7. Silence is a very common answer and says more about crowded desks than about you.
@@ -829,7 +831,7 @@ It was not everything, but it was in writing. She said yes on Friday 5 March and
 
 > Subject: Your offer of 1 March
 > Dear Mr Sorensen,
-> thank you for the offer and for the tour of the printing hall. I have decided on a position closer to home. It was not an easy decision.
+> Thank you for the offer and for the tour of the printing hall. I have decided on a position closer to home. It was not an easy decision.
 > I wish you a good hand in choosing, and the shop will see me again as a customer.
 > Kind regards,
 > Tamsin Reyes
@@ -872,7 +874,7 @@ No more than the row says. "Health break" is enough on paper, and in the talk th
 Do not stretch the dates of another job across the hole. Your last employer's letter has the real ones on it.
 
 ## Does it belong in the letter?
-Two sentences near the end, after the work and never before it. You read hers in chapter 5: what it was, what she finished in that time, that her weekdays are free. The last part is what the reader worries about without saying so.
+Three short sentences, after the work and never before it. You read hers in chapter 5: what it was, what she finished in that time, that her weekdays are free. The last part is what the reader worries about without saying so.
 
 ## What do I say when they ask?
 Three sentences: what it was, what you did besides, and why now. Then stop. Jola's first attempt on the telephone with her friend Ruth went on for six minutes, through two hospitals, and ended with her brother. Ruth said: "I love you, but I have forgotten what the job was."
@@ -902,7 +904,7 @@ You can do the same in your trade. Bake for twenty people, translate a page, wir
 Take a quarter of an hour for the first two today. Say the three sentences to somebody who knows the long version, and let them raise a hand as soon as it becomes the long version again.
 
 ## There are three gaps in mine
-Then a resume in blocks helps. Put a block called Experience first, sorted by kind of work: "Accounts, 11 years in total, in three firms." Below it goes a short table of dates in which everything appears, gaps included, one row each. Nothing is hidden and nothing is on stage. In the talk, tell the most recent gap only. If they want the others, they will ask, and you have the same three sentences for each.
+Then a resume in blocks helps. Put a block called Experience first, sorted by kind of work: "Accounts, 11 years in total, in three firms." Below it goes a short table of dates in which everything appears, gaps included, one row each. Nothing is hidden, and the reader sees your work first. In the talk, tell the most recent gap only. If they want the others, they will ask, and you have the same three sentences for each.
 
 # The Week That Falls Apart
 Every routine is made for an ordinary week, and then comes one that is not. Here is Jola's, day by day, together with the smallest version of the search that still counts as going on.
@@ -915,7 +917,7 @@ She was home at seven in the evening. The laptop lay on the table where she had 
 Written in the notebook: "No ads. Papa bruised, cross, eating."
 
 ## Tuesday 23 February
-The boiler stopped. It has no opinion about job searches, but it does this in February. The engineer promised to come between eight and four and came at ten past four.
+The boiler stopped, as it does most winters. The engineer promised to come between eight and four and came at ten past four.
 
 She could have fitted her resume while she waited, for eight hours. Instead she sat in her coat and read the news. People tend to blame themselves for this kind of thing, although hardly anyone can write about their strengths at twelve degrees.
 
@@ -1037,4 +1039,4 @@ Tamsin starts at Bright Lane Housing on 1 April. She has nine rows, three talks,
 
 Idris was in Dunmore's warehouse again on 9 March and had their offer on the 11th: stock controller, smaller pay than before, no late shifts. He has asked for it in writing and will answer on Wednesday. Since 1 February he has sent eleven applications, and he can tell you something about every one of them. About the 23 from January he would rather not talk.
 
-Jola has sent nine and had two talks. The practice with the broken wrist chose somebody else, the garden wholesaler wants to see her on the 18th, and she has no idea how it will end. She has the ad with the numbers in her folder, six titles on a card, and four questions, one of which is about a date. On Thursday she will send the next letter. On Friday she will read the list from top to bottom. It takes four minutes, and then there is the piano.
+Jola has sent nine and had two talks. The practice with the broken wrist chose somebody else, the garden wholesaler wants to see her on the 18th, and she has no idea how it will end. She has the ad with the numbers in her folder, six titles on a card, and four questions, one of which is about a date. On Thursday, after that talk, she will send the next letter. On Friday she will read the list from top to bottom. It takes four minutes, and then there is the piano.

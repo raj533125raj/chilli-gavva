@@ -10,7 +10,7 @@ Ruth Okell can find hers in ten seconds, because it is still open in a corner of
 Look at the old one, or remember it. Then count what it wanted from you in an ordinary week. Ruth did this honestly:
 | | Ruth's old sheet | Ruth's new page |
 |---|---|---|
-| Lines | 43 | 7 |
+| What there was to fill in | 43 lines | 7 groups |
 | Time in a week | about 50 minutes | 10 minutes |
 | When | "every evening" | Sunday, after breakfast |
 | Where | computer, second folder | notebook on the bread bin |
@@ -18,7 +18,7 @@ Look at the old one, or remember it. Then count what it wanted from you in an or
 | After a missed week | go back and fill the gap | draw a line, start today |
 She did not fail at the old sheet. She did a small unpaid office job for nineteen days, after a full day at another desk, and then she resigned.
 ## What is a small budget?
-In this book a budget is small when it fits on one page, takes ten minutes a week and asks for one new thing in a month. You decide where the money goes before it goes there. That is the whole trade.
+In this book a budget is small when it fits on one page, takes ten minutes a week and asks for one new thing in a month. You decide where the money goes before you spend it.
 
 So you will not set up a system in January and defend it until December. You will add one page at a time:
 | Month | The new thing | Pages in use |
@@ -50,7 +50,7 @@ Take the notebook. Write these group names under each other and change any word 
 7. One group that only you have
 Ruth's seventh is the cat. Priya and Colm wrote "Asha". Somebody else will write "choir" or "fishing".
 
-Seven is the upper limit for this year. When you want an eighth, two of the others have to marry.
+Seven is the upper limit for this year. When you want an eighth, join two of the others first.
 > Where does the takeaway go?
 > Decide once, write the rule beside the group, and never discuss it again. Ruth put takeaway under **Going out**, because she buys it when she does not feel like cooking, and that is a different evening from an evening with a shopping list.
 > Colm put it under **Food**, because for him it is dinner. Both are right. Only changing sides in the middle of the month is wrong.
@@ -75,7 +75,7 @@ One line for one payment: day, amount, what, group. You write it when you put th
 
 Rent and other fixed payments are left out this week. They will come from the bank record later, and they do not need watching in the supermarket.
 
-Two rules, and there is no third one. You write everything, and you change nothing on purpose. A week in which you behave for the notebook is useless, like a photograph for which you hold your breath.
+Two rules, and there is no third one. You write everything, and you change nothing on purpose. If you spend less only because you are writing, the list says nothing about your ordinary weeks.
 ## What did Ruth buy from Monday to Sunday?
 **Monday.** Coffee and a roll at the station, 5.80, because the bread at home was a stone. Groceries after work, 23.40. She wrote both lines on the bus and felt very organised.
 
@@ -141,7 +141,7 @@ You can draw the same thing by hand. What matters is the two columns, Planned an
 3. **Fixed bills.** Take them from last month's bank record, with the due day.
 4. **Spending that changes.** Start with the January numbers you wrote down. Move a number only if you know how it will move.
 5. **The three boxes.** Income, minus all spending, and what is left.
-Do step 5 in pencil. It is the first time the page talks back.
+Do step 5 in pencil, because you will probably change a line or two after you see the result.
 ## What does Ruth's February say?
 | Line | Planned |
 |---|---|
@@ -160,7 +160,7 @@ Do step 5 in pencil. It is the first time the page talks back.
 | Total | 2,005 |
 Income 2,080, minus 2,005, leaves 75. The five fixed lines are 1,010 of that. The last line, 150 for yearly costs, gets its own chapter in April; until then, trust it or write a rough guess.
 
-In January she had spent 431 on food. She wrote 360. Why? Because 360 made the page look nice. You can probably hear the ice cracking from where you sit.
+In January she had spent 431 on food. She wrote 360. Why? Because 360 made the page look nice. She had no plan for how to eat for 71 less.
 ## What happened to the 360?
 February's food came to 418. That was 13 better than January and 58 worse than the plan. Going out was 171 against 160, small things 81 against 60. On the other side, clothes and household needed only 62 of its 90, and fuel 126 of 130.
 
@@ -172,9 +172,9 @@ The old Ruth would have closed the notebook on that evening. The new page has a 
 > **The holy lie:** you plan for the person you intend to become on Monday.
 > **The forgotten lie:** the page is perfect, and the school photo, the haircut and the train ticket are not on it. Ruth told the second one. Colm prefers the third.
 ## May I change the plan in the middle of the month?
-Yes, with a rule: money may walk from one line to another, but it may not be born. If food needs 20 more, write minus 20 on another line and plus 20 on food, on the same day. You do this with a pen, and you do not rub anything out.
+Yes, with a rule: money may move from one line to another, but the total must stay the same. If food needs 20 more, write minus 20 on another line and plus 20 on food, on the same day. You do this with a pen, and you do not rub anything out.
 
-Take a Tuesday in February. Ruth's friend asks her to a concert for 28, and going out has 11 left. She looks at the page. Clothes and household still has 41, and she does not need anything this month. She moves 17. The concert costs her one line in a notebook and no bad conscience at all.
+Take the last Tuesday in February. Ruth's friend asks her to a concert for 28, and going out has 17 left. She looks at the page. Clothes and household still has 41, and she does not need anything this month. She moves 11. Going out ends at 171, and she knows which line paid for the difference.
 
 What you may not do is take it from the yearly line. That money has a name on it already.
 ## When do I fill in the Real column?
@@ -225,7 +225,7 @@ The steps are short:
 5. Add both columns. If one is above your pay, move something movable.
 On payday Ruth pays the bills that wait and moves the yearly part out of the account. What remains is for living, and she can look at the balance without doing arithmetic in the shop.
 ## What if I am paid once a month?
-Then the danger is the first weekend. Priya's 2,450 arrives on the 28th and feels like a fortune until about the 9th. She now cuts the living money into four parts and moves one part each Friday from the savings account to the card account. The money is the same. It simply does not all come to the same party.
+Then the danger is the first weekend. Priya's 2,450 arrives on the 28th and feels like a fortune until about the 9th. She now counts the Fridays until the next payday, four or five, and cuts the living money into as many parts. Each Friday she moves one part from the savings account to the card account. The money is the same, but the last week gets as much of it as the first.
 > The first weekend after payday
 > Write down what you buy in the 48 hours after your pay arrives. Do it for one month. Ruth found 71 there in January, most of it for things she had "waited for", and she could remember only half of them a month later.
 ## What if every month is different?
@@ -244,7 +244,7 @@ Now Colm. Here is what his work brought in last year, after the tax money was mo
 | October | 1,700 | 1,500 | 2,900 |
 | November | 1,200 | 1,500 | 2,600 |
 | December | 900 | 1,500 | 2,000 |
-The first column of amounts is last year; the other two are this year's idea laid over it. He adds his year, 19,000, and divides by twelve. That is a little under 1,585. He rounds down to 1,500 and calls it his wage. In fat months the rest stays in a separate account, the work pot. In thin months the pot pays the difference.
+The first column of amounts is last year; the other two are this year's idea laid over it. He adds his year, 19,000, and divides by twelve. That is about 1,583. He rounds down to 1,500 and calls it his wage. In fat months the rest stays in a separate account, the work pot. In thin months the pot pays the difference.
 
 In January and February there is no pot yet, so he takes what there is. From March the household can count on 1,500 from him, and with Priya's 2,450 that makes 3,950. By December there are 2,000 in the pot, and next January does not have to hurt.
 
@@ -263,7 +263,7 @@ Ruth's calendar has stars in April and October. Leave the stars alone for now; m
 ## The bill comes two days before the money
 This is the usual fault, and there are three honest repairs. Ask the company whether the due day can move; say "I am paid on the 15th, could the payment be taken on the 17th?" and stop talking. Or pay that bill one payday earlier from now on, which hurts exactly once. Or build a floor, like Ruth's 300, that catches the two days.
 
-What does not help is to pay late "just this month", because the gap will be standing there again four weeks later with the same face.
+What does not help is to pay late "just this month", because the same gap will be there again four weeks later.
 # April: Yearly Costs in Twelve Parts
 Car insurance is not a surprise. It has come every September since you bought the car. When you close this chapter you will know one number, the monthly part of everything that comes once a year, and you will know if your pot survives its own first year.
 ## Which costs only show up now and then?
@@ -300,16 +300,16 @@ So do not trust the average. Walk the pot through the year, month by month: what
 | December | 320 | 750 | gifts and food | 140 |
 | January | 320 | 0 | - | 460 |
 | February | 320 | 780 | van insurance | 0 |
-It holds. In August only 60 are left, and in February the last coin pays the van insurance. The table also told them something they could use: the trip may cost 1,100 and not 1,200, because then September has to borrow.
+It holds. In August only 60 are left, and in February the last coin pays the van insurance. The table also told them something they could use: the trip may cost 1,100 and not 1,200, because with 1,200 the pot would be 40 short in August.
 ## How do I make this table myself?
 1. Write the next twelve months under each other, beginning with this one.
 2. Write each yearly cost beside its month.
 3. Write the same monthly part in every "In" cell.
 4. Start with what you have already put aside, then add and take away, line by line.
 5. Look for the lowest number in the last column.
-In a spreadsheet the last column is one formula. If "In" is column B, "Out" is column C and the pot is column E, type =B2-C2 in cell E2. In E3 type =E2+B3-C3 and pull it down.
+In a spreadsheet the last column is one formula. If "In" is column B, "Out" is column C and the pot is column E, type =B2-C2 in cell E2. If there is money in the pot already, add it here; with Ruth's 98 the cell would hold =98+B2-C2. In E3 type =E2+B3-C3 and pull it down.
 
-If the lowest number is above zero, you are done. If it is minus 90, you need 90 more **before** that month, or a smaller bill in it.
+If the lowest number is zero or more, you are done. If it is minus 90, you need 90 more **before** that month, or a smaller bill in it.
 ## What if the pot goes under water?
 You have five tools, and you should try them in this order. Put in a first deposit from anything that is left over; Ruth put in the 98 she had not spent in January. Raise the part only until the low month is past. Ask whether the large bill can be paid in two parts, and what that costs extra. Make one cost smaller, usually the trip or the gifts. Or let one cost be paid from the normal month this year, and mark it so that you do not call it a failure later.
 
@@ -377,7 +377,7 @@ Breakfast and lunch are not in the table. They are the same things most days: oa
 
 **Sunday.** Soup. She counted: 51.30, 12.40, 14.10 and 9.85 make 87.65. From 92 that leaves 4.35.
 
-She did not carry the 4.35 into the next week as a trophy. She put it on the page, bought a lemon and closed the notebook. A weekly number is a railing. You are not meant to polish it.
+She did not carry the 4.35 into the next week as a trophy. She put it on the page, bought a lemon and closed the notebook. A weekly number should keep you from spending far too much. It is not a contest for the lowest sum.
 > The shelf glance
 > Before every large shop, open three doors: cupboard, fridge, freezer. Write down five things that must be eaten first. Build two dinners from them before you add anything new to the list.
 > Write amounts too. "Rice" on the list becomes a second bag of rice. "Rice, half a bag here" does not.
@@ -420,7 +420,7 @@ The first thing she did was sensible: she did not try to rebuild eleven days fro
 | Food, weekly 92 | on track until the 13th | 405 for the month, from the bank record |
 | Going out | 120 planned | 98, she had no wish to |
 | Notebook | every Sunday | two Sundays missing |
-Seen like this, June is a dull month with one large bill. In her head it had been the end of the budget. The monthly sums, taken from the bank record in a quarter of an hour, showed that she had spent less than planned on nearly everything else, and 142 were left. They went into the cushion, which then stood at 445.
+Seen like this, June is a dull month with one large bill. In her head it had been the end of the budget. The monthly sums, taken from the bank record in a quarter of an hour, showed that she had spent less than planned on nearly everything else, and 142 was left. It went into the cushion, which then stood at 445.
 
 That is what the 500 from April had been for. A cushion that is used has not failed. It has done its only job.
 ## Which kind of bad month do I have?
@@ -430,7 +430,7 @@ That is what the 500 from April had been for. A cushion that is used has not fai
 | Many small leaks | no line is terrible, all are over | go back to weekly numbers for two groups |
 | Less money came in | plan was fine, income was not | write a thin-month plan today |
 | The page was abandoned | you do not know | fifteen minutes with the bank record, then a new page |
-Most bad months are two of these holding hands. Ruth had the first and the fourth. Treat the fourth first, since you cannot repair what you cannot see.
+Most bad months are a mixture of two kinds. Ruth had the first and the fourth. Treat the fourth first, since you cannot repair what you cannot see.
 ## How do I close a month I did not write down?
 1. Open the bank record from the first to the last day.
 2. Add up the fixed bills. That is quick, they are the same as always.
@@ -455,7 +455,7 @@ Priya and Colm made theirs in June, when the van service came to 565 instead of 
 | Asha | 60 | 50 |
 | Pocket money, both | 160 | 80 |
 | Total | 1,490 | 1,090 |
-The thin page is 400 lower. Rent, power and the yearly part stay as they are, on purpose. A thin month in which you skip the yearly pot is a loan from the September version of yourself, who will be furious.
+The thin page is 400 lower. Rent, power and the yearly part stay as they are, on purpose. If you skip the yearly pot in a thin month, the money will be missing when the next yearly bill arrives.
 
 Notice that pocket money is halved and not removed. People keep to thin plans that still contain a coffee.
 > What to say when the repair costs more than the cushion
@@ -476,7 +476,7 @@ Then the hit goes through the month. Take the lines that can wait, move them as 
 
 When the same hole opens month after month, and you pay old bills with new borrowed money, stop working on it alone. Go to a debt advice service while the pile is small.
 # July: Two Quiet Weeks With Sane Rules
-A stretch without spending is not a cleansing ritual. It is a look at your habits with the sound turned off. At its end you will have a wait list, a grid with some crosses and a clear idea of which purchases you missed and which you had only been repeating.
+Two weeks without extra spending show you which purchases are only habit. At the end you will have a wait list, a grid with some coloured boxes and a clear idea of which purchases you missed and which you had only been repeating.
 ## How long, and when do I start?
 Two weeks are enough for a first try. Ruth chose Monday the 5th to Sunday the 18th of July. She checked three things before: no birthday inside, no trip inside, and a full bag of cat food.
 
@@ -495,7 +495,7 @@ Rules are easy until somebody rings the doorbell. These ten came up in Ruth's tw
 |---|---|---|
 | Ruth's shampoo is empty | buy it | it was on the shopping list anyway |
 | Sale on the jacket she has wanted since spring, 60 instead of 95 | wait list | the sale is the shop's date, not hers |
-| Coffee with a colleague who has just lost her father | yes | write it down, no cross, no regret |
+| Coffee with a colleague who has just lost her father | yes | write it down, leave the box empty, no regret |
 | Colm's spade breaks | buy it | tools for work are not the experiment |
 | Colm sees a better spade beside the plain one | plain one | the better one goes on the list |
 | Collection at work for a leaving present, 10 | yes | from the gift money, not from the month |
@@ -511,14 +511,14 @@ This is the part nobody plans. For Ruth, Friday was the problem: she was not hun
 
 Make a short list of your own before you begin. Five lines will do: one thing with people, one alone, one outside, one for a bad day, one that takes ten minutes. If you write "read more", name the book.
 ## What did it bring?
-July ended with 64 for going out, 22 for clothes and household and 31 for small things. Together 117, and the plan for the three lines was 270. After all lines were counted, 265 were left in the month, and she moved it to the cushion.
+July ended with 64 for going out, 22 for clothes and household and 31 for small things. Together 117, and the plan for the three lines was 270. After all lines were counted, 265 was left in the month, and she moved it to the cushion.
 
-Before you cheer, look at August. Going out rose to 171 again, clothes and household to 96, small things to 66. The jacket was part of it. The month missed its plan by 9 after all, and it was a perfectly pleasant August.
+Before you cheer, look at August. Going out rose to 171 again, clothes and household to 96, small things to 66. The jacket was part of it. August ended 9 below zero, which the cushion paid, and it was a perfectly pleasant month.
 
 So was it worth it? Over both months, those three lines cost 450 against a plan of 540. More useful than the 90 was the wait list:
-| On the fridge | Price | On the 18th of July |
+| On the fridge | Price | What became of it |
 |---|---|---|
-| Jacket | 60 | bought, worn since |
+| Jacket | 60 | bought in August, worn since |
 | Lamp for the hall | 35 | crossed out |
 | Second pair of sandals | 40 | crossed out |
 | Cookbook | 24 | borrowed from the library |
@@ -544,7 +544,7 @@ If a partner did not agree to the quiet weeks, they are yours alone. Do not coun
 # August: The Talk at the Kitchen Table
 Two people, one home, and two ideas of what a normal amount for a garden saw is. This chapter gives you three ways to divide the costs, a talk that lasts thirty minutes and an agreement of six lines that you can both live with.
 ## How did it start?
-With a saw. It was a very good pruning saw, 145, and it lay on the kitchen table when Priya came home from a late shift. She had spent that afternoon deciding against a pair of shoes for 60.
+With a saw. It was a very good pruning saw, 145, and it lay on the kitchen table when Priya came home from a late shift. In her break she had tried on a pair of shoes for 60 and put them back.
 
 They did not speak about it that evening. They spoke about it on Sunday, with tea, after Asha had gone to a friend. Here is most of the talk.
 
@@ -574,7 +574,7 @@ There was a pause here, because Colm had never thought about it. The work pot ha
 > Why this talk worked
 > It had an end time. It began with a missing rule and not with a person. Each of them asked for something you could write on paper. And the saw, which had started it, was not discussed for longer than a minute.
 ## Who pays how much?
-They first looked at what they share: everything on the page except the pocket money. In the March plan that was 3,435 a month. Then they compared three ways to divide it, with Priya's 2,450 and Colm's wage of 1,500.
+They first looked at what they share: everything on the page except the pocket money. They used the March plan, because its sums were already done, and there it was 3,435 a month. Then they compared three ways to divide it, with Priya's 2,450 and Colm's wage of 1,500.
 | Way | Priya pays | Colm pays | Priya keeps | Colm keeps |
 |---|---|---|---|---|
 | Half each | 1,717.50 | 1,717.50 | 732.50 | -217.50 |
@@ -679,7 +679,7 @@ Ruth pays the landlord on the 1st. Dana sends her 590 on the 28th, because Ruth'
 Send the list of shared costs round one day before, so no one has to do sums while being looked at. Then meet with tea, go through the lines, and let the newest roommate speak first. Write the page by hand. Every person puts their initials on it, less for legal reasons than for the small pause it causes.
 {notes 5: What we share, and who pays it to whom on which day}
 ## Somebody has not paid
-Write on the day after, and make it short: "Hi, your part for October, 590, has not arrived yet. Can you send it today?" No smiley face with a hidden knife, no "just wondering".
+Write on the day after, and make it short: "Hi, your part for October, 590, has not arrived yet. Can you send it today?" Leave out jokes and hints, and do not write "just wondering".
 
 If the answer is a problem and not a payment, ask for two things: an amount now and a date for the rest. Write both on the house page. If it happens a second month in a row, have the talk about whether the room is affordable, in the week it happens and not at Christmas. Ruth once waited three months to speak to a roommate before Dana. She got the money in the end. The friendship did not survive the waiting.
 
@@ -717,7 +717,7 @@ Think in events, not in magic numbers. Write down the two most likely hits in yo
 ## I got a raise. Where does it go?
 Colm's sister Nora asked this one on the phone. Her raise was 90 a month, and by the third month it was gone without a trace, as if it had never come.
 
-Give a raise a job before the first larger payday. Half to a line that has been too tight all year, half to the pot or the cushion, for example. The proportions are yours. The timing is not: after three months your habits have already moved in and put up curtains.
+Give a raise a job before the first larger payday. Half to a line that has been too tight all year, half to the pot or the cushion, for example. The proportions are yours. The timing matters more: after three months you are used to spending the extra money and no longer notice it.
 ## Can I do all this on the phone?
 Yes, if you open it on purpose. A program that sorts your payments by itself saves time and takes away the moment in which you notice them. Priya tried one for six weeks. It put the pharmacy where she works under "health", and it filed Colm's compost under "restaurants". She went back to paper for the page and kept the bank record on the phone for the numbers.
 
@@ -731,7 +731,7 @@ You can. Tell the notebook: "No page in August, back on the 1st of September." T
 ## Which line can I delete?
 Take ten minutes and a pen. Read the last three months and look for one group that taught you nothing. Merge it, or stop writing single payments for it. Then look for the one that made you argue, blush or guess. That one stays.
 [ ] One group merged or handed to the bank record
-[ ] One group kept under the lamp
+[ ] One group chosen that I go on writing down, payment by payment
 [ ] The next third payday, or any other extra money, has a job in writing
 [ ] The two likely hits have a price beside them
 > If October is your fourth start
@@ -855,7 +855,7 @@ Ruth's answers to the first and the sixth were short. Food. And: when the car br
 For the seventh she read her old line aloud: "It stopped because one bad Saturday made the whole sheet look wrong." There had been about nine bad Saturdays this year. Each of them is a number on some page, and the pages went on.
 > Keep, change, drop
 > Fold a sheet in three. Under **Keep** write what worked without effort. Under **Change** write one number and one habit. Under **Drop** write something you will not do any more, and mean it.
-> Ruth: keep Sunday after breakfast; change food to 405 and the cushion's goal to 1,600; drop writing down fuel.
+> Ruth: keep Sunday after breakfast; change food to 405 and the cushion's goal to 1,600; drop the gym, where she went four times this year.
 > Priya and Colm: keep the pocket money; change food to 790; drop the idea that they do not need the talk when things are going well.
 ## How do I plan the next year from this?
 Do not plan twelve months. Fill in January, and write a list of dates for the rest: the paydays, the stars for a third payday, the yearly bills with their months, the birthdays. In January you have more to go on than last time, since the "Real" column of your own life is lying in front of you.

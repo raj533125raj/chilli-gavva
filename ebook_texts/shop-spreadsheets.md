@@ -58,7 +58,7 @@ Tilda counted on Monday, 1 March 2027. Here is her whole list, as it stands in r
 | P02 | Gift tags, pack | Paper | 4.50 | 18 |
 | B01 | Bookmark | Paper | 1.80 | 35 |
 
-Type exactly this list first, even if you sell honey spoons. The formulas in the next chapters will then show you the same numbers as the book, and you will know that they work. Your own articles come in afterwards. Changing eight rows is quick; looking for a mistake in two hundred is not.
+Type exactly this list first, even if you sell honey spoons. The formulas in the next chapters will then show you the same numbers as the book, and you will know that they work. Your own articles come in afterwards. Changing eight rows is quick; looking for a mistake in two hundred is not. Keep the order of the rows as well, because later chapters name cells such as D4.
 
 Leave no empty row between the articles, and none under the headings. Many tools in a spreadsheet stop at the first empty row, because they take it for the end of the list.
 
@@ -81,7 +81,7 @@ Usually not. Numbers and dates sit on the right side of a cell, and words sit on
 
 {notes 6: My first eight articles, with a code for each}
 # Room to Read, Dates That Count
-On Tuesday Tilda opened the file and could not read it. "Pocket noteb" stood where "Pocket notebook" should be, the prices were 9.5 and 16 and 2.2, and as soon as she scrolled down, the headings vanished. None of this is a mistake in the data. It is a room without furniture.
+On Tuesday Tilda opened the file and could not read it. "Pocket noteb" stood where "Pocket notebook" should be, the prices were 9.5 and 16 and 2.2, and as soon as she scrolled down, the headings vanished. None of this is a mistake in the data. The sheet only needs wider columns, one number format and a heading that stays in place.
 
 When you close this chapter, the list will be easy to read, and you will have a tab for movements whose dates the sheet can really compare.
 
@@ -90,7 +90,7 @@ Move the mouse to the thin line between the letters B and C at the top of the gr
 
 Now click on the letter D, so that the whole price column is marked, and look for the number format. Choose a plain number with two decimals. The price 9.5 turns into 9.50 and 16 into 16.00.
 
-The format changes the clothes, not the person. If you type 2.249 into such a cell, it shows 2.25, but the sheet goes on counting with 2.249. Shop prices have two decimals anyway, so type them with two at most.
+The format changes only what you see. If you type 2.249 into such a cell, it shows 2.25, but the sheet goes on counting with 2.249. Shop prices have two decimals anyway, so type them with two at most.
 
 Do not type a currency sign into the price cells. If you want one on display, choose it as a format, and leave the typing to pure numbers.
 
@@ -113,7 +113,7 @@ Now comes the test that surprises people. Is 3/4 the third of April or the fourt
 | yesterday | left | A word, and tomorrow it is wrong as well |
 
 ## Why does a date sometimes turn into 46448?
-Behind its clothes every date is a number of days. The 1st of March 2027 is 46447 in most programs, and the 2nd is 46448. If you see such a number, somebody has given the cell a number format. Choose a date format again and the day returns.
+Behind the format every date is a number of days. The 1st of March 2027 is 46447 in most programs, and the 2nd is 46448. If you see such a number, somebody has given the cell a number format. Choose a date format again and the day returns.
 
 This is good news. Because dates are numbers, the sheet can answer "is it later than" and "how many days between". Type two dates below each other in an empty corner, subtract the older from the newer with a formula, and you get the days. If the answer appears as a date, give that cell a number format.
 
@@ -228,7 +228,7 @@ Type "Crad" into C2 of the Stock tab and see what happens. Try "card" with a sma
 ## The arrow is there, but the list is empty
 Then the rule points at the wrong cells. Open it again and read the range letter by letter: is it the tab Lists, is it the right column, does it begin in row 2? If you renamed the tab after making the rule, most programs follow, but not all.
 
-If pasted cells ignore your rule, that is normal as well. Pasting brings the clothes and the rules of the old cell along. Look for "paste values only"; it drops the bare content into the new cell and leaves your rule alone.
+If pasted cells ignore your rule, that is normal as well. Pasting brings the format and the rules of the old cell along. Look for "paste values only"; it drops the bare content into the new cell and leaves your rule alone.
 # The Afternoon a Sketchbook Cost 3.40
 It happened between two customers. Oskar wanted to see the cheapest articles first. He clicked on the letter D, found a button with A, Z and an arrow, and pressed it. The program asked something about "expanding the selection". Oskar said no, because he did not want to expand anything.
 
@@ -259,10 +259,12 @@ One cell is safer than a marked column because the program then looks for the ed
 
 If a question about expanding the selection appears, the answer is yes. Yes means: take the whole row along.
 
+While you follow this book, try your sorts in a copy only. The later chapters expect the articles in the order of Step 4, and no sort button brings that order back.
+
 Look at one article you know by heart after every sort. Tilda's is the sketchbook. If its row is still correct, all the rows travelled together.
 
 ## Do I have to sort at all?
-Less than you think. Formulas in this book find an article by its code, wherever it stands, so the order of the rows is only for your eyes. Tilda sorts Stock by code once a month. She never sorts Moves, because its rows arrive in the order of time, and that order tells a story.
+Rarely. Formulas in this book find an article by its code, wherever it stands, so the order of the rows is only for your eyes. Tilda sorts Stock by code once a month. She never sorts Moves, because its rows arrive in the order of time, and that order tells a story.
 
 A new article goes at the bottom, in the first empty row. If it bothers you there, sort by code afterwards.
 
@@ -309,7 +311,7 @@ And if the list is sorted 1, 10, 11, 2, 3, the numbers are words. Go back to the
 At the end of this evening yours can answer too. You will write one formula, use it eight times without typing it again, and add up a column that may grow as long as it likes.
 
 ## Step 14: Multiply two cells
-Go to the tab Stock and type six more headings into F1 to K1: **In**, **Out**, **Now**, **Line**, **Status**, **Value**. The first five get their tenants in the next two chapters. They are written today so that no gap opens in the middle of the list and every sort still takes whole rows along.
+Go to the tab Stock and type six more headings into F1 to K1: **In**, **Out**, **Now**, **Line**, **Status**, **Value**. The first five will be filled in the next two chapters. They are written today so that no gap opens in the middle of the list and every sort still takes whole rows along.
 
 In K2 comes the value of the first article: the price times the number of pieces. Type the formula as it stands in the table, press Enter, and give column K the format with two decimals.
 
@@ -319,7 +321,7 @@ In K2 comes the value of the first article: the price times the number of pieces
 
 The pocket notebook costs 9.50, there are 24 of them, and 24 times 9.50 is 228.00. Check the first result of a new formula in your head or on a calculator every time. If the first is right, the copies are usually right as well.
 
-Why not simply type 228? Because on Friday there will be thirty notebooks. A typed number is a photograph. A formula is a window.
+Why not simply type 228? Because on Friday there will be thirty notebooks. A typed 228 would stay as it is. The formula changes with the shelf.
 
 ## Can I click instead of typing the addresses?
 Yes. Type the equals sign, click on D2, type the star, click on E2, press Enter. Clicking avoids typing mistakes, above all when the cell is on another tab. If the program writes a longer name than D2 while you click, because your list is a special "table" in its eyes, that works too. It only looks different from the book.
@@ -353,7 +355,7 @@ Type **Stock value** into M1, away from the list. Column L stays empty as a gap,
 
 K:K means "all of column K, however long it gets". The heading "Value" in K1 does no harm, since SUM skips words. Add a hundred articles and the formula stays as it is.
 
-Compare that with =SUM(K2:K9). It gives the same 1198.00 today. But type article nine in row 10, and it will go on adding eight rows with a clear conscience. Nobody will tell you.
+Compare that with =SUM(K2:K9). It gives the same 1198.00 today. But type article nine in row 10, and it may go on adding only eight rows, without any warning.
 
 > One place where K:K must not stand
 > Never write =SUM(K:K) inside column K itself. The cell would have to add itself to itself. The program complains about a "circular reference" or shows 0. Sums live beside the list, not under it.
@@ -374,9 +376,11 @@ How many pieces are on the shelf, all articles together? Write the label into M4
 A second test costs nothing: mark the cells E2 to E9 with the mouse and look at the lower edge of the window. Most programs show the sum of the marked cells there. If it also says 227, two witnesses agree.
 
 ## The sum is too small and nobody complains
-SUM steps over everything that is not a number, silently. If one price is really a word, its value is missing or shows an error, and the total is wrong. Look down the column: is anything sitting on the left?
+SUM steps over everything that is not a number, silently. If the 60 single cards were typed as a word, M5 would show 167 and say nothing. Look down column E: is anything sitting on the left?
 
-Test a suspect like this: change the price to 1000. If the sum does not move, the cell is outside the formula or it is text. Put the right price back afterwards. It is a rough test, but it has never needed a manual.
+For a test, type =COUNT(E:E) into an empty cell beside the list. COUNT counts only real numbers, so eight articles must give 8. If you see 7, one of the counts is text. Delete the contents of that cell, choose a number format and type the count again.
+
+A price that is a word, such as "16 each", is easier to find. It puts an error into column K, and the stock value in M2 then shows the same error.
 # A Week of Coming and Going
 Until now the sheet knows how much Tilda had on the 1st of March. By Saturday evening that is history. She could change the 24 to 18 whenever six notebooks leave, but then nobody would ever know why, and a slip of the finger would be hidden for good.
 
@@ -397,7 +401,7 @@ Words that you test for stand in straight quotation marks. Capital letters do no
 ## Step 18: Write down one week, day by day
 Here is Tilda's week, as it happened. Type each move into the tab Moves as you read. Row 2 is already there.
 
-**Tuesday, 2 March.** Four card sets go to Avery, order 101. She weighs the parcel twice because the first post always makes her nervous.
+**Tuesday, 2 March.** Four card sets go to Avery, order 101. Tilda weighs the parcel twice, because the first parcel of a month always makes her nervous.
 
 **Wednesday, 3 March.** Twelve pocket notebooks come out of the press. In, 12, Bound.
 
@@ -431,6 +435,8 @@ This is the longest formula so far, so take it slowly. **Moves!D:D** is column D
 
 Pull it down and A2 becomes A3, then A4, so each article asks for its own code. The whole columns stay where they are, because a whole column has no row number that could move.
 
+A few programs put a point between the tab and the column instead of the exclamation mark. If yours refuses the formula, click on the tab Moves and on the column letter while you are typing, and the program will write the address in its own way.
+
 Most articles show 0 in F, and that is correct: nothing came in for them.
 
 ## Step 20: Work out what is on the shelf now
@@ -463,20 +469,20 @@ They are moves like all the others, and the column Why tells them apart. A noteb
 What you must not do is delete the old line when something is returned. Both things happened. Write both.
 
 ## Half an hour with real moves
-Type your own last seven days, as well as you can remember them. Then go to the shelf with the list and count three articles.
+Copy the file first and call the copy **trial**. In the file itself Tilda's numbers must stay, because the next chapters go on with them. In the trial file, empty the rows of Moves, replace her articles with yours and type your own last seven days, as well as you can remember them. Then go to the shelf with the list and count three articles.
 
 [ ] Every move of the week has a date, a code, a direction, pieces and a reason.
 [ ] Column H agrees with the shelf for the three articles I counted.
 [ ] If it did not agree, I found the forgotten move and wrote it down with its real date.
 
 ## A new line in Moves changes nothing. Why?
-Look at the code first. If it was pasted, it may carry a space at the end. Then look at the third column: is the word In, or was it left empty? At last, look at the pieces: a 6 on the left side of the cell is a word.
+Look at the code first. If it was pasted, it may carry a space at the end. Then look at the third column: is the word In, or was it left empty? Finally, look at the pieces: a 6 on the left side of the cell is a word.
 
 If F2 shows 0 for every article, compare the formula with the book, piece by piece. The usual slip is a swapped order: SUMIFS wants the column to add first and the tests afterwards.
 # When Should I Make More?
 On the 11th of March Esme ordered eight packs of gift tags. Tilda had eighteen and felt rich. She sent eight and gave the matter no further thought, and it was only luck that Oskar asked on the 29th how long the punch for the tags would be away for sharpening. Three weeks, said Tilda, and then she looked at the shelf.
 
-After tonight the sheet looks for you. Each article gets a line, below which it may not fall without speaking up. The word ORDER will appear, in colour, and one cell will count how many articles are calling.
+After tonight the sheet looks for you. Each article gets a lowest number, which Tilda calls its line. When the shelf falls to that number, the word ORDER appears in colour, and one cell counts how many articles are calling.
 
 ## First bring the shelf up to date
 The rest of March, up to Monday the 29th, needs seven more lines in Moves. Type them in rows 9 to 15.
@@ -552,7 +558,7 @@ No. It means that you must decide today. Here is what Tilda decided on that Mond
 | Gift tags, pack | 10 | 10 | Punch is away; ask for its return this week |
 | Large notebook | 10 | 6 | Says ok, but Finn is waiting for four |
 
-The third line shows what the sheet cannot see yet. Finn's four large notebooks are ordered and paid, but still on the shelf. When they leave, six remain, and six is the line. An article with a big open order deserves a look even when it says ok.
+The third line shows what the sheet cannot see yet. Finn's four large notebooks are ordered and paid, but they stay on the shelf until his initials are on the covers. When they leave, six remain, and six is the line. An article with a big open order deserves a look even when it says ok.
 
 ## Ten minutes: find lines for your slowest and your fastest article
 Take these two only. Ask yourself how many left last month and divide by four. Ask how long new ones really took last time, including the days you forgot to order them.
@@ -560,15 +566,15 @@ Take these two only. Ask yourself how many left last month and divide by four. A
 1. Write the pieces for a normal week.
 2. Multiply by the real waiting time in weeks.
 3. Add a small extra.
-4. Type the result into column I and see what J says.
+4. Type the result into column I of your trial file, pull down the formulas in H and J there, and see what J says.
 5. If ORDER appears at once, write the first step on a real list for tomorrow.
 
 {notes 5: Articles that take longer to arrive than I like to admit}
 
 ## Everything says ORDER, or nothing ever does
-If all rows are orange, the lines are probably still empty rows further down: you pulled the formula past the end of the list. There, nothing is smaller than or equal to nothing, so the answer is ORDER. Delete the surplus formulas and pull down only as far as your articles go.
+If ORDER stands in rows without an article, you pulled the formula past the end of the list. The sheet treats an empty count and an empty line as 0, and 0 is equal to 0. Delete the surplus formulas, or M11 will count them too. If a real article calls although its shelf is full, look for a forgotten In line in Moves.
 
-If an article never calls although the shelf is bare, its moves are not being written down. The formula can only be as awake as the person who carries the parcel to the post.
+If an article never calls although the shelf is bare, its moves are not being written down. The formula knows only what somebody has typed.
 
 # Orders That Tell You Where They Are
 "Did my sketchbooks go out?" asked Gita on the phone. Tilda looked in the coat pocket, on the desk, and in the bin. Then she said the sentence that every small shop knows: "I'll call you right back."
@@ -650,7 +656,7 @@ The total is quickly done. Then fill in the last three columns. Promised is the 
 | 113 | Sent | 31 Mar 2027 | 24 Mar 2027 |
 | 114 | Cancelled | 1 Apr 2027 | (empty) |
 
-Payment is not a status, although it is tempting. An order can be paid and not yet made, like Finn's, or sent and not yet paid. Two different questions need two columns.
+Payment is not a status, although it is tempting. An order can be paid and not yet finished, like Finn's, or sent and not yet paid. Two different questions need two columns.
 
 Never delete a cancelled order. Jory changed his mind about the wrapping paper after one day; the row stays, says Cancelled, and does not disturb any sum.
 
@@ -674,12 +680,12 @@ The one late order is number 110: Finn, four large notebooks, promised for the 2
 A late order is not fixed by a formula. It is fixed by a message, sent before the customer has to ask.
 
 > Three sentences that Finn received at 9:15
-> Hello Finn, your four large notebooks were promised for Friday, and they are still here. The last one is drying under the press today, and all four leave tomorrow, Tuesday the 30th. I am sorry for the wait; please tell me if you need them sooner than Thursday.
+> Hello Finn, your four large notebooks were promised for Friday, and they are still here. The initials on the last cover are drying today, and all four leave tomorrow, Tuesday the 30th. I am sorry for the wait; please tell me if you need them sooner than Thursday.
 
-It names the thing, the new day and a way to object. It tells no story about the glue.
+It names the thing, the new day and a way to object. It tells no long story about the ink.
 
-## Twenty minutes: put your open orders in the sheet
-Only the open ones. The past can wait, and most of it will wait forever.
+## Twenty minutes: put your open orders in the trial file
+Make a tab called Orders there, with the same headings, rules and formulas, but with your own orders. Do not copy the tab from one file to the other, or its formulas may go on reading Tilda's stock list. Take only the open orders. The past can wait, and most of it will wait forever.
 
 [ ] Every open order has a number, a status and a promised date.
 [ ] The price comes from the stock list, not from my memory.
@@ -741,7 +747,7 @@ The cost is not the lowest sensible price. Boxes, postage, card fees and spoiled
 | Prices G4 | =XLOOKUP(A4, Stock!A:A, Stock!D:D, "no such code") | 19.50 |
 | Prices H4 | =G4-E4 | -0.80 |
 
-ROUND cuts the result to two decimals. Times 1.2 means "the whole and a fifth on top". Pull everything down and the page tells its story.
+ROUND gives the nearest number with two decimals. Times 1.2 means "the whole and a fifth on top". Pull everything down and the page tells its story.
 
 | Code | Cost | At least | Price | Left |
 |---|---|---|---|---|
@@ -764,10 +770,10 @@ More than one thing, and the price is only the most obvious. Tilda wrote down wh
 | Keep it as it is | Possible if it brings people through the door, but then on purpose |
 | Drop it | Only after asking who buys it and what else they take home |
 
-She chose the first way, 24.00 from the 1st of April, and the second as an experiment.
+She chose the first way, 24.00 from the 1st of April, and the second as an experiment. The new price is still 0.36 below her own "at least" of 24.36. If the eight minutes can really be saved, the cost falls by 2.40 to 17.90 and the "at least" to 21.48. Then 24.00 is enough.
 
 ## Step 33: Raise a price without changing the past
-Here is a trap that empties confidence faster than any other. Every price in Orders is fetched from Stock at this very moment. If Tilda types 24.00 there, Dov's three sketchbooks from the 9th of March change as well: from 58.50 to 72.00. Dov paid 58.50. March would suddenly claim 13.50 that nobody ever paid, and Gita would be asked for 48.00 instead of the 39.00 she agreed to.
+A new price can change old orders without a word. Every price in Orders is fetched from Stock at this very moment. If Tilda types 24.00 there, Dov's three sketchbooks from the 9th of March change as well: from 58.50 to 72.00. Dov paid 58.50. March would suddenly claim 13.50 that nobody ever paid, and Gita would be asked for 48.00 instead of the 39.00 she agreed to.
 
 So the old prices are frozen first.
 
@@ -786,7 +792,7 @@ Make one piece as you always make it. Do not hurry because somebody is watching.
 {notes 6: Three things I make, my guess in minutes, and the measured time}
 
 ## The result says 0.08 or 900. Which is wrong?
-If the work for an hour is less than a single coin, you have divided twice by 60, or typed 0.5 for half an hour in a column that wants minutes. If it comes out in the hundreds, the 60 is missing. The sketchbook is a good yardstick: 50 minutes at 18.00 an hour must give a little less than 18.00.
+If the work comes out far below 1.00, you have divided twice by 60, or typed 0.5 for half an hour in a column that wants minutes. If it comes out in the hundreds, the 60 is missing. The sketchbook is a good yardstick: 50 minutes at 18.00 an hour must give 15.00.
 
 # The Last Evening of March
 31 March 2027, a Wednesday. The large notebooks went to Finn yesterday, and their move and their new status are typed. Tilda has a shoe box with nine slips of paper, a pot of tea and one question: did anything stay?
@@ -863,7 +869,7 @@ That was not a pleasant discovery, but it was a clear one, and it has three caus
 ## What this line does not tell you
 It does not say what the shelf is worth now, or what customers still owe. It ignores the wear of the press. An accountant would draw up a different sheet, with different rules, and for official papers you need that person or that office.
 
-What the line can do is stand beside eleven others. In June you will see whether 231.00 was a good month or a poor one, and no single month can tell you that.
+What the line can do is stand beside the lines of other months. In June you will see whether 231.00 was a good month or a poor one, and no single month can tell you that.
 
 ## Forty minutes on the last evening of the month
 Do it with the slips on the table, in this order. It gets shorter: Tilda needed two hours for March and forty minutes for May.
@@ -877,7 +883,7 @@ Do it with the slips on the table, in this order. It gets shorter: Tilda needed 
 {notes 5: My sentence about last month}
 
 ## The month shows 0.00, although there were orders
-Go to the dates first. If Paid on is empty or is only text, the order does not count. Then click on A2: does it hold the first day of the month, or perhaps the 31st of March, which would shift everything? If the money is too high, look for an order that was typed twice, or for a sum you wrote underneath the list in column G. Sums belong at the side. That sentence is dull and has saved many evenings.
+Go to the dates first. If Paid on is empty or is only text, the order does not count. Then click on A2: does it hold the first day of the month, or perhaps the 31st of March, which would shift everything? If the money is too high, look for an order that was typed twice, or for a payment day with the wrong month. For a quick comparison, filter Paid on for one month and mark the totals that remain. The sum at the lower edge of the window must be the same as the one in Month.
 # Four Numbers for Monday Morning
 Monday, 5 April, a quarter to nine. The kettle is on. Tilda has fifteen minutes before Wim's compressor starts, and she does not want to visit six tabs. She wants one page with four numbers, large enough to read from the kettle.
 
@@ -887,7 +893,7 @@ That page takes half an hour to build, because all the work behind it is done. T
 To see the same numbers as the book, bring the file up to the 5th of April.
 
 - Orders: number 110 is Sent. Number 112 is Sent, paid on 2 April.
-- Two new orders, typed in rows 16 and 17: number 115, 1 April, Bram, N01, 8 pieces, Making, promised for 9 April, paid on 1 April. Number 116, 3 April, Saturday door, C01, 3 pieces, Sent, promised and paid on 3 April. Pull the formulas for price and total down to both.
+- Two new orders, typed in rows 16 and 17: number 115, 1 April, Bram, N01, 8 pieces, New, promised for 9 April, paid on 1 April. Number 116, 3 April, Saturday door, C01, 3 pieces, Sent, promised and paid on 3 April. Pull the formulas for price and total down to both.
 - Costs: 1 April, Wim, back room for April, Workshop, 110.00.
 - Moves: the three lines below.
 
@@ -919,7 +925,7 @@ EOMONTH finds the last day of a month. The -1 means "the month before", so it an
 
 B4 and B5 pick the right line out of Month. B6 and B7 only repeat what other tabs have already worked out; an equals sign and an address are enough for that.
 
-Now connect the calendars. In M2 on the tab Orders, replace the fixed day with =Board!B1. There is only one "today" in the file from now on. When all four numbers agree with the book, type =TODAY() into B1. The function has empty brackets and always knows the date. The four numbers will then change, because your today is a different one, and the April orders of this book will slowly become very late.
+Now connect the calendars. In M2 on the tab Orders, replace the fixed day with =Board!B1. There is only one "today" in the file from now on. When all four numbers agree with the book, type =TODAY() into B1. The function has empty brackets and always knows the date. The four numbers will then change, because your today is a different one. Bram's open order will count as late as soon as your own calendar has passed the 9th of April 2027.
 
 Make the four numbers big, the size of a headline, and write nothing else on the page. No chart, no logo.
 
@@ -929,7 +935,7 @@ Make the four numbers big, the size of a headline, and write nothing else on the
 Three articles are calling: the sketchbooks, the gift tags and, since Finn's parcel left, the large notebooks. The board tells her how many. The orange cells on Stock tell her which.
 
 > One Monday, three actions
-> Ring about the punch for the tags. Cut covers for ten large notebooks before Wednesday. Start with Bram's eight pocket notebooks, promised for Friday.
+> Ring about the punch for the tags. Cut covers for ten large notebooks before Wednesday. Pack Bram's eight pocket notebooks, promised for Friday.
 > Four numbers that lead to no action are wallpaper.
 
 ## Why not ten numbers?
@@ -959,7 +965,7 @@ Oskar counted 51 wrapping sheets. The sheet said 53. The seven others were corre
 The sheet now says 51 as well. The counted start of the 1st of March was not touched, and in December one filter on "Count" will show how much went astray in the year.
 
 ## Twenty-five minutes, once
-Build the board with your own numbers behind it, then print the count list for one shelf only.
+Build the board with Tilda's numbers until all four agree with the book, then print the count list for one shelf only.
 
 [ ] The board is the first tab and opens at once.
 [ ] Four numbers, large, and nothing else.
@@ -968,7 +974,7 @@ Build the board with your own numbers behind it, then print the count list for o
 [ ] Every difference became a line in Moves.
 
 ## All four numbers are zero this morning
-Is it the first of the month? Then this is right for the first two. If not, look at Month: has the column A a line for the present month? In January the old file knows nothing about the new year; chapter thirteen takes care of that. If only the money is missing, somebody has typed Mar 2027 as a word.
+Is it the first of the month? Then this is right for the first two. If not, look at Month: does column A have a line for the present month? In January the old file knows nothing about the new year; chapter thirteen takes care of that. If only the money is missing, somebody has typed Mar 2027 as a word.
 # Ten Faults and What to Do About Each
 A spreadsheet has two ways of being wrong. Sometimes it shouts, with capital letters and a hash sign. That is the friendly way. The other way is a clean number that is not true.
 
@@ -999,7 +1005,7 @@ COUNTA counts all filled cells, COUNT only those with a number, and dates are nu
 B8 sums it up in two words. Put =Check!B8 into B9 on the Board, in small letters. If it ever says LOOK, repair first and read the four numbers afterwards.
 
 ## The ten cases
-All of them really happened to Tilda, Oskar or Wim, as far as invented people can be said to have a spring.
+Tilda, Oskar and Wim are invented, but these are the faults that ordinary people make in ordinary files.
 
 | Case | What was seen | What was wrong | What they did |
 |---|---|---|---|
@@ -1010,9 +1016,9 @@ All of them really happened to Tilda, Oskar or Wim, as far as invented people ca
 | 5 | #DIV/0! in a trial sum | Money divided by an empty cell for the hours | Filled in the hours |
 | 6 | Check B2 showed 3 | Three bookmarks went out with the direction left empty | Picked Out |
 | 7 | April's money too low by 21.00 | A payment day typed as words | Typed the date; Check B6 went back to 0 |
-| 8 | A total twice as high as expected | A sum stood under the list, in the same column | Moved the sum to the side |
+| 8 | The stock value twice as high as expected | A sum stood under the list in column K | Moved the sum to the side |
 | 9 | One article never called | The formula in J had been overwritten with "ok" | Pulled it down again from the row above |
-| 10 | The price was too low by 0.01 | 2.249 behind the 2.25 | Typed the price with two decimals |
+| 10 | The total for ten pieces was too low by 0.01 | 2.249 behind the 2.25 | Typed the price with two decimals |
 
 ## Which of these does no alarm notice?
 Numbers eight, nine and ten. The checks compare the file with itself. If something is wrong and consistent, they are content. Against that there is only the old remedy: take one order a week and follow it by hand from the parcel to the money.
@@ -1045,7 +1051,7 @@ Work in a copy again. Break three things and watch which check notices.
 
 [ ] I typed the word "yesterday" as a date in Moves, and B5 showed 1.
 [ ] I emptied one direction in Moves, and B2 showed the pieces of that line.
-[ ] I typed the code N99 into an order whose price is still a formula, and B3 showed 1.
+[ ] I took the drop-down rule off one code cell in Orders, typed N99 there while its price was still a formula, and B3 showed 1.
 [ ] I put everything back, and B8 said "all clear".
 
 ## The checks themselves show an error
@@ -1064,7 +1070,7 @@ A copy must be in a different place from the original. The same laptop is not a 
 4. Keep the last four Fridays and the last copy of every month. Delete the rest.
 5. On the first Friday of a month, open one of the copies and read the Board.
 
-Number five is the one that everybody leaves out. A copy that has never been opened is a hope. Tilda's copy from the 11th opened, she typed the slips of one weekend, and the glass was forgiven by lunch.
+Number five is the one that everybody leaves out. Until you have opened a copy, you do not know whether it works. Tilda's copy from the 11th opened, she typed the slips of one weekend, and the glass was forgiven by lunch.
 
 The file contains names and perhaps addresses of customers. Do not leave the stick lying about, and ask the office in charge if you are unsure what you may keep, and for how long.
 
@@ -1075,9 +1081,9 @@ On the last working day of December, not in the middle of January.
 2. Enter the last payments and costs. Read all twelve lines of Month, or ten, if you began in March.
 3. Copy the file and call the copy **shop-2028**. From here on, work only in the copy.
 4. In Stock, copy column H and paste it as values into column E. The end of the old year is the start of the new one. Do this before you empty Moves, or H will be wrong.
-5. In Moves and Costs, delete the contents of the rows from 2 downwards. Do not delete the columns.
-6. In Orders, keep the rows that are still open or unpaid and delete the others. Go on counting the order numbers; two orders with number 101 would only cause trouble.
-7. In Month, type 1 January 2028 into A2, and pull all four columns down to row 13, so that December is there.
+5. In Moves and Costs, empty the cells in columns A to E from row 2 downwards. Leave the small list in G and H of Costs alone, and delete no columns.
+6. In Orders, keep the rows that are still open or unpaid. In the others, empty the cells from A to J, then sort A to J by order number so that the gaps close. Do not delete whole rows, because the counters in column M stand in rows 1 to 8. Go on counting the order numbers; two orders with number 101 would only cause trouble.
+7. In Month, type 1 January 2028 into A2. Then mark A11 to D11 and pull them down to row 13, so that December is there. Empty F2 until you know the hours of the new January.
 8. Look at Check. It should say "all clear".
 
 The old file is not touched again. Give it a sign in the name, such as **shop-2027 closed**. How long such records must be kept is a question for the tax office or your accountant.
@@ -1095,7 +1101,7 @@ The old file is not touched again. Give it a sign in the name, such as **shop-20
 | Lists | allowed words | words, hourly pay, workshop share | nothing |
 | Check | one test | nothing | zero, or trouble |
 
-Look at the third column. Two tabs are typed completely by hand, and they are the plainest ones. If those are kept up, the rest follows.
+Look at the third column. Nearly all the daily typing happens in three tabs: Moves, Orders and Costs. If those are kept up, the rest follows.
 
 ## Page two: when do I do what?
 **When something leaves or arrives**
@@ -1134,17 +1140,17 @@ You have read forty steps. Do not build them in a weekend. A file grows best at 
 |---|---|---|
 | 1 to 3 | Steps 1 to 10, with Tilda's list | Type her first week of moves |
 | 4 to 6 | Steps 11 to 16 | Break the practice file and mend it |
-| 7 to 10 | Steps 17 to 24 | Replace her articles with eight of yours |
-| 11 to 15 | Steps 25 to 29 | Enter your open orders; send the overdue messages |
+| 7 to 10 | Steps 17 to 24 | Put eight of your own articles into the trial file |
+| 11 to 15 | Steps 25 to 29 | Enter your open orders in the trial file; send the overdue messages |
 | 16 to 19 | Steps 30 to 33 | Time three things with a stopwatch |
-| 20 to 23 | Steps 34 and 35 | Type the costs of the running month |
+| 20 to 23 | Steps 34 and 35 | Collect your own slips for the running month |
 | 24 to 26 | Steps 36 to 38 | Read the Board on a Monday, aloud |
-| 27 to 30 | Step 39 | Open the copy; put Step 40 in the calendar for December |
+| 27 to 30 | Step 39 | Change to your own numbers; put Step 40 in the calendar for December |
 
-When you replace Tilda's articles, empty Moves, Orders and Costs as well, and type your own first day into Month. Her numbers have done their work.
+For the change, copy the finished file and give the copy the name you want to keep. Replace Tilda's articles in Stock and Prices with yours from the trial file. Then empty her lines in Moves, Orders and Costs, as in Step 40, and type the first day of your first month into A2 on Month. Last, type your own moves, orders and slips. Keep her version as a sheet to practise on.
 
 ## Where do I stop?
-Here, for a while. There will be an evening on which you discover charts, or a formula with nine brackets, and nobody shall take that evening from you. But ask of every addition who will read it on a Monday at a quarter to nine.
+Here, for a while. There will be an evening on which you discover charts, or a formula with nine brackets. Enjoy it. But before you add anything to the file, ask who will read it on a Monday at a quarter to nine.
 
 In July Tilda had the file open while Gita rang once more. It was about two sketchbooks, as it happened. She typed four letters into the search box, read one row, and said: "They left on Tuesday." Then there was a short silence, since neither of them had planned for the conversation to be over so soon.
 

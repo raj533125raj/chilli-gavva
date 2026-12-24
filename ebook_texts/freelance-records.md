@@ -83,7 +83,7 @@ On Monday 25 January, Nell's telephone rang. It was a kitchen maker with a nice 
 ## What did they say?
 "Strand, from Larch Kitchens. We have a new catalogue, forty pages, and the texts are terrible. You were recommended to us by the museum."
 
-"That's kind. When do you need them?"
+"That's kind. By when must the texts be ready?"
 
 "The printer wants everything at the end of February. Can you do that?"
 
@@ -170,7 +170,7 @@ Nell sent offers like the following for years.
 > Delivery: end of January, as discussed.
 > I look forward to working with you.
 
-It is friendly, it is short, and it contains five quarrels. How many texts? How long? How many rounds are "corrections"? Is "approx." a door that opens upward only? And what exactly was discussed?
+It is friendly, it is short, and it contains five quarrels. How many texts? How long? How many rounds are "corrections"? Does "approx." mean that the price may rise, but never fall? And what exactly was discussed?
 
 She did not notice, because most clients are kind and the quarrels stayed asleep. In 2026 one woke up: a florist who wanted a ninth version of the same page, "incl. corrections".
 
@@ -181,7 +181,7 @@ Tilbrook Bakery wanted a new website. Nell sent this on Tuesday 5 January, and M
 > You get: the texts for five pages (start, bread, cakes, our house, contact), each 150 to 300 words, as one document.
 > Two rounds of changes are included. A round means: you collect everybody's wishes in one list, and I work through it.
 > Not included: photos, putting the texts into the website, further pages.
-> I need from you: the price list and one hour with the baker, by 15 January.
+> I need from you: the price list and one hour with the baker, by 18 January.
 > You have the first version ten working days after that talk.
 > Price: 1,620, which is 36 hours at 45. The price is fixed for the work described above.
 > Payment: half at the start, half with the final version, each within 14 days of the invoice.
@@ -191,7 +191,7 @@ Tilbrook Bakery wanted a new website. Nell sent this on Tuesday 5 January, and M
 It takes one page and was written in half an hour. The next one took her fifteen minutes, since only the first line and the figures were new.
 
 ## Before and after, side by side
-| Before | After | The quarrel that stays asleep |
+| Before | After | The quarrel it prevents |
 | Texts for the website | Five named pages, 150 to 300 words | "We thought the shop pages too" |
 | Incl. corrections | Two rounds, one list each | The ninth version |
 | Approx. 1,600 | 1,620, fixed, and what it is made of | "That was the maximum, wasn't it?" |
@@ -204,7 +204,7 @@ The line most people leave out is "Not included". It feels unfriendly to write. 
 ## Fixed price or by the hour?
 If you can count it, fix it: five pages, one table, one birthday. If you cannot, sell hours and give a limit: "about 25 hours; I will tell you when 20 are used." For Juniper, Nell works by the hour because nobody knows how bad a manuscript is before page 40.
 
-In both cases you need to know your hours, and the next chapter collects them. A fixed price without knowing them is a bet, with you on both sides of it.
+In both cases you need to know your hours, and the next chapter collects them. Without them a fixed price is only a guess, and you pay for the hours you guessed wrong.
 
 ## They want "just a small thing" in between
 On 3 February Ms Holm asked for a sixth page about the baking courses. The offer had the sentence ready, so the answer was easy and nobody blushed.
@@ -239,7 +239,7 @@ Get out the last offer you sent, or the e-mail that served as one. You need a pe
 Then save it as your pattern. If the work is already running on the old version, do not send a new offer in the middle of it. Send a friendly e-mail that begins "So that we both have the same picture", and list what you are doing now. Nell calls this the photograph. It works even in week three.
 
 # Hours, Written the Same Day
-You will not learn here how to work more. You will learn where it went. After one ordinary week you will know how many of your hours a client pays for, and most people are surprised by the figure in the same direction.
+You will not learn here how to work more. You will learn where it went. After one ordinary week you will know how many of your hours a client pays for, and most people find that it is fewer than they thought.
 
 We walk through Nell's week from Monday 18 to Friday 22 January.
 
@@ -257,9 +257,9 @@ So the rule is "before I stand up". When she finishes a piece of work, and befor
 Four rows, forty seconds each. OWN is the code for work that belongs to nobody but herself.
 
 ## Tuesday: how exact must it be?
-Quarters of an hour. Rounding to five minutes makes you a clerk, and rounding to half days makes you a storyteller. Nell rounds to the nearest quarter, up and down alike. If you always round up, the client pays for your coffee, and if you always round down, you do.
+Quarters of an hour. Five-minute steps take too long to write down, and half days hide too much. Nell rounds to the nearest quarter, up and down alike. If you always round up, the client pays for your coffee, and if you always round down, you do.
 
-What about the telephone call of four minutes? It gets no row. When there were five such calls in a day for the same client, they get one row together: "calls, 0.5".
+What about the telephone call of four minutes? It gets no row. When there were five such calls in a day for the same client, she adds them up. Twenty minutes become one row: "calls, 0.25".
 
 ## Wednesday: I forgot
 It happened on the third day. At six in the evening the last row was from noon. She rebuilt the afternoon from traces, and it took five minutes:
@@ -281,7 +281,7 @@ She had stood under the shower and found the opening line for Hollis & Dray. Is 
 Travel is the other doubtful case. Put it on the offer before you put it on the clipboard. Gordon writes "way there and back is included within the town" and charges for it outside. Whichever you choose, choose it before you start the van.
 
 ## Friday: what does the week say?
-Two minutes for the sum. In a spreadsheet the tab does it for her: with the clients in column B, the hours in D and a code in G2, the formula is =SUMIFS(D:D,B:B,G2).
+Two minutes for the sum. In a spreadsheet the tab does it for her. The dates are in column A, the clients in B and the hours in D. She types the date of the Monday into G1 and a code into G2. The formula in G3 is =SUMIFS(D:D,B:B,G2,A:A,">="&G1,A:A,"<"&G1+7), which adds the hours of that client for seven days from the Monday.
 
 | Day | TIL | JUN | HOL | OWN | All |
 | Monday | 3.5 | 2 | 0 | 1 | 6.5 |
@@ -298,10 +298,10 @@ Do not be shocked at yours. Nobody edits rose books for eight hours a day, and t
 ## Do I show the client my hours?
 If you sold hours, yes, and with words. "Editing, 26 hours" invites a question. "Rose book, chapters 4 to 11, second reading" does not. Write the What column in such a way that you could copy it into an e-mail without blushing. "Fought with Mr S. again" is honest, but it has to be translated later.
 
-If you sold a fixed price, the hours are for you. For Tilbrook, Nell had calculated 36, and 2 for the extra page. In the end it was 41. She did not tell Ms Holm. She told the next offer.
+If you sold a fixed price, the hours are for you. For Tilbrook, Nell had calculated 36, and 2 for the extra page. In the end it was 41. She did not tell Ms Holm. She used the figure for her next offer.
 
 ## Your turn, starting now
-No preparation. Write down what you did in the last working hour you had, in one row. Do the same with each piece of work until tomorrow evening, then add up. The first two days feel silly, on the third you forget, on the fourth it is a habit with a hole in it. A hole is all right. At the end of the first week answer one question.
+No preparation. Write down what you did in the last working hour you had, in one row. Do the same with each piece of work until tomorrow evening, then add up. The first two days feel silly, and on the third you will probably forget. Rebuild that day as Nell did and go on. At the end of the first week answer one question.
 
 {notes 5: Hours I was busy, hours I can name, hours somebody pays for}
 
@@ -445,10 +445,10 @@ Too little: write the date and the sum into the row's note, split the row if you
 
 Too much: write to them before they notice. Ask whether they want it back or put against the next invoice, and keep the answer. You will be believed in every later discussion.
 
-The right sum without a reference: match it by amount, then by the name of the account holder. That is one reason why Nell avoids round prices. Two clients can both owe 500, but only one owes 495.
+The right sum without a reference: match it by amount, then by the name of the account holder. Do not trust the amount alone. In February Juniper and Fenwick each had an invoice over 1,350, and only the name showed which of the two had paid.
 
 ## Money came, and I do not know from whom
-Do not write a guess into the list. Put a row under the last invoice: date, sum, "who?". Ask your bank for the sender's details. Yusra had 145 of this kind for five weeks. It was the grandmother of a birthday child, paying for a cake that had already been paid for.
+Do not write a guess into the list. Put a row under the last invoice, with "who?" under Client, the sum under Amount and the date under Paid. With a date in it, the row does not count as open. Ask your bank for the sender's details. Yusra had 145 of this kind for five weeks. It was the grandmother of a birthday child, paying for a cake that had already been paid for.
 
 ## Ten minutes on your own list
 Enter the last ten invoices, paid or not. Then type the first formula and look at the sum. For many people this is the first time they see it written down. If it is larger than what you spend in a month, the next chapter is your homework for tonight. If it is 0, make yourself some tea all the same. It is Friday somewhere.
@@ -498,7 +498,7 @@ The silence after the second sentence brought it out. The accounts department ha
 Ten minutes later he had it in writing: "As agreed on the telephone today: 600 now, 1,200 by Friday 16 April. The order number is LK-2288; I have added it to the invoice." The 600 arrived on 31 March. Nell noted what the order number had cost, and on the next morning she put a card beside the telephone.
 
 ## Letter three: the last one from you
-16 April was a Friday. On Monday the 19th nothing had come. This letter names the past in three dates and the future in one.
+16 April was a Friday. On Monday the 19th nothing had come. This letter lists what has happened, with dates, and names one last day for the payment.
 
 > Subject: Last reminder: invoice 2027-007, 1,200 open
 > Dear Mr Strand,
@@ -526,7 +526,7 @@ Only if it was agreed or your country's rules give you the right; ask before you
 ## I am too embarrassed to write
 Then you are in good company. Try this: write it as if you were the bookkeeper of Nell Arden and not Nell herself. "Our invoice of 26 February is still open." Yusra signs her first reminders with "Office Yusra Halim". The office is a drawer, but it is a firm one.
 
-It also helps to save the letters before you need them. Take the three texts tonight, put in your own name and your usual number of days, and leave gaps for the number, sum and date. Twenty minutes. Then a late payment on some Wednesday is only a matter of filling in five gaps, and you do not have to be brave.
+It also helps to save the letters before you need them. Take the three texts tonight, put in your own name and your usual number of days, and leave gaps for the number, sum and date. Twenty minutes. Then a late payment on some Wednesday is only a matter of filling in the gaps, and you do not have to be brave.
 
 [ ] Three texts saved in the folder Invoices out, first in the list
 [ ] The four sentences for the telephone on a card
@@ -636,7 +636,7 @@ The florist's quotation had said 220. On 17 March it was 248, because of the ran
 She took a picture of the message and saved it beside the receipt, under the same file name with "ok" at the end. It is a habit of ten seconds, and it closes the only gap through which chairs can come in.
 
 ## What is my own cost in all this?
-On the same Friday she bought tape and candles for her box, 31.00, and on Saturday she paid 18.00 for parking. Neither was in the paragraph, and neither was approved. Both are her own: 49 altogether, into the tab Costs, with "For" set to CAS so that she can see later what the party really brought in.
+On Friday 19 March she also bought tape and candles for her box, 31.00, and on Saturday she paid 18.00 for parking. Neither was in the paragraph, and neither was approved. Both are her own: 49 altogether, into the tab Costs, with "For" set to CAS so that she can see later what the party really brought in.
 
 Here is the test, for the moment at the till: Would I need this for my work even if this client did not exist? The tape, yes. The cake with "Ernesto 60" on it, hardly.
 
@@ -664,7 +664,7 @@ Check it from the other side: 840 is still open from her fee, and 277 is what sh
 Whether money you only pass on has to be treated differently from your fee, and how an advance is entered, is for your accountant to say. Bring the sheet along. With it, the question takes five minutes.
 
 ## Did the party pay for itself?
-Her fee, 1,400, minus her own costs, 49, is 1,351. According to the tab Hours she worked 31 hours on it, so each hour brought 43.58. Had she mixed everything into one list, 2,377 would have come in and 1,026 gone out. She would have looked at the difference, which is also 1,351, and never known that nearly 1,000 of it had just been visiting.
+Her fee, 1,400, minus her own costs, 49, is 1,351. According to the tab Hours she worked 31 hours on it, so each hour brought 43.58. Had she mixed everything into one list, 2,377 would have come in and 1,026 gone out. She would have looked at the difference, which is also 1,351, and never known that 977 of the money on both sides belonged to the Castells.
 
 ## The deposit comes back in April
 The 500 for the room was partly a security. On 6 April the boathouse sent 150 back to Yusra, since nothing had been broken. It is not hers. She wrote one line on the event sheet, one e-mail to the Castells, and transferred it the same evening. She had put a reminder in the calendar on the day she paid the deposit: "Boathouse, money back?" Without it, a sum like this lies on your account until somebody remembers it at a bad moment.
@@ -678,7 +678,7 @@ Take the last job on which you paid something for a client. You need its receipt
 4. Decide on two figures: the sum above which you ask for approval, and the most you are willing to lay out.
 5. Put both into the paragraph for your next offer.
 
-If you find something that was never charged and the invoice is recent, write and ask. "While closing the file I found a receipt over 38 that I forgot" is fair for about a month. After that, call it your chairs.
+If you find something that was never charged and the invoice is recent, write and ask. "While closing the file I found a receipt over 38 that I forgot" is fair for about a month. After that, pay it yourself, as Yusra paid for the chairs, and write the approval rule into your next offer.
 
 # The Last Day of the Month, and Every Third One
 Put a watch beside you. We close the month in thirty minutes, at half past four, so that it is over by five. Every third time the quarter follows directly, and that takes an hour more, with a biscuit in between.
@@ -742,7 +742,7 @@ The second table is by client. It takes the hours from the tab Hours, all of the
 | Tilbrook Bakery | 1,710 | 41 | 41.71 |
 | Total | 11,070 | 256.5 | |
 
-The last column is worth the entire hour. The two clients with a fixed price brought less than she had calculated, and one was very pleasant about it and the other was not. On paper you see that both have the same illness. Also visible: Juniper is 31 percent of everything. If the garden books stop, a third of the year is missing. That is not a reason to panic, but it is one for writing two offers in April.
+The last column is worth the entire hour. The two clients with a fixed price brought less than she had calculated, and one was very pleasant about it and the other was not. The cause was the same both times: the work took more hours than the offer had allowed. The table also shows that Juniper is 31 percent of everything. If the garden books stop, almost a third of her income is missing. That is not a reason to panic, but it is one for writing two offers in April.
 
 ## What is the third table?
 Three lines, no figures: what is still open and since when; which offers have no answer; what I want to ask the accountant. Nell takes this page with her when she goes there. In many places something has to be reported each quarter, and what, by when and in which form you will hear from the tax office. The page is not that report. It is what makes filling it in dull, and dull is what we want.
@@ -750,7 +750,7 @@ Three lines, no figures: what is still open and since when; which offers have no
 {pic calendar-2027-monday: The calendar for 2027, all twelve months. Circle the last working day of each month, and draw a second circle around March, June, September and December.}
 
 ## I have not closed a month since autumn
-Then close only the last one, tonight, with the watch. For the earlier ones do no more than minutes 8 to 20, one month per evening. You need the payments and the open sum; the one-sentence answers for October are lost, and nobody will ask for them. If the check does not add up after fifteen minutes, write down the difference and go on. It often turns up two months later, wearing the name of a client.
+Then close only the last one, tonight, with the watch. For the earlier ones do no more than minutes 8 to 20, one month per evening. You need the payments and the open sum; the one-sentence answers for October are lost, and nobody will ask for them. If the check does not add up after fifteen minutes, write down the difference and go on. It often turns up two months later, as a payment that nobody had entered.
 
 # What Must an Hour Cost?
 Bring a pencil and last year's bank statements, if you have them. Forty-five minutes from now you will know the lowest price at which your work carries you. You may ask for more. Below it, you are paying to be allowed to work.
@@ -765,7 +765,7 @@ They are all for a whole year, because a year is the shortest time in which ever
 3. **To put aside** for tax, insurance, old age. Do not guess here and do not take my figures. Nell's accountant told her to plan 900 a month, 10,800 a year. Gordon's bookkeeper said 500, which is 6,000. Yours will be different. Ask.
 
 ## How many hours can I sell?
-Fewer than you think, and here the tab Hours pays you back. Count weeks first: 52, minus holidays, minus public holidays, minus days in bed. Nell gets 43 weeks, Gordon 44, as he takes only four weeks off and denies ever being ill.
+Fewer than you think, and here the tab Hours pays you back. Count weeks first: 52, minus holidays, minus public holidays, minus days in bed. Nell gets 43 weeks, Gordon 44: he takes off five weeks for holidays, two for public holidays and one for days in bed, although he denies ever being ill.
 
 Then the hours per week that somebody pays for. Not 40. Nell's rows from January said between 20 and 24, so she takes 22. Gordon's clipboard said 24; the rest is driving, telephone calls, and looking for the short clamp.
 
@@ -822,7 +822,7 @@ Now do yours. If you have no hours yet, take 20 a week for the moment and mark i
 {notes 7: Living, own costs, put aside; weeks, hours; my floor}
 
 # March, or What Larch Did to the Month
-Some months go wrong without any mistake in the lists. Then they show their worth, because you can see how wrong, in figures, while your stomach still claims that everything is over. This is Nell's March in entries from her notebook, and afterwards a sheet you can use for yours.
+Some months go wrong without any mistake in the lists. Then the lists help most, because they show in figures how bad the month really is, and that is often less than you fear. This is Nell's March in entries from her notebook, and afterwards a sheet you can use for yours.
 
 ## How does a bad client begin?
 **Monday 1 March.** Mr Strand writes that the texts are good but "a little cool". Second round. Fine, it is included. 480 in the current account, the rent is due.
@@ -842,7 +842,7 @@ Some months go wrong without any mistake in the lists. Then they show their wort
 **Wednesday 24 March, 9:00.** Second letter. Then she does what she should have done on the 12th, and takes a sheet of paper.
 
 ## What was on the sheet?
-What was planned, and what is real. No feelings in the cells.
+What was planned, and what is real. No feelings in the cells. On the 24th the line for Larch was still empty in the last column; she filled it in on the 31st.
 
 | Money in the account | Planned | Real on 31 March |
 | On 1 March | 480 | 480 |
@@ -857,7 +857,7 @@ Out of this went 2,100 for living, 398 for her own costs and 900 to put aside. T
 At four in the morning she had been ruined. At ten past nine it was a tight month. Those are different things, and only one of them can be dealt with.
 
 ## In which order do I pay when it is tight?
-Nell wrote the list on that Wednesday, and she has not needed it since. It hangs there all the same.
+Nell wrote this list on that Wednesday, and it still hangs beside her desk. It is her own order and not a rule for everybody. If you cannot pay everything, an advice centre can tell you which bills must come first where you live.
 
 1. Rent, electricity, food.
 2. The money put aside for tax and insurance. It is not hers, and it stays where it is.
@@ -981,7 +981,7 @@ Make a beginning with the page on top, for the current year, in twenty minutes. 
 {notes 5: What was special this year, so far}
 
 # The System on Two Pages, and Your First 30 Days
-Everything from the book, short enough to hang inside a cupboard door. The reasons are in the chapters. Here are only the movements.
+Everything from the book, short enough to hang inside a cupboard door. The reasons are in the chapters. Here are only the steps.
 
 ## Page one: when do I do what?
 **When somebody calls**
@@ -1049,7 +1049,7 @@ If you do only four of these, take days 1, 8, 9 and 30. They bring order into th
 ## What if I stop after two weeks?
 You will, at some point. A child has a fever, a deadline eats a fortnight. Then do not reconstruct the hours; write one row, "two weeks, not recorded". Bring the invoices up to date from the Sent folder of your mailbox and the payments from the bank. That is half an hour, and with it the most important tab is whole again. Costs follow on the last day of the month, since the receipts wait for you in the jacket.
 
-If the same tab dies three times, it is badly made and not you. Take out a column. Nell once had a column called "mood". It lasted until 9 January.
+If you give up the same tab three times, the tab asks for too much. Take out a column. Nell once had a column called "mood". It lasted until 9 January.
 
 ## Where are the three on Friday 30 April?
 Nell closes April. She has sent four invoices, all with an order number where one was wanted, and nothing is late. On the list of offers there is a new one, at 48. The answer is not there yet.
