@@ -1,0 +1,16 @@
+diff --git a/proven_specs_p1.py b/proven_specs_p1.py
+index 1fdd2916..112362a4 100644
+--- a/proven_specs_p1.py
++++ b/proven_specs_p1.py
+@@ -125,6 +125,11 @@ def _all_specs(module):
+         out += proven_specs_t2.specs(module._planner)
+     except ImportError:
+         pass
++    try:                                             # U1-I-1: six printable packs from the paperback ideas
++        import kdp_packs
++        out += kdp_packs.specs(module._planner)
++    except ImportError:
++        pass
+     return out
+ 
+ 
