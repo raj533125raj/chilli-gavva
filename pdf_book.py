@@ -318,6 +318,12 @@ class Book:
             for c in range(int(width / step) + 1):
                 self.pdf.fill(x + c * step, top - 8 - r * step, 1, 1, self.st["faded"])
 
+    def _drawn(self, x, top, width, bottom, heading="", name="", options=None, hint=""):
+        """A drawing to colour or to write into (planner_drawn.py)."""
+        import planner_drawn
+        x, top, width, bottom = self._frame(x, top, width, bottom, heading, hint)
+        planner_drawn.paint(self.pdf, self.st, (x, top - 8, width, bottom + 4), name, options or {})
+
     def _links(self, x, top, width, bottom, heading="", names=()):
         """A list of pages to jump to (names = page titles)."""
         x, top, width, bottom = self._frame(x, top, width, bottom, heading)

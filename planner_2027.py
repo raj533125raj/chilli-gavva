@@ -86,7 +86,7 @@ class YearBook(pdf_book.Book):
     """A Book with month tabs, a path back to the year on every page, and links by page key."""
 
     def __init__(self, size, name, theme, look, tabs):
-        super().__init__(size, name, theme, saver=look == "ink", footer=f"{name[:44]} \u00b7 {SIZES[size]} \u00b7 for personal use")
+        super().__init__(size, name, theme, saver=look == "ink", footer=f"{name[:44]} \u00b7 " + ("" if size in SMALL else f"{SIZES[size]} \u00b7 ") + "for personal use")
         self.look = look
         self.st = self.pdf.style = style(theme, look)
         self.small = size in SMALL

@@ -179,6 +179,18 @@ class Editions(unittest.TestCase):
         bad = [(k, w) for k in EDITIONS for w in walk(EDITIONS[k]) if len(w) in truth_check.CUT_LIMITS and truth_check.looks_cut(w)]
         self.assertEqual(bad, [])
 
+    def test_every_edition_has_its_own_drawings(self):
+        import planner_drawn
+        self.assertEqual(set(planner_drawn.EXTRA), set(EDITIONS))
+        for name, extra in planner_drawn.EXTRA.items():
+            pages = EDITIONS[name]["pages"]
+            with self.subTest(name):
+                self.assertGreaterEqual(len(extra), 2)
+                self.assertEqual(pages[1], extra[0])                                    # the shop picture shows own page 2
+                self.assertEqual(len({title for _g, title, *_ in pages}), len(pages))
+                groups = [group for group, *_ in pages]
+                self.assertEqual(groups, sorted(groups, key=list(dict.fromkeys(groups)).index))        # a group stays together
+
     def test_words(self):
         self.assertEqual(ORDER, [n for n in ORDER if n in EDITIONS])
         for name, ed in EDITIONS.items():

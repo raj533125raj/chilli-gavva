@@ -7,6 +7,7 @@ import os
 import re
 
 import planner_2027
+import planner_drawn
 from planner_2027_editions import EDITIONS, ORDER
 from planner_2027_groups import GROUPS_SHOP
 from planner_2027_life import LIFE_SHOP
@@ -202,6 +203,8 @@ HIGHLIGHTS.update({key: words["more"] for key, words in MORE_WORDS.items()})
 def description(edition):
     ed, (base, kind) = words_of(edition), split(edition)
     extra = f"{len(ed['pages'])} extra pages are made only for {ed['short_who']}. {HIGHLIGHTS[base]} "
+    drawn = [title for _group, title, *_ in planner_drawn.EXTRA[base]]
+    extra += f"Some of them are drawings to colour or to write into: {', '.join(drawn[:-1])} and {drawn[-1]}. "
     if kind == "undated":
         return (f"{PROBLEM[base]} This undated planner is made for {ed['who']}. Start on any day and in any year: "
                 f"every day has its own page with day and month printed, and you circle the weekday. {extra}"
