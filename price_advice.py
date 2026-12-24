@@ -213,7 +213,7 @@ def evidence(folder):
 
 def step_for(inside, twin=False):
     """'small' | 'full' | 'deep'. twin: another live product has the same name, so this one is not special."""
-    size = max(2 if inside["tabs"] >= 11 else 1 if inside["tabs"] >= 7 else 0,
+    size = max(2 if inside["tabs"] >= 11 else 1 if inside["tabs"] >= 7 or (inside["tabs"] >= 5 and inside["rows"] >= 100) else 0,
                2 if inside["pages"] >= 40 else 1 if inside["pages"] >= 16 else 0,
                2 if inside["docs"] >= 8 else 1 if inside["docs"] >= 4 else 0)
     points = size + (1 if size and (inside["rows"] >= 100 or inside["charts"]) else 0)

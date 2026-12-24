@@ -169,6 +169,14 @@ def _short_name(title):
 
 
 def title_for(label, members):
+    kit = re.fullmatch(r"Start 20\d\d \w+ Kit", label)      # U6-C-1: a start kit is named by what is inside too
+    if kit:
+        inside = list(dict.fromkeys(n for n in (_short_name(getattr(m, "name", "")) for m in members) if n))
+        for take in range(len(inside), 0, -1):
+            title = f"{label}: " + " + ".join(inside[:take]) + (f" + {len(members) - take} More" if take < len(members) else "")
+            if len(title) <= 70:
+                return title
+        return f"{label}: {len(members)} Packs in One Download"
     # S1-A-2: "Budget Bundle: 3 Packs in One Download" and "Planner Bundle: 3 Packs ..." differ by one word, so the
     # second bundle never passed the same-title check. A buyer group's bundle is named by what is inside.
     if label in {row[1] for row in BUYERS}:
@@ -199,7 +207,7 @@ def page_sections(members, formats=(), folders_ok=True):
                     "Q: Is anything shipped?", "A: No, it is a digital download."]
 
 
-def description_text(label, members, links, titles=None, folders_ok=True, formats=()):
+def description_text(label, members, links, titles=None, folders_ok=True, formats=(), why=""):
     """Plain text; every line passes the claim cleaner on its own, the store links are added after it
     (the cleaner removes store brand names, which would break the links to the single packs).
     W6-C-1: each item is named by its CURRENT live title (titles = {pack aid: live title}); the 'own folder
@@ -208,11 +216,12 @@ def description_text(label, members, links, titles=None, folders_ok=True, format
     clean = lambda line: title_safety.sanitize_claim_text(line).strip()  # noqa: E731
     titles = titles or {}
     promise = " in its own folder inside the ZIP" if folders_ok else ""
-    lines = [clean(f"{len(members)} {label.lower()} packs in one download. Each pack is the same set of files "
+    opening = f"{label}: {len(members)} packs" if why else f"{len(members)} {label.lower()} packs"
+    lines = [clean(f"{opening} in one download. Each pack is the same set of files "
                    f"that is sold on its own page{promise}."),
              # S1-D-1: line 2 = who it helps, line 3 = how it is used
              f"For anyone who needs all {len(members)} packs and wants one download.",
-             "Unzip it, open CONTENTS.txt and start with the pack you need today.", "",
+             "Unzip it, open CONTENTS.txt and start with the pack you need today."] + ([clean(why)] if why else []) + ["",
              "WHAT YOU GET"]
     for n, m in enumerate(members, 1):
         lines.append(f"{n}. {clean(titles.get(m.aid) or m.name)} - single pack page: {links[m.aid]}")
@@ -300,8 +309,9 @@ def build(slug, label, members, aid, db_path, products_dir):
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, data)
     listing_builder.check_public_zip(zpath)
-    bundle_builder._create_fan_cover([str(m.cover_path) for m in members], str(folder / "cover.png"))
-    text = description_text(label, members, links, titles=titles_now, folders_ok=folders_ok,
+    bundle_builder.titled_cover([str(m.cover_path) for m in members], str(folder / "cover.png"), title.split(": ")[0])
+    import start_kits
+    text = description_text(label, members, links, titles=titles_now, folders_ok=folders_ok, why=start_kits.why(slug, members),
                             formats={Path(name).suffix.lower().lstrip('.') for name, _data in entries})
     if sell_ready.check_money_text(title + "\n" + text) or secret_guard.scan_text(title + "\n" + text):
         raise ValueError("Bundle public text lo amounts / private data vaddu")
@@ -314,10 +324,10 @@ def build(slug, label, members, aid, db_path, products_dir):
             url = html.escape(links[m.aid], quote=True)
             safe_block = safe_block.replace(url, f'<a href="{url}">{url}</a>')
         blocks.append("<p>" + safe_block.replace("\n", "<br>") + "</p>")
-    tags = listing_builder.useful_tags([label.lower() + " bundle", "bundle"] + [t for m in members for t in m.tags])
+    tags = listing_builder.useful_tags([re.sub(r"^start 20\d\d ", "", label.lower()) + " bundle", "bundle"] + [t for m in members for t in m.tags])
     return listing_builder.Listing(aid, folder, title, "\n".join(blocks), advice, members[0].currency, tags,
                                    zpath, folder / "cover.png", "bundle",
-                                   f"{len(members)} {label.lower()} packs in one download.",
+                                   f"{label}: {len(members)} packs in one download." if label.startswith("Start ") else f"{len(members)} {label.lower()} packs in one download.",
                                    bundle_members=tuple(m.aid for m in members))
 
 
@@ -335,6 +345,13 @@ def choices(db_path=None, products_dir=None, now=None):
     result = []
     candidates = groups(paid)
     candidates.update(cowork_groups(paid, db_path))   # CUF-1
+    import start_kits
+    live = {r["buyer"]: frozenset(r["members"]) for r in rows(db_path)
+            if (attempts.get(r["aid"]) or {}).get("state") in ("listed", "working", "uncertain")}
+    kits = start_kits.groups(paid, now, [ids for buyer, ids in live.items() if not buyer.startswith("start-")])
+    same = [frozenset(m.aid for m in members) for _label, members in kits.values()]
+    # U6-C-1: the kits have a season, so they go first; the same packs are never sold in two bundles.
+    candidates = {**kits, **{slug: row for slug, row in candidates.items() if slug in live or frozenset(m.aid for m in row[1]) not in same}}
     for slug, (label, members) in candidates.items():
         ids = [m.aid for m in members]
         parts, advice = price_advice([m.price for m in members])
@@ -390,12 +407,22 @@ def check(pack, db_path=None, products_dir=None):
         raise ValueError("Bundle price must be lower than the sum of its parts")
 
 
+def label_of(slug):
+    """U6-C-1: the name behind a saved bundle. Pairs and kits were missing here, so their page could never be made again."""
+    import start_kits
+    known = {s: lb for s, lb, _ in BUYERS} | {s: lb for s, lb, _ in COWORK_PAIRS}
+    label = known.get(slug) or start_kits.label(slug)
+    if not label:
+        raise ValueError("Bundle name unknown")
+    return label
+
+
 def fresh(pack, db_path=None, products_dir=None):
     members = _members_now(pack, db_path, products_dir)
     row = next((r for r in rows(db_path) if r["aid"] == pack.aid), None)
     if row is None:
         raise ValueError("Bundle record missing")
-    label = next(lb for s, lb, _ in BUYERS if s == row["buyer"])
+    label = label_of(row["buyer"])
     return build(row["buyer"], label, members, pack.aid, db_path, products_dir)
 
 
