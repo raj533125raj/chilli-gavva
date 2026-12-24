@@ -11244,6 +11244,30 @@
   "least": 48
  },
  {
+  "id": "ans-round-time-15-minutes-1",
+  "page": "spreadsheet-help/round-time-15-minutes",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Round a Time to 15 Minutes",
+  "title": "Round a Time to 15 Minutes: short spreadsheet answer",
+  "description": "Use =ROUND(A2*96,0)/96. A day has 96 quarters of an hour. ROUNDUP always goes to the next quarter, ROUNDDOWN to the last one. The inner ROUND removes tiny errors, so that 12:30 stays 12:30. Copy the formula and give the cell a time format. The page has a small table and a sample file to download.",
+  "bytes": 84740,
+  "mark": "a21eccfe9c4e",
+  "least": 44
+ },
+ {
+  "id": "ans-round-time-15-minutes-2",
+  "page": "spreadsheet-help/round-time-15-minutes",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If a number such as 0.34 appears",
+  "title": "Round a Time to 15 Minutes, step by step in a spreadsheet",
+  "description": "Copy the formula and give the cell a time format. For half hours take 48, for full hours 24, for 5 minutes 288. Agree with your team which way you round before you use it for pay. If a number such as 0.34 appears: The cell has no time format. Choose hh:mm. Free answer with a sample file.",
+  "bytes": 89268,
+  "mark": "f67685c52f0c",
+  "least": 48
+ },
+ {
   "id": "ans-markup-1",
   "page": "spreadsheet-help/markup",
   "board": "budget",
@@ -11268,6 +11292,30 @@
   "least": 44
  },
  {
+  "id": "ans-add-hours-to-time-1",
+  "page": "spreadsheet-help/add-hours-to-time",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Add Hours or Minutes to a Time",
+  "title": "Add Hours or Minutes to a Time: short spreadsheet answer",
+  "description": "Divide hours by 24: =A2+B2/24. Divide minutes by 1440: =A2+C2/1440. If the result can pass midnight, put MOD around it. Write the start, the hours and the minutes. The page has a small table and a sample file to download.",
+  "bytes": 88994,
+  "mark": "851c9f5c230d",
+  "least": 48
+ },
+ {
+  "id": "ans-add-hours-to-time-2",
+  "page": "spreadsheet-help/add-hours-to-time",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If the time jumps by whole days",
+  "title": "Add Hours or Minutes to a Time, step by step in a spreadsheet",
+  "description": "Write the start, the hours and the minutes. Copy the formula and choose a time format. To take time away, write a minus in place of the plus. If the time jumps by whole days: You added 2 and not 2/24. For the program 2 means two days. Free answer with a sample file.",
+  "bytes": 85277,
+  "mark": "4038ca7e4fba",
+  "least": 44
+ },
+ {
   "id": "ans-cumulative-percentage-1",
   "page": "spreadsheet-help/cumulative-percentage",
   "board": "budget",
@@ -11289,6 +11337,30 @@
   "description": "Sort the list, the largest amount first. Work out the share of each row. Take the share of the first row, then always add the next one to the cell above. If the last row is not 100%: The total stands in column B as well and is counted. Put it into another column. Free answer with a sample file.",
   "bytes": 84750,
   "mark": "a3d9d596d81f",
+  "least": 44
+ },
+ {
+  "id": "ans-seconds-to-minutes-1",
+  "page": "spreadsheet-help/seconds-to-minutes",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Convert Seconds to Minutes and Seconds",
+  "title": "Convert Seconds to Minutes and Seconds: short spreadsheet answer",
+  "description": "Divide by 86400 and choose the format [m]:ss. Without a special format this text formula works: =INT(A2/60)&\":\"&TEXT(MOD(A2,60),\"00\"). Decide: a text to read, or a time to count with. The page has a small table and a sample file to download.",
+  "bytes": 87837,
+  "mark": "dccbf54cbb88",
+  "least": 44
+ },
+ {
+  "id": "ans-seconds-to-minutes-2",
+  "page": "spreadsheet-help/seconds-to-minutes",
+  "board": "study-habits",
+  "season": false,
+  "headline": "If 62 minutes show as 2",
+  "title": "Convert Seconds to Minutes and Seconds, step by step in a spreadsheet",
+  "description": "Decide: a text to read, or a time to count with. For a time divide by 86400, because a day has so many seconds. Right click, Format cells, Custom, and type [m]:ss or h:mm:ss. If 62 minutes show as 2: The format is m:ss. The square brackets in [m]:ss let the minutes go over 60. Free answer with a sample file.",
+  "bytes": 87344,
+  "mark": "f7e21348ee88",
   "least": 44
  },
  {
@@ -11362,5 +11434,53 @@
   "bytes": 90419,
   "mark": "0af7e96e0f24",
   "least": 44
+ },
+ {
+  "id": "ans-round-to-nearest-5-1",
+  "page": "spreadsheet-help/round-to-nearest-5",
+  "board": "budget",
+  "season": false,
+  "headline": "Round to the Nearest 5 (or 50, or 0.05)",
+  "title": "Round to the Nearest 5 (or 50, or 0.05): short spreadsheet answer",
+  "description": "Use =MROUND(A2,5). Change the 5 to 50 or to 0.05, as you need it. Up only is =CEILING(A2,5), down only is =FLOOR(A2,5). 12 lies closer to 10 than to 15, 13 lies closer to 15. Type the formula next to the number. The page has a small table and a sample file to download.",
+  "bytes": 91867,
+  "mark": "34b1f52177ef",
+  "least": 48
+ },
+ {
+  "id": "ans-round-to-nearest-5-2",
+  "page": "spreadsheet-help/round-to-nearest-5",
+  "board": "budget",
+  "season": false,
+  "headline": "Choose the step in the second part",
+  "title": "Round to the Nearest 5 (or 50, or 0.05), step by step in a spreadsheet",
+  "description": "Type the formula next to the number. Choose the step in the second part. Use CEILING for prices or packs that must not be too small. If you see #NUM!: The number is negative and the step is positive. Give both the same sign: =MROUND(A2,-5). Free answer with a sample file.",
+  "bytes": 90954,
+  "mark": "604e36e9ca57",
+  "least": 44
+ },
+ {
+  "id": "ans-round-up-to-10-1",
+  "page": "spreadsheet-help/round-up-to-10",
+  "board": "budget",
+  "season": false,
+  "headline": "Round Up to the Next 10 or 100",
+  "title": "Round Up to the Next 10 or 100: short spreadsheet answer",
+  "description": "Use =ROUNDUP(A2,-1) for tens and =ROUNDUP(A2,-2) for hundreds. The minus counts the places before the point. ROUNDUP always goes up, also from 41 to 50. ROUND would give 40. Type the formula next to the number. The page has a small table and a sample file to download.",
+  "bytes": 91351,
+  "mark": "7dc69c987319",
+  "least": 44
+ },
+ {
+  "id": "ans-round-up-to-10-2",
+  "page": "spreadsheet-help/round-up-to-10",
+  "board": "budget",
+  "season": false,
+  "headline": "If 41 becomes 41.0",
+  "title": "Round Up to the Next 10 or 100, step by step in a spreadsheet",
+  "description": "Type the formula next to the number. Take -1 for tens, -2 for hundreds, -3 for thousands. For normal rounding take ROUND in place of ROUNDUP. If 41 becomes 41.0: The minus is missing. A 1 without minus means one place after the point. Free answer with a sample file.",
+  "bytes": 85443,
+  "mark": "980932566d24",
+  "least": 48
  }
 ]

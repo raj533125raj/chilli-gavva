@@ -217,3 +217,34 @@ A('sequence-of-dates', 'dates', 'Make a List of Dates', 'Write the first date an
   ('Type the first date.', 'Write the formula into the cell below it.', 'Pull it down. Change the first date, and the whole list moves.'),
   ('If the months slip from 31 to 28', 'EDATE counts from the cell above, and February has cut it. Count from the first date instead: =EDATE(C2,2) for the third line.'), 'Same in all three. New Excel versions and Google Sheets can also fill the list with SEQUENCE.',
   sheet='content-calendar', phrase='excel sequence of dates')
+# ---- list 20
+A('round-to-nearest-5', 'sums', 'Round to the Nearest 5 (or 50, or 0.05)', 'Use =MROUND(A2,5). Change the 5 to 50 or to 0.05, as you need it.', 'Up only is =CEILING(A2,5), down only is =FLOOR(A2,5).',
+  'B2 C2 D2', (('Number', 'n'), ('Nearest 5', 'n', '=MROUND(A{r},5)'), ('Up', 'n', '=CEILING(A{r},5)'), ('Down', 'n', '=FLOOR(A{r},5)')),
+  [(12, 10, 15, 10), (13, 15, 15, 10), (47, 45, 50, 45), (100, 100, 100, 100)],
+  ('Type the formula next to the number.', 'Choose the step in the second part.', 'Use CEILING for prices or packs that must not be too small.'),
+  ('If you see #NUM!', 'The number is negative and the step is positive. Give both the same sign: =MROUND(A2,-5).'), 'No difference for positive numbers.',
+  say='12 lies closer to 10 than to 15, 13 lies closer to 15.', sheet='price-list', phrase='excel round to nearest 5')
+A('round-up-to-10', 'sums', 'Round Up to the Next 10 or 100', 'Use =ROUNDUP(A2,-1) for tens and =ROUNDUP(A2,-2) for hundreds.', 'The minus counts the places before the point.',
+  'B2 C2', (('Number', 'n'), ('To 10', 'n', '=ROUNDUP(A{r},-1)'), ('To 100', 'n', '=ROUNDUP(A{r},-2)'), ('Normal to 10', 'n', '=ROUND(A{r},-1)')),
+  [(41, 50, 100, 40), (120, 120, 200, 120), (236, 240, 300, 240), (5, 10, 100, 10)],
+  ('Type the formula next to the number.', 'Take -1 for tens, -2 for hundreds, -3 for thousands.', 'For normal rounding take ROUND in place of ROUNDUP.'),
+  ('If 41 becomes 41.0', 'The minus is missing. A 1 without minus means one place after the point.'), 'Works the same in all three programs.',
+  say='ROUNDUP always goes up, also from 41 to 50. ROUND would give 40.', sheet='purchase-order', phrase='excel round up to nearest 10')
+A('round-time-15-minutes', 'dates', 'Round a Time to 15 Minutes', 'Use =ROUND(A2*96,0)/96. A day has 96 quarters of an hour.', 'ROUNDUP always goes to the next quarter, ROUNDDOWN to the last one.',
+  'B2 C2 D2', (('Time', 'h'), ('Nearest', 'h', '=ROUND(A{r}*96,0)/96'), ('Up', 'h', '=ROUNDUP(ROUND(A{r}*96,6),0)/96'), ('Down', 'h', '=ROUNDDOWN(ROUND(A{r}*96,6),0)/96')),
+  [('08:07', '08:00', '08:15', '08:00'), ('08:08', '08:15', '08:15', '08:00'), ('16:50', '16:45', '17:00', '16:45'), ('12:30', '12:30', '12:30', '12:30')],
+  ('Copy the formula and give the cell a time format.', 'For half hours take 48, for full hours 24, for 5 minutes 288.', 'Agree with your team which way you round before you use it for pay.'),
+  ('If a number such as 0.34 appears', 'The cell has no time format. Choose hh:mm.'), 'Works in all three. MROUND with "0:15" does it too, but it can miss at exact halves.',
+  say='The inner ROUND removes tiny errors, so that 12:30 stays 12:30.', sheet='weekly-timesheet', phrase='excel round time to nearest 15 minutes')
+A('add-hours-to-time', 'dates', 'Add Hours or Minutes to a Time', 'Divide hours by 24: =A2+B2/24. Divide minutes by 1440: =A2+C2/1440.', 'If the result can pass midnight, put MOD around it.',
+  'D2', (('Start', 'h'), ('Hours', 'n'), ('Minutes', 'n'), ('End', 'h', '=MOD(A{r}+B{r}/24+C{r}/1440,1)')),
+  [('09:00', 7.5, 30, '17:00'), ('22:15', 8, 0, '06:15'), ('14:40', 0, 50, '15:30')],
+  ('Write the start, the hours and the minutes.', 'Copy the formula and choose a time format.', 'To take time away, write a minus in place of the plus.'),
+  ('If the time jumps by whole days', 'You added 2 and not 2/24. For the program 2 means two days.'), 'No difference between the programs.',
+  sheet='employee-schedule', phrase='excel add hours to time')
+A('seconds-to-minutes', 'dates', 'Convert Seconds to Minutes and Seconds', 'Divide by 86400 and choose the format [m]:ss.', 'Without a special format this text formula works: =INT(A2/60)&":"&TEXT(MOD(A2,60),"00").',
+  'B2 C2', (('Seconds', 'n'), ('As text', 't', '=INT(A{r}/60)&":"&TEXT(MOD(A{r},60),"00")'), ('Minutes', 'n', '=A{r}/60'), ('As a time', 'h', '=A{r}/86400')),
+  [(75, '1:15', '1.25', '00:01'), (600, '10:00', 10, '00:10'), (3725, '62:05', '62.0833', '01:02')],
+  ('Decide: a text to read, or a time to count with.', 'For a time divide by 86400, because a day has so many seconds.', 'Right click, Format cells, Custom, and type [m]:ss or h:mm:ss.'),
+  ('If 62 minutes show as 2', 'The format is m:ss. The square brackets in [m]:ss let the minutes go over 60.'), 'Same in all three. The menu for own formats has another name in each.',
+  sheet='golf-scorecard', phrase='excel convert seconds to minutes and seconds')

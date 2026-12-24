@@ -278,6 +278,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel how many weeks between two dates |  | /spreadsheet-help/weeks-between-dates/ | https://www.bing.com/osjson.aspx?query=excel%20how%20many%20weeks%20between |
 | excel days until date |  | /spreadsheet-help/days-until/ | https://www.bing.com/osjson.aspx?query=excel%20days%20until |
 | excel sequence of dates |  | /spreadsheet-help/sequence-of-dates/ | https://www.bing.com/osjson.aspx?query=excel%20sequence%20of%20dates |
+| excel round time to nearest 15 minutes |  | /spreadsheet-help/round-time-15-minutes/ | https://www.bing.com/osjson.aspx?query=excel%20round%20time%20to%20nearest%2015%20minutes |
+| excel add hours to time |  | /spreadsheet-help/add-hours-to-time/ | https://www.bing.com/osjson.aspx?query=excel%20add%20hours%20to%20time |
+| excel convert seconds to minutes and seconds |  | /spreadsheet-help/seconds-to-minutes/ | https://www.bing.com/osjson.aspx?query=excel%20convert%20seconds%20to%20minutes |
+| excel round to nearest 5 |  | /spreadsheet-help/round-to-nearest-5/ | https://www.bing.com/osjson.aspx?query=excel%20round%20to%20nearest%205 |
+| excel round up to nearest 10 |  | /spreadsheet-help/round-up-to-10/ | https://www.bing.com/osjson.aspx?query=excel%20round%20up%20to%20nearest%2010 |
 
 ## Kept for the endless list
 
