@@ -31,7 +31,7 @@ def _months(book, first, rows, low_text, cell_note="", share=.30):
     row = (top - BOTTOM - head - 16) / rows
     _head(book, left, top, width, first, head)
     for n, month in enumerate(SHORT):
-        pdf.text_center(left + name + (n + .5) * col, top - head + 5, month if col > 21 else month[0], 7.5, True, st["accent"])
+        pdf.text_center(left + name + (n + .5) * col, top - head + 5, month if col > 21 else month[0], 8, True, st["accent"])
     for r in range(rows):
         low = top - head - (r + 1) * row
         pdf.rect(left, low, name, row, color=st["cell"], width=.6)
@@ -40,7 +40,7 @@ def _months(book, first, rows, low_text, cell_note="", share=.30):
             pdf.rect(x, low, col, row, color=st["cell"], width=.6)
             if cell_note:
                 pdf.circle(x + col - 7, low + 7, 3.4, stroke=st["cell"], width=.7)
-    pdf.text(left, BOTTOM + 3, fit_text(low_text, 8, width, max_lines=1, min_size=7)[0][0], 8, False, st["muted"])
+    pdf.text(left, BOTTOM + 3, fit_text(low_text, 8, width, max_lines=1, min_size=8)[0][0], 8, False, st["muted"])
 
 
 def bills(book):
@@ -61,28 +61,23 @@ def comes_back(book):
     pdf, st = book.pdf, book.st
     small = book.w < 450
     left, top, width = book.left, book.y, book.width
-    rows, name = (9 if small else 13), (0 if small else 128)
+    rows = 7 if small else 10          # fewer jobs, but every number is 8 points and the box has room for a dot
     row = (top - BOTTOM - 18) / rows
-    ideas = ["Change the bed", "Clean the filter", "Water the big plant", "Back up the photos", "Descale the kettle", "Check the tyres", "Call Grandma"]
+    ideas = ["Change the bed", "Clean the filter", "Water the big plant", "Back up the photos", "Check the tyres", "Call Grandma"]
+    step = width / 26
+    size = (row - 28) / 2
     for r in range(rows):
         y = top - r * row
-        pdf.line(left, y - row + 5, left + width, y - row + 5, color=st["cell"], width=.5)
-        idea = ideas[r] if r < len(ideas) else ""
+        idea = ideas[r] if r < min(len(ideas), rows - 3) else ""
         pdf.text(left, y - 12, idea, 9.5, True, st["ink"])
         if not idea:
-            pdf.line(left, y - 14, left + 118, y - 14, color=st["line"], width=.6)
-        ry = y - 12 if small else y - 26
-        rx = left + (128 if small else 0)
-        pdf.text(rx, ry, "every ____ weeks", 8, False, st["muted"])
-        x0, w = (left, width) if small else (left + name, width - name)
-        size = min(w / 26, (row - (24 if small else 12)) / 2)
-        y0 = y - (18 if small else 4)
-        step = w / 26
+            pdf.line(left, y - 14, left + width * .55, y - 14, color=st["line"], width=.6)
+        pdf.text(left + width * .62, y - 12, "every ____ weeks", 8, False, st["muted"])
         for week in range(52):
             line, n = divmod(week, 26)
-            x, low = x0 + n * step, y0 - (line + 1) * size - line * 1.5
+            x, low = left + n * step, y - 18 - (line + 1) * size - line * 1.5
             pdf.rect(x, low, step - 1.5, size - .5, color=st["cell"], width=.6)
-            pdf.text(x + 1.8, low + size - 6.6, str(week + 1), 5.2 if small else 5.6, False, st["muted"])
+            pdf.text(x + 1.4, low + size - 8.4, str(week + 1), 8, False, st["muted"])
     pdf.text(left, BOTTOM + 3, "Mark the weeks when it is due with a dot, then tick the dot.", 8, False, st["muted"])
 
 
@@ -109,7 +104,7 @@ def backwards(book):
         mid = top - (n + .5) * row
         pdf.circle(spine, mid, 5, fill=st["accent"] if n in (0, len(steps) - 1) else "#ffffff", stroke=st["accent"], width=1.4)
         pdf.text(left, mid - 3, words, 8.5 if small else 9.5, True, st["ink"])
-        pdf.text(left, mid - 14, "date: ________", 7.5, False, st["muted"])
+        pdf.text(left, mid - 14, "date: ________", 8, False, st["muted"])
         x0 = spine + 16
         for k in range(2):
             y = mid + (2 if small else 5) - k * min(20, row * .5)
@@ -134,7 +129,7 @@ def project(book):
     _head(book, left, a, width, "Step", head)
     pdf.text(left + name + 3, a - head + 4.5, "Who", 8, True, st["accent"])
     for n in range(weeks):
-        pdf.text_center(left + name + who + (n + .5) * col, a - head + 5, f"{n + 1}", 7.5, True, st["accent"])
+        pdf.text_center(left + name + who + (n + .5) * col, a - head + 5, f"{n + 1}", 8, True, st["accent"])
     for r in range(rows):
         low = a - head - (r + 1) * row
         pdf.rect(left, low, name, row, color=st["cell"], width=.6)
@@ -153,14 +148,14 @@ def reading(book):
     for r in range(rows):
         y, low = top - r * row, top - (r + 1) * row + 7
         pdf.rect(book.left, low, book.width, row - 7, color=st["cell"], width=.6)
-        pdf.text(book.left + 6, y - 13, "Title, writer", 7.5, True, st["accent"])
+        pdf.text(book.left + 6, y - 13, "Title, writer", 8, True, st["accent"])
         pdf.line(book.left + 60, y - 15, book.left + book.width * .66, y - 15, color=st["line"], width=.6)
-        pdf.text(book.left + book.width * .68, y - 13, "Began, ended", 7.5, True, st["accent"])
+        pdf.text(book.left + book.width * .68, y - 13, "Began, ended", 8, True, st["accent"])
         x0, wide = book.left + 6, book.width - 12
         for n in range(20):
             pdf.rect(x0 + n * wide / 20, y - 31, wide / 20, 9, color=st["accent"], width=.5)
         pdf.fill(x0 + wide / 2 - .8, y - 33, 1.6, 13, st["accent"])                        # the middle of the book
-        pdf.text(book.left + 6, low + 5, "One sentence I keep", 7.5, True, st["accent"])
+        pdf.text(book.left + 6, low + 5, "One sentence I keep", 8, True, st["accent"])
         pdf.line(book.left + 88, low + 4, book.right - 6, low + 4, color=st["line"], width=.6)
 
 
@@ -184,7 +179,7 @@ def meals(book):
         x += 9
     words = "cut here, take the list along"
     pdf.fill(book.w / 2 - 66, cut - 4, 132, 9, "#ffffff")
-    pdf.text_center(book.w / 2, cut - 2.5, words, 7.5, True, st["muted"])
+    pdf.text_center(book.w / 2, cut - 2.5, words, 8, True, st["muted"])
     first = K(C("Fruit and vegetables"), C("Bread and dry things"), C("Cold shelf"))
     second = K(C("Frozen"), C("Drinks"), C("House and bath"))
     _put(book, R((1, first), (1, second)), cut - 12, BOTTOM)
@@ -228,7 +223,7 @@ def pocket(book):
             y = ph - 40
             if name == "My week":
                 for words in ("From, to", "The one big thing", "Do not forget", "Call", "Buy"):
-                    write(10, y, words, 7.5, st["muted"])
+                    write(10, y, words, 8, st["muted"])
                     pdf.line(10, y - 20, pw - 10, y - 20, color=st["line"], width=.6)
                     pdf.line(10, y - 38, pw - 10, y - 38, color=st["line"], width=.6)
                     y -= 52
