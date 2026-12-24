@@ -13222,5 +13222,65 @@
   "bytes": 88418,
   "mark": "37f9e9228505",
   "least": 44
+ },
+ {
+  "id": "which-fixed-vs-variable-expenses-1",
+  "page": "which/fixed-vs-variable-expenses",
+  "board": "budget",
+  "season": false,
+  "headline": "Fixed vs Variable Expenses",
+  "title": "Fixed vs Variable Expenses: side by side with an example",
+  "description": "A fixed expense is the same every month, like rent. A variable one changes with what you do, like food. You plan the first and you steer the second. Examples: Rent, internet, insurance or Food, fuel, power, clothes. You know it before: Yes or Only roughly. How to lower it: Change or end a contract or Change a habit. Shows after: One decision, each month or A few weeks of small steps. Forgetting the yearly bills: Car insurance once a year is fixed too. The free page has the whole answer.",
+  "bytes": 89291,
+  "mark": "73e7dca8ac10",
+  "least": 44
+ },
+ {
+  "id": "which-markup-vs-margin-1",
+  "page": "which/markup-vs-margin",
+  "board": "small-business",
+  "season": false,
+  "headline": "Markup vs Margin",
+  "title": "Markup vs Margin: side by side with an example",
+  "description": "Markup compares what you earn with the cost. A markup of 50% is a margin of only 33.3%. Used for: Setting what you ask or Seeing what stays. Can be over 100%: Yes or No. Which is larger: Always this one or Always smaller. Adding the margin to the cost: You want a margin of 40% and add 40% to the cost. Now you have a margin of 28.6% only. Divide by 0.6 instead of multiplying by 1.4. The free page has the whole answer.",
+  "bytes": 87563,
+  "mark": "55e400a01a31",
+  "least": 48
+ },
+ {
+  "id": "which-invoice-vs-receipt-1",
+  "page": "which/invoice-vs-receipt",
+  "board": "small-business",
+  "season": false,
+  "headline": "Invoice vs Receipt",
+  "title": "Invoice vs Receipt: side by side with an example",
+  "description": "An invoice asks for money. A receipt says that the money has arrived. The invoice comes before the payment, the receipt after it. Written: Before the payment or After the payment. Says: Please pay this until a date or Paid, thank you. Must have: Number, due date, what was done or Date, amount, how it was paid. Shows a debt: Yes or No, it closes one. Sending the invoice again as a receipt: A paid invoice without the word “paid” looks like a new bill. The free page has the whole answer.",
+  "bytes": 84012,
+  "mark": "70fb39d9d633",
+  "least": 44
+ },
+ {
+  "id": "which-quote-vs-invoice-1",
+  "page": "which/quote-vs-invoice",
+  "board": "small-business",
+  "season": false,
+  "headline": "Quote vs Invoice",
+  "title": "Quote vs Invoice: side by side with an example",
+  "description": "A quote comes before the work and says what it will cost. An invoice comes after the work, or after a part of it, and asks for the money. Written: Before anybody says yes or After the work or a step of it. The client answers with: Yes or no or A payment. Has a date for: How long the offer is valid or Until when to pay. Goes into your books: No or Yes. Starting on a quote without a clear yes: A friendly phone call is hard to prove later. The free page has the whole answer.",
+  "bytes": 88239,
+  "mark": "73dd3af0eede",
+  "least": 44
+ },
+ {
+  "id": "which-estimate-vs-quote-1",
+  "page": "which/estimate-vs-quote",
+  "board": "small-business",
+  "season": false,
+  "headline": "Estimate vs Quote",
+  "title": "Estimate vs Quote: side by side with an example",
+  "description": "An estimate is a careful guess and may change. A quote is a fixed offer. Give an estimate while things are open, and a quote when the work is clear. Says: About 8 to 10 hours or This work for this amount. May change: Yes, tell the client early or Only when the work changes. Who carries the risk: More the client or More you. Good for: Repairs, old houses, new ideas or Work you have done before. The free page has the whole answer.",
+  "bytes": 85835,
+  "mark": "41caed51cc4f",
+  "least": 48
  }
 ]
