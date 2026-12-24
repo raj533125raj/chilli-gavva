@@ -389,18 +389,25 @@ def extract_step_name(summary):
     return "workflow"
 
 
+_TESTS_IN = {}   # test file -> (size and time stamp, its test names): one alert asks for the list up to 14 times
+
+
 def known_tests():
     names = set()
     for path in (ROOT / "tests").glob("test_*.py"):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            info = path.stat()
+            stamp = (info.st_size, info.st_mtime_ns, info.st_ino)
+            kept = _TESTS_IN.get(path)
+            if not kept or kept[0] != stamp:
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+                kept = _TESTS_IN[path] = (stamp, [f"{path.stem}.{node.name}.{method.name}"
+                                                  for node in tree.body if isinstance(node, ast.ClassDef)
+                                                  for method in node.body
+                                                  if isinstance(method, ast.FunctionDef) and method.name.startswith("test_")])
         except (OSError, SyntaxError, UnicodeError):
             continue
-        for node in tree.body:
-            if isinstance(node, ast.ClassDef):
-                for method in node.body:
-                    if isinstance(method, ast.FunctionDef) and method.name.startswith("test_"):
-                        names.add(f"{path.stem}.{node.name}.{method.name}")
+        names.update(kept[1])
     return names
 
 

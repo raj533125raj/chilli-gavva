@@ -118,6 +118,23 @@ class OldCode(unittest.TestCase):
             enqueue.assert_called_once_with(failure.FIXED, 'db', DAY)
             self.assertEqual(failure.deliver_notes(self.state, 'db', DAY), 0)
 
+    def test_test_names_are_read_once_and_again_after_a_change(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(failure, 'ROOT', Path(folder)):
+            (Path(folder) / 'tests').mkdir()
+            one, two = (Path(folder) / 'tests' / name for name in ('test_one.py', 'test_two.py'))
+            one.write_text('class A:\n    def test_a(self): pass\n    def helper(self): pass\n')
+            two.write_text('class B:\n    def test_b(self): pass\n')
+            both = {'test_one.A.test_a', 'test_two.B.test_b'}
+            self.assertEqual(failure.known_tests(), both)
+            with mock.patch.object(failure.ast, 'parse', side_effect=AssertionError('read again without need')):
+                self.assertEqual(failure.known_tests(), both)
+            one.write_text('class A:\n    def test_new_name(self): pass\n')
+            self.assertEqual(failure.known_tests(), {'test_one.A.test_new_name', 'test_two.B.test_b'})
+            one.write_text('class A:\n    def broken(')
+            self.assertEqual(failure.known_tests(), {'test_two.B.test_b'})
+            two.unlink()
+            self.assertEqual(failure.known_tests(), set())
+
 
 if __name__ == '__main__':
     unittest.main()
