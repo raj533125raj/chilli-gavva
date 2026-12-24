@@ -6,7 +6,7 @@ page itself; sentences with a program's name are left out, because pins carry no
 import re
 
 # The pin rules keep the word that names what something costs out of a pin, also in a file name.
-OTHER = {'price-comparison': 'Shop Comparison by Unit Cost', 'price-list': 'Cost and Markup List', 'discount': 'Take a Percent Off'}
+OTHER = {'price-comparison': 'Shop Comparison by Unit Cost', 'price-list': 'Cost and Markup List', 'discount': 'Take a Percent Off', 'lookup-function': 'Which Lookup Function Should I Use'}
 
 
 def _safe(text):
@@ -66,7 +66,7 @@ def entries():
     import which_pages
     for i in which_pages.load():
         title, ask = _plain(OTHER.get(i['slug'], i['title'])), i['kind'] == 'ask'
-        more = ' '.join(take + ': ' + why for take, why, _l in list(i['results'].values())[:3]) if ask else ' '.join(f'{p}: {a} or {b}.' for p, a, b in i['rows'])
+        more = ' '.join(take + ': ' + why for take, why, _l in list(i['results'].values())[:3]) if ask else ' '.join(f'{p}: {a} or {b}.' for p, a, b in i['rows']).replace('?.', '?')
         out.append(pw._pin(f"which-{i['slug']}-1", 'which/' + i['slug'], pw.board_of(i['topic'], i['title'] + ' ' + ' '.join(i['words'])), 'v2-which:' + i['slug'], _head(used, title, title + ', in short'),
                            'Two or three questions, one answer' if ask else 'Side by side, with an example', title + (': a short quiz' if ask else ': side by side with an example'),
                            pw.join(_safe(i['first'] + ' ' + i['second']), _safe(more), _safe(i['mistake'][0] + ': ' + i['mistake'][1]), 'The free page has the whole answer.')))

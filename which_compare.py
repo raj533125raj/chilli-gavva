@@ -179,7 +179,7 @@ V('resume-vs-cv', 'Resume vs CV', 'resume vs cv', 'job-search', ('resume', 'job'
   'Keep one long list of everything you have done. It is your CV, and each resume is a page that you pick out of it.',
   ('Sending four pages because the ad says CV', 'Look at the country and the kind of work. A shop in Dublin that asks for a CV wants one or two pages.'),
   (('Do I add a photo?', 'In the US and the UK usually not. In some other countries it is still normal. Look at local examples.'), ('What goes first?', 'What the job needs most. For many that is the last job, for students the studies.'), ('Can I use the same file for all jobs?', 'You can, but change at least the first lines and the skills to the words of the ad.')),
-  ('blog/how-to-write-a-resume-for-a-job-application', 'blog/does-your-resume-match-the-job-ad'), [])
+  ('blog/how-to-write-a-resume-for-a-job-application', 'which/resume-format', 'blog/does-your-resume-match-the-job-ad'), [])
 
 V('weekly-or-daily-planner', 'Weekly vs Daily Planner', 'weekly planner vs daily planner', 'planners-2027', ('weekly planner', 'daily planner', 'planner'), 'Weekly planner', 'Daily planner',
   'A weekly planner shows seven days at once and fits most people. A daily planner has room for every hour and fits full days.', '',

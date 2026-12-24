@@ -13164,6 +13164,66 @@
   "least": 44
  },
  {
+  "id": "which-chart-1",
+  "page": "which/chart",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Which Chart Should I Use?",
+  "title": "Which Chart Should I Use?: a short quiz",
+  "description": "Ask what your numbers should show: change over time, a comparison, parts of a whole, or how two things go together. Two or three clicks give you the chart. A line chart: The eye follows the line and sees up and down at once. Put time below, and not more than four lines into one picture. A column chart: Standing bars are easy to compare when names are short. Let the axis begin at zero, or small differences look huge. The free page has the whole answer.",
+  "bytes": 92139,
+  "mark": "bcd506efaf53",
+  "least": 48
+ },
+ {
+  "id": "which-excel-formula-1",
+  "page": "which/excel-formula",
+  "board": "budget",
+  "season": false,
+  "headline": "What Formula Should I Use?",
+  "title": "What Formula Should I Use?: a short quiz",
+  "description": "Say what you want to do: add, count, find, or work with dates and text. The answer has a page with the formula to copy and a sample file. SUM: =SUM(B2:B20) adds everything in the range. Text in between does no harm. SUMIF: =SUMIF(A2:A20,\"Food\",B2:B20) adds the numbers in B where A says Food. SUMIFS: =SUMIFS(C2:C20,A2:A20,\"Food\",B2:B20,\"May\") adds C where both are true. The numbers stand first here. The free page has the whole answer.",
+  "bytes": 88945,
+  "mark": "2d4d1ea94963",
+  "least": 44
+ },
+ {
+  "id": "which-lookup-function-1",
+  "page": "which/lookup-function",
+  "board": "budget",
+  "season": false,
+  "headline": "Which Lookup Function Should I Use",
+  "title": "Which Lookup Function Should I Use: a short quiz",
+  "description": "If only new programs open your file, take XLOOKUP. If anybody has an old one, take INDEX with MATCH. VLOOKUP is fine for small tables with the search word on the left. XLOOKUP: =XLOOKUP(E2,A2:A20,C2:C20,\"not found\") reads in all directions, and you say yourself what it shows when nothing fits. VLOOKUP: =VLOOKUP(E2,A2:C20,3,FALSE) is short and known by everybody. Never leave out FALSE. The free page has the whole answer.",
+  "bytes": 89512,
+  "mark": "cae251939a0b",
+  "least": 44
+ },
+ {
+  "id": "which-resume-format-1",
+  "page": "which/resume-format",
+  "board": "job-search",
+  "season": false,
+  "headline": "Which Resume Format Is Best?",
+  "title": "Which Resume Format Is Best?: a short quiz",
+  "description": "For most people the chronological resume is best: the last job first, then backwards. With a long gap, a new field or no work yet another order can help. Chronological: Write your jobs with the newest on top and two to four lines for each. People who hire know this order and find everything in seconds. Combination: Begin with four to six skills, each with an example. Below them come your jobs with dates, short and honest. A gap gets one plain line. The free page has the whole answer.",
+  "bytes": 90372,
+  "mark": "7740638f755c",
+  "least": 48
+ },
+ {
+  "id": "which-budgeting-method-1",
+  "page": "which/budgeting-method",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "What Is the Best Budgeting Method?",
+  "title": "What Is the Best Budgeting Method?: a short quiz",
+  "description": "The best one is the one you still use in three months. It depends on how much time you have and where your money gets lost. Only write it down: For one month note each expense with one word: food, home, fun. Change nothing yet. Most people find one or two lines they did not expect. Zero based budget: Give all the money of the month a job before it begins, until nothing is left to plan. The free page has the whole answer.",
+  "bytes": 90401,
+  "mark": "4bce3309c9f9",
+  "least": 44
+ },
+ {
   "id": "which-weekly-or-monthly-budget-1",
   "page": "which/weekly-or-monthly-budget",
   "board": "budget",
@@ -13302,9 +13362,9 @@
   "season": false,
   "headline": "Profit vs Cash Flow",
   "title": "Profit vs Cash Flow: side by side with an example",
-  "description": "Profit is what you earned on paper. Cash flow is what really came in and went out. A business can have a profit and still not be able to pay the rent. Answers: Is the work worth it? or Can I pay on Friday?. Look at it: Every month or Every week. A loan: Is not a profit or Is money that comes in. Spending money because the month had a profit: In the example March shows 1,200 profit, and the account has only 200 left. The free page has the whole answer.",
-  "bytes": 82365,
-  "mark": "e92cd7c53e3a",
+  "description": "Profit is what you earned on paper. Cash flow is what really came in and went out. A business can have a profit and still not be able to pay the rent. Answers: Is the work worth it? or Can I pay on Friday? Look at it: Every month or Every week. A loan: Is not a profit or Is money that comes in. Spending money because the month had a profit: In the example March shows 1,200 profit, and the account has only 200 left. The free page has the whole answer.",
+  "bytes": 83114,
+  "mark": "b59169df6d71",
   "least": 44
  },
  {
@@ -13314,10 +13374,10 @@
   "season": false,
   "headline": "Budget vs Forecast",
   "title": "Budget vs Forecast: side by side with an example",
-  "description": "A budget is what you want to happen. A forecast is what will probably happen, seen from today. The budget stays, the forecast moves. Made: Once, before the year or Again every month. Built from: Goals and decisions or Real numbers so far. Changes: Rarely or Always. Question: What do we allow? or Where will we land?. Changing the budget when the numbers are bad: Then nobody sees the gap. The free page has the whole answer.",
-  "bytes": 91659,
-  "mark": "cf93c5f6d772",
-  "least": 48
+  "description": "A budget is what you want to happen. A forecast is what will probably happen, seen from today. The budget stays, the forecast moves. Made: Once, before the year or Again every month. Built from: Goals and decisions or Real numbers so far. Changes: Rarely or Always. Question: What do we allow? or Where will we land? Changing the budget when the numbers are bad: Then nobody sees the gap. The free page has the whole answer.",
+  "bytes": 86019,
+  "mark": "9619e00e3671",
+  "least": 44
  },
  {
   "id": "which-index-match-vs-vlookup-1",
@@ -13350,10 +13410,10 @@
   "season": false,
   "headline": "Bar Chart vs Histogram",
   "title": "Bar Chart vs Histogram: side by side with an example",
-  "description": "A bar chart compares things with names, like cities. A histogram shows how often numbers fall into ranges, like ages from 20 to 29. Below the bars: Names or Ranges of numbers. Space between bars: Yes or No. Order of the bars: You choose or Fixed, from small to large. Question: Which one is largest? or Where do most values lie?. Sorting the bars of a histogram: The ranges have their own order. The free page has the whole answer.",
-  "bytes": 90955,
-  "mark": "0ac3a53d2f55",
-  "least": 48
+  "description": "A bar chart compares things with names, like cities. A histogram shows how often numbers fall into ranges, like ages from 20 to 29. Below the bars: Names or Ranges of numbers. Space between bars: Yes or No. Order of the bars: You choose or Fixed, from small to large. Question: Which one is largest? or Where do most values lie? Sorting the bars of a histogram: The ranges have their own order. The free page has the whole answer.",
+  "bytes": 84860,
+  "mark": "e0f87fd14f61",
+  "least": 44
  },
  {
   "id": "which-weighted-vs-unweighted-gpa-1",
