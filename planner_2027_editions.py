@@ -217,7 +217,7 @@ EDITIONS["family"] = {
         ("Children's jobs: star chart", G("", [], 7, "Job", None, 12, D3), "Draw a star, a sun or a snail."),
         ("Big clean, one room each", T("", ["Room", "Who", "By", "Reward"], [1.6, 1.2, .8, 1.8], [], 26, ["Kitchen", "Bathroom", "Living room", "Bedrooms", "Hall", "Cellar", "Balcony"]), ""),
         ("Pets", T("", ["What", "Who", "When", "Next date"], [1.8, 1.2, 1.2, 1], [], 24, ["Food", "Walk", "Clean", "Vet", "Holiday care"]), "")) + P("Together",
-        ("Family wishes for 2027", R(*[(1, K(L("Name"), (2.4, L("I wish that we ...")))) for _ in range(6)]), "Everybody gets one wish that comes true."),
+        ("Family wishes for 2027", R(*[(1, K(L("Name"), (2.4, L("I wish that we")))) for _ in range(6)]), "Everybody gets one wish that comes true."),
         ("Holiday plan", R((1, K(L("Where and when"), L("Who comes along"))), (1.4, T("Bookings", ["What", "Booked", "Paid", "Number"], [2, .8, .7, 1.2], [], 20)), (1.4, K(L("Each of us wants to see"), L("For the journey")))), ""),
         ("Packing list for the family", K(C("Everybody", "Papers", "Underwear", "Warm layer", "Toothbrush", "Charger"), C("Children", "Favourite toy", "Spare clothes", "Rain jacket", "Small snacks"), C("Before leaving", "Windows", "Plants", "Bins", "Keys")), ""),
         ("Celebrations through the year", T("", ["Feast or day", "With whom", "Where", "Who brings what"], [1.4, 1.3, 1, 1.9], [], 26), "Your own feasts, in your own words."),
