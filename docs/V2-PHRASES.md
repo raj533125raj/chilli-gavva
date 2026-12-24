@@ -328,6 +328,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | first apartment checklist printable |  | /templates/first-apartment-checklist/ | https://www.bing.com/osjson.aspx?query=first%20apartment%20checklist%20printable |
 | move out cleaning checklist |  | /templates/move-out-cleaning-checklist/ | https://www.bing.com/osjson.aspx?query=move%20out%20cleaning%20checklist |
 | rental inspection checklist |  | /templates/rental-inspection-checklist/ | https://www.bing.com/osjson.aspx?query=rental%20inspection%20checklist |
+| wedding checklist printable |  | /templates/wedding-checklist/ | https://www.bing.com/osjson.aspx?query=which%20wedding%20checklist |
+| wedding day checklist |  | /templates/wedding-day-checklist/ | https://www.bing.com/osjson.aspx?query=wedding%20day%20checklist |
+| bridal emergency kit checklist |  | /templates/wedding-emergency-kit/ | https://www.bing.com/osjson.aspx?query=bridal%20emergency%20kit%20checklist |
+| honeymoon packing checklist |  | /templates/honeymoon-packing-list/ | https://www.bing.com/osjson.aspx?query=honeymoon%20packing%20checklist |
+| travel checklist printable |  | /templates/travel-checklist/ | https://www.bing.com/osjson.aspx?query=travel%20checklist%20printable |
 
 ## Kept for the endless list
 
