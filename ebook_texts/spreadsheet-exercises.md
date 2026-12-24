@@ -393,7 +393,7 @@ Hint: compare how many lines have a date with how many amounts are numbers. Date
 | 23 | Kitty K2 to K4 | =SUMIF(B:B,J2,D:D) | 54.40 |
 | 23 | Kitty L2 to L4 | =K2-SUM(D:D)/3 | 10.73 |
 | 24 | Kitty H4 | =SUMIF(E:E,"Food",D:D)/SUM(D:D) | 58.4% |
-| 25 | Kitty F2 to F11 | =D2/SUM(D$2:D$11) | 11.1% |
+| 25 | Kitty F2 to F11 | =D2/SUM(D&#36;2:D&#36;11) | 11.1% |
 | 26 | Kitty H6 | =AVERAGEIF(B:B,"Joost",D:D) | 6.83 |
 | 27 | Kitty H7 | =SUMIF(D:D,">10",D:D) | 96.70 |
 | 28 | Kitty H8 | =SUMIFS(D:D,B:B,"Iris",E:E,"<>Food") | 15.20 |
@@ -415,7 +415,7 @@ Hint: compare how many lines have a date with how many amounts are numbers. Date
 
 **Number 24.** A little over half is far from "nearly everything". The formula first collects 76.50 for food.
 
-**Number 25.** When Silas pulled the formula, the block moved down with it. In F11 it had become D11:D20, and there the soap was alone. The dollar sign is a nail: it stands in front of the part that must not move. D$2 may be pulled down as far as you like and stays D$2, while the first D2 in the formula has no nail and goes along, as it should. If you also pull to the right, nail the letter too: $D$2. The whole column, D:D, would work here as well, because it has no row that could slide.
+**Number 25.** When Silas pulled the formula, the block moved down with it. In F11 it had become D11:D20, and there the soap was alone. The dollar sign is a nail: it stands in front of the part that must not move. D&#36;2 may be pulled down as far as you like and stays D&#36;2, while the first D2 in the formula has no nail and goes along, as it should. If you also pull to the right, nail the letter too: &#36;D&#36;2. The whole column, D:D, would work here as well, because it has no row that could slide.
 
 **Number 27.** Five receipts out of ten make 96.70 of the 131.00, or nearly three quarters of the month.
 
@@ -863,7 +863,7 @@ Hint: a date that is joined to words loses its clothes and shows the bare number
 | 61 | Loans K1 | 15 Jun 2027 | 15 Jun 2027 |
 | 61 | Loans F2 to F11 | =C2+D2 | 15 Jun 2027 |
 | 62 | Loans H2 | =COUNTIFS(E2:E11,"",F2:F11,"<"&K1) | 2 |
-| 63 | Loans M2 to M11 | =IF(E2<>"","Back",IF(F2<K$1,"Late","Out")) | Back |
+| 63 | Loans M2 to M11 | =IF(E2<>"","Back",IF(F2<K&#36;1,"Late","Out")) | Back |
 | 64 | Loans N2 to N11 | =IF(E2="","",MAX(0,E2-F2)) | 0 |
 | 65 | Loans O2 to O11 | =F2+IF(WEEKDAY(F2,2)>5,8-WEEKDAY(F2,2),0) | 15 Jun 2027 |
 | 66 | Loans K6 | 31 Jan 2027 | 31 Jan 2027 |
@@ -1278,7 +1278,7 @@ A hundred questions are answered, or at least you know where they live. This cha
 | Add up; add under conditions | SUM, SUMIF, SUMIFS | 4, 19, 28 |
 | Count numbers, anything, gaps | COUNT, COUNTA, COUNTBLANK | 12, 11, 13 |
 | Count under conditions | COUNTIF, COUNTIFS | 15, 17 |
-| Keep a row in its place when pulling | dollar sign, D$2 | 25 |
+| Keep a row in its place when pulling | dollar sign, D&#36;2 | 25 |
 | Take an average or a middle value | AVERAGE, AVERAGEIF, MEDIAN | 6, 26, 44 |
 | Find the ends and the places | MIN, MAX, SMALL, LARGE, RANK | 7, 34, 52 |
 | Round, cut, get a remainder | ROUND, ROUNDUP, INT, MOD | 22, 50, 57 |

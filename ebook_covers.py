@@ -134,7 +134,9 @@ def _awning(p, b, ink, hot):
 def _ribbon(p, b, ink, hot):
     """A long list tied with a ribbon."""
     p.fill(24, -4, 52, 84, "#ffffff")
-    p.soft(20, 76, 60, 7, 3.5, "#f1e4e6")
+    p.soft(17, 76.6, 66, 5.8, 2.9, ink)
+    for x in (13, 82):
+        p.soft(x, 77.4, 5, 4.2, 1.6, "#d9a441")
     for i, w in enumerate((26, 20, 28, 17)):
         y = 67 - i * 8.4
         p.path([(30, y), (34, y), (34, y + 4), (30, y + 4)], ink, 0.7, True)

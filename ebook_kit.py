@@ -47,8 +47,12 @@ def _row(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
+CELL = re.compile(r"(?<![\w;&])(?:&#36;[A-Z]{1,2}(?:&#36;)?\d+|[A-Z]{1,2}&#36;\d+)(?!\w|\.\d)")   # the nail of a cell address; no other use of the sign is turned back
+
+
 def parse(text):
     """{'meta': {...}, 'chapters': [{'title', 'blocks': [(kind, ...)]}]}; an unknown line form raises."""
+    text = CELL.sub(lambda m: m.group().replace("&#36;", "$"), text)
     head, _, body = text.partition("\n---\n")
     meta = {}
     for line in head.strip().splitlines():

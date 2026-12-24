@@ -59,6 +59,15 @@ class Books(unittest.TestCase):
         for money in ("It costs $5.", "$ 20", "US$30", "$A lot"):
             self.assertIn("$", ebook_reader.ANCHOR.sub("", money))
 
+    def test_only_a_cell_address_gets_its_sign_back(self):
+        turn = lambda t: ebook_kit.CELL.sub(lambda m: m.group().replace("&#36;", "$"), t)
+        self.assertEqual(turn("=D2/SUM(D&#36;2:&#36;D&#36;11)"), "=D2/SUM(D$2:$D$11)")
+        for money in ("&#36;20", "US&#36;20.50", "only &#36; 5"):
+            self.assertNotIn("$", turn(money))
+        book = ebook_kit.load("spreadsheet-exercises")
+        self.assertIn("D$2:D$11", str(book))
+        self.assertNotIn("&#36;", str(book))
+
     def test_a_picture_that_does_not_exist_is_named(self):
         book = ebook_kit.parse("title: T\nsubtitle: S\nauthor: A\n---\n# One\n{pic calendar-2027: A year}\n")
         self.assertIn("One: there is no picture 'calendar-2027'", ebook_reader.problems(book))

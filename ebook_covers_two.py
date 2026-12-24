@@ -126,26 +126,30 @@ def _hundred(p, b, ink, hot):
 
 def _beds(p, b, ink, hot):
     """Three rows in the earth, each with a label stick; the notebook of the garden is the soil."""
-    p.fill(-5, -5, 110, 21, "#5a3b28")
-    p.fill(-5, 13.5, 110, 2.5, "#7a5338")
+    p.fill(-5, -5, 110, 35, "#5a3b28")
+    p.fill(-5, 27.5, 110, 2.5, "#7a5338")
     def leaf(x, y, turn, long, colour, fat=.32):
         p.poly(spin(curve((x, y), (x - long * fat, y + long * .5), (x, y + long)) + curve((x, y + long), (x + long * fat, y + long * .5), (x, y)), x, y, turn), colour)
     for turn, long in ((-58, 20), (-30, 27), (0, 31), (30, 27), (58, 20)):      # lettuce
-        leaf(18, 15, turn, long, "#7cc36a", .42)
-    p.path([(50, 15), (50, 56)], "#2f7a46", 1.8)                               # bean with red flowers
-    for y, side in ((23, 1), (31, -1), (39, 1), (47, -1)):
+        leaf(18, 29, turn, long, "#7cc36a", .42)
+    p.path([(50, 29), (50, 70)], "#2f7a46", 1.8)                               # bean with red flowers
+    for y, side in ((37, 1), (45, -1), (53, 1), (61, -1)):
         leaf(50, y, -62 * side, 15, "#4f9d58", .4)
-    for x, y in ((45.4, 41), (55, 51), (50, 58)):
+    for x, y in ((45.4, 55), (55, 65), (50, 72)):
         p.disc(x, y, 3.4, hot)
         p.disc(x, y, 1.3, "#ffd166")
-    p.poly(curve((73, 15), (72, 4), (80, -4)) + curve((80, -4), (88, 4), (87, 15)), hot)   # carrot, in the earth and above it
+    p.poly(curve((74, 28), (75, 14), (80.6, 1)) + curve((80.6, 1), (86, 14), (86, 28)) + curve((86, 28), (80, 34), (74, 28)), hot)   # a whole carrot in the earth
+    for y, x0, x1 in ((22.5, 75.4, 79.4), (16.5, 80.6, 84.2), (10.5, 77.6, 80.4)):
+        p.path([(x0, y), (x1, y)], "#a8391f", .8)
+    for x, y in ((9, 18), (23, 9), (36, 20), (52, 8), (62, 17), (94, 11), (42, 3), (12, 2)):
+        p.disc(x, y, 1.1, "#7a5338")
     for turn in (-32, -11, 11, 32):
-        leaf(80, 14, turn, 29, "#4f9d58", .16)
+        leaf(80, 30, turn, 29, "#4f9d58", .16)
     for x, n in ((33.5, 3), (65, 2), (93, 3)):
-        p.fill(x - .8, 9, 1.6, 14, "#e9d8b4")
-        p.soft(x - 5, 21, 10, 9, 1, "#ffffff")
+        p.fill(x - .8, 23, 1.6, 14, "#e9d8b4")
+        p.soft(x - 5, 35, 10, 9, 1, "#ffffff")
         for i in range(n):
-            p.fill(x - 3.4, 27 - i * 2.4, 6.8 - i * 1.6, .9, ink)
+            p.fill(x - 3.4, 41 - i * 2.4, 6.8 - i * 1.6, .9, ink)
 
 
 def _kitchen(p, b, ink, hot):
