@@ -189,7 +189,7 @@ V('weekly-or-daily-planner', 'Weekly vs Daily Planner', 'weekly planner vs daily
   'Use the week for the plan and a daily page only for full days. Loose pages are good for this, a bound book is not.',
   ('Buying the daily one to become more orderly', 'Empty pages feel bad. Begin with a week on one page, and change when it is too small three weeks in a row.'),
   (('What about a monthly planner?', 'It is for birthdays, trips and dates. It works well together with one of the two others.'), ('Which one is better for students?', 'A week, because classes repeat each week. In the time of exams a page a day helps.'), ('Paper or phone?', 'The phone is good at reminding. Paper is good at showing a week at a glance. Many people use both.')),
-  ('templates/hourly-schedule', 'templates/class-schedule'), [])
+  ('templates/hourly-schedule', 'templates/class-schedule', 'which/planner'), [])
 
 V('gantt-chart-vs-kanban', 'Gantt Chart vs Kanban Board', 'gantt chart vs kanban', 'small-business', ('client', 'planner', 'small business'), 'Gantt chart', 'Kanban board',
   'A Gantt chart shows when each task happens. A Kanban board shows where each task stands.', 'Take the first for a fixed end date, the second for work that never stops.',
@@ -199,4 +199,4 @@ V('gantt-chart-vs-kanban', 'Gantt Chart vs Kanban Board', 'gantt chart vs kanban
   'Large steps on a small Gantt chart, daily work on the board. Each card carries the name of its step.',
   ('Drawing 80 bars', 'Nobody keeps them up to date. Ten to twenty steps are enough for the chart, and the small things go to the board or a list.'),
   (('Can I do both in a spreadsheet?', 'A Gantt chart yes, with colored cells. For a board a list with a status column and a filter does the same job.'), ('How many cards may be in “doing”?', 'A good rule is one or two for each person. That limit is the heart of the method.'), ('What is a milestone?', 'A day on which something important is ready. On the chart it is a point and not a bar.')),
-  ('templates/gantt-chart', 'templates/project-tracker', 'templates/sprint-planning'), [])
+  ('templates/gantt-chart', 'templates/project-tracker', 'templates/sprint-planning', 'which/project-template'), [])

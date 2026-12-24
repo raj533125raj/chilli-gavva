@@ -13224,6 +13224,66 @@
   "least": 44
  },
  {
+  "id": "which-study-method-1",
+  "page": "which/study-method",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Which Study Method Is Best for Me?",
+  "title": "Which Study Method Is Best for Me?: a short quiz",
+  "description": "Testing yourself with a closed book beats reading again, for nearly every subject. Which way to test fits best depends on what you learn. Two questions show it. Flashcards with growing breaks: Question in front, answer on the back. Say it before you turn the card. Known cards come back after 1, 3 and 7 days, the others tomorrow. Explain it in simple words: Take an empty page and explain the topic to a child of twelve. The free page has the whole answer.",
+  "bytes": 89048,
+  "mark": "132fbe710396",
+  "least": 44
+ },
+ {
+  "id": "which-excel-file-format-1",
+  "page": "which/excel-file-format",
+  "board": "budget",
+  "season": false,
+  "headline": "Which File Format to Use",
+  "title": "Which File Format to Use: a short quiz",
+  "description": "Take .xlsx for nearly everything. Take .csv to move a list into another program, .pdf to send something nobody should change, and .xlsm only for macros. .xlsx: The normal kind. It keeps formulas, colors, charts and several tabs, and every spreadsheet program opens it. .xlsm: The same with macros, small programs inside the file. Open such files only when you know who made them. .csv: Plain text with commas. The free page has the whole answer.",
+  "bytes": 88952,
+  "mark": "e0a3c0efc52f",
+  "least": 48
+ },
+ {
+  "id": "which-average-1",
+  "page": "which/average",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Which Average to Use",
+  "title": "Which Average to Use: a short quiz",
+  "description": "Take the mean for even values, the median when a few are extreme, and the mode for things you cannot add, like colors or sizes. The mean: Add all values and divide by how many there are. 4, 6 and 8 give 6. In a sheet: =AVERAGE(A2:A20). The median: Sort the values and take the one in the middle. 3, 4, 5, 6 and 90 give 5, and the mean would be 21.6. In a sheet: =MEDIAN(A2:A20). The mode: The value that comes most often. The free page has the whole answer.",
+  "bytes": 84621,
+  "mark": "34b5941c2cfa",
+  "least": 44
+ },
+ {
+  "id": "which-planner-1",
+  "page": "which/planner",
+  "board": "study-habits",
+  "season": false,
+  "headline": "How to Choose a Planner",
+  "title": "How to Choose a Planner: a short quiz",
+  "description": "Look at last week: count how many fixed times you had on the fullest day. Fewer than six fit into a weekly planner, more need a page for each day. A weekly planner: Seven days on one or two pages. You see free evenings, and ten minutes on Sunday are enough. A daily page with hours: Print it for full days only. Leave a free half hour after each large block, because something always takes longer. A month on one page: Birthdays, trips, dates for the dentist. The free page has the whole answer.",
+  "bytes": 82692,
+  "mark": "19b235bf47da",
+  "least": 44
+ },
+ {
+  "id": "which-project-template-1",
+  "page": "which/project-template",
+  "board": "small-business",
+  "season": false,
+  "headline": "Which Project Management Template Do I Need?",
+  "title": "Which Project Management Template Do I Need?: a short quiz",
+  "description": "One person with one list needs no Gantt chart. The right page depends on what goes wrong: dates, tasks, people or surprises. A Gantt chart: Bars on a calendar show what waits for what. Ten to twenty steps are enough. A plan for two weeks: Choose only what fits into the next two weeks. What is left goes back to the list, without blame. A list of actions: Each line has one task, one name and one date. Read it aloud at the start of the next meeting. The free page has the whole answer.",
+  "bytes": 89341,
+  "mark": "917e0c77c05e",
+  "least": 48
+ },
+ {
   "id": "which-weekly-or-monthly-budget-1",
   "page": "which/weekly-or-monthly-budget",
   "board": "budget",

@@ -399,6 +399,10 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | resume vs cv |  | /which/resume-vs-cv/ | https://www.bing.com/osjson.aspx?query=resume%20vs%20cv |
 | weekly planner vs daily planner |  | /which/weekly-or-daily-planner/ | https://www.bing.com/osjson.aspx?query=weekly%20vs%20daily%20planner |
 | gantt chart vs kanban |  | /which/gantt-chart-vs-kanban/ | https://www.bing.com/osjson.aspx?query=gantt%20chart%20vs |
+| which excel file format to use |  | /which/excel-file-format/ | https://www.bing.com/osjson.aspx?query=which%20file%20format%20excel |
+| which average to use |  | /which/average/ | https://www.bing.com/osjson.aspx?query=which%20average |
+| how to choose a planner |  | /which/planner/ | https://www.bing.com/osjson.aspx?query=which%20planner%20is%20right%20for%20me |
+| project management templates |  | /which/project-template/ | https://www.bing.com/osjson.aspx?query=which%20project%20management%20template |
 
 ## Kept for the endless list
 
