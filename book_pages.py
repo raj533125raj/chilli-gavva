@@ -42,7 +42,7 @@ def chapter_html(ctx, chapter):
         elif kind == "pic":
             picture = sx.copy_asset(ctx, f"printables/{block[1]}.jpg", f"{FOLDER}/{block[1]}.jpg")
             if picture:
-                out.append(f'<figure><img src="{sx.e(picture)}" loading="lazy" alt="{sx.e(ebook_kit.plain(block[2]))}"><figcaption>{words(block[2])}</figcaption></figure>')
+                out.append(f'<figure><img src="{sx.e(picture)}" width="600" height="776" loading="lazy" alt="{sx.e(ebook_kit.plain(block[2]))}"><figcaption>{words(block[2])}</figcaption></figure>')
         else:
             out.append(f"<p><strong>For your notebook:</strong> {words(block[2])}</p>")
     return "\n".join(out)
@@ -90,7 +90,8 @@ def book_page(ctx, key):
     body += '<section class="text"><h2>In the whole book</h2><ul>' + "".join(f"<li>{sx.e(p)}</li>" for p in data["points"]) + "</ul><h3>All chapters</h3><ol>" + "".join(
         f"<li>{words(c['title'])}</li>" for c in book["chapters"]) + f"</ol><p>{sx.e(data['honest'])}</p><p>The book was written with the help of an AI tool. The people in the examples are invented.</p></section>"
     schema = {"@context": "https://schema.org", "@type": "Book", "name": title, "alternativeHeadline": sub, "url": url, "inLanguage": "en", "bookFormat": "https://schema.org/EBook",
-              "author": {"@type": "Organization", "name": sx.SHOP_NAME}, "description": data["about"]}
+              "author": {"@type": "Organization", "name": sx.SHOP_NAME}, "description": data["about"],
+              "isPartOf": {"@type": "CollectionPage", "name": "Short How-To Books", "url": f"{base}/{FOLDER}/"}}
     if picture:
         schema["image"] = picture
     page_title, description = data["page"]
@@ -142,7 +143,7 @@ def make_pictures(target):
     sheet = Image.new("RGB", (1200, 630), "#e6efe9")
     for n, face in enumerate(small[:10]):
         sheet.paste(face.resize((180, 288), Image.LANCZOS), (70 + n % 5 * 220, 18 + n // 5 * 306))
-    sheet.save(target / "share" / "books.jpg", quality=84, optimize=True)
+    sheet.save(target / "share" / "books.jpg", quality=74, optimize=True)
 
 
 if __name__ == "__main__":

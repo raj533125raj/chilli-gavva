@@ -14,6 +14,7 @@ A book is ebook_texts/<key>.md:
 
 Nothing here needs the network. Same text, same bytes.
 """
+import functools
 import hashlib
 import html
 import io
@@ -158,6 +159,7 @@ def plain(text):
 
 # ---- pictures --------------------------------------------------------------------------------------------
 
+@functools.lru_cache(maxsize=48)          # one layout asks for the same picture many times; nobody changes it
 def sheet_picture(name, wide):
     """Page 1 of one of our own printables in grey, `wide` pixels; its white border is cut off."""
     from PIL import Image, ImageOps
