@@ -188,6 +188,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | cleaning log sheet template |  | /templates/cleaning-log-sheet/ | https://www.bing.com/osjson.aspx?query=cleaning%20log%20sheet |
 | weekly chore chart excel template |  | /templates/chore-chart/ | https://www.bing.com/osjson.aspx?query=chore%20chart%20excel |
 | score sheet excel template |  | /templates/score-sheet/ | https://www.bing.com/osjson.aspx?query=score%20sheet%20excel |
+| job costing template excel |  | /templates/job-costing-sheet/ | https://www.bing.com/osjson.aspx?query=job%20costing%20template%20excel |
+| risk register template excel |  | /templates/risk-register/ | https://www.bing.com/osjson.aspx?query=risk%20register%20template%20excel |
+| garden planner spreadsheet |  | /templates/garden-planner/ | https://www.bing.com/osjson.aspx?query=garden%20planner%20spreadsheet |
+| book list spreadsheet template |  | /templates/book-list/ | https://www.bing.com/osjson.aspx?query=book%20list%20spreadsheet |
+| lesson plan template excel |  | /templates/lesson-plan-template/ | https://www.bing.com/osjson.aspx?query=lesson%20plan%20template%20excel |
 
 ## Kept for the endless list
 

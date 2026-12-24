@@ -70,3 +70,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | cleaning-log-sheet.xlsx | 7.4 | 14 | 3 | right |
 | chore-chart.xlsx | 7.9 | 48 | 2 | right |
 | score-sheet.xlsx | 7.3 | 32 | 4 | right |
+| job-costing-sheet.xlsx | 9.8 | 93 | 4 | right |
+| risk-register.xlsx | 8.9 | 51 | 3 | right |
+| garden-planner.xlsx | 8.7 | 55 | 2 | right |
+| book-list.xlsx | 8.4 | 33 | 3 | right |
+| lesson-plan-template.xlsx | 7.2 | 31 | 3 | right |
