@@ -125,6 +125,11 @@ def _all_specs(module):
         out += proven_specs_t2.specs(module._planner)
     except ImportError:
         pass
+    try:                                             # U1-I-1: six printable packs from the paperback ideas
+        import kdp_packs
+        out += kdp_packs.specs(module._planner)
+    except ImportError:
+        pass
     return out
 
 

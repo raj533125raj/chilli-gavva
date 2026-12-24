@@ -133,6 +133,15 @@ def _guide(path, plan, shots, accent, size, style):
                 state['y'] -= 13
             state['y'] -= 1.5
         state['y'] -= 10
+    import next_step                                  # U6-D-1: one line about the next pack, only when the owner switched it on
+    sentence, link = next_step.for_spec(dict(plan.get('spec') or {}, title=title))
+    if sentence:
+        if state['y'] < 130:
+            page('One more thing', 'After this workbook')
+        words('Next', 14, True)
+        words(sentence, 10.5, gap=2)
+        words(link, 9.5)
+        state['y'] -= 6
     if state['y'] > 300:                              # the rest of the last page is used for help, never left empty
         words('Five minutes a week', 14, True)
         for line in ('1. Add the new rows of the week, one line each.', '2. Change the status of everything that is finished.',

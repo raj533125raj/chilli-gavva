@@ -1269,6 +1269,11 @@ def instructions_tab(book):
             cells[r, 1] = ('Formula' if column.formula else 'You type', look.S_SHOW_TEXT, None)
             cells[r, 2] = (column.help or 'Your own words.', look.S_SHOW_TEXT, None)
         r += 1
+    import next_step                                 # U6-D-1: one line about the next pack, only when the owner switched it on
+    sentence, url = next_step.for_spec(dict(book['spec'], title=book['title']))
+    if sentence:
+        cells[r + 1, 0], cells[r + 1, 2] = ('Next', look.S_SHOW_BOLD, None), (sentence, look.S_SHOW_TEXT, None)
+        cells[r + 2, 2] = (url, look.S_SHOW_TEXT, None)
     return ms.cells_tab('Instructions', cells, [28, 14, 78], 'start', merges=['A1:C1'], heights={1: 28})
 
 

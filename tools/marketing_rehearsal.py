@@ -139,6 +139,7 @@ def rehearse(workdir):
     auto.put('public_channel', '@chilli_buyers', db)
     site_seo.set_auto(True, db)
     youtube_upload.set_on(True, db)
+    auto.put(youtube_upload.TEST, {'state': 'public'}, db)   # U4-E: the one test video was already read back as public
     pinterest = pinterest_api.Client('token-' + 'fake', '', opener=world.pinterest)
     youtube = youtube_upload.Client('id', 'secret', 'refresh', opener=world.youtube)
     channel_posts = []

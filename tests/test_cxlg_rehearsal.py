@@ -52,9 +52,10 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(r['channels']['pinterest']['sales'], 1)
         self.assertGreater(r['channels']['pinterest']['visits'], 0)
         card = r['sunday_card']
-        self.assertIn('Marketing week: ', card)
-        self.assertIn('/next', card)
-        self.assertIn('6 pins', card)
+        both = card + '\n' + r.get('sunday_more', '')              # the card keeps its few lines; the rest is one tap away
+        self.assertIn('Marketing week: ', both)
+        self.assertIn('/next', both)
+        self.assertIn('6 pins', both)
         self.assertIn('Best channel: Pinterest (', card + '\n' + r.get('sunday_more', ''))  # CC-BIG-11 E-1: Sunday extras in /more sunday
         self.assertIn('1 sale)', card + '\n' + r.get('sunday_more', ''))
         self.assertLessEqual(len(card.splitlines()), 5)

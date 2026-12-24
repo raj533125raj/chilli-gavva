@@ -146,7 +146,7 @@ class Repairs(unittest.TestCase):
             repairs.run(self.db,self.root,NOW,self.client)
         # CTE-1: 12 listings with one identical text still get the truth text fix (files only, no pack build)
         for call in self.client.update_listing.call_args_list:
-            self.assertLessEqual(set(call.kwargs),{'name','description'})
+            self.assertLessEqual(set(call.kwargs),{'name','description','tags'})     # missing search words travel along
         self.client.upload_image.assert_not_called()
 
     def test_late_repairs_and_failed_send_wait_for_next_real_evening(self):

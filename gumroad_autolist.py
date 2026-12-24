@@ -259,7 +259,11 @@ def available(db_path=None, products_dir=None, now=None, skip=(), only=None, why
     samples=gumroad_samples.choices(db_path,products_dir,now,older_than_today=bool(packs))
     # COB-1: buyer bundles of 3+ listed packs share the same slots (2/day) and the same gates below.
     import gumroad_bundles
-    bundles=gumroad_bundles.choices(db_path,products_dir,now) if not packs else []
+    # U6-C-1: single packs wait almost every day, so a bundle never got a slot. In the New-year weeks a Start kit may go first.
+    import start_kits
+    season=start_kits.year(now) is not None
+    bundles=gumroad_bundles.choices(db_path,products_dir,now) if not packs or season else []
+    if packs:bundles=[b for b in bundles if b.name.startswith('Start ')][:1]
     return sorted([p for p in samples+packs+bundles if p.aid not in skip], key=lambda p: (not bool(p.sample_parent),counts.get(p.kind,0),p.aid))
 
 
