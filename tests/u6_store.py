@@ -58,6 +58,10 @@ class Store:
         if endpoint.endswith('/offer_codes'):
             self.codes.append(dict(data, id=f'c{len(self.codes) + 1}', percent_off=data['amount_off'], universal=data.get('universal') == 'true'))
             result = {'offer_code': self.codes[-1]}
+        elif '/offer_codes/' in endpoint:
+            code = next(c for c in self.codes if c['id'] == endpoint.rsplit('/', 1)[1])
+            code.update(data)
+            result = {'offer_code': code}
         else:
             item = self.items[endpoint.rsplit('/', 1)[1]]
             item.update(data)
