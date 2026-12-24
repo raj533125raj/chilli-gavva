@@ -114,10 +114,10 @@ Look at the order. The list is sorted by the next date, not by name and not by s
 3. In D2 type =B2*C2 and pull it down as far as your list goes.
 4. In a free cell at the top right type =SUM(D2:D60).
 5. Type dates as real dates, with the year. "Mid March" cannot be sorted.
-6. Mark all rows and sort them by the column Next date.
+6. Mark all rows below the headings, across all seven columns, and sort them by the column Next date.
 When a bill has been paid, you type its next date over the old one and sort again. The row drops down the list by itself, and the next one rises to the top.
 
-There is a formula that moves the date along by the right number of months, for example =EDATE(E2,12/C2). It is pleasant to have. It also hides mistakes, because it will move the date of a bill that was never paid. Gwen types hers.
+There is a formula that works out the date after the next one: =EDATE(E2,12/C2), in a spare column. If it shows a large number, format the cell as a date. It is pleasant to have. It also hides mistakes, because it gives you a new date for a bill that was never paid. Gwen types hers.
 ## Would paper do?
 {pic bill-list: The bill list on paper: one row for each bill, its due day and amount, and a box to tick for each month}
 Paper does very well. Put the yearly bills in the lower half and cross out the eleven months in which they do not come, so that an empty box always means something. Write "2 x" beside anything paid twice a year. The one thing paper cannot do is sort, so keep the due days in order from the start and leave two empty rows between them.
@@ -142,7 +142,7 @@ Tariq's list had fourteen rows in the end. Eight, he had said. His sum for the y
 ## The sum looks impossible
 Check the third column first. The usual slip is a yearly bill marked with 12; Gwen's car insurance once cost her 5,616 on paper for a whole coffee break. Then look for doubles, since phone and internet from one company may stand there together and again apart.
 
-If a row is truly unknown, do not leave the list unfinished for its sake. Give it a name such as "mystery 7.50, on the 14th" and a next date. On the 14th you can meet it at the door.
+If a row is truly unknown, do not leave the list unfinished for its sake. Give it a name such as "mystery 7.50, on the 14th" and a next date. On the 14th, look at the bank record again: the full name on that line is usually the best clue.
 # A Calendar That Warns You in Time
 A list knows what comes next. It does not show that five things come in the same week, two days before your pay. This chapter puts your bills on a page with days in it, and at the end you will know your heavy week, your light one, and which company to ask for a different day.
 {pic calendar-2027-monday: The year on one page, with weeks that begin on Monday. Circle paydays first, then mark the bills}
@@ -155,7 +155,7 @@ Bills with automatic payment need money in the account. Bills you pay by hand ne
 
 Look for weekends as well. The 20th of March is a Saturday. If your bank does not move money on a Saturday, a bill paid on that morning may arrive on Monday.
 ## Where is my heavy week?
-Add the amounts of the month in two halves. Here are both of them, for an ordinary month:
+Cut the month into four parts and add up the amounts in each. Here are Gwen's and Tariq's, for an ordinary month:
 | Days | Gwen, what | Gwen | Tariq, what | Tariq |
 |---|---|---|---|---|
 | 1 to 7 | mortgage, gym, photos, town charge | 1,024 | rent, gym, film A, phone | 846 |
@@ -236,7 +236,7 @@ Be careful with four kinds of rows. Do not cancel these in a cleaning mood:
 ## What do I do with "maybe"?
 Do not allow it to stay a "maybe". Give it a test with an end. Write into the row: "Test until 28 February: used three times or it goes." Then put the date on the calendar with a verb.
 
-Many services can be paused for one to three months. That is a fair middle way for things with a season, like a gym in summer or football in winter. Look for the pause in the same menu where the cancel button lives. Write down the day on which the pause ends; the charge comes back by itself, and it does not knock.
+Many services can be paused for one to three months. That is a fair middle way for things with a season, like a gym in summer or football in winter. Look for the pause in the same menu where the cancel button lives. Write down the day on which the pause ends; the charge comes back by itself, usually without a message.
 > The three disguises
 > **"I might need it."** You can sign up again in four minutes. They have made that part very easy.
 > **"It is only 2."** It may stay, but because you use it and not because it is small.
@@ -276,7 +276,7 @@ Short, without a story, with a question at the end that has to be answered.
 > I am ending my contract, customer number 80213, on the next possible date. Please do not renew it.
 > Please confirm by e-mail: the date on which the contract ends, the date and amount of the last payment, and that no further payments will be taken after it.
 > Kind regards, Gwen Astbury
-There is no "unfortunately", no "I would like to" and no reason. A reason is a door, and somebody whose job it is will put a foot in it. If you want to be kind, be kind in the greeting.
+There is no "unfortunately", no "I would like to" and no reason. If you give a reason, the other side can answer it with an offer, and the exchange begins again. If you want to be kind, be kind in the greeting.
 
 Send it from the address the company knows, or the reply will be that they cannot find you. If the contract asks for a letter, send the same words on paper, signed, and keep a photo of the page and the receipt from the post office.
 ## What if they answer with questions?
@@ -386,7 +386,7 @@ Her bill rose by 12 a year instead of 72. She did not feel like a winner, more l
 ## Should I leave for a cheaper one?
 Ask what leaving costs in full: a joining fee, a visit by a technician, two bills in the same month, your own Saturday. Then ask how long the cheap price holds. "36 for six months, then 46" is dearer in one year than 39: six times 36 and six times 46 make 492, and twelve times 39 make 468.
 
-Always compare a whole year, with every fee inside. The number printed large on the poster is only the first month's mood.
+Always compare a whole year, with every fee inside. The number printed large on the poster is often only the price of the first months.
 
 When it is about insurance, a loan or a mortgage, the price is only one side of the thing. What is covered, and what it costs to leave, can matter more. Let an adviser or the company explain that part to you, and do not sign anything in the call.
 
@@ -467,9 +467,9 @@ Cancel tonight, so that there will not be a second one. After that write to them
 
 Some do it, some do not, and the kind tone costs nothing. If they refuse, use the month you have paid. Run with the dentist.
 # The Bills That Come Once a Year
-Yearly bills are large and polite. They come when you have just forgotten them, and they renew without raising their voice. When you have done this chapter, each of yours will have three dates instead of one, and you will have five questions to ask while there is still time.
+Yearly bills are large and polite. They come when you have just forgotten them, and many renew without asking you. When you have done this chapter, each of yours will have three dates instead of one, and you will have five questions to ask while there is still time.
 ## Why does the due date come too late?
-Because on that day the decision has already been made, by silence. Many yearly contracts have a notice period, for example one month. The day that matters is then not the 3rd of April but the 3rd of March, and nobody sends a card for that.
+Because on that day the decision has already been made, by silence. Many yearly contracts have a notice period, for example thirty days. For a renewal on the 3rd of April the day that matters is then the 4th of March, and nobody sends a card for that.
 
 So a yearly row needs three dates:
 | What | 60 days before: look | 30 days before: decide | Renews |
@@ -480,7 +480,7 @@ So a yearly row needs three dates:
 | Breakdown cover, Gwen | 10 Apr | 10 May | 9 Jun |
 | House insurance, Gwen | 15 Aug | 14 Sep | 14 Oct |
 | Newspaper, Gwen | 1 Oct | 31 Oct | 30 Nov |
-In a spreadsheet you subtract days from a date: if the renewal stands in E2, the two others are =E2-60 and =E2-30. If the notice in the contract is longer than thirty days, move both dates forward by the difference. A contract with three months' notice needs its first look four months ahead.
+In a spreadsheet you subtract days from a date: if the renewal stands in E2, the two others are =E2-60 and =E2-30. If the notice in the contract is longer than thirty days, make both dates earlier by the difference. A full month can have 31 days, so take one day more there. A contract with three months' notice needs its first look four months ahead.
 
 Seven days before the renewal comes one more alarm, with only one question: is there enough money in the account?
 ## What do I ask on the 60-day date?
@@ -492,7 +492,7 @@ Five questions, with the last papers in front of you:
 5. How can it be ended, and by which day?
 The first one sounds silly. Then Gwen sat down with her father.
 ## What was Arthur's roadside cover for?
-He had paid 78 a year for it, for nineteen years. In the spring two years ago he had given up driving and sold the car to a neighbour. In the May after that the bill came as usual, and he had paid it as usual, since a bill is a bill.
+He had paid 78 a year for it, for nineteen years. In the spring two years ago he had given up driving and sold the car to a neighbour. Each May since then the bill had come as usual, and he had paid it as usual, since a bill is a bill.
 
 "But you have no car," said Gwen.
 
@@ -516,7 +516,7 @@ Gwen added a second, short block at the bottom of her list and called it "Runs o
 [ ] Warranty of the washing machine and the phone
 [ ] The lease, or the fixed period of a loan
 [ ] Prices that are fixed for a time, such as the internet's 39
-Take pictures of nothing; just write the date and put the first look 60 days before. For passports take six months, as offices can be slow and some countries want the document to be valid for longer than your trip.
+You need no copies here. Write down the date and put the first look 60 days before it. For passports take six months, as offices can be slow and some countries want the document to be valid for longer than your trip.
 
 Nell's passport ran out in July. They found it in April. Another family stood at the airport that summer, and Gwen, who processes their school absences, heard all about it.
 ## Half an hour for the yearly ones
@@ -534,7 +534,7 @@ One person, always. "We both look after it" means that each of you thinks the ot
 | Row | Owner | Who uses it | Helper |
 |---|---|---|---|
 | Power, water, internet | Gwen | all | Nell |
-| Music, family | Nell | all four | Gwen |
+| Music, family | Nell | all | Gwen |
 | Film service | Owen | all | Gwen |
 | Allotment | Gwen | Gwen, Arthur | Arthur |
 | Arthur's landline and TV | Arthur | Arthur | Gwen |
@@ -686,7 +686,7 @@ On a wet Saturday in February she tipped it onto the bed and counted, being a sc
 | Open or unclear | 5 | on the kitchen table, that evening |
 | Drawings, photos, a love letter | 7 | somewhere better |
 | Total | 214 | |
-Twenty-six papers out of 214 mattered to her bills. Five of them needed her that night. They had been lying among the rest like five children in a playground who have hurt themselves and say nothing.
+Twenty-six papers out of 214 mattered to her bills. Five of them needed her that night. They had been lying between pizza offers and old statements, and nothing on the outside of the envelopes showed it.
 ## Before and after
 | | The drawer | The shelf |
 |---|---|---|
@@ -719,7 +719,7 @@ For attachments you want to keep, use one pattern for the file name: the date tu
 
 2027-09-30_power_final-reading-20418.jpg
 
-With the year in front, the files lie in order of time by themselves. Anything called "scan0043" should be renamed or thrown away on the same day. You will not know who it is by next week.
+With the year in front, the files lie in order of time by themselves. Anything called "scan0043" should be renamed or thrown away on the same day. By next week you will not know what is in it.
 > The one-touch rule, with its exception
 > When a letter is in your hand, do one of three things: bin it, file it, or put it in front. Do not put it back in the tray.
 > The exception is a letter that frightens you. Put that one in front, and beside it write a time tomorrow at which you will open it, with someone else in the room if you like.
@@ -810,7 +810,7 @@ Her 60-day alarm for the house had rung on the 15th of August, in a tent, in the
 ## Day by day through the renewal
 **Friday 1 October.** Mortgage and gym leave the account. She puts the insurance letter into the front of the box and writes on it: "356 instead of 312. Call on Monday."
 
-**Saturday 2 October.** The ten minutes. Eleven of them go into the insurance. She writes down what must stay the same: the value of the house, the damage by water and by storm, the two bicycles, and the 200 she pays herself in case of damage.
+**Saturday 2 October.** The monthly round takes twenty minutes this time, since half of it goes into the insurance. She writes down what must stay the same: the value of the house, the damage by water and by storm, the two bicycles, and the 200 she pays herself in case of damage.
 
 **Monday 4 October.** Break between two lessons, 10.20. She calls the insurer. "The letter says 356. Last year it was 312. What has changed?" Prices for building work, says the woman, and one thing more: the bicycles have been moved into a separate package. Gwen asks for an offer by e-mail with exactly the old cover.
 
@@ -832,7 +832,7 @@ Company A is the cheapest and also a different thing. Nell saw it before her mot
 
 **Monday 11 October.** Seven-day alarm, a little late, because she had set it by hand. Is there enough in the account? Yes.
 
-**Thursday 14 October.** 329 leaves. New policy on top in the pocket "Insurance", the old one behind it. In the list the next date becomes 14 October of next year, amount 329. The 60-day alarm is set for a Sunday at home, and not in a tent.
+**Thursday 14 October.** 329 leaves. New policy on top in the pocket "Insurance", the old one behind it. In the list the next date becomes 14 October of next year, amount 329. The next 60-day alarm is moved to the Sunday before, when she will be at home and not in a tent.
 
 Seventeen more than last year, and 27 less than the letter wanted. The entire thing took her about an hour and a half, spread over two weeks.
 ## What did Arthur want?
@@ -853,7 +853,7 @@ On the proof page there is a new row, with "check" on the 2nd of December.
 > Out in the course of the year: protection program 59, game pass 132, newspaper 96.
 > Up: internet 12, film service 24, house insurance 17.
 > The sum was 17,291 in January. From December it is 17,057.
-> That is 234 less in a year. It would be a thin book that was written for 234. What Gwen likes better is that no reminder letter has come since February, and that she knew each of these numbers before the bank did.
+> That is 234 less in a year. The three things she ended would have cost 287, and the three price rises took 53 of that back. What Gwen likes better is that no reminder letter has come since February, and that she knew each of these numbers before the bank did.
 ## Forty minutes: prepare your own renewal month
 Look at your list and find the month with the most yearly rows in it. That is your October.
 1. Write those rows on a separate sheet with date, old amount and state.

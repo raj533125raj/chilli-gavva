@@ -7,7 +7,7 @@ On Saturday, 13 March, the winter fair in the sports hall smelled of floor polis
 
 At the end of the third row stood Jonah Pell with wooden spoons, butter spreaders and chopping boards. It was his very first market. He had paid 60 for the table, and at two in the afternoon he had sold two spoons.
 
-This book follows the two of them through the rest of the year. When you have worked through this first part, you will have three markets on paper, compared by the same questions, and one of them will be crossed out.
+This book follows the two of them through the rest of the year. When you have worked through this first part, you will have three markets on paper, compared by the same questions, and the courage to cross out one that does not fit.
 
 ## What can you see in one hour as a visitor?
 Go to a market as a customer before you go as a seller. Not to look for ideas; to count. Ines drew five lines in her notebook and filled them in between eleven and twelve.
@@ -23,7 +23,7 @@ Go to a market as a customer before you go as a seller. Not to look for ideas; t
 Then she stood for twenty minutes near a stall with sewn pencil cases and counted what was sold: two pieces. That is six in an hour. She did not know whether this was good. But it was a number, and until then she had only had a feeling.
 
 ## Which question do sellers like to answer?
-Wait until the stall is empty. Buy something small if you can. Then ask: "Would you come here again?" It is a better question than "Is it going well?", because nobody wants to say no to that.
+Wait until the stall is empty. Buy something small if you can. Then ask: "Would you come here again?" It is a better question than "Is it going well?", because hardly anybody admits to a stranger that it is going badly.
 
 The woman with the pencil cases said, "To this one, no. To the school bazaar in April, every year." Ines wrote it down word for word. Jonah answered the same question with a long look at his spoons.
 
@@ -61,7 +61,7 @@ She did not cross out the town hall. She crossed out a fourth one, a night marke
 ## Why start with the smallest?
 Because your first market teaches you things that have nothing to do with selling. Where do I put my coat? How do I get to the toilet? What do I do when somebody gives me a large note at 10:05? It is pleasant to learn this for 15.
 
-A school bazaar has other advantages. It lasts half a day, it is warm, and the visitors come anyway, since their children sing at eleven. Its disadvantage is the price level: people have small coins in their hands and a cake in the other one. Ines knew that her cushion covers for 28 would mostly be looked at.
+A school bazaar has other advantages. It lasts half a day, it is warm, and the visitors come anyway, since their children sing at eleven. Its disadvantage is the price level: people have small coins in one hand and a slice of cake in the other. Ines knew that her cushion covers for 28 would mostly be looked at.
 
 > When a cheap table is not cheap
 > A free place at the edge of a car park costs a whole Saturday. Count your hours too, even if nobody pays you for them.
@@ -94,7 +94,7 @@ Most of the text concerns things that happen rarely. These are the lines that co
 | What you must bring | Papers, cover, weights for the roof |
 | What may be sold | Only handmade things? Only what I wrote in the application? |
 
-Underline dates and amounts. Put a cross where the text says nothing. The silence of the terms is the more interesting part.
+Underline dates and amounts. Put a cross where the text says nothing. What the terms leave out is what you will have to ask.
 
 ## Do I have to pay if it rains?
 Usually the terms say so somewhere, in a sentence with "in any weather". At Mill Lane it stood on the second page: the market takes place in rain, and the fee is not returned. In a storm the organiser may close it, and then half of the fee counts for the next date.
@@ -167,7 +167,7 @@ Get the terms of the market that interests you most. If there are none on paper,
 5. Confirm the answers in a short e-mail and file it.
 
 ## What if there are no terms at all?
-At a small bazaar run by parents you may hear, "Oh, just come." That is kind, and it leaves you standing in a corridor. Write the terms yourself, as a friendly message. "I come on 17 April at 8:30 and leave at 15:00. I need space for a table of 1.80, and I pay 15 on the day. Is that right?"
+At a small bazaar run by parents you may hear, "Oh, just come." That is kind, and it leaves you standing in a corridor. Write the terms yourself, as a friendly message. "I come on 17 April at 8:00 and leave at 16:15. I need space for a table of 1.80, and I pay 15 on the day. Is that right?"
 
 Dana Whitlow of the parents' committee wrote back that the tables were only 1.20 long. This was worth knowing.
 # One Page That Gets You a Table
@@ -288,7 +288,7 @@ Take the price of a piece, subtract its material, and you have what it leaves. D
 
 Always round up; nobody buys 3.5 bags. The columns do not add up to anything. Each line says: if I sold only this, I would need so many.
 
-You see at once why a stall with nothing but coasters would have a hard time in the town hall. Seventeen sets have to go before the first coin stays with her. This does not include the hours for printing and sewing. We come to the hours when the first market is behind us.
+You see at once why a stall with nothing but coasters would have a hard time in the town hall. Seventeen sets have to go before the first coin stays with her. This does not include the hours for printing and sewing. The hours get their own sum in October, when all six markets are behind her.
 
 ## How do I plan the third market with the numbers of the first two?
 Now the guessing gets better. By the end of May Ines had two counts.
@@ -317,7 +317,7 @@ In the town hall they were gone at twenty past one. Three more people asked. Her
 So write the time beside anything that sells out: "4, empty at 13:20". A number that ran into the end of the pile is not a number about the customers. For September she took twelve, and sold six.
 
 ## What if something hardly sells anywhere?
-Give it three markets and a different spot on the table before you judge. Jonah's boards sold once in March, twice in May and not at all in July. In August three went in a single day, because the river fair is visited by people who arrive by car. A board of cherry wood is not carried through a school by somebody with a pushchair.
+Give it three markets and a different spot on the table before you judge. Jonah's boards sold once in March, twice in May and not at all in July. In August three went in a single day, because the river fair is visited by people who arrive by car. Nobody with a pushchair wants to carry a cherry wood board round a crowded sports hall.
 
 If it still does not move after that, make no new ones. Take the last pieces along, and let them be the large, handsome thing that makes people stop.
 
@@ -334,7 +334,7 @@ If your doubled number is higher than your stock, take what you have, and spread
 
 {notes 6: My articles, their prices, and what one piece leaves}
 # Prices You Can Read with Your Hands Full
-On Jonah's table at the winter fair there was a single sign: "Prices on request". Nobody requested. People picked up a spoon, turned it over, looked for a number, put it down and smiled. He thought they did not like the spoon.
+The largest sign on Jonah's table at the winter fair said "Prices on request". Nobody requested. People picked up a spoon, turned it over, looked for a number, put it down and smiled. He thought they did not like the spoon.
 
 Most visitors would rather walk away than ask, because asking feels like half a promise to buy. After this evening every thing on your table answers the question before anyone has to open their mouth.
 
@@ -343,7 +343,7 @@ In April he made new ones. The comparison is worth copying into your own noteboo
 
 | Thing | Winter fair | Mill Lane |
 |---|---|---|
-| Spoons | no price | "Spoon, cherry wood 12" on a card in the jar |
+| Spoons | "Prices on request" | "Spoon, cherry wood 12" on a card in the jar |
 | Spreaders | "from 7" | "Butter spreader 7, any one" |
 | Boards | a sticker on the back | "Board 34" on a small stand in front |
 | Care of the wood | told to those who asked | "Wash by hand, oil twice a year" |
@@ -388,7 +388,7 @@ For December Ines plans one offer and no more: a towel and a bag, tied together 
 ## They say it is cheaper somewhere else. Now what?
 It is, and you need not argue. A tea towel from a factory costs less than your ink. Say what is true and visible: "Yes, those are machine-printed. This block I carved myself; you can see the edge here." Then stop talking. Some people nod and go. Others hold the towel up to the light.
 
-Do not lower the price during a conversation. If Ines sells for 11 to a man who frowned, the next visitor heard it. She has one sentence for it, and she says it kindly: "The price is the same for everyone today."
+Do not lower the price during a conversation. If Ines sold a towel for 11 to a man who frowned, the next visitor would hear it and expect the same. She has one sentence for it, and she says it kindly: "The price is the same for everyone today."
 
 ## Half an hour with card and a thick pen
 Make the signs before you make another product. Write one card for each kind, one with your name, one for the ways to pay.
@@ -403,7 +403,7 @@ The spare ones are for the wind. At Mill Lane "Board 34" flew into the pond at a
 # Saturday in the Kitchen: Building the Table Once
 A week before Mill Lane, Ines pushed the kitchen chairs into the hall, unfolded her table of 1.80 and set a timer. She built the whole stall, took a photo, pulled it down and built it a second time. The first round took 58 minutes, the second 31.
 
-You will finish this chapter with a photo of your own table, a drawing with letters on it, and a time. On the morning of the market you then only repeat something.
+You will finish this chapter with a photo of your own table, a list of what goes up in which order, and a time. On the morning of the market you only repeat what you have practised.
 
 ## What does a visitor see from three metres away?
 Not your towels. A shape and one or two colours. If everything lies flat, the table looks from there like a table with a cloth on it.
@@ -417,7 +417,7 @@ So the first thing you need is height. Ines put two wooden wine boxes at the bac
 ## Where do I put the cheap things?
 Not beside the tin. Ines did that at the school, and people who only wanted to look at coasters stood in front of those who wanted to pay. Since then the coasters stand at the left front corner, and she stands on the right.
 
-The walking direction decides which corner is the left one. Look at where people come from. The first corner they reach gets the small, cheerful things, because a visitor needs a reason to slow down. The place where you wrap and take the money is at the other end.
+Your side may be the other one, because it depends on where people come from. The first corner they reach gets the small, cheerful things, because a visitor needs a reason to slow down. The place where you wrap and take the money is at the other end.
 
 ## Three layouts that were tried and what happened
 | Layout | Where | What Ines saw |
@@ -431,7 +431,7 @@ None of this is a law. It is what happened on two days at two tables. Make your 
 ## How much goes on the table at once?
 Less than you have. On 1.80 Ines puts out eight towels, four bags on a small wooden rail, one stack of six coaster sets and three cushion covers. The rest waits in the boxes underneath, in the same order.
 
-A gap is filled as soon as it appears, but only when nobody is looking at that corner. And somewhere on the table lies one towel completely unfolded, so that people can take it by the edge. It will be grubby by evening. She writes it off as an exhibit and uses it at home; it dries very well.
+A gap is filled as soon as it appears, but only when nobody is looking at that corner. And somewhere on the table lies one towel completely unfolded, so that people can take it by the edge. It will be grubby by evening. She counts it as a display piece, not as stock, and uses it at home afterwards; it dries very well.
 
 ## The dress rehearsal, minute by minute
 Copy this list and correct the times with your own.
@@ -447,7 +447,7 @@ Copy this list and correct the times with your own.
 
 The last minute is the one that counts. You always see your stall from behind, where it looks fine. From the front Ines noticed that her name was hidden behind a cushion and that the cloth ended a hand's breadth above her shopping bags.
 
-Let the cloth reach the ground on the side of the visitors. Under a table that hides nothing you see what everybody brings along: plastic boxes, a jacket, half a roll with cheese.
+Let the cloth reach the ground on the side of the visitors. Otherwise the visitors look at what you have pushed under the table: plastic boxes, a jacket, half a roll with cheese.
 
 ## What do I hang and what do I hold down?
 Outdoors everything has to survive wind. Ines uses four clamps for the cloth, clips for the towels, and a flat stone from the garden on each stack of paper. The clamps cost her less than one towel, and they were the best thing she bought all year.
@@ -472,7 +472,7 @@ If it looks crowded instead, take away one row, and the rest gains. And if you n
 
 {notes 6: What the photo of my table shows me}
 # Six Boxes and a Tin
-On the 9th of May at 6:40 Ines carried six boxes to the car. Each had a large letter on two sides. She did not have to think about what was in them, and at 6:40 this is a mercy.
+On the 9th of May at 7:40 Ines carried six boxes to the car. Each had a large letter on two sides. She did not have to think about what was in them, and that early on a Sunday this is a mercy.
 
 This chapter packs the evening before. By the end you own a list for each box, a tin with counted change, and a small sheet that will tell you at night whether anything has gone missing.
 
@@ -529,7 +529,7 @@ A slip with four lines. Ines writes a new one for each market and keeps it under
 | Deposits received | |
 | Counted at night | |
 
-If she buys a coffee from the tin, 4 goes into the second line. Without the slip these coffees turn up at night as a riddle.
+If she buys a coffee from the tin, 4 goes into the second line. Without the slip, nobody remembers at night why the tin is short.
 
 The tin is never left on the table. She wears a bag at the belt for notes, and the tin stands low behind her, under the wine boxes, with the lid closed. When she has to go to the toilet, the belt bag goes with her, and Jonah watches the stall. Large notes are looked at calmly and stay out until the change has been counted, so that nobody has to wonder which note it was.
 
@@ -570,7 +570,7 @@ This is one day, written down in the evening by a person with sore feet. Ines ha
 Read it with a pencil in your hand, and mark the hours for which you would need a second person.
 
 ## 6:10 to 9:30. Before anybody comes
-Ten minutes late, because the rolls were still on the kitchen table. Six boxes, one table, one borrowed roof, four weights from the football club.
+Up at six, and ten minutes behind already, because the rolls were not made yet. At 7:40 the car is loaded: six boxes, one table, one borrowed roof, four weights from the football club.
 
 At ten past eight Greta is standing at the entrance in rubber boots and points left without looking at her list. Middle, left. Jonah's van is already there. They put up both roofs together, first his and then hers; with two people it takes a quarter of an hour, alone it is wrestling.
 
@@ -616,7 +616,7 @@ Jonah counted as well: 7 spoons, 6 spreaders and 2 boards, together 194. After w
 ## 16:10 to 18:00. Down again
 The boxes come back in the reverse order: D, C, B, then A. Before the stock goes in, it is counted, while it is still lying there in rows. Fifteen towels, three covers, ten bags, nine sets. Counting on the kitchen floor at eight in the evening takes twice as long.
 
-Both roofs come down together. They walk once around the place with a bin bag. This is the moment by which organisers remember people, and in July Greta did not even ask to see an application photo.
+Both roofs come down together. They walk once around the place with a bin bag. This is the moment by which organisers remember people, and in July Greta gave the two of them the same good places side by side again. At 17:40 the last box stands in Ines's hall.
 
 ## What Ines changed because of this diary
 | What she noticed | What she did for the next market |
@@ -638,7 +638,7 @@ Thirty minutes are enough. Put your things on a table and let two people play cu
 [ ] The stock is counted before it goes back into the boxes.
 
 ## I am alone. How do I manage the breaks?
-Introduce yourself to the stall beside you before ten, not when it is urgent. Say it plainly: "I'm here alone today. Could you keep an eye on mine for five minutes later on? I'll do the same for you." If you keep only one sentence from this chapter, keep that one.
+Introduce yourself to the stall beside you before ten, not when it is urgent. Say it plainly: "I'm here alone today. Could you keep an eye on mine for five minutes later on? I'll do the same for you." Most stallholders say yes at once, because they need the same favour.
 
 If there really is nobody, take the tin with you, lay the cloth's long end over the table and put up a card: "Back at 12:15". Write the time. "Back soon" means nothing, and people know it.
 # What Do I Say to Somebody Who Only Looks?
@@ -672,13 +672,13 @@ The visitor nodded and took a spoon out of the jar.
 
 The visitor weighed both in their hands for a while. Jonah tidied the spreaders and was silent. "I'll take the cherry one, for myself. She can have a tea towel." So Ines sold something as well.
 
-He said no twice in this conversation. No, not in the dishwasher; no, the other one neither. Honest answers of this kind sell more spoons than they lose, and above all they prevent the spoon from coming back.
+He said no twice in this conversation: the cherry spoon does not go in the dishwasher, and the ash spoon does not either. Honest answers of this kind sell more spoons than they lose, and above all they prevent the spoon from coming back.
 
 ## What do they ask, and what do I answer?
 | They say | Ines or Jonah says |
 |---|---|
 | "Did you make all this yourself?" | "Yes, in my kitchen. This is the block for the leaf." (The block lies on the table.) |
-| "How long does one take you?" | "About half an hour, without the drying." |
+| "How long does one take you?" | "Twelve minutes for a towel, without the drying." |
 | "Is that hygienic, wood?" | "I can tell you what oil is on it. For anything more I'd have to look it up." |
 | "I could make that myself." | "Good, do. The hard part is getting the edges clean." |
 | "Do you have it in red?" | "Not today. I'll show you what I have in warm colours." |
@@ -774,7 +774,7 @@ Not look at the phone. A bent head tells everyone who passes that nothing is goi
 
 - Work on something. Jonah sands a spoon, and people stop because something is happening.
 - Refold everything and change the front corner.
-- Walk once round the market, if the neighbour keeps watch, and count ten bags.
+- Walk once round the market, if the neighbour keeps watch, and note what people are carrying home in ten bags.
 - Write tomorrow's e-mail, on paper.
 - Eat. It will never be easier.
 
@@ -782,7 +782,7 @@ Not look at the phone. A bent head tells everyone who passes that nothing is goi
 > At two in the afternoon every day looks lost. Write down strokes, not judgements. The sum is done at night, after something warm.
 
 ## Twenty minutes for your own rain plan
-Take a sheet and write three limits on it before the season begins. At what wind do I leave the roof in the car? Up to how much am I willing to lose the fee in a year? Who can be rung in the evening before, if I do not want to stand there alone? Hang it beside the terms.
+Take a sheet and answer three questions on it before the season begins. At what wind do I leave the roof in the car? Up to how much am I willing to lose the fee in a year? Whom can I ring the evening before, if I do not want to stand there alone? Hang it beside the terms.
 
 ## Afterwards I never want to go again
 Wait until Thursday with this decision. On the evening of a bad market everybody gives up, and on Thursday about half of the reasons are still there. Those are the ones that count.
@@ -791,7 +791,7 @@ And dry the things the same night. Ines hung sixteen towels over doors, chairs a
 # "Could You Make It in Blue?"
 At the winter fair Jonah had agreed to three wishes. He wrote them on a bakery bag. On the way home it held a doughnut, and on Monday he could still read "big board, Mrs", a telephone number with nine digits instead of ten, and a stain.
 
-A wish at the stall is half an order. The other half is a small slip of paper. By the end of this chapter you have a pad of such slips, a way to calculate the price without closing your eyes, and a polite no.
+A wish at the stall is half an order. The other half is a small slip of paper. By the end of this chapter you have a pad of such slips, a way to work out the price instead of guessing it, and a polite no.
 
 ## What did it look like in the town hall?
 It was a quarter past three on the 5th of June. Paula Renn had a towel with a leaf print in her hands.
@@ -864,7 +864,7 @@ As many as fit into the evenings that are free. Before a market Ines writes on t
 > The message before the work
 > Good morning Paula Renn, here is the test on the linen, photographed at the window. In the evening light it looks darker. Is this your blue? If you say yes by Tuesday, everything will be ready on the 26th as agreed. Ines Falk
 
-She wrote it on 12 June. The answer was one word with several exclamation marks, and in this book one of them would already be too many.
+She wrote it on 12 June. The answer came within the hour: one word, with several exclamation marks. Only then did Ines mix the full pot of ink.
 
 ## Make your pad in twenty-five minutes
 1. Write the seven lines on a sheet, large enough to be filled in standing up.
@@ -971,7 +971,6 @@ Half an hour. Take the tin, put in the float, let somebody secretly remove one c
 
 ## I forgot to make strokes for an hour
 Then turn the sum round. Taken along, minus what came back, is what left the table. Multiply that by the prices and compare it with the tin and the reader. You lose the hours, but not the day.
-
 # After Six Markets: Which Ones Do You Keep?
 On the first Sunday of October Ines and Jonah laid their pages side by side on the floor. She had six, he had five. Outside it was raining again, and this time neither of them minded.
 

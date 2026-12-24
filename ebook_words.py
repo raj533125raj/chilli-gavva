@@ -55,7 +55,7 @@ BOOKS = {
         "page": ("A Stock List That Says When to Reorder: Free Chapter", "Build a stock sheet that shows ORDER by itself, step by step, with every formula. A whole book chapter for small shops.")},
     "small-markets": {
         "about": "You make something with your hands and wonder whether a table at a market would pay. Ines sells block-printed linen, Jonah sells wooden spoons, and this book follows both through a year of small markets: good ones, wet ones and one that nobody visited.",
-        "points": ["An hour as a visitor that shows whether a market suits you", "One page that gets you a table, and what to do with a refusal", "How many pieces to take, and prices you can read with full hands", "Six boxes and a tin, packed on Friday evening in seventy minutes", "A whole market day by the clock, and the count at the kitchen table"],
+        "points": ["An hour as a visitor that shows whether a market suits you", "One page that gets you a table, and what to do with a refusal", "How many pieces to take, and prices you can read with full hands", "Six boxes and a tin, packed the evening before in seventy minutes", "A whole market day by the clock, and the count at the kitchen table"],
         "honest": "It cannot promise sales. Rules for permits, food, tax and insurance differ from place to place, so ask your own town.",
         "line": "From the first application to the count at night.",
         "keywords": ["how to start a craft booth", "selling handmade crafts in person", "vendor table display ideas", "farmers market vendor guide", "pricing handmade products", "craft show checklist for beginners", "side business for makers"],

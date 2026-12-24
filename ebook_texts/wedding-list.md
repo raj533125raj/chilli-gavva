@@ -26,7 +26,7 @@ The rules are short.
 > 6. Which customs or ceremonies matter to you, and which matter only to somebody else?
 > 7. What are you afraid will happen?
 
-Question 7 looks out of place among the numbers. It is the one that saves the most quarrels, since most odd opinions about napkins turn out to be a fear with a napkin on top.
+Question 7 looks out of place among the numbers. It is the one that saves the most quarrels. Somebody who fights over napkins is often worried about something else, such as what an aunt will say.
 ## What did Dara and Wen write?
 | Question | Dara | Wen | Circle? |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Take the last circle first, because it often explains the other two. This is rou
 
 **Dara:** "You wrote that you are afraid of being looked at. Is that why you wrote forty?"
 
-**Wen:** "Yes. With forty I know everybody. With a hundred and twenty I am a kind of lamp."
+**Wen:** "Yes. With forty I know everybody. With a hundred and twenty I would feel like something in a shop window."
 
 **Dara:** "And if there were ninety, but we sat at a normal table in the middle and not on a stage?"
 
@@ -62,7 +62,7 @@ So the first decision of their wedding was lunch at half past twelve and a phone
 ## What if one of you does not want to write?
 Some people freeze in front of a form. Read the questions aloud and write down the answers word for word, in the other person's words. Then let them do the same for you. The one thing to avoid is answering for both.
 
-If a circle turns into an argument, stop at ten minutes. Write the two positions under each other, one line each, and put a date next to them within the next seven days. An open question with a date is an ordinary item on a list. Without the date it becomes a mood.
+If a circle turns into an argument, stop at ten minutes. Write the two positions under each other, one line each, and put a date next to them within the next seven days. An open question with a date is an ordinary item on a list. Without the date the same argument comes back every evening.
 
 If you cannot agree on whether to have a wedding at all, or only one of you wants it this year, no list will repair that. Put this book on the shelf and have the longer talk first.
 {notes 7: My own seven answers, before I see the other sheet}
@@ -209,7 +209,7 @@ Their invitations were to go out on 1 June, with replies by 1 August. Nobody out
 ## Rosa and Emil do it by phone
 Forty-one names in round one, 28 after round two, themselves and the three children included. Emil called everyone on two evenings and wrote "yes" or "no" while still talking. If your number is under thirty, you may skip the waiting order altogether.
 ## When somebody finds out they are not invited
-You will meet them at the bakery. Have one sentence and use it without decoration: "We are keeping it to ninety people and had to stop at first cousins. I would love to have you over in October." Then invite them in October. If you have no intention of doing so, leave the second half away.
+You will meet them at the bakery. Have one sentence and use it without decoration: "We are keeping it to ninety people and had to stop at first cousins. I would love to have you over in October." Then invite them in October. If you have no intention of doing so, leave out the second sentence.
 {notes 6: The three names I want to talk about}
 # What Does the Day Cost Before Anyone Says Yes?
 Money talk goes better with a sheet between you. The plan you make here has a sum at the top, eleven ordinary lines, and a twelfth for everything you will forget. It also tells you what one more guest costs, which is the most useful number in the whole business.
@@ -224,7 +224,7 @@ Count first, wish later. On 17 January Dara and Wen wrote down money that existe
 | Wen's parents | 2,000 | September |
 | Total | 14,000 | |
 
-Three things did not get a line. Presents of money, because nobody knows them before the day. A loan, because they had agreed not to. And "we will find something", because it has no surname.
+Three things did not get a line. Presents of money, because nobody knows them before the day. A loan, because they had agreed not to. And "we will find something", because nobody had promised it.
 
 When a relative offers a sum, ask three questions, kindly and on the same day: how much, by which month, and is anything attached to it? Halina's 3,000 had one wish attached, the blessing. That was already on both sheets. A wish you hear in January is a line in the plan. The same wish in August is a crisis.
 ## Which costs grow with every guest?
@@ -233,7 +233,7 @@ Split the lines in two. Some costs hardly move when three more people come: the 
 > What one guest costs
 > 42 + 14 + 4 = 60
 > Ninety guests: 90 times 60 is 5,400.
-> Ten guests more would cost 600. Ten fewer would nearly pay for the rings.
+> Ten guests more would cost 600. Ten fewer would pay for the rings.
 
 In a spreadsheet, put the number of guests in one cell, say B1, and let the lines use it: `=B1*42` for food, `=B1*14` for drinks, `=B1*4` for chairs. Change B1 and the whole plan answers. When a cousin asks for "only five more", you change one cell and read the reply: 300.
 ## The full plan, line by line
@@ -339,7 +339,7 @@ The hotel said 900, the hall 650, the boathouse 2,600. On the way home Dara was 
 
 The cheap hotel is the dearest by a thousand. Its food costs 68 a head and its drinks 22, and nobody else may cook there. The hall adds a little here and a little there, and then 400 for lamps, since its own light makes everyone look as if they had come to renew a passport.
 ## What if fewer people come? And more?
-Do the sheet for three numbers of guests. A venue is a line on a chart: some start low and climb steeply.
+Do the sheet for three numbers of guests. Some venues are cheap to hire and dear for each guest, and with others it is the other way round. You only see this with more than one number.
 
 | Guests | Boathouse | Hotel | Hall |
 |---|---|---|---|
@@ -365,7 +365,7 @@ Now each of you crosses out one venue without speaking. Dara crossed out the hal
 ## What do you say to hold a date for a week?
 Ask plainly whether the venue will keep the date for a few days. Wen's words on the phone: "We would like the eighteenth. Could you hold it until Monday the first and send me the agreement today, so that we can read it over the weekend?" Read it with a pencil. Every sentence with a number goes into your sheet; every sentence you cannot explain to each other becomes a question by e-mail.
 
-Dara and Wen's list of questions had three: What happens to the deposit if we move the date? Is cleaning included? May candles burn in glasses? The answers came back on Sunday evening: moved once without cost until 1 May, yes, and yes in glasses only. If an agreement worries you, or the sums are large for you, let a professional read it before you sign.
+Dara and Wen's list of questions had three: What happens to the deposit if we move the date? Is cleaning included? May candles burn in glasses? The answers came back on Sunday evening. The date can be moved once without cost until 1 May. Cleaning is included. Candles may burn, but in glasses only. If an agreement worries you, or the sums are large for you, let a professional read it before you sign.
 ## A restaurant needs a shorter sheet
 Rosa rang two restaurants about a Friday lunch. Her page had five lines: price per head with drinks, the smallest number paid for, a door that can be closed, from when until when, and something plain for children. The first restaurant asked for 40 guests or a fee. The second, a family place with a back room, said: "Twenty-eight is a full room for us. Stay until five." She wrote down 55 a head and put the phone away.
 ## All three are wrong. Must you start again?
@@ -379,7 +379,7 @@ Two questions in one, and the second is the important one. The first photographe
 ## What exactly is in the price?
 Ask for hours, people, travel and extras in one sentence each. The caterer, Olaf from Lindgren Kitchen, answered: "Forty-two a head is three courses, bread, water, four people serving, plates and glasses. Drinks are fourteen more. Chairs are not mine." The last four words were worth the phone call. Chairs and linen went into the sheet as a separate firm.
 ## What is not in it that people usually assume?
-This is the best question of the ten, since it invites the other side to help you. Olaf thought for a moment and said: "Cutting the wedding cake. Someone always thinks we do that. We do, but tell me beforehand." The band leader, Abel, said: "Lamps. We bring sound and no light." You will learn something from almost everyone.
+This is the best question of the ten, since it invites the other side to help you. Olaf thought for a moment and said: "A cake from another baker. We charge for cutting and serving it. If I bake the cake, it is your third course and costs nothing extra." So the cake came from Olaf. The band leader, Abel, said: "Lamps. We bring sound and no light." You will learn something from almost everyone.
 ## What do you need from us, and by when?
 Write the answer straight into the To do tab, with a verb and a date. From four calls came these rows:
 - Tell Olaf the final number of guests by Friday 3 September.
@@ -397,7 +397,7 @@ Photographer: one. Band: three. That makes four working meals, which Dara had no
 ## Whom do we call on the day itself?
 You need a name and a mobile number, and it should be the person in the van. The office is closed on Saturday. Collect these numbers in one column called "On the day" and give the column to your helper later.
 ## May I repeat that back to you?
-End each call this way. "So I have: 1,400 for eight hours, 350 now, the rest two weeks before, two hundred pictures by the end of October. Is that right?" Many a misunderstanding ends in the four seconds after this sentence. Send the same text by e-mail while the kettle boils.
+End each call this way. "So I have: 1,400 for eight hours, 350 on the first of April, the rest two weeks before, two hundred pictures by the end of October. Is that right?" Many a misunderstanding ends in the four seconds after this sentence. Send the same text by e-mail while the kettle boils.
 ## Now put three offers side by side
 Ask three photographers, bands or caterers when the line is big, two when it is small, and one when you love the work and can pay it. Keep the comparison on one card.
 
@@ -509,7 +509,7 @@ Help goes wrong when it has no edges. "Help with the flowers" can mean carrying 
 | Collect addresses of 31 cousins | Halina | 14 Feb | names are fixed, addresses only |
 | Fold 11 table plans | Aunt Mei | 12 Sept | text and paper |
 | Bring Grandfather and take him home | Uncle Bo | on the day | leaves at 21:00 |
-| Try the cake at two bakers | Wen's father | 30 Apr | feeds 90, no nuts |
+| Taste Olaf's two cakes and choose one | Wen's father | 30 Apr | feeds 90, no nuts |
 | Hold phone and list on the day | Joss | 18 Sept | the schedule |
 
 Halina found 31 addresses in four days and three marriages nobody had heard of. A person with a real job has less time for chair covers.
@@ -542,7 +542,7 @@ Take the blame on yourself, so that he does not lose face in front of his friend
 ## Ten offers, and what they became
 | Offer | Answer |
 |---|---|
-| "I will bake all the cakes." | One cake, for the tea; the big one is ordered |
+| "I will bake all the cakes." | One cake, for the tea; the big one comes from Olaf |
 | "My son can film it." | No filming; both of us left it out |
 | "I pay for more wine." | Yes, fourteen bottles, delivered to Olaf by 16 September |
 | "Let me write to all the guests." | Addresses yes, letters no |
@@ -608,7 +608,7 @@ They went through the plan with one question per line: is it paid, is it promise
 
 That left 80, and this is what the forgotten line is for: 60 for the printer and 20 for the rest of the gap. It went from 900 to 820.
 
-The two things from the first evening, food and photographs, were not touched. It is the reason for having that sheet. When you are tired and short of money, you cut whatever is nearest. A page from January, in your own handwriting, holds your arm.
+The two things from the first evening, food and photographs, were not touched. It is the reason for having that sheet. When you are tired and short of money, you cut whatever is nearest. A page from January, in your own handwriting, reminds you what you wanted to keep.
 ## The new plan
 | Line | January | May |
 |---|---|---|
@@ -628,7 +628,7 @@ The two things from the first evening, food and photographs, were not touched. I
 
 And the money: 6,000 saved, 3,000 from the monthly 375, 2,200 from Halina, 2,000 from Wen's parents. Together 13,200. Both sides agree again.
 
-Do not overwrite the January column. It shows where you came from, and in the week after the wedding it will be the most interesting reading in the file. Then correct the payment dates as well. Sunil's two rows replaced Petra's, the florist's deposit became 50 and the rest 170, the bus 90 and 200, the second half of the clothes 400.
+Do not overwrite the January column. It shows where you came from, and in the week after the wedding it will be the most interesting reading in the file. Then correct the payment dates as well. Sunil's two rows replaced Petra's, the florist's deposit became 50 and the rest 170, now due on delivery on 17 September, the bus 90 and 200, the second half of the clothes 400.
 ## One number that hid behind the others
 Back in January they had said: if all 96 people accept, the bus pays for the six extra meals. Now a guest cost 57 and the bus only 290. Six times 57 is 342. Wen noticed it while brushing teeth. They wrote a new line in the notes: bus plus 52 from the forgotten line. When a price changes, search your file for the old number. It is usually hiding in a second place.
 ## The repair sheet for your own bad month
@@ -648,7 +648,7 @@ And tell your guests one sentence at a time. "The date stays, the place changes,
 ## The proof that nobody read
 The reprint cost only 60, but it is the mistake you can avoid tonight. Give each text that will be printed to a person who has not seen it, and ask questions instead of asking "is it all right?". Joss got the second sample by e-mail with this: "Read this and tell me: which day, what time, where, how do I get there, by when do I answer?" Joss answered all five, wrongly spelled but correctly timed. Then they printed.
 # Eighty-Eight Replies and Eleven Tables
-The invitations went out on Tuesday 1 June. From now on the guest list is a machine that turns silence into numbers. Follow Dara through it, and you will have a final count for the kitchen and a chair for every person in it.
+The invitations went out on Tuesday 1 June. From now on Dara's job was to turn answers, and missing answers, into numbers. Follow the same steps, and you will have a final count for the kitchen and a chair for every person in it.
 ## What should the reply card ask?
 Three things that can be ticked, and one line. People answer quickly when they need no sentences.
 
@@ -656,7 +656,7 @@ Three things that can be ticked, and one line. People answer quickly when they n
 > I am coming / I am sorry, I cannot come
 > Names of everyone who is coming with me from this invitation: ____
 > Food: everything / no meat / please call me about it
-> Bus from the station: 13:30 / 14:20 / I do not need it
+> Bus from the station: 13:15 / 14:20 / I do not need it
 > Please answer by 1 August
 
 "Names of everyone from this invitation" is there for a reason. It prevents the reply "We are coming, all seven". Print the names of the invited people on the envelope as well.
@@ -732,7 +732,7 @@ From this evening on, one rule applied: a new idea goes in only if an old row go
 
 **Tuesday 14 September.** Cousin Arlo rings: a broken ankle, so he and his partner cannot come. Eighty-eight becomes 86. The meals are already paid, 106 for two, and that money does not come back. Dara took two slips off table 5, closed the gap from eight chairs to six, and told nobody except Joss and Olaf. It was done in five minutes.
 
-**Wednesday 15 September.** Money day. Prepare an envelope for the band with the name, 500 and a sheet for the receipt. Check that the chairs' 352 can be paid on Friday. Nothing else, since Wen had the last night shift.
+**Wednesday 15 September.** Money day. Prepare an envelope for the band with the name, 500 and a sheet for the receipt. Check that the chairs' 352 can be paid on Friday. Then pack the bag, the one listed below. Nothing else, since Wen had the last night shift.
 
 **Thursday 16 September.** A free day, in the plan as a row: "No wedding". They went swimming. If your week slips, this is the day that catches it, so keep it empty until Wednesday evening.
 
@@ -770,9 +770,10 @@ The rows run in steps of fifteen minutes from the moment the first guests are on
 
 | Time | What happens | What Joss does |
 |---|---|---|
-| 13:30 | first bus leaves the station | rings the driver |
-| 13:45 | photographer arrives | shows the light spot by the water |
-| 14:00 | first bus arrives, 25 people | opens the coat room |
+| 13:15 | first bus leaves the station | rings the driver |
+| 13:30 | last look at the rooms | opens the coat room |
+| 13:45 | first bus and photographer arrive | shows Sunil the light spot by the water |
+| 14:00 | bus is on its way back to the station | confirms the ride at 14:20 |
 | 14:15 | Olaf's van is unpacked | checks the 86 plates and the working meals |
 | 14:30 | Dara and Wen arrive by the back door | water, sandwiches, door shut |
 | 14:45 | second bus arrives | leads guests to their seats |
@@ -838,7 +839,7 @@ For a lunch the day fits on an index card. Friday 11 June: 11:00 the office, 11:
 
 If you have forty minutes left this evening, write the last three rows and the ceremony. Those four fixed points carry the page; the rest can grow over the months.
 # The Week After, When the Bills Come Home
-The jars are back in the kitchen, and there is cake for breakfast. One more week with the list and you can close it: every bill paid, every borrowed thing returned, and a system for the thank-you notes that does not last until the next summer.
+The jars are back in the kitchen, and there is cake for breakfast. One more week with the list and you can close it: every bill paid, every borrowed thing returned, and a way to have all the thank-you notes written before October.
 ## Sunday: what do you write down before you forget?
 Take ten minutes with coffee. Dara asked Joss three questions on the phone: Who paid for something yesterday? What was borrowed? What broke? The answers became a small table with one row for every open amount.
 
@@ -980,6 +981,6 @@ Same day, same chair, timer on.
 
 Day 30 is a real check. Lay the two sheets from day 1 beside the plan. If the thing that had to be good has become one of the smallest lines, something has gone sideways, and it is early enough to turn it round.
 ## What if you fall behind the thirty days?
-Then the plan is right and the dates are wrong. Move all remaining rows by a week in one go and carry on with the next one. Leave out nothing before day 11, because venues, helpers and payments all lean on the guest count and the sum.
+Then the plan is right and the dates are wrong. Move all remaining rows by a week in one go and carry on with the next one. Leave out nothing up to and including day 11, because venues, helpers and payments all lean on the guest count and the sum.
 
 If you can do only one thing tonight, do day 1. It needs two pens and fifteen quiet minutes. Dara and Wen's sheets are still in the envelope, by the way. Next to Wen's answer about being looked at for a whole day, there is a line in other ink: "Was all right. Mostly they looked at Uncle Bo."
