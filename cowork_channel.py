@@ -45,7 +45,9 @@ PARTS = (("channel_check", "daily"),      # is the channel still connected? sile
          ("pin_factory", "run"),         # U3: new pins for the feeds
          ("social_week", "run"),         # U4: the weekly video pack
          ("partners", "run"),            # U5: follow-ups for partners
-         ("keep_or_stop", "run"))        # U6: the weekly decision per product
+         ("keep_or_stop", "run"),        # U6: the weekly decision per product
+         # Second round of 24 Dec (V1-V6): the same rule, silent until the file exists.
+         ("app_desk", "run"), ("second_shelves", "run"), ("india_desk", "run"), ("today_card", "run"), ("live_check", "run"))
 
 
 def robot_day(db_path=None, now=None):

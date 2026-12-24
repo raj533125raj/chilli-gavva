@@ -27,7 +27,10 @@ LEFT_OUT_KEY = 'site_extras_left_out'
 PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('january_kit', 'january-kit'), ('calendar_pages', 'calendar-2027'),
          ('calendar_2028', 'calendar-2028'), ('topic_pages', ''),
          # 24 Dec jobs, each used as soon as its file exists: U2 custom work, U5 partners
-         ('custom_page', 'made-for-you'), ('partner_page', 'partners'))
+         ('custom_page', 'made-for-you'), ('partner_page', 'partners'),
+         # 24 Dec, second round: V1 apps, V2 templates and spreadsheet answers, V3 books, V4 India
+         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('book_pages', 'books'),
+         ('india_pages', 'india'))
 # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
 TOPICS = {
     'job-search': ('Job search', ('resume', 'job', 'cover letter', 'interview', 'career')),

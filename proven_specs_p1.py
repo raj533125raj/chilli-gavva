@@ -130,6 +130,11 @@ def _all_specs(module):
         out += kdp_packs.specs(module._planner)
     except ImportError:
         pass
+    for name in ("app_packs", "india_packs", "template_packs", "book_packs"):      # V1-V4: used as soon as the file exists
+        try:
+            out += __import__(name).specs(module)       # may use module._sheet, module._planner and module._notion
+        except ImportError:
+            continue
     return out
 
 
