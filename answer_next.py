@@ -93,3 +93,34 @@ A('join-with-comma', 'text', 'Join Cells With a Comma', 'Use =TEXTJOIN(", ",TRUE
   ('Type the sign you want between the words, in quotes.', 'Write TRUE to skip empty cells.', 'Mark the cells. A whole column works too, as in F2.'),
   ('If you see #NAME?', 'Your Excel is older than 2019. There you join by hand: =A2&", "&B2&", "&C2.'), 'LibreOffice (5.2 or newer) and Google Sheets have TEXTJOIN as well.',
   right=((('First column', 't'),), [(('=TEXTJOIN(", ",TRUE,A2:A4)', 'Tea, Apples, Rice', 't'),)]), sheet='grocery-list', phrase='excel join cells with comma')
+# ---- list 16
+A('compare-two-columns', 'lists', 'Compare Two Columns Row by Row', 'Use =IF(A2=B2,"same","different") and pull it down.', 'A colour can mark the rows that differ, see the example.',
+  'C2 E2', (('Ordered', 't'), ('Came', 't'), ('Result', 't', '=IF(A{r}=B{r},"same","different")')),
+  [('Oak shelf', 'Oak shelf', 'same'), ('Lamp', 'Lamp white', 'different'), ('Paint', 'paint', 'same'), ('Screws', None, 'different')],
+  ('Put both lists next to each other, in the same order.', 'Type the formula and pull it down.', 'Count the differences with the second formula.'),
+  ('If two equal words are “different”', 'One of them has a space at the end. Compare TRIM(A2) with TRIM(B2).'), 'Same in all three. If capital letters matter, use =EXACT(A2,B2).',
+  right=((('Differences', 'n'),), [(('=SUMPRODUCT(--(A2:A5<>B2:B5))', 2, 'n'),)]), say='“Paint” and “paint” are the same for the equal sign.', rules=(('A2:C5', '$A2<>$B2', 'stop'),), sheet='stock-count-sheet', phrase='excel compare two columns')
+A('compare-two-lists', 'lists', 'Compare Two Lists and Find What Is Missing', 'Use =IF(COUNTIF(C:C,A2)=0,"missing","ok"). It looks for A2 anywhere in the second list.', 'The order of the lists does not matter.',
+  'B2 D2', (('List 1', 't'), ('In list 2?', 't', '=IF(COUNTIF(C:C,A{r})=0,"missing","ok")'), ('List 2', 't'), ('In list 1?', 't', '=IF(COUNTIF(A:A,C{r})=0,"new","ok")')),
+  [('Asha', 'ok', 'Mira', 'ok'), ('Noel', 'missing', 'Asha', 'ok'), ('Mira', 'ok', 'Rosa', 'new'), ('Theo', 'ok', 'Theo', 'ok')],
+  ('Put the lists into columns A and C.', 'Type both formulas and pull them down.', 'Set a filter, and show only “missing” or “new”.'),
+  ('If a name is missing although it is there', 'Look for a space at the end or another spelling. TRIM in a helper column cleans both lists.'), 'Works the same in all three programs.',
+  say='Look from both sides: one formula finds what has gone, the other finds what is new.', sheet='class-list', phrase='excel compare two lists')
+A('lookup-two-criteria', 'lookup', 'Look Up a Value With Two Conditions', 'If the answer is a number, use =SUMIFS(C:C,A:A,G2,B:B,G3).', 'For a word, such as a place or a name, use INDEX with both conditions, as in G5.',
+  'G4 G5', (('Item', 't'), ('Size', 't'), ('Price', 'n'), ('Place', 't')), [('Shelf', '60 cm', 40, 'Row 1'), ('Shelf', '90 cm', 46, 'Row 2'), ('Lamp', '60 cm', 28, 'Row 4'), ('Lamp', '90 cm', 35, 'Row 4')],
+  ('Write what you are looking for into two cells.', 'Take SUMIFS for a number that is in the list only once.', 'Take the second formula for a word, such as the place.'),
+  ('If the number is twice as high', 'The same pair is in the list two times, and SUMIFS adds both. The second formula takes the last one.'), 'Both formulas work in all three. ROW(A1:A4) only counts 1 to 4 and must be as long as your list.',
+  right=((('', 't'), ('Look for', 't')), [('Item', 'Shelf'), ('Size', '90 cm'), ('Price', ('=SUMIFS(C:C,A:A,G2,B:B,G3)', 46, 'n')), ('Place', ('=INDEX(D2:D5,SUMPRODUCT(MAX((A2:A5=G2)*(B2:B5=G3)*ROW(A1:A4))))', 'Row 2', 't'))]),
+  sheet='price-list', phrase='excel lookup multiple criteria')
+A('closest-value', 'lookup', 'Find the Closest Value in a List', 'First find the smallest distance: =SUMPRODUCT(MIN(ABS(A2:A6-D2))). Then look up the number that has it.', 'It can lie above or below the number you are looking for.',
+  'D3 D4 D5', (('Length', 'n'), ('Part', 't')), [(40, 'K-40'), (55, 'K-55'), (62, 'K-62'), (80, 'K-80'), (120, 'K-120')],
+  ('Write the number you are looking for into D2.', 'Work out the smallest distance in D3.', 'Copy the two other formulas: one gives the number, the other the word beside it.'),
+  ('If two are equally close', 'The last one in the list wins. Sort the list so that the better one stands at the bottom.'), 'Works the same in all three. ROW(A1:A5) only counts 1 to 5 and must be as long as your list.',
+  right=((('Look for 65', 'n'), ('What it is', 't')), [(65, 'the number'), (('=SUMPRODUCT(MIN(ABS(A2:A6-D2)))', 3, 'n'), 'the distance'), (('=INDEX(A2:A6,SUMPRODUCT(MAX((ABS(A2:A6-D2)=D3)*ROW(A1:A5))))', 62, 'n'), 'the closest'), (('=INDEX(B2:B6,SUMPRODUCT(MAX((ABS(A2:A6-D2)=D3)*ROW(A1:A5))))', 'K-62', 't'), 'its part')]),
+  say='The distances to 65 are 25, 10, 3, 15 and 55. The smallest is 3, so the answer is 62.', sheet='bill-of-materials', phrase='excel lookup closest value')
+A('find-position', 'text', 'Find the Position of a Character', 'Use =FIND("-",A2). It counts from the left and answers with the number of the place.', 'SEARCH does the same, but takes capital and small letters as equal.',
+  'B2 C2', (('Code', 't'), ('First', 'n', '=FIND("-",A{r})'), ('Second', 'n', '=FIND("-",A{r},FIND("-",A{r})+1)'), ('Between them', 't', '=MID(A{r},B{r}+1,C{r}-B{r}-1)')),
+  [('HL-204-W', 3, 7, '204'), ('OAK-60-B', 4, 7, '60'), ('A-7718-X', 2, 7, '7718')],
+  ('Type the sign in quotes, then the cell.', 'For the second place begin one step after the first.', 'Use both numbers in MID to cut out what stands between.'),
+  ('If you see #VALUE!', 'The sign is not in this cell. =IFERROR(FIND("-",A2),0) shows 0 instead.'), 'No difference between the programs.',
+  sheet='inventory-list', phrase='excel find position of character in string')

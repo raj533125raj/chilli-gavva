@@ -10524,6 +10524,30 @@
   "least": 44
  },
  {
+  "id": "ans-compare-two-columns-1",
+  "page": "spreadsheet-help/compare-two-columns",
+  "board": "small-business",
+  "season": false,
+  "headline": "Compare Two Columns Row by Row",
+  "title": "Compare Two Columns Row by Row: short spreadsheet answer",
+  "description": "Use =IF(A2=B2,\"same\",\"different\") and pull it down. A colour can mark the rows that differ, see the example. “Paint” and “paint” are the same for the equal sign. Put both lists next to each other, in the same order. The page has a small table and a sample file to download.",
+  "bytes": 89756,
+  "mark": "789fc1b5191f",
+  "least": 44
+ },
+ {
+  "id": "ans-compare-two-columns-2",
+  "page": "spreadsheet-help/compare-two-columns",
+  "board": "small-business",
+  "season": false,
+  "headline": "If two equal words are “different”",
+  "title": "Compare Two Columns Row by Row, step by step in a spreadsheet",
+  "description": "Put both lists next to each other, in the same order. Type the formula and pull it down. Count the differences with the second formula. If two equal words are “different”: One of them has a space at the end. Compare TRIM(A2) with TRIM(B2). Free answer with a sample file.",
+  "bytes": 87368,
+  "mark": "c1325e64e1d8",
+  "least": 48
+ },
+ {
   "id": "ans-join-with-comma-1",
   "page": "spreadsheet-help/join-with-comma",
   "board": "small-business",
@@ -10596,6 +10620,78 @@
   "least": 48
  },
  {
+  "id": "ans-lookup-two-criteria-1",
+  "page": "spreadsheet-help/lookup-two-criteria",
+  "board": "small-business",
+  "season": false,
+  "headline": "Look Up a Value With Two Conditions",
+  "title": "Look Up a Value With Two Conditions: short spreadsheet answer",
+  "description": "If the answer is a number, use =SUMIFS(C:C,A:A,G2,B:B,G3). For a word, such as a place or a name, use INDEX with both conditions, as in G5. Write what you are looking for into two cells. The page has a small table and a sample file to download.",
+  "bytes": 88129,
+  "mark": "41001d8ae16a",
+  "least": 44
+ },
+ {
+  "id": "ans-lookup-two-criteria-2",
+  "page": "spreadsheet-help/lookup-two-criteria",
+  "board": "small-business",
+  "season": false,
+  "headline": "If the number is twice as high",
+  "title": "Look Up a Value With Two Conditions, step by step in a spreadsheet",
+  "description": "Write what you are looking for into two cells. Take SUMIFS for a number that is in the list only once. Take the second formula for a word, such as the place. If the number is twice as high: The same pair is in the list two times, and SUMIFS adds both. The second formula takes the last one. Free answer with a sample file.",
+  "bytes": 90780,
+  "mark": "84db15e3a05d",
+  "least": 44
+ },
+ {
+  "id": "ans-compare-two-lists-1",
+  "page": "spreadsheet-help/compare-two-lists",
+  "board": "small-business",
+  "season": false,
+  "headline": "Compare Two Lists and Find What Is Missing",
+  "title": "Compare Two Lists and Find What Is Missing: short spreadsheet answer",
+  "description": "Use =IF(COUNTIF(C:C,A2)=0,\"missing\",\"ok\"). It looks for A2 anywhere in the second list. The order of the lists does not matter. Look from both sides: one formula finds what has gone, the other finds what is new. Put the lists into columns A and C. The page has a small table and a sample file to download.",
+  "bytes": 86483,
+  "mark": "3265ba356d59",
+  "least": 48
+ },
+ {
+  "id": "ans-compare-two-lists-2",
+  "page": "spreadsheet-help/compare-two-lists",
+  "board": "small-business",
+  "season": false,
+  "headline": "If a name is missing although it is there",
+  "title": "Compare Two Lists and Find What Is Missing, step by step in a spreadsheet",
+  "description": "Put the lists into columns A and C. Type both formulas and pull them down. Set a filter, and show only “missing” or “new”. If a name is missing although it is there: Look for a space at the end or another spelling. TRIM in a helper column cleans both lists. Free answer with a sample file.",
+  "bytes": 87112,
+  "mark": "8e4784d6d613",
+  "least": 44
+ },
+ {
+  "id": "ans-find-position-1",
+  "page": "spreadsheet-help/find-position",
+  "board": "small-business",
+  "season": false,
+  "headline": "Find the Position of a Character",
+  "title": "Find the Position of a Character: short spreadsheet answer",
+  "description": "Use =FIND(\"-\",A2). It counts from the left and answers with the number of the place. SEARCH does the same, but takes capital and small letters as equal. Type the sign in quotes, then the cell. The page has a small table and a sample file to download.",
+  "bytes": 86896,
+  "mark": "8cb7278d45f7",
+  "least": 44
+ },
+ {
+  "id": "ans-find-position-2",
+  "page": "spreadsheet-help/find-position",
+  "board": "small-business",
+  "season": false,
+  "headline": "Type the sign in quotes, then the cell",
+  "title": "Find the Position of a Character, step by step in a spreadsheet",
+  "description": "Type the sign in quotes, then the cell. For the second place begin one step after the first. Use both numbers in MID to cut out what stands between. If you see #VALUE!: The sign is not in this cell. =IFERROR(FIND(\"-\",A2),0) shows 0 instead. Free answer with a sample file.",
+  "bytes": 87053,
+  "mark": "f7a5244d395c",
+  "least": 48
+ },
+ {
   "id": "ans-overdue-dates-1",
   "page": "spreadsheet-help/overdue-dates",
   "board": "study-habits",
@@ -10642,6 +10738,30 @@
   "bytes": 89482,
   "mark": "2ae3f803b90f",
   "least": 44
+ },
+ {
+  "id": "ans-closest-value-1",
+  "page": "spreadsheet-help/closest-value",
+  "board": "small-business",
+  "season": false,
+  "headline": "Find the Closest Value in a List",
+  "title": "Find the Closest Value in a List: short spreadsheet answer",
+  "description": "First find the smallest distance: =SUMPRODUCT(MIN(ABS(A2:A6-D2))). Then look up the number that has it. It can lie above or below the number you are looking for. The distances to 65 are 25, 10, 3, 15 and 55. The smallest is 3, so the answer is 62. Write the number you are looking for into D2. The page has a small table and a sample file to download.",
+  "bytes": 87830,
+  "mark": "bfb7b26d4dbe",
+  "least": 44
+ },
+ {
+  "id": "ans-closest-value-2",
+  "page": "spreadsheet-help/closest-value",
+  "board": "small-business",
+  "season": false,
+  "headline": "If two are equally close",
+  "title": "Find the Closest Value in a List, step by step in a spreadsheet",
+  "description": "Write the number you are looking for into D2. Work out the smallest distance in D3. Copy the two other formulas: one gives the number, the other the word beside it. If two are equally close: The last one in the list wins. Sort the list so that the better one stands at the bottom. Free answer with a sample file.",
+  "bytes": 86177,
+  "mark": "e2fa6fa3743b",
+  "least": 48
  },
  {
   "id": "ans-quarter-from-date-1",

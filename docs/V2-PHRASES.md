@@ -258,6 +258,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel remove text after character |  | /spreadsheet-help/remove-text-after/ | https://www.bing.com/osjson.aspx?query=excel%20remove%20text%20after |
 | excel get last word in cell |  | /spreadsheet-help/last-word/ | https://www.bing.com/osjson.aspx?query=excel%20last%20word%20in%20cell |
 | excel join cells with comma |  | /spreadsheet-help/join-with-comma/ | https://www.bing.com/osjson.aspx?query=excel%20join%20cells%20with%20comma |
+| excel compare two columns |  | /spreadsheet-help/compare-two-columns/ | https://www.bing.com/osjson.aspx?query=excel%20compare%20two%20columns |
+| excel lookup multiple criteria |  | /spreadsheet-help/lookup-two-criteria/ | https://www.bing.com/osjson.aspx?query=excel%20lookup%20multiple%20criteria |
+| excel compare two lists |  | /spreadsheet-help/compare-two-lists/ | https://www.bing.com/osjson.aspx?query=excel%20compare%20two%20lists |
+| excel find position of character in string |  | /spreadsheet-help/find-position/ | https://www.bing.com/osjson.aspx?query=excel%20find%20position%20of |
+| excel lookup closest value |  | /spreadsheet-help/closest-value/ | https://www.bing.com/osjson.aspx?query=excel%20lookup%20closest%20value |
 
 ## Kept for the endless list
 
