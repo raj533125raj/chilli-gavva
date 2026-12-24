@@ -372,6 +372,7 @@ def file_line(name, facts):
 _BRAND_WORD = re.compile(r"(?i)\b(?:notion|canva|good ?notes|excel|google sheets|google|cricut|procreate|etsy|gumroad|"
                          r"instagram|pinterest|linkedin|tiktok|youtube)\b")
 _FORMAT_END = re.compile(r"(?i)[\s,]+(?:printable|pdf|spreadsheet|template|google sheets|excel)s?$")
+_FORMAT_START = re.compile(r"(?i)^(?:(?:google\s+)?sheets|excel|spreadsheet|printable|digital|editable)\s+")
 
 
 def own_words(facts, stems):
@@ -396,7 +397,7 @@ def own_words(facts, stems):
         return ""
     buyer = str(facts.get("buyer") or "").strip()
     tries = (lambda t: re.split(r"(?i)\s+for\s+", t, maxsplit=1)[0], lambda t: _FORMAT_END.sub("", t),
-             lambda t: _FORMAT_END.sub("", t),
+             lambda t: _FORMAT_END.sub("", t), lambda t: _FORMAT_START.sub("", t),
              lambda t: re.sub(r"(?i)^" + re.escape(buyer) + r"\s+", "", t) if buyer else t)
     for shorter in tries:                       # who it is for and the format have their own places in every sentence
         if len(shorter(name).split()) >= 2:
