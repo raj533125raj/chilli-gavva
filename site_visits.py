@@ -1,5 +1,5 @@
 """Which free page of our site brought a sale (job T4, path J). Only Gumroad's own numbers: a product link on a free
-page carries utm_medium=tool|printable|guide|topic and utm_campaign=<page>, and Gumroad gives those words back with a
+page carries utm_medium=tool|printable|guide|topic|template|answer and utm_campaign=<page>, and Gumroad gives those words back with a
 sale. Gumroad's API has no visit counts, and our site has no tracker, so visits without a sale are not known here.
 
   rows(db, now)             {(medium, page): sales} of the last 7 days
@@ -13,11 +13,9 @@ import sqlite3
 from collections import Counter
 from contextlib import closing
 
-import utm
-
 DAYS = 7
 KEY = 'site_visits_reported'
-NAMES = {'tool': 'tool', 'printable': 'printable', 'guide': 'guide', 'topic': 'topic page'}
+NAMES = {'tool': 'tool', 'printable': 'printable', 'guide': 'guide', 'topic': 'topic page', 'template': 'template', 'answer': 'answer'}
 
 
 def _now(now=None):
@@ -31,6 +29,18 @@ def _tag(evidence, field):
         if isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_-]{1,64}', value):
             return value.lower()
     return ''
+
+
+def kind_of(medium, page):
+    """Templates and answers use the nearest kind in their link until utm.py knows theirs; the page's name says what it is."""
+    if medium in ('printable', 'guide'):
+        import answer_pages
+        import template_pages
+        if medium == 'printable' and any(i['slug'] == page for i in template_pages.everything()):
+            return 'template'
+        if medium == 'guide' and any(a['slug'] == page for a in answer_pages.load()):
+            return 'answer'
+    return medium
 
 
 def rows(db_path=None, now=None, days=DAYS):
@@ -52,8 +62,8 @@ def rows(db_path=None, now=None, days=DAYS):
         except ValueError:
             continue
         medium, page = _tag(fields, 'utm_medium'), _tag(fields, 'utm_campaign')
-        if start <= when <= end and medium in utm.SITE_MEDIUMS and page:
-            out[(medium, page)] += int(count or 0)
+        if start <= when <= end and medium in NAMES and page:
+            out[(kind_of(medium, page), page)] += int(count or 0)
     return dict(out)
 
 

@@ -106,6 +106,22 @@ class Pack(Site):
         self.assertIsNone(tp.pick_pack(models, ('guitar',), ''))
 
 
+class Visits(Site):
+    def test_a_sale_from_a_new_page_is_counted_under_its_own_kind(self):
+        import datetime as dt
+        import guardrails
+        import sale_sources
+        import site_visits
+        now = dt.datetime(2027, 1, 10, 12, tzinfo=dt.timezone.utc)
+        for n, (medium, page) in enumerate((('printable', 'invoice-template'), ('template', 'invoice-template'), ('guide', 'sum-by-month'), ('printable', 'habit-grid')), 1):
+            with guardrails.connect(self.db) as conn:
+                conn.execute('CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY, ts TEXT, count INTEGER)')
+                conn.execute('INSERT INTO sales(id,ts,count) VALUES(?,?,1)', (n, now.isoformat()))
+                sale_sources.record(conn, f's{n}', n, dict(utm_source='site', utm_medium=medium, utm_campaign=page, price=500))
+        self.assertEqual(site_visits.rows(self.db, now), {('template', 'invoice-template'): 2, ('answer', 'sum-by-month'): 1, ('printable', 'habit-grid'): 1})
+        self.assertIn('site sales: invoice-template template 2, sum-by-month answer 1, habit-grid printable 1', site_visits.weekly_line(self.db, now))
+
+
 class Plan(Site):
     def test_forty_days_ten_a_day_best_first(self):
         line = plan.waiting_line()
