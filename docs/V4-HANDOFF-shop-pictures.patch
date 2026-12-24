@@ -1,0 +1,29 @@
+diff --git a/cover_sheet.py b/cover_sheet.py
+index b539da53..26b60afb 100644
+--- a/cover_sheet.py
++++ b/cover_sheet.py
+@@ -85,7 +85,8 @@ class Workbook:
+                 pattern = f.find(sc.NS + "patternFill")
+                 solid = pattern is not None and pattern.get("patternType") == "solid"
+                 self.fills.append(_rgb(pattern.find(sc.NS + "fgColor")) if solid else None)
+-        self.seed = self._examples()
++        import india_shots                                     # V4: an Indian workbook brings its own example rows
++        self.seed = india_shots.example(self.book) or self._examples()
+ 
+     # ---- charts
+     def _read_charts(self, z):
+diff --git a/mockups.py b/mockups.py
+index 3d0cb65d..2ae036d9 100644
+--- a/mockups.py
++++ b/mockups.py
+@@ -355,6 +355,10 @@ def product_pages(folder, facts):
+             out = months[:1] + [p for p in out if p["kind"] == "year"] + \
+                 [p for p in out if p["kind"] == "page"] + months[1:]
+     elif kind == "sheets":
++        import india_shots                                     # V4: filled tabs of an Indian workbook
++        indian = india_shots.pages(folder, facts)
++        if indian:
++            return indian
+         for name in facts["xlsx"]:
+             for sheet, rows in _xlsx_sheets(os.path.join(folder, name)):
+                 heads = [c for c in (rows[0] if rows else []) if c][:3]

@@ -1098,35 +1098,36 @@ def in_language(book, column, value, language):
     return translate(value, language) or value
 
 
-def open_filled(path, book, language='en', month=None, today=None, slips=True, hold=(None, 0)):
-    """The finished workbook with invented rows laid over its empty cells. The file itself is not changed.
+def typed(book, language='en', month=None, slips=True, hold=(None, 0)):
+    """[(tab, cell, value)]: the settings and the invented rows, as a person would type them.
     hold=(tab, n): the last n rows of that tab are not typed yet (the 'before' picture of a film)."""
-    import sheet_picture
-    out = sheet_picture.Workbook(path, today or book.today)
-    out.book.trees = book.trees                      # a formula is read once, also for the other languages
-    out.type('Settings', 'B3', dict(LANGUAGES)[language])
-    month = month or book.today.month
-    out.type('Dashboard', 'B3', translate(MONTHS[month - 1], language))
-    for i, (label, kind, value) in enumerate(book.settings):
+    out = [('Settings', 'B3', dict(LANGUAGES)[language]), ('Dashboard', 'B3', translate(MONTHS[(month or book.today.month) - 1], language))]
+    for i, (label, _kind, _value) in enumerate(book.settings):
         shown = book.spec.get('settings_shown', {}).get(label)
         if shown is not None:
-            out.type('Settings', f'B{EXTRA_ROW + i}', shown)
+            out.append(('Settings', f'B{EXTRA_ROW + i}', shown))
     if book.spec.get('shop'):
-        out.type('Settings', 'B7', book.spec['shop'])
+        out.append(('Settings', 'B7', book.spec['shop']))
     for tab in book.tabs:
         if tab.kind in ('log', 'list'):
             rows = samples(book, tab)
             for k, row in enumerate(rows[:len(rows) - hold[1]] if tab.name == hold[0] else rows):
-                for c, column in enumerate(tab.columns):
-                    value = row.get(column.name)
-                    if value not in (None, ''):
-                        out.type(tab.name, f'{_col(c)}{k + 2}', in_language(book, column, value, language))
+                out += [(tab.name, f'{_col(c)}{k + 2}', in_language(book, column, row[column.name], language)) for c, column in enumerate(tab.columns) if row.get(column.name) not in (None, '')]
         elif tab.kind == 'slip' and slips:
             source, column = tab.more['source'].split('.')
-            rows = samples(book, book.tab(source))
-            pick = [r.get(column) for r in rows if r.get(column)]
+            pick = [r.get(column) for r in samples(book, book.tab(source)) if r.get(column)]
             if pick:
-                out.type(tab.name, 'B4', pick[min(len(pick) - 1, tab.more.get('pick', 3))])
+                out.append((tab.name, 'B4', pick[min(len(pick) - 1, tab.more.get('pick', 3))]))
+    return out
+
+
+def open_filled(path, book, language='en', month=None, today=None, slips=True, hold=(None, 0)):
+    """The finished workbook with invented rows laid over its empty cells. The file itself is not changed."""
+    import sheet_picture
+    out = sheet_picture.Workbook(path, today or book.today)
+    out.book.trees = book.trees                      # a formula is read once, also for the other languages
+    for cell in typed(book, language, month, slips, hold):
+        out.type(*cell)
     out.refresh()
     return out
 

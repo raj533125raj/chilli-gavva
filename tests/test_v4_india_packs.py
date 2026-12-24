@@ -80,10 +80,10 @@ class IndiaPacks(unittest.TestCase):
             book = india_kit.Book(spec, DAY)
             india_kit.workbook(book)                      # fills the list of words
             self.assertEqual(known.get(book.key), india_guide.print_of(book), f'{book.key}: draw the guide again (python india_guide.py {book.key})')
-            for _language, _paper, ending in india_guide.EDITIONS:
+            for languages, _paper, ending in india_guide.EDITIONS:
                 data = (india_guide.STORE / f'{book.key}-{ending}.pdf').read_bytes()
-                self.assertLess(len(data), 450_000)
-                self.assertGreaterEqual(data.count(b'/Type /Page\n'), 6, (book.key, ending))
+                self.assertLess(len(data), 1_300_000)
+                self.assertGreaterEqual(data.count(b'/Type /Page\n'), 6 * len(languages), (book.key, ending))
 
     @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
     def test_the_files_of_a_pack(self):
@@ -92,7 +92,9 @@ class IndiaPacks(unittest.TestCase):
             tabs = [{'name': n} for n in india_packs.PACKS['tailor'][5]]
             files, steps = india_packs.build(temp, {'short_name': 'tailor-shop', 'sheets': tabs}, DAY)
             self.assertEqual(sorted(files), sorted(os.listdir(temp)))
-            self.assertEqual(sum(f.endswith('.pdf') for f in files), 4)
+            self.assertEqual(sum(f.endswith('.pdf') for f in files), 2)
+            import file_facts
+            self.assertEqual(len(file_facts.workbook_guides(files)), 2)              # the pack is a workbook with a guide, not a printable
             self.assertIn('Hindi or Telugu', steps[1])
             (Path(temp) / 'build-format.json').write_text('{"format": "sheets"}')
             self.assertEqual(depth_gate.check(Path(temp)), (True, []))

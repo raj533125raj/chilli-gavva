@@ -1,4 +1,7 @@
-"""V4-C-3: the picture guide of an Indian workbook: English in A4 and Letter, Hindi and Telugu in A4.
+"""V4-C-3: the picture guide of an Indian workbook: one A4 file in English, Hindi and Telugu, one Letter file in English.
+
+Two files with exactly these names, because the robot knows "<workbook>-guide-A4.pdf" as the guide of a workbook
+(file_facts.workbook_guides); any other PDF would make the pack look like a printable.
 
 Hindi and Telugu letters need a browser, and the robot's computer has none. So the guides are drawn once on a Mac
 (python india_guide.py [keys]) and kept in specs/india/guides/; write() only copies them to the buyer files.
@@ -18,7 +21,7 @@ import india_draw
 import india_kit as kit
 
 STORE = Path(__file__).resolve().parent / 'specs' / 'india' / 'guides'
-EDITIONS = (('en', 'A4', 'guide-A4'), ('en', 'Letter', 'guide-Letter'), ('hi', 'A4', 'guide-hindi-A4'), ('te', 'A4', 'guide-telugu-A4'))
+EDITIONS = ((('en', 'hi', 'te'), 'A4', 'guide-A4'), (('en',), 'Letter', 'guide-Letter'))
 PAPER = {'A4': (794, 1122), 'Letter': (816, 1055)}
 OWN = {'Quick guide': ('छोटी गाइड', 'చిన్న గైడ్'),
        'The pictures show invented rows. Your file starts empty.': ('चित्रों में बनाई हुई पंक्तियाँ हैं। आपकी फ़ाइल खाली शुरू होती है।', 'బొమ్మల్లో ఉన్నవి కల్పిత వరుసలు. మీ ఫైల్ ఖాళీగా మొదలవుతుంది.'),
@@ -100,19 +103,22 @@ def print_of(book):
 
 
 def draw(book, folder):
-    """Draw the four guides of one workbook (needs a browser)."""
+    """Draw the two guides of one workbook (needs a browser)."""
     folder, sizes = Path(folder), []
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='india-guide-') as temp:
         kit.build(book, temp, book.key, guide=False, csv_copies=False)
-        for language, paper, ending in EDITIONS:
-            workbook = kit.open_filled(Path(temp) / f'{book.key}.xlsx', book, language)
-            bodies = pages(book, workbook, language, paper)
-            foot = f'{html.escape(says(book.title, language))} · {paper} · '
-            body = ''.join(f'<section class="p">{b}<div class="f">{foot}{n}/{len(bodies)}</div></section>' for n, b in enumerate(bodies, 1))
+        books = {code: kit.open_filled(Path(temp) / f'{book.key}.xlsx', book, code) for code, _name in kit.LANGUAGES}
+        for languages, paper, ending in EDITIONS:
+            body, count = '', 0
+            for language in languages:
+                bodies = pages(book, books[language], language, paper)
+                foot = f'{html.escape(says(book.title, language))} · {paper} · '
+                body += ''.join(f'<section class="p">{b}<div class="f">{foot}{n}/{len(bodies)}</div></section>' for n, b in enumerate(bodies, 1))
+                count += len(bodies)
             css = CSS % (paper, *(PAPER[paper][0], PAPER[paper][1] - 1), book.accent) + india_draw.SHEET_CSS
             path = india_draw.pdf(india_draw.page(body, css), folder / f'{book.key}-{ending}.pdf')
-            sizes.append((path.name, len(bodies), path.stat().st_size))
+            sizes.append((path.name, count, path.stat().st_size))
     return sizes
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 SHOPS, HOMES = 'niche_freelancer_trackers', 'niche_budget_sheets'
 SWITCH = 'One switch on the Settings tab: headings, menus and help in English, Hindi or Telugu'
-GUIDES = 'Picture guide as PDF in English, Hindi and Telugu'
+GUIDES = 'Picture guide as PDF: A4 in English, Hindi and Telugu, US Letter in English'
 
 # key: (niche, buyer, job, who it is for, what goes wrong today, five tabs, search words, words of the idea)
 PACKS = {
