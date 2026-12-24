@@ -28,10 +28,12 @@ def build(parent, aid, db_path, products_dir):
     # parent has already passed the paid pack truth, sell-ready and buyer gates.
     receipt=tg_listed.get_listed(parent.aid,db_path)
     if parent.price<=0 or not receipt:raise ValueError('Listed paid parent required')
+    import january_kit
     link=paid_link(receipt['url'])   # P2-F-1: page, README and PDF link to the paid page tagged utm_source=sample
     folder=free_sample.build(parent.aid,products_dir,db_path,member_spec={
         'id':parent.aid,'folder':parent.pack.name,'title':parent.name,'format':parent.kind},
-        paid_url=link,compact=True)
+        paid_url=link,compact=True,**({'kit':True} if january_kit.is_kit(aid,db_path) else {}))
+    if january_kit.is_kit(aid,db_path):return _kit_listing(parent,aid,folder,link)
     check(folder,link)
     text=(folder/'listing.txt').read_text()
     from listing_fields import parse_fields
@@ -45,13 +47,27 @@ def build(parent, aid, db_path, products_dir):
         fields['title'],text=picked
     # CUA0-1: every sample's file facts are the same 3-page PDF, so the facts-only opening alone is shared by all
     # samples ("same first sentence" truth hold). The first sentence names the paid pack it previews (true, unique).
-    pages=len(sample_pdf.pdf_pages(Path(folder)/'sample.pdf'))
+    pages=len(free_sample.pages(Path(folder)/'sample.pdf'))
     text='A free '+str(pages)+'-page PDF preview of '+parent.name+'.\n\n'+text
     description='\n'.join('<p>'+html.escape(block).replace('\n','<br>')+'</p>' for block in text.split('\n\n') if block.strip())
     description+='<p>Full version: <a href="'+html.escape(link,quote=True)+'">'+html.escape(parent.name)+'</a></p>'
     return listing_builder.Listing(aid,folder,fields['title'],description,0,parent.currency,
         ('free sample','pdf preview',parent.kind.replace('_',' ')[:20]),folder/'product.zip',folder/'cover.png',
         parent.kind,'Two real content pages and a full-version guide.',sample_parent=parent.aid)
+
+
+def _kit_listing(parent,aid,folder,link):
+    """U6-E-1: the January kit has its own words; the last link is the full pack, like every sample."""
+    import january_kit
+    check(folder,link)
+    import listing_description
+    text=listing_description.make(folder,{'who_for':['Anyone who wants five simple pages for a fresh start in January.']},january_kit.description())
+    text=january_kit.OPENING+' The last page names a full pack.\n\n'+text
+    description='\n'.join('<p>'+html.escape(block).replace('\n','<br>')+'</p>' for block in text.split('\n\n') if block.strip())
+    description+='<p>Full version: <a href="'+html.escape(link,quote=True)+'">'+html.escape(parent.name)+'</a></p>'
+    return listing_builder.Listing(aid,folder,january_kit.title(),description,0,parent.currency,
+        ('january 2027 kit','2027 calendar','free printable','habit tracker','monthly budget'),folder/'product.zip',folder/'cover.png',
+        parent.kind,'Five free January pages in A4 and US Letter.',sample_parent=parent.aid)
 
 
 SAMPLE_SOURCE='sample'
@@ -129,7 +145,8 @@ def follower_drafts(db_path=None):
 def check(folder, paid_url):
     free_sample.validate(folder)
     listing_builder.check_public_zip(Path(folder)/'product.zip')
-    if len(sample_pdf.pdf_pages(Path(folder)/'sample.pdf'))!=3:raise ValueError('Sample must have three pages')
+    kit=json.loads((Path(folder)/'sample.json').read_text()).get('kit') is True if (Path(folder)/'sample.json').is_file() else False
+    if len(free_sample.pages(Path(folder)/'sample.pdf'))!=(6 if kit else 3):raise ValueError('Sample must have three pages')
     with zipfile.ZipFile(Path(folder)/'product.zip') as archive:
         if paid_url not in archive.read('README.txt').decode():raise ValueError('Full version link missing')
     if not pdf_has_link((Path(folder)/'sample.pdf').read_bytes(),paid_url):
@@ -157,9 +174,16 @@ def choices(db_path, products_dir, now=None, older_than_today=False):
             stamp=dt.datetime.fromisoformat(receipt['listed_ts'].replace('Z','+00:00'))
             if auto.local_day(stamp)>=auto.local_day(now):continue
         parents.setdefault(parent.kind,parent)
+    import january_kit   # U6-E-1: once per season one free January kit goes first
+    kit_niche=january_kit.niche(january_kit.year(now) or 0)
+    kit_row=next((r for r in rows(db_path) if r['niche']==kit_niche),None)
+    kit_parent=kit_row['parent'] if kit_row else january_kit.parent_for(db_path,now)
+    if kit_parent in listed and january_kit.year(now) and not (kit_row and kit_row['aid'] in attempts) and auto.get('sample_plan_on',False,db_path) is True:
+        found=next((p for p in auto.choices(db_path,products_dir,now,{'include':{kit_parent}}) if p.aid==kit_parent and p.price>0),None)
+        if found:parents={kit_niche:found}
     import sample_plan   # T5-J-1: more than one sample per kind, only while the owner has the plan ON
     wanted=[aid for aid in sample_plan.next_parents(db_path,now) if aid in listed and aid not in {p.aid for p in parents.values()}]
-    if wanted:
+    if wanted and kit_niche not in parents:
         for parent in sorted(auto.choices(db_path,products_dir,now,{'include':set(wanted)}),key=lambda p:wanted.index(p.aid) if p.aid in wanted else 99):
             if parent.aid in wanted and parent.price>0:parents.setdefault(parent.kind+':'+str(parent.aid),parent)
     result=[]

@@ -6,8 +6,8 @@ COMMANDS = [{'cmd': '/newyear', 'category': 'Sell', 'words': ['newyear'],
              'help_en': '/newyear yes 15 - one New Year code for the shop, 26 Dec to 10 Jan; /newyear stop',
              'help_te': '/newyear yes 15 - shop antha okate New Year code; /newyear stop'},
             {'cmd': '/samples', 'category': 'Sell', 'words': ['samples'],
-             'help_en': '/samples on|off - the next 5 products that get a free sample',
-             'help_te': '/samples on - tarvata 5 products ki free sample plan'}]
+             'help_en': '/samples on|off - the next 8 products, January kit first that get a free sample',
+             'help_te': '/samples on - free January kit, tarvata 8 products ki free sample'}]
 NEWYEAR = re.compile(r'/?newyear(?:@\w+)?(?:\s+(?:yes\s+(\d{1,2})%?|(stop|status)))?', re.I)
 SAMPLES = re.compile(r'/?samples(?:@\w+)?(?:\s+(on|off|status))?', re.I)
 
