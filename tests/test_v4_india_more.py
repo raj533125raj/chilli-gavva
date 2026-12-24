@@ -95,7 +95,15 @@ def library(t):
             'Fees still to come': sum(max(0, b) for b in owes.values()), 'Fines still to come': total(fines, 'Amount')}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library}
+def sports(t):
+    owes = who_owes(t('Members'), 'Member', dt.date(2026, 4, 1), t('Fees'))
+    real = [r for r in t('Bookings') if r.get('Cancelled') != 'Yes']
+    clash = lambda a, b: a is not b and (a['Date'], a['Court']) == (b['Date'], b['Court']) and a['From Hour'] < b['From Hour'] + b['Hours'] and b['From Hour'] < a['From Hour'] + a['Hours']  # noqa: E731
+    return {'Fees this month': month(t('Fees'), 'Date', 'Amount'), 'Fees still to come': sum(max(0, b) for b in owes.values()), 'Members': len(owes), 'Bookings from today on': sum(r['Date'] >= DAY for r in real),
+            'Bookings at the same time': sum(any(clash(a, b) for b in real) for a in real), 'Things still out': sum(r['Quantity'] for r in t('Things Lent') if not r.get('Back On'))}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
