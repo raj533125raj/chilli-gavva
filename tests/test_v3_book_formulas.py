@@ -3,6 +3,7 @@ import datetime as dt
 import re
 import unittest
 
+import book_exercises
 import book_formula as bf
 import ebook_kit
 import sheet_check as sc
@@ -232,6 +233,45 @@ class OtherBooks(unittest.TestCase):
         self.assertAlmostEqual(g.get("S", "A2") / 1200, 0.62, 2)
         g.put("W", "B1", "5")
         self.assertEqual(sum(g.put("W", "C1", self.printed("wedding-list", f)) or g.get("W", "C1") for f in ("=B1*42", "=B1*14", "=B1*4")), 300)
+
+
+EXERCISES = """title: T
+subtitle: S
+author: A
+---
+# One
+## The tab Sales
+| Day | Cups | Price |
+|---|---|---|
+| 3 May 2027 | 4 | 2.50 |
+| 4 May 2027 | 10 | 3 |
+## 1. How much came in on each day?
+Multiply.
+## 2. How much in all?
+Add up.
+## Answers
+| No. | Cell | What you type | What you see |
+|---|---|---|---|
+| 1 | Sales D2 to D3 | =B2*C2 | 10.00 |
+| 2 | Sales F1 | =SUM(D:D) | 40 |
+| 2 | Sales F2 | =XLOOKUP("x",A:A,B:B) | #N/A |
+| 2 | Sales F3 | =B2/SUM(B:B) | 28.6% |
+| 2 | Sales F4 | =MAX(A:A) | 4 May 2027 |
+"""
+
+
+class Exercises(unittest.TestCase):
+    def test_right_answers_pass_and_wrong_ones_are_named(self):
+        self.assertEqual(book_exercises.problems(ebook_kit.parse(EXERCISES)), [])
+        self.assertEqual(book_exercises.count(ebook_kit.parse(EXERCISES)), (2, 5))
+        for old, new, word in (("| 40 |", "| 41 |", "the book says '41'"), ("28.6%", "28.5%", "28.5"), ("| 1 | Sales D2", "| 3 | Sales D2", "exercise 1 has no answer"), ("=MAX(A:A)", "=VLOOKUP(1,A:B,2)", "cannot be checked")):
+            self.assertIn(word, " ".join(book_exercises.problems(ebook_kit.parse(EXERCISES.replace(old, new)))))
+
+    def test_every_workbook_on_the_shelf(self):
+        for key in ebook_kit.keys():
+            book = ebook_kit.load(key)
+            if any(b[0] == "table" and b[1][0] == book_exercises.HEAD for c in book["chapters"] for b in c["blocks"]):
+                self.assertEqual(book_exercises.problems(book), [], key)
 
 
 if __name__ == "__main__":
