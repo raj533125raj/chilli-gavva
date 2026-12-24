@@ -43,8 +43,8 @@ OFFERS = {
 # What a group gets when a free page is not online: the first pack that is in the shop.
 PACK_FOR = {'budget': ('pack-165', 'pack-17'), 'jobs': ('pack-56',), 'business': ('pack-13', 'pack-15'), 'students': ('pack-167', 'pack-16')}
 
-# Seven wordings in every shared pool: two numbers (g % 7 and g // 7) choose one of each, so that two places of a group have at
-# most one shared sentence in common (a Latin square), plus the line that says what the offer does.
+# Seven wordings in every shared pool. The place number, written with base 7 digits, chooses one of each (a polynomial code),
+# so two places have at most two of the five pool sentences in common, plus the line that says what the offer does.
 WHO = ('I run Chilli Gavva, a small shop for printable planners and spreadsheets.',
        'My small shop, Chilli Gavva, makes planners and simple spreadsheets.',
        'I make simple planners and spreadsheets at a small shop called Chilli Gavva.',
@@ -75,7 +75,7 @@ OPEN_PAGE = {
 END = ('If it does not fit, simply ignore this note.', 'If it is not for you, no answer is needed.', 'A short yes or no is enough.',
        'Questions are welcome, and so is a no.', 'If you have your own rules for suggestions, I will follow them.',
        'Thank you for reading this far.', 'Tell me if you need another format.')
-BYE = ('Kind regards,', 'Best wishes,', 'Many thanks,', 'Friendly greetings,')
+BYE = ('Kind regards,', 'Kind wishes,', 'Many thanks,', 'Friendly greetings,', 'With kind regards,', 'Thank you,', 'Warm regards,')
 BANNED = re.compile(r'\b(love|amazing|awesome|fantastic|incredible|best|huge fan|great (?:blog|site|article)|guarantee\w*|limited time|hurry|act now|last chance|5[- ]star|five[- ]star)\b', re.I)
 LOW, HIGH = 60, 90
 
@@ -120,16 +120,18 @@ def first_line(row):
 
 
 def message(row, link, offer='', kind=''):
-    """The full text to copy. The same place always gets the same words (row['g'] = its number inside its group)."""
+    """The full text to copy. The same place always gets the same words (chosen by its permanent number)."""
     offer, kind = offer_for(row, offer, kind)
     what, does = OFFERS[offer]
-    a, b = int(row['g']) % 7, int(row['g']) // 7 % 7
-    who, give, free, end = WHO[(a + b) % 7], GIVE[kind][(a + 2 * b) % 7].format(what=what), OPEN_PAGE[kind][(a + 3 * b) % 7], END[(a + 4 * b) % 7]
+    i = int(row['n']) - 1
+    a, b, c = i % 7, i // 7 % 7, i // 49 % 7
+    who, give, free, end, bye = (pool[(a + b * t + c * t * t) % 7] for t, pool in enumerate((WHO, GIVE[kind], OPEN_PAGE[kind], END, BYE), 1))
+    give = give.format(what=what)
     found = []
     for last in ([free, end], [end], [free], []):
         for middle in ([give, does], [give]):
             text = (f"Hello {row['site']} team,\n\n{first_line(row)} {who}\n\n" + ' '.join(middle) + f'\n{link}\n\n'
-                    + (' '.join(last) + '\n\n' if last else '') + BYE[int(row['n']) % 4] + '\nChilli Gavva')
+                    + (' '.join(last) + '\n\n' if last else '') + bye + '\nChilli Gavva')
             if LOW <= words(text) <= HIGH:
                 found.append(text)
     if not found:

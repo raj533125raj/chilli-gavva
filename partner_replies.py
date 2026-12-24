@@ -62,7 +62,7 @@ TEXTS = {
     'problem': ('Thank you for telling me, and sorry for the trouble. Could you write which device and which program you used, and what you saw? I will check the page and the file today and send you a '
                 'working version. The address was:\n{link}',
                 'Mundu aa link meere open chesi chudandi; tarvata /question <Pack number> <problem> pampandi.'),
-    'later': ('Of course, there is no hurry. I will not send reminders. Whenever it suits you, the link is here:\n{link}\n\nIf you need another size or a picture for the page, just answer this mail.',
+    'later': ('Of course, take your time. I will not send reminders. Whenever it suits you, the link is here:\n{link}\n\nIf you need another size or a picture for the page, just answer this mail.',
               'Vaalle tarvata raastaru; meeru malli adagoddu.'),
     'unclear': ('Thank you for your answer. I want to be sure that I understand you correctly: would you like the link for your page, a free copy to test, or something else? '
                 'One word is enough, and a no is fine as well.',

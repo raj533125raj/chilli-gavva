@@ -29,10 +29,8 @@ def load(path=None):
     stamp = (str(path), path.stat().st_mtime_ns) if path.is_file() else (str(path), 0)
     if _cache.get('stamp') != stamp:
         rows = json.loads(path.read_text(encoding='utf-8'))['rows'] if stamp[1] else []
-        count = Counter()
         for n, r in enumerate(rows, 1):
-            r.update(n=n, g=count[r['group']])
-            count[r['group']] += 1
+            r['n'] = n
         _cache.update(stamp=stamp, rows=rows)
     return _cache['rows']
 
