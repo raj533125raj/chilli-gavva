@@ -382,7 +382,7 @@ def fallback_spec(niche, draft):
     base = re.sub(r"(?i)\s*-\s*(?:PDF|XLSX|DOCX)(?:\s*\([^)]*\))?\s*$", "", title)
     if spec['kind'] == 'sheets':
         base = re.sub(r"(?i)\s+spreadsheet\s*$", "", base)
-    if not spec.get("year_edition"):                 # V1-E-1: an edition brings its own whole-word file name
+    if not spec.get("year_edition") and not spec.get("app"):      # V1-E-1: an edition brings its own whole-word file name
         spec['short_name'] = _slug(base, whole_words=True)
     if new_year:
         spec["calendar_variants"] = False
@@ -730,6 +730,12 @@ def parse_spec(text, niche, draft=""):
         edition = planner_2027_shop.edition_for(title)
         if edition:
             planner_2027_shop.apply(spec, edition)
+    if kind == "offline_app":                        # V1-J-1: the app the Draft names gets its true words
+        import app_shop
+        app = app_shop.app_for(title) or app_shop.app_for(data.get("name"))
+        if not app:
+            return None, "no offline app with this name"
+        app_shop.apply(spec, app)
     # Sanitize listing text and instructions to only promise features present in built files
     spec["listing"]["title"] = _sanitize_text(spec["listing"]["title"], spec)
     spec["listing"]["description"] = _sanitize_text(spec["listing"]["description"], spec)
@@ -1639,6 +1645,12 @@ def _png_size(path):
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
+def _is_offline_app(path):
+    """V1-J-1: the HTML file of an offline app (app_kit) and not an e-mail signature."""
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return "window.SPEC=" in handle.read()
+
+
 def _delivery_facts(folder):
     """Inspect robot-built deliverables; filenames and spec promises are not PDF evidence."""
     import truth_check
@@ -1671,7 +1683,7 @@ def _delivery_facts(folder):
             label = "tabs" if listed == tabs else "tabs include"
             contents.append(f"`{name}` — spreadsheet (.xlsx); {label}: " + ", ".join(listed))
         elif ext == ".html":
-            contents.append(f"`{name}` — HTML file (copy into your email program)")
+            contents.append(f"`{name}` — " + ("the app, one HTML file for your web browser" if _is_offline_app(path) else "HTML file (copy into your email program)"))
         elif ext == ".png" and not name.startswith(LISTING_IMAGE_PREFIXES):
             size = _png_size(path)
             contents.append(f"`{name}` — PNG image" + (f", {size[0]} x {size[1]} px" if size else ""))
@@ -2753,7 +2765,10 @@ def write_listing_images(folder, spec=None):
         try:
             import planner_2027_shop
             edition = planner_2027_shop.edition_for(spec.get("name") or (spec.get("listing") or {}).get("title"))
-            names = planner_2027_shop.pictures(folder, spec, edition) if edition else list(mockups.write_mockups(folder, spec))
+            import app_shop
+            app = spec.get("app") or app_shop.app_for(spec.get("name") or (spec.get("listing") or {}).get("title"))
+            names = (planner_2027_shop.pictures(folder, spec, edition) if edition else app_shop.pictures(folder, app) if app
+                     else list(mockups.write_mockups(folder, spec)))
         except ValueError:
             names = _fallback_listing_images(folder, spec, theme)
         if spec.get("pins"):

@@ -45,3 +45,22 @@ Different pages in the A4 file, counted from the finished PDF: two pages with th
 A year of bills · Papers that run out · Jobs that come back · Appointment sheet · Backwards from the date · A project and its twelve weeks · Books with a progress bar · A hard decision · Meals and shopping · Pocket week to fold.
 
 Tests: `tests/test_v1_kinds.py`. Not checked: a real printer, a real tablet, a folded paper booklet, the signature inside a real e-mail program.
+
+## Offline apps (path J)
+
+One HTML file for each app: `app_kit.make(key)`. It works without internet and without an account; a rule in the page forbids every connection.
+
+| App | Shop name | Free edition holds | Page on the site |
+| --- | --- | --- | --- |
+| invoice-desk | Freelancer Invoice and Quote Tracker | 5 quotes and invoices | /apps/invoice-and-quote-maker/ |
+| year-budget | Family Budget Planner | 60 lines | /apps/budget-with-bank-file/ |
+| study-plan | Student Exam Study Planner | 1 exam, 12 topics | /apps/exam-study-planner/ |
+| week-board | Busy Family Week and Habit Planner | 25 tasks, 3 habits | /apps/week-and-habit-board/ |
+| job-board | Job Seeker Application Tracker | 5 jobs | /apps/job-search-board/ |
+| order-desk | Craft Seller Order Tracker | 5 orders | /apps/order-tracker/ |
+
+The pack has the app, and a guide with two paper sheets in A4 and US Letter. One waiting Draft a day: `/apps on` (default OFF).
+
+Measured in Chrome on this Mac on 24 December 2026: with 2,000 bank lines the page draws in 4 ms, the search in 30 ms, and all lines are there after a reload.
+An app opened straight from the disk keeps its entries after closing (Chrome). Not checked: Safari, Firefox, a real phone, a real printer.
+The shop pictures in `site_assets/apps` are real screenshots with the built-in example.

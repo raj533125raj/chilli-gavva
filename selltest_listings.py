@@ -31,6 +31,7 @@ PROFILES={
  'small_business_log':('Small Business Log','Keep daily records together','Review your business routine','Loose business notes make regular record keeping harder to maintain.'),
  'study_planner':('Study Planner','Choose your next study step','Keep study plans visible','A long study list can make it difficult to decide where to start.'),
  'teacher_planner':('Teacher Planner','Keep lesson plans together','Prepare your next school day','Lesson notes and classroom records can become difficult to find across separate pages.'),
+ 'offline_app':('Offline App','Open it without an account','Keep your entries on your own computer','Many small tools ask for an account before you can write the first line.'),
  'wall_art':('Printable Wall Art','Create a coordinated display','Refresh your space simply','Choosing pieces that work together can take time when each design is separate.'),
 }
 FILE='listing-ab.txt'

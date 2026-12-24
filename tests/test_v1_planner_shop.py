@@ -111,6 +111,9 @@ class OneADay(unittest.TestCase):
             self.assertIsNone(app_desk.run(db, start))
             self.assertEqual(app_desk.evening_line(db, start), "")
             auto.put(shop.SWITCH, True, db)
+            self.assertIn("free app pages", app_desk.evening_line(db, start))      # told once
+            app_desk.mark_reported(db)
+            self.assertEqual(app_desk.evening_line(db, start), "")
             ids = []
             for n in range(len(shop.ORDER + shop.UNDATED) + 1):
                 day = start + dt.timedelta(days=n)

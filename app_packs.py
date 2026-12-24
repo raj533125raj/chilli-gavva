@@ -2,5 +2,6 @@
 
 
 def specs(module):
+    import app_shop
     import planner_2027_shop
-    return planner_2027_shop.specs(module)
+    return planner_2027_shop.specs(module) + app_shop.specs(module)

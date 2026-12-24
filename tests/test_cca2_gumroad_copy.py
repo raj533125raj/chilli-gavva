@@ -71,6 +71,8 @@ TYPES.update({
         ["digital_planner.pdf", "README.txt", "LICENSE.txt"], "Excel spreadsheet version"),
     "biz_sheets": ("Small Business Spreadsheet Workbook", "small business spreadsheet, order tracker spreadsheet, inventory spreadsheet",
         ["biz_sheets.xlsx", "Orders.csv", "README.txt", "LICENSE.txt"], "Printable PDF version"),
+    'offline_app': ('Family Budget Planner Offline App', 'offline app, family budget, bill tracker',
+        ['family-budget-offline-app.html', 'install-guide-A4.pdf', 'README.txt'], 'Word document version'),
     'teacher_planner': ('Teacher Planner Printable', 'teacher planner, lesson planner, printable',
         ['teacher_planner_a4.pdf', 'teacher_planner_letter.pdf', "README.txt"], "Word document version"),
     'fitness_planner': ('Fitness Planner Printable', 'fitness planner, workout planner, printable',
