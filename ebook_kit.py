@@ -157,6 +157,11 @@ def plain(text):
     return re.sub(r"\*\*(.+?)\*\*", r"\1", text)
 
 
+def formula_parts(word):
+    """A formula may go on in the next line after a comma; every other word stays whole."""
+    return re.split(r"(?<=,)(?=.)", word) if word.startswith("=") else [word]
+
+
 # ---- pictures --------------------------------------------------------------------------------------------
 
 @functools.lru_cache(maxsize=48)          # one layout asks for the same picture many times; nobody changes it
@@ -240,7 +245,7 @@ def _chapter_html(chapter, number, sections):
         elif kind == "table":
             head, *rows = block[1]
             out.append("<table><thead><tr>" + "".join(f'<th scope="col">{_x(c)}</th>' for c in head) + "</tr></thead><tbody>" + "".join(
-                f'<tr{" class=" + chr(34) + "total" + chr(34) if r[0].lower().startswith("total") else ""}>' + "".join(f"<td>{_x(c)}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table>")
+                f'<tr{" class=" + chr(34) + "total" + chr(34) if r[0].lower().startswith("total") else ""}>' + "".join(f"<td>{_x(c).replace(',', ',<wbr/>') if c.startswith('=') else _x(c)}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table>")
         elif kind == "box":
             out.append(f'<aside class="box"><p class="box-title">{_x(block[1][0])}</p>' + "".join(f"<p>{_x(i)}</p>" for i in block[1][1:]) + "</aside>")
         elif kind == "pic":
@@ -480,12 +485,17 @@ class Setter:
         lines, line, used = [], [], 0.0
         space = width(" ", size)
         for word in words:
-            wide = sum(width(w, size, b) for w, b in word)
-            if line and used + space + wide > room:
-                lines.append(line)
-                line, used = [], 0.0
-            used += (space if line else 0) + wide
-            line.append(word)
+            for k, chunk in enumerate([[(w, word[0][1])] for w in formula_parts(word[0][0])] if len(word) == 1 else [word]):
+                wide = sum(width(w, size, b) for w, b in chunk)
+                gap = 0 if k or not line else space
+                if line and used + gap + wide > room:
+                    lines.append(line)
+                    line, used, gap = [], 0.0, 0
+                used += gap + wide
+                if k and line:
+                    line[-1] = line[-1] + chunk
+                else:
+                    line.append(chunk)
         if line:
             lines.append(line)
         return lines
@@ -556,12 +566,12 @@ class Setter:
         size = max(7.6, self.s - 1.8)
         lead, pad, room = size * 1.32, 4.0, self.x1 - self.x0
         count = len(rows[0])
-        least = [max(max(width(w, size, True) for w in (plain(r[i]).split() or [""])) for r in rows) + 2 * pad for i in range(count)]
+        least = [max(max(width(w, size, True) for v in (plain(r[i]).split() or [""]) for w in formula_parts(v)) for r in rows) + 2 * pad for i in range(count)]
         wish = [max(width(plain(r[i]), size, True) for r in rows) + 2 * pad + 1 for i in range(count)]
         while sum(least) > room and size > 7.0:
             size -= 0.2
             lead = size * 1.32
-            least = [max(max(width(w, size, True) for w in (plain(r[i]).split() or [""])) for r in rows) + 2 * pad for i in range(count)]
+            least = [max(max(width(w, size, True) for v in (plain(r[i]).split() or [""]) for w in formula_parts(v)) for r in rows) + 2 * pad for i in range(count)]
             wish = [max(width(plain(r[i]), size, True) for r in rows) + 2 * pad + 1 for i in range(count)]
         if sum(least) > room + 0.5:
             raise BookProblem(f"table too wide for the page: {rows[0]}")

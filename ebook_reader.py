@@ -23,6 +23,7 @@ ADVICE = [r"\btax.deductible\b", r"\bdeduct (?:it|this|them)\b", r"\bfile your t
           r"\bmedication\b", r"\bADHD\b", r"\binterest will (?:rise|fall)\b"]
 BRANDS = [r"\bexcel\b", r"\bgoogle\b", r"\bmicrosoft\b", r"\bnotion\b", r"\betsy\b", r"\bamazon\b", r"\bgumroad\b", r"\blinkedin\b", r"\bpaypal\b", r"\bnetflix\b", r"\bspotify\b", r"\bpinterest\b",
           r"\bfacebook\b", r"\binstagram\b", r"\bwhatsapp\b", r"\bcanva\b", r"\bairtable\b", r"\btrello\b", r"\bindeed\.com\b", r"\bapple\b(?! (?:juice|cake|pie|tree|sauce|crumble|jam|chutney|jelly))", r"\bikea\b", r"\byoutube\b"]
+ANCHOR = re.compile(r"(?<![\w$])(?!US\$)(?:\$[A-Z]{1,2}\$?\d+|[A-Z]{1,2}\$\d+)(?!\w|\.\d)")      # $D$2 in a formula is an address, not money
 _SMALL = set("a an and are as at be but by for from have if in is it not of on or so that the then this to was were will with you your".split())
 
 
@@ -133,7 +134,7 @@ def problems(book, others=()):
                     hit = re.search(pattern, text, re.I)
                     if hit:
                         bad.append(f"{label} {hit[0]!r}: {text[max(0, hit.start() - 40):hit.end() + 30]!r}")
-            if re.search(r"(?:\$|\bUSD\b|\bINR\b|\bRs\b|\bEUR\b)", text):
+            if re.search(r"(?:\$|\bUSD\b|\bINR\b|\bRs\b|\bEUR\b)", ANCHOR.sub("", text)):
                 bad.append(f"currency: {text[:60]!r}")
             if re.search(r"https?:|www\.|\S+@\S+\.\w", text):
                 bad.append(f"address: {text[:60]!r}")

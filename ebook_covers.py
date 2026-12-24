@@ -318,5 +318,6 @@ def paper(book, pages, insides, points, trim="6x9"):
         title = book["meta"]["title"]
         size = min(13, (s[2] - s[0] - 2 * kdp_rules.SPINE_SIDE_IN * 72) / 1.06)
         long = kdp_pdf.width(title, size, True)
-        c.text((s[0] + s[2]) / 2 - 0.275 * size, (s[1] + s[3] + long) / 2, title, size, True, ink, -90)
+        if size >= 7:                                    # a thin spine stays empty; smaller letters are not allowed in print
+            c.text((s[0] + s[2]) / 2 - 0.275 * size, (s[1] + s[3] + long) / 2, title, size, True, ink, -90)
     return c

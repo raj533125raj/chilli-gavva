@@ -54,6 +54,11 @@ class Books(unittest.TestCase):
         data["keywords"] = ["calm job search"] + data["keywords"][1:]
         self.assertTrue(any("only what the title says" in b for b in ebook_shelf.check_words(data)))
 
+    def test_an_address_in_a_formula_is_not_money(self):
+        self.assertEqual(ebook_reader.ANCHOR.sub("", "=D2/SUM(D$2:$D$11)"), "=D2/SUM(:)")
+        for money in ("It costs $5.", "$ 20", "US$30", "$A lot"):
+            self.assertIn("$", ebook_reader.ANCHOR.sub("", money))
+
     def test_a_picture_that_does_not_exist_is_named(self):
         book = ebook_kit.parse("title: T\nsubtitle: S\nauthor: A\n---\n# One\n{pic calendar-2027: A year}\n")
         self.assertIn("One: there is no picture 'calendar-2027'", ebook_reader.problems(book))
