@@ -1,6 +1,8 @@
 """V6-C-1: the right tests for each change."""
+import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -79,6 +81,61 @@ class Recorder(unittest.TestCase):
             subprocess.run([sys.executable, 'main.py'], cwd=root, env=env, check=True, timeout=30)
             self.assertTrue(lanes.read_record(out)['blind'].startswith('python'))
         self.assertTrue(lanes.read_record(Path(folder) / 'none')['blind'])
+
+
+class Night(unittest.TestCase):
+    """The night records the map, the day runs only the lane: played in a small repository of its own."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve() / 'repo'
+        self.map = self.root.parent / 'map.json'
+        for name in ('tools/run_tests_chunked.py', 'tools/test_lanes.py', 'atomic_state.py'):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, self.root / name)
+        for letter in 'ab':
+            self.write(f'{letter}.py', 'VALUE = 1\n')
+            self.write(f'tests/test_{letter}.py', f'import unittest\nimport {letter}\nclass T(unittest.TestCase):\n'
+                                                  f'    def test_value(self):\n        self.assertEqual({letter}.VALUE, 1)\n')
+        self.git('init', '-q')
+        self.commit()
+
+    def write(self, name, text):
+        (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / name).write_text(text)
+
+    def git(self, *args):
+        return subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=name@example.com', *args], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self):
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'x')
+        return self.git('rev-parse', 'HEAD')
+
+    def play(self, *args):
+        env = {'PATH': os.environ.get('PATH', ''), 'TMPDIR': str(self.root.parent), 'PYTHONDONTWRITEBYTECODE': '1'}
+        done = subprocess.run([sys.executable, 'tools/run_tests_chunked.py', '--jobs', '1', *args], cwd=self.root, env=env, capture_output=True, text=True, timeout=60)
+        return done.returncode, done.stdout + done.stderr
+
+    def test_a_map_then_a_lane(self):
+        code, text = self.play('--record', str(self.map))
+        self.assertEqual(code, 0, text)
+        found = json.loads(self.map.read_text())
+        self.assertEqual(found['sha'], self.git('rev-parse', 'HEAD'))
+        self.assertIn('a.py', found['tests']['tests.test_a']['files'])
+        self.assertNotIn('b.py', found['tests']['tests.test_a']['files'])
+        self.write('a.py', 'VALUE = 2\n')
+        self.commit()
+        code, text = self.play('--lane', str(self.map))
+        self.assertEqual(code, 1)
+        self.assertIn('Total tests run: 1 ', text)
+        self.assertIn('FAIL: test_value (tests.test_a.T', text)
+        before = self.map.read_text()
+        self.assertEqual(self.play('--record', str(self.map))[0], 1)       # a red night leaves the last good map alone
+        self.assertEqual(self.map.read_text(), before)
+        self.map.write_text('{"sha": "0000"}')
+        self.assertIn('Total tests run: 2 ', self.play('--lane', str(self.map))[1])
 
 
 if __name__ == '__main__':

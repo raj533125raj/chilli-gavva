@@ -414,6 +414,34 @@ def format_summary(
     return "\n".join(lines)
 
 
+def lane_modules(lane, modules, repo_root, log_func=print):
+    """The test files that can notice the changes since the commit of the map; all of them when anything is unclear."""
+    from tools import test_lanes
+    record = test_lanes.load_map(lane) or {}
+    try:
+        picked, why = test_lanes.lane(test_lanes.changes_since(record["sha"], root=repo_root), record, modules)
+    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as problem:
+        picked, why = None, f"map not usable ({type(problem).__name__})"
+    log_func("[run_tests_chunked] Lane: " + ("all tests, " if picked is None else "") + why)
+    return modules if picked is None else [module for module in modules if module in picked]
+
+
+def write_map(target, chunks, place, repo_root):
+    """Join what the chunks opened. A file that was cut into several chunks gets the sum of its parts."""
+    from atomic_state import write_text
+    from tools import test_lanes
+    tests = {}
+    for number, chunk in enumerate(chunks, 1):
+        row = test_lanes.read_record(place(number))
+        for module in {".".join(name.split(".")[:2]) for name in chunk}:
+            old = tests.setdefault(module, {"files": [], "folders": [], "missing": [], "blind": ""})
+            for key in ("files", "folders", "missing"):
+                old[key] = sorted(set(old[key]) | set(row[key]))
+            old["blind"] = ", ".join(sorted(filter(None, {old["blind"], row["blind"]})))
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_root, capture_output=True, text=True, check=False).stdout.strip()
+    write_text(target, json.dumps({"form": test_lanes.FORM, "sha": head, "tests": tests}, separators=(",", ":")))
+
+
 def run_all_chunked(
     tests_dir=None,
     chunk_size=DEFAULT_CHUNK_SIZE,
@@ -425,12 +453,16 @@ def run_all_chunked(
     suite="full",
     report=None,
     retry=None,
+    record=None,
+    lane=None,
 ):
     """Discover all tests, run in chunks, print per-chunk status and final summary.
 
     jobs: chunk processes side by side. None = default_jobs() for real runs, and 1 when a fake
     runner is passed in (unit tests of this tool stay strictly in order).
     retry: run at most MAX_RETRY_CHUNKS failed files once more, alone. None = only in real runs.
+    record: write the map for tools/test_lanes.py here (which files every test opened). Only a complete, passed full
+    run writes it. lane: such a map; only the tests that can notice the changes since its commit run (all when unclear).
 
     Returns:
         int: exit code (0 if all passed, non-zero if any failed or timed out)
@@ -456,6 +488,8 @@ def run_all_chunked(
         if missing:
             raise ValueError("Fast test modules missing: " + ", ".join(sorted(missing)))
         modules = [m for m in modules if m in FAST_MODULES]
+    elif lane:
+        modules = lane_modules(lane, modules, repo_root, log_func)
     if not modules:
         log_func("No tests found to run.")
         return 0
@@ -491,6 +525,15 @@ def run_all_chunked(
     temp_root = os.path.realpath(tempfile.mkdtemp(prefix="chilli_tests_")) if real_run else None
     if temp_root:   # V6-B: finished test packs are made once per run and shared by all files (test_cache.py)
         run_env["CHILLI_TEST_CACHE"] = os.path.join(temp_root, "packs")
+    recording = bool(record and temp_root and suite == "full" and not lane)
+    if recording:
+        from tools import test_lanes
+        run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
+        watch = os.path.join(temp_root, "watch")
+        os.makedirs(watch)
+        Path(watch, "sitecustomize.py").write_text(test_lanes.RECORDER)
+        run_env["PYTHONPATH"] = os.pathsep.join((watch, run_env["PYTHONPATH"]))
+        run_env["V6_TOUCH_ROOT"] = repo_root
     if jobs > 1:
         log_func(f"[run_tests_chunked] Running up to {jobs} chunks side by side.")
 
@@ -500,6 +543,8 @@ def run_all_chunked(
             chunk_tmp = os.path.join(temp_root, f"chunk_{idx:02d}")
             os.makedirs(chunk_tmp, exist_ok=True)
             chunk_env = dict(run_env, TMPDIR=chunk_tmp, TEMP=chunk_tmp, TMP=chunk_tmp)
+            if recording:
+                chunk_env["V6_TOUCH_FILE"] = os.path.join(temp_root, f"touched_{idx:02d}")
         return run_chunk(
             chk,
             timeout=timeout_per_chunk,
@@ -578,6 +623,9 @@ def run_all_chunked(
     any_failed = bool(still_failed)
     for name in flaky:
         log_func(f"FLAKY {name}")
+    if recording and not any_failed and not all_failing_tests:
+        write_map(record, chunks, lambda number: os.path.join(temp_root, f"touched_{number:02d}"), repo_root)
+        log_func(f"[run_tests_chunked] Wrote the map of {len(modules)} test files.")
     if temp_root:
         shutil.rmtree(temp_root, ignore_errors=True)
 
@@ -634,6 +682,8 @@ def main(argv=None):
     )
     parser.add_argument("--suite", choices=("full", "fast"), default="full")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--record", type=Path, help="write the map for tools/test_lanes.py (a full, passed run only)")
+    parser.add_argument("--lane", type=Path, help="run only the tests that can notice the changes since this map")
     args = parser.parse_args(argv)
     if args.jobs is not None and args.jobs >= 1:
         os.environ[JOBS_ENV] = str(args.jobs)
@@ -644,6 +694,7 @@ def main(argv=None):
         timeout_per_chunk=args.timeout,
         suite=args.suite,
         report=args.report,
+        **{name: value for name, value in (("record", args.record), ("lane", args.lane)) if value},
     )
 
 

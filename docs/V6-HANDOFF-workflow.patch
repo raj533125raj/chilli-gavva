@@ -1,0 +1,90 @@
+diff --git a/.github/workflows/agent.yml b/.github/workflows/agent.yml
+index 112044713..68e921c61 100644
+--- a/.github/workflows/agent.yml
++++ b/.github/workflows/agent.yml
+@@ -220,6 +220,15 @@ jobs:
+           python3 tools/ci_test_plan.py --baseline-file "$RUNNER_TEMP/robot-full-sha.txt" \
+             --event "$EVENT" --reason "$REASON" --force "$FULL_TESTS"
+ 
++      - name: Restore the test map of the last night
++        if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.suite == 'full'
++        continue-on-error: true
++        uses: actions/cache/restore@v5
++        with:
++          path: ${{ runner.temp }}/robot-night
++          key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
++          restore-keys: robot-test-map-v1-${{ runner.os }}-
++
+       # Preserve image-test coverage on full test runs, even without a pending build.
+       # Usually 20 s. Run #2302 (23 Dec 2026) met the old 4-minute limit on a slow Ubuntu mirror and failed as a whole.
+       - name: Install test dependencies
+@@ -252,9 +261,16 @@ jobs:
+         env:
+           CHILLI_TEST: "1"
+           TEST_SUITE: ${{ steps.test_plan.outputs.suite || 'full' }}
++          FULL_TESTS: ${{ github.event.inputs.full_tests || 'no' }}
+         run: |
+           python3 run_failure.py run tests -- bash -e -o pipefail <<'ROBOT_STEP'
+-          python3 tools/run_tests_chunked.py --jobs 4 --suite "${TEST_SUITE:-full}" --report "$RUNNER_TEMP/chunk-times.json"
++          # Changed code plays every test that can notice the change since the last green night. No map, a red night
++          # or anything unclear: all tests (tools/test_lanes.py decides, on the safe side).
++          lane=()
++          if [ "$TEST_SUITE" = "full" ] && [ "$FULL_TESTS" != "yes" ] && [ -s "$RUNNER_TEMP/robot-night/test-map.json" ]; then
++            lane=(--lane "$RUNNER_TEMP/robot-night/test-map.json")
++          fi
++          python3 tools/run_tests_chunked.py --jobs 4 --suite "${TEST_SUITE:-full}" --report "$RUNNER_TEMP/chunk-times.json" "${lane[@]}"
+           # The following trusted selector atomically restores the exact pre-test
+           # state, including the already-open database, on pass, failure or timeout.
+           ROBOT_STEP
+diff --git a/.github/workflows/nightly-tests.yml b/.github/workflows/nightly-tests.yml
+index ec12416ff..60a9adec2 100644
+--- a/.github/workflows/nightly-tests.yml
++++ b/.github/workflows/nightly-tests.yml
+@@ -35,6 +35,20 @@ jobs:
+         with:
+           path: ${{ runner.temp }}/robot-full-sha.txt
+           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
++      # The map says which files every test opened. After a red night an empty map is kept: then the next robot run
++      # plays all tests, names the failing one to the owner and works with the last good code, as always.
++      - name: Keep the test map of this night
++        if: ${{ !cancelled() }}
++        run: |
++          mkdir -p "$RUNNER_TEMP/robot-night"
++          cp "$RUNNER_TEMP/ci-parity-evidence/test-map.json" "$RUNNER_TEMP/robot-night/test-map.json" 2>/dev/null \
++            || echo '{"red": true}' > "$RUNNER_TEMP/robot-night/test-map.json"
++      - name: Save the test map
++        if: ${{ !cancelled() }}
++        uses: actions/cache/save@v5
++        with:
++          path: ${{ runner.temp }}/robot-night
++          key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+       - uses: actions/upload-artifact@v4
+         if: always()
+         with:
+diff --git a/scripts/ci_parity.sh b/scripts/ci_parity.sh
+index 2ed1cc253..d44533eea 100755
+--- a/scripts/ci_parity.sh
++++ b/scripts/ci_parity.sh
+@@ -86,7 +86,7 @@ with lock_path.open('a+') as lock:
+     if result == 0:
+         evidence = work.with_name(work.name + '-evidence')
+         evidence.mkdir(exist_ok=True)
+-        for pattern in ('*.log', '*times.json'):
++        for pattern in ('*.log', '*times.json', 'test-map.json'):
+             for path in work.glob(pattern):
+                 shutil.copy2(path, evidence / path.name)
+         if json.loads((work / 'source.json').read_text()) != str(parity.ROOT):
+diff --git a/tools/ci_parity.py b/tools/ci_parity.py
+index 290fada97..4fec56d42 100644
+--- a/tools/ci_parity.py
++++ b/tools/ci_parity.py
+@@ -197,7 +197,8 @@ def main(argv=None):
+                        cwd=repo, env=env, check=True)
+         # Plant the runner state after the prepare step (which builds its own repo state on purpose).
+         planted = github_like(work, repo, hosted, env) if args.github_like else {}
+-        ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json')], env, repo, work / 'full.log')
++        ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json'),
++                          '--record', str(work/'test-map.json')], env, repo, work / 'full.log')
+         print('\n'.join((work / 'full.log').read_text().splitlines()[-18:]), flush=True)
+         modules = sensitive_modules(repo)
+         for moment in CLOCKS:
