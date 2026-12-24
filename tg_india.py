@@ -3,14 +3,18 @@ import os
 import re
 
 COMMANDS = [{'cmd': '/india', 'category': 'Posts', 'words': ['india'],
-             'help_en': '/india - one picture and text to forward today; done | later | hindi | english | rules | answers <question>',
-             'help_te': '/india - ee roju forward cheyadaniki okka picture, text; done | later | hindi | english | rules | answers <vaalla prashna>'}]
+             'help_en': '/india - one picture and text to forward today; done | later | hindi | english | rules | price | answers <question>',
+             'help_te': '/india - ee roju forward cheyadaniki okka picture, text; done | later | hindi | english | rules | price | answers <vaalla prashna>'}]
 PRIORITY = 2
-_COMMAND = re.compile(r'^/?india(?:@\w+)?(?:\s+(done|later|hindi|telugu|english|rules|answers?)\b\s*(.*))?$', re.I | re.S)
+_COMMAND = re.compile(r'^/?india(?:@\w+)?(?:\s+(done|later|hindi|telugu|english|rules|price|answers?)\b\s*(.*))?$', re.I | re.S)
 _NONE = {'today': 'Ee roju di ayipoyindi ✅ Rojuki okate chaalu.\nNext: repu /india',
          'offline': 'Mana India pages inka online ki raaledu, kabatti link pampaledu.\nNext: website update ayyaka /india',
          'all': 'Anni forward chesesaru ✅ Kotthavi raagane ikkade chupistanu.\nNext: /india answers',
          'later': 'Migilinavi "later" lo unnayi, 3 rojullo tirigi vastayi.\nNext: /india answers'}
+
+_PRICE = ('Rupee price ki 3 daarulu unnayi, nenu emi marchaledu:\n1) Ippudu unnatte: buyer ki rupees, UPI ippatike kanipistayi. Pani ledu.\n'
+          '2) India packs ki matrame rupee price: round ga untundi, kaani robot ki mundu pani undi.\n'
+          '3) Desam batti takkuva price: 20-60% taggutundi, anni products ki vartistundi.\nNext: naa salaha 1; vere kavali ante "2" leda "3" ani Claude ki cheppandi')
 
 
 def _owner(ctx):
@@ -53,6 +57,8 @@ def handle(text, ctx):
         return _answers(rest, ctx)
     if word == 'rules':
         return {'text': '\n'.join(india_forward.RULES[:4]) + '\nNext: /india'}
+    if word == 'price':
+        return {'text': _PRICE}
     if word == 'done':
         noted, count = india_desk.done(db, now)
         return {'text': (f'Note chesanu ✅ Motham {count} forward chesaru. Evariki ani nenu raasukonu.' if noted else 'Ee roju ki note cheyadaniki emi ledu.') + '\nNext: repu /india'}

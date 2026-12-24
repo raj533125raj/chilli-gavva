@@ -82,6 +82,7 @@ class Desk(unittest.TestCase):
         self.say('/india hindi')
         self.assertRegex(self.sent[1], '[\u0900-\u097f]')
         self.assertEqual(len(self.say('/india rules')['text'].splitlines()), 5)
+        self.assertEqual(len(self.say('/india price')['text'].splitlines()), 5)
         self.assertIsNone(self.say('/india', chat='1'))
         self.assertIsNone(self.say('india calendar enduku'))
 
