@@ -238,6 +238,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | monthly duty roster template excel |  | /templates/duty-roster/ | https://www.bing.com/osjson.aspx?query=duty%20roster%20excel%20template |
 | excel coin collection inventory spreadsheet |  | /templates/collection-inventory/ | https://www.bing.com/osjson.aspx?query=collection%20inventory%20excel |
 | bowling score sheet excel |  | /templates/bowling-score-sheet/ | https://www.bing.com/osjson.aspx?query=bowling%20score%20sheet%20excel |
+| excel mail log template |  | /templates/mail-log/ | https://www.bing.com/osjson.aspx?query=return%20log%20template%20excel |
+| excel receiving log template |  | /templates/receiving-log/ | https://www.bing.com/osjson.aspx?query=return%20log%20template%20excel |
+| feature comparison chart template excel |  | /templates/feature-comparison/ | https://www.bing.com/osjson.aspx?query=comparison%20chart%20template%20excel |
+| excel square footage calculator template |  | /templates/square-footage-calculator/ | https://www.bing.com/osjson.aspx?query=square%20footage%20calculator%20excel |
+| sports team roster template excel |  | /templates/team-roster/ | https://www.bing.com/osjson.aspx?query=team%20roster%20template%20excel |
 
 ## Kept for the endless list
 

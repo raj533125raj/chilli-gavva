@@ -120,3 +120,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | duty-roster.xlsx | 10.5 | 115 | 4 | right |
 | collection-inventory.xlsx | 9.9 | 72 | 4 | right |
 | bowling-score-sheet.xlsx | 8.6 | 36 | 3 | right |
+| mail-log.xlsx | 8.9 | 37 | 4 | right |
+| receiving-log.xlsx | 11.3 | 132 | 5 | right |
+| feature-comparison.xlsx | 7.0 | 4 | 4 | right |
+| square-footage-calculator.xlsx | 8.3 | 26 | 4 | right |
+| team-roster.xlsx | 9.2 | 75 | 4 | right |
