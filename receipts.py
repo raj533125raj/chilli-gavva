@@ -47,8 +47,19 @@ def receipt(title, names):
     return _checked('\n'.join(lines), TEXT_MAX), _checked(BUTTON_WORDS, BUTTON_MAX)
 
 
-def start_here(title, names):
-    """START-HERE.txt for a product ZIP: open, copy, print, help, rating. Only the kinds of files really inside."""
+CODE_RX = re.compile(r'\nThank-you code for a second pack: [^\n]*')
+
+
+def with_code(text, line=''):
+    """U6-D-2: the receipt note with today's second-pack line, or without it. Too long: the note stays as it is."""
+    base = CODE_RX.sub('', str(text or ''))
+    longer = base + ('\n' + line if line else '')
+    return _checked(longer, TEXT_MAX) if len(longer) <= TEXT_MAX else base
+
+
+def start_here(title, names, more=''):
+    """START-HERE.txt for a product ZIP: open, copy, print, help, rating. Only the kinds of files really inside.
+    more: next_step.start_lines(...), the one line about the next pack (its link is made and checked there)."""
     names = [str(n) for n in names]
     found = kinds(names)
     lines = ['START HERE', ' '.join(str(title or 'Your files').split())[:120], '', 'OPEN']
@@ -61,7 +72,7 @@ def start_here(title, names):
         if any(re.search(r'\ba4\b|[-_]a4', n, re.I) for n in names) and any(re.search('letter', n, re.I) for n in names):
             lines.append('- Two paper sizes are included: choose the A4 or the US Letter file.')
     lines += ['', 'HELP', '- ' + HELP, '', 'RATING', '- ' + RATE, '']
-    return _checked('\n'.join(lines), 2000)
+    return _checked('\n'.join(lines), 2000) + more
 
 
 def names_of(aid, products_dir=None):
@@ -111,9 +122,12 @@ def run(db_path=None, now=None, client=None, products_dir=None):
     if client is None:
         return []
     done = []
+    import second_pack
+    line = second_pack.receipt_line(db_path, now)
     for aid, pid, title in store_write.targets(db_path, now):
-        row = saved.get(aid)
-        if row and row['state'] not in ('undo', 'sent') or not row and not is_on(db_path):
+        row, result = saved.get(aid), 'same'
+        renew = bool(row and row['state'] == 'live' and is_on(db_path) and with_code(row['new'][0], line) != row['new'][0])
+        if row and row['state'] not in ('undo', 'sent') and not renew or not row and not is_on(db_path):
             continue
         try:
             product = client.get_product(pid)
@@ -125,7 +139,19 @@ def run(db_path=None, now=None, client=None, products_dir=None):
             if TEXT not in product or BUTTON not in product:
                 auto.put('receipts_blocked', 'store ee words chupinchatledu', db_path)   # no read-back possible: write nothing
                 return done
-            if row:
+            if renew:                                  # the second-pack code came or ended: only our own note is changed
+                if (product.get(TEXT), product.get(BUTTON)) != row['new']:
+                    continue                           # the owner wrote other words there by hand: they stay
+                text = with_code(row['new'][0], line)
+                with connect(db_path) as conn:
+                    conn.execute("UPDATE receipt_words SET text=?,state='sent' WHERE aid=?", (text, aid))
+                result = _write(client, aid, product, text, row['new'][1], db_path, now)
+                with connect(db_path) as conn:
+                    if result in ('done', 'same'):
+                        conn.execute("UPDATE receipt_words SET state='live' WHERE aid=?", (aid,))
+                    elif result in ('full', 'off'):    # nothing was sent: the earlier note is still the live one
+                        conn.execute("UPDATE receipt_words SET text=?,state='live' WHERE aid=?", (row['new'][0], aid))
+            elif row:
                 result = _write(client, aid, product, row['old'][0] or '', row['old'][1] or '', db_path, now)
                 if result in ('done', 'same'):
                     with connect(db_path) as conn:
@@ -136,6 +162,7 @@ def run(db_path=None, now=None, client=None, products_dir=None):
                 if any(old) or not names:
                     continue                       # the owner's own words stay; unknown files get no words
                 text, button = receipt(product.get('name') or title, names)
+                text = with_code(text, line)
                 with connect(db_path) as conn:
                     conn.execute("INSERT OR REPLACE INTO receipt_words VALUES(?,?,?,?,?,?,'sent',0)", (aid, auto.local_day(now), *old, text, button))
                 result = _write(client, aid, product, text, button, db_path, now)

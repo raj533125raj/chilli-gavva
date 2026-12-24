@@ -5,7 +5,7 @@ import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
 ALIASES = {'site': 'site', 'pins': 'pins', 'pinterest': 'pins', 'channel': 'channel', 'telegram': 'channel',
-           'video': 'video', 'youtube': 'video', 'community': 'community', 'sample': 'sample'}   # P2-F-1
+           'video': 'video', 'youtube': 'video', 'community': 'community', 'sample': 'sample', 'pack': 'pack'}   # P2-F-1; U6-D-1: the next-pack line in a paid file
 UTM_FIELDS = ('utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content')
 
 
