@@ -103,7 +103,22 @@ def sports(t):
             'Bookings at the same time': sum(any(clash(a, b) for b in real) for a in real), 'Things still out': sum(r['Quantity'] for r in t('Things Lent') if not r.get('Back On'))}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports}
+def cable(t):
+    owes = who_owes(t('Homes'), 'Customer', dt.date(2026, 4, 1), t('Collection'), fee='Monthly Amount')
+    return {'Collected this month': month(t('Collection'), 'Date', 'Amount'), 'Still to come': sum(max(0, b) for b in owes.values()), 'Homes that have to pay': sum(b > 0 for b in owes.values()), 'Homes': len(owes),
+            'Open complaints': sum(not r.get('Closed On') for r in t('Complaints')), 'Expenses this month': month(t('Expenses'), 'Date', 'Amount')}
+
+
+def vegetable(t):
+    amount = lambda r: r['Quantity'] * r['Rate']  # noqa: E731
+    paid = lambda r: r['Cash Sales'] + r['UPI Sales']  # noqa: E731
+    rate = {i['Item']: total([r for r in t('Buying') if r['Item'] == i['Item']], amount) / max(1, total([r for r in t('Buying') if r['Item'] == i['Item']], 'Quantity')) for i in t('Vegetables')}
+    return {'Sales today': total([r for r in t('Day Book') if r['Date'] == DAY], paid), 'Bought today': total([r for r in t('Buying') if r['Date'] == DAY], amount),
+            'Udhaar still to come': total(t('Customers'), 'Old Balance') + total(t('Udhaar'), 'Udhaar Given') - total(t('Udhaar'), 'Paid Back'), 'Sales this month': month(t('Day Book'), 'Date', paid),
+            'Bought this month': month(t('Buying'), 'Date', amount), 'Thrown away this month': month(t('Thrown Away'), 'Date', lambda r: int(r['Quantity'] * rate[r['Item']] + .5))}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
@@ -112,6 +127,7 @@ class IndiaMore(unittest.TestCase):
         import india_books
         import india_kit
         import india_more
+        import sheet_check
         self.assertEqual(sorted(COUNT_AGAIN), sorted(india_more.KEYS))
         with tempfile.TemporaryDirectory() as temp:
             for key in india_more.KEYS:
@@ -119,6 +135,8 @@ class IndiaMore(unittest.TestCase):
                 for tab in book.tabs:
                     tab.rows = min(tab.rows, 200)                 # the same formulas over fewer empty rows
                 india_kit.build(book, temp, key, guide=False, csv_copies=False)
+                if key == india_more.KEYS[-1]:                   # slow: the older ones were checked before their commit
+                    self.assertEqual(sheet_check.check_workbook(Path(temp) / f'{key}.xlsx')['score'], 100, key)
                 opened = india_kit.open_filled(Path(temp) / f'{key}.xlsx', book)
                 shown = {opened.value('Dashboard', f'{c}{r}'): opened.value('Dashboard', f'{c}{r + 1}') for r in (5, 8) for c in 'ACE'}
                 want = COUNT_AGAIN[key](lambda name: india_kit.samples(book, book.tab(name)))
