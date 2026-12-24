@@ -201,7 +201,8 @@ class FileTypeTests(Base):
         tracker = xml_parts(os.path.join(folder, "ats-resume-job-tracker.xlsx"))
         names = [s.get("name") for s in tracker["xl/workbook.xml"].iter(f"{{{NS['m']}}}sheet")]
         self.assertIn("Job Applications", names)
-        formulas = [f.text for f in tracker["xl/worksheets/sheet3.xml"].iter(f"{{{NS['m']}}}f")]
+        tab = names.index("Job Applications") + 1      # the start page and the dashboard stand in front of it
+        formulas = [f.text for f in tracker[f"xl/worksheets/sheet{tab}.xml"].iter(f"{{{NS['m']}}}f")]
         # T2-C: the deep tracker shows "Due" from the follow-up day on (the old one said OVERDUE one day later)
         self.assertTrue(any('"Due"' in f and "TODAY()" in f for f in formulas))  # default tracker used when spec has none
 

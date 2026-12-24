@@ -74,6 +74,18 @@ class OwnNames(unittest.TestCase):
         self.assertEqual(lines[1], 'For freelancers who want a ready payment set-aside tracker.')
         self.assertEqual(file_facts._ready('alphabet flashcards'), 'ready alphabet flashcards')
 
+    def test_the_name_of_an_app_is_never_in_a_workspace_title(self):
+        """The word "Notion" in a pack's own name reached the second title: the shop gate then parked the finished pack."""
+        for own, title in (('Students Semester And Assignment Notion Template', 'Semester and Assignment Workspace Template for Students'),
+                           ('Freelancers Client Tracker Notion Template', 'Client Tracker Workspace Template for Freelancers')):
+            buyer, stem = own.split()[0], '-'.join(own.lower().split()[:-1])
+            files = [f'{stem}-workspace-import.zip', f'{stem}-import-guide-A4.pdf', f'{stem}-import-guide-Letter.pdf', 'START-HERE.txt']
+            facts = dict(book(stem, own, buyer), files=files, buyer_files=files, formats=['zip', 'pdf', 'txt'], extra_formats=['pdf'],
+                         sheets={}, sheet_count=0, measured={'workspace_pages': 6})
+            with self.subTest(own):
+                self.assertEqual(listing_truth.true_title(facts), title)
+                self.assertFalse([t for t in listing_truth.candidates(facts) if 'notion' in t.lower()])
+
     def test_a_name_the_files_do_not_back_is_not_used(self):
         facts = book('debt-snowball-tracker', 'Debt Payoff Tracker for Adults', 'Adults')      # the old live file of pack 12
         self.assertEqual(file_facts.thing_name(facts), 'debt snowball tracker')

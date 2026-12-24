@@ -83,7 +83,8 @@ def make(pack,kind=None,db_path=False):
                 longer=title+' - '+benefit
                 return longer if len(title)<40 and len(longer)<=80 else title
             others=[t for t in listing_truth.candidates(facts) if t!=true and len(t)<=70
-                    and not listing_truth.wrong_words(t,facts) and t.lower().startswith(keyword.lower())]
+                    and not listing_truth.wrong_words(t,facts) and not title_safety.title_issues(t)
+                    and not listing_truth.title_shape(t) and t.lower().startswith(keyword.lower())]
             title_a=fit(true,a)
             if len(title_a)<40:title_a=listing_truth.fit_title(title_a,facts)
             # B must differ from A, start with the keyword and stay 40-80 characters (cxad rule).

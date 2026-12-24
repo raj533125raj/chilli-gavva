@@ -163,12 +163,18 @@ def full_name(facts):
         return ""
     if len(set(main)) != 1 or not (slug + "-").startswith(main[0] + "-") or len(main[0]) < 12:
         return ""
+    name = " ".join(file_facts._BRAND_WORD.sub(" ", name).split())      # the app has its own line on the page, never the title
     words = format_word(facts).split()
     missing = [w for w in words if w.lower() not in name.lower().split()]
     # "Habit Tracker Printable" -> "... Printable PDF"; a planner that says no format word at all stays short.
     if missing and "spreadsheet" not in name.lower() and (words == ["Spreadsheet"] or len(missing) < len(words)) and len(" ".join([name] + missing)) <= 60:
         thing, sep, buyer = name.partition(" for ")
-        name = f"{thing} {' '.join(missing)}{sep}{buyer}"
+        first, _, last = thing.rpartition(" ")
+        if first and last.lower() == words[-1].lower():      # "Client Tracker Template" -> "Client Tracker Workspace Template"
+            thing = " ".join([first] + missing + [last])
+        else:
+            thing = f"{thing} {' '.join(missing)}"
+        name = f"{thing}{sep}{buyer}"
     return _title_case(name)
 
 
