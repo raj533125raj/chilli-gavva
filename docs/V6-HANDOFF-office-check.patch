@@ -1,0 +1,38 @@
+diff --git a/.github/workflows/nightly-tests.yml b/.github/workflows/nightly-tests.yml
+index ec12416ff..487590d06 100644
+--- a/.github/workflows/nightly-tests.yml
++++ b/.github/workflows/nightly-tests.yml
+@@ -42,3 +42,33 @@ jobs:
+           path: |
+             ${{ runner.temp }}/ci-parity/*.log
+             ${{ runner.temp }}/ci-parity/chunk-times.json
++  office:
++    # Opens one product of every kind in a real office program. Its own job: a slow download never delays the tests.
++    runs-on: ubuntu-24.04
++    timeout-minutes: 45
++    steps:
++      - uses: actions/checkout@v5
++        with:
++          ref: main
++          fetch-depth: 1
++          filter: blob:none
++      - uses: actions/setup-python@v6
++        with:
++          python-version: '3.11'
++      - name: Install the office program
++        timeout-minutes: 12
++        run: |
++          sudo apt-get update -qq
++          sudo apt-get install -y -qq --no-install-recommends libreoffice-calc libreoffice-writer poppler-utils fonts-urw-base35 fonts-liberation
++      - name: Open one product of every kind
++        timeout-minutes: 30
++        env:
++          CHILLI_TEST: '1'
++        run: |
++          python3 -m pip install --quiet Pillow==11.3.0
++          python3 tools/office_check.py --minutes 20 --json "$RUNNER_TEMP/office.json"
++      - uses: actions/upload-artifact@v4
++        if: always()
++        with:
++          name: office-check
++          path: ${{ runner.temp }}/office.json
