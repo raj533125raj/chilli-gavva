@@ -1,0 +1,82 @@
+"""V4 endless list: each new workbook has all its words, fits its headings, and its Dashboard is counted a second time here
+from the invented rows (small edition: 30 rows a tab, so it stays quick). No clock, no network."""
+import datetime as dt
+import tempfile
+import unittest
+from pathlib import Path
+
+try:
+    import PIL  # noqa: F401
+    HAS_PILLOW = True
+except ImportError:
+    HAS_PILLOW = False
+
+DAY = dt.date(2026, 12, 24)
+
+
+def month(rows, date, amount=None, first=None):
+    """Sum (or number) of the rows of December 2026; first: only up to that many rows."""
+    found = [r for r in rows if r.get(date) and (r[date].year, r[date].month) == (DAY.year, DAY.month)]
+    return len(found) if amount is None else sum((amount(r) if callable(amount) else r.get(amount) or 0) for r in found)
+
+
+def total(rows, amount):
+    return sum((amount(r) if callable(amount) else r.get(amount) or 0) for r in rows)
+
+
+def medical(t):
+    left = [(r['Use Before'] - DAY).days for r in t('Purchases') if r.get('Sold Out') != 'Yes']
+    bought = total(t('Purchases'), lambda r: r['Quantity'] * r['Rate'])
+    buy = 0
+    for item in t('Stock'):
+        after = sum(r['Quantity'] for r in t('Purchases') if r['Item'] == item['Item'] and r['Date'] > item['Counted On'])
+        back = sum(r['Quantity'] for r in t('Returns') if r['Item'] == item['Item'] and r['Date'] > item['Counted On'])
+        buy += item['Counted'] + after - back <= item['Buy Again At']
+    return {'Sales this month': month(t('Day Book'), 'Date', lambda r: r['Cash Sales'] + r['UPI Sales'] + (r['Card Sales'] or 0)),
+            'Batches that end in 90 days': sum(0 < d <= 90 for d in left), 'Last day is over: take off the shelf': sum(d <= 0 for d in left), 'Items to buy now': buy,
+            'Still to pay to suppliers': total(t('Suppliers'), 'Old Balance') + bought - total(t('Payments'), 'Amount') - total(t('Returns'), 'Taken Off'),
+            'Money to come for returns': total(t('Returns'), 'Money Expected') - total(t('Returns'), 'Taken Off')}
+
+
+COUNT_AGAIN = {'medical': medical}
+
+
+@unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
+class IndiaMore(unittest.TestCase):
+    def test_dashboard_counted_a_second_time(self):
+        import india_books
+        import india_kit
+        import india_more
+        self.assertEqual(sorted(COUNT_AGAIN), sorted(india_more.KEYS))
+        with tempfile.TemporaryDirectory() as temp:
+            for key in india_more.KEYS:
+                book = india_books.book(key, DAY, free=True)
+                india_kit.build(book, temp, key, guide=False, csv_copies=False)
+                opened = india_kit.open_filled(Path(temp) / f'{key}.xlsx', book)
+                shown = {opened.value('Dashboard', f'{c}{r}'): opened.value('Dashboard', f'{c}{r + 1}') for r in (5, 8) for c in 'ACE'}
+                want = COUNT_AGAIN[key](lambda name: india_kit.samples(book, book.tab(name)))
+                self.assertEqual(sorted(shown), sorted(want), key)
+                for label, number in want.items():
+                    self.assertAlmostEqual(float(shown[label] or 0), number, 2, f'{key}: {label}')
+                self.assertEqual([round(opened.value('Dashboard', c) or 0) for c in ('E10', 'E11')], [0, 0], key)
+
+    def test_words_menus_and_headings(self):
+        import india_kit
+        import india_more
+        for spec in india_more.BOOKS:
+            book = india_kit.Book(spec, DAY, free=True)
+            india_kit.workbook(book)
+            for code in ('hi', 'te'):
+                self.assertEqual([w for w in book.order if not india_kit.translate(w, code)], [], (book.key, code))
+            for code, _name in india_kit.LANGUAGES:
+                for name, options in book.lists.items():
+                    self.assertLessEqual(len(options), india_kit.SLOTS - 3, (book.key, name))
+                    self.assertEqual(len({india_kit.translate(w, code) for w in options}), len(options), (book.key, name, code))
+                for tab in book.tabs:
+                    for column in tab.columns if tab.kind in ('log', 'list') else ():
+                        width = india_kit._column_width(book, tab, column)
+                        self.assertLessEqual(india_kit.lines_needed(india_kit.translate(column.name, code), width), 2, (book.key, column.name, code))
+
+
+if __name__ == '__main__':
+    unittest.main()

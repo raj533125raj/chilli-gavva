@@ -81,17 +81,10 @@ PACKS = {
 MOST_COLUMNS = 12                                  # a draft line may name at most twelve columns
 
 
-def _more():
-    """Workbooks of the endless list, when their file exists."""
-    try:
-        import india_packs_more
-    except ImportError:
-        return {}
-    return india_packs_more.PACKS
-
-
 def all_packs():
-    return {**PACKS, **_more()}
+    import india_more                                # the endless list: one file each
+    return {**PACKS, **india_more.PACKS}
+
 
 
 def _book(key):

@@ -596,7 +596,8 @@ FIRST_EIGHT = [KIRANA, BILLS, TUITION, SCHOOL, SOCIETY, HOSTEL, TAILOR, TIFFIN]
 
 def all_books():
     import india_books_two
-    return FIRST_EIGHT + india_books_two.SECOND_EIGHT + getattr(india_books_two, 'MORE', [])
+    import india_more
+    return FIRST_EIGHT + india_books_two.SECOND_EIGHT + india_more.BOOKS
 
 
 def spec_of(key):
