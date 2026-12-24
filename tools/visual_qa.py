@@ -29,8 +29,44 @@ def available():
     return Image is not None and bool(shutil.which('pdftoppm') and shutil.which('pdftotext'))
 
 
+def drawn_pages(path, dpi=60):
+    """Every page of the PDF as a picture, one after the other, straight from Poppler (raw PPM, nothing on disk).
+
+    Poppler's own PNG files hold the same pixels, but squeezing them took five times as long as drawing the pages.
+    """
+    with tempfile.TemporaryFile() as complaints:
+        program = subprocess.Popen(['pdftoppm','-r',str(dpi),str(path)],stdout=subprocess.PIPE,stderr=complaints)
+        try:
+            while True:
+                kind = program.stdout.readline().strip()
+                if not kind:break
+                if kind != b'P6':raise ValueError('Poppler gave a page in an unknown form')
+                w,h = map(int,program.stdout.readline().split())
+                if program.stdout.readline().strip() != b'255':raise ValueError('Poppler gave a page in an unknown form')
+                data = program.stdout.read(w*h*3)
+                if len(data) != w*h*3:raise ValueError('Poppler stopped in the middle of a page')
+                yield Image.frombytes('RGB',(w,h),data)
+        except BaseException:   # also when the caller stops early
+            program.kill();raise
+        finally:
+            program.stdout.close();code = program.wait()
+        if code:
+            complaints.seek(0)
+            raise subprocess.CalledProcessError(code,program.args,stderr=complaints.read())
+
+
+def any_overlap(words):
+    """True when two words of the page may touch. Quick: sorted from left to right, only real neighbours are compared."""
+    ordered = sorted(box for box,_ in words)
+    for i,a in enumerate(ordered):
+        for b in ordered[i+1:]:
+            if b[0] >= a[2]:break
+            if min(a[2],b[2])-b[0]>.8 and min(a[3],b[3])-max(a[1],b[1])>.5:return True
+    return False
+
+
 def image_metrics(path, height_pt=None):
-    with Image.open(path) as source:
+    with (path.copy() if isinstance(path, Image.Image) else Image.open(path)) as source:
         gray = source.convert('L')
         w,h = gray.size
         # The most frequent shade is the paper, including tinted planner paper.
@@ -77,13 +113,15 @@ def check_pdf(path,out,kind=''):
     xml=subprocess.check_output(['pdftotext','-bbox-layout',str(path),'-'])
     doc=ET.fromstring(xml)
     pages=[e for e in doc.iter() if e.tag.rsplit('}',1)[-1]=='page']
-    subprocess.run(['pdftoppm','-r','60','-png',str(path),str(out/'page')],check=True,
-                   stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
-    rasters=sorted(out.glob('page-*.png'))
-    flags=[];details=[]
-    if len(rasters)!=len(pages):raise ValueError('Rendered page count differs from text page count')
+    flags=[];details=[];count=0
     expected=expected_size(path,kind)
-    for number,(page,raster) in enumerate(zip(pages,rasters),1):
+    for number,picture in enumerate(drawn_pages(path),1):
+        count=number
+        if number>len(pages):continue
+        page=pages[number-1]
+        # The same name Poppler gives; lightly squeezed, only for looking at.
+        raster=out/f'page-{number:0{len(str(len(pages)))}d}.png'
+        picture.save(raster,compress_level=1)
         w,h=float(page.get('width')),float(page.get('height'))
         issue=[]
         if expected and any(abs(a-b)>1 for a,b in zip((w,h),expected)):issue.append('wrong page size')
@@ -96,18 +134,19 @@ def check_pdf(path,out,kind=''):
         clipped=[text for (x1,y1,x2,y2),text in words if x1<SAFE or y1<SAFE or x2>w-SAFE or y2>h-SAFE]
         if clipped:issue.append('text cut at edge: '+repr(clipped[:3]))
         overlap=None
-        for i,(a,ta) in enumerate(words):
+        for i,(a,ta) in enumerate(words if any_overlap(words) else ()):
             for b,tb in words[i+1:]:
                 if min(a[2],b[2])-max(a[0],b[0])>.8 and min(a[3],b[3])-max(a[1],b[1])>.5:
                     overlap=(ta,tb);break
             if overlap:break
         if overlap:issue.append('overlapping text: '+repr(overlap))
-        metrics=image_metrics(raster,h)
+        metrics=image_metrics(picture,h)
         if metrics['ink']<NEAR_BLANK_INK:issue.append('blank or near-blank page')
         if metrics['empty_bottom'] is None or metrics['empty_bottom']>BOTTOM_LIMIT:
             issue.append('empty bottom exceeds 35%')
         for message in issue:flags.append({'file':path.name,'page':number,'issue':message})
         details.append(dict(page=number,size=[w,h],raster=str(raster),**metrics))
+    if count!=len(pages):raise ValueError('Rendered page count differs from text page count')
     return {'pages':details,'flags':flags}
 
 
