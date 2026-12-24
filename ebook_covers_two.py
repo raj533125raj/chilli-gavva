@@ -150,9 +150,9 @@ def _beds(p, b, ink, hot):
 
 def _kitchen(p, b, ink, hot):
     """A kitchen table that is a school in the morning: book, pencil, apple, mug, under a lamp."""
-    p.path([(50, 76), (50, 72)], "#ffffff", 1)
-    p.poly([(43, 72), (57, 72), (65, 60), (35, 60)], hot)
-    p.poly(curve((44, 60), (50, 54), (56, 60)), "#ffe7a8")
+    p.path([(50, 70), (50, 67)], "#ffffff", 1)
+    p.poly([(44, 67), (56, 67), (63, 57), (37, 57)], hot)
+    p.poly(curve((45, 57), (50, 51.6), (55, 57)), "#ffe7a8")
     p.fill(4, 20, 92, 5, "#ffffff")
     for x in (12, 83):
         p.fill(x, -5, 5, 25, "#ffffff")

@@ -8,10 +8,10 @@ Every fact with its web address: [V3-SHELVES-DETAILS.md](V3-SHELVES-DETAILS.md).
 
 | | Place | What we put there | Why |
 |---|---|---|---|
-| 1 | **Google Play Books** | the ten eBooks | Free. Sellers in India may sell eBooks and are paid by bank wire. Published within a day. Its own store and search. |
-| 2 | **Amazon Kindle** | the ten eBooks | India is on the bank list. The account is the one the paper books need anyway. Two new titles a week. |
+| 1 | **Google Play Books** | the 21 eBooks | Free. Sellers in India may sell eBooks and are paid by bank wire. Published within a day. Its own store and search. |
+| 2 | **Amazon Kindle** | the 21 eBooks | India is on the bank list. The account is the one the paper books need anyway. Two new titles a week. |
 | 3 | **itch.io** | packs, later books | Free and open now, any kind of digital file. AI help is allowed when it is ticked. It has its own browse pages. |
-| 4 | **Pothi.com** | the ten eBooks as PDF | Free, Indian, pays to a bank account with a low minimum, checks in one or two working days. |
+| 4 | **Pothi.com** | the 21 eBooks as PDF | Free, Indian, pays to a bank account with a low minimum, checks in one or two working days. |
 
 What is weak about them: **itch.io** pays by PayPal or Payoneer, and its pages do not name India; nobody there searches for planners as far as we could see.
 **Pothi** is a small shop. **Google** pays only above a minimum amount, so the first payment can take long.
