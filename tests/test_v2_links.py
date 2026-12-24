@@ -16,7 +16,7 @@ import template_pages
 import template_plan as plan
 from test_t4_a_extras import BASE, Site
 
-MINE = ('templates', 'spreadsheet-help')
+MINE = ('templates', 'spreadsheet-help', 'which', 'es')
 
 
 class Whole(Site):

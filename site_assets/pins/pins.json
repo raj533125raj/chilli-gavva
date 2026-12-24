@@ -13162,5 +13162,65 @@
   "bytes": 89258,
   "mark": "a1acf014ebf7",
   "least": 44
+ },
+ {
+  "id": "which-weekly-or-monthly-budget-1",
+  "page": "which/weekly-or-monthly-budget",
+  "board": "budget",
+  "season": false,
+  "headline": "Weekly vs Monthly Budget",
+  "title": "Weekly vs Monthly Budget: side by side with an example",
+  "description": "A monthly budget fits bills, because most of them come once a month. A weekly budget fits food, fuel and fun. Many people use both. Best for: Food, fuel, going out or Rent, insurance, subscriptions. You look at it: Once a week, five minutes or Once a month, half an hour. A mistake shows: After a few days or Often in the last week. Weak side: Large bills look scary or Four weeks are long to be careful. Dividing the month by four: A year has 52 weeks and not 48. The free page has the whole answer.",
+  "bytes": 86467,
+  "mark": "c3c4f4384e29",
+  "least": 48
+ },
+ {
+  "id": "which-zero-based-vs-traditional-budget-1",
+  "page": "which/zero-based-vs-traditional-budget",
+  "board": "budget",
+  "season": false,
+  "headline": "Zero Based Budget vs Traditional",
+  "title": "Zero Based Budget vs Traditional: side by side with an example",
+  "description": "In a zero based budget every coin gets a job until nothing is left to plan. A traditional budget starts with last month and changes a little. You start with: An empty page or The numbers of last month. At the end stands: Zero left to plan or Some money without a name. Time each month: About an hour or About a quarter of an hour. Finds old costs: Yes, each one is asked again or Rarely. The free page has the whole answer.",
+  "bytes": 91712,
+  "mark": "c34f0c3b69f7",
+  "least": 44
+ },
+ {
+  "id": "which-sinking-fund-vs-emergency-fund-1",
+  "page": "which/sinking-fund-vs-emergency-fund",
+  "board": "debt-savings",
+  "season": false,
+  "headline": "Sinking Fund vs Emergency Fund",
+  "title": "Sinking Fund vs Emergency Fund: side by side with an example",
+  "description": "A sinking fund is for a cost you know is coming. An emergency fund is for one you do not know. New tires are the first kind, a broken tooth is the second. For: Insurance, gifts, car service or Job loss, sudden repair, illness. You know the date: Yes, or nearly or No. You know the amount: Yes, or nearly or No. How it grows: A fixed part each month or Until it covers some months. After you use it: It starts again for next year or You fill it up again. The free page has the whole answer.",
+  "bytes": 89762,
+  "mark": "57f29510ef79",
+  "least": 44
+ },
+ {
+  "id": "which-gross-pay-vs-net-pay-1",
+  "page": "which/gross-pay-vs-net-pay",
+  "board": "budget",
+  "season": false,
+  "headline": "Gross Pay vs Net Pay",
+  "title": "Gross Pay vs Net Pay: side by side with an example",
+  "description": "Gross pay is what you earn before anything is taken off. Net pay is what arrives in your account. Plan your month with net pay. Stands on the slip: At the top or At the bottom. Used for: Contracts, job ads, raises or Your budget. Between the two: Tax, insurance, pension or Tax, insurance, pension. Changes with: Hours and pay rate or All of that, and the law. Planning the month with the number from the contract: The contract names gross pay. The free page has the whole answer.",
+  "bytes": 87530,
+  "mark": "81ecce293503",
+  "least": 48
+ },
+ {
+  "id": "which-biweekly-vs-semimonthly-pay-1",
+  "page": "which/biweekly-vs-semimonthly-pay",
+  "board": "budget",
+  "season": false,
+  "headline": "Biweekly vs Semimonthly Pay",
+  "title": "Biweekly vs Semimonthly Pay: side by side with an example",
+  "description": "Biweekly means every two weeks: 26 pays a year. Semimonthly means twice a month: 24 pays a year. The year is the same, but each pay is not. Payday: The same weekday or The same dates, often the 15th and the last. Pays a year: 26, some years 27 or 24. Size of one pay: Smaller or Larger. Months with three pays: Two, in most years or None. Overtime by the week: Easy to see or A week can be cut in two. The free page has the whole answer.",
+  "bytes": 88418,
+  "mark": "37f9e9228505",
+  "least": 44
  }
 ]

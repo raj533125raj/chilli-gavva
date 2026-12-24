@@ -63,6 +63,13 @@ def entries():
         head = _head(used, sign if len(sign) > 14 and not re.fullmatch(r'If you see \S+', sign) and _safe(sign) else '', _first(a['steps'], used, high=80), f'{title}: 3 steps')
         out.append(pw._pin(f"ans-{a['slug']}-2", page, board, 'v2-steps:' + a['slug'], head, 'The steps and the usual mistake', f'{title}, step by step in a spreadsheet',
                            pw.join(_safe(' '.join(a['steps'])), _safe(sign + ': ' + remedy), '' if len(_safe(' '.join(a['steps']))) > 70 else 'The page shows every step with a small table, the result to compare with and the usual mistake.', 'Free answer with a sample file.')))
+    import which_pages
+    for i in which_pages.load():
+        title, ask = _plain(OTHER.get(i['slug'], i['title'])), i['kind'] == 'ask'
+        more = ' '.join(take + ': ' + why for take, why, _l in list(i['results'].values())[:3]) if ask else ' '.join(f'{p}: {a} or {b}.' for p, a, b in i['rows'])
+        out.append(pw._pin(f"which-{i['slug']}-1", 'which/' + i['slug'], pw.board_of(i['topic'], i['title'] + ' ' + ' '.join(i['words'])), 'v2-which:' + i['slug'], _head(used, title, title + ', in short'),
+                           'Two or three questions, one answer' if ask else 'Side by side, with an example', title + (': a short quiz' if ask else ': side by side with an example'),
+                           pw.join(_safe(i['first'] + ' ' + i['second']), _safe(more), _safe(i['mistake'][0] + ': ' + i['mistake'][1]), 'The free page has the whole answer.')))
     return out
 
 
@@ -82,6 +89,9 @@ def picture(name):
             page = page.crop((0, 0, round(page.width * (.6 if wide else .8)), round(page.height * (.94 if wide else .62))))
             page = page.resize((page.width * 3 // 2, page.height * 3 // 2), Image.Resampling.LANCZOS)
         return page
+    if kind == 'v2-which':
+        import which_pages
+        return which_pages.drawing(which_pages.get(slug))
     a = ap.get(slug)
     if kind == 'v2-steps':
         page = pin_factory.Sheet(900, 1250)

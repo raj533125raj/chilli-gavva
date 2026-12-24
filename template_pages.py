@@ -164,6 +164,8 @@ def page(ctx, item):
     url = f'{base}/{key}/'
     sheet = 'blocks' in item
     files = [(f'{slug}.xlsx', 'Download the Excel file')] if sheet else [(f'{slug}.docx', 'Download for Word'), (f'{slug}-A4.pdf', 'PDF, A4'), (f'{slug}-Letter.pdf', 'PDF, US Letter')]
+    if item['group'] == 'lists':      # people come to print it
+        files = [(f'{slug}-Letter.pdf', 'PDF to print, US Letter'), (f'{slug}-A4.pdf', 'PDF, A4'), (f'{slug}.docx', 'Word file to change')]
     links = [(sx.copy_asset(ctx, f'{folder}/{name}', f'{folder}/{name}'), label) for name, label in files]
     picture = sx.copy_asset(ctx, f'{folder}/picture.jpg', f'{folder}/picture.jpg')
     share = sx.copy_asset(ctx, f'{folder}/share.jpg', f'{folder}/share.jpg')

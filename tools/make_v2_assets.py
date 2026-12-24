@@ -193,6 +193,19 @@ def answers(only=()):
     print(len(list((out / 'files').iterdir())), 'files', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()))
 
 
+def which(only=()):
+    """One share picture for each page "Which one do I need?"."""
+    import which_pages as wp
+    out = ROOT / 'site_assets' / wp.MAIN
+    out.mkdir(parents=True, exist_ok=True)
+    for i in wp.load():
+        if not only or i['slug'] in only:
+            share_picture(wp.drawing(i, False), i['title'], 'A short quiz' if i['kind'] == 'ask' else 'Side by side with an example', wp.COLORS[i['topic']], out, tall=True)
+            (out / 'share.jpg').replace(out / (i['slug'] + '.jpg'))
+            (out / 'card.jpg').unlink()
+    print(sum(f.stat().st_size for f in out.iterdir()), 'bytes', len(list(out.iterdir())), 'pictures')
+
+
 def table(_rest=()):
     """docs/V2-SHEETS.md: file, size, formulas and the result of the second calculation."""
     sys.path.insert(0, str(ROOT / 'tests'))

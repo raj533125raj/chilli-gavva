@@ -57,4 +57,11 @@ def link_guides(site, base):
         text = re.sub(r'</main>', lambda _m: block + '</main>', text, count=1)
         path.write_text(text, encoding='utf-8')
         count += 1
+    which = Path(site) / 'which' / 'index.html'
+    for shelf in ('templates', 'spreadsheet-help'):
+        path = Path(site) / shelf / 'index.html'
+        if which.is_file() and path.is_file():
+            text, url = path.read_text(encoding='utf-8'), base + '/which/'
+            if 'href="' + sx.e(url) + '"' not in text:
+                path.write_text(text.replace('</main>', f'<section class="more text"><p>Not sure which one? <a href="{sx.e(url)}">Answer two or three short questions</a>.</p></section></main>', 1), encoding='utf-8')
     return count
