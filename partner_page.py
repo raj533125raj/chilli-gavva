@@ -75,31 +75,30 @@ def live_folders(products_dir, db_path=None):
     return (rows + late)[:KIT_PACKS]
 
 
-def pin(cover, preview, name, target):
-    """1000x1500: the name, the pack's own cover and one real page picture."""
+def stack(pictures, size, target):
+    """Cover first, then real page pictures below it, on one calm sheet. The cover carries the name, so nothing is written twice."""
     from PIL import Image, ImageDraw
     import mockups
     import shop_pictures
-    with Image.open(cover) as a, Image.open(preview) as b:
-        a, b = a.convert('RGB'), b.convert('RGB')
-    canvas = Image.new('RGB', (1000, 1500), '#f4f1e8')
+    width, height = size
+    canvas = Image.new('RGB', size, '#f4f1e8')
     draw = ImageDraw.Draw(canvas)
-    lines, font = mockups.fit(shop_pictures.main_name(name), 'bold', 76, 40, 860, 3)
-    step = int(font.size * 1.15)
-    y = 60 + (300 - step * len(lines)) // 2
-    for line in lines:
-        mockups.draw_text(draw, ((1000 - mockups.text_w(line, font)) / 2, y), line, font, '#1d2b2a')
-        y += step
-    for picture, top in ((a, 390), (b, 910)):
-        width = 900
-        picture = picture.resize((width, width * picture.height // picture.width), Image.LANCZOS)
-        if picture.height > 490:
-            picture = picture.resize((picture.width * 490 // picture.height, 490), Image.LANCZOS)
-        left = (1000 - picture.width) // 2
-        draw.rectangle((left - 2, top - 2, left + picture.width + 1, top + picture.height + 1), fill='#cfd8d2')
-        canvas.paste(picture, (left, top))
-    small = mockups.font('regular', 30)
-    draw.text(((1000 - mockups.text_w('Chilli Gavva', small)) / 2, 1430), 'Chilli Gavva', font=small, fill='#43524e')
+    gap, foot = 24, 64
+    space = (height - foot - gap) // len(pictures) - gap
+    fitted = []
+    for path in pictures:
+        with Image.open(path) as image:
+            image = image.convert('RGB')
+        scale = min((width - 2 * gap) / image.width, space / image.height)
+        fitted.append(image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS))
+    top = (height - foot - sum(i.height for i in fitted) - gap * (len(fitted) - 1)) // 2
+    for image in fitted:
+        left = (width - image.width) // 2
+        draw.rectangle((left - 2, top - 2, left + image.width + 1, top + image.height + 1), fill='#cfd8d2')
+        canvas.paste(image, (left, top))
+        top += image.height + gap
+    small = mockups.font('regular', 28)
+    draw.text(((width - mockups.text_w('Chilli Gavva', small)) / 2, height - foot + 4), 'Chilli Gavva', font=small, fill='#43524e')
     return shop_pictures.save(canvas, target)
 
 
@@ -119,14 +118,14 @@ def build_kit(packs, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
         temp, files = Path(temp), []
-        for n, (title, folder) in enumerate(packs[:KIT_PACKS], 1):
+        for n, (_title, folder) in enumerate(packs[:KIT_PACKS], 1):
             covers = shop_pictures.own_covers(folder)
             with Image.open(covers[0]) as image:
                 wide = image.convert('RGB').resize((1200, 1200 * image.height // image.width), Image.LANCZOS)
             files.append(shop_pictures.save(wide, temp / f'wide-{n}.png'))
             if n <= 3:
-                files.append(shop_pictures.square_from_cover(covers[0], title, temp / f'square-{n}.png'))
-                files.append(pin(covers[0], covers[1], title, temp / f'pin-{n}.png'))
+                files.append(stack(covers[:2], (1200, 1200), temp / f'square-{n}.png'))
+                files.append(stack(covers[:3], (1000, 1500), temp / f'pin-{n}.png'))
         part = target.with_suffix('.part')
         with zipfile.ZipFile(part, 'w', zipfile.ZIP_DEFLATED) as z:
             for path in sorted(files):
