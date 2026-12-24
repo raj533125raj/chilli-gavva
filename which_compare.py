@@ -100,3 +100,53 @@ V('estimate-vs-quote', 'Estimate vs Quote', 'estimate vs quote', 'small-business
   ('Writing one number and calling it an estimate', 'Clients remember one number as a promise. Write a range, and what could move it: “8 to 10 hours, more if the ground is wet”.'),
   (('Is an estimate binding?', 'Often not, but in some countries you must warn the client when it gets much higher. Look up the local rule.'), ('How wide may the range be?', 'If the high number is more than a third above the low one, ask more questions first.'), ('What do I do when the work takes longer?', 'Tell the client before you go on, not on the invoice.')),
   ('templates/job-costing-sheet', 'templates/quotation-template', 'templates/work-order'), [('360.00', 8 * 45), ('450.00', 450), ('427.50', 9.5 * 45)])
+
+V('purchase-order-vs-invoice', 'Purchase Order vs Invoice', 'purchase order vs invoice', 'small-business', ('order', 'inventory', 'vendor'), 'Purchase order', 'Invoice',
+  'The buyer writes the purchase order and says: please send this. The seller writes the invoice and says: please pay this.', '',
+  [('Written by', 'The buyer', 'The seller'), ('Comes', 'Before the goods', 'With or after the goods'), ('Says', 'What, how many, when', 'How much, until when'), ('Protects', 'Against wrong deliveries', 'Against forgotten payments')],
+  ('Three papers next to each other', 'Ordered are 40 boxes at 3.50. Only 36 arrive, but the invoice asks for all of them.', ('Paper', 'Boxes', 'Amount'), [('Purchase order', '40', '140.00'), ('Delivery note', '36', '126.00'), ('Invoice', '40', '140.00'), ('Asked too much', '4', '14.00')]),
+  ('You buy for a company', 'More than one person orders', 'The delivery comes in parts'), ('You have sold something', 'You want to be paid', 'The buyer needs a paper for the books'),
+  'Compare three papers before you pay: order, delivery note, invoice. People call it a three-way match, and it takes one minute.',
+  ('Paying an invoice without looking at the delivery', 'In the example it would cost 14.00 for boxes that never came. Write the order number on every paper, and the check is quick.'),
+  (('Does a small shop need purchase orders?', 'Not by law in most places. From the third supplier on they save a lot of searching.'), ('Whose number goes on the invoice?', 'Both: the seller’s invoice number and the buyer’s order number.'), ('What if the amounts are different?', 'Do not pay yet. Call the seller and ask for a corrected invoice or a credit note.')),
+  ('templates/purchase-order', 'templates/invoice-template', 'templates/receiving-log'), [('140.00', 40 * 3.5), ('126.00', 36 * 3.5), ('14.00', 4 * 3.5)])
+
+V('profit-vs-cash-flow', 'Profit vs Cash Flow', 'profit vs cash flow', 'small-business', ('small business', 'revenue', 'invoice'), 'Profit', 'Cash flow',
+  'Profit is what you earned on paper. Cash flow is what really came in and went out.', 'A business can have a profit and still not be able to pay the rent.',
+  [('Counts a sale', 'When the work is done', 'When the money arrives'), ('Answers', 'Is the work worth it?', 'Can I pay on Friday?'), ('Look at it', 'Every month', 'Every week'), ('A loan', 'Is not a profit', 'Is money that comes in')],
+  ('One order in spring', 'You buy material in March, send the invoice in March, and the client pays in May.', ('Month', 'Profit', 'Money in and out', 'In the account, start 2,000'), [('March', '1,200', '-1,800', '200'), ('April', '0', '0', '200'), ('May', '0', '3,000', '3,200')]),
+  ('You decide if a product stays', 'You compare two years', 'You talk to your tax advisor'), ('Clients pay late', 'You buy material first', 'You want to hire somebody'),
+  'Read both side by side. A good profit with an empty account means: ask for a part in advance, or send invoices sooner.',
+  ('Spending money because the month had a profit', 'In the example March shows 1,200 profit, and the account has only 200 left. Look at the account and at the due dates first.'),
+  (('Can cash flow be good while I make a loss?', 'Yes, for some time, for example with a loan or when clients pay in advance. It does not last.'), ('How far should I look ahead?', 'Three months is a good start: all bills with their dates, all invoices with the day you really expect the money.'), ('Where do taxes belong?', 'Put them into the cash plan on the day they are due. That is the date people forget.')),
+  ('templates/cash-flow-forecast', 'templates/profit-and-loss', 'templates/payment-reminder-letter'), [('1,200', 3000 - 1800), ('200', 2000 - 1800), ('3,200', 200 + 3000)])
+
+V('budget-vs-forecast', 'Budget vs Forecast', 'budget vs forecast', 'small-business', ('budget', 'small business', 'revenue'), 'Budget', 'Forecast',
+  'A budget is what you want to happen. A forecast is what will probably happen, seen from today.', 'The budget stays, the forecast moves.',
+  [('Made', 'Once, before the year', 'Again every month'), ('Built from', 'Goals and decisions', 'Real numbers so far'), ('Changes', 'Rarely', 'Always'), ('Question', 'What do we allow?', 'Where will we land?')],
+  ('After three months', 'The plan for the year is 12,000. From January to March 900, 850 and 950 came in.', ('', 'Counted', 'Result'), [('Budget for the year', '12 x 1,000', '12,000'), ('Real so far', '900 + 850 + 950', '2,700'), ('Forecast for the year', '2,700 / 3 x 12', '10,800'), ('Missing at the end', '12,000 - 10,800', '1,200')]),
+  ('You share out money', 'Several people spend', 'You need a goal to compare with'), ('The year has begun', 'Something large has changed', 'You must decide now and not in December'),
+  'Keep both in one sheet: a column for the plan, a column for real numbers, and a column for the forecast that grows out of them.',
+  ('Changing the budget when the numbers are bad', 'Then nobody sees the gap. Leave the plan as it is, write the forecast next to it and talk about the difference.'),
+  (('Is a simple average good enough?', 'For even months yes. If you sell most in December, compare with the same months of last year.'), ('How often should I make a forecast?', 'Once a month, on the day when the real numbers are complete.'), ('What does “actual” mean?', 'The real number. Plans often have three columns: budget, actual, forecast.')),
+  ('templates/profit-and-loss', 'templates/sales-tracker', 'spreadsheet-help/percentage-increase'), [('12,000', 12 * 1000), ('2,700', 900 + 850 + 950), ('10,800', 2700 / 3 * 12), ('1,200', 12000 - 10800)])
+
+V('index-match-vs-vlookup', 'INDEX MATCH vs VLOOKUP', 'index match vs vlookup', 'budget', ('spreadsheet', 'budget', 'expense'), 'INDEX and MATCH', 'VLOOKUP',
+  'VLOOKUP is shorter to write. INDEX with MATCH also looks to the left and does not break when you add a column.', '',
+  [('Looks to the left', 'Yes', 'No'), ('You add a column', 'Still right', 'Can show the wrong column'), ('Length', 'Two functions', 'One function'), ('Works in old files', 'Yes', 'Yes'), ('Finds the first match', 'Yes', 'Yes')],
+  ('One list, both formulas', 'The list has the item in A2:A4, the shelf in B2:B4 and the count in C2:C4.', ('A: Item', 'B: Shelf', 'C: Count'), [('Lamp', 'Left', '14'), ('Chair', 'Door', '6'), ('Table', 'Wall', '3')]),
+  ('What you look for stands on the right', 'The table will still grow', 'Others will add columns'), ('The search word is in the first column', 'The table is small and stays as it is', 'You want one short formula'),
+  'Both give 6 for the chair: =INDEX(C2:C4,MATCH("Chair",A2:A4,0)) and =VLOOKUP("Chair",A2:C4,3,FALSE).',
+  ('Leaving out the 0 or FALSE at the end', 'Then both look for something near instead of the same word, and you get a number that looks right and is not.'),
+  (('Which one is faster?', 'In normal lists you will not notice a difference. It only matters with many thousand formulas.'), ('What about XLOOKUP?', 'It does the work of both, but only newer programs have it. If others open your file, INDEX and MATCH is the safe choice.'), ('Can I search with two conditions?', 'Yes, we have a short answer for that with a sample file.')),
+  ('spreadsheet-help/index-match', 'spreadsheet-help/vlookup', 'spreadsheet-help/xlookup-or-vlookup', 'spreadsheet-help/lookup-two-criteria'), [('6', {'Lamp': 14, 'Chair': 6, 'Table': 3}['Chair'])])
+
+V('mean-vs-median', 'Mean vs Median', 'mean vs median', 'students', ('student', 'study', 'school'), 'Mean', 'Median',
+  'The mean is the sum divided by how many there are. The median is the value in the middle of the sorted list.', 'One very large number pulls the mean, not the median.',
+  [('How to find it', 'Add all, divide by the count', 'Sort, take the middle one'), ('One extreme value', 'Moves it a lot', 'Hardly moves it'), ('Good for', 'Test points, temperatures', 'Pay, rent, house costs'), ('In a sheet', '=AVERAGE(A2:A6)', '=MEDIAN(A2:A6)')],
+  ('The pay of five people', 'Four earn about the same, and one is the owner.', ('', 'Counted', 'Result'), [('All five, sorted', '1,900  2,000  2,100  2,200  9,000', ''), ('Mean', '17,200 / 5', '3,440'), ('Median', 'the third of five', '2,100'), ('Mean without the owner', '8,200 / 4', '2,050')]),
+  ('The values are close together', 'You need the sum later', 'Every value should count the same'), ('Some values are extreme', 'You ask what is normal', 'You read about pay or rent'),
+  'Work out both. If they are close, the list is even. If the mean is much higher, a few large values pull it up.',
+  ('Taking the middle of a list that is not sorted', 'Sort first. With an even count take the two in the middle and their mean: for 2, 4, 6, 9 the median is 5.'),
+  (('Is average the same as mean?', 'In daily talk yes. In statistics average can also mean the median or the mode, so say which one you took.'), ('What is the mode?', 'The value that comes most often. For shoe sizes in a shop it is more useful than the two others.'), ('Which one should a report show?', 'For pay and rent the median, for grades often the mean. Write the word next to the number.')),
+  ('templates/gradebook', 'spreadsheet-help/average-without-zeros', 'spreadsheet-help/weighted-average'), [('3,440', 17200 / 5), ('2,100', sorted([1900, 2000, 9000, 2200, 2100])[2]), ('2,050', 8200 / 4)])

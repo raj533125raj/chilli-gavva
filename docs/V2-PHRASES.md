@@ -391,6 +391,9 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | home maintenance checklist printable |  | /templates/home-maintenance-checklist/ | https://www.bing.com/osjson.aspx?query=home%20maintenance%20checklist%20printable |
 | pet sitter checklist |  | /templates/pet-sitter-checklist/ | https://www.bing.com/osjson.aspx?query=pet%20sitter%20checklist |
 | birthday party checklist |  | /templates/birthday-party-checklist/ | https://www.bing.com/osjson.aspx?query=birthday%20party%20checklist |
+| budget vs forecast |  | /which/budget-vs-forecast/ | https://www.bing.com/osjson.aspx?query=budget%20vs%20forecast |
+| index match vs vlookup |  | /which/index-match-vs-vlookup/ | https://www.bing.com/osjson.aspx?query=index%20match%20vs%20vlookup |
+| mean vs median |  | /which/mean-vs-median/ | https://www.bing.com/osjson.aspx?query=mean%20vs%20median |
 
 ## Kept for the endless list
 

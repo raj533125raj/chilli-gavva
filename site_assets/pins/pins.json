@@ -13282,5 +13282,65 @@
   "bytes": 85835,
   "mark": "41caed51cc4f",
   "least": 48
+ },
+ {
+  "id": "which-purchase-order-vs-invoice-1",
+  "page": "which/purchase-order-vs-invoice",
+  "board": "small-business",
+  "season": false,
+  "headline": "Purchase Order vs Invoice",
+  "title": "Purchase Order vs Invoice: side by side with an example",
+  "description": "The buyer writes the purchase order and says: please send this. The seller writes the invoice and says: please pay this. Written by: The buyer or The seller. Comes: Before the goods or With or after the goods. Says: What, how many, when or How much, until when. Protects: Against wrong deliveries or Against forgotten payments. Paying an invoice without looking at the delivery: In the example it would cost 14.00 for boxes that never came. The free page has the whole answer.",
+  "bytes": 85943,
+  "mark": "6317c496f1f7",
+  "least": 44
+ },
+ {
+  "id": "which-profit-vs-cash-flow-1",
+  "page": "which/profit-vs-cash-flow",
+  "board": "small-business",
+  "season": false,
+  "headline": "Profit vs Cash Flow",
+  "title": "Profit vs Cash Flow: side by side with an example",
+  "description": "Profit is what you earned on paper. Cash flow is what really came in and went out. A business can have a profit and still not be able to pay the rent. Answers: Is the work worth it? or Can I pay on Friday?. Look at it: Every month or Every week. A loan: Is not a profit or Is money that comes in. Spending money because the month had a profit: In the example March shows 1,200 profit, and the account has only 200 left. The free page has the whole answer.",
+  "bytes": 82365,
+  "mark": "e92cd7c53e3a",
+  "least": 44
+ },
+ {
+  "id": "which-budget-vs-forecast-1",
+  "page": "which/budget-vs-forecast",
+  "board": "small-business",
+  "season": false,
+  "headline": "Budget vs Forecast",
+  "title": "Budget vs Forecast: side by side with an example",
+  "description": "A budget is what you want to happen. A forecast is what will probably happen, seen from today. The budget stays, the forecast moves. Made: Once, before the year or Again every month. Built from: Goals and decisions or Real numbers so far. Changes: Rarely or Always. Question: What do we allow? or Where will we land?. Changing the budget when the numbers are bad: Then nobody sees the gap. The free page has the whole answer.",
+  "bytes": 91659,
+  "mark": "cf93c5f6d772",
+  "least": 48
+ },
+ {
+  "id": "which-index-match-vs-vlookup-1",
+  "page": "which/index-match-vs-vlookup",
+  "board": "budget",
+  "season": false,
+  "headline": "INDEX MATCH vs VLOOKUP",
+  "title": "INDEX MATCH vs VLOOKUP: side by side with an example",
+  "description": "VLOOKUP is shorter to write. INDEX with MATCH also looks to the left and does not break when you add a column. Looks to the left: Yes or No. You add a column: Still right or Can show the wrong column. Length: Two functions or One function. Works in old files: Yes or Yes. Finds the first match: Yes or Yes. Leaving out the 0 or FALSE at the end: Then both look for something near instead of the same word, and you get a number that looks right and is not. The free page has the whole answer.",
+  "bytes": 87415,
+  "mark": "4848100ec655",
+  "least": 44
+ },
+ {
+  "id": "which-mean-vs-median-1",
+  "page": "which/mean-vs-median",
+  "board": "study-habits",
+  "season": false,
+  "headline": "Mean vs Median",
+  "title": "Mean vs Median: side by side with an example",
+  "description": "The mean is the sum divided by how many there are. The median is the value in the middle of the sorted list. One very large number pulls the mean, not the median. How to find it: Add all, divide by the count or Sort, take the middle one. One extreme value: Moves it a lot or Hardly moves it. Good for: Test points, temperatures or Pay, rent, house costs. In a sheet: =AVERAGE(A2:A6) or =MEDIAN(A2:A6). Taking the middle of a list that is not sorted: Sort first. The free page has the whole answer.",
+  "bytes": 87532,
+  "mark": "24104a871fdb",
+  "least": 44
  }
 ]
