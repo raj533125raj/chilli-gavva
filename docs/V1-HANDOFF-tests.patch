@@ -1,0 +1,152 @@
+diff --git a/tests/test_ccb1_adhd_planners.py b/tests/test_ccb1_adhd_planners.py
+index d145c9fca..8c73d42c5 100644
+--- a/tests/test_ccb1_adhd_planners.py
++++ b/tests/test_ccb1_adhd_planners.py
+@@ -51,7 +51,8 @@ class AdhdPlannerTests(unittest.TestCase):
+         for edition in EDITIONS:
+             with self.subTest(edition):
+                 out, names = self.out[edition]
+-                self.assertEqual(sorted(names), sorted(["adhd_planner_a4.pdf", "adhd_planner_letter.pdf", "cover.png",
++                self.assertEqual(sorted(names), sorted(["adhd_planner_a4.pdf", "adhd_planner_letter.pdf",
++                                                        "adhd-planner-ink-saving-A4.pdf", "adhd-planner-ink-saving-Letter.pdf", "cover.png",
+                                                         "preview_1.png", "preview_2.png", "preview_3.png",
+                                                         "README.txt", "LICENSE.txt", "manifest.json"]))
+                 a4, letter = pdf_pages(out / "adhd_planner_a4.pdf"), pdf_pages(out / "adhd_planner_letter.pdf")
+@@ -69,7 +70,7 @@ class AdhdPlannerTests(unittest.TestCase):
+                 self.assertTrue(titles[0].startswith("How to Use"))
+                 for number, text in enumerate(pages, 1):
+                     self.assertIn(f"Page {number} of {len(pages)}", text)
+-                    if number > 1:
++                    if 1 < number <= len(titles) + 1:             # the pages behind them come from planner_kinds
+                         self.assertIn(titles[number - 2], text)
+                     self.assertIsNone(re.search(r"\b20\d\d\b", text), text[:120])
+                     self.assertIsNone(re.search(r"\b(January|February|March|April|June|July|August|September|"
+diff --git a/tests/test_ccc_sellable.py b/tests/test_ccc_sellable.py
+index 1eab8f42a..a2bb12697 100644
+--- a/tests/test_ccc_sellable.py
++++ b/tests/test_ccc_sellable.py
+@@ -57,7 +57,7 @@ class HabitTrackerTests(unittest.TestCase):
+ 
+     def test_both_paper_sizes_have_standard_names(self):
+         names = sorted(p.name for p in self.folder.glob("*.pdf"))
+-        self.assertEqual(names, ["habit-tracker-A4.pdf", "habit-tracker-Letter.pdf"])
++        self.assertEqual(names, ["habit-tracker-A4.pdf", "habit-tracker-Letter.pdf", "habit-tracker-ink-saving-A4.pdf", "habit-tracker-ink-saving-Letter.pdf"])
+ 
+     def test_no_empty_page_problems(self):
+         self.assertEqual(page_problems(self.folder), [])
+@@ -107,7 +107,7 @@ class RecipeBookTests(unittest.TestCase):
+ 
+     def test_both_paper_sizes_have_standard_names(self):
+         names = sorted(p.name for p in self.folder.glob("*.pdf"))
+-        self.assertEqual(names, ["recipe-book-A4.pdf", "recipe-book-Letter.pdf"])
++        self.assertEqual(names, ["recipe-book-A4.pdf", "recipe-book-Letter.pdf", "recipe-book-ink-saving-A4.pdf", "recipe-book-ink-saving-Letter.pdf"])
+ 
+     def test_no_empty_page_problems(self):
+         self.assertEqual(page_problems(self.folder), [])
+@@ -152,7 +152,7 @@ class StudyPlannerTests(unittest.TestCase):
+ 
+     def test_both_paper_sizes_have_standard_names(self):
+         names = sorted(p.name for p in self.folder.glob("*.pdf"))
+-        self.assertEqual(names, ["study-planner-A4.pdf", "study-planner-Letter.pdf"])
++        self.assertEqual(names, ["study-planner-A4.pdf", "study-planner-Letter.pdf", "study-planner-ink-saving-A4.pdf", "study-planner-ink-saving-Letter.pdf"])
+ 
+     def test_no_empty_page_problems(self):
+         self.assertEqual(page_problems(self.folder), [])
+@@ -273,7 +273,7 @@ class FlashcardsTests(unittest.TestCase):
+         self.assertEqual(names, ["alphabet-flashcards-A4.pdf", "alphabet-flashcards-Letter.pdf",
+                                  "alphabet-flashcards-cover-A4.pdf"])
+         facts = truth_check.facts(str(self.folder))
+-        self.assertEqual(facts["pages"], 9)                       # how-to page + 4 sheets x (fronts + backs)
++        self.assertEqual(facts["pages"], 26)                      # how-to page + 4 sheets x (fronts + backs) + learning pages
+         self.assertEqual(page_problems(self.folder), [])
+ 
+     def test_every_card_has_front_and_back_text(self):
+@@ -340,8 +340,8 @@ class FlashcardsTests(unittest.TestCase):
+     def test_listing_page_count_ignores_the_box_label(self):
+         import product_builder as pb
+         facts = pb._delivery_facts(str(self.folder))
+-        self.assertEqual(facts["pages"], 9)
+-        self.assertIn("9 printable pages in every PDF", facts["details"])
++        self.assertEqual(facts["pages"], 26)
++        self.assertIn("26 printable pages in every PDF", facts["details"])
+ 
+ 
+ @unittest.skipUnless(HAS_PIL, "needs Pillow")
+@@ -427,7 +427,7 @@ class WallArtTests(unittest.TestCase):
+         names = sorted(p.name for p in self.folder.glob("*.pdf"))
+         self.assertEqual(names, ["wall-art-A4.pdf", "wall-art-Letter.pdf"])
+         facts = truth_check.facts(str(self.folder))
+-        self.assertEqual(facts["pages"], 3)
++        self.assertEqual(facts["pages"], 6)
+         self.assertEqual(page_problems(self.folder), [])
+ 
+     def test_every_page_is_full_bleed_art_with_the_quote(self):
+@@ -439,7 +439,7 @@ class WallArtTests(unittest.TestCase):
+                 joined = " ".join(texts)
+                 for word in design["quote"].upper().split():
+                     self.assertIn(word, joined)
+-                self.assertIn(f"ART PRINT NO. {number:02d} / {len(designs):02d}", joined)
++                self.assertNotRegex(joined, r"(?i)art print no|chilli")     # the PDF has a page number for the print check, no shop name
+                 self.assertIn(f"0.0 0.0 {w:.1f} {h:.1f} re f", stream_ops(self.folder, number, end))
+                 self.assertGreaterEqual(page["drawn"], 4)
+ 
+diff --git a/tests/test_cp_builder_kids.py b/tests/test_cp_builder_kids.py
+index d3d2ef60c..b7d1e1af8 100644
+--- a/tests/test_cp_builder_kids.py
++++ b/tests/test_cp_builder_kids.py
+@@ -42,6 +42,7 @@ class KidsBuilderTests(unittest.TestCase):
+     def test_all_files_exist(self):
+         expected = {
+             "kids_chore_reward_a4.pdf", "kids_chore_reward_letter.pdf",
++            "kids-chore-reward-ink-saving-A4.pdf", "kids-chore-reward-ink-saving-Letter.pdf",
+             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
+             "README.txt", "LICENSE.txt", "manifest.json",
+         }
+diff --git a/tests/test_cp_builder_smallbiz.py b/tests/test_cp_builder_smallbiz.py
+index 4cabbc939..c5e1aa9fd 100644
+--- a/tests/test_cp_builder_smallbiz.py
++++ b/tests/test_cp_builder_smallbiz.py
+@@ -41,6 +41,7 @@ class SmallBusinessBuilderTests(unittest.TestCase):
+     def test_all_files_exist(self):
+         expected = {
+             "small_business_log_a4.pdf", "small_business_log_letter.pdf",
++            "small-business-log-ink-saving-A4.pdf", "small-business-log-ink-saving-Letter.pdf",
+             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
+             "README.txt", "LICENSE.txt", "manifest.json",
+         }
+diff --git a/tests/test_kl_builder_baby.py b/tests/test_kl_builder_baby.py
+index 012013593..7f9e25319 100644
+--- a/tests/test_kl_builder_baby.py
++++ b/tests/test_kl_builder_baby.py
+@@ -71,6 +71,7 @@ class BabyBuilderTests(unittest.TestCase):
+     def test_all_expected_files_exist(self):
+         expected = {
+             "baby_tracker_a4.pdf", "baby_tracker_letter.pdf",
++            "baby-tracker-ink-saving-A4.pdf", "baby-tracker-ink-saving-Letter.pdf",
+             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
+             "README.txt", "LICENSE.txt", "manifest.json",
+         }
+diff --git a/tests/test_kl_builder_fitness.py b/tests/test_kl_builder_fitness.py
+index a8bafb83f..8b6fee315 100644
+--- a/tests/test_kl_builder_fitness.py
++++ b/tests/test_kl_builder_fitness.py
+@@ -71,6 +71,7 @@ class FitnessBuilderTests(unittest.TestCase):
+     def test_all_expected_files_exist(self):
+         expected = {
+             "fitness_planner_a4.pdf", "fitness_planner_letter.pdf",
++            "fitness-planner-ink-saving-A4.pdf", "fitness-planner-ink-saving-Letter.pdf",
+             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
+             "README.txt", "LICENSE.txt", "manifest.json",
+         }
+diff --git a/tests/test_kl_builder_teacher.py b/tests/test_kl_builder_teacher.py
+index d5dab331a..c6d80b0be 100644
+--- a/tests/test_kl_builder_teacher.py
++++ b/tests/test_kl_builder_teacher.py
+@@ -71,6 +71,7 @@ class TeacherBuilderTests(unittest.TestCase):
+     def test_all_expected_files_exist(self):
+         expected = {
+             "teacher_planner_a4.pdf", "teacher_planner_letter.pdf",
++            "teacher-planner-ink-saving-A4.pdf", "teacher-planner-ink-saving-Letter.pdf",
+             "cover.png", "preview_1.png", "preview_2.png", "preview_3.png",
+             "README.txt", "LICENSE.txt", "manifest.json",
+         }
