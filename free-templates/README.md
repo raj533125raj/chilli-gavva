@@ -109,6 +109,11 @@ Las mismas hojas con todo en español: títulos, menús y ejemplo.
 - [Orden de compra](../site_assets/es/plantilla-orden-de-compra/plantilla-orden-de-compra.xlsx?raw=true): Una orden con número, artículos, precios, lugar y día de entrega, lista para enviar.
 - [Inventario](../site_assets/es/plantilla-inventario/plantilla-inventario.xlsx?raw=true): Existencias al inicio, entradas, salidas y lo que queda, con un aviso cuando hay que pedir.
 - [Caja chica](../site_assets/es/plantilla-caja-chica/plantilla-caja-chica.xlsx?raw=true): Un registro de caja chica con saldo en cada línea y la diferencia con lo que hay de verdad.
+- [Flujo de caja](../site_assets/es/plantilla-flujo-de-caja/plantilla-flujo-de-caja.xlsx?raw=true): Doce meses de entradas y salidas, con el dinero que queda al final de cada mes.
+- [Estado de resultados](../site_assets/es/plantilla-estado-de-resultados/plantilla-estado-de-resultados.xlsx?raw=true): Ingresos menos gastos para cada mes del año, con el total y la parte que queda.
+- [Diagrama de Gantt](../site_assets/es/plantilla-diagrama-de-gantt/plantilla-diagrama-de-gantt.xlsx?raw=true): Un plan por semanas que se dibuja solo: escribes inicio y días, y aparecen las barras.
+- [Lista de tareas](../site_assets/es/plantilla-lista-de-tareas/plantilla-lista-de-tareas.xlsx?raw=true): Tareas con fecha e importancia, y una columna que dice qué toca hoy y qué va tarde.
+- [Lista de asistencia](../site_assets/es/plantilla-lista-de-asistencia/plantilla-lista-de-asistencia.xlsx?raw=true): Un mes en una página: P, F, R o J en cada día, y la suma de cada persona a la derecha.
 
 ## Open them in Google Sheets
 
