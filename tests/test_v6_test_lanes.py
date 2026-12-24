@@ -54,6 +54,47 @@ class Choice(unittest.TestCase):
         self.assertEqual(self.picked(('M', 'agent_data.db.enc'), ('M', 'web/data/status.json')), ['c', 'secret_guard'])
 
 
+class Folders(unittest.TestCase):
+    def test_a_new_file_wakes_only_those_who_looked_for_such_names(self):
+        builders = ['.//(?s:builder_[^/]*\\.py)\\Z']
+        self.assertTrue(lanes.noticed('builder_new.py', builders))
+        self.assertFalse(lanes.noticed('partners.py', builders))
+        self.assertFalse(lanes.noticed('docs/builder_new.py', builders))
+        self.assertTrue(lanes.noticed('partners.py', ['.']))
+        self.assertTrue(lanes.noticed('docs/deep/one.md', ['docs']))
+        self.assertFalse(lanes.noticed('docs2/one.md', ['docs']))
+        search = ['.//', 'docs//', './/(?s:.*\\.md)\\Z', 'docs//(?s:.*\\.md)\\Z']      # Path.rglob("*.md")
+        self.assertTrue(lanes.noticed('docs/one.md', search))
+        self.assertFalse(lanes.noticed('docs/one.txt', search))
+        self.assertTrue(lanes.noticed('fresh/one.md', search))                         # a folder that was not there before
+
+    def test_the_recorder_writes_the_names_that_were_looked_for(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, out = Path(folder).resolve() / 'repo', Path(folder).resolve() / 'touch'
+            (root / 'deep').mkdir(parents=True)
+            (root.parent / 'sitecustomize.py').write_text(lanes.RECORDER)
+            for name in ('a.txt', 'b.md', 'deep/c.md'):
+                (root / name).write_text('x')
+            (root / 'main.py').write_text(
+                'import glob, os, sys\nfrom pathlib import Path\nkind = sys.argv[1]\n'
+                'if kind == "path": found = [p.name for p in Path(".").glob("*.txt")]\n'
+                'if kind == "glob": found = glob.glob("*.txt")\n'
+                'if kind == "deep": found = [p.name for p in Path(".").rglob("*.md")]\n'
+                'if kind == "all": found = [p.name for p in Path(".").iterdir()]\nprint(sorted(found))\n')
+            seen = {}
+            for kind in ('path', 'glob', 'deep', 'all'):
+                env = {'PATH': os.environ.get('PATH', ''), 'PYTHONPATH': str(root.parent), 'PYTHONDONTWRITEBYTECODE': '1',
+                       'V6_TOUCH_FILE': str(out) + kind, 'V6_TOUCH_ROOT': str(root)}
+                done = subprocess.run([sys.executable, 'main.py', kind], cwd=root, env=env, check=True, timeout=30, capture_output=True, text=True)
+                self.assertTrue(done.stdout.startswith('['))
+                folders = lanes.read_record(str(out) + kind)['folders']
+                seen[kind] = [lanes.noticed(name, folders) for name in ('new.txt', 'new.md', 'deep/new.md', 'deep/new.txt', 'other/new.md')]
+            self.assertEqual(seen['path'], [True, False, False, False, False])
+            self.assertEqual(seen['glob'], [True, False, False, False, False])
+            self.assertEqual(seen['deep'], [False, True, True, False, True])
+            self.assertEqual(seen['all'], [True] * 5)
+
+
 class Recorder(unittest.TestCase):
     def test_a_real_process_and_its_child_are_written_down(self):
         with tempfile.TemporaryDirectory() as folder:

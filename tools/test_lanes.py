@@ -21,7 +21,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-FORM = 1
+FORM = 2
 GUARDS = ('tests.test_r22_markdown_currency', 'tests.test_secret_guard', 'tests.test_autofix_control_copy')
 # A change here can change how every test runs.
 CORE = re.compile(r'^(?:requirements[^/]*\.txt|\.python-version|pyproject\.toml|setup\.cfg|tests/__init__\.py|'
@@ -56,6 +56,28 @@ def _v6_record():
         if not full.startswith(root):
             full = os.path.realpath(full)
         return full[len(root):] if (full + os.sep).startswith(root) else None
+    def wanted(frame):
+        """Which names of the folder count: '//' + a pattern, or '' when the caller sees them all."""
+        last = os.path.basename(frame.f_code.co_filename)
+        if last == "pathlib.py":
+            for _step in range(3):
+                selector = frame.f_locals.get("self")
+                kind = type(selector).__name__
+                if kind == "_WildcardSelector":
+                    return "//" + selector.match.__self__.pattern
+                if kind == "_RecursiveWildcardSelector":
+                    return "//"                  # looks for folders only, and lists each of them afterwards
+                frame = frame.f_back
+                if frame is None or os.path.basename(frame.f_code.co_filename) != last:
+                    return ""
+        elif last == "glob.py":
+            for _step in range(4):
+                if frame.f_code.co_name == "_glob1" and isinstance(frame.f_locals.get("pattern"), str):
+                    return "//" + frame.f_globals["fnmatch"].translate(frame.f_locals["pattern"])
+                frame = frame.f_back
+                if frame is None or os.path.basename(frame.f_code.co_filename) != last:
+                    return ""
+        return ""
     def hook(event, args):
         if busy or event not in ("open", "os.listdir", "os.scandir", "import", "subprocess.Popen", "sqlite3.connect"):
             return
@@ -77,6 +99,8 @@ def _v6_record():
                 where = inside(args[2] or os.getcwd())
                 child = args[3] if args[3] is not None else os.environ
                 watched = "V6_TOUCH_FILE" in child and "PYTHONPATH" in child
+                if program == "node" and words[1:2] == ["--check"]:
+                    watched = True               # looks at the grammar of one script and runs nothing
                 note("program", program + "\t" + ("here" if where is not None else "elsewhere") + "\t" + ("seen" if watched else "unseen"))
                 for word in words[1:]:
                     if len(word) < 400 and (os.sep in word or "." in word):
@@ -88,7 +112,7 @@ def _v6_record():
                 if "importlib" not in frame.f_code.co_filename:
                     name = inside(args[0] if args and args[0] is not None else ".")
                     if name is not None:
-                        note("folder", name or ".")
+                        note("folder", (name or ".") + wanted(frame))
         except Exception:
             pass
         finally:
@@ -118,7 +142,7 @@ def read_record(path):
             wanted.add(name)
         elif kind == 'program':
             program, where, seen = (name.split('\t') + ['', ''])[:3]
-            if program in PLAIN or program.startswith('python') and seen == 'seen':
+            if program in PLAIN or seen == 'seen' and (program == 'node' or program.startswith('python')):
                 continue
             if where == 'here' or program.startswith('python'):
                 blind.add(program)
@@ -130,6 +154,23 @@ def read_record(path):
 def module_of(path):
     match = re.fullmatch(r'tests/(test_\w+)\.py', path)
     return 'tests.' + match.group(1) if match else None
+
+
+def noticed(path, folders):
+    """True when a test that listed these folders would see that this file came or went."""
+    listed = {entry.split('//', 1)[0] for entry in folders}
+    for entry in folders:
+        folder, marked, pattern = entry.partition('//')
+        rest = path if folder == '.' else path[len(folder) + 1:] if path.startswith(folder + '/') else None
+        if not rest:
+            continue
+        first, _, deeper = rest.partition('/')
+        if not marked or pattern and re.fullmatch(pattern, first):
+            return True
+        # A folder search goes on into every folder it finds. One that was not there on that night would be new to it.
+        if not pattern and deeper and (first if folder == '.' else folder + '/' + first) not in listed:
+            return True
+    return False
 
 
 def lane(changes, record, tests):
@@ -152,18 +193,18 @@ def lane(changes, record, tests):
         own = module_of(path)
         if own in tests:
             picked[own] = 'changed itself'
-        folder, stem = str(Path(path).parent), Path(path).stem
+        stem = Path(path).stem
         for name in tests:
             row = known.get(name)
             if not row or name in picked:
                 continue
             if path in row['files']:
                 picked[name] = 'opens ' + path
-            elif letter in 'AD' and own is None and (folder in row['folders'] or any(folder.startswith(part + '/') for part in row['folders'])):
+            elif letter in 'AD' and own is None and noticed(path, row['folders']):
                 picked[name] = f'lists the folder of {path}'
             elif letter == 'A' and stem in row['missing']:
                 picked[name] = f'was looking for {stem}'
-            elif letter == 'A' and own and 'tests' in row['folders']:
+            elif letter in 'AD' and own and noticed(path, row['folders']):
                 picked[name] = 'lists the tests'
     for name in GUARDS:
         if name in tests:
