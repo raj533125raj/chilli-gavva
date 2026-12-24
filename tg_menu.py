@@ -630,3 +630,19 @@ def handle(text: str, ctx: dict) -> dict | None:
 
     # If the text starts with a slash or question word or typo word, or explicitly unknown fallback requested:
     return {"text": format_unknown_suggestions(raw)}
+
+
+_menu_handle = handle
+
+
+@functools.wraps(_menu_handle)
+def handle(text, ctx):
+    """V5-F: /help is a page a person can read (today_menu): ten everyday commands, topics, search. The rest stays with the menu above."""
+    match = re.fullmatch(r"(?:/?help(?:@\w+)?|sahayam|ela\s+cheyali)(?:\s+(.*))?", str(text or "").strip().rstrip("?.! "), re.I | re.S)
+    message = (ctx or {}).get("message") or {}
+    if match and not any(kind in message for kind in ("photo", "document", "voice", "audio")):
+        import today_menu
+        found = today_menu.page(match[1] or "", collect_all_commands())
+        if found:
+            return found
+    return _menu_handle(text, ctx)

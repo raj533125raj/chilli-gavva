@@ -1,12 +1,21 @@
 diff --git a/telegram_inbox.py b/telegram_inbox.py
-index b60cee29..22f3c9e2 100644
+index b60cee29..ff2469dc 100644
 --- a/telegram_inbox.py
 +++ b/telegram_inbox.py
-@@ -2355,11 +2355,26 @@ def new_stats():
+@@ -2355,11 +2355,35 @@ def new_stats():
              "skipped": {"not owner chat": 0, "not a command": 0, "unknown button": 0}}
  
  
 -def _link_belongs_to_command(message_text):
++def _help_page():
++    """V5-F: ten everyday commands, each with one spoken sentence, and the topics; the old list if that part is missing."""
++    try:
++        import today_menu
++        return today_menu.first_page()["text"]
++    except Exception:
++        return HELP
++
++
 +def _daily_card(db_path=None):
 +    """V5: once the shop sells, /today is the owner's own next step (tg_today); before that it stays the posts of the day."""
 +    try:
@@ -30,7 +39,7 @@ index b60cee29..22f3c9e2 100644
      try:
          import channel_check
          if channel_check.parse_name(text):
-@@ -2647,7 +2662,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
+@@ -2647,7 +2671,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
              urls = re.findall(r"https?://[^\s]+", message_text)
              # A link inside a command ("/listed 3 https://...gumroad.com/l/x") is that command's
              # argument, not a link shared for the media brain: the media brain must not fetch it.
@@ -39,7 +48,7 @@ index b60cee29..22f3c9e2 100644
                  urls = []
              if urls:
                  if not is_duplicate:
-@@ -2790,6 +2805,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
+@@ -2790,6 +2814,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                  plugin_handled = False
                  # If command has arguments (like /help word) or is not in builtins, check plugins first:
                  if (cmd == "help" and message_text.strip().lower().split("@")[0] not in ("/help", "help", "/start")) or \
@@ -47,3 +56,12 @@ index b60cee29..22f3c9e2 100644
                     cmd not in ("status", "packs", "pack", "marketing", "list", "view", "approve", "reject",
                                 "pipeline", "pause", "resume", "buttontest", "autofix_drill", "today", "posted", "ab", "week", "help", "start",
                                 "errors", "aftersale",   # CNB-1: Kilo KLE built-in; tg_menu's fallback answered it
+@@ -2800,7 +2825,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
+                             _send_text_kw(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
+ 
+                 if not plugin_handled and cmd != "buttontest":
+-                    reply = handle_command(cmd, ids, db_path) + burst_note
++                    reply = (_help_page() if cmd == "help" else handle_command(cmd, ids, db_path)) + burst_note
+                     send_text(token, owner_chat_id, reply)
+             if cmd == "list":       # fresh buttons for every waiting draft (up to 10)
+                 for it in auto_approve.split_waiting(db_path)[0][:10]:

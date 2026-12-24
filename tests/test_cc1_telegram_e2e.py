@@ -285,7 +285,8 @@ class BuiltInBehaviourTests(Inbox):
     def test_help_and_start_are_the_help_text(self):
         for command in ("/help", "/start"):
             _handled, texts = self.say(command)
-            self.assertEqual(texts, [telegram_inbox.HELP])
+            readable = hasattr(telegram_inbox, "_help_page")      # with docs/V5-HANDOFF-telegram-inbox.patch
+            self.assertIn("/todo — " if readable else telegram_inbox.HELP, texts[0])
 
     def test_start_with_draft_payload_opens_that_draft(self):
         aid = self.add_draft()
@@ -811,7 +812,7 @@ class RegressionTests(Inbox):
         import tg_menu
         for text in ("ela cheyali", "ela cheyali?", "sahayam"):
             _handled, texts = self.say(text)
-            self.assertEqual(texts, tg_menu.owner_reply_pages(tg_menu.format_grouped_menu(), "/help <command> pampandi; ela vadalo chudandi."), text)
+            self.assertEqual(texts, [tg_menu.handle("/help", {})["text"]], text)      # V5-F: the readable first page
 
     def test_yes_reaches_the_settings_plugin(self):
         self.say("morning 9")

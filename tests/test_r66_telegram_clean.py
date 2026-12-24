@@ -66,7 +66,7 @@ class TestR66TelegramClean(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         chat, text = self.sent[0]
         self.assertEqual(chat, OWNER)
-        self.assertIn("Chilli Gavva approvals", text)
+        self.assertIn("/todo — " if hasattr(ti, "_help_page") else "Chilli Gavva approvals", text)
         self.assertIn("(answered 3 messages)", text)
 
     def test_burst_of_start_deduplicated(self):
