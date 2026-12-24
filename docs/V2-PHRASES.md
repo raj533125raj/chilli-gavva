@@ -381,6 +381,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | baby registry checklist |  | /templates/baby-registry-checklist/ | https://www.bing.com/osjson.aspx?query=baby%20registry%20checklist |
 | babysitter checklist |  | /templates/babysitter-checklist/ | https://www.bing.com/osjson.aspx?query=babysitter%20checklist |
 | new job checklist |  | /templates/new-job-checklist/ | https://www.bing.com/osjson.aspx?query=new%20job%20checklist |
+| leaving a job checklist |  | /templates/leaving-a-job-checklist/ | https://www.bing.com/osjson.aspx?query=leaving%20a%20job%20checklist |
+| new employee checklist |  | /templates/new-employee-checklist/ | https://www.bing.com/osjson.aspx?query=new%20employee%20checklist |
+| job interview checklist |  | /templates/job-interview-checklist/ | https://www.bing.com/osjson.aspx?query=job%20interview%20checklist |
+| exam checklist for students |  | /templates/exam-checklist/ | https://www.bing.com/osjson.aspx?query=exam%20checklist |
+| exam day checklist |  | /templates/exam-day-checklist/ | https://www.bing.com/osjson.aspx?query=exam%20day%20checklist |
 
 ## Kept for the endless list
 
