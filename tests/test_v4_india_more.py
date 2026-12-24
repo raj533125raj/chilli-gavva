@@ -49,7 +49,15 @@ def mobile(t):
             'Still to come': total(t('Repairs'), 'Price') - total(t('Repairs'), 'Advance') - total(t('Payments'), 'Amount'), 'Parts to buy now': to_buy(t('Parts'), 'Part', t('Purchases'), t('Parts Used'))}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile}
+def photocopy(t):
+    price = lambda r: 0 if r['Status'] == 'Cancelled' else r['Quantity'] * r['Rate']  # noqa: E731
+    return {'Counter sales this month': month(t('Day Book'), 'Date', lambda r: r['Cash Sales'] + r['UPI Sales']),
+            'Money from orders this month': month(t('Orders'), 'Order Date', 'Advance') + month(t('Payments'), 'Date', 'Amount'),
+            'Open orders': sum(r['Status'] not in ('Delivered', 'Cancelled') for r in t('Orders')), 'Copies this month': month(t('Meter'), 'Date', lambda r: r['New Reading'] - r['Old Reading']),
+            'Still to come': total(t('Orders'), price) - total(t('Orders'), 'Advance') - total(t('Payments'), 'Amount'), 'Items to buy now': to_buy(t('Paper Stock'), 'Item', t('Purchases'), [])}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
