@@ -188,5 +188,27 @@ class CacheTests(unittest.TestCase):
         self.assertEqual((self.home / 'out' / name / 'guide.txt').read_text(), 'number 5')
 
 
+class Through(unittest.TestCase):
+    def test_the_robots_own_steps_share_and_the_real_builder_comes_back(self):
+        import product_builder
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {'CHILLI_TEST': '1', test_cache.PLACE: home + '/kept'}):
+            built = []
+
+            def real(spec, approval_id, out_dir=None, folder_name=None):
+                built.append(approval_id)
+                folder = Path(out_dir) / (folder_name or f"{approval_id}-{spec['short_name']}")
+                folder.mkdir(parents=True)
+                (folder / 'listing.md').write_text(f'Draft {approval_id}')
+                return folder.name
+            with mock.patch.object(product_builder, 'build_product', real):
+                with test_cache.through():
+                    names = [product_builder.build_product({'short_name': 'plan'}, number, out_dir=home + '/out') for number in (4, 5)]
+                    names.append(product_builder.build_product({'short_name': 'plan'}, 6, home + '/out', folder_name='own'))
+                self.assertIs(product_builder.build_product, real)
+            self.assertEqual(names, ['4-plan', '5-plan', 'own'])
+            self.assertEqual([(Path(home) / 'out' / name / 'listing.md').read_text() for name in names], ['Draft 4', 'Draft 5', 'Draft 6'])
+            self.assertEqual(built, [test_cache.NUMBER])
+
+
 if __name__ == '__main__':
     unittest.main()

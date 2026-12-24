@@ -1,4 +1,5 @@
 """November 28: 58 old approvals, two council rejections and ten actual deliveries."""
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import json
 from pathlib import Path
@@ -42,7 +43,7 @@ class QueueEvidence(unittest.TestCase):
         # Only the scheduler clock and owner gate are controlled. All councils,
         # files, quality gates, upload kits, encryption and ledger writes are real.
         with patch.object(pipeline, '_allowed', return_value=True), \
-             patch.object(pipeline, 'time', types.SimpleNamespace(monotonic=monotonic, time=time.time)):
+             patch.object(pipeline, 'time', types.SimpleNamespace(monotonic=monotonic, time=time.time)), test_cache.through():
             results = pipeline.run_pending(db, str(out), ai, max_builds=2,
                                            notify_fn=lambda text: True, day='2026-11-28')
         self.assertEqual(sum(r['status'] == 'prepared' for r in results), 10, results)

@@ -4,6 +4,7 @@ import datetime as dt
 import io
 import json
 import os
+import shutil
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -11,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 import gumroad_autolist as auto
 import mockups
 import pinterest_api
+import test_cache
 import tg_listed
 from marketing import captain, channels, team
 from tests.test_cxcd_listing import ReadyPacksFixture
@@ -48,6 +50,23 @@ class Marketing(ReadyPacksFixture):
             tg_listed.set_listed(aid, f'https://example.gumroad.com/l/p{aid}', self.db, NOW)
         auto.put('probe', {'ok': True}, self.db)
         auto.put('enabled', True, self.db)
+        # The Pin test makes its marketing files itself, from nothing; the others find the same finished files.
+        if self._testMethodName != 'test_three_pin_variants_over_three_days_with_keyword_boards_and_utm':
+            marks = [test_cache.code_mark(test_cache.ROOT / 'marketing'), self.PACKS_MADE]
+            files, _ = test_cache.keep(['cxlc marketing', marks], self.marketing_files)
+            shutil.copytree(files, self.products / 'marketing', dirs_exist_ok=True)
+
+    PACKS_MADE = 1            # raise it when setUp changes the packs
+
+    def marketing_files(self, folder):
+        import marketing_auto
+        for pack in sorted((self.products / 'upload').iterdir()):
+            result = marketing_auto.build_for_pack(pack, self.db, products_dir=self.products, now=NOW)
+            self.assertEqual(result['status'], 'ready', result)
+        shutil.move(str(self.products / 'marketing'), str(folder / 'marketing'))
+        for path in (folder / 'marketing').iterdir():
+            path.rename(folder / path.name)
+        (folder / 'marketing').rmdir()
 
     def context(self, now, **extra):
         ctx = captain.context(self.db, str(self.products), now)

@@ -8,6 +8,7 @@ Two days are simulated:
   - a bad day: state files cut in half and a clock that jumps back -> no crash, one Tenglish line each,
     and the run after it is clean.
 """
+import concurrent.futures
 import importlib.util
 import shutil
 import subprocess
@@ -44,6 +45,31 @@ def _repo_state():
         return ""
 
 
+def _trouble(sim):
+    def trouble(paths, env):
+        for rel in ("exported_content/products/post_plan.json", "web/data/status.json"):
+            sim._half_write(paths["code"] / rel)
+        return -3 * 3600.0
+    return trouble
+
+
+SCENARIOS = [(1, 1, "half_state_and_clock_back", "state files cut in half + clock 3 h back")]
+_DAYS = {}
+
+
+def _days():
+    """Both simulated days, played at the same time: each has its own folder and its own robot processes."""
+    if not _DAYS:
+        good, bad = _sim(), _sim()
+        _DAYS["before"] = _repo_state()
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            first = pool.submit(good.simulate, hours=3, every=60)
+            second = pool.submit(bad.simulate, hours=3, every=60, events={1: _trouble(bad)}, scenarios=SCENARIOS)
+            _DAYS["good"], _DAYS["bad"] = (good, first.result()), (bad, second.result())
+        _DAYS["after"] = _repo_state()
+    return _DAYS
+
+
 def _errors_text(sim, report):
     return sim.text_report(report, verbose=True)
 
@@ -54,10 +80,9 @@ class ShortRobotDayTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.sim = _sim()
-        cls.before = _repo_state()
-        cls.report = cls.sim.simulate(hours=3, every=60)
-        cls.after = _repo_state()
+        days = _days()
+        cls.sim, cls.report = days["good"]
+        cls.before, cls.after = days["before"], days["after"]
 
     def test_no_error_no_traceback_no_failed_run(self):
         self.assertEqual(self.report["errors"], [], _errors_text(self.sim, self.report))
@@ -103,15 +128,7 @@ class ShortBadDayTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.sim = sim = _sim()
-
-        def trouble(paths, env):
-            for rel in ("exported_content/products/post_plan.json", "web/data/status.json"):
-                sim._half_write(paths["code"] / rel)
-            return -3 * 3600.0
-
-        cls.scenarios = [(1, 1, "half_state_and_clock_back", "state files cut in half + clock 3 h back")]
-        cls.report = sim.simulate(hours=3, every=60, events={1: trouble}, scenarios=cls.scenarios)
+        cls.sim, cls.report = _days()["bad"]
         cls.scenario = cls.report["scenarios"][0]
         cls.texts = cls.scenario["queued_messages"]
 

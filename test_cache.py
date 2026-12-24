@@ -154,12 +154,30 @@ def copy(source, target):
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=shutil.copyfile)
 
 
-def build_product(spec, approval_id, out_dir=None, folder_name=None):
+@contextlib.contextmanager
+def through():
+    """Inside this block the robot's own steps (pipeline, launch pack) get their packs from here as well.
+
+    For a test about what happens around a build. Not for a test that replaces a part of the builder itself."""
+    from unittest import mock
+    import product_builder
+    real = product_builder.build_product
+
+    def shared(spec, approval_id, out_dir=None, folder_name=None):
+        if out_dir is None:
+            return real(spec, approval_id, out_dir=out_dir, folder_name=folder_name)
+        return build_product(spec, approval_id, out_dir=out_dir, folder_name=folder_name, real=real)
+    with mock.patch.object(product_builder, 'build_product', shared):
+        yield
+
+
+def build_product(spec, approval_id, out_dir=None, folder_name=None, real=None):
     """product_builder.build_product, but a pack that was already made in this test run is only copied."""
     import product_builder
     import next_step
     import product_year
     import resume_profiles
+    real = real or product_builder.build_product
     if out_dir is None:
         raise ValueError('a test must name its own products folder')
     fresh = product_year.refresh(spec)
@@ -169,10 +187,10 @@ def build_product(spec, approval_id, out_dir=None, folder_name=None):
     except (TypeError, ValueError):    # something in the recipe has no stable text
         sure = False
     if not sure:                       # never guess, build it
-        return product_builder.build_product(spec, approval_id, out_dir=out_dir, folder_name=folder_name)
+        return real(spec, approval_id, out_dir=out_dir, folder_name=folder_name)
 
     def make(folder):
-        return product_builder.build_product(spec, number, out_dir=str(folder), folder_name=NAME)
+        return real(spec, number, out_dir=str(folder), folder_name=NAME)
     # Six live packs get their own files because of their number (resume_profiles.BY_ID): they are kept apart.
     number = NUMBER if type(approval_id) is int and approval_id not in resume_profiles.BY_ID else approval_id
     files, name = keep(['build_product', fresh, number], make)
@@ -187,7 +205,7 @@ def build_product(spec, approval_id, out_dir=None, folder_name=None):
         if path.is_file() and mark in (data := path.read_bytes()):
             places[str(path.relative_to(files / name))] = data
     if set(places) - set(NUMBERED):
-        return product_builder.build_product(spec, approval_id, out_dir=out_dir, folder_name=folder_name)
+        return real(spec, approval_id, out_dir=out_dir, folder_name=folder_name)
     copy(files / name, target)
     for place, data in places.items():
         (target / place).write_bytes(data.replace(mark, str(approval_id).encode()))

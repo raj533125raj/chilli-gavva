@@ -179,7 +179,13 @@ def prepared(root,live_shape,start):
     return list(sent)
 
 
-def rehearse(live_shape=False, test_timeout=False, buyerready=False):
+def files_of(folder):
+    return {str(path.relative_to(folder)):path.read_bytes() for path in sorted(Path(folder).rglob('*')) if path.is_file()}
+
+
+def rehearse(live_shape=False, test_timeout=False, buyerready=False, played=None):
+    """played: the result of the same day without the timeout. A timeout day that is proven to start from the very same
+    database, product files and program is the same day; it is then not played a second time."""
     import daily_receipts
     import guardrails
     import gumroad_api
@@ -224,6 +230,7 @@ def rehearse(live_shape=False, test_timeout=False, buyerready=False):
             from tools import last_green, run_tests_chunked
             import cycle_safety
             import runpy
+            files_before=files_of(products) if played else None
             code=root/'cycle_entry.py'
             code.write_text('from gumroad_autolist import run as run_cycle\n')
             def git(*args):return subprocess.check_output(['git',*args],cwd=root,stderr=subprocess.PIPE).decode().strip()
@@ -245,6 +252,11 @@ def rehearse(live_shape=False, test_timeout=False, buyerready=False):
             require(fallback_mode=='fallback','Timeout did not select saved code')
             selected_run=runpy.run_path(str(code))['run_cycle']
             require(db.read_bytes()==before_day.read_bytes(),'Fallback did not restore pre-test DB')
+            if played:
+                require(played.get('live_shape')==live_shape and played.get('buyerready')==buyerready,'The played day was another kind of day')
+                require(selected_run is auto.run,'Fallback chose another program than the played day')
+                require(files_of(products)==files_before,'The timeout changed product files')
+                return dict(played,fallback=fallback_mode)
         else:
             selected_run=auto.run
         with patch.dict(os.environ,{'GUMROAD_ACCESS_TOKEN':''}):
@@ -338,6 +350,7 @@ def rehearse(live_shape=False, test_timeout=False, buyerready=False):
             require(len(sent)==before,'Stale failed-save replay repeated owner messages')
         result=dict(paid_listings=len(paid),free_listings=len(samples),pins=len(pins),sales=1,
                     encrypted_saved_sha=saved,restored=True,evening_lines=len(evening_card.splitlines()))
+        result.update(live_shape=live_shape,buyerready=buyerready)
         if live_shape:result.update(approved=58,old_packs=10,new_built=2,day_one_free_samples=len(same_day_samples),
             channel_posts=len(public_posts),fallback=fallback_mode,stale_replay_messages=0)
     return result

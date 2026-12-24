@@ -30,6 +30,7 @@ class Switch(Setup):
 class SellingDays(__import__('unittest').TestCase):
     def test_normal_timeout_and_rehearsal_keep_paid_and_free_listings(self):
         from tools.sell_rehearsal import rehearse
+        played = None     # the timeout day proves that it is the same day as the one before it
         for shape, timeout in [(False, False), (True, False), (True, True)]:
             with self.subTest(live_shape=shape, timeout=timeout):
                 import buyer_ready
@@ -39,7 +40,7 @@ class SellingDays(__import__('unittest').TestCase):
                         print('X26 gate failure', kind, score, flush=True)
                     return score['passed']
                 with patch('buyer_ready.allowed', side_effect=checked):
-                    result = rehearse(live_shape=shape, test_timeout=timeout, buyerready=True)
+                    result = played = rehearse(live_shape=shape, test_timeout=timeout, buyerready=True, played=played if timeout else None)
                 self.assertEqual(result['paid_listings'], 2)
                 self.assertEqual(result['free_listings'], 2)
 

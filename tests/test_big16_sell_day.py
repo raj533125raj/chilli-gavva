@@ -6,8 +6,11 @@ from tools.sell_rehearsal import rehearse
 
 @unittest.skipUnless(mockups.available(),'Pillow and Poppler required for actual buyer packs')
 class LiveSellingDay(unittest.TestCase):
-    def verify_day(self, timeout):
-        result=rehearse(live_shape=True,test_timeout=timeout)
+    @classmethod
+    def setUpClass(cls):
+        cls.normal=rehearse(live_shape=True)
+
+    def verify_day(self, result, timeout):
         self.assertEqual((result['approved'],result['old_packs'],result['new_built']),(58,10,2))
         self.assertEqual(result['paid_listings'],2)
         self.assertGreaterEqual(result['day_one_free_samples'],1)
@@ -20,10 +23,15 @@ class LiveSellingDay(unittest.TestCase):
         self.assertLessEqual(result['evening_lines'],5)
 
     def test_normal_saved_day_with_real_schema_and_public_channel(self):
-        self.verify_day(False)
+        self.verify_day(self.normal,False)
 
     def test_timeout_saved_day_with_real_schema_and_public_channel(self):
-        self.verify_day(True)
+        # The saved program, the database and the packs are proven to be the ones of the normal day (else this fails).
+        self.verify_day(rehearse(live_shape=True,test_timeout=True,played=self.normal),True)
+
+    def test_a_different_day_is_never_taken_for_the_played_one(self):
+        with self.assertRaisesRegex(Exception,'another kind of day'):
+            rehearse(live_shape=True,test_timeout=True,played=dict(self.normal,buyerready=True))
 
 
 if __name__=='__main__':unittest.main()
