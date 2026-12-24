@@ -57,7 +57,29 @@ def photocopy(t):
             'Still to come': total(t('Orders'), price) - total(t('Orders'), 'Advance') - total(t('Payments'), 'Amount'), 'Items to buy now': to_buy(t('Paper Stock'), 'Item', t('Purchases'), [])}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy}
+def months_due(joined, first):
+    """Months that have begun from the joining date (not before the first month of the book) to today."""
+    begin = max(joined, first)
+    return max(0, (DAY.year - begin.year) * 12 + DAY.month - begin.month + 1)
+
+
+def who_owes(people_, name, first, fees, fee='Monthly Fee', extras=()):
+    """{name: balance} of a tab with monthly fees."""
+    return {p[name]: (p.get('Old Balance') or 0) + months_due(p['Joined On'], first) * p[fee] - sum(f['Amount'] for f in fees if f[name] == p[name])
+            + sum(e['Amount'] - (e['Paid'] or 0) for e in extras if e[name] == p[name]) for p in people_}
+
+
+def dance(t):
+    owes = who_owes(t('Students'), 'Student', dt.date(2026, 6, 1), t('Fees'), extras=t('Extras'))
+    share = 0
+    for batch in t('Batches'):
+        inside = {s['Student'] for s in t('Students') if s['Batch'] == batch['Batch']}
+        share += round(month([f for f in t('Fees') if f['Student'] in inside], 'Date', 'Amount') * batch['Share Percent'] / 100)
+    return {'Fees this month': month(t('Fees'), 'Date', 'Amount'), 'Fees still to come': sum(max(0, b) for b in owes.values()), 'Students who owe fees': sum(b > 0 for b in owes.values()), 'Students': len(owes),
+            'Free seats': sum(max(0, b['Seats'] - sum(s['Batch'] == b['Batch'] for s in t('Students'))) for b in t('Batches')), 'Share of the teachers this month': share}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
