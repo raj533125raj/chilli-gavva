@@ -1,10 +1,8 @@
-# J-1 — Glossary (40 terms, plain English)
+# Money, Study and Job Search Words: 40 Terms Explained
 
-**Meta description:** 
+**Meta description:** 40 words about money records, study plans and job search, explained in plain English, with a guide or a sheet for each one.
 
 *Definitions are for record keeping and planning. "Read" links point to our matching article (on the site, once it is live). "Product" links point to our matching product page.*
-
-Tenglish: Ee file lo 40 mukhyamaina words ki simple meaning undi. Prati term kinda oka "Read" link and oka "Product" link undi.
 
 **1. Sinking fund.** A small amount that you set aside each month for a cost that comes only once or twice a year. You write each yearly cost in a list with the month it is due. Then you divide the cost across the months before it is due. This glossary does not say how much to set aside. It is a planning habit, and you decide the amounts yourself.
 Read: [Build a sinking fund list for yearly costs](path-b/articles/how-to-build-a-sinking-fund-list-for-yearly-costs.md) · Product: Home Maintenance Budget Spreadsheet
