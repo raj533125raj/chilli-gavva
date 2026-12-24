@@ -9,7 +9,7 @@ PARLOUR = dict(
     who='For beauty parlours and small salons that note appointments on paper.',
     lists={'Status': ['Booked', 'Done', 'Did not come', 'Cancelled'], 'Paid By': PAID_BY, 'Expense Type': ['Products', 'Rent', 'Electricity', 'Staff', 'Tea and small costs', 'Other']},
     pools={'services': ['Haircut', 'Facial', 'Eyebrows', 'Hair colour', 'Bridal make-up', 'Mehendi', 'Manicure', 'Hair spa'], 'staff': ['Roopa', 'Sana', 'Jyothi'],
-           'products': ['Face cream', 'Hair colour black', 'Shampoo 1 litre', 'Wax tin', 'Mehendi cones', 'Tissue box'], 'costs': ['Creams', 'Shop rent', 'Current bill', 'Helper']},
+           'products': ['Face cream', 'Hair colour black', 'Shampoo 1 litre', 'Wax tin', 'Mehendi cones', 'Tissue box']},
     tabs=[
         people('Services', 'What you offer, with price and minutes.', '''
 Service | text ~ @services
@@ -69,7 +69,7 @@ TAXI = dict(
     lists={'Paid By': PAID_BY, 'Trip Type': ['Local', 'Outstation', 'Airport', 'School', 'Goods', 'App ride'], 'Paper': ['Insurance', 'Pollution check', 'Fitness', 'Permit', 'Road tax', 'Driving licence'],
            'Expense Type': ['Toll and parking', 'Driver pay', 'Washing', 'Repair', 'Tyres', 'Loan part', 'Other']},
     pools={'cars': ['Auto 1', 'Car 1', 'Car 2'], 'drivers': ['Ravi Kumar', 'Imran Shaik', 'Gopal Das'], 'from': ['Station', 'Airport', 'Bus stand', 'Hospital', 'Tech Park'], 'to': ['City centre', 'Temple', 'Airport', 'College', 'Lake Road'],
-           'costs': ['Toll', 'Parking', 'Driver pay', 'Washing'], 'work': ['Oil change', 'Brake pads', 'Air filter', 'General service']},
+           'work': ['Oil change', 'Brake pads', 'Air filter', 'General service']},
     tabs=[
         people('Vehicles', 'Every vehicle once. Km, income and costs fill in by themselves.', '''
 Vehicle | text ~ @cars
@@ -91,8 +91,8 @@ Vehicle | ref Vehicles ~ py:['Car 1','Auto 1','Car 2'][k%3]
 Driver | text ~ @drivers
 Trip Type | list Trip Type
 From | text ~ @from
-To | text ~ @to
-Km | num ~ 40-260/5
+To | text ~ py:rng.choice(['Guntur','Warangal','Tirupati'] if row['Trip Type']=='Outstation' else [t for t in pool['to'] if t!=row['From']])
+Km | num ~ py:rng.randrange(150,320,10) if row['Trip Type']=='Outstation' else rng.randrange(20,92,2)
 Fare | money ~ py:row['Km']*18
 Extra | money ~ some30:50-300/50
 Total | =money {Fare#}+{Extra#}
@@ -123,7 +123,7 @@ Notes | note''', sample=6, rows=60, colours=[('Days Left', 'AND(ISNUMBER({Days L
 Date | date
 Vehicle | ref Vehicles
 Expense Type | list Expense Type
-Details | text ~ @costs
+Details | text ~ for Expense Type
 Amount | money ~ 100-1500/50
 Notes | note''', sample=26),
         by_month('Your twelve months side by side.', ('Income', 'money', 'MSUM([Trips.Total]|[Trips.Date])'), ('Fuel', 'money', 'MSUM([Fuel.Amount]|[Fuel.Date])'),
@@ -142,7 +142,7 @@ MILK = dict(
     who='For milk collection points and dairies that pay farmers by litre, fat and SNF.',
     settings=[('Rupees for each fat point', 'rate', None), ('Rupees for each SNF point', 'rate', None)], settings_shown={'Rupees for each fat point': 6, 'Rupees for each SNF point': 1},
     lists={'Time': ['Morning', 'Evening'], 'Animal': ['Buffalo', 'Cow', 'Both'], 'Paid By': PAID_BY, 'Given As': ['Money', 'Cattle feed', 'Medicine for animals', 'Other'], 'Expense Type': ['Transport', 'Ice and cooling', 'Helper', 'Cans', 'Rent', 'Other']},
-    pools={'villages': ['Rampur', 'Kothapalli', 'Lingapur'], 'buyers': ['Town dairy', 'Tea shops', 'Sweet shop'], 'costs': ['Van', 'Ice', 'Helper', 'New can']},
+    pools={'villages': ['Rampur', 'Kothapalli', 'Lingapur'], 'buyers': ['Town dairy', 'Tea shops', 'Sweet shop']},
     tabs=[
         people('Farmers', 'Every farmer once. Milk, money and advances fill in by themselves.', '''
 Farmer | text
@@ -205,7 +205,7 @@ FARM = dict(
     lists={'Season': ['Kharif', 'Rabi', 'Summer', 'Whole year'], 'Work Type': ['Seeds', 'Fertiliser', 'Spray', 'Workers', 'Tractor', 'Water and current', 'Transport', 'Land rent', 'Other'], 'Paid By': PAID_BY,
            'Weather': ['Sunny', 'Cloudy', 'Light rain', 'Heavy rain', 'Wind']},
     pools={'fields': ['Home field', 'Canal field', 'Hill field'], 'soil': ['Black soil', 'Red soil', 'Sandy'], 'saw': ['Leaves are yellow at the edge', 'Good growth', 'Some insects', 'Water stands in the corner'], 'did': ['Watered', 'Weeding', 'Sprayed in the evening', 'Opened the canal'],
-           'buyers': ['Market yard', 'Rice mill', 'Village trader'], 'details': ['Two bags', 'Morning work', 'One acre', 'Half day']},
+           'buyers': ['Market yard', 'Rice mill', 'Village trader']},
     tabs=[
         people('Fields', 'Every field once.', '''
 Field | text ~ @fields
@@ -230,7 +230,7 @@ Sort | =num IF({Cost#}+{Sale#}=0,"",{Left#}-{ROW}/10000000)''', sample=4, rows=6
 Date | date ~ py:start+dt.timedelta(days=10+k*4)
 Crop | ref Crops ~ py:'Cotton, Kharif' if k%2 and k<34 else 'Paddy, Kharif' if k<34 else ['Groundnut, Rabi','Vegetables, Rabi'][k%2]
 Work Type | list Work Type ~ py:['Seeds','Tractor','Workers','Fertiliser','Workers','Spray','Water and current','Workers'][k//2%8]
-Details | text ~ @details
+Details | text ~ for Work Type
 Workers | num ~ py:rng.randrange(2,8) if row['Work Type']=='Workers' else None
 Amount | money ~ 600-4200/100
 Paid By | list Paid By ~ Cash, Cash, UPI''', sample=44),
@@ -343,8 +343,8 @@ TEMPLE = dict(
     settings=[('Money in hand from last year', 'money', None)], settings_shown={'Money in hand from last year': 8500},
     lists={'Collected For': ['Festival', 'Food for all', 'Building work', 'Daily prayer', 'Other'], 'Paid By': PAID_BY, 'Yes or No': ['Yes', 'No'], 'Status': ['Open', 'Work going on', 'Done'],
            'Cost Type': ['Idol', 'Decoration', 'Lights and sound', 'Food', 'Priest', 'Printing', 'Tent and chairs', 'Transport', 'Permission and safety', 'Other']},
-    pools={'streets': ['Temple Street', 'Main Road', 'Lake Road', 'School Lane'], 'to': ['Tent house', 'Flower shop', 'Sound shop', 'Cook', 'Printer'], 'works': ['Flowers', 'Speakers for 3 days', 'Rice and dal', 'Invitation cards', 'Stage lights'],
-           'things': ['Rice', 'Oil', 'Ghee', 'Flowers', 'Water bottles'], 'duty': ['Collect from Lake Road', 'Talk to the tent house', 'Buy vegetables', 'Queue and safety', 'Clean the place', 'Print the accounts']},
+    pools={'streets': ['Temple Street', 'Main Road', 'Lake Road', 'School Lane'],
+           'fits': {'Food': 'Rice and dal', 'Rice and dal': 'Cook', 'Idol': 'Clay idol', 'Clay idol': 'Idol maker'}, 'things': ['Rice', 'Oil', 'Ghee', 'Flowers', 'Water bottles'], 'duty': ['Collect from Lake Road', 'Talk to the tent house', 'Buy vegetables', 'Queue and safety', 'Clean the place', 'Print the accounts']},
     tabs=[
         people('Donors', 'People who give or have promised. What is still to come fills in by itself.', '''
 Donor | text
@@ -365,8 +365,8 @@ Street | =text LOOKT({Donor}|Donors|Street)''', sample=14),
         log('Spending', 'Every rupee that goes out, with the bill.', '''
 Date | date ~ py:today-dt.timedelta(days=80-k*4)
 Cost Type | list Cost Type ~ py:['Decoration','Lights and sound','Food','Printing','Idol','Priest'][k%6]
-What | text ~ @works!
-Paid To | text ~ @to!
+What | text ~ for Cost Type
+Paid To | text ~ for What
 Amount | money ~ 600-4200/100
 Paid By | list Paid By ~ Cash, UPI
 Bill Kept | list Yes or No ~ py:'No' if k%6==4 else 'Yes'
@@ -388,7 +388,7 @@ Sort | =num IF(OR({By When#}=0,IS({Status}|Done)),"",{By When#}+{ROW}/10000)''',
 Date | date
 Donor | ref Donors
 Thing | text ~ @things
-How Much | text ~ py:['25 kg','5 litres','2 kg','10 boxes'][k%4]
+How Much | text ~ py:{'Rice':'25 kg','Oil':'5 litres','Ghee':'2 kg','Flowers':'3 baskets','Water bottles':'10 boxes'}[row['Thing']]
 Used For | list Collected For ~ Food for all, Festival''', sample=10),
         slip('Print Receipt', 'Choose a receipt number. The page is ready to print or to send as a photo.', 'Collection.Receipt No', 'Receipt',
              [('Date', 'date', 'Date'), ('Donor', 'text', 'Donor'), ('Street', 'text', 'Street'), ('Collected For', 'text', 'Collected For'), ('Amount', 'rate', 'Amount'), ('Paid By', 'text', 'Paid By')], foot='Thank you for your gift.'),
@@ -449,7 +449,7 @@ Sort | =num IF(OR({Balance#}<=0,{Next Payment On#}=0),"",{Next Payment On#}+{ROW
         log('Payments', 'Every payment, also the small ones without a vendor.', '''
 Date | date ~ py:today-dt.timedelta(days=70-k*6)
 Vendor | ref Vendors
-For What | list Work For ~ Hall, Food, Decoration, Clothes
+For What | list Work For ~ py:next(v['Work For'] for v in rows('Vendors') if v['Vendor']==row['Vendor'])
 Amount | money ~ 5000-40000/5000
 Paid By | list Paid By ~ UPI, Bank, Cash
 From Which Side | list Side ~ Bride, Groom
@@ -483,7 +483,7 @@ FAMILY = dict(
     who='For families who want to see salary, rent, school and festivals on one page.',
     lists={'Spent For': ['Vegetables and groceries', 'Milk', 'Rent', 'School', 'Petrol', 'Electricity and water', 'Phone and internet', 'Doctor', 'Clothes', 'Festival', 'Travel', 'Help at home', 'Eating out', 'Other'],
            'Income From': ['Salary', 'Shop', 'Rent received', 'Farm', 'Other'], 'Person': ['Father', 'Mother', 'Children', 'Grandparents', 'Everybody'], 'Paid By': PAID_BY, 'Yes or No': ['Yes', 'No']},
-    pools={'bills': ['House rent', 'School bus', 'Milk', 'Internet', 'Current bill', 'Gas', 'Phone'], 'festivals': ['Dussehra', 'Diwali', 'Sankranti', 'Ugadi', 'Birthday'], 'children': ['Son', 'Daughter'], 'what': ['Rice and vegetables', 'Petrol', 'Notebook and pens', 'Medicine', 'Bus card', 'Snacks', 'Shirt']},
+    pools={'bills': ['House rent', 'School bus', 'Milk', 'Internet', 'Current bill', 'Gas', 'Phone'], 'festivals': ['Dussehra', 'Diwali', 'Sankranti', 'Ugadi', 'Birthday'], 'children': ['Son', 'Daughter']},
     tabs=[
         log('Income', 'Money that comes in.', '''
 Date | date ~ py:min(today,(start+dt.timedelta(days=31*k)).replace(day=1))
@@ -493,7 +493,7 @@ Amount | money ~ 42000-42000
 Notes | note''', sample=9),
         log('Spending', 'Daily spending. One row a day is enough, when you add it up.', '''
 Date | date
-What | text ~ @what
+What | text ~ for Spent For
 Spent For | list Spent For ~ Vegetables and groceries, Vegetables and groceries, Petrol, Doctor, Clothes, Eating out, School
 Person | list Person
 Amount | money ~ 150-1900/50

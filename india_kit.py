@@ -937,15 +937,39 @@ def _make_samples(book, tab, count):
     if tab.more.get('sample_rows'):                  # rows that must fit another tab exactly (rents, fees)
         return tab.more['sample_rows'](book, rng)[:tab.rows]
     for k in range(count):
-        row = {}
-        for column in (c for c in tab.columns if not c.formula):
+        row, typed = {}, [c for c in tab.columns if not c.formula]
+        for column in sorted(typed, key=lambda c: (c.sample or '').startswith('for ')):      # a text that follows a menu word comes after it
             row[column.name] = _sample(book, tab, column, k, count, row, rng, start, days, seen)
-        out.append(row)
+        out.append({c.name: row[c.name] for c in typed})
     return out
+
+
+# What an invented row says for each menu word of the column before it ("text ~ for Expense Type"), so that rows make sense.
+FITS = {
+    'Rent': 'Rent for the month', 'Building rent': 'Rent for the building', 'Electricity': 'Current bill', 'Staff': ['Helper pay', 'Half day helper'], 'Helper': ['Helper pay', 'Half day helper'],
+    'Transport': ['Auto for goods', 'Goods van'], 'Shop repair': ['Shutter repair', 'New bulb'], 'Tea and small costs': ['Tea', 'Paper and pens'], 'Goods for the shop': ['New stock', 'Packing covers'],
+    'Tools': ['Drill bits', 'Screwdriver set'], 'Books and copies': ['Test papers', 'Board pens'], 'Advertising': ['Pamphlets', 'Banner'], 'Teachers': 'Teacher pay', 'Bus': ['Bus diesel', 'Bus service'],
+    'Repair': ['Plumber', 'Electrician'], 'Functions': ['Sports day prizes', 'Annual day stage'], 'Food': ['Vegetables', 'Rice bag'], 'Cook and cleaner': ['Cook pay', 'Cleaner pay'], 'Water': 'Water tanker',
+    'Internet': 'Internet bill', 'Thread and lining': ['Lining cloth', 'Thread box'], 'Machine repair': ['Machine oil', 'New needle set'], 'Vegetables': ['Vegetables', 'Onions and potatoes'],
+    'Rice and dal': ['Rice bag', 'Toor dal'], 'Oil and masala': ['Sunflower oil', 'Masala'], 'Gas': 'Gas cylinder', 'Boxes': 'Meal boxes', 'Delivery': 'Delivery boy', 'Products': ['Creams', 'Shampoo'],
+    'Toll and parking': ['Toll', 'Parking'], 'Driver pay': 'Driver pay', 'Washing': 'Car wash', 'Tyres': 'Tyre puncture', 'Loan part': 'Loan part of the month', 'Ice and cooling': 'Ice', 'Cans': 'New can',
+    'Other': [None],
+    'Seeds': 'Two bags', 'Tractor': 'Ploughing', 'Workers': 'Morning work', 'Fertiliser': 'Two bags', 'Spray': 'Evening spray', 'Water and current': 'Pump bill',
+    'Maths': ['Fractions', 'Triangles'], 'Science': ['Light', 'Acids and bases'], 'English': ['Tenses', 'Letter writing'],
+    'Fractions': 'Page 12, sums 1 to 8', 'Triangles': 'Draw three triangles', 'Light': 'Draw the picture', 'Acids and bases': 'Read again', 'Tenses': 'Ten sentences', 'Letter writing': 'Write one letter',
+    'Water leak in the parking': 'Plumber', 'Lift stops at floor 2': 'Lift company', 'Light on the stairs': 'Electrician', 'Noise at night': 'Watchman', 'Gate lock broken': 'Watchman',
+    'Decoration': 'Flowers', 'Lights and sound': ['Stage lights', 'Speakers for 3 days'], 'Printing': 'Invitation cards', 'Idol': 'Idol', 'Priest': 'Morning prayer',
+    'Flowers': 'Flower shop', 'Stage lights': 'Sound shop', 'Speakers for 3 days': 'Sound shop', 'Invitation cards': 'Printer', 'Morning prayer': 'Priest',
+    'Vegetables and groceries': ['Rice and vegetables', 'Milk and curd', 'Fruit'], 'Petrol': 'Petrol', 'Doctor': ['Medicine', 'Check-up'], 'Clothes': ['Shirt', 'School uniform'], 'Eating out': ['Snacks', 'Family dinner'],
+    'School': ['Notebook and pens', 'Bus card'],
+}
 
 
 def _sample(book, tab, column, k, count, row, rng, start, days, seen):
     how, kind = column.sample or '', column.kind
+    if how.startswith('for '):
+        fits = {**FITS, **book.pools.get('fits', {})}.get(row.get(how[4:]))
+        return fits[rng.randrange(len(fits))] if isinstance(fits, list) else fits
     if how.startswith('py:'):
         return eval(how[3:], {'k': k, 'row': row, 'rng': rng, 'dt': dt, 'today': book.today, 'start': start, 'days': days, 'pool': book.pools, 'PEOPLE': PEOPLE,
                               'round': round, 'book': book, 'rows': lambda name: samples(book, book.tab(name))})
@@ -994,8 +1018,9 @@ def in_language(book, column, value, language):
     return translate(value, language) or value
 
 
-def open_filled(path, book, language='en', month=None, today=None, slips=True):
-    """The finished workbook with invented rows laid over its empty cells. The file itself is not changed."""
+def open_filled(path, book, language='en', month=None, today=None, slips=True, hold=(None, 0)):
+    """The finished workbook with invented rows laid over its empty cells. The file itself is not changed.
+    hold=(tab, n): the last n rows of that tab are not typed yet (the 'before' picture of a film)."""
     import sheet_picture
     out = sheet_picture.Workbook(path, today or book.today)
     out.book.trees = book.trees                      # a formula is read once, also for the other languages
@@ -1010,7 +1035,8 @@ def open_filled(path, book, language='en', month=None, today=None, slips=True):
         out.type('Settings', 'B7', book.spec['shop'])
     for tab in book.tabs:
         if tab.kind in ('log', 'list'):
-            for k, row in enumerate(samples(book, tab)):
+            rows = samples(book, tab)
+            for k, row in enumerate(rows[:len(rows) - hold[1]] if tab.name == hold[0] else rows):
                 for c, column in enumerate(tab.columns):
                     value = row.get(column.name)
                     if value not in (None, ''):

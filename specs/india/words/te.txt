@@ -903,3 +903,4 @@ Grandparents => తాతయ్య, నానమ్మ
 Everybody => అందరూ
 What you bought. => ఏం కొన్నారు.
 Money you already keep for this day. => ఈ రోజు కోసం ఇప్పటికే దాచిన డబ్బు.
+Free edition: 30 rows in each list. The full workbook has 300 rows and more. => ఉచిత ఫైల్: ప్రతి జాబితాలో 30 వరుసలు. పూర్తి వర్క్‌బుక్‌లో 300 కంటే ఎక్కువ వరుసలు ఉంటాయి.

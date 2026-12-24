@@ -44,7 +44,7 @@ def monthly_rows(people_tab, name, amount, start=None, ways=('UPI', 'UPI', 'Cash
 EXPENSES = log('Expenses', 'Money that goes out: one row for each cost.', '''
 Date | date
 Expense Type | list Expense Type
-Details | text ~ @costs
+Details | text ~ for Expense Type
 Amount | money ~ 200-4000/50
 Paid By | list Paid By ~ Cash, UPI
 Notes | note''')
@@ -64,7 +64,7 @@ KIRANA = dict(
            'Unit': ['kg', 'packet', 'litre', 'piece', 'dozen', 'bag'], 'Paid By': PAID_BY,
            'Expense Type': ['Rent', 'Electricity', 'Staff', 'Transport', 'Shop repair', 'Tea and small costs', 'Other']},
     pools={'items': ['Sona Masoori rice', 'Toor dal', 'Sunflower oil', 'Wheat atta', 'Sugar', 'Tea powder', 'Salt', 'Bath soap', 'Washing powder', 'Glucose biscuits', 'Red chilli powder', 'Moong dal'],
-           'suppliers': ['Lakshmi Traders', 'New Market Wholesale', 'Sai Agencies'], 'costs': ['Shop rent', 'Current bill', 'Auto for goods', 'Helper', 'Tea']},
+           'suppliers': ['Lakshmi Traders', 'New Market Wholesale', 'Sai Agencies']},
     tabs=[
         log('Day Book', 'Close the day in one row: cash, UPI and card sales.', '''
 Date | date
@@ -134,7 +134,7 @@ BILLS = dict(
     settings=[('Tax percent, type your own or 0', 'pct', 0), ('Days to pay a bill', 'num', 15)], settings_shown={'Tax percent, type your own or 0': 5},
     lists={'Paid By': PAID_BY, 'Unit': ['piece', 'metre', 'box', 'kg', 'hour', 'set'],
            'Expense Type': ['Goods for the shop', 'Rent', 'Electricity', 'Staff', 'Transport', 'Tools', 'Other']},
-    pools={'items': ['LED bulb 9 W', 'Switch board', 'Copper wire', 'Ceiling fan fitting', 'Extension cord', 'Service visit', 'Tube light', 'MCB'], 'costs': ['New stock', 'Shop rent', 'Current bill', 'Petrol', 'Drill bits'],
+    pools={'items': ['LED bulb 9 W', 'Switch board', 'Copper wire', 'Ceiling fan fitting', 'Extension cord', 'Service visit', 'Tube light', 'MCB'],
            'towns': ['Kukatpally', 'Main Road', 'Station Road', 'Gandhi Nagar']},
     tabs=[
         people('Customers', 'Your customers. Bills, payments and balance fill in by themselves.', '''
@@ -171,7 +171,7 @@ Price | =rate IF({Other Price}="",LOOK({Item}|Items|Price),{Other Price#})
 Amount | =money {Quantity#}*{Price#}
 Line Key | =text {Bill No}&"-"&COUNTIF($A$2:$A{ROW},{Bill No})''', sample=48, undated=True),
         log('Payments', 'Every payment, with the bill it belongs to.', '''
-Date | date
+Date | date ~ py:min(today,rows('Bills')[k]['Date']+dt.timedelta(days=9))
 Bill No | ref Bills ~ py:'B-%d'%(101+k)
 Amount | money ~ py:round((sum(l['Quantity']*next(i['Price'] for i in rows('Items') if i['Item']==l['Item']) for l in rows('Bill Lines') if l['Bill No']==row['Bill No'])-(50 if k%5==0 else 0))*1.05*(.5 if k==11 else 1),2)
 Paid By | list Paid By ~ Cash, UPI, UPI
@@ -199,8 +199,7 @@ TUITION = dict(
            'Subject': ['Maths', 'Science', 'English', 'Hindi', 'Telugu', 'Social', 'Physics', 'Chemistry', 'Other'], 'Paid By': PAID_BY,
            'Reason': ['Not well', 'Family work', 'No message', 'Function', 'Exam at school', 'Other'], 'Yes or No': ['Yes', 'No'],
            'Expense Type': ['Rent', 'Electricity', 'Books and copies', 'Staff', 'Advertising', 'Other']},
-    pools={'costs': ['Room rent', 'Current bill', 'Test papers', 'Board pens'], 'homework': ['Page 12, sums 1 to 8', 'Learn the words', 'Draw the picture', 'Read again'], 'topics': ['Fractions', 'Light', 'Tenses', 'Triangles', 'Acids and bases', 'Letter writing'],
-           'parents': ['Mr Rao', 'Mrs Devi', 'Mr Khan', 'Mrs Joseph', 'Mr Singh', 'Mrs Naidu']},
+    pools={'parents': ['Mr Rao', 'Mrs Devi', 'Mr Khan', 'Mrs Joseph', 'Mr Singh', 'Mrs Naidu']},
     tabs=[
         people('Students', 'Every student once. What is due and what is paid fill in by themselves.', f'''
 Student | text
@@ -243,8 +242,8 @@ Notes | note''', sample=30),
 Date | date
 Class | list Class ~ Class 8, Class 9, Class 10
 Subject | list Subject ~ Maths, Science, English
-Lesson | text ~ @topics
-Homework | text ~ @homework''', sample=26),
+Lesson | text ~ for Subject
+Homework | text ~ for Lesson''', sample=26),
         _expenses(sample=16),
         slip('Fee Receipt', 'Choose a receipt number. The page is ready to print or to send as a photo.', 'Fees.Receipt No', 'Receipt',
              [('Date', 'date', 'Date'), ('Student', 'text', 'Student'), ('For Month', 'text', 'For Month'), ('Amount', 'rate', 'Amount'), ('Paid By', 'text', 'Paid By')]),
@@ -264,7 +263,7 @@ SCHOOL = dict(
     who='For small private schools and play schools with up to 300 children.',
     lists={'Fee Type': ['School fee', 'Bus fee', 'Books', 'Exam fee', 'Uniform', 'Other'], 'Paid By': PAID_BY, 'Status': ['Open', 'Called', 'Promised', 'Closed'],
            'Expense Type': ['Teachers', 'Rent', 'Electricity', 'Bus', 'Books and copies', 'Repair', 'Functions', 'Other']},
-    pools={'classes': ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'], 'costs': ['Teacher pay', 'Bus diesel', 'Chalk and copies', 'Water tank'],
+    pools={'classes': ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'],
            'fathers': ['Mr Rao', 'Mr Khan', 'Mr Joseph', 'Mr Singh', 'Mr Naidu', 'Mr Das'], 'talks': ['Will pay on Monday', 'Asked for two weeks', 'No answer', 'Pays half now']},
     tabs=[
         people('Classes', 'The yearly fee of every class. The totals fill in by themselves.', '''
@@ -363,7 +362,7 @@ Bill Kept | list Yes or No ~ Yes, Yes, Yes, No''', sample=36),
 Date | date
 Flat | ref Flats
 Problem | text ~ @problems
-Given To | text ~ @to
+Given To | text ~ for Problem
 Status | list Status ~ Done, Done, Work going on, New
 Closed On | date ~ py:row['Date']+dt.timedelta(days=4) if row['Status']=='Done' else None
 Days Open | =num IF({Closed On#}>0,{Closed On#},TODAY())-{Date#}''', sample=12, colours=[('Days Open', 'AND(N({Closed On})=0,N({Days Open})>7)', RED)]),
@@ -394,7 +393,7 @@ HOSTEL = dict(
     who='For owners of hostels, PG houses and rented rooms with up to 150 people.',
     settings=[('Rate for one electricity unit', 'rate', None)], settings_shown={'Rate for one electricity unit': 8},
     lists={'Paid By': PAID_BY, 'Status': ['New', 'Work going on', 'Done'], 'Expense Type': ['Food', 'Cook and cleaner', 'Electricity', 'Water', 'Building rent', 'Repair', 'Internet', 'Other']},
-    pools={'costs': ['Vegetables', 'Rice bag', 'Cook pay', 'Current bill', 'Plumber'], 'problems': ['Fan does not work', 'Tap leaks', 'New bulb', 'Door lock']},
+    pools={'problems': ['Fan does not work', 'Tap leaks', 'New bulb', 'Door lock']},
     tabs=[
         people('Rooms', 'Every room once. Full and empty beds fill in by themselves.', '''
 Room | text ~ py:'Room %d'%(101+k)
@@ -460,7 +459,7 @@ TAILOR = dict(
     who='For tailors and boutiques who promise a delivery day and must not forget it.',
     lists={'Garment': ['Blouse', 'Lehenga', 'Salwar set', 'Kurta', 'Shirt', 'Pant', 'Frock', 'Uniform', 'Saree fall', 'Alteration'], 'Status': ['New', 'Cutting', 'Stitching', 'Trial', 'Ready', 'Delivered'], 'Paid By': PAID_BY,
            'Expense Type': ['Thread and lining', 'Helper', 'Rent', 'Electricity', 'Machine repair', 'Other']},
-    pools={'costs': ['Lining cloth', 'Thread box', 'Helper pay', 'Machine oil'], 'work': ['Boat neck', 'Hand work border', 'Simple', 'Padded', 'Deep back', 'Piping']},
+    pools={'work': ['Boat neck', 'Hand work border', 'Simple', 'Padded', 'Deep back', 'Piping']},
     tabs=[
         people('Customers', 'Your customers. Orders and balance fill in by themselves.', '''
 Customer | text ~ py:[p for p in PEOPLE if p.split()[0] in ('Lakshmi','Sunita','Mary','Padma','Farida','Kavita','Deepa','Sita','Nandini','Bhavani','Meena')][k%11]
@@ -473,8 +472,8 @@ Date | date
 Customer | ref Customers ~ each
 Garment | list Garment ~ Blouse, Salwar set, Kurta
 Chest | num ~ 32-42
-Waist | num ~ 26-38
-Hip | num ~ 34-44
+Waist | num ~ py:row['Chest']-rng.randint(3,6)
+Hip | num ~ py:row['Chest']+rng.randint(1,4)
 Shoulder | num ~ 13-16
 Sleeve | num ~ 6-18
 Length | num ~ 14-42
@@ -497,7 +496,7 @@ Days Left | =num IF(OR({Delivery Date#}=0,IS({Status}|Delivered)),"",{Delivery D
 Sort | =num IF(OR({Delivery Date#}=0,IS({Status}|Delivered)),"",{Delivery Date#}+{ROW}/10000)''', sample=54,
             colours=[('Days Left', 'AND(ISNUMBER({Days Left}),N({Days Left})<=1)', RED), ('Days Left', 'AND(ISNUMBER({Days Left}),N({Days Left})<=4)', AMBER)]),
         log('Payments', 'Money that comes after the advance.', '''
-Date | date
+Date | date ~ py:min(today,rows('Orders')[k]['Delivery Date'])
 Order No | ref Orders ~ py:201+k
 Amount | money ~ py:(lambda r: r['Price']-r['Advance'])(rows('Orders')[k])
 Paid By | list Paid By ~ Cash, UPI
@@ -523,7 +522,7 @@ TIFFIN = dict(
     settings=[('Closed every Sunday: 1 = yes, 0 = no', 'num', 1)],
     lists={'Meal': ['Lunch', 'Dinner', 'Lunch and dinner', 'Breakfast'], 'Change': ['Skip', 'Extra'], 'Paid By': PAID_BY, 'Status': ['Asked', 'Confirmed', 'Delivered', 'Cancelled'],
            'Expense Type': ['Vegetables', 'Rice and dal', 'Oil and masala', 'Gas', 'Boxes', 'Delivery', 'Helper', 'Other']},
-    pools={'areas': ['Ameerpet', 'Station Road', 'Bank Colony', 'Tech Park'], 'costs': ['Vegetables', 'Rice bag', 'Gas cylinder', 'Boxes', 'Delivery boy'], 'menu': ['Veg meals', 'Biryani and raita', 'Pulihora and curd rice', 'Snacks and tea'],
+    pools={'areas': ['Ameerpet', 'Station Road', 'Bank Colony', 'Tech Park'], 'menu': ['Veg meals', 'Biryani and raita', 'Pulihora and curd rice', 'Snacks and tea'],
            'why': ['Festival', 'Family function', 'No gas']},
     tabs=[
         people('Customers', 'Monthly customers. Meals, amount and balance fill in by themselves.', '''

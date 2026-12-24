@@ -244,8 +244,8 @@ def _chart_html(chart, x, y, w, h):
     return f'<svg style="position:absolute;left:{x}px;top:{y}px" width="{w}" height="{h}" xmlns="http://www.w3.org/2000/svg" fill="{INK}">{"".join(out)}</svg>'
 
 
-def sheet(workbook, name, rows=24, first_row=1, cols=None, headings=True, tabs=True, currency=False, freeze=False):
-    """One tab of an opened (sheet_picture.Workbook) file as (html, width, height). freeze: keep row 1 above first_row."""
+def sheet(workbook, name, rows=24, first_row=1, cols=None, headings=True, tabs=True, currency=False):
+    """One tab of an opened (sheet_picture.Workbook) file as (html, width, height)."""
     workbook.refresh()
     book = workbook.book
     xml, xs, ys, last, charts = _geometry(workbook, name, rows, first_row, cols)

@@ -1,0 +1,153 @@
+{
+ "billbook": {
+  "files": [
+   "free-small-shop-bill-book-payment-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Customers",
+   "Items",
+   "Bills",
+   "Bill Lines",
+   "Payments",
+   "Expenses",
+   "Print Bill",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "calendar": {
+  "files": [
+   "india-calendar-2027-english-A4.pdf",
+   "india-calendar-2027-hindi-A4.pdf",
+   "india-calendar-2027-telugu-A4.pdf"
+  ],
+  "pages": 13,
+  "holidays": 17
+ },
+ "exam": {
+  "files": [
+   "free-exam-study-planner-A4.pdf"
+  ],
+  "pages": [
+   "My exam on one page",
+   "From today to the exam",
+   "Month plan",
+   "Study week",
+   "Chapter list",
+   "Repeat rounds",
+   "Mock test log",
+   "Error book"
+  ]
+ },
+ "family": {
+  "files": [
+   "free-indian-household-month-festival-budget-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Income",
+   "Spending",
+   "Monthly Bills",
+   "Bills Paid",
+   "Festivals",
+   "School Fees",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "hostel": {
+  "files": [
+   "free-hostel-owner-room-rent-deposit-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Rooms",
+   "Guests",
+   "Rent Received",
+   "Rent By Month",
+   "Electricity",
+   "Repairs",
+   "Expenses",
+   "Rent Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "kirana": {
+  "files": [
+   "free-kirana-shop-stock-udhaar-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Day Book",
+   "Customers",
+   "Udhaar",
+   "Stock",
+   "Purchases",
+   "Expenses",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "society": {
+  "files": [
+   "free-housing-society-maintenance-expense-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Flats",
+   "Receipts",
+   "Paid By Month",
+   "Expenses",
+   "Complaints",
+   "Meeting Notes",
+   "Print Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "tailor": {
+  "files": [
+   "free-tailor-shop-order-measurement-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Customers",
+   "Measurements",
+   "Orders",
+   "Payments",
+   "Expenses",
+   "Order Slip",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "tiffin": {
+  "files": [
+   "free-kitchen-owner-tiffin-catering-order-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Customers",
+   "Skip And Extra",
+   "Closed Days",
+   "Payments",
+   "Party Orders",
+   "Expenses",
+   "Order Slip",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "tuition": {
+  "files": [
+   "free-tuition-teacher-fees-attendance-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Students",
+   "Fees",
+   "Fees By Month",
+   "Absent",
+   "Tests",
+   "Lessons",
+   "Expenses",
+   "Fee Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ }
+}

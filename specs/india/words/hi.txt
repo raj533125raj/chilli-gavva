@@ -903,3 +903,4 @@ Grandparents => दादा-दादी
 Everybody => सब लोग
 What you bought. => आपने क्या खरीदा।
 Money you already keep for this day. => इस दिन के लिए पहले से रखा पैसा।
+Free edition: 30 rows in each list. The full workbook has 300 rows and more. => मुफ़्त फ़ाइल: हर सूची में 30 पंक्तियाँ। पूरी वर्कबुक में 300 और उससे ज़्यादा पंक्तियाँ हैं।
