@@ -122,7 +122,8 @@ def specs(module):
             'Dashboard for the month you choose, and an Example tab with invented rows', SWITCH, GUIDES]
         spec['count'], spec['india'] = tab_count(book), key
         out.append(spec)
-    return out
+    import india_study                               # V4-D-1: four planners for exam students
+    return out + india_study.specs(module._planner)
 
 
 def topics(niche):
