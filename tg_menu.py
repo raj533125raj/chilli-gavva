@@ -268,7 +268,7 @@ BUILTIN_COMMANDS = [
     {"cmd": "/marketing", "words": ["marketing", "mkt"], "category": "Packs", "help_en": "Marketing assets for pack: /marketing <ID>", "help_te": "Pack marketing files choodandi: /marketing <ID>"},
 
     # Posts
-    {"cmd": "/today", "words": ["today", "ee roju"], "category": "Posts", "help_en": "Show scheduled posts for today", "help_te": "Ee roju post cheyalsina content"},
+    {"cmd": "/today", "words": ["today", "ee roju"], "category": "Sell", "help_en": "Your next small step (10 minutes a day)", "help_te": "Ee roju mee pani: okko step, 10 nimishalu lopu"},
     {"cmd": "/posted", "words": ["posted", "chesanu"], "category": "Posts", "help_en": "Mark post done: /posted <N>", "help_te": "Post complete ayyindi ani mark cheyandi: /posted <N>"},
     {"cmd": "/ab", "words": ["ab", "ab test"], "category": "Posts", "help_en": "Track A/B title clicks: /ab <pack> <title> <clicks>", "help_te": "A/B title test clicks track cheyandi"},
 

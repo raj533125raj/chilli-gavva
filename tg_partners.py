@@ -6,7 +6,7 @@ COMMANDS = [{'cmd': '/partners', 'category': 'Sell', 'words': ['partners'],
              'help_en': '/partners - today\'s 5 places with a message to copy; sent 2 3 | skip 4 | reply 2 <answer> | listed 2 <link> | numbers | place | kit',
              'help_te': '/partners - ee roju 5 places, message copy chesi pampandi; sent 2 3 | skip 4 | reply 2 <vaalla answer> | numbers | place | kit | notion'}]
 PRIORITY = 2
-_COMMAND = re.compile(r'^/?partners(?:@\w+)?(?:\s+(sent|skip|reply|listed|link|share|numbers|place|kit|notion)\b\s*(.*))?$', re.I | re.S)
+_COMMAND = re.compile(r'^/?partners(?:@\w+)?(?:\s+(sent|skip|reply|listed|link|share|numbers|place|kit|notion|[1-5])\b\s*(.*))?$', re.I | re.S)
 
 
 def _numbers(text):
@@ -45,7 +45,7 @@ def _send_message(ctx, row, text, subject):
     return ctx['send_text'](text, keyboard=keys)
 
 
-def _today(ctx):
+def _today(ctx, most=0):
     import partners
     db, now = ctx.get('db_path'), ctx.get('now')
     partners.refresh_online(db, now)
@@ -58,7 +58,7 @@ def _today(ctx):
         return {'text': f"Ee roju 5 ayipoyayi ✅ Motham {n['sent']} pampincharu, {n['answered']} answers.\n"
                         "Answer vaste ila pampandi: /partners reply <number> <vaalla maata>\nNext: repu /partners"}
     shown = []
-    for row, what in open_rows:
+    for row, what in open_rows[:most or None]:              # V5: the card of the day asks for two, not five
         found = partners.text_for(row, what, db)
         if found and _send_message(ctx, row, found[1], found[0]) is not False:
             shown.append((row, what))
@@ -120,8 +120,8 @@ def handle(text, ctx):
     import partners
     db, now = ctx.get('db_path'), ctx.get('now')
     word, rest = (match[1] or '').lower(), (match[2] or '').strip()
-    if not word:
-        return _today(ctx)
+    if not word or word.isdigit():
+        return _today(ctx, int(word or 0))
     if word == 'place':
         return _place(rest, ctx)
     if word in ('sent', 'skip'):

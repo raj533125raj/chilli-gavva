@@ -545,6 +545,13 @@ def scheduled(send, db_path=None, now=None):
     if notification_hours.quiet(now) or minute < 510 or minute >= 1320:
         return False
     kind = 'morning' if minute < 1170 else 'evening'
+    if kind == 'morning':
+        try:   # V5-B: the owner's card of the day (default OFF) takes the place of the old morning card; it asks for that yes once
+            import today_card
+            if today_card.run(db_path, now) or today_card.owns_morning(db_path):
+                return today_card.state(db_path).get('sent') == day(now)
+        except Exception as exc:
+            print(f'today card skipped: {type(exc).__name__}')   # older code (last_green) or a broken part: the old card goes out
     # B12-D watchdog: when no run sent yesterday's evening card, this morning's card says so ONCE, marked (late);
     # the evening-only parts were never marked told, so they come on tonight's card. A card sent more than 2 h after
     # its window opened is marked (late) too.
