@@ -403,6 +403,8 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | which average to use |  | /which/average/ | https://www.bing.com/osjson.aspx?query=which%20average |
 | how to choose a planner |  | /which/planner/ | https://www.bing.com/osjson.aspx?query=which%20planner%20is%20right%20for%20me |
 | project management templates |  | /which/project-template/ | https://www.bing.com/osjson.aspx?query=which%20project%20management%20template |
+| work schedule template |  | /which/work-schedule/ | https://www.bing.com/osjson.aspx?query=which%20schedule%20template |
+| budget template excel |  | /which/budget-template/ | https://www.bing.com/osjson.aspx?query=which%20budget%20template |
 
 ## Kept for the endless list
 

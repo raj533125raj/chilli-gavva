@@ -13284,6 +13284,30 @@
   "least": 48
  },
  {
+  "id": "which-work-schedule-1",
+  "page": "which/work-schedule",
+  "board": "small-business",
+  "season": false,
+  "headline": "Which Work Schedule Template Do I Need?",
+  "title": "Which Work Schedule Template Do I Need?: a short quiz",
+  "description": "Ask two things: do people change shifts, and how long until the plan repeats? The answer is one free sheet that you can use at once. An employee schedule for a week: Names on the left, days on top, hours added up. You see at once who has too many. A schedule for two weeks: Good when pay comes every two weeks: plan and pay have the same days. A duty roster: Everybody gets a turn, and the sheet counts who had how many. The free page has the whole answer.",
+  "bytes": 89341,
+  "mark": "f099e9592e3a",
+  "least": 44
+ },
+ {
+  "id": "which-budget-template-1",
+  "page": "which/budget-template",
+  "board": "budget",
+  "season": false,
+  "headline": "Which Budget Template Do I Need?",
+  "title": "Which Budget Template Do I Need?: a short quiz",
+  "description": "Do not take the largest sheet. Take the one that answers your question of today. Two clicks lead to a free file with an example in it. A register: Each payment is one line, and the balance is always right. A subscription tracker: What each one costs in a month and a year, and when it renews. A cash flow forecast: All money that comes and goes, with dates. The lowest point is what matters. The free page has the whole answer.",
+  "bytes": 88745,
+  "mark": "7d9bc9970795",
+  "least": 44
+ },
+ {
   "id": "which-weekly-or-monthly-budget-1",
   "page": "which/weekly-or-monthly-budget",
   "board": "budget",
