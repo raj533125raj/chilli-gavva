@@ -85,3 +85,8 @@ Opened by hand in Excel, LibreOffice or Google Sheets: not checked.
 | employee-training-tracker.xlsx | 9.2 | 64 | 3 | right |
 | skills-matrix.xlsx | 7.3 | 28 | 3 | right |
 | applicant-tracker.xlsx | 9.2 | 59 | 3 | right |
+| raci-matrix.xlsx | 7.6 | 22 | 3 | right |
+| on-call-schedule.xlsx | 9.3 | 139 | 3 | right |
+| punch-list.xlsx | 8.5 | 34 | 4 | right |
+| renovation-budget.xlsx | 9.0 | 64 | 4 | right |
+| phone-list.xlsx | 6.9 | 3 | 3 | right |

@@ -203,6 +203,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | employee training tracker excel template |  | /templates/employee-training-tracker/ | https://www.bing.com/osjson.aspx?query=employee%20training%20tracker%20excel |
 | skills matrix template excel |  | /templates/skills-matrix/ | https://www.bing.com/osjson.aspx?query=skills%20matrix%20template%20excel |
 | applicant tracking spreadsheet template |  | /templates/applicant-tracker/ | https://www.bing.com/osjson.aspx?query=applicant%20tracking%20spreadsheet |
+| raci matrix template excel |  | /templates/raci-matrix/ | https://www.bing.com/osjson.aspx?query=raci%20matrix%20template%20excel |
+| on call schedule template excel |  | /templates/on-call-schedule/ | https://www.bing.com/osjson.aspx?query=on%20call%20schedule%20template%20excel |
+| punch list template excel |  | /templates/punch-list/ | https://www.bing.com/osjson.aspx?query=punch%20list%20template%20excel |
+| house renovation budget template excel |  | /templates/renovation-budget/ | https://www.bing.com/osjson.aspx?query=home%20renovation%20budget%20excel |
+| phone list template excel |  | /templates/phone-list/ | https://www.bing.com/osjson.aspx?query=phone%20list%20template%20excel |
 
 ## Kept for the endless list
 
