@@ -72,8 +72,10 @@ class ShortRobotDayTests(unittest.TestCase):
         self.assertEqual(self.report["owner_error_lines"], [])
 
     def test_only_fake_hosts_were_reached(self):
-        # the trend feeds are refused by the sandbox and listed; nothing else may try to leave
-        allowed = {"github.blog", "huggingface.co", "news.ycombinator.com", "techcrunch.com", "www.producthunt.com"}
+        # the trend feeds are refused by the sandbox and listed; /partners asks our own website which free pages are there
+        # (U5); nothing else may try to leave
+        allowed = {"github.blog", "huggingface.co", "news.ycombinator.com", "techcrunch.com", "www.producthunt.com",
+                   "raj533125raj.github.io"}
         self.assertLessEqual(set(self.report["blocked_hosts"]), allowed)
 
     def test_the_day_really_happened(self):

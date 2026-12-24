@@ -6,6 +6,7 @@ import datetime as dt
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -85,6 +86,47 @@ class OwnNames(unittest.TestCase):
             with self.subTest(own):
                 self.assertEqual(listing_truth.true_title(facts), title)
                 self.assertFalse([t for t in listing_truth.candidates(facts) if 'notion' in t.lower()])
+
+    def test_every_recipe_has_a_name_for_every_group(self):
+        """Nine of ninety recipe names had no title at all ("Irregular Income Budget", "52-Week Savings Challenge", "Bookkeeping",
+        "Makers ..."): such a pack was built and then never listed. Who it is for stands at the end, once."""
+        import draft_writer
+        import proven_specs_p1
+        specs = {(s['kind'], s['job']): s for s in list(draft_writer.PROVEN) + proven_specs_p1._all_specs(draft_writer)}
+        self.assertGreater(len(specs), 40)
+        for spec in specs.values():
+            for angle in spec['angles']:
+                name = draft_writer.compose(spec, angle).splitlines()[0].split(': ', 1)[1]
+                stem = '-'.join(w for w in name.lower().replace(',', '').split() if w not in ('spreadsheet', 'template', 'planner'))
+                tabs = [m.group(1) for m in (re.match(r'Tab \d+ (.+?) \(', part) for part in spec['inside']) if m]
+                facts = book(stem, name, file_facts.buyer_words(name), tabs=['Start Here', 'Dashboard', *tabs])
+                if spec['kind'] in ('planner', 'dated_planner'):
+                    files = [f'{stem}-A4.pdf', f'{stem}-Letter.pdf', 'START-HERE.txt']
+                    facts.update(files=files, buyer_files=files, formats=['pdf', 'txt'], extra_formats=[], sheets={}, sheet_count=0, pages={files[0]: 30})
+                elif spec['kind'] == 'notion':
+                    files = [f'{stem}-workspace-import.zip', f'{stem}-import-guide-A4.pdf', 'START-HERE.txt']
+                    facts.update(files=files, buyer_files=files, formats=['zip', 'pdf'], extra_formats=['pdf'], sheets={}, sheet_count=0, measured={'workspace_pages': 6})
+                elif spec['kind'] == 'resume':
+                    continue
+                with self.subTest(name):
+                    title = listing_truth.true_title(facts)
+                    self.assertTrue(title, listing_truth.candidates(facts))
+                    self.assertEqual(listing_truth.front_group(title)[0], '')
+                    self.assertLessEqual(title.lower().count(angle[0].lower()), 1)
+
+    def test_who_it_is_for_is_read_from_the_front_of_a_name(self):
+        for name, group, title in (
+                ('Used Car Buyers Vehicle Binder Planner', 'Used Car Buyers', 'Vehicle Binder Planner for Used Car Buyers'),
+                ('Wedding Planners Wedding Budget Planner Spreadsheet', 'Wedding Planners', 'Wedding Budget Planner Spreadsheet'),
+                ('Raised Bed Gardeners Raised Bed Garden Planner', 'Raised Bed Gardeners', 'Raised Bed Garden Planner for Gardeners'),
+                ('Gig Workers Irregular Pay Budget Spreadsheet', 'Gig Workers', 'Irregular Pay Budget Spreadsheet for Gig Workers'),
+                ('Pet Care Log for Pet Owners', 'Pet Owners', 'Pet Care Log for Pet Owners'),
+                ('52-Week Savings Challenge Spreadsheet', '', '52-Week Savings Challenge Spreadsheet')):
+            with self.subTest(name):
+                self.assertEqual(file_facts.buyer_words(name), group)
+                self.assertEqual(listing_truth.natural_title(name), title)
+        self.assertEqual([file_facts._a(w) for w in ('used', 'unit', 'uninsured', 'hourly', 'income', '8-week', '52-week', 'user', 'one-page', 'habit')],
+                         ['a', 'a', 'an', 'an', 'an', 'an', 'a', 'a', 'a', 'a'])
 
     def test_a_name_the_files_do_not_back_is_not_used(self):
         facts = book('debt-snowball-tracker', 'Debt Payoff Tracker for Adults', 'Adults')      # the old live file of pack 12

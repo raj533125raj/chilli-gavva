@@ -9,6 +9,7 @@ topic_mismatch(text, facts)  topics the page talks about that the files are not 
                              resume files).
 check(title, description, facts, others)   every TB/TC/TD/TF problem of one listing, as short reasons.
 """
+import functools
 import html
 import re
 
@@ -26,6 +27,7 @@ KEYWORD_SWAPS = (
     # S1-C-1: the robot never writes "income" in a title (safety rule); a log of it is a log of payments received.
     ("income log", "Payments Received Log", r"\bincome\b"),
     ("income and", "Payments Received and", r"\bincome\b"),
+    ("income budget", "Pay Budget", r"\bincome\b"),      # "Irregular Income Budget" had no title at all and was never listed
 )
 FORMAT_WORD = {"xlsx": "Spreadsheet", "csv": "Spreadsheet", "pdf": "Printable PDF", "docx": "Word Template"}
 FOREIGN_TOPICS = {
@@ -49,8 +51,11 @@ FOREIGN_TOPICS = {
 
 def _title_case(text):
     small = {"and", "or", "for", "with", "of", "the", "a", "an", "in", "to", "by", "from"}
+    def up(word):       # "52-Week", "Follow-Up", "Room-by-Room"; "e-mail" keeps its one capital
+        first, *rest = word.split("-")
+        return "-".join([first[:1].upper() + first[1:]] + [p if p in small or len(first) < 2 else p[:1].upper() + p[1:] for p in rest])
     words = str(text).split()
-    return " ".join(w.lower() if (i and w.lower() in small) else (w[:1].upper() + w[1:]) for i, w in enumerate(words))
+    return " ".join(w.lower() if (i and w.lower() in small) else up(w) for i, w in enumerate(words))
 
 
 def _plain(value):
@@ -225,7 +230,8 @@ PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|wo
                            r"registers?|inventor(?:y|ies)|worksheets?|flashcards|cards|resumes?|cvs?|letters?|"
                            r"invoices?|receipts?|binders?|notebooks?|diar(?:y|ies)|guides?|toolkits?|routines?|"
                            r"charts?|monitors?|records?|signatures?|plans?|reports?|books?|workspaces?|"
-                           r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?|sets?|prints?)\b")
+                           r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?|sets?|prints?|"
+                           r"challenges?|bookkeeping|timesheets?|itinerar(?:y|ies)|estimates?|quotes?|timelines?|scorecards?)\b")
 SHARED_OPENINGS = {
     "scattered records make your next financial check harder than it needs to be.",
     "starting each job application from scattered documents takes extra effort.",
@@ -243,10 +249,12 @@ def natural_title(title):
     """The same words in the order a person writes them: "Writers Chapter Draft Planner" -> "Chapter Draft Planner for
     Writers"; a buyer that is named again later is dropped from the front. No word is added except "for"."""
     title = re.sub(r"\s+", " ", str(title or "")).strip()
-    front = re.match(FRONT_ORDER, title)
-    if not front:
+    buyer, rest = front_group(title)
+    if not buyer:
         return title
-    buyer, rest = front.group(1).strip(), front.group(2).strip()
+    said = {w.rstrip("s") for w in rest.lower().split()}
+    if len(buyer.split()) > 2 and all(w.lower().rstrip("s") in said for w in buyer.split()[:-1]):
+        buyer = buyer.split()[-1]           # "Raised Bed Gardeners Raised Bed Garden Planner": the words are said once
     stems = BUYER_STEMS.get(buyer.split()[-1].lower(), buyer.split()[-1].lower().rstrip("s"))
     if re.search(r"(?i)\b(?:" + stems + r")s?\b", rest):
         return rest
@@ -266,6 +274,28 @@ FRONT_ORDER = re.compile(r"(?i)^((?:(?:job|etsy|online|craft|pet|small business|
                          r"store|home|event|virtual|video|delivery|bird|dog|cat|small shop)\s+)?(?:" + _GROUPS + r"))\s+(.+)$")
 
 
+@functools.lru_cache(maxsize=1)
+def _recipe_groups():
+    """Who the robot's own recipes are for ("Used Car Buyers", "Flat Sharers"): a pack made from one starts with these words."""
+    try:
+        import draft_writer
+        import proven_specs_p1
+        specs = list(draft_writer.PROVEN) + proven_specs_p1._all_specs(draft_writer)
+    except (ImportError, AttributeError):
+        return ()
+    return tuple(sorted({angle[0] for spec in specs for angle in spec["angles"]}, key=lambda g: (-len(g), g)))
+
+
+def front_group(name):
+    """("Used Car Buyers", "Vehicle Binder Planner") when a name starts with who it is for, else ("", name)."""
+    name = " ".join(str(name or "").split())
+    for group in _recipe_groups():
+        if name.lower().startswith(group.lower() + " "):
+            return name[:len(group)], name[len(group):].strip()
+    front = FRONT_ORDER.match(name)
+    return (front.group(1).strip(), front.group(2).strip()) if front else ("", name)
+
+
 GENERIC_BUYERS = r"owners|applicants|sellers|seekers|makers|workers"
 _BUYER_ONE = (r"parent|freelancer|student|teacher|creator|couple|homeowner|renter|senior|nurse|coach|entrepreneur|adult|"
               r"traveler|manager|musician|owner|seller|maker|artist|designer|writer|seeker|worker|consultant|photographer|"
@@ -275,9 +305,9 @@ _BUYER_ONE = (r"parent|freelancer|student|teacher|creator|couple|homeowner|rente
 def _human_shape(title):
     """S1-C-1: a name a person would write: who it is for once and in the right number, what it is once, normal order."""
     reasons = []
-    front = FRONT_ORDER.match(title)
+    front = front_group(title)[0]
     if front:
-        reasons.append(f"title starts with a group as a label: {front.group(1)}")
+        reasons.append(f"title starts with a group as a label: {front}")
     vague = re.search(r"(?i)\bfor (" + GENERIC_BUYERS + r")\b", title) or re.match(r"(?i)(" + GENERIC_BUYERS + r")\b", title)
     if vague:
         reasons.append(f"title does not say which {vague.group(1).lower()}")
@@ -296,6 +326,8 @@ def _human_shape(title):
             reasons.append(f"title says the buyer twice: {tail}")
         elif len(tail.split()) == 2 and re.search(r"(?i)\b" + re.escape(tail[:-1] if last.endswith("s") else tail) + r"\b", head):
             reasons.append(f"title says the buyer twice: {tail}")      # "Event Planner Budget ... for Event Planners"
+        elif len(tail.split()) > 2 and all(re.search(r"(?i)\b" + re.escape(w.rstrip("s")) + r"s*\b", head) for w in tail.split()[:-1]):
+            reasons.append(f"title says the buyer twice: {tail}")      # "Small Business Bookkeeping ... for Small Business Owners"
     return reasons
 
 

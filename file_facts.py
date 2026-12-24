@@ -139,7 +139,13 @@ def _topic_words(name):
 
 
 def _a(word):
-    return "an" if str(word)[:1].lower() in "aeiou" else "a"
+    """"an" or "a" by the sound: "a used car log", "a unit list", "an hourly log", "an 8-week plan"."""
+    word = str(word).lower()
+    if re.match(r"hour|honest|honou?r|heir|8|11(?!\d)|18(?!\d)", word):
+        return "an"
+    if re.match(r"us(?:e|age|er|ual)|uni(?![nm])|euro|one\b|once\b|u[ks]\b", word):
+        return "a"
+    return "an" if word[:1] in "aeiou" else "a"
 
 
 def read(pack):
@@ -292,10 +298,14 @@ def depth_words(facts):
 
 
 def buyer_words(product_name, buyer_line=""):
-    """The pack's own buyer words: "... for Pet Owners" in the product name, else a short **Buyer:** line."""
+    """The pack's own buyer words: "... for Pet Owners" or a group in front of the product name, else a short **Buyer:** line."""
     match = re.search(r"\bfor\s+([A-Za-z][A-Za-z '&-]{2,40})$", str(product_name or "").strip())
     if match and len(match.group(1).split()) <= 4:
         return match.group(1).strip()
+    import listing_truth
+    front = listing_truth.front_group(product_name)[0]      # "Used Car Buyers Vehicle Binder Planner"
+    if front:
+        return front
     line = re.split(r"[.;(]", str(buyer_line or ""))[0].strip()
     return line if line and len(line.split()) <= 4 else ""
 
