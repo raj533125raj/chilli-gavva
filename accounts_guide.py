@@ -81,7 +81,7 @@ def _steps(key):
             s('Getting Paid teravandi → Add a bank account nokkandi.\nPeru bank passbook lo unnatte undali, lekapothe payment tirigi potundi.', 5, link='https://kdp.amazon.com/account', taps=('Your Account', 'Getting Paid', 'Add a bank account')),
             s('Tax Information → Complete Tax Profile nokkandi. Nijam ga unnade rayandi.\nDoubt unte aapi, mee tax person ni adagandi; nenu tax salaha ivvanu.', 8, link='https://kdp.amazon.com/account',
               taps=('Your Account', 'Tax Information', 'Complete Tax Profile')),
-            s('Your Account lo moodu bhagalu "complete" ani unnaya chudandi.\nBank check ki konni rojulu pattochu; adi tappu kaadu.', 2, link='https://kdp.amazon.com/account')]
+            s('Your Account lo moodu bhagalu "complete" ani unnaya chudandi.\nBank check ki konni rojulu pattochu; adi tappu kaadu.', 2, link='https://kdp.amazon.com/account', taps=('Your Account', 'Complete'))]
     if key == 'contra':
         return [
             s('contra.com teravandi → Sign up → freelancer (independent) enchukondi.\nGmail tho login cheyochu.', 3, link='https://contra.com', taps=('Sign up', "I'm a freelancer")),
@@ -92,7 +92,7 @@ def _steps(key):
               nxt='/link rasi, pakkana aa address paste chesi pampandi.')]
     if key == 'youtube':
         return [
-            s('youtube.com teravandi, mee Gmail tho login ayyara chudandi.', 1, link='https://www.youtube.com'),
+            s('youtube.com teravandi, mee Gmail tho login ayyara chudandi.', 1, link='https://www.youtube.com', taps=('Sign in',)),
             s('youtube.com/channel_switcher teravandi → Create a channel nokkandi.\nIlaa chesthe mee sontha Gmail peru kanipinchadu.', 2, copy=SHOP, link='https://www.youtube.com/channel_switcher', taps=('Create a channel', 'Name', 'Create channel')),
             s('YouTube Studio → Customization → Description lo paina text paste cheyandi → Publish.', 3, copy=ABOUT, link='https://studio.youtube.com', taps=('Customization', 'Description', 'Publish')),
             s('Studio → Settings → Channel → Feature eligibility → Verify phone number.\nCode ni YouTube lo matrame rayandi.', 3, link='https://studio.youtube.com', taps=('Settings', 'Channel', 'Feature eligibility', 'Verify phone number'))]
