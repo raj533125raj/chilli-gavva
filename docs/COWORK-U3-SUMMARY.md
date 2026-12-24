@@ -25,3 +25,9 @@ The test site has 6 packs with empty covers. The pictures of the real packs are 
 | Free tools page with every picture | - | 1176 KB, pictures load while scrolling; first view 22 KB |
 | January kit, first view | - | 106 KB |
 | Calendar page 2027, first view | - | 122 KB |
+
+## Tests (U3-Z-1)
+
+59 test modules that touch the changed files, and the three guards. Four tests fail, and all four failed before U3 too (checked on commit a4e7c152):
+three because of one sentence in `tg_golive.py` line 36 (the lead's file), one in `test_s1_fgh_site` (articles question).
+Not run because they were red before: `test_workflow_scripts_run`, `test_cxlg_rehearsal`. The full suite was not run.

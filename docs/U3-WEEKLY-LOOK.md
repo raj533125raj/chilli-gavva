@@ -12,4 +12,4 @@ Cut off your name and e-mail address first. New pages need some weeks: before th
 If a menu has another name, send a picture of the whole page. Names of the menus: from memory, not checked in the owner's accounts.
 
 What the robot reports itself, once a week in the evening card: pages online, pins in the feeds, and sales that came from a free page.
-It has no visits and no Gumroad clicks: our site has no tracker and Gumroad's API gives no click numbers. It writes "data ledu" there.
+It has no visits and no Gumroad clicks: our site has no tracker and Gumroad's API gives no click numbers. That is why the line does not show them; sales it cannot see are "data ledu".

@@ -3,8 +3,7 @@ page carries utm_medium=tool|printable|guide|topic and utm_campaign=<page>, and 
 sale. Gumroad's API has no visit counts, and our site has no tracker, so visits without a sale are not known here.
 
   rows(db, now)             {(medium, page): sales} of the last 7 days
-  reach(db)                 pages online and pins in the feeds (U3-K)
-  weekly_line(db, now)      all of it in one line, 'data ledu' when there is no number
+  weekly_line(db, now)      pages online, pins in the feeds and these sales in one line, 'data ledu' when there is no number
   evening_line(db, now)     the same line at most once in 7 days; mark_reported(db, now) after it was sent
 """
 import datetime as dt
@@ -58,25 +57,19 @@ def rows(db_path=None, now=None, days=DAYS):
     return dict(out)
 
 
-def reach(db_path=None):
-    """What is online by the robot's own last site build: pages and pins. Views of the pages are not known here."""
+def weekly_line(db_path=None, now=None):
+    """Short on purpose: a longer line pushes the other weekly lines out of the evening card. Views and Gumroad clicks are not known
+    (docs/U3-WEEKLY-LOOK.md), so they are not in it."""
     import gumroad_autolist as auto
     import pin_factory
     import site_finish
     pages = len(auto.get(site_finish.DATES_KEY, {}, db_path) or {})
     pins = int(pin_factory.status(db_path).get('released') or 0)
-    return (f'Site {pages} pages' if pages else 'Site pages: data ledu') + (f', Pinterest feeds lo {pins} pins. ' if pins else ', Pinterest pins: data ledu. ')
-
-
-def weekly_line(db_path=None, now=None):
-    return reach(db_path) + sales_line(db_path, now) + '. Gumroad clicks: data ledu'      # its API gives no clicks
-
-
-def sales_line(db_path=None, now=None):
     found = sorted(rows(db_path, now).items(), key=lambda r: (-r[1], r[0]))
-    if not found:
-        return 'Free pages nunchi sales (7 rojulu): data ledu'
-    return 'Free pages nunchi sales (7 rojulu): ' + ', '.join(f'{page} {NAMES[medium]} {n}' for (medium, page), n in found[:3])
+    if not (pages or pins or found):
+        return 'Site pages, pins, site sales: data ledu'
+    sales = ', '.join(f'{page} {NAMES[medium]} {n}' for (medium, page), n in found[:3]) or 'data ledu'
+    return f"Site {pages or '?'} pages, {pins or '?'} pins; site sales: {sales}"
 
 
 def evening_line(db_path=None, now=None):

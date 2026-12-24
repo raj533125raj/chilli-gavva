@@ -26,7 +26,7 @@ class Visits(unittest.TestCase):
             sale_sources.record(conn, f's{number}', number, dict({'url_params': tags} if nested else tags, price=500, **more))
 
     def test_no_number_says_so(self):
-        self.assertEqual(site_visits.sales_line(self.db, NOW), 'Free pages nunchi sales (7 rojulu): data ledu')
+        self.assertEqual(site_visits.weekly_line(self.db, NOW), 'Site pages, pins, site sales: data ledu')
 
     def test_only_real_recent_sales_of_free_pages_count(self):
         self.sale(1, 'tool', 'debt-payoff-calculator')
@@ -38,18 +38,16 @@ class Visits(unittest.TestCase):
         self.sale(7, 'tool', 'test-sale', test=True)
         self.sale(8, 'tool', 'bad name <b>')
         self.assertEqual(site_visits.rows(self.db, NOW), {('tool', 'debt-payoff-calculator'): 2, ('printable', 'habit-grid'): 1})
-        self.assertEqual(site_visits.sales_line(self.db, NOW),
-                         'Free pages nunchi sales (7 rojulu): debt-payoff-calculator tool 2, habit-grid printable 1')
+        self.assertEqual(site_visits.weekly_line(self.db, NOW),
+                         'Site ? pages, ? pins; site sales: debt-payoff-calculator tool 2, habit-grid printable 1')
 
     def test_reach_uses_only_saved_numbers(self):
         import gumroad_autolist as auto
         import pin_factory
         import site_finish
-        self.assertEqual(site_visits.weekly_line(self.db, NOW),
-                         'Site pages: data ledu, Pinterest pins: data ledu. Free pages nunchi sales (7 rojulu): data ledu. Gumroad clicks: data ledu')
         auto.put(site_finish.DATES_KEY, {'a': ['x', '2026-12-24'], 'b': ['y', '2026-12-24']}, self.db)
         auto.put(pin_factory.PAGES_KEY, {'released': 30}, self.db)
-        self.assertTrue(site_visits.weekly_line(self.db, NOW).startswith('Site 2 pages, Pinterest feeds lo 30 pins. '))
+        self.assertEqual(site_visits.weekly_line(self.db, NOW), 'Site 2 pages, 30 pins; site sales: data ledu')
 
     def test_every_shop_link_of_a_free_page_has_its_tag(self):
         import re
