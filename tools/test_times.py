@@ -163,7 +163,7 @@ def read_notes(path):
             'slow_tests': [[seconds, name.split('.', 2)[-1]] for seconds, name in sorted(tests, reverse=True)[:8]]}
 
 
-def measure(name, home, limit=LIMIT, root=ROOT):
+def measure(name, home, limit=LIMIT, root=ROOT, packs=None):
     work = Path(tempfile.mkdtemp(prefix='times_', dir=home))
     try:
         (work / 'watch').mkdir()
@@ -177,6 +177,8 @@ def measure(name, home, limit=LIMIT, root=ROOT):
                'LANG': 'C.UTF-8', 'TMPDIR': os.path.realpath(work / 'tmp'), 'PYTHONDONTWRITEBYTECODE': '1',
                'PYTHONPATH': os.pathsep.join([str(work / 'watch'), str(root), str(Path(root) / 'tests')]),
                'V6_TIMES_FILE': str(notes), 'V6_TIMES_HEAVY': json.dumps(HEAVY)}
+        if packs:   # as in a real test run: one folder of finished packs for all files
+            env['CHILLI_TEST_CACHE'] = str(Path(packs).resolve())
         cpu, began = child_cpu(), time.monotonic()
         try:
             done = subprocess.run([sys.executable, '-m', 'unittest', name], cwd=root, env=env, text=True, errors='replace',
@@ -266,6 +268,7 @@ def main(argv=None):
     parser.add_argument('--again', action='store_true')
     parser.add_argument('--table')
     parser.add_argument('--home', default=None)
+    parser.add_argument('--packs', default=None, help='shared folder of finished packs, as tools/run_tests_chunked.py gives it')
     args = parser.parse_args(argv)
     rows = load(args.out)
     if args.table:
@@ -277,7 +280,7 @@ def main(argv=None):
     todo.sort(key=lambda name: -known.get(name, 0))
     for number, name in enumerate(todo, 1):
         rows = load(args.out)
-        rows[name] = row = measure(name, args.home)
+        rows[name] = row = measure(name, args.home, packs=args.packs)
         save(args.out, rows)
         print(f"{number}/{len(todo)} {name} cpu {row['cpu']} clock {row['seconds']} code {row['code']} products {row['products']}", flush=True)
     return 0

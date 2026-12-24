@@ -5,6 +5,7 @@ from pathlib import Path
 import time
 import types
 import unittest
+import test_cache  # a pack another test already built is only copied
 from unittest.mock import patch
 import checker
 import council_learning
@@ -36,7 +37,7 @@ class NovemberThroughput(unittest.TestCase):
         aids=[fixture.approved(checker.format_review(90,[]),niche=niches[i] if i<2 else niches[2]) for i in range(58)]
         with patch.object(builder,'PRODUCTS_DIR',str(products)):
             for i,aid in enumerate(aids[:21]):
-                folder=builder.build_product(spec_for(kinds[i]) if i<2 else builder.parse_spec(fixtures.fake_spec(''),niches[2])[0],aid,out_dir=str(products))
+                folder=test_cache.build_product(spec_for(kinds[i]) if i<2 else builder.parse_spec(fixtures.fake_spec(''),niches[2])[0],aid,out_dir=str(products))
                 builder._record(db,aid,'built',folder)
                 if i<10:pipeline.prepare_upload(folder,str(products))
             with builder.connect(db) as conn:

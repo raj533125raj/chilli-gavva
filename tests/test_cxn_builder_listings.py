@@ -1,6 +1,7 @@
 """Actual builder and upload outputs must satisfy the buyer listing gate."""
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 from pathlib import Path
 
 import listing_lint
@@ -16,7 +17,7 @@ class BuilderListingTests(unittest.TestCase):
             root = Path(tmp)
             for index, kind in enumerate(sell_proof.FORMAT_ORDER, 100):
                 with self.subTest(kind=kind):
-                    name = product_builder.build_product(sell_proof.spec_for(kind), index, out_dir=str(root))
+                    name = test_cache.build_product(sell_proof.spec_for(kind), index, out_dir=str(root))
                     source = root / name
                     result = product_builder.truth_check_folder(index, name, db_path=str(root / "proof.db"),
                         out_dir=str(root), notify_fn=lambda text: True)

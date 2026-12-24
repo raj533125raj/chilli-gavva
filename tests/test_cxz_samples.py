@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -28,7 +29,7 @@ class SampleTests(unittest.TestCase):
             for kind in sell_proof.FORMAT_ORDER:
                 aid=guardrails.request_approval('public_draft','Draft: '+kind,'Product',db_path=db)
                 guardrails.decide(aid,True,db_path=db)
-                folder=pb.build_product(sell_proof.spec_for(kind),aid,str(products))
+                folder=test_cache.build_product(sell_proof.spec_for(kind),aid,str(products))
                 pb._record(db,aid,'built',folder)
                 truth=pb.truth_check_folder(aid,folder,db,str(products),lambda text:True)
                 self.assertEqual(truth['verdict'],'ready',truth)
@@ -63,7 +64,7 @@ class SampleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             products=Path(temp)/'products';db=str(Path(temp)/'test.db')
             aid=guardrails.request_approval('public_draft','Draft: Focus Planner','PDF',db_path=db);guardrails.decide(aid,True,db_path=db)
-            name=pb.build_product(sell_proof.spec_for('planner'),aid,str(products));pb._record(db,aid,'built',name)
+            name=test_cache.build_product(sell_proof.spec_for('planner'),aid,str(products));pb._record(db,aid,'built',name)
             pb.truth_check_folder(aid,name,db,str(products),lambda text:True)
             with selltest._connect(db) as conn:
                 conn.execute('INSERT INTO sell_test VALUES(1,?)',('2026-11-23',))

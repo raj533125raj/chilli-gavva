@@ -2,6 +2,7 @@ import datetime as dt
 import os
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 from pathlib import Path
 from unittest import mock
 import zipfile
@@ -28,7 +29,7 @@ class AllFormatBuyerTests(unittest.TestCase):
             guardrails.connect(db).close()
             for aid,kind in enumerate(sell_proof.FORMAT_ORDER,1):
                 with self.subTest(kind=kind):
-                    name=product_builder.build_product(sell_proof.spec_for(kind),aid,str(products))
+                    name=test_cache.build_product(sell_proof.spec_for(kind),aid,str(products))
                     pack=upload_pack.make(products/name,products/'upload')
                     original=(pack/'product.zip').read_bytes();old=(pack/'listing.txt').read_text()
                     row=buyer.prepare(pack,kind,aid,db,products)
@@ -56,7 +57,7 @@ class AllFormatBuyerTests(unittest.TestCase):
             root=Path(temp);products=root/'products';db=str(root/'queue.db');guardrails.connect(db).close()
             for aid,kind,name,audience in [(1,'sheets','Invoice Tracker','freelancers'),(2,'notion','Student Workspace','students')]:
                 spec=sell_proof.spec_for(kind);spec['name']=name;spec['listing']['buyer']=audience
-                folder=product_builder.build_product(spec,aid,str(products))
+                folder=test_cache.build_product(spec,aid,str(products))
                 pack=upload_pack.make(products/folder,products/'upload')
                 row=buyer.prepare(pack,kind,aid,db,products)
                 title=__import__('listing_fields').parse_fields(Path(row['listing']).read_text())['title']
@@ -74,7 +75,7 @@ class AllFormatBuyerTests(unittest.TestCase):
             root=Path(temp);products=root/'products';db=str(root/'queue.db');chat=int('1234' '5678')
             aid=guardrails.request_approval('public_draft','Draft: [ADHD Planners Agent] Focus Planner','Printable planner',db_path=db)
             guardrails.decide(aid,True,db)
-            name=product_builder.build_product(sell_proof.spec_for('planner'),aid,str(products))
+            name=test_cache.build_product(sell_proof.spec_for('planner'),aid,str(products))
             pack=upload_pack.make(products/name,products/'upload')
             with selltest._connect(db) as conn:
                 conn.execute("INSERT INTO sell_test VALUES(1,'2026-11-24')")

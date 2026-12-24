@@ -35,7 +35,8 @@ def _build_one(task):
     import product_builder as pb
     import sell_proof
     import store_kits
-    folder = pb.build_product(sell_proof.spec_for(kind), index, out_dir=str(products))
+    import test_cache
+    folder = test_cache.build_product(sell_proof.spec_for(kind), index, out_dir=str(products))
     report = pb.truth_check_folder(
         index, folder, db_path=build_db, out_dir=str(products),
         notify_fn=lambda _text: False,

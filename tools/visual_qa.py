@@ -171,7 +171,8 @@ def check_pack(folder,out,kind):
     return {'format':kind,'pdf_pages':len(pages),'previews':len(previews),'flags':flags,'pages':pages,'folder':str(folder)}
 
 
-def audit(out,kinds=None):
+def audit(out,kinds=None,build=None):
+    """build: another way to get a pack, for tests that may copy one that is already built."""
     import product_builder
     from tools import sell_proof
     out=Path(out).resolve()
@@ -180,7 +181,7 @@ def audit(out,kinds=None):
     rows=[]
     for index,kind in enumerate(kinds or sell_proof.FORMAT_ORDER,1):
         products=out/'products'/kind
-        name=product_builder.build_product(sell_proof.spec_for(kind),index,out_dir=str(products))
+        name=(build or product_builder.build_product)(sell_proof.spec_for(kind),index,out_dir=str(products))
         row=check_pack(products/name,out/'renders'/kind,kind)
         rows.append(row)
         print(f"{kind} | {row['pdf_pages']} pages | {row['previews']} previews | {len(row['flags'])} flags",flush=True)

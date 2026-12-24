@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -32,7 +33,7 @@ def staged(kind, tmp, approval_id=5):
     """Build `kind` and run the real truth_check_folder (which makes the upload pack)."""
     products = Path(tmp) / "products"
     products.mkdir(parents=True, exist_ok=True)
-    folder = pb.build_product(sell_proof.spec_for(kind), approval_id, out_dir=str(products))
+    folder = test_cache.build_product(sell_proof.spec_for(kind), approval_id, out_dir=str(products))
     result = pb.truth_check_folder(approval_id, folder, db_path=str(Path(tmp) / "t.db"), out_dir=str(products),
                                    notify_fn=lambda text: True)
     return products / folder, products / "upload" / folder, result
@@ -133,7 +134,7 @@ class NotionGuideTests(unittest.TestCase):
     def test_guide_has_a_page_per_notion_page_and_database(self):
         import truth_check
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp) / pb.build_product(sell_proof.spec_for("notion"), 3, out_dir=tmp)
+            folder = Path(tmp) / test_cache.build_product(sell_proof.spec_for("notion"), 3, out_dir=tmp)
             pages = truth_check._pdf_pages(str(folder / "client-crm-import-guide-A4.pdf"))
             # T2-F: cover, contents, 3 setup pages, 4 text pages, a help page and an example page for each of the 4 tables
             self.assertEqual(len(pages), 2 + 3 + 4 + 4 + 4)

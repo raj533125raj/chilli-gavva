@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 from unittest.mock import patch
 import guardrails
 import mockups
@@ -27,7 +28,7 @@ class ReadyPacksFixture(unittest.TestCase):
             with guardrails.connect(self.db) as conn:
                 conn.execute("INSERT INTO approvals(id,kind,title,payload,status) VALUES(?,'public_draft',?,?,'approved')",
                              (aid,'Draft: [Inside Agent] raw title (v4, llm)',json.dumps(spec)))
-            folder=pb.build_product(spec,aid,out_dir=str(self.products))
+            folder=test_cache.build_product(spec,aid,out_dir=str(self.products))
             pb._record(self.db,aid,'built',folder)
             result=pb.truth_check_folder(aid,folder,db_path=self.db,out_dir=str(self.products),notify_fn=lambda text:True)
             self.assertEqual(result['verdict'],'ready',result)
