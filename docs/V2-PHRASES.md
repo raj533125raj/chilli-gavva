@@ -253,6 +253,11 @@ No phrase below has a page on our site yet. The 85 guides, 20 tools and 12 print
 | excel min if greater than 0 |  | /spreadsheet-help/min-greater-than-0/ | https://www.bing.com/osjson.aspx?query=excel%20min%20if%20greater%20than%200 |
 | excel average if |  | /spreadsheet-help/average-if/ | https://www.bing.com/osjson.aspx?query=excel%20average%20if |
 | excel sum if cell contains text |  | /spreadsheet-help/sum-if-contains/ | https://www.bing.com/osjson.aspx?query=excel%20sum%20if%20cell%20contains%20text |
+| excel remove first character |  | /spreadsheet-help/remove-first-character/ | https://www.bing.com/osjson.aspx?query=excel%20remove%20first%20character |
+| excel remove last character |  | /spreadsheet-help/remove-last-character/ | https://www.bing.com/osjson.aspx?query=excel%20remove%20last%20character |
+| excel remove text after character |  | /spreadsheet-help/remove-text-after/ | https://www.bing.com/osjson.aspx?query=excel%20remove%20text%20after |
+| excel get last word in cell |  | /spreadsheet-help/last-word/ | https://www.bing.com/osjson.aspx?query=excel%20last%20word%20in%20cell |
+| excel join cells with comma |  | /spreadsheet-help/join-with-comma/ | https://www.bing.com/osjson.aspx?query=excel%20join%20cells%20with%20comma |
 
 ## Kept for the endless list
 

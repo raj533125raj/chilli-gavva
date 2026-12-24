@@ -10044,6 +10044,30 @@
   "least": 48
  },
  {
+  "id": "ans-remove-first-character-1",
+  "page": "spreadsheet-help/remove-first-character",
+  "board": "small-business",
+  "season": false,
+  "headline": "Remove the First Characters of a Cell",
+  "title": "Remove the First Characters of a Cell: short spreadsheet answer",
+  "description": "Use =MID(A2,2,100) to drop one character, =MID(A2,4,100) to drop three. The first number says where the text you want to keep begins. Count how many characters must go, and add 1. The page has a small table and a sample file to download.",
+  "bytes": 86687,
+  "mark": "ee2344e7dc7f",
+  "least": 44
+ },
+ {
+  "id": "ans-remove-first-character-2",
+  "page": "spreadsheet-help/remove-first-character",
+  "board": "small-business",
+  "season": false,
+  "headline": "If you cannot count with the result",
+  "title": "Remove the First Characters of a Cell, step by step in a spreadsheet",
+  "description": "Count how many characters must go, and add 1. Type the formula and pull it down. To keep only the result, copy the column and paste it as values. If you cannot count with the result: MID always gives text. Put VALUE around it, or write =MID(A2,2,100)*1. Free answer with a sample file.",
+  "bytes": 88372,
+  "mark": "d4d25c6c785f",
+  "least": 44
+ },
+ {
   "id": "ans-hash-signs-1",
   "page": "spreadsheet-help/hash-signs",
   "board": "budget",
@@ -10164,6 +10188,30 @@
   "least": 44
  },
  {
+  "id": "ans-remove-last-character-1",
+  "page": "spreadsheet-help/remove-last-character",
+  "board": "small-business",
+  "season": false,
+  "headline": "Remove the Last Characters of a Cell",
+  "title": "Remove the Last Characters of a Cell: short spreadsheet answer",
+  "description": "Use =LEFT(A2,LEN(A2)-1). For the last three characters write -3. LEN counts the letters, LEFT keeps all but the last ones. Decide how many characters must go. The page has a small table and a sample file to download.",
+  "bytes": 86165,
+  "mark": "a95b803b53ea",
+  "least": 44
+ },
+ {
+  "id": "ans-remove-last-character-2",
+  "page": "spreadsheet-help/remove-last-character",
+  "board": "small-business",
+  "season": false,
+  "headline": "Decide how many characters must go",
+  "title": "Remove the Last Characters of a Cell, step by step in a spreadsheet",
+  "description": "Decide how many characters must go. Type the formula with this number at the end. Only some cells end with a comma? Use =IF(RIGHT(A2,1)=\",\",LEFT(A2,LEN(A2)-1),A2). If you see #VALUE!: The cell is empty or shorter than the number you take away. Test it first: =IF(LEN(A2)<3,A2,LEFT(A2,LEN(A2)-3)). Free answer with a sample file.",
+  "bytes": 89847,
+  "mark": "db89367ae06a",
+  "least": 44
+ },
+ {
   "id": "ans-week-number-1",
   "page": "spreadsheet-help/week-number",
   "board": "study-habits",
@@ -10258,6 +10306,30 @@
   "bytes": 83023,
   "mark": "5f4719d96e88",
   "least": 44
+ },
+ {
+  "id": "ans-remove-text-after-1",
+  "page": "spreadsheet-help/remove-text-after",
+  "board": "small-business",
+  "season": false,
+  "headline": "Remove Everything After a Character",
+  "title": "Remove Everything After a Character: short spreadsheet answer",
+  "description": "Use =LEFT(A2,FIND(\"(\",A2)-1). It keeps what stands before the bracket. Put the sign you are looking for between the quotes. Choose the sign after which everything must go. The page has a small table and a sample file to download.",
+  "bytes": 88323,
+  "mark": "b1ae8f07df23",
+  "least": 44
+ },
+ {
+  "id": "ans-remove-text-after-2",
+  "page": "spreadsheet-help/remove-text-after",
+  "board": "small-business",
+  "season": false,
+  "headline": "Choose the sign after which everything must go",
+  "title": "Remove Everything After a Character, step by step in a spreadsheet",
+  "description": "Choose the sign after which everything must go. Type the formula. TRIM takes away the space that is left at the end. If the sign is missing in some cells, use the second formula. If you see #VALUE!: The sign does not stand in this cell. The second formula adds one at the end, so that FIND always finds it. Free answer with a sample file.",
+  "bytes": 86532,
+  "mark": "ed8c681c2f42",
+  "least": 48
  },
  {
   "id": "ans-months-between-dates-1",
@@ -10356,6 +10428,30 @@
   "least": 44
  },
  {
+  "id": "ans-last-word-1",
+  "page": "spreadsheet-help/last-word",
+  "board": "small-business",
+  "season": false,
+  "headline": "Get the Last Word of a Cell",
+  "title": "Get the Last Word of a Cell: short spreadsheet answer",
+  "description": "Use =TRIM(RIGHT(SUBSTITUTE(A2,\" \",REPT(\" \",50)),50)). It works for two words and for five, for names and for places. Every space becomes 50 spaces. The last 50 characters then hold only the last word, and TRIM removes the rest. Copy the formula. The 50 must be larger than your longest word. The page has a small table and a sample file to download.",
+  "bytes": 89995,
+  "mark": "444371a38edc",
+  "least": 48
+ },
+ {
+  "id": "ans-last-word-2",
+  "page": "spreadsheet-help/last-word",
+  "board": "small-business",
+  "season": false,
+  "headline": "If the cell stays empty",
+  "title": "Get the Last Word of a Cell, step by step in a spreadsheet",
+  "description": "Copy the formula. The 50 must be larger than your longest word. Pull it down. For the first word use =LEFT(A2,FIND(\" \",A2&\" \")-1). If the cell stays empty: There is a space at the end of the text. Put TRIM around A2 inside the formula. Free answer with a sample file.",
+  "bytes": 89209,
+  "mark": "871160157596",
+  "least": 44
+ },
+ {
   "id": "ans-birthdays-this-month-1",
   "page": "spreadsheet-help/birthdays-this-month",
   "board": "study-habits",
@@ -10426,6 +10522,30 @@
   "bytes": 91952,
   "mark": "3d5e7f3f219a",
   "least": 44
+ },
+ {
+  "id": "ans-join-with-comma-1",
+  "page": "spreadsheet-help/join-with-comma",
+  "board": "small-business",
+  "season": false,
+  "headline": "Join Cells With a Comma",
+  "title": "Join Cells With a Comma: short spreadsheet answer",
+  "description": "Use =TEXTJOIN(\", \",TRUE,A2:C2). TRUE leaves out empty cells. The first part is what stands between the words: a comma and a space. Type the sign you want between the words, in quotes. The page has a small table and a sample file to download.",
+  "bytes": 91255,
+  "mark": "01b9dcda2b7a",
+  "least": 44
+ },
+ {
+  "id": "ans-join-with-comma-2",
+  "page": "spreadsheet-help/join-with-comma",
+  "board": "small-business",
+  "season": false,
+  "headline": "Type the sign you want between the words, in quotes",
+  "title": "Join Cells With a Comma, step by step in a spreadsheet",
+  "description": "Type the sign you want between the words, in quotes. Write TRUE to skip empty cells. Mark the cells. A whole column works too, as in F2. There you join by hand: =A2&\", \"&B2&\", \"&C2. Free answer with a sample file.",
+  "bytes": 86196,
+  "mark": "c957020ca805",
+  "least": 48
  },
  {
   "id": "ans-count-dates-in-a-month-1",

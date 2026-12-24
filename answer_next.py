@@ -62,3 +62,34 @@ A('sum-if-contains', 'sums', 'Sum if a Cell Contains Text', 'Put stars around th
   ('If the sum is too high', '“Teapot” contains “tea” as well. Take a second rule away: minus SUMIF with "*teapot*".'), 'Google Sheets works the same. LibreOffice needs “Enable wildcards in formulas” (Options, Calc, Calculate); for Excel files it is on.',
   right=((('Question', 't'), ('Sum', 'n')), [('Contains tea', ('=SUMIF(A2:A6,"*tea*",B2:B6)', 45, 'n')), ('Without the pot', ('=SUMIF(A2:A6,"*tea*",B2:B6)-SUMIF(A2:A6,"*teapot*",B2:B6)', 20, 'n')), ('Begins with tea', ('=SUMIF(A2:A6,"tea*",B2:B6)', 33, 'n'))]),
   say='Capital and small letters make no difference here.', sheet='expense-report', phrase='excel sum if cell contains text')
+# ---- list 15
+A('remove-first-character', 'text', 'Remove the First Characters of a Cell', 'Use =MID(A2,2,100) to drop one character, =MID(A2,4,100) to drop three.', 'The first number says where the text you want to keep begins.',
+  'B2 C2', (('Code', 't'), ('Without the first', 't', '=MID(A{r},2,100)'), ('Without the first 3', 't', '=MID(A{r},4,100)')),
+  [('#1042', '1042', '42'), ('X-7718', '-7718', '718'), ('No. 55', 'o. 55', ' 55')],
+  ('Count how many characters must go, and add 1.', 'Type the formula and pull it down.', 'To keep only the result, copy the column and paste it as values.'),
+  ('If you cannot count with the result', 'MID always gives text. Put VALUE around it, or write =MID(A2,2,100)*1.'), 'Same in all three. The 100 only has to be larger than your longest text.',
+  sheet='inventory-list', phrase='excel remove first character')
+A('remove-last-character', 'text', 'Remove the Last Characters of a Cell', 'Use =LEFT(A2,LEN(A2)-1). For the last three characters write -3.', 'LEN counts the letters, LEFT keeps all but the last ones.',
+  'B2 C2', (('Text', 't'), ('Without the last', 't', '=LEFT(A{r},LEN(A{r})-1)'), ('Without 3', 't', '=LEFT(A{r},LEN(A{r})-3)')),
+  [('Oak shelf,', 'Oak shelf', 'Oak she'), ('1042 kg', '1042 k', '1042'), ('Lamp;', 'Lamp', 'La')],
+  ('Decide how many characters must go.', 'Type the formula with this number at the end.', 'Only some cells end with a comma? Use =IF(RIGHT(A2,1)=",",LEFT(A2,LEN(A2)-1),A2).'),
+  ('If you see #VALUE!', 'The cell is empty or shorter than the number you take away. Test it first: =IF(LEN(A2)<3,A2,LEFT(A2,LEN(A2)-3)).'), 'No difference between the programs.',
+  sheet='client-list', phrase='excel remove last character')
+A('remove-text-after', 'text', 'Remove Everything After a Character', 'Use =LEFT(A2,FIND("(",A2)-1). It keeps what stands before the bracket.', 'Put the sign you are looking for between the quotes.',
+  'B2 C2', (('Text', 't'), ('Before the bracket', 't', '=TRIM(LEFT(A{r},FIND("(",A{r})-1))'), ('Never an error', 't', '=TRIM(LEFT(A{r},FIND("(",A{r}&"(")-1))')),
+  [('Oak shelf (60 cm)', 'Oak shelf', 'Oak shelf'), ('Lamp (white)', 'Lamp', 'Lamp'), ('Paint', '#VALUE!', 'Paint')],
+  ('Choose the sign after which everything must go.', 'Type the formula. TRIM takes away the space that is left at the end.', 'If the sign is missing in some cells, use the second formula.'),
+  ('If you see #VALUE!', 'The sign does not stand in this cell. The second formula adds one at the end, so that FIND always finds it.'), 'Same in all three. New versions of Excel also have =TEXTBEFORE(A2,"(").',
+  sheet='price-list', phrase='excel remove text after character')
+A('last-word', 'text', 'Get the Last Word of a Cell', 'Use =TRIM(RIGHT(SUBSTITUTE(A2," ",REPT(" ",50)),50)).', 'It works for two words and for five, for names and for places.',
+  'B2 C2', (('Text', 't'), ('Last word', 't', '=TRIM(RIGHT(SUBSTITUTE(A{r}," ",REPT(" ",50)),50))'), ('All but the last', 't', '=TRIM(LEFT(A{r},LEN(A{r})-LEN(TRIM(RIGHT(SUBSTITUTE(A{r}," ",REPT(" ",50)),50)))))')),
+  [('Rosa Field', 'Field', 'Rosa'), ('Anna Maria Stone', 'Stone', 'Anna Maria'), ('Harbor Lane Coffee House', 'House', 'Harbor Lane Coffee')],
+  ('Copy the formula. The 50 must be larger than your longest word.', 'Pull it down.', 'For the first word use =LEFT(A2,FIND(" ",A2&" ")-1).'),
+  ('If the cell stays empty', 'There is a space at the end of the text. Put TRIM around A2 inside the formula.'), 'Works in all three. New Excel versions also know =TEXTAFTER(A2," ",-1).',
+  say='Every space becomes 50 spaces. The last 50 characters then hold only the last word, and TRIM removes the rest.', sheet='guest-list', phrase='excel get last word in cell')
+A('join-with-comma', 'text', 'Join Cells With a Comma', 'Use =TEXTJOIN(", ",TRUE,A2:C2). TRUE leaves out empty cells.', 'The first part is what stands between the words: a comma and a space.',
+  'D2 F2', (('One', 't'), ('Two', 't'), ('Three', 't'), ('Together', 't', '=TEXTJOIN(", ",TRUE,A{r}:C{r})')),
+  [('Tea', 'Milk', 'Bread', 'Tea, Milk, Bread'), ('Apples', None, 'Pears', 'Apples, Pears'), ('Rice', None, None, 'Rice')],
+  ('Type the sign you want between the words, in quotes.', 'Write TRUE to skip empty cells.', 'Mark the cells. A whole column works too, as in F2.'),
+  ('If you see #NAME?', 'Your Excel is older than 2019. There you join by hand: =A2&", "&B2&", "&C2.'), 'LibreOffice (5.2 or newer) and Google Sheets have TEXTJOIN as well.',
+  right=((('First column', 't'),), [(('=TEXTJOIN(", ",TRUE,A2:A4)', 'Tea, Apples, Rice', 't'),)]), sheet='grocery-list', phrase='excel join cells with comma')
