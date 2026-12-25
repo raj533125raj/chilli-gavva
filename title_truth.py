@@ -61,7 +61,11 @@ def _source(pack):
 
 def product_name(pack):
     """The name the builder gave the product (README.md / listing.md first heading), or ''."""
-    pack = Path(pack)
+    import title_safety
+    return title_safety.plain_marks(_written_name(Path(pack)))
+
+
+def _written_name(pack):
     for folder in dict.fromkeys((_source(pack), pack)):
         for name in ("README.md", "listing.md"):
             path = folder / name
@@ -89,7 +93,8 @@ def buyer_line(pack):
     if path.is_file() and not path.is_symlink():
         match = re.search(r"\*\*Buyer:\*\*\s*([^\n]+)", path.read_text(errors="replace"), re.I)
         if match:
-            return match.group(1)
+            import title_safety
+            return title_safety.plain_marks(match.group(1))
     return ""
 
 
@@ -107,6 +112,8 @@ def evidence(pack):
 
 
 def _core_from_name(name):
+    import listing_truth
+    name = listing_truth.front_group(name)[1] or name      # "Makers Inventory And Order Tracker": the group is not the product
     # The part before a dash / comma / "for" holds the product; "Sheets Subscription Tracker for Busy Parents".
     head = re.split(r"\s+[–—-]\s+|[,:(|]|\bfor\b", str(name or ""), maxsplit=1, flags=re.I)[0]
     # "Sinking Funds and Savings Goals Tracker": the first product named is the core ("Sinking Funds").
@@ -133,7 +140,10 @@ def _core_from_name(name):
 
 def core_nouns(pack):
     """The core noun phrase(s) every title must contain; [] when the pack holds no product name."""
+    import title_safety
     core = _core_from_name(product_name(pack))
+    # "Income Budget": the shop never writes "income" in a title, so asking for that word kept three good packs out for ever.
+    core = " ".join(word for word in core.split() if not title_safety.HYPE_RX.search(word))
     return [core] if core else []
 
 
@@ -172,6 +182,10 @@ _BUYER_QUALIFIED = re.compile(r"(?i)\b((?:small business|small shop|online|pet|s
 
 
 def buyer_for(pack, fallback=""):
+    import listing_truth
+    group = listing_truth.front_group(product_name(pack))[0]       # "Evening Learners Semester Assignment Planner" is not "for Adults"
+    if group:
+        return group
     for text in (product_name(pack), buyer_line(pack)):
         match = _BUYER_QUALIFIED.search(text or "")
         first = _BUYER_PREFERRED.search(text or "")

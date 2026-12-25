@@ -32,7 +32,9 @@ class SixPacks(ReadyPacksFixture):
                 self.assertEqual(top[0]['points'], next(r['points'] for r in result['scores'] if r['title'] == result['A']))
                 for title in (result['A'], result['B']):
                     self.assertIsNone(BAD.search(title), title)
-                    self.assertLessEqual(len([w for w in title.split() if w != 'for']), 6)
+                    own = next(r['reasons'][0] for r in result['scores'] if r['title'] == title).startswith('own ')
+                    self.assertLessEqual(len([w for w in title.split() if w != 'for']), 10 if own else 6, title)      # the pack's own whole name may be longer
+                    self.assertLessEqual(len(title), 70)
                 logged = tt.get(aid, self.db)
                 self.assertEqual((logged['A'], logged['B']), (result['A'], result['B']))
                 self.assertEqual(len(logged['scores']), 5)
@@ -68,8 +70,8 @@ class SixPacks(ReadyPacksFixture):
         copy = selltest_listings.make(pack, 'sheets', db_path=self.db)
         self.assertTrue(copy['A'].startswith(logged['A'] + ' - '), copy['A'])
         self.assertTrue(copy['B'].startswith(logged['B'] + ' - '), copy['B'])
-        old = selltest_listings.make(pack, 'sheets')          # old callers keep the fixed profile titles
-        self.assertFalse(old['A'].startswith(logged['A']))
+        old = selltest_listings.make(pack, 'sheets')          # old callers do not see the logged titles
+        self.assertNotEqual(old['B'], copy['B'])
         self.assertEqual(copy['description'], old['description'])
 
     def test_get_is_read_only(self):

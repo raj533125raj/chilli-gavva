@@ -9,6 +9,22 @@ from __future__ import annotations
 
 import re
 
+# An AI likes the hyphen that never breaks ("30\u2011page", "ATS\u2011Friendly") and spaces that never break. To our word checks these are no
+# hyphen and no space at all: a false page number hid behind one (pack 250) and a name lost its first half (pack 8).
+# The joiners of Hindi and Telugu letters (U+200C, U+200D) stay.
+_MARKS = {0x2010: "-", 0x2011: "-", 0x2012: "-", 0x2212: "-", 0x00A0: " ", 0x2007: " ", 0x2009: " ", 0x202F: " ",
+          0x00AD: None, 0x200B: None, 0x2060: None, 0xFEFF: None}
+
+
+def plain_marks(value):
+    """The same text (or list, or answer of an AI) with ordinary hyphens and spaces."""
+    if isinstance(value, str):
+        return value.translate(_MARKS)
+    if isinstance(value, dict):
+        return {plain_marks(key): plain_marks(item) for key, item in value.items()}
+    return [plain_marks(item) for item in value] if isinstance(value, list) else value
+
+
 BRAND_WORDS = {
     "notion": "workspace",
     "canva": "design app",
@@ -101,13 +117,15 @@ def brand_role(text, m):
     return "other"
 
 
-def tidy(text):
-    """Close the gaps a removal can leave: ', ,', 'for ,', '( )', double spaces, a dangling 'and'."""
+def tidy(text, before=""):
+    """Close the gaps a removal can leave: ', ,', 'for ,', '( )', double spaces, a dangling 'and'. before = the text as it was: a comma
+    that stood there from the start stays ("a simple page to fill in, not another app")."""
     out = str(text or "")
     out = re.sub(r"\(\s*\)|\[\s*\]", "", out)
     out = re.sub(r"[ \t]{2,}", " ", out)
     out = re.sub(r"(?:\s*,){2,}", ",", out)
-    out = re.sub(r"\b(for|in|on|with|from|into|via|and|or)\s*,\s*", r"\1 ", out, flags=re.I)
+    out = re.sub(r"\b(for|in|on|with|from|into|via|and|or)\s*,\s*(?=(\S*))", lambda m: m.group(0) if before and m.group(0) + m.group(2) in before
+                 else m.group(1) + " ", out, flags=re.I)
     out = re.sub(r",\s*(and|or)\s*([.;:!?]|$)", r"\2", out, flags=re.I | re.M)
     out = re.sub(r"[ \t]+([,.;:!?])(?=\s|$)", r"\1", out)     # never ".xlsx" / ".pdf" extensions
     out = re.sub(r",(?=[.;:!?])", "", out)
@@ -158,7 +176,7 @@ def clean_brand_text(text):
     pieces.append(out[last:])
     out = "".join(pieces)
     out = re.sub(r"\b(the|your|a)n?\s+the store\b", r"\1 store", out, flags=re.I)
-    return tidy(out)
+    return tidy(out, str(text or ""))
 
 
 def _negated(text, start):
@@ -174,6 +192,8 @@ MEDICAL_RX = re.compile(
     re.I,
 )
 HYPE_RX = re.compile(r"\b(?:best|#1|number one|guaranteed|guarantee|surefire|instant results|income|earn money|make money|get rich)\b", re.I)
+# In a page text "income" is a tab to write into ("Income Log") or the thing to plan ("an irregular income budget"); only the promise goes.
+HYPE_TEXT_RX = re.compile(HYPE_RX.pattern.replace("income|", r"(?:passive|extra|easy|fast|quick|more|steady|side|guaranteed|unlimited) income|"), re.I)
 
 # Claims that are often not provable by the files; remove when not evidenced.
 UNPROVEN_RX = re.compile(
@@ -318,9 +338,10 @@ def neutral_condition(text):
     out = re.sub(r"\b([Aa])n ((?:simple|focus|Simple|Focus)\b)", r"\1 \2", out)
     if src[:1].isupper():
         out = re.sub(r"^(\s*)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out)
-    return tidy(out)
+    return tidy(out, src)
 
 
+_FILE_NAME = re.compile(r"(?i)(?<![\w.])\w[\w-]*(?:\.[\w-]+)*\.(?:pdf|xlsx|xls|docx|csv|md|txt|zip|png|jpe?g|html|ics|epub)\b")
 _FILE_NAME_TAIL = re.compile(r"[\w-]*\.(?:pdf|xlsx|xls|docx|csv|md|txt|zip|png|jpe?g)\b", re.I)
 
 
@@ -352,13 +373,19 @@ def sanitize_claim_text(text, *, evidence=None):
     negation ("does not guarantee interviews") is never cut, and an unproven claim takes its whole sentence
     with it instead of leaving a broken one ("line chart summaries" -> "line summaries")."""
     out = str(text or "")
+    names = []
+
+    def keep(match):          # "freelancers-irregular-income-budget.xlsx" is the name of a real file: no word of it may go
+        names.append(match.group(0))
+        return f"\x02{len(names) - 1}\x03"
+    out = _FILE_NAME.sub(keep, out)
     out = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", out)
     out = re.sub(r"\*([^*\n]+)\*", r"\1", out)
     out = re.sub(r"`([^`]+)`", r"\1", out)
     out = clean_brand_text(out) if "\n" not in out else "\n".join(clean_brand_text(line) for line in out.split("\n"))
     out = "\n".join(neutral_condition(line) for line in out.split("\n"))
     out = _drop_unless_negated(MEDICAL_RX, out)
-    out = _drop_unless_negated(HYPE_RX, out)
+    out = _drop_unless_negated(HYPE_TEXT_RX, out)
     evidence_text = re.sub(r"[^a-z0-9]+", "", " ".join(str(x).lower() for x in (evidence or [])))
     if evidence:
         def proven(claim):
@@ -370,6 +397,6 @@ def sanitize_claim_text(text, *, evidence=None):
                     if all(proven(m.group(0)) for m in UNPROVEN_RX.finditer(sentence))]
             kept_lines.append(" ".join(kept))
         out = "\n".join(kept_lines)
-    out = "\n".join(tidy(line) for line in out.split("\n"))
+    out = "\n".join(tidy(line, str(text or "")) for line in out.split("\n"))
     out = re.sub(r"\n{3,}", "\n\n", out)
-    return out.strip()
+    return re.sub(r"\x02(\d+)\x03", lambda match: names[int(match.group(1))], out).strip()

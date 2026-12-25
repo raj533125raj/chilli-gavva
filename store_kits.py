@@ -369,7 +369,7 @@ def parse_listing_file(listing_path: Path) -> Dict[str, str]:
     """Read listing.txt and extract fields."""
     if not listing_path.is_file():
         raise FileNotFoundError(f"listing.txt not found in {listing_path.parent}")
-    raw = listing_path.read_text(encoding="utf-8")
+    raw = __import__("title_safety").plain_marks(listing_path.read_text(encoding="utf-8"))
 
     money_hit = check_money(raw)
     if money_hit:

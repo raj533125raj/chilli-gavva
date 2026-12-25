@@ -11,6 +11,7 @@ Claim types:
   bonus     "flashcards", "PDF guide", "content calendar" ...     -> words in the real file / tab names
   service   refund, "no questions asked", support, community, updates -> store_policy.json only
 """
+import functools
 import json
 import logging
 import re
@@ -23,9 +24,11 @@ NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seve
            "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
            "twenty": 20, "thirty": 30, "fifty": 50, "hundred": 100, "a dozen": 12, "single": 1}
 _NUM = r"((?<!\d)\d{1,3}|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + r")"
-COUNT_RX = re.compile(_NUM + r"\s+(?:[\w-]+\s+){0,3}?(templates?|files?|documents?|tabs?|sheets?|worksheets?|"
+COUNT_RX = re.compile(_NUM + r"\s+(?:(?!(?:on|in|onto|into|per|from)\s)[\w-]+\s+){0,3}?(templates?|files?|documents?|tabs?|sheets?|worksheets?|"
                       r"(?<!pack )(?<!product )(?<!store )(?<!sales )(?<!listing )(?<!profile )(?<!landing )pages?|"
                       r"designs?|layouts?|spreadsheets?|workbooks?)\b", re.I)
+# "This 30-page PDF" (a pack of 4 pages said so on its live page); "a one-page overview" is a normal word.
+JOINED_COUNT_RX = re.compile(r"\b(\d{1,3})-(page|tab|sheet)\b", re.I)
 # Format claims: the format is said to be IN the pack (not "export to PDF", "open in a PDF reader").
 FORMAT_WORDS = {
     "pdf": r"\bpdfs?\b", "pptx": r"\b(?:slides?|powerpoint|pptx|keynote)\b(?!\s+(?:app|software))",
@@ -43,7 +46,8 @@ _TAB_SKIP = {"the", "a", "an", "each", "every", "all", "this", "your", "both", "
 BONUS = ("flashcards?", "pdf guide", "step[- ]by[- ]step guide", "e-?book", "video(?: course| lessons?)?", "course",
          "cheat ?sheets?", "stickers?", "swipe files?", "content calendar", "analytics tracker", "payment log",
          "cash[- ]flow forecast", "intro pdf", "bonus", "workbook", "checklists?", "mind ?map", "audio",
-         "coaching", "qr[- ]codes?", "templates? for (?:twitter|linkedin|instagram|facebook)")
+         "coaching", "qr[- ]codes?", "templates? for (?:twitter|linkedin|instagram|facebook)",
+         "follow[- ]up emails?", "customi[sz]ation guide", "email templates?")
 BONUS_RX = re.compile(r"\b(" + "|".join(BONUS) + r")\b", re.I)
 # S1-D: "File -> Make a copy" and "into your Drive" need a Google file; the ZIP holds an .xlsx.
 GOOGLE_STEP_RX = re.compile(r"\bfile\s*(?:\u2192|->|>|&gt;)\s*make a copy\b|\b(?:in|into|to) your (?:google )?drive\b|\bmake a copy in google\b", re.I)
@@ -63,7 +67,7 @@ _FOLK = r"(?:customers|buyers|users|people|students|families|teachers|parents|re
 NO_PROOF = (
     ("job", r"\bget(?:s|ting)? you hired\b|\b(?:be|get(?:ting)?) hired (?:in|faster|sooner|now|today|quick\w*)\b|\byou(?:'ll| will) (?:be|get) hired\b|"
             r"\bguarantee\w* (?:\w+ ){0,2}(?:interviews?|jobs?)\b|\bland (?:your|a|the) (?:\w+ )?(?:jobs?|interviews?)\b|\bget the (?:\w+ )?job you\b|"
-            r"\byou(?:'ll| will) get (?:the|a|your) (?:\w+ )?(?:job|interview)\b|\b(?:beats?|past|passes) (?:every|any|all|the) (?:applicant|ats)\b|\brecruiters (?:will|love|notice)\b"),
+            r"\byou(?:'ll| will) get (?:the|a|your) (?:\w+ )?(?:job|interview)\b|\b(?:beats?|past|pass(?:es|ing)?)(?: through)? (?:(?:every|any|all|the|most) )?(?:applicant|ats)\b(?! (?:tips?|checklists?|guides?|rules)\b)|\brecruiters (?:will|love|notice)\b"),
     ("tax or law", r"\blegally binding\b|\bvalid in court\b|\bless tax\b|\b(?:lowers?|cuts?|reduces?|saves?(?: on| you)?) (?:your )?tax(?:es)?\b|"
                    r"\bcomplian(?:t|ce) with (?:the |all |any )?(?:tax )?(?:laws?|rules|regulations)\b|\bmeets? (?:all|every|the) (?:legal|tax)\b"),
     ("approval", r"\b(?:approved|certified|recommended|accepted|endorsed|designed|tested|checked|reviewed|written) by (?:\w+ ){0,3}" + _WHO + r"\b|(?<!your )\b"
@@ -81,7 +85,9 @@ NO_PROOF = (
               r"\b(?:order|buy|act) (?:now|today)\b|^\s*today only\b"),
     ("service", r"\bwe (?:answer|reply)\b|\bfree (?:forever|for life)\b|\blive chat\b"),
     ("leftover text", r"\blorem ipsum\b|\bas an ai (?:language )?model\b|\b(?:hello|hi|dear) \[|\b(?:use )?undefined (?:to|is|and)\b|\btodo:|\{\w+\}|\binsert your (?:\w+ )?here\b|"
-                      r"\binsert your \w+ here\b|\bhere is the (?:description|text|listing) you\b"),
+                      r"\binsert your \w+ here\b|\bhere is the (?:description|text|listing) you\b|"
+                      # words of our own Scout and repair notes that stood on a live page (25 December, pack 250)
+                      r"\bprohibited claims?\b|\btargeted buyers?\b|\bconcrete (?:\w+ )?components?\b|\bmodular section structure\b|\bverified contents\b"),
 )
 NO_PROOF = tuple((kind, re.compile(rx, re.I)) for kind, rx in NO_PROOF)
 
@@ -119,6 +125,27 @@ def _without_tab_names(low, facts):
         if any(re.search(rx, name) for _key, rx in SERVICE):
             low = re.sub(r"(?:(?<=[,:;] )|(?<= and ))" + re.escape(name) + r"(?=[,.;)]| and |$)", " " * len(name), low)
     return low
+
+
+def _hand_written(facts):
+    """Sentences of our own year planners. A person wrote them for exactly these files and tests/test_v1_planner_shop.py compares their
+    numbers with the pages ("every day of 2027 has its own page ... and 29 extra pages"); the ZIP facts only know the page total."""
+    name = facts.get("product_name") or ""
+    if "planner" not in name.lower():
+        return frozenset()
+    import planner_2027_shop
+    edition = planner_2027_shop.edition_for(name)
+    if not edition:
+        return frozenset()
+    pages, sentences = _edition_words(edition)
+    return sentences if pages in (facts.get("pages") or {}).values() else frozenset()
+
+
+@functools.lru_cache(maxsize=64)
+def _edition_words(edition):
+    import planner_2027_shop
+    return (planner_2027_shop.page_count(edition),
+            frozenset(re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", planner_2027_shop.description(edition))))
 
 
 def _count_ok(n, unit, facts, phrase=""):
@@ -174,6 +201,9 @@ def claims(sentence, facts, policy):
         else:
             count_ok = _count_ok(n, m.group(2), facts, m.group(0))
         if not count_ok:
+            reasons.append(f"count not in files: {m.group(0)}")
+    for m in JOINED_COUNT_RX.finditer(sentence):
+        if int(m.group(1)) > 3 and not negated(m.start()) and not _count_ok(int(m.group(1)), m.group(2), facts, m.group(0)):
             reasons.append(f"count not in files: {m.group(0)}")
     formats = set(facts.get("formats", []))
     # S1-A-2: files inside the pack's own ZIP file (family_budget-csv-tabs.zip) are really in the download.
@@ -237,12 +267,16 @@ def _units(text):
 
 
 def check(text, facts, policy=None):
+    import title_safety
     policy = load_policy() if policy is None else policy
-    removed, lines = [], []
-    for line, sentences in _units(text):
+    removed, lines, ours = [], [], None
+    for line, sentences in _units(title_safety.plain_marks(str(text or ""))):
         kept = []
         for sentence in sentences:
             reasons = claims(sentence, facts, policy)
+            if reasons and all(reason.startswith("count not in files") for reason in reasons):
+                ours = _hand_written(facts) if ours is None else ours
+                reasons = [] if sentence.strip() in ours else reasons
             if reasons:
                 removed.append((sentence.strip(), "; ".join(dict.fromkeys(reasons))))
                 LOG.info("claim removed: %s (%s)", sentence.strip()[:80], reasons[0])

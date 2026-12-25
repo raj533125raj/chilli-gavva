@@ -83,11 +83,18 @@ def clean_term(term: str) -> str:
     return term
 
 
+# "Order and Batch Cost Spreadsheet", "recipe cost calculator", "price list": the thing that is written down, not an amount and not an advert.
+_COST_TOPIC = re.compile(r"\b(?:batch|unit|recipe|project|wedding|material|materials|repair|repairs|trip|travel|meal|food|moving|shipping|running|fuel|"
+                         r"subscription|event|party|course|build|renovation) costs?\b|\b(?:cost|price)s? (?:tracker|monitor|calculator|log|list|sheet|spreadsheet|"
+                         r"comparison|planner|workbook|book|organizer)\b")
+
+
 def contains_brand_or_money(term: str) -> bool:
     """Check if term contains prohibited brands or currency symbols/words."""
     lower = term.lower()
     if _MONEY_PATTERN.search(lower):
         return True
+    lower = _COST_TOPIC.sub(" ", lower)
     words = set(re.findall(r"\b[a-z0-9]+\b", lower))
     if words.intersection(BRAND_NAMES):
         return True

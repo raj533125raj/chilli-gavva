@@ -714,6 +714,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
     # Refresh restored live files privately; no workflow/API/listing changes.
     if not budget_exhausted and time.monotonic() - started < max_time_seconds:
         import live_rebuild
+        live_rebuild.refresh_shelf(db_path, out_dir)
         live_rebuild.run_daily(db_path, out_dir)
     # CI supplies DB_KEY only in its separate pack-products step. Prepared packs
     # survive that boundary; encryption failures never become ready receipts.
@@ -744,6 +745,12 @@ def deliver_repaired(aid, folder, db_path=None, out_dir=None):
     if row and row[0] in ("ready", "prepared"):
         return False
     prepare_upload(folder, out_dir)
+    return renewed(aid, folder, db_path, out_dir)
+
+
+def renewed(aid, folder, db_path=None, out_dir=None):
+    """The files of this pack are new and its kit is complete: a new receipt, so that it is encrypted and its pins are made again."""
+    out_dir = out_dir or product_builder.PRODUCTS_DIR
     names, digest = _inventory(os.path.join(out_dir, folder))
     with connect(db_path) as conn:
         conn.execute("INSERT INTO product_deliveries (approval_id, status, folder, files, digest, lease_until, fails) "

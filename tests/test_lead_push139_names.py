@@ -106,6 +106,9 @@ class OwnNames(unittest.TestCase):
                 elif spec['kind'] == 'notion':
                     files = [f'{stem}-workspace-import.zip', f'{stem}-import-guide-A4.pdf', 'START-HERE.txt']
                     facts.update(files=files, buyer_files=files, formats=['zip', 'pdf'], extra_formats=['pdf'], sheets={}, sheet_count=0, measured={'workspace_pages': 6})
+                elif spec['kind'] == 'offline_app':
+                    files = [f'{stem}.html', f'{stem}-install-guide-A4.pdf', f'{stem}-install-guide-Letter.pdf', 'START-HERE.txt']
+                    facts.update(files=files, buyer_files=files, formats=['html', 'pdf', 'txt'], extra_formats=['pdf'], sheets={}, sheet_count=0, pages={files[1]: 8})
                 elif spec['kind'] == 'resume':
                     continue
                 with self.subTest(name):

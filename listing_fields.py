@@ -39,7 +39,7 @@ def parse_fields(text: str) -> dict:
               "formats": "format", "file formats": "format", "file size": "size", "page size": "size",
               "dimensions": "size", "size": "size", "page count": "size", "main keyword": "main_keyword", "keyword": "main_keyword"}
     current = None
-    for raw in str(text).replace("’", "'").splitlines():
+    for raw in __import__("title_safety").plain_marks(str(text)).replace("’", "'").splitlines():
         stripped = raw.strip()
         stripped = re.sub(r"^\*\*([^*]+)\*\*", r"\1", stripped)
         heading = re.match(r"^(#{1,6})\s+(.+?)\s*#*$", stripped)

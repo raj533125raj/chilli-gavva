@@ -180,5 +180,7 @@ def build(pack, db_path=None, products_dir=None):
     tags=useful_tags(copy['tags'],profile.get('tags',()))
     if secret_guard.scan_text(title+'\n'+description+'\n'+', '.join(tags)):
         raise ValueError('Pack public text leda buyer ZIP lo private data undi')
+    import listing_repairs   # the line under the title: the sentence only this pack can have, never "X — a resume template you can download"
+    summary = listing_repairs.true_summary(pack) or copy['hook']
     return Listing(aid, pack, title, description_html, price, currency, tags,
-                   pack/'product.zip', pack/'cover.png', kind, copy['hook'], cover_url, str(taxonomy))
+                   pack/'product.zip', pack/'cover.png', kind, summary, cover_url, str(taxonomy))

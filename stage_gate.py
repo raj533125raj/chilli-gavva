@@ -133,6 +133,31 @@ def deep_enough(folder):
     return ok, ["Depth: " + "; ".join(why[:3])] if why else []
 
 
+# Kinds whose builder of today always reaches the minimum of doc_depth; tests/test_y0_shop_door.py builds one of each and measures it.
+DEEP_DOCUMENTS = dict({kind: "planner" for kind in ("planner", "adhd_planner", "baby_tracker", "event_planner", "fitness_planner", "habit_tracker",
+                                                    "kids_chore_reward", "small_business_log", "study_planner", "teacher_planner")},
+                      resume="resume", notion="notion")
+
+
+def deep_pack(folder, kind):
+    """(ok, reasons) for a FINISHED upload pack: spreadsheets by depth_gate, planners, resume kits and workspaces by doc_depth.
+
+    Until 25 December only a new build was measured. Old finished kits went straight to the shop: a planner with 4 pages and a resume kit
+    with one five-line letter stood beside packs of 40 pages."""
+    from pathlib import Path
+    import zipfile
+    import doc_depth
+    ok, why = deep_enough(folder)
+    archive = Path(folder) / "product.zip"
+    if not ok or kind not in DEEP_DOCUMENTS or not archive.is_file():
+        return ok, why
+    try:
+        missing = doc_depth.problems(archive, DEEP_DOCUMENTS[kind])
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile, UnicodeDecodeError) as error:
+        return False, [f"Depth: pack cannot be measured ({type(error).__name__})"]
+    return not missing, ["Depth: " + "; ".join(missing[:3])] if missing else []
+
+
 def pass_rates(db_path=None, now=None, days=7):
     """{stage: (passed, checked)} over the last `days` days (stages without checks are left out)."""
     since = ((now or dt.datetime.now(dt.timezone.utc)) - dt.timedelta(days=days)).astimezone(dt.timezone.utc)

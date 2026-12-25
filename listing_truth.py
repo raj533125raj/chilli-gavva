@@ -67,7 +67,8 @@ def _plain(value):
 @functools.lru_cache(maxsize=2048)
 def _plain_text(value):
     import listing_crosssell   # Q2-D-1: the 'Goes well with' line names ANOTHER live product: not this page's claims
-    text = html.unescape(re.sub(r"<[^>]+>", " ", listing_crosssell.strip(value)))
+    import title_safety
+    text = title_safety.plain_marks(html.unescape(re.sub(r"<[^>]+>", " ", listing_crosssell.strip(value))))
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -208,10 +209,19 @@ def strict_overlap(left, right):
     return len(a & b) / max(len(a), len(b)) if a and b else 0
 
 
+_SECOND_HALF = re.compile(r"(?i)\b([a-z0-9]+)-(friendly|free|specific|ready|based|proof|sized|style|inspired|focused|oriented|driven|safe|saving)\b")
+
+
+def half_words(title, facts):
+    """"ATS-Friendly Resume" became "Friendly Resume" on a live page (pack 8, 25 December); "Sugar-Free" would become "Free"."""
+    return [f"title lost half of a word: {head}-{tail}" for head, tail in _SECOND_HALF.findall(facts.get("product_name") or "")
+            if re.search(rf"(?i)\b{tail}\b", title) and not re.search(rf"(?i)\b{re.escape(head)}[- ]{tail}\b", title)]
+
+
 def wrong_words(title, facts):
     """Reasons the title names a buyer or product type the files do not back."""
     import title_truth
-    reasons = []
+    reasons = half_words(title, facts)
     own = " ".join([facts.get("buyer") or "", facts.get("product_name") or ""]).lower()
     # No buyer / product name in the real files = nothing to compare with; never block on empty evidence.
     for m in (BUYER_WORDS.finditer(title) if own.strip() else ()):
@@ -375,9 +385,10 @@ def fit_title(title, facts, low=40):
     page count); never past TITLE_MAX, never a word wrong_words rejects. Unchanged when nothing fits."""
     if not title or len(title) >= low:
         return title
-    sizes = facts.get("pdf_sizes") or []
-    pages = sorted({p for p in (facts.get("pages") or {}).values() if isinstance(p, int)})
-    extras = []
+    guide_only = "pdf" in (facts.get("extra_formats") or ())      # the sizes and pages of a help guide say nothing about a workbook
+    sizes = [] if guide_only else facts.get("pdf_sizes") or []
+    pages = [] if guide_only else sorted({p for p in (facts.get("pages") or {}).values() if isinstance(p, int)})
+    extras = [" for Your Web Browser"] if file_facts.is_app(facts) else []
     if len(sizes) >= 2:
         extras.append(" in " + " and ".join(sizes[:2]) + " Sizes")
     if (facts.get("sheet_count") or 0) >= 2:

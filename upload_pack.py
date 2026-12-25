@@ -134,11 +134,21 @@ def _title_keyword(title):
     return ""
 
 
+def _apple_numbers(text):
+    """"Numbers" is an app only in a line about apps ("Excel, Numbers or LibreOffice"). "Important phone numbers" and "Numbers
+    count up on their own" are normal words: until 25 December they became "Important phone a spreadsheet (.xlsx) file"."""
+    def swap(match):
+        before, after = text[max(0, match.start() - 60):match.start()], text[match.end():match.end() + 40]
+        listed = re.search(r"(?:\b(?:in|with|or|and)|[,/&])\s*$", before)
+        apps = re.search(r"(?i)\b(?:excel|google sheets|libreoffice|spreadsheet)\b", re.split(r"[.!?]\s", before)[-1] + re.split(r"[.!?](?:\s|$)", after)[0])
+        return "a spreadsheet (.xlsx) file" if match.group(0).startswith("Apple") or listed and apps else match.group(0)
+    return re.sub(r"\b(?:Apple )?Numbers\b", swap, text)
+
+
 def _clean_description(description):
     # Replace spreadsheet app claims
     app_patterns = [
         r"Google Sheets",
-        r"Numbers",
         r"LibreOffice",
         r"your preferred spreadsheet program",
         r"any spreadsheet app",
@@ -147,8 +157,13 @@ def _clean_description(description):
     # S1-D: a whole honest import line stays whole ("or import a copy into a spreadsheet file" is nonsense).
     cleaned = re.sub(r"(?i),? or import a copy into Google Sheets(?: and check the layout(?: and formulas)?(?: after import)?)?",
                      "", cleaned)
+    cleaned = _apple_numbers(cleaned)
     for pat in app_patterns:
         cleaned = re.sub(re.escape(pat), "a spreadsheet (.xlsx) file", cleaned, flags=re.IGNORECASE)
+    own = r"a spreadsheet \(\.xlsx\) file"          # said once, and "opens in Excel", not "opens in a spreadsheet file and Excel"
+    cleaned = re.sub(own + r"(?:,?\s+(?:and\s+|or\s+)?" + own + r")+", "a spreadsheet (.xlsx) file", cleaned)
+    cleaned = re.sub(r"\bin " + own + r"(?:,| and| or) ((?:Microsoft )?Excel)\b", r"in \1", cleaned)
+    cleaned = re.sub(r"\b(Excel)(?:,?\s+(?:and\s+|or\s+)?)" + own, r"\1", cleaned)
 
     import title_safety
     cleaned = title_safety.fix_known_swaps(cleaned)

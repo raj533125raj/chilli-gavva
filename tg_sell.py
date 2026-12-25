@@ -457,6 +457,20 @@ def _listed(ctx: Dict[str, Any]) -> set:
     return set(tg_listed.listed_ids(db_path))
 
 
+def live_text(pack_id: int, ctx: Dict[str, Any]) -> str:
+    """'' or the one answer for a pack that is in the shop already. On 25 December three such presses brought the owner more than
+    seventy messages with files that nobody had to upload any more."""
+    if pack_id not in _listed(ctx):
+        return ""
+    import guardrails
+    import tg_listed
+    row = tg_listed.get_listed(pack_id, ctx.get("db_path") or guardrails.DB_PATH) or {}
+    title, url = str(row.get("title") or "").strip(), str(row.get("url") or "").strip()
+    return "\n".join(line for line in (f"Pack #{pack_id} ippatike shop lo live undi" + (f": {clean(title)}" if title else "") + ".", url,
+                                       "Meeru emi upload cheyakkarledu; robot ee page ni roju chusukuntundi.",
+                                       f"Next: files malli kavali ante /files {pack_id}") if line)
+
+
 # ---- sending -----------------------------------------------------------------------
 def _send(ctx: Dict[str, Any], text: str, keyboard=None) -> List[str]:
     """Send text in safe chunks; returns the chunks (for callers without send_text)."""
@@ -558,6 +572,9 @@ def handle_sell(pack_id: int, ctx: Dict[str, Any]) -> Dict[str, Any]:
     pack_dir = find_pack(pack_id, ctx)
     if pack_dir is None:
         return {"text": f"Pack #{pack_id} ready upload pack dorakaledu. Sell cheyagalige packs kosam /sell ani pampandi."}
+    live = live_text(pack_id, ctx)
+    if live:
+        return {"text": live}
     state_set = ctx.get("state_set")
     if callable(state_set):
         try:

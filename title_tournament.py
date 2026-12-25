@@ -47,7 +47,8 @@ def _title_case(text):
 
 
 def _clean(text):
-    text = re.sub(r"[\"'`*#]+", "", str(text or ""))
+    import title_safety
+    text = re.sub(r"[\"'`*#]+", "", title_safety.plain_marks(str(text or "")))
     text = re.sub(r"\s+", " ", text).strip(" -:.,")
     return text
 
@@ -187,21 +188,29 @@ def cowork_picks(pack, aid, excluded_titles=()):
         return []
 
 
-def _full_name_pick(pack, kind, buyer, terms, excluded_titles=()):
-    """The pack's own full name in natural order (<= 60 characters) when every other title rule passes it."""
+def _own_title(pack, kind, buyer, terms, excluded_titles=()):
+    """The pack's own full name in natural order (<= 60 characters), else the title made from its real files, when every
+    other title rule passes it. Without the second one a cut name won ("Daily Busy Adults Planner" for the 2027 daily and
+    weekly planner, "Stock Kirana Shop Spreadsheet") and the daily repair had to change the live page the next day."""
     import file_facts
     import listing_truth
+    taken = [str(t) for t in excluded_titles if t]
     try:
         facts = file_facts.read(pack)
+        made = listing_truth.true_titles(facts, taken)
     except (OSError, ValueError, KeyError):
         return None
-    title = listing_truth.natural_title(listing_truth.full_name(facts))
-    if not title or len(title) > 60 or listing_truth.wrong_words(title, facts) \
-            or title.casefold() in {str(t).casefold() for t in excluded_titles}:
-        return None
-    reasons = [r for r in score(title, pack, kind, buyer, terms)[1] if r != "buyer check: buyer + product in 6 words"
-               and not r.startswith(("terms:", "no bank terms"))]
-    return None if reasons else {"title": title, "points": 99, "reasons": ["own full name, truth-gated"]}
+    rows = [(listing_truth.natural_title(listing_truth.full_name(facts)), 60, "own full name, truth-gated")]
+    rows += [(title, longest, "own files, truth-gated") for longest in (60, listing_truth.TITLE_MAX) for title in made]
+    for title, longest, why in rows:
+        if not title or len(title) > longest or listing_truth.wrong_words(title, facts) \
+                or title.casefold() in {t.casefold() for t in taken}:
+            continue
+        reasons = [r for r in score(title, pack, kind, buyer, terms)[1] if r != "buyer check: buyer + product in 6 words"
+                   and not r.startswith(("terms:", "no bank terms"))]
+        if not reasons:
+            return {"title": title, "points": 99, "reasons": [why]}
+    return None
 
 
 def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, excluded_titles=()):
@@ -243,7 +252,7 @@ def run(pack, kind, aid, base_title="", db_path=None, llm=None, now=None, exclud
         top = [{"title": t, "points": 100 - i, "reasons": ["cowork short title, truth-gated"]}
                for i, t in enumerate(picks[:2])]
         rows = top + [r for r in rows if r["title"] not in picks][:N_CANDIDATES - len(top)]
-    full = _full_name_pick(pack, kind, buyer, terms, excluded_titles)
+    full = _own_title(pack, kind, buyer, terms, excluded_titles)
     if full and not picks:   # S1-A-2: the pack's own whole name beats a cut one ("Home Day Planner")
         rows = [full] + [r for r in rows if r["title"] != full["title"]][:N_CANDIDATES - 1]
         if rule_rows[0]["title"] not in [r["title"] for r in rows]:

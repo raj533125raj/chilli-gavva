@@ -312,6 +312,7 @@ def fallback_spec(niche, draft):
     info = NICHES.get(niche)
     if not info:
         return None, "Unsupported product niche"
+    draft = __import__("title_safety").plain_marks(draft)
     fallback = draft_listing(draft)
     title = _clean(fallback.get("title") or fallback.get("name") or f"{info['buyer'].split(',')[0].strip()} pack", 140)
     description = _clean(fallback.get("description") or
@@ -675,6 +676,8 @@ def parse_spec(text, niche, draft=""):
     data, reason = extract_json_object(text)
     if data is None:
         return None, reason
+    import title_safety
+    data, draft = title_safety.plain_marks(data), title_safety.plain_marks(draft)
     fallback = draft_listing(draft) if draft else {}
     listing = data.get("listing") if isinstance(data.get("listing"), dict) else {}
     for key in ("title", "description", "tags"):
@@ -1584,8 +1587,9 @@ def _delivery_text(text, spec, facts):
                       r"(?:(?:printable|pdf|a4|us|letter|and|or|in|total)\s+)*pages?\b",
                       "the included files", text, flags=re.I)
     text = _articles(text)
+    guides = [str(name) for name in facts.get("guides") or ()]      # "Picture guide as PDF: A4 in English, Hindi and Telugu" is true as well
     for label, pattern in (("A4", r"\bA4\b"), ("Letter", r"(?<!cover )(?<!cover-)\b(?:US\s+)?Letter\b(?!\s+to\b)")):
-        if label not in facts.get("pdf_sizes", []):
+        if label not in facts.get("pdf_sizes", []) and not any(name.endswith(f"-guide-{label}.pdf") for name in guides):
             text = re.sub(pattern, "the supplied format", text, flags=re.I)
     if not facts.get("sheets") and not any(str(name).lower().endswith(".xlsx") for name in facts.get("files") or []):
         text = _drop_unbacked_app_lines(text)

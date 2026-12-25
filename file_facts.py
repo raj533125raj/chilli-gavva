@@ -9,6 +9,7 @@ description(...)  the sections joined as plain text, opening with a sentence tha
                   (so two packs never open with the same sentence).
 """
 import copy
+import functools
 import hashlib
 import re
 import zipfile
@@ -43,7 +44,7 @@ COMPAT = {
     "pptx": "Slides: open in PowerPoint, Keynote or LibreOffice.",
 }
 _HELPER = re.compile(r"(?i)^(?:readme|license|licence|how[-_ ]?to[-_ ]?import|instructions)\b")
-_PAPER = {"A4": (595.28, 841.89), "Letter": (612.0, 792.0)}
+_PAPER = {"A4": (595.28, 841.89), "Letter": (612.0, 792.0), "A5": (419.53, 595.28), "Half Letter": (396.0, 612.0)}
 
 
 def _sheet_names(data):
@@ -103,7 +104,7 @@ def _base_stem(name):
     # S1-C-1: the Letter-size sheet, the CSV copy of the tabs and a Monday-start file are the same thing in another
     # form, never one more product ("Family Budget, Letter and CSV Tabs"). A cover letter stays a cover letter.
     if Path(name).suffix.lower() in (".pdf", ".xlsx", ".zip"):
-        stem = re.sub(r"(?i)(?<!cover)[-_ ](?:a4|a5|us[-_ ]?letter|letter|csv[-_ ]tabs)$", "", stem)
+        stem = re.sub(r"(?i)(?<!cover)[-_ ](?:a4|a5|half[-_ ]?letter|us[-_ ]?letter|letter|csv[-_ ]tabs)$", "", stem)
         stem = re.sub(r"(?i)[-_ ](?:monday|sunday)[-_ ]start$", "", stem)
         stem = re.sub(r"(?i)[-_ ](?:ink[-_ ]saving|workspace[-_ ]import)$", "", stem)   # deep_planner's plain copy; deep_notion
     return stem
@@ -305,7 +306,7 @@ def _depth(data):
     return {"rows": min(rows, default=0), "charts": charts, "example": example}
 
 
-def depth_words(facts):
+def depth_words(facts, more=""):
     """"300 ready rows in every log, a dashboard with 2 charts and a filled example"; '' for a simple workbook."""
     depth = facts.get("depth") or {}
     kit = facts.get("measured") or {}            # a resume kit: counted in its own Word files and guide (doc_depth)
@@ -313,6 +314,7 @@ def depth_words(facts):
     if layouts > 1:
         parts = [f"{layouts} resume layouts, each with a filled example"]
         parts += [f"{kit['letters']} complete cover letters"] if kit.get("letters", 0) > 1 else []
+        parts += [more] if more else []
         parts += [f"a {kit['help_pages']}-page help guide"] if kit.get("help_pages") else []
         return _join(parts)
     parts = [f"{depth['rows'] // 10 * 10} ready rows in every log"] if depth.get("rows") else []
@@ -535,6 +537,8 @@ def opening(facts):
         style = qualifier(facts)
         depth = depth_words(facts)
         depth = f" It has {depth}." if depth else ""
+        if style and (facts.get("measured") or {}).get("resume_layouts", 0) > 1:      # what a job seeker gets, not how many files
+            return f"The {style} set: {depth_words(facts, 'a job tracker' if 'job tracker' in name else '')}."
         if style:
             return f"The {style} set: {_a(name)} {name} in {_join(parts)}{tail}.{depth}"
         one = "" if re.search(r"(?i)\b(?:set|pack|kit|bundle)$| with ", name) else " set"
@@ -554,9 +558,10 @@ def opening(facts):
     if pages:
         sizes = f", in {_join(facts['pdf_sizes'])} size" if facts.get("pdf_sizes") else ""
         fmt = " PDF" if "pdf" in facts.get("formats", []) and not re.search(r"(?i)\bpdf\b", name) else ""
-        plain = any("-ink-saving-" in n.lower() for n in facts.get("buyer_files", []))
-        return (f"{_a(name).capitalize()} {name}{fmt} with {max(pages)} pages{sizes}."
-                + (" The ink-saving copy has the same pages without coloured areas." if plain else ""))
+        thin = [count for n, count in facts.get("pages", {}).items() if "-ink-saving-" in n.lower() and count]
+        copies = ("" if not thin else " The ink-saving copy has the same pages without coloured areas." if max(thin) == max(pages) else
+                  f" {'A shorter ink-saving copy has' if len(thin) == 1 else 'Shorter ink-saving copies have'} {max(thin)} pages.")
+        return f"{_a(name).capitalize()} {name}{fmt} with {max(pages)} pages{sizes}.{copies}"
     formats = _join(FORMAT_NAMES.get(f, f) for f in facts.get("formats", []) if f not in ("md", "txt"))
     return f"{_a(name).capitalize()} {name} ({formats})."
 
@@ -720,6 +725,25 @@ def _tag_phrases(thing, form=""):
     return [t for t in dict.fromkeys(out) if 2 <= len(t) <= TAG_LONGEST and len(set(t.split())) == len(t.split())]
 
 
+@functools.lru_cache(maxsize=1)
+def _recipe_tags():
+    """{product name: search words} of our own recipes. A person wrote them for exactly these files ("udhaar khata", "stock register"
+    for the kirana workbook): words people type, which no file name can give."""
+    try:
+        import draft_writer
+        import proven_specs_p1
+        specs = list(draft_writer.PROVEN) + proven_specs_p1._all_specs(draft_writer)
+        return {" ".join(draft_writer.compose(spec, angle).splitlines()[0].split(": ", 1)[1].lower().split()): tuple(spec["tags"])
+                for spec in specs for angle in spec["angles"]}
+    except (ImportError, AttributeError, KeyError, IndexError):
+        return {}
+
+
+def written_tags(facts):
+    own = (facts.get('written') or {}).get('tags')
+    return list(own or _recipe_tags().get(" ".join(str(facts.get("product_name") or "").lower().split()), ()))
+
+
 def honest_tags(facts, existing=(), limit=10):
     """Q2-B-1 / Q2-E-1: up to 10 search tags, every one taken from the real files: the product's own topic (file
     names), the format(s) it really has, the buyer line, and the real tab names (generic tabs like Instructions /
@@ -728,7 +752,7 @@ def honest_tags(facts, existing=(), limit=10):
     Lead push139: never longer than the shop allows; a long name gives its short search words instead."""
     import listing_audit
     formats = set(facts.get('formats') or []) - set(facts.get('extra_formats') or [])
-    found = list((facts.get('written') or {}).get('tags') or [])
+    found = written_tags(facts)
     forms = [tag for fmt, tag in FORMAT_TAGS if fmt in formats and not (fmt == 'xlsx' and 'docx' in formats)]
     members = [_topic_words(name) for name in _main_files(facts)
                if not name.upper().startswith('CONTENTS') and not name.lower().endswith(('.txt', '.md'))]
@@ -765,7 +789,7 @@ def honest_tags(facts, existing=(), limit=10):
 def tag_backed(tag, facts, found=()):
     """Q2-E-1: every word of a tag is in the files (names, tabs, headings), a format word the files really have,
     or one of the honest tags built from them."""
-    if tag in ((facts.get('written') or {}).get('tags') or ()):       # a person wrote it for exactly these files
+    if tag in written_tags(facts):       # a person wrote it for exactly these files
         return True
     evidence = (evidence_text(facts) + ' ' + str(facts.get('buyer') or '')).lower()
     extra = ' '.join(found).lower()
