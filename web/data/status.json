@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T06:09:59Z",
+ "generated_at": "2026-12-25T06:17:30Z",
  "llm": {
   "calls_today": 18,
   "cap": 500
@@ -779,42 +779,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-25T04:46:27Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 50.873; messages today 3",
+ "robot_health": "Save 2026-12-25T06:12:00Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.358; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-25T06:09:59Z"
+   "checked_at": "2026-12-25T06:17:30Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-25T06:09:59Z"
+   "checked_at": "2026-12-25T06:17:30Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-25T06:09:59Z"
+   "checked_at": "2026-12-25T06:17:30Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-25T06:09:59Z"
+   "checked_at": "2026-12-25T06:17:30Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-25T06:09:59Z"
+   "checked_at": "2026-12-25T06:17:30Z"
   }
  ],
  "minutes": {
@@ -2812,15 +2812,15 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-25T06:09:59Z",
-  "last_run_end": "2026-12-25T06:09:59Z",
+  "last_run_start": "2026-12-25T06:17:30Z",
+  "last_run_end": "2026-12-25T06:17:30Z",
   "runner": "github-actions",
-  "run_id": "51729850529"
+  "run_id": "51734755196"
  },
  "changelog": [
-  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "Merge remote-tracking branch 'origin/main' into HEAD",
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
