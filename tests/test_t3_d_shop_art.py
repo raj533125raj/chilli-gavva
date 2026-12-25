@@ -1,4 +1,5 @@
 """T3-D/E/F/G: the square, the cover and the five previews: readable, true, one look per shelf, same input = same bytes."""
+import test_cache  # a pack another test already built is only copied
 import os
 import re
 import sys
@@ -60,7 +61,7 @@ class Pictures(unittest.TestCase):
                 continue
             spec, reason = pb.parse_spec(fixture._reply(niche.split()[0].lower(), fixture.REPLIES[niche]), niche)
             assert reason is None, reason
-            cls.packs[key] = cls.root / pb.build_product(spec, 30 + i, str(cls.root))
+            cls.packs[key] = cls.root / test_cache.build_product(spec, 30 + i, str(cls.root))
         cls.products = {k: cs.read(v) for k, v in cls.packs.items()}
         two = list(cls.packs.values())[:2]
         cls.products["bundle"] = cs.read(two[0], "Starter Bundle: Two Tools", two)

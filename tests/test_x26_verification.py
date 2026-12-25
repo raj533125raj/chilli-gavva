@@ -1,14 +1,17 @@
 """Verification paste validates whole tags and waits for live bytes, using no real server."""
 import os
 from unittest.mock import patch
-from tests.test_x26_site_probe import Probe, NOW
+import tests.test_x26_site_probe as x26_site_probe_tests
+from tests.test_x26_site_probe import NOW
+from tests.only_own import only_own_tests
 import gumroad_autolist as auto
 import google_verification as v
 import verification_paste as paste
 import site_health
 
 
-class Verification(Probe):
+@only_own_tests
+class Verification(x26_site_probe_tests.Probe):
     def test_strict_parser_rejects_other_tags_and_ambiguous_bare_values(self):
         for value in ('passwordexample', '<meta name="other" content="publiccode">',
                       '<meta name="google-site-verification" content="publiccode"><script>x</script>',

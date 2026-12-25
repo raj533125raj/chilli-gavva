@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 from unittest import mock
 import zipfile
 try:
@@ -25,7 +26,7 @@ class EveryFormatCopyTests(unittest.TestCase):
             root=Path(temp)
             for i,kind in enumerate(sell_proof.FORMAT_ORDER,1):
                 with self.subTest(kind=kind):
-                    name=product_builder.build_product(sell_proof.spec_for(kind),i,str(root/'products'))
+                    name=test_cache.build_product(sell_proof.spec_for(kind),i,str(root/'products'))
                     pack=upload_pack.make(root/'products'/name,root/'upload')
                     copy=listings.make(pack,kind)
                     self.assertNotEqual(copy['A'],copy['B'])

@@ -9,6 +9,7 @@ import datetime as dt
 import sys
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -33,7 +34,7 @@ class MoneySellLineTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.tmp.name)
-        cls.rows = {kind: sell_proof.prove(kind, cls.root) for kind in KINDS}
+        cls.rows = {kind: sell_proof.prove(kind, cls.root, make=test_cache.dressed) for kind in KINDS}
 
     @classmethod
     def tearDownClass(cls):
@@ -126,7 +127,7 @@ class MoneySellLineTests(unittest.TestCase):
             for kind in KINDS:
                 aid = guardrails.request_approval("public_draft", "Draft: " + kind, "Product", db_path=db)
                 guardrails.decide(aid, True, db_path=db)
-                folder = pb.build_product(sell_proof.spec_for(kind), aid, str(products))
+                folder = test_cache.build_product(sell_proof.spec_for(kind), aid, str(products))
                 pb._record(db, aid, "built", folder)
                 truth = pb.truth_check_folder(aid, folder, db, str(products), lambda text: True)
                 self.assertEqual(truth["verdict"], "ready", truth)

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 try:
     from PIL import Image
@@ -16,6 +17,13 @@ import product_builder as pb
 import truth_check as tc
 import upload_pack
 from tests.test_product_builder import Base, SPECS, reply_for_prompt, StubLLM
+
+
+def year_2027(case):
+    """From December the robot makes the next year; these packs are made for 2027 on every day."""
+    year = mock.patch("product_year.edition_year", return_value=2027)
+    year.start()
+    case.addCleanup(year.stop)
 
 
 class VariantHelpers(unittest.TestCase):
@@ -36,6 +44,10 @@ class VariantHelpers(unittest.TestCase):
 
 @unittest.skipUnless(Image is not None, "Pillow required")
 class PlannerVariants(Base):
+    def setUp(self):
+        super().setUp()
+        year_2027(self)
+
     @unittest.skipUnless(__import__('mockups').available(), "needs Pillow and poppler")
     def test_dated_planner_builds_sunday_and_monday_variants(self):
         spec = {
@@ -89,6 +101,7 @@ class PlannerVariants(Base):
 class UploadPackVariants(unittest.TestCase):
     @unittest.skipUnless(__import__('mockups').available(), "needs Pillow and poppler")
     def test_upload_pack_includes_variants(self):
+        year_2027(self)
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "products"
             spec = {

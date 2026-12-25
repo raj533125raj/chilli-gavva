@@ -17,15 +17,15 @@ import gumroad_retitle  # noqa: E402
 import listing_repairs as repairs  # noqa: E402
 import listing_truth  # noqa: E402
 import p2_live25  # noqa: E402
-from test_p2_a2_truth_25 import TwentyFiveTrue  # noqa: E402
+import test_p2_a2_truth_25 as p2_a2_truth_25_tests  # noqa: E402
 
 
 class BundleTextLiveTitles(unittest.TestCase):
-    day = TwentyFiveTrue.day
-    gate = TwentyFiveTrue.gate
+    day = p2_a2_truth_25_tests.TwentyFiveTrue.day
+    gate = p2_a2_truth_25_tests.TwentyFiveTrue.gate
 
     def setUp(self):
-        TwentyFiveTrue.setUp(self)   # the shared 25-listing fixture (its own tests are not repeated here)
+        p2_a2_truth_25_tests.TwentyFiveTrue.setUp(self)   # the shared 25-listing fixture (its own tests are not repeated here)
         with auto.connect(self.db) as conn:
             gumroad_bundles.schema(conn)
             for buyer, aid, members in (("budget", 165, [12, 17, 31, 37]), ("student", 167, [16, 22, 39])):

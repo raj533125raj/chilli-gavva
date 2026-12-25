@@ -3,6 +3,7 @@ Gumroad until Approve; approved -> covers/previews only, max 3 a day, same link.
 plugin is reached through telegram_inbox.call_plugins with fake send functions."""
 from __future__ import annotations
 
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import os
 import shutil
@@ -54,7 +55,7 @@ def built_pack():
         niche = "ADHD Planners Agent"
         spec, reason = pb.parse_spec(fixture._reply("adhd", fixture.REPLIES[niche]), niche)
         assert reason is None, reason
-        _BUILT = Path(out) / pb.build_product(spec, 12, out)
+        _BUILT = Path(out) / test_cache.build_product(spec, 12, out)
     return _BUILT
 
 

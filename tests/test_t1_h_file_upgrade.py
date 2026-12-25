@@ -19,6 +19,7 @@ import listing_repairs
 import live_rebuild
 import pack_upgrade
 import tg_autofiles
+from tests.only_own import only_own_tests
 
 OWNER = '4' * 8
 NOW = dt.datetime(2027, 1, 5, 9, tzinfo=dt.timezone.utc)
@@ -98,6 +99,7 @@ class Case(unittest.TestCase):
         return next(r['state'] for r in up.receipts(self.db) if r['aid'] == aid)
 
 
+@only_own_tests
 class Upgrade(Case):
     def test_off_by_default_and_nothing_is_read_or_written(self):
         self.pack(12)

@@ -206,41 +206,70 @@ def _sell_message(approval_id: int, products: Path, marketing: Path) -> Dict[str
             "documents": len(documents), "photos": len(photos)}
 
 
-def prove(kind: str, root: Path, spec: Optional[Dict[str, Any]] = None, label: str = "") -> Dict[str, Any]:
+def dress(spec: Dict[str, Any], approval_id: int, base: Path) -> Dict[str, Any]:
+    """The robot's own steps from a recipe to a pack ready for the shop, in base/products (database: base/proof.db).
+
+    Returns plain facts: folder name, truth verdict, whether product.zip is there and which marketing parts failed."""
+    import product_builder as pb
+    products, db_path = Path(base) / "products", str(Path(base) / "proof.db")
+    products.mkdir(parents=True, exist_ok=True)
+    folder_name = pb.build_product(spec, approval_id, out_dir=str(products))
+    refused = io.StringIO()
+    with contextlib.redirect_stderr(refused):
+        truth = pb.truth_check_folder(approval_id, folder_name, db_path=db_path, out_dir=str(products),
+                                      notify_fn=lambda text: True)
+    pack = products / "upload" / folder_name
+    facts = {"folder": folder_name, "verdict": truth["verdict"], "score": truth["score"], "problems": list(truth["problems"]),
+             "zip": (pack / "product.zip").is_file(), "refused": refused.getvalue().strip(), "failed": []}
+    if facts["verdict"] != "ready" or not facts["zip"]:
+        return facts
+    import gumroad_images
+    import marketing_auto
+    import store_kits
+    store_kits.build(pack)
+    if gumroad_images.available():
+        gumroad_images.for_pack(pack)
+    facts["failed"] = failures(marketing_auto.build_for_pack(pack, db_path, products_dir=products))
+    return facts
+
+
+def failures(result: Any, place: str = "") -> List[str]:
+    """Every part of a marketing report that failed or was too slow. Not counted: Pins that only wait for the shop
+    address (a new pack has none yet, so that is the same answer every time)."""
+    if isinstance(result, dict):
+        if result.get("problems") and all("[STORE LINK]" in str(line) for line in result["problems"]):
+            return []
+        bad = [place or "all"] if str(result.get("status", "")) in ("failed", "timeout", "error", "partial") else []
+        return bad + [name for key, value in result.items() for name in failures(value, f"{place}/{key}" if place else str(key))]
+    if isinstance(result, (list, tuple)):
+        return [name for number, value in enumerate(result) for name in failures(value, f"{place}/{number}")]
+    return []
+
+
+def prove(kind: str, root: Path, spec: Optional[Dict[str, Any]] = None, label: str = "", make: Any = None) -> Dict[str, Any]:
     """Build one pack of `kind` under root and evaluate it like /sell. Never raises.
 
-    spec / label: prove a variant of a type (e.g. one ADHD planner edition) in its own folder root/label."""
-    import product_builder as pb
+    spec / label: prove a variant of a type (e.g. one ADHD planner edition) in its own folder root/label.
+    make: dress() or, in tests, test_cache.dressed (the same pack, made once per test run)."""
     row: Dict[str, Any] = {"type": kind, "status": "NOT YET", "truth": "-", "zip": "-", "sell_message": False,
                            "fixes": [], "pack": ""}
     approval_id = FORMAT_ORDER.index(kind) + 1
-    products = root / (label or kind) / "products"
-    products.mkdir(parents=True, exist_ok=True)
-    db_path = str(root / (label or kind) / "proof.db")
+    base = root / (label or kind)
+    products = base / "products"
     try:
-        folder_name = pb.build_product(spec or spec_for(kind), approval_id, out_dir=str(products))
-        product_folder = products / folder_name
-        refused = io.StringIO()
-        with contextlib.redirect_stderr(refused):
-            truth = pb.truth_check_folder(approval_id, folder_name, db_path=db_path, out_dir=str(products),
-                                          notify_fn=lambda text: True)
-        row["truth"] = f"{truth['verdict']} {truth['score']}"
-        pack = products / "upload" / folder_name
-        if truth["verdict"] != "ready":
-            row["fixes"] = [f"Truth check: {p}" for p in truth["problems"][:3]]
+        facts = (make or dress)(spec or spec_for(kind), approval_id, base)
+        product_folder = products / facts["folder"]
+        row["truth"] = f"{facts['verdict']} {facts['score']}"
+        pack = products / "upload" / facts["folder"]
+        if facts["verdict"] != "ready":
+            row["fixes"] = [f"Truth check: {p}" for p in facts["problems"][:3]]
             return row
-        if not (pack / "product.zip").is_file():
-            row["fixes"] = [refused.getvalue().strip() or "upload pack was not made"]
+        if not facts["zip"]:
+            row["fixes"] = [facts["refused"] or "upload pack was not made"]
             return row
         row["pack"] = str(pack)
-        import gumroad_images
         import marketing_auto
         import sell_ready
-        import store_kits
-        store_kits.build(pack)
-        if gumroad_images.available():
-            gumroad_images.for_pack(pack)
-        marketing_auto.build_for_pack(pack, db_path, products_dir=products)
         marketing = marketing_auto.marketing_root(products)
         evaluation = sell_ready.evaluate_pack(pack, marketing)
         row["status"] = evaluation["status"]

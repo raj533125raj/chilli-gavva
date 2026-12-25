@@ -4,6 +4,7 @@ Before: plain light-blue boxes as PNG pages and three 400 x 260 "Preview" images
 PDFs (how-to page, activity pages, answer key), PNG pages and 1200 x 1600 previews of the real pages, in the
 colours of the pack theme; the truth check and the sell proof (real product_builder path) stay SELLABLE.
 """
+import test_cache  # a pack another test already made is only copied
 import re
 import sys
 import tempfile
@@ -115,7 +116,7 @@ class WorksheetSellProofTests(unittest.TestCase):
                             short_name=f"kids-{activity}")
                 with tempfile.TemporaryDirectory() as tmp, \
                         mock.patch.object(sell_proof, "spec_for", return_value=spec):
-                    row = sell_proof.prove("flashcards", Path(tmp))
+                    row = sell_proof.prove("flashcards", Path(tmp), make=test_cache.dressed)
                 self.assertTrue(row["truth"].startswith("ready"), row)
                 self.assertEqual(row["status"], "SELLABLE", row)
                 self.assertEqual(row["zip"], "ok", row)

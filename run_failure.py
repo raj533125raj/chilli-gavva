@@ -102,10 +102,109 @@ def owner_text(text):
     return next((line for prefix, line in TENGLISH_LINES if text.startswith(prefix)), text)
 
 
-def owner_send(message):
-    """Queue the workflow transition once; the next card carries its Tenglish update."""
+def owner_send(message, state_path=None):
+    """Queue the workflow transition once; the next card carries its Tenglish update.
+
+    V6-E-1: this step runs AFTER the state was saved, so a line written only into the database was lost with the GitHub
+    machine. It is also kept in the failure state (which survives); deliver_notes() puts it into the next run's database.
+    A run on old code has its own line (old_code_notice) and is not told a second time."""
     import message_diet
-    return message_diet.enqueue(owner_text(message))
+    text = owner_text(message)
+    if state_path is not None and text not in (TENGLISH_STARTED, TEST_TIMEOUT_FALLBACK):
+        doc = state_document(state_path)
+        notes = [note for note in doc.get("card_notes") or [] if isinstance(note, str) and note != text]
+        doc["card_notes"] = (notes + [text])[-5:]
+        write_state(state_path, doc)
+    return message_diet.enqueue(text)
+
+
+def deliver_notes(state_path, db_path=None, now=None):
+    """Move the kept lines into the database of the running robot. Returns how many."""
+    import message_diet
+    doc = state_document(state_path)
+    notes = [note for note in doc.pop("card_notes", None) or [] if isinstance(note, str)]
+    if notes:
+        for note in notes:
+            message_diet.enqueue(note, db_path, now)
+        write_state(state_path, doc)
+    return len(notes)
+
+
+# ---- V6-E-1: "old code is running" -------------------------------------------------------------
+OLD_CODE_AFTER = 2   # runs in a row
+OLD_CODE_TRIES = 3   # runs that may try to deliver one line; an unclear answer is not repeated for ever
+OLD_CODE_OVER = "Robot malli kotha code tho nadustondi \u2705\nNext: emi cheyyakkarledu."
+
+
+def plain_test(name):
+    """'test_u6_money.Money.test_a_refund_is_counted_once' -> 'a refund is counted once' (whole file: its topic)."""
+    base, suffix = split_test_name(str(name))
+    parts = base.split(".")
+    words = parts[-1].removeprefix("test_") if len(parts) > 1 else re.sub(r"^test_(?:[a-z]+\d+[a-z]*_|[a-z]\d*_)?", "", base)
+    words = " ".join(words.replace("_", " ").split())[:70].rstrip()
+    return (words or "robot check") + (" (time lo avvaledu)" if suffix == TIMEOUT_SUFFIX else "")
+
+
+def old_code_text(summary):
+    names = parse_failed_tests(summary)
+    if names:
+        more = f" + {len(names) - 1} more" if len(names) > 1 else ""
+        why = f"kotha code lo '{plain_test(names[0])}'{more} test pass avvaledu"
+    elif PENDING in summary and extract_step_name(summary) == STEPS["tests"]:
+        why = "kotha code tests time lo avvaledu"
+    else:
+        why = "kotha code check pass avvaledu"
+    return (f"Robot paatha manchi code tho nadustondi: {why}. Meeru emi cheyyakkarledu; fix ayyaka cheptanu.\n"
+            "Next: /health chudandi.")
+
+
+def send_now(text):
+    """Straight to the owner's chat, through the same daily limits as every other message."""
+    import message_diet
+    configured, token, chat_id = notify._telegram_configured()
+    return bool(configured and message_diet.dispatch(text, lambda value: notify._post(token, chat_id, value), kind="urgent"))
+
+
+def old_code_notice(status, state_path, summary_path, send=None, env=None, now=None):
+    """ONE line when two runs in a row used the old code, ONE when it is over, never more. Returns the line sent or None.
+
+    Other failing tests, more runs and more days stay the same incident. At night the line waits for the morning."""
+    env = os.environ if env is None else env
+    mode = env.get("ROBOT_FALLBACK")
+    if status == "cancelled" or mode not in ("fallback", "current"):
+        return None
+    doc = state_document(state_path)
+    case = doc.get("old_code") if isinstance(doc.get("old_code"), dict) else {}
+    if mode == "fallback":
+        if case.get("over"):   # it came back before the good news went out: still the same story for the owner
+            case = {"runs": case.get("runs", 0), "told": True}
+        case["runs"] = int(case.get("runs", 0)) + 1
+        text = None
+        if case["runs"] >= OLD_CODE_AFTER and not case.get("told"):
+            text = old_code_text(read_summary(summary_path) if Path(summary_path).exists() else "")
+    else:
+        text = OLD_CODE_OVER if case.get("told") else None
+        if text and not case.get("over"):
+            case.update(over=True, tries=0)
+        elif not text:
+            case = {}
+    sent = None
+    import notification_hours
+    if text and not notification_hours.quiet(now):
+        case["tries"] = int(case.get("tries", 0)) + 1
+        try:
+            delivered = (send or send_now)(text) is not False
+        except Exception:
+            delivered = False
+        sent = text if delivered else None
+        if delivered or case["tries"] >= OLD_CODE_TRIES:
+            case = {} if mode == "current" else {"runs": case["runs"], "told": True}
+    if case:
+        doc["old_code"] = case
+    else:
+        doc.pop("old_code", None)
+    write_state(state_path, doc)
+    return sent
 
 
 def setup_problem(output):
@@ -290,18 +389,25 @@ def extract_step_name(summary):
     return "workflow"
 
 
+_TESTS_IN = {}   # test file -> (size and time stamp, its test names): one alert asks for the list up to 14 times
+
+
 def known_tests():
     names = set()
     for path in (ROOT / "tests").glob("test_*.py"):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            info = path.stat()
+            stamp = (info.st_size, info.st_mtime_ns, info.st_ino)
+            kept = _TESTS_IN.get(path)
+            if not kept or kept[0] != stamp:
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+                kept = _TESTS_IN[path] = (stamp, [f"{path.stem}.{node.name}.{method.name}"
+                                                  for node in tree.body if isinstance(node, ast.ClassDef)
+                                                  for method in node.body
+                                                  if isinstance(method, ast.FunctionDef) and method.name.startswith("test_")])
         except (OSError, SyntaxError, UnicodeError):
             continue
-        for node in tree.body:
-            if isinstance(node, ast.ClassDef):
-                for method in node.body:
-                    if isinstance(method, ast.FunctionDef) and method.name.startswith("test_"):
-                        names.add(f"{path.stem}.{node.name}.{method.name}")
+        names.update(kept[1])
     return names
 
 
@@ -494,7 +600,8 @@ def save_count(path, count, alerted=False, autofix_dispatch=None, extra=None):
     if last_dispatch is not None:
         data["last_autofix_dispatch"] = last_dispatch
     for name in ("autofix_retry", "last_success_at", "last_successful_run", "last_run_failed_step",
-                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert", "run_history", "test_timeout_fallback_notified", "last_timeout_fallback", "operational_health", "message_history"):
+                 "failure_groups", "last_alert_group", "last_alert_time", "had_failure_alert", "run_history", "test_timeout_fallback_notified", "last_timeout_fallback", "operational_health", "message_history",
+                 "old_code", "card_notes"):
         if extra and name in extra:
             val = extra[name]
             if val is not None:
@@ -727,8 +834,10 @@ def main(argv=None):
     status = os.environ.get("RUN_STATUS", "failure")
     if status == "success" and os.environ.get("ROBOT_RAN") == "false":
         status = "cancelled"
-    record_run(directory / "robot-failure-state.json",status)
-    finish(status, directory / "robot-failure-state.json", summary, send=owner_send)
+    state = directory / "robot-failure-state.json"
+    record_run(state, status)
+    finish(status, state, summary, send=lambda text: owner_send(text, state))
+    old_code_notice(status, state, summary)
     return 0
 
 

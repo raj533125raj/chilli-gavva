@@ -1,11 +1,13 @@
 """Owner switch and all existing sell-day assertions with buyer-ready enabled."""
 import os
 from unittest.mock import patch
-from tests.test_x26_setup import Setup
+import tests.test_x26_setup as x26_setup_tests
+from tests.only_own import only_own_tests
 import gumroad_autolist as auto
 
 
-class Switch(Setup):
+@only_own_tests
+class Switch(x26_setup_tests.Setup):
     def test_switch_defaults_off_does_not_enable_autolist_and_changes_via_inbox(self):
         self.assertIs(auto.get('buyer_ready_on', False, self.db), False)
         self.assertIn('OFF', self.call('/buyerready')['text'])
@@ -30,6 +32,7 @@ class Switch(Setup):
 class SellingDays(__import__('unittest').TestCase):
     def test_normal_timeout_and_rehearsal_keep_paid_and_free_listings(self):
         from tools.sell_rehearsal import rehearse
+        played = None     # the timeout day proves that it is the same day as the one before it
         for shape, timeout in [(False, False), (True, False), (True, True)]:
             with self.subTest(live_shape=shape, timeout=timeout):
                 import buyer_ready
@@ -39,7 +42,7 @@ class SellingDays(__import__('unittest').TestCase):
                         print('X26 gate failure', kind, score, flush=True)
                     return score['passed']
                 with patch('buyer_ready.allowed', side_effect=checked):
-                    result = rehearse(live_shape=shape, test_timeout=timeout, buyerready=True)
+                    result = played = rehearse(live_shape=shape, test_timeout=timeout, buyerready=True, played=played if timeout else None)
                 self.assertEqual(result['paid_listings'], 2)
                 self.assertEqual(result['free_listings'], 2)
 

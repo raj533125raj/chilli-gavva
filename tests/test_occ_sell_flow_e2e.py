@@ -14,6 +14,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -305,7 +306,7 @@ def build_pack(kind, root):
     products.mkdir(parents=True, exist_ok=True)
     marketing_root.mkdir(parents=True, exist_ok=True)
     approval_id = FORMAT_ORDER.index(kind) + 1
-    folder_name = pb.build_product(format_spec(kind), approval_id, out_dir=str(products))
+    folder_name = test_cache.build_product(format_spec(kind), approval_id, out_dir=str(products))
     pack = products / folder_name
     _stage_images(pack)
     (pack / "listing.txt").write_text(

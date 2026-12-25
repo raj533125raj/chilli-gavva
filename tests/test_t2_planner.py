@@ -1,4 +1,5 @@
 """T2-E: planners with real depth: the draft's pages stay, sets grow around them, every page fits both papers."""
+import test_cache  # a pack another test already built is only copied
 import json
 import re
 import sys
@@ -105,7 +106,7 @@ class OwnBuilders(unittest.TestCase):
     def test_habit_study_and_recipe_packs_are_deep(self):
         for number, kind in enumerate(('habit_tracker', 'study_planner', 'recipe_book'), 1):
             with self.subTest(kind), tempfile.TemporaryDirectory() as temp:
-                folder = Path(temp) / product_builder.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
+                folder = Path(temp) / test_cache.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
                 self.assertEqual(doc_depth.problems(folder, 'planner'), [])
                 self.assertEqual(truth_check.check(str(folder))['verdict'], 'ready')
                 for path in folder.glob('*.pdf'):

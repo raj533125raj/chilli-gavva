@@ -1,4 +1,5 @@
 """A real buyer kit through /upload, with lossless dimensions and gated copy."""
+import test_cache  # a pack another test already built is only copied
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,7 +22,7 @@ class HandoffTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name);self.products=self.root/'products'
-        name=pb.build_product(sell_proof.spec_for('planner'),27,str(self.products))
+        name=test_cache.build_product(sell_proof.spec_for('planner'),27,str(self.products))
         self.pack=product_pipeline.prepare_upload(name,str(self.products))
         self.sent=[];self.text=[]
         self.ctx={'products_dir':str(self.products),'db_path':None,'chat_id':int('1234' '5678'),

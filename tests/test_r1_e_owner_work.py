@@ -8,6 +8,7 @@ import gumroad_autolist as auto
 import owner_setup
 import owner_todo
 from tests.test_x26_setup import Setup as _Setup
+from tests.only_own import only_own_tests
 
 NOW = dt.datetime(2026, 12, 21, 14, tzinfo=dt.timezone.utc)
 
@@ -16,6 +17,7 @@ def row(kind, key, bucket="owner", value=50):
     return dict(owner_todo._item(kind, key, value, f"{kind} {key}", "", "", "", "", ""), bucket=bucket)
 
 
+@only_own_tests
 class OwnerWork(_Setup):
     def steps(self, now=NOW):
         found = re.search(r"Mee pani: (\d+) steps", owner_setup.burden_line(self.db, now))

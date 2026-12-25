@@ -19,6 +19,7 @@ import gumroad_autolist as auto  # noqa: E402
 import owner_todo  # noqa: E402
 import pack_upgrade  # noqa: E402
 import public_store  # noqa: E402
+from tests.only_own import only_own_tests
 
 NOW = dt.datetime(2026, 12, 15, 9, 0, tzinfo=dt.timezone.utc)
 SAMPLE_CHAT_ID = int("1234" "5678")
@@ -129,6 +130,7 @@ class Todo(unittest.TestCase):
         self.assertIn("emi waiting ledu", call("/todo", str(Path(tmp.name) / "x.db"))["text"])
 
 
+@only_own_tests
 class TwentyFourHourRule(Todo):
     def age_all(self, hours):
         with guardrails.connect(self.db) as conn:

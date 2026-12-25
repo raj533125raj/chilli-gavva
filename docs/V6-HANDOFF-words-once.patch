@@ -1,0 +1,87 @@
+diff --git a/listing_truth.py b/listing_truth.py
+index e35482066..b5ff0427e 100644
+--- a/listing_truth.py
++++ b/listing_truth.py
+@@ -9,6 +9,7 @@ topic_mismatch(text, facts)  topics the page talks about that the files are not
+                              resume files).
+ check(title, description, facts, others)   every TB/TC/TD/TF problem of one listing, as short reasons.
+ """
++import functools
+ import html
+ import re
+ 
+@@ -54,6 +55,13 @@ def _title_case(text):
+ 
+ 
+ def _plain(value):
++    """The words of a description without its page code. Every listing is compared with every other one, so the same
++    text comes back hundreds of times in one run: its answer is kept."""
++    return _plain_text(value) if value is None or isinstance(value, str) else _plain_text.__wrapped__(value)
++
++
++@functools.lru_cache(maxsize=2048)
++def _plain_text(value):
+     import listing_crosssell   # Q2-D-1: the 'Goes well with' line names ANOTHER live product: not this page's claims
+     text = html.unescape(re.sub(r"<[^>]+>", " ", listing_crosssell.strip(value)))
+     return re.sub(r"\s+", " ", text).strip()
+@@ -66,7 +74,12 @@ def first_sentence(description):
+ 
+ 
+ def _tokens(title):
+-    return set(re.findall(r"[a-z0-9]+", str(title).casefold())) - {"for", "and", "with", "the", "a", "an", "of"}
++    return _token_set(str(title))
++
++
++@functools.lru_cache(maxsize=4096)
++def _token_set(title):
++    return frozenset(re.findall(r"[a-z0-9]+", title.casefold())) - {"for", "and", "with", "the", "a", "an", "of"}
+ 
+ 
+ def title_overlap(left, right):
+diff --git a/tests/test_v6_words_once.py b/tests/test_v6_words_once.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_v6_words_once.py
+@@ -0,0 +1,42 @@
++"""V6-G: the truth check cleans the text of every listing once, with the same answers."""
++import unittest
++from unittest import mock
++
++import listing_crosssell
++import listing_truth
++
++FACTS = {'formats': ['pdf'], 'files': ['plan.pdf']}
++
++
++def shop(count):
++    return [{'name': f'Plan number {n} for topic{n}', 'description': f'<p>A plan about topic{n} &amp; more.</p><p>Word{n} here.</p>'}
++            for n in range(count)]
++
++
++class WordsOnce(unittest.TestCase):
++    def setUp(self):
++        listing_truth._plain_text.cache_clear()
++        listing_truth._token_set.cache_clear()
++
++    def test_a_text_is_cleaned_once_for_a_whole_shop(self):
++        rows = shop(12)
++        with mock.patch.object(listing_crosssell, 'strip', side_effect=listing_crosssell.strip) as strip:
++            for row in rows:
++                listing_truth.check(row['name'], row['description'], FACTS, [other for other in rows if other is not row])
++        self.assertEqual(sum(call.args[0] in {row['description'] for row in rows} for call in strip.call_args_list), 12)
++
++    def test_kept_answers_are_the_fresh_answers(self):
++        for value in (None, '', '<p>A &amp; B</p>  <b>c</b>', 'Plain. Second.', 5, 0):
++            fresh = listing_truth._plain_text.__wrapped__(value)
++            self.assertEqual((listing_truth._plain(value), listing_truth._plain(value)), (fresh, fresh))
++        self.assertEqual(listing_truth._tokens('The Plan for a Week 2'), {'plan', 'week', '2'})
++        self.assertEqual(listing_truth._tokens(None), {'none'})
++
++    def test_doubles_are_still_found(self):
++        rows = shop(4) + [{'name': 'Another name entirely', 'description': shop(1)[0]['description']}]
++        found = listing_truth.check(rows[0]['name'], rows[0]['description'], FACTS, rows[1:])
++        self.assertIn('same first sentence as another listing', found)
++
++
++if __name__ == '__main__':
++    unittest.main()

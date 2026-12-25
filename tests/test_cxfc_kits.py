@@ -1,4 +1,5 @@
 """Repair real old source packs, preserve buyer files, and reach /upload through inbox."""
+import test_cache  # a pack another test already built is only copied
 import hashlib
 import os
 from pathlib import Path
@@ -26,7 +27,7 @@ class Kits(unittest.TestCase):
         self.aid=guardrails.request_approval('public_draft','Draft: [ADHD Planners Agent] Focus Planner',
                                            'Format: planner',checker.format_review(90,[]),self.db)
         with guardrails.connect(self.db) as conn:conn.execute("UPDATE approvals SET status='approved'")
-        self.folder=pb.build_product(sell_proof.spec_for('planner'),self.aid,str(self.out))
+        self.folder=test_cache.build_product(sell_proof.spec_for('planner'),self.aid,str(self.out))
         pb._record(self.db,self.aid,'built',self.folder)
     def test_backfill_real_complete_kit_without_ai_or_source_change_then_skip(self):
         source=self.out/self.folder

@@ -1,4 +1,5 @@
 """Current buyer facts enrich sparse live copy under the existing repair controls."""
+import test_cache  # a pack another test already built is only copied
 import copy
 import datetime as dt
 import tempfile
@@ -38,7 +39,7 @@ class RealFacts(unittest.TestCase):
             products = Path(tmp)/'products'
             for aid, kind in PACKS:
                 with self.subTest(kind=kind, aid=aid):
-                    folder = product_builder.build_product(spec_for(kind), aid, out_dir=str(products))
+                    folder = test_cache.build_product(spec_for(kind), aid, out_dir=str(products))
                     result = product_builder.truth_check_folder(aid, folder,
                         db_path=str(Path(tmp)/'proof.db'), out_dir=str(products), notify_fn=lambda text: False)
                     self.assertEqual(result['verdict'], 'ready', result)

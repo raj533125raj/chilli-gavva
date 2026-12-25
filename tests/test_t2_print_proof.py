@@ -1,4 +1,5 @@
 """T2-G: every page type prints well: text 8 pt, margin 10 mm, writing lines 6 mm, fonts inside, readable in grey."""
+import test_cache  # a pack another test already built is only copied
 import sys
 import tempfile
 import unittest
@@ -25,7 +26,7 @@ class Types(unittest.TestCase):
     def test_every_type_prints_well(self):
         for number, kind in enumerate(KINDS, 1):
             with self.subTest(kind), tempfile.TemporaryDirectory() as temp:
-                folder = Path(temp) / product_builder.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
+                folder = Path(temp) / test_cache.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
                 files = sorted(folder.glob('*.pdf'))
                 self.assertTrue(files)
                 for path in files:
@@ -42,7 +43,7 @@ class Types(unittest.TestCase):
         import builder_digital_planner
         self.assertTrue(builder_digital_planner)
         with tempfile.TemporaryDirectory() as temp:
-            folder = Path(temp) / product_builder.build_product(sell_proof.spec_for('digital_planner'), 1, out_dir=temp)
+            folder = Path(temp) / test_cache.build_product(sell_proof.spec_for('digital_planner'), 1, out_dir=temp)
             for name in ('digital_planner.pdf', 'digital_planner_dark.pdf'):
                 self.assertEqual(pdf_proof.problems(folder / name), [])
 

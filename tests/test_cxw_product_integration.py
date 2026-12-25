@@ -1,4 +1,5 @@
 """BIG-4 imports retain real listing, buyer and marketing quality."""
+import test_cache  # a pack another test already made is only copied
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,7 +33,7 @@ class ImportedFormatsTests(unittest.TestCase):
         import zipfile
         for kind in kinds:
             with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temp:
-                row = sell_proof.prove(kind, Path(temp))
+                row = sell_proof.prove(kind, Path(temp), make=test_cache.dressed)
                 self.assertIn(row['status'], ('SELLABLE', 'ALMOST'), row)
                 pack = Path(row['pack'])
                 self.assertTrue(listing_lint.quality_report(pack)['ok'])

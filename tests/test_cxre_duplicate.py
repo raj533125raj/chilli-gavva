@@ -3,10 +3,13 @@ from unittest.mock import patch
 import gumroad_autolist as auto
 import gumroad_retitle as retitle
 from gumroad_api import APIError
-from tests.test_cxdb_run import Run, NOW
+import tests.test_cxdb_run as cxdb_run_tests
+from tests.test_cxdb_run import NOW
+from tests.only_own import only_own_tests
 
 
-class DuplicateGate(Run):
+@only_own_tests
+class DuplicateGate(cxdb_run_tests.Run):
     def test_owner_live_shapes_block_before_upload_until_retitled(self):
         for aid,name in ((12,'Families Budget Spreadsheet Organizing Daily Records'),
                          (15,'Families Budget Spreadsheet Organizing Daily Records'),

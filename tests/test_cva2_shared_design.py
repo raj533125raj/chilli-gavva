@@ -186,7 +186,8 @@ class StreamTests(unittest.TestCase):
         import truth_check
         n = 0
         while True:
-            content = f"BT /F1 12 Tf 50 700 Td (Page text {n}) Tj ET".encode()
+            # The last byte is a sum of all letters: one more "!" moves it, so at most 256 tries reach every value.
+            content = f"BT /F1 12 Tf 50 700 Td (Page text {'!' * n}) Tj ET".encode()
             packed = zlib.compress(content)
             if packed.endswith(b"\r"):
                 break

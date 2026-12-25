@@ -36,9 +36,19 @@ What you get:
 
 def make_ready(products: Path, slug: str, colour, pins=True, carousel=True) -> str:
     """A pack in products/upload/<folder> plus its ready Pins / carousel in products/marketing/<folder>."""
+    import test_cache
+    folder = f"90{len(list((products / 'upload').glob('*'))) if (products / 'upload').is_dir() else 0}-{slug}"
+
+    def make(root):      # drawn once per test run; every caller gets its own copy
+        _draw_ready(Path(root), folder, slug, colour, pins, carousel)
+    files, _ = test_cache.keep(["test_cch4_post_plan.make_ready", folder, slug, colour, pins, carousel, str(NOW)], make)
+    test_cache.copy(files, products)
+    return folder
+
+
+def _draw_ready(products, folder, slug, colour, pins, carousel):
     import carousel_maker
     import pin_ready
-    folder = f"90{len(list((products / 'upload').glob('*'))) if (products / 'upload').is_dir() else 0}-{slug}"
     pack = products / "upload" / folder
     pack.mkdir(parents=True)
     (pack / "listing.txt").write_text(LISTING.format(title=slug.replace("-", " ").title(), slug=slug))
@@ -49,7 +59,6 @@ def make_ready(products: Path, slug: str, colour, pins=True, carousel=True) -> s
         pin_ready.make_pins(pack, out / "pinterest", now=NOW, store_link="https://example.gumroad.com/l/planner")
     if carousel:
         carousel_maker.make_ready_carousel(pack, out / "carousel", now=NOW)
-    return folder
 
 
 @unittest.skipUnless(HAS_PIL, "ready posts need Pillow")

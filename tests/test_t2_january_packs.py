@@ -28,7 +28,10 @@ class January(unittest.TestCase):
                       mock.patch("rest_window.in_rest_window", return_value=False), mock.patch("guardrails.can_call_llm", return_value=False)):
             patch.start()
             self.addCleanup(patch.stop)
-        proven_specs_t2.uninstall(draft_writer)                      # the robot already has them (proven_specs_p1 adds them)
+        # Since the merge draft_writer brings the four itself: the test starts without them and gives them back.
+        before = list(draft_writer.PROVEN)
+        self.addCleanup(lambda: draft_writer.PROVEN.__setitem__(slice(None), before))
+        proven_specs_t2.uninstall(draft_writer)
         self.assertEqual(proven_specs_t2.install(draft_writer), 4)
         self.assertEqual(proven_specs_t2.install(draft_writer), 0)
 

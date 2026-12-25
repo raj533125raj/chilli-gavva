@@ -1,0 +1,280 @@
+diff --git a/mockups.py b/mockups.py
+index 3d0cb65df..4ac27a35c 100644
+--- a/mockups.py
++++ b/mockups.py
+@@ -14,11 +14,13 @@ Every fact on an image (page count, paper sizes, "Dated 2027", sheet count ...)
+ Checker's proofs (truth_check.image_facts). Never a page that is not in the product, never a brand name
+ of another company, never a "..." cut.
+ """
++import contextlib
+ import os
+ import re
+ import shutil
+ import subprocess
+ import tempfile
++import threading
+ import unicodedata
+ import zipfile
+ 
+@@ -131,9 +133,29 @@ def fit(s, weight, size, min_size, max_w, max_lines, spacing=0):
+         size = max(min_size, size - 2)
+ 
+ 
++_words = threading.local()
++
++
++@contextlib.contextmanager
++def words_only():
++    """In this thread only: go through every step of the drawing and note the words, but colour no pixel. Made for the
++    Truth Checker, which wants the words and throws the pictures away. A picture for a file is never drawn in here."""
++    before, _words.on = getattr(_words, "on", False), True
++    try:
++        yield
++    finally:
++        _words.on = before
++
++
++def _no_pixels():
++    return getattr(_words, "on", False)
++
++
+ def draw_text(d, xy, s, f, fill, spacing=0):
+     if DRAWN is not None:
+         DRAWN.append(s)
++    if _no_pixels():
++        return
+     if not spacing:
+         d.text(xy, s, font=f, fill=fill)
+         return
+@@ -154,14 +176,16 @@ _page_cache = {}
+ def render_pdf_page(pdf, number, height):
+     """One real page of the PDF as a picture (poppler's pdftoppm), `height` pixels tall."""
+     from PIL import Image
++    if _no_pixels():
++        return Image.new("RGB", (max(1, round(height / 1.4142)), height), "white")
+     key = (os.path.abspath(pdf), number, height, os.path.getmtime(pdf))
+     if key not in _page_cache:
+         with tempfile.TemporaryDirectory() as tmp:
+             out = os.path.join(tmp, "p")
+             subprocess.run(["pdftoppm", "-f", str(number), "-l", str(number), "-scale-to-y", str(height),
+-                            "-scale-to-x", "-1", "-png", "-singlefile", pdf, out], check=True,
++                            "-scale-to-x", "-1", "-singlefile", pdf, out], check=True,
+                            capture_output=True, timeout=60)
+-            with Image.open(out + ".png") as im:
++            with Image.open(out + ".ppm") as im:     # the same pixels as PNG, without squeezing them first
+                 _page_cache[key] = im.convert("RGB")
+     return _page_cache[key].copy()
+ 
+@@ -466,6 +490,8 @@ def _description(facts, pages):
+ # ---- the images -------------------------------------------------------------------------------------------
+ def _tilted(canvas, page, center, angle, shadow=True):
+     from PIL import Image, ImageFilter
++    if _no_pixels():
++        return
+     page = page.convert("RGBA")
+     rot = page.rotate(angle, expand=True, resample=Image.BICUBIC)
+     x, y = int(center[0] - rot.width / 2), int(center[1] - rot.height / 2)
+diff --git a/pdf_design.py b/pdf_design.py
+index f5fdc9668..544a3b0d4 100644
+--- a/pdf_design.py
++++ b/pdf_design.py
+@@ -12,6 +12,7 @@ Every planner starts with a simple cover and a "How to use" page. Calendar dates
+ calendar module, never from the AI.
+ """
+ import calendar
++import functools
+ from datetime import date, timedelta
+ import re
+ import unicodedata
+@@ -76,17 +77,25 @@ _WIDTHS = ([int(n) for n in _HELVETICA.split()], [int(n) for n in _HELVETICA_BOL
+ # (encryption, state restore) do not need the font asset directory.
+ 
+ 
++def _one_char(ch):
++    ch = _PDF_SUBS.get(ch, ch)
++    try:
++        ch.encode("cp1252")
++        return ch
++    except UnicodeEncodeError:
++        return unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode()    # unknown symbols are dropped, never shown as "?"
++
++
++_KNOWN_CHARS = {}       # every character is looked at once per process, not once per word it stands in
++
++
+ def _winansi(s):
+-    out = []
+-    for ch in str(s):
+-        ch = _PDF_SUBS.get(ch, ch)
+-        try:
+-            ch.encode("cp1252")
+-            out.append(ch)
+-        except UnicodeEncodeError:
+-            plain = unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode()
+-            out.append(plain)          # unknown symbols are dropped, never shown as "?"
+-    return "".join(out)
++    s = str(s)
++    if s.isascii():
++        return s
++    for ch in set(s) - _KNOWN_CHARS.keys():
++        _KNOWN_CHARS[ch] = _one_char(ch)
++    return "".join([_KNOWN_CHARS[ch] for ch in s])
+ 
+ 
+ def _pdf_text(s):
+@@ -94,11 +103,16 @@ def _pdf_text(s):
+     return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+ 
+ 
++@functools.lru_cache(maxsize=2)
++def _byte_widths(bold):
++    return (556,) * 32 + tuple(pdf_fonts.face(bold)['widths'])
++
++
+ def text_width(s, size, bold=False, spacing=0.0):
+     """Width in points, from the real Helvetica / Helvetica-Bold character widths."""
+-    table = pdf_fonts.face(bold)['widths']
++    table = _byte_widths(bool(bold))
+     data = _winansi(s).encode("cp1252")
+-    return sum(table[b - 32] if b >= 32 else 556 for b in data) * size / 1000.0 + spacing * len(data)
++    return sum([table[b] for b in data]) * size / 1000.0 + spacing * len(data)
+ 
+ 
+ _TEXT_OP = re.compile(r"BT /(F[12]) ([\d.]+) Tf ([\d.-]+) ([\d.-]+) Td \((.*)\) Tj ET$")
+diff --git a/tests/test_v6_words_only.py b/tests/test_v6_words_only.py
+new file mode 100644
+index 000000000..8f3359c34
+--- /dev/null
++++ b/tests/test_v6_words_only.py
+@@ -0,0 +1,96 @@
++"""V6-G: the Truth Checker reads the words of the listing pictures without colouring a pixel."""
++from pathlib import Path
++import sys
++import tempfile
++import threading
++import unittest
++from unittest import mock
++
++import mockups
++import test_cache
++import truth_check
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
++
++
++@unittest.skipUnless(mockups.available(), 'Pillow and Poppler required')
++class WordsOnly(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        import sell_proof
++        cls.temp = tempfile.TemporaryDirectory()
++        cls.addClassCleanup(cls.temp.cleanup)
++        cls.packs = [Path(cls.temp.name) / test_cache.build_product(sell_proof.spec_for(kind), 5, cls.temp.name)
++                     for kind in ('planner', 'sheets', 'resume')]
++
++    def setUp(self):
++        truth_check._TEXTS_CACHE.clear()
++
++    def test_the_same_words_without_starting_the_pdf_tool(self):
++        for pack in self.packs:
++            mockups.DRAWN = drawn = []
++            try:
++                mockups.make_images(str(pack))
++            finally:
++                mockups.DRAWN = None
++            with mock.patch.object(mockups.subprocess, 'run', side_effect=AssertionError('drew a page')):
++                self.assertEqual(truth_check.image_texts(str(pack)), drawn, pack.name)
++            self.assertGreater(len(drawn), 10)
++
++    def test_real_pictures_stay_real_afterwards_and_in_other_threads(self):
++        pack = str(self.packs[0])
++        before = {name: image.tobytes() for name, image in mockups.make_images(pack).items()}
++        mockups._page_cache.clear()
++        other = {}
++        with mockups.words_only():
++            mockups.make_images(pack)
++            worker = threading.Thread(target=lambda: other.update(mockups.make_images(pack)))
++            worker.start()
++            worker.join()
++        self.assertEqual({name: image.tobytes() for name, image in other.items()}, before)
++        self.assertEqual({name: image.tobytes() for name, image in mockups.make_images(pack).items()}, before)
++        with self.assertRaises(ValueError):
++            with mockups.words_only():
++                raise ValueError
++        self.assertFalse(mockups._no_pixels())
++
++    def test_link_facts_are_read_once_for_the_same_bytes(self):
++        data = next(self.packs[0].glob('*A4.pdf')).read_bytes()
++        truth_check._LINKS_CACHE.clear()
++        first = truth_check.pdf_link_facts(data)
++        first['pages'] = -1
++        with mock.patch.object(truth_check, '_read_link_facts', side_effect=AssertionError('read again')):
++            second = truth_check.pdf_link_facts(data)
++        self.assertGreater(second['pages'], 0)
++        self.assertEqual(second, truth_check._read_link_facts(data.decode('latin-1')))
++
++
++class FastText(unittest.TestCase):
++    def test_every_character_is_written_and_measured_as_before(self):
++        import pdf_design
++        import pdf_fonts
++        import unicodedata
++
++        def slow(text):
++            out = []
++            for ch in text:
++                ch = pdf_design._PDF_SUBS.get(ch, ch)
++                try:
++                    ch.encode('cp1252')
++                    out.append(ch)
++                except UnicodeEncodeError:
++                    out.append(unicodedata.normalize('NFKD', ch).encode('ascii', 'ignore').decode())
++            return ''.join(out)
++        letters = [chr(number) for number in range(0x3000) if not 0xd800 <= number <= 0xdfff]
++        for start in range(0, len(letters), 40):
++            text = ''.join(letters[start:start + 40])
++            self.assertEqual(pdf_design._winansi(text), slow(text))
++            for bold in (False, True):
++                table = pdf_fonts.face(bold)['widths']
++                data = slow(text).encode('cp1252')
++                self.assertEqual(pdf_design.text_width(text, 11.5, bold, 0.3),
++                                 sum(table[b - 32] if b >= 32 else 556 for b in data) * 11.5 / 1000.0 + 0.3 * len(data))
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/truth_check.py b/truth_check.py
+index 506bdee0d..bec527fc1 100644
+--- a/truth_check.py
++++ b/truth_check.py
+@@ -122,7 +122,19 @@ LINK_TABS_MIN = 13      # a hyperlinked planner needs at least its index + 12 mo
+ def pdf_link_facts(data):
+     """Link annotations read from PDF bytes: pages, links per page, links to a page that is not in the
+     file, and links that leave the file (/URI, /Launch, /GoToR). Nothing is assumed from the text."""
+-    text = data.decode("latin-1") if isinstance(data, (bytes, bytearray)) else data
++    raw = bytes(data) if isinstance(data, (bytes, bytearray)) else data.encode("utf-8", "surrogatepass")
++    key = (isinstance(data, str), hashlib.blake2b(raw, digest_size=20).digest())
++    if key not in _LINKS_CACHE:
++        if len(_LINKS_CACHE) >= _PAGES_CACHE_MAX:
++            _LINKS_CACHE.pop(next(iter(_LINKS_CACHE)))
++        _LINKS_CACHE[key] = _read_link_facts(data.decode("latin-1") if isinstance(data, (bytes, bytearray)) else data)
++    return dict(_LINKS_CACHE[key])
++
++
++_LINKS_CACHE = {}       # the same bytes are asked about three times per pack
++
++
++def _read_link_facts(text):
+     objs = {int(m.group(1)): m.group(2) for m in re.finditer(r"(\d+) 0 obj\s*(.*?)\s*endobj", text, re.S)}
+     pages = [n for n, body in objs.items() if re.match(r"<<\s*/Type\s*/Page\b(?!s)", body)]
+     page_set = set(pages)
+@@ -501,7 +513,8 @@ def image_texts(folder):
+         return list(_TEXTS_CACHE[key])
+     mockups.DRAWN = []
+     try:
+-        mockups.make_images(folder)
++        with mockups.words_only():
++            mockups.make_images(folder)
+         texts = list(mockups.DRAWN)
+     except Exception:
+         return []

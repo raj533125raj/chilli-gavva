@@ -1,10 +1,12 @@
 """RSS setup only exposes nonempty feeds after actual live-site evidence."""
-from tests.test_x26_setup import Setup
+import tests.test_x26_setup as x26_setup_tests
+from tests.only_own import only_own_tests
 import gumroad_autolist as auto
 import owner_setup
 
 
-class RssSetup(Setup):
+@only_own_tests
+class RssSetup(x26_setup_tests.Setup):
     def seed(self):
         auto.put('connected_public_channel', '@example', self.db)
         auto.put('setup_bio_done', True, self.db)

@@ -2,11 +2,13 @@ from pathlib import Path
 import unittest
 import deploy_worker as d
 import daily_report
-from tests.test_cxo_alarm_worker import AlarmButtonTests
+import tests.test_cxo_alarm_worker as cxo_alarm_worker_tests
 from tests.test_cxde_workflow_order import parse_workflow, yaml, RUBY
+from tests.only_own import only_own_tests
 
 
-class Version(AlarmButtonTests):
+@only_own_tests
+class Version(cxo_alarm_worker_tests.AlarmButtonTests):
     def test_version_public_and_only_short_hash(self):
         self.run_case(r"""
 const response=await worker.handle(new Request('https://clock.example/version'),env,now,fetchFn);

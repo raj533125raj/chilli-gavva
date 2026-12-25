@@ -1,5 +1,6 @@
 """CCB-2: the three ADHD planner editions sell like every other format: truth check 100, /sell SELLABLE,
 upload kit, Pins + carousel, buyer check score shown, visual QA 0 flags (when poppler is installed)."""
+import test_cache  # a pack another test already made is only copied
 import copy
 import io
 import sys
@@ -36,7 +37,7 @@ class AdhdSellTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.tmp.name)
-        cls.rows = {e: sell_proof.prove("adhd_planner", cls.root, edition_spec(e), e) for e in EDITIONS}
+        cls.rows = {e: sell_proof.prove("adhd_planner", cls.root, edition_spec(e), e, make=test_cache.dressed) for e in EDITIONS}
 
     @classmethod
     def tearDownClass(cls):

@@ -1,4 +1,5 @@
 """Owner's actual first-day command sequence with real files and fake Telegram."""
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import json
 import os
@@ -27,7 +28,7 @@ class PhoneDay(unittest.TestCase):
             with guardrails.connect(db) as conn:
                 conn.execute("INSERT INTO approvals(id,kind,title,payload,review,status) VALUES(56,'public_draft',?,?,?,'approved')",
                              ('ATS Resume Bundle',json.dumps(spec),checker.format_review(90,[])))
-            folder = pb.build_product(spec,56,out_dir=str(products))
+            folder = test_cache.build_product(spec,56,out_dir=str(products))
             pb._record(db,56,'built',folder)
             result = pb.truth_check_folder(56,folder,db_path=db,out_dir=str(products),notify_fn=lambda text:True)
             self.assertEqual(result['verdict'],'ready',result)

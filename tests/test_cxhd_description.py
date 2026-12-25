@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 from unittest.mock import patch
 import listing_builder
 import listing_description
@@ -25,7 +26,7 @@ class TwelveListingPages(unittest.TestCase):
                         spec=sell_proof.spec_for(kind)
                         with guardrails.connect(db) as conn:
                             conn.execute("INSERT INTO approvals(id,kind,title,payload,status) VALUES(?,'public_draft',?,?,'approved')",(aid,spec.get('title',kind),json.dumps(spec)));conn.commit()
-                        folder=product_builder.build_product(spec,aid,out_dir=str(products))
+                        folder=test_cache.build_product(spec,aid,out_dir=str(products))
                         product_builder._record(db,aid,'built',folder)
                         result=product_builder.truth_check_folder(aid,folder,db_path=db,out_dir=str(products),notify_fn=lambda t:True)
                         self.assertEqual(result['verdict'],'ready')

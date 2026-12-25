@@ -7,10 +7,12 @@ from unittest.mock import patch
 import state_store as store
 from tests.test_cxfa_state_store import API
 from tests.test_cxde_workflow_order import parse_workflow, yaml, RUBY
-from tests.test_cxfa_state_store import StateStore
+import tests.test_cxfa_state_store as cxfa_state_store_tests
+from tests.only_own import only_own_tests
 
 
-class Migration(StateStore):
+@only_own_tests
+class Migration(cxfa_state_store_tests.StateStore):
     def saved_pair(self, send=None):
         def git(*args):
             return subprocess.check_output(['git', *args], cwd=self.root)

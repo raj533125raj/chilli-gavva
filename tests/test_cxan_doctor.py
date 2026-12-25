@@ -1,10 +1,13 @@
 import os
 from unittest import mock
-from tests.test_cxan_promises import PromiseTests, NOW, CHAT
+import tests.test_cxan_promises as cxan_promises_tests
+from tests.test_cxan_promises import NOW, CHAT
+from tests.only_own import only_own_tests
 import promise_check
 import telegram_inbox
 
-class PromiseDoctorTests(PromiseTests):
+@only_own_tests
+class PromiseDoctorTests(cxan_promises_tests.PromiseTests):
     def test_real_loader_same_four_approved_report_without_alert_reservation(self):
         for _ in range(4):self.draft()
         ctx=telegram_inbox.build_plugin_ctx('fake',CHAT,self.db,NOW)

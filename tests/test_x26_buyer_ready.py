@@ -2,6 +2,7 @@
 import datetime as dt
 import tempfile
 import unittest
+import test_cache  # a pack another test already built is only copied
 from pathlib import Path
 import buyer_ready
 import product_builder
@@ -17,7 +18,7 @@ class RealPacks(unittest.TestCase):
             products = Path(tmp)/'products'
             for aid, kind in PACKS:
                 with self.subTest(aid=aid, kind=kind):
-                    folder = product_builder.build_product(spec_for(kind), aid, out_dir=str(products))
+                    folder = test_cache.build_product(spec_for(kind), aid, out_dir=str(products))
                     result = product_builder.truth_check_folder(aid, folder, db_path=str(Path(tmp)/'robot.db'), out_dir=str(products), notify_fn=lambda text: False)
                     self.assertEqual(result.get('verdict'), 'ready', result)
                     pack = products/'upload'/folder

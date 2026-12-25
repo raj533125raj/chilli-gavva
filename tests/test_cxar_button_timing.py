@@ -8,12 +8,14 @@ import button_timing
 import daily_report
 import guardrails
 import telegram_inbox
-from tests.test_cxo_alarm_worker import AlarmButtonTests
+import tests.test_cxo_alarm_worker as cxo_alarm_worker_tests
+from tests.only_own import only_own_tests
 
 NOW=dt.datetime(2026,11,24,12,tzinfo=dt.timezone.utc)
 CHAT=int('1234' '5678')
 
-class ClockTimingTests(AlarmButtonTests):
+@only_own_tests
+class ClockTimingTests(cxo_alarm_worker_tests.AlarmButtonTests):
     def test_first_observed_press_to_result_and_duplicate_result_are_real_and_private(self):
         self.run_case(r"""
 await worker.tick(env,now,fetchFn);

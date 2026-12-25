@@ -2,14 +2,15 @@
 import re
 import unittest
 import xml.etree.ElementTree as ET
-from tests.test_p3_launch_check import LiveSite, NOW
+import tests.test_p3_launch_check as p3_launch_check_tests
+from tests.test_p3_launch_check import NOW
 import site_launch_check as check
 import site_sharing as sharing
 
 
 class Sharing(unittest.TestCase):
     def setUp(self):
-        fixture = LiveSite()
+        fixture = p3_launch_check_tests.LiveSite()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         self.site, self.base, self.db = fixture.site, fixture.base, fixture.db

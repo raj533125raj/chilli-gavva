@@ -125,11 +125,14 @@ class ImageTests(unittest.TestCase):
         style = truth_check.image_facts(folder).get("style")
         self.assertEqual(info["theme"], mockups._theme_for(style))
         # the deep planners have 30+ pages: the pictures begin with a page of the plan, never with a list of pages
-        self.assertEqual(info["pages"][0]["title"], "Brain Dump")
-        self.assertFalse({"Contents", "Start here", "How to use"} & {p["title"] for p in info["pages"]})
+        shown = [p["title"] for p in info["pages"]]
+        self.assertEqual(shown[0], "Brain Dump")
+        self.assertFalse({"Contents", "Start here", "How to use"} & set(shown))
+        self.assertTrue([t for t in shown if t.startswith("Day plan")], shown)
+        self.assertEqual(len({p["number"] for p in info["pages"]}), len(shown))       # no page twice
         for p in info["pages"][:3]:
             self.assertIn(p["title"], titles)
-            self.assertIn(len(p["bullets"]), (2, 3))     # a page that is one table has two true points
+            self.assertIn(len(p["bullets"]), (2, 3), p["title"])     # a page that is one table has two true points
 
     def test_undated_planner_never_says_dated(self):
         folder = self._copy("ADHD Planners Agent")

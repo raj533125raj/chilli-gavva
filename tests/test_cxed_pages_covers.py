@@ -6,10 +6,12 @@ from unittest.mock import Mock,patch
 import gumroad_autolist as auto
 import listed_site
 import tg_listed
-from tests.test_cxdc_site import ListedPages
+import tests.test_cxdc_site as cxdc_site_tests
+from tests.only_own import only_own_tests
 
 
-class PublicImages(ListedPages):
+@only_own_tests
+class PublicImages(cxdc_site_tests.ListedPages):
     PACKS=((51,'sheets'),)
     def test_previews_and_cover_are_built_and_added_once_only_when_live(self):
         tg_listed.set_listed(51,'https://gumroad.com/l/real-pack',self.db)

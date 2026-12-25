@@ -64,6 +64,7 @@ class Base(unittest.TestCase):
             "state_get": lambda key, default=None: self.state.get(key, default),
             "state_set": lambda key, value: self.state.__setitem__(key, value),
         }
+        import channel_check  # noqa: F401   # the inbox needs it, with the real tg_listed; only the plan does without
         patcher = mock.patch.dict(sys.modules, {"tg_listed": None})      # /listed is not installed by default
         patcher.start()
         self.addCleanup(patcher.stop)

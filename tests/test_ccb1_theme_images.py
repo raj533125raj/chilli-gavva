@@ -6,6 +6,7 @@ Needs Pillow and poppler's pdftoppm (like the listing images themselves); skippe
 """
 from __future__ import annotations
 
+import test_cache  # a pack another test already built is only copied
 import copy
 import os
 import shutil
@@ -90,7 +91,7 @@ def built(kind):
         out = os.path.join(_ROOT, kind)
         os.makedirs(out)
         spec = spec_for(kind)
-        _BUILT[kind] = (os.path.join(out, pb.build_product(spec, 500 + ALL_KINDS.index(kind), out)), spec)
+        _BUILT[kind] = (os.path.join(out, test_cache.build_product(spec, 500 + ALL_KINDS.index(kind), out)), spec)
     return _BUILT[kind]
 
 
@@ -180,7 +181,7 @@ class ThemeChoiceTests(unittest.TestCase):
 
     def build(self, kind, number=600, **spec_changes):
         spec = spec_for(kind, **spec_changes)
-        return os.path.join(self.out, pb.build_product(spec, number, self.out)), spec
+        return os.path.join(self.out, test_cache.build_product(spec, number, self.out)), spec
 
     def test_planner_pdf_and_cover_share_the_theme(self):
         folder, _spec = built("planner")
@@ -232,7 +233,7 @@ class ThemeChoiceTests(unittest.TestCase):
         with open(os.path.join(root, "specs", "bible", name + ".json"), encoding="utf-8") as handle:
             spec = json.load(handle)
         spec["theme"] = THEME
-        return os.path.join(self.out, pb.build_product(spec, spec.get("approval_id", 650), self.out))
+        return os.path.join(self.out, test_cache.build_product(spec, spec.get("approval_id", 650), self.out))
 
     def test_themed_product_still_passes_the_truth_check(self):
         folder = self.bible_build()

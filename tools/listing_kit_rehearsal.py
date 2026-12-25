@@ -10,6 +10,7 @@ a fake ffmpeg when none is installed. Nothing leaves this machine.
 """
 import datetime as dt
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -31,13 +32,17 @@ def build_packs(db, products):
     import guardrails
     import product_builder as pb
     from sell_proof import spec_for
+    build = pb.build_product
+    if os.environ.get('CHILLI_TEST') == '1':
+        import test_cache                  # in a test run a pack that is already built is only copied
+        build = test_cache.build_product
     with mock.patch.object(pb, 'PRODUCTS_DIR', str(products)):
         for aid, kind, _ in PACKS:
             spec = spec_for(kind)
             with guardrails.connect(db) as conn:
                 conn.execute("INSERT INTO approvals(id,kind,title,payload,status) VALUES(?,'public_draft',?,?,'approved')",
                              (aid, 'Draft: raw title', json.dumps(spec)))
-            folder = pb.build_product(spec, aid, out_dir=str(products))
+            folder = build(spec, aid, out_dir=str(products))
             pb._record(db, aid, 'built', folder)
             result = pb.truth_check_folder(aid, folder, db_path=db, out_dir=str(products), notify_fn=lambda text: True)
             if result['verdict'] != 'ready':

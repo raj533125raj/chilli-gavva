@@ -24,13 +24,14 @@ except ImportError:
 class UploadPackListedExtras(unittest.TestCase):
     def build(self, kind):
         import product_builder as pb
+        import test_cache  # a pack another test already built is only copied
         from tools import sell_proof
         root = Path(self.tmp.name)
         products = root / "products"
         products.mkdir()
         db = root / "agent.db"
         with unittest.mock.patch.object(pb, "PRODUCTS_DIR", str(products)):
-            name = pb.build_product(sell_proof.spec_for(kind), 7, out_dir=str(products))
+            name = test_cache.build_product(sell_proof.spec_for(kind), 7, out_dir=str(products))
         return products / name
 
     def setUp(self):

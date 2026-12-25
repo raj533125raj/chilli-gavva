@@ -23,6 +23,7 @@ lives in EXPECTED_BUILDER_GAPS below and is mirrored in .jobs/PROGRESS.md.
 """
 from __future__ import annotations
 
+import test_cache  # a pack another test already built is only copied
 import copy
 import json
 import os
@@ -205,7 +206,7 @@ def build_variant(kind, buyer_key, root):
     marketing_root = root / "marketing"
     products.mkdir(parents=True, exist_ok=True)
     marketing_root.mkdir(parents=True, exist_ok=True)
-    folder_name = pb.build_product(variant_spec(kind, buyer_key), approval_id, out_dir=str(products))
+    folder_name = test_cache.build_product(variant_spec(kind, buyer_key), approval_id, out_dir=str(products))
     pack = products / folder_name
     _stage_images(pack)
     (pack / "listing.txt").write_text(
@@ -310,12 +311,14 @@ class SweepBase(unittest.TestCase):
 
     # -- helpers used by the generated test methods ---------------------------
     def _send_sell(self, built):
-        recorder = Recorder(built["products"], built["marketing_root"])
-        with mock.patch.object(telegram_inbox, "build_plugin_ctx", return_value=recorder.ctx):
-            handled, reply = telegram_inbox.call_plugins(
-                f"/sell {built['approval_id']}", token="1:test", chat_id=12345,
-                db_path=None, plugins=[tg_sell])
-        return recorder, handled, reply
+        if "sell" not in built:      # two checks read the same answer about the same pack: ask once
+            recorder = Recorder(built["products"], built["marketing_root"])
+            with mock.patch.object(telegram_inbox, "build_plugin_ctx", return_value=recorder.ctx):
+                handled, reply = telegram_inbox.call_plugins(
+                    f"/sell {built['approval_id']}", token="1:test", chat_id=12345,
+                    db_path=None, plugins=[tg_sell])
+            built["sell"] = recorder, handled, reply
+        return built["sell"]
 
     def _titles_are_really_different(self, buyer_key):
         built = self._built(buyer_key)

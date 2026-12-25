@@ -1,4 +1,5 @@
 """T2-H: the preview pages: a filled example first, three different pages, never an empty one."""
+import test_cache  # a pack another test already built is only copied
 import sys
 import tempfile
 import unittest
@@ -17,7 +18,7 @@ class Pages(unittest.TestCase):
     def test_packs_with_an_example_show_it_first(self):
         for number, kind in enumerate(('resume', 'planner', 'notion', 'habit_tracker', 'study_planner', 'recipe_book'), 1):
             with self.subTest(kind), tempfile.TemporaryDirectory() as temp:
-                folder = Path(temp) / product_builder.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
+                folder = Path(temp) / test_cache.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
                 best = example_pages.example_pages(folder)
                 self.assertEqual(len(best), 3)
                 self.assertEqual([row['example'] for row in best], [True, False, False])
@@ -32,7 +33,7 @@ class Pages(unittest.TestCase):
     def test_other_packs_show_their_fullest_pages(self):
         for number, kind in enumerate(('dated_planner', 'wall_art', 'event_planner'), 1):
             with self.subTest(kind), tempfile.TemporaryDirectory() as temp:
-                folder = Path(temp) / product_builder.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
+                folder = Path(temp) / test_cache.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
                 best = example_pages.example_pages(folder)
                 self.assertEqual(len(best), 3)
                 self.assertGreater(best[0]['filled'], .2)

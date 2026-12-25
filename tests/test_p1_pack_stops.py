@@ -1,6 +1,7 @@
 """P1-A: why packs stopped ("Packs 0 build") and the fix: an owner-approved Draft whose rules council and the
 Checker's own rules both pass is built while the AI is down. Every check stays: truth check, kit, risky words.
 All files live in temporary folders."""
+import test_cache  # a pack another test already built is only copied
 import datetime as dt
 import os
 import sys
@@ -45,8 +46,9 @@ class World(unittest.TestCase):
         return aid
 
     def run_day(self, day):
-        return product_pipeline.run_pending(self.db, self.out, llm=lambda *_a, **_k: None,
-                                            notify_fn=lambda _t: True, day=day, max_time_seconds=3600)
+        with test_cache.through():
+            return product_pipeline.run_pending(self.db, self.out, llm=lambda *_a, **_k: None,
+                                                notify_fn=lambda _t: True, day=day, max_time_seconds=3600)
 
 
 class CheckerStage(World):

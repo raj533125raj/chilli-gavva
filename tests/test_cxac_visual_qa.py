@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+import test_cache
 from tools import visual_qa as qa
 
 
@@ -55,7 +56,7 @@ class AllFormatsVisualTests(unittest.TestCase):
     def test_every_page_and_preview_of_every_registered_format_has_zero_flags(self):
         import format_registry
         with tempfile.TemporaryDirectory() as temp:
-            rows=qa.audit(Path(temp)/'audit')
+            rows=qa.audit(Path(temp)/'audit',build=test_cache.build_product)
             self.assertEqual({r['format'] for r in rows},set(format_registry.list_registered_formats()))
             self.assertEqual(len(rows),27)   # BIG-23 adds three real workbook formats; keep every visual rule.
             self.assertGreater(sum(r['pdf_pages'] for r in rows),600)
