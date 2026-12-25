@@ -29,7 +29,7 @@ PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('january_k
          # 24 Dec jobs, each used as soon as its file exists: U2 custom work, U5 partners
          ('custom_page', 'made-for-you'), ('partner_page', 'partners'),
          # 24 Dec, second round: V1 apps, V2 templates and spreadsheet answers, V3 books, V4 India
-         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('which_pages', 'which'), ('es_pages', 'es'), ('book_pages', 'books'),
+         ('app_pages', 'apps'), ('planner_free', 'free-planners'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('which_pages', 'which'), ('es_pages', 'es'), ('book_pages', 'books'),
          ('india_pages', 'india'))
 # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
 TOPICS = {
@@ -325,7 +325,7 @@ def _page_title(path):
 def home_links(site, base):
     """The 'Free' block for the plain home page."""
     parts = []
-    for folder, heading in (('templates', 'Free templates'), ('spreadsheet-help', 'Spreadsheet help'), ('tools', 'Free tools'), ('printables', 'Free printables')):
+    for folder, heading in (('templates', 'Free templates'), ('spreadsheet-help', 'Spreadsheet help'), ('tools', 'Free tools'), ('printables', 'Free printables'), ('free-planners', 'Free planners for January'), ('apps', 'Free apps')):
         rows = _links(site, folder, base, _page_title)
         if rows:
             parts.append('<h2><a href="' + e(base + '/' + folder + '/') + '">' + heading + '</a></h2><ul>' + ''.join(

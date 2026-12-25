@@ -256,6 +256,17 @@ def deliver(send, tool, db_path=None, products_dir=None, now=None, make=None, cl
     return sent
 
 
+def by_itself(db_path=None):
+    """V5-E-1: a pack is about 30 messages. With the card of the day ON it comes only when the owner presses "send" there."""
+    if auto.get(WANTED, None, db_path):
+        return True
+    try:
+        import today_card
+        return is_on(db_path) and not today_card.is_on(db_path)
+    except ImportError:
+        return is_on(db_path)
+
+
 def run(db_path=None, now=None, send=None, tool=None, products_dir=None, make=None):
     """Once per robot run (cowork_channel.robot_day)."""
     import guardrails
@@ -266,7 +277,7 @@ def run(db_path=None, now=None, send=None, tool=None, products_dir=None, make=No
         youtube_upload.check_test(db_path, now)              # U4-E: 24 hours after the one test video
     except (OSError, ValueError, KeyError):
         pass
-    if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now) or not (is_on(db_path) or auto.get(WANTED, None, db_path)):
+    if not guardrails.automation_allowed(db_path) or notification_hours.quiet(now) or not by_itself(db_path):
         return []
     tool = tool or short_video.ffmpeg_path(None)
     if not tool or not (work_left(db_path, now) if is_on(db_path) else rows(db_path, "state='planned'")):

@@ -12,6 +12,7 @@ Every planner starts with a simple cover and a "How to use" page. Calendar dates
 calendar module, never from the AI.
 """
 import calendar
+import functools
 from datetime import date, timedelta
 import re
 import unicodedata
@@ -76,17 +77,25 @@ _WIDTHS = ([int(n) for n in _HELVETICA.split()], [int(n) for n in _HELVETICA_BOL
 # (encryption, state restore) do not need the font asset directory.
 
 
+def _one_char(ch):
+    ch = _PDF_SUBS.get(ch, ch)
+    try:
+        ch.encode("cp1252")
+        return ch
+    except UnicodeEncodeError:
+        return unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode()    # unknown symbols are dropped, never shown as "?"
+
+
+_KNOWN_CHARS = {}       # every character is looked at once per process, not once per word it stands in
+
+
 def _winansi(s):
-    out = []
-    for ch in str(s):
-        ch = _PDF_SUBS.get(ch, ch)
-        try:
-            ch.encode("cp1252")
-            out.append(ch)
-        except UnicodeEncodeError:
-            plain = unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode()
-            out.append(plain)          # unknown symbols are dropped, never shown as "?"
-    return "".join(out)
+    s = str(s)
+    if s.isascii():
+        return s
+    for ch in set(s) - _KNOWN_CHARS.keys():
+        _KNOWN_CHARS[ch] = _one_char(ch)
+    return "".join([_KNOWN_CHARS[ch] for ch in s])
 
 
 def _pdf_text(s):
@@ -94,11 +103,16 @@ def _pdf_text(s):
     return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
+@functools.lru_cache(maxsize=2)
+def _byte_widths(bold):
+    return (556,) * 32 + tuple(pdf_fonts.face(bold)['widths'])
+
+
 def text_width(s, size, bold=False, spacing=0.0):
     """Width in points, from the real Helvetica / Helvetica-Bold character widths."""
-    table = pdf_fonts.face(bold)['widths']
+    table = _byte_widths(bool(bold))
     data = _winansi(s).encode("cp1252")
-    return sum(table[b - 32] if b >= 32 else 556 for b in data) * size / 1000.0 + spacing * len(data)
+    return sum([table[b] for b in data]) * size / 1000.0 + spacing * len(data)
 
 
 _TEXT_OP = re.compile(r"BT /(F[12]) ([\d.]+) Tf ([\d.-]+) ([\d.-]+) Td \((.*)\) Tj ET$")

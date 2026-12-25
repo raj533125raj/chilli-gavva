@@ -2,6 +2,7 @@
 import datetime as dt
 from email import policy
 from email.parser import BytesParser
+import contextlib
 import hashlib
 import json
 import os
@@ -220,10 +221,22 @@ def persist_private_db():
         subprocess.run(['bash','scripts/push_state.sh','agent_data.db.enc'],cwd=ROOT,check=True)
 
 
+def content_mark(db_path=None):
+    """A fingerprint of everything in the private database (its content, not its file)."""
+    mark=hashlib.sha256()
+    with contextlib.closing(connect(db_path)) as conn:
+        for line in conn.iterdump():
+            mark.update(line.encode('utf-8','surrogatepass'))
+    return mark.hexdigest()
+
+
 def main():
     persist=persist_private_db if os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('DB_KEY') else None
+    before=content_mark() if persist else None
     result=deploy(persist=persist)
-    if persist and result not in {'not_configured','latest','binding_refused'}:
+    # The state was saved a moment ago. A second whole copy is saved only when this step really wrote something new:
+    # "permission needed", the same answer as half an hour before, is nothing new.
+    if persist and result not in {'not_configured','latest','binding_refused'} and content_mark()!=before:
         persist()
     print('Door bell update: '+result)
     return 0

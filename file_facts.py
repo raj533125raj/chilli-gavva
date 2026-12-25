@@ -8,6 +8,8 @@ sections(facts)   the description sections (What you get / Who it is for / How i
 description(...)  the sections joined as plain text, opening with a sentence that names THIS pack's own files
                   (so two packs never open with the same sentence).
 """
+import copy
+import hashlib
 import re
 import zipfile
 from pathlib import Path
@@ -148,12 +150,29 @@ def _a(word):
     return "an" if word[:1] in "aeiou" else "a"
 
 
+_ZIPS = {}
+_ZIPS_MAX = 64
+
+
 def read(pack):
     """Facts about the buyer download. pack = a pack folder holding product.zip, or the .zip itself."""
     pack = Path(pack)
     zpath = pack if pack.suffix.lower() == ".zip" else pack / DELIVERY_ZIP
     if zpath.is_symlink() or not zpath.is_file():
         raise ValueError("product.zip ledu")
+    # One robot run asks for the facts of the same ZIP many times. The answer is kept by the bytes themselves, so a
+    # changed ZIP is always read again; a damaged one is never kept.
+    key = (zpath.name, hashlib.blake2b(zpath.read_bytes(), digest_size=20).digest())
+    if key not in _ZIPS:
+        found = _zip_facts(zpath)
+        if len(_ZIPS) >= _ZIPS_MAX:
+            _ZIPS.pop(next(iter(_ZIPS)))
+        _ZIPS[key] = found
+    return _pack_facts(pack, copy.deepcopy(_ZIPS[key]))
+
+
+def _zip_facts(zpath):
+    """The part that depends on the ZIP alone."""
     facts = {"delivery": zpath.name, "files": [], "buyer_files": [], "formats": [], "sheets": {}, "sheet_count": 0,
              "pages": {}, "pdf_sizes": [], "paper": {}, "headings": {}, "nested": {}, "has_readme": False, "has_license": False,
              "license_personal": False, "topic": "", "product_name": "", "buyer": ""}
@@ -219,6 +238,11 @@ def read(pack):
     for name in _main_files(facts):
         words += [w for w in _topic_words(name) if w not in words]
     facts["topic"] = " ".join(words)
+    return facts
+
+
+def _pack_facts(pack, facts):
+    """The part that depends on the files beside the ZIP: read every time."""
     if pack.is_dir():
         try:
             import title_truth
@@ -557,6 +581,8 @@ def use_line(facts):
     if (facts.get("measured") or {}).get("workspace_pages"):
         return "Follow the import guide to bring the workspace into your own account, then keep the original download as a backup."
     guide = "pdf" in (facts.get("extra_formats") or ())          # the PDF only explains the files; nothing in it to print
+    if "html" in formats and guide and any("offline-app" in str(n) and str(n).endswith(".html") for n in facts.get("buyer_files", [])):
+        return "Open the HTML file with a double-click and always use the same file; the install guide shows the first steps."
     if "html" in formats and guide:
         return "Follow the install guide with the file you like, then keep the original download as a backup."
     if guide and not (facts.get("written") or {}):

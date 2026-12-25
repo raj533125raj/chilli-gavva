@@ -163,7 +163,8 @@ def clean_brand_text(text):
 
 def _negated(text, start):
     """'does not guarantee', 'is not medical advice', 'no cure': an honest negation, never cut."""
-    return bool(re.search(r"\b(?:not|no|never|nor|without|cannot|can't|won't|doesn't|isn't|don't|n't)\s+(?:[\w-]+\s+){0,2}$",
+    # "is not a treatment or medical advice": the "or" carries the "not" on to the second thing.
+    return bool(re.search(r"\b(?:not|no|never|nor|without|cannot|can't|won't|doesn't|isn't|don't|n't)\s+(?:(?:[\w-]+\s+){1,3}or\s+)?(?:[\w-]+\s+){0,2}$",
                           text[max(0, start - 40):start], re.I))
 
 

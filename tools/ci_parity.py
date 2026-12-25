@@ -197,7 +197,8 @@ def main(argv=None):
                        cwd=repo, env=env, check=True)
         # Plant the runner state after the prepare step (which builds its own repo state on purpose).
         planted = github_like(work, repo, hosted, env) if args.github_like else {}
-        ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json')], env, repo, work / 'full.log')
+        ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json'),
+                          '--record', str(work/'test-map.json')], env, repo, work / 'full.log')
         print('\n'.join((work / 'full.log').read_text().splitlines()[-18:]), flush=True)
         modules = sensitive_modules(repo)
         for moment in CLOCKS:

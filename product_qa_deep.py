@@ -29,6 +29,7 @@ Inspects product files (PDF, XLSX, DOCX, PNG, ZIP) within a product folder:
   5. Optional report_path: JSON report written OUTSIDE the pack (the pack goes to the buyer). No money, no titles in logs.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -73,8 +74,27 @@ def _check_forbidden_text(text: str) -> Optional[str]:
 # Pure Python PNG reader & color check fallback
 # ==============================================================================
 
+_SEEN_PICTURES: Dict[bytes, Tuple[Tuple[int, int], bool]] = {}   # sha256 of the picture file -> (size, one color)
+
+
 def _read_png_dimensions_and_pixels(path: str) -> Tuple[Optional[Tuple[int, int]], bool, Optional[str]]:
-    """Return ((width, height), is_uniform_color, error_message)."""
+    """Return ((width, height), is_uniform_color, error_message). The same good picture is opened once per run."""
+    try:
+        with open(path, "rb") as f:
+            mark = hashlib.sha256(f.read()).digest()
+    except OSError:
+        mark = b""
+    if mark in _SEEN_PICTURES:
+        return _SEEN_PICTURES[mark] + (None,)
+    size, single, error = _open_picture(path)
+    if mark and error is None and size is not None:      # a broken picture is always looked at again
+        if len(_SEEN_PICTURES) >= 20000:
+            _SEEN_PICTURES.clear()
+        _SEEN_PICTURES[mark] = (size, single)
+    return size, single, error
+
+
+def _open_picture(path: str) -> Tuple[Optional[Tuple[int, int]], bool, Optional[str]]:
     try:
         from PIL import Image
         with Image.open(path) as img:

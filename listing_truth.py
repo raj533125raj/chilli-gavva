@@ -59,6 +59,13 @@ def _title_case(text):
 
 
 def _plain(value):
+    """The words of a description without its page code. Every listing is compared with every other one, so the same
+    text comes back hundreds of times in one run: its answer is kept."""
+    return _plain_text(value) if value is None or isinstance(value, str) else _plain_text.__wrapped__(value)
+
+
+@functools.lru_cache(maxsize=2048)
+def _plain_text(value):
     import listing_crosssell   # Q2-D-1: the 'Goes well with' line names ANOTHER live product: not this page's claims
     text = html.unescape(re.sub(r"<[^>]+>", " ", listing_crosssell.strip(value)))
     return re.sub(r"\s+", " ", text).strip()
@@ -71,7 +78,12 @@ def first_sentence(description):
 
 
 def _tokens(title):
-    return set(re.findall(r"[a-z0-9]+", str(title).casefold())) - {"for", "and", "with", "the", "a", "an", "of"}
+    return _token_set(str(title))
+
+
+@functools.lru_cache(maxsize=4096)
+def _token_set(title):
+    return frozenset(re.findall(r"[a-z0-9]+", title.casefold())) - {"for", "and", "with", "the", "a", "an", "of"}
 
 
 def title_overlap(left, right):
@@ -429,7 +441,7 @@ def topic_mismatch(text, facts):
     for kind, rx in FOREIGN_TOPICS.items():
         if kind in own:
             continue
-        hits = len(re.findall(rx, page))
+        hits = sum(not _before_is_negation(page, m.start()) for m in re.finditer(rx, page))   # "no subscription" is not about one
         if hits and (hits >= 2 and hits >= own_hits or own_hits == 0):
             out.append(kind)
     return out

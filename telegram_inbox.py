@@ -2355,11 +2355,35 @@ def new_stats():
             "skipped": {"not owner chat": 0, "not a command": 0, "unknown button": 0}}
 
 
-def _link_belongs_to_command(message_text):
+def _help_page():
+    """V5-F: ten everyday commands, each with one spoken sentence, and the topics; the old list if that part is missing."""
+    try:
+        import today_menu
+        return today_menu.first_page()["text"]
+    except Exception:
+        return HELP
+
+
+def _daily_card(db_path=None):
+    """V5: once the shop sells, /today is the owner's own next step (tg_today); before that it stays the posts of the day."""
+    try:
+        import tg_today
+        return tg_today.takes_today(db_path)
+    except Exception:
+        return False
+
+
+def _link_belongs_to_command(message_text, db_path=None):
     """True when a message with a link is a slash command or a /listed sentence (handled by plugins)."""
     text = (message_text or "").strip()
     if text.startswith("/"):
         return True
+    try:
+        import tg_today
+        if tg_today.waits_for_link(text, db_path):
+            return True                       # V5: the open step of the daily card asked for this address
+    except Exception:
+        pass
     try:
         import channel_check
         if channel_check.parse_name(text):
@@ -2652,7 +2676,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             urls = re.findall(r"https?://[^\s]+", message_text)
             # A link inside a command ("/listed 3 https://...gumroad.com/l/x") is that command's
             # argument, not a link shared for the media brain: the media brain must not fetch it.
-            if urls and _link_belongs_to_command(message_text):
+            if urls and _link_belongs_to_command(message_text, db_path):
                 urls = []
             if urls:
                 if not is_duplicate:
@@ -2795,6 +2819,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 plugin_handled = False
                 # If command has arguments (like /help word) or is not in builtins, check plugins first:
                 if (cmd == "help" and message_text.strip().lower().split("@")[0] not in ("/help", "help", "/start")) or \
+                   (cmd == "today" and _daily_card(db_path)) or \
                    cmd not in ("status", "packs", "pack", "marketing", "list", "view", "approve", "reject",
                                "pipeline", "pause", "resume", "buttontest", "autofix_drill", "today", "posted", "ab", "week", "help", "start",
                                "errors", "aftersale",   # CNB-1: Kilo KLE built-in; tg_menu's fallback answered it
@@ -2805,7 +2830,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                             _send_text_kw(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
 
                 if not plugin_handled and cmd != "buttontest":
-                    reply = handle_command(cmd, ids, db_path) + burst_note
+                    reply = (_help_page() if cmd == "help" else handle_command(cmd, ids, db_path)) + burst_note
                     send_text(token, owner_chat_id, reply)
             if cmd == "list":       # fresh buttons for every waiting draft (up to 10)
                 for it in auto_approve.split_waiting(db_path)[0][:10]:

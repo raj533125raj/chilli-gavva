@@ -55,6 +55,36 @@ SERVICE = (
     ("updates", r"\b(?:lifetime|free) updates?\b|\bfuture updates?\b"),
 )
 
+# V6: promises no file can prove. Until now only the AI checker's prompt spoke of them; with the AI down nothing did.
+_WHO = r"(?:experts?|lawyers?|accountants?|doctors?|nurses?|psychologists?|therapists?|teachers?|recruiters?|(?:tax[- ])?offices?|authorit(?:y|ies))"
+_ILL = r"(?:stress|anxiety|depression|panic(?: attacks?)?|burnout|insomnia|nerves)"
+_CROWD = r"(?:thousands|hundreds|millions|\d[\d,]*)"
+_FOLK = r"(?:customers|buyers|users|people|students|families|teachers|parents|readers)"
+NO_PROOF = (
+    ("job", r"\bget(?:s|ting)? you hired\b|\b(?:be|get(?:ting)?) hired (?:in|faster|sooner|now|today|quick\w*)\b|\byou(?:'ll| will) (?:be|get) hired\b|"
+            r"\bguarantee\w* (?:\w+ ){0,2}(?:interviews?|jobs?)\b|\bland (?:your|a|the) (?:\w+ )?(?:jobs?|interviews?)\b|\bget the (?:\w+ )?job you\b|"
+            r"\byou(?:'ll| will) get (?:the|a|your) (?:\w+ )?(?:job|interview)\b|\b(?:beats?|past|passes) (?:every|any|all|the) (?:applicant|ats)\b|\brecruiters (?:will|love|notice)\b"),
+    ("tax or law", r"\blegally binding\b|\bvalid in court\b|\bless tax\b|\b(?:lowers?|cuts?|reduces?|saves?(?: on| you)?) (?:your )?tax(?:es)?\b|"
+                   r"\bcomplian(?:t|ce) with (?:the |all |any )?(?:tax )?(?:laws?|rules|regulations)\b|\bmeets? (?:all|every|the) (?:legal|tax)\b"),
+    ("approval", r"\b(?:approved|certified|recommended|accepted|endorsed|designed|tested|checked|reviewed|written) by (?:\w+ ){0,3}" + _WHO + r"\b|(?<!your )\b"
+                 + _WHO + r"[- ](?:approved|tested|recommended|recommend|checked|designed)\b(?! your| the date| it on)"),
+    ("health", r"\b(?:cures?|heals?|treats?|relieves?|reduces?|eases?|calms?|beats?) (?:your |the |all )?" + _ILL + r"\b|\b(?:help(?:s|ed)?|works?|good) (?:with|against) (?:\w+ )?" + _ILL + r"\b|"
+               r"\bless (?:anxious|stressed|depressed)\b|\bclinically\b|\bhelps you sleep\b"),
+    ("income", r"\b(?:doubles?|triples?|boosts?|increases?|grows?) your (?:sales|income|revenue|profits?|earnings)\b|(?<!you )\bearn more\b|\bpays for itself\b|"
+               r"\byou(?:'ll| will) (?:earn|save|make) (?:more|thousands|hundreds|money|extra)\b|\bsave (?:hundreds|thousands)\b|\bsteady (?:paycheck|income)\b|"
+               r"\byour (?:sales|income|revenue|profits?|earnings) will (?:grow|rise|double|go up)\b"),
+    ("buyers", r"\b(?:loved|trusted|used|bought|chosen) by (?:over |more than )?" + _CROWD + r"\b|\bhappy (?:customers|buyers|users)\b|\b(?:thousands|hundreds|millions) of (?:\w+ )?" + _FOLK + r"\b|"
+               r"\brated (?:\w+ )?(?:\d|five)|\b(?:5|five)-star (?:rat\w+|reviews?|product|planner|template)\b|\bbest-?sell(?:er|ing)\b|\b\d[\d,]* (?:copies )?(?:already )?sold\b|"
+               r"\bjoin (?:over |more than )?" + _CROWD + r"\b|\b(?:our )?(?:customers|buyers|people|users|everyone) (?:say it|loves? (?:it|this|the|our))\b|\bchanged (?:their|my|his|her) li(?:fe|ves)\b"),
+    ("hurry", r"\bonly (?:\d+|a few) (?:\w+ )?(?:left|remaining)\b|\b(?:offer|sale|deal) ends (?:to\w+|soon|in \d|at midnight|this|(?:sun|mon|tues|wednes|thurs|fri|satur)day)\b|"
+              r"\blast chance(?: to (?:get|buy|order|save)\b|\s*[.!]|$)|\bbefore it(?:'s| is) gone\b|\bprice (?:goes up|will (?:go up|rise)|rises)\b|\bhurry\b|\b(?:stock is limited|limited stock)\b|"
+              r"\b(?:order|buy|act) (?:now|today)\b|^\s*today only\b"),
+    ("service", r"\bwe (?:answer|reply)\b|\bfree (?:forever|for life)\b|\blive chat\b"),
+    ("leftover text", r"\blorem ipsum\b|\bas an ai (?:language )?model\b|\b(?:hello|hi|dear) \[|\b(?:use )?undefined (?:to|is|and)\b|\btodo:|\{\w+\}|\binsert your (?:\w+ )?here\b|"
+                      r"\binsert your \w+ here\b|\bhere is the (?:description|text|listing) you\b"),
+)
+NO_PROOF = tuple((kind, re.compile(rx, re.I)) for kind, rx in NO_PROOF)
+
 
 def load_policy(path=None):
     try:
@@ -120,6 +150,8 @@ def claims(sentence, facts, policy):
             continue
         if re.search(r"(?i)\b\d+[- ]day\b", m.group(0)):
             continue
+        if n == 1 and re.match(r"\s+(?:a|per|each|every) (?:day|week|month)\b|\s+at a time\b", low[m.end():]):
+            continue      # "print one page a day" is a way to use the pages, not their number
         # A nested archive inventory is scoped to its exact filename. It must
         # never make an unqualified top-level file count pass.
         nested = next((scope for scope in re.finditer(
@@ -176,6 +208,10 @@ def claims(sentence, facts, policy):
         m = re.search(rx, low)
         if m and not negated(m.start()) and policy.get(key) is not True:
             reasons.append(f"promise not in store policy: {m.group(0)}")
+    for kind, rx in NO_PROOF:
+        m = next((m for m in rx.finditer(sentence) if not negated(m.start())), None)
+        if m:
+            reasons.append(f"promise without proof ({kind}): {m.group(0)}")
     return reasons
 
 

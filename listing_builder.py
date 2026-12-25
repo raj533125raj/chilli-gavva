@@ -1,5 +1,6 @@
 """Turn a checked buyer pack and its private price profile into a Gumroad draft."""
 from dataclasses import dataclass
+import hashlib
 import html
 import io
 import json
@@ -18,9 +19,18 @@ import store_kits
 PROFILE = 'listing-profile.private.json'
 
 
+_CLEAN = {}
+_CLEAN_MAX = 256
+
+
 def check_public_zip(path):
     """Check readable buyer data, including XML inside bundled workbooks/documents."""
     import secret_guard
+    # Only a clean answer is kept, and only for exactly these bytes, this guard and the secrets of this moment (as a hash).
+    digest=hashlib.blake2b(repr(secret_guard._env_secrets()).encode(),digest_size=20)
+    digest.update(path.getvalue() if hasattr(path,'getvalue') else Path(path).read_bytes())
+    key=(digest.digest(),secret_guard.scan_text)
+    if key in _CLEAN:return
     remaining=[64*1024*1024]
     def inspect(source,depth=0):
         if depth>3:raise ValueError('Buyer ZIP nested files check limit')
@@ -37,6 +47,8 @@ def check_public_zip(path):
                 elif secret_guard.scan_text(data.decode('utf-8','ignore')):
                     raise ValueError('Buyer ZIP lo private data undi')
     inspect(path)
+    if len(_CLEAN)>=_CLEAN_MAX:_CLEAN.pop(next(iter(_CLEAN)))
+    _CLEAN[key]=True
 
 
 def useful_tags(existing, private=()):

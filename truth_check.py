@@ -122,7 +122,19 @@ LINK_TABS_MIN = 13      # a hyperlinked planner needs at least its index + 12 mo
 def pdf_link_facts(data):
     """Link annotations read from PDF bytes: pages, links per page, links to a page that is not in the
     file, and links that leave the file (/URI, /Launch, /GoToR). Nothing is assumed from the text."""
-    text = data.decode("latin-1") if isinstance(data, (bytes, bytearray)) else data
+    raw = bytes(data) if isinstance(data, (bytes, bytearray)) else data.encode("utf-8", "surrogatepass")
+    key = (isinstance(data, str), hashlib.blake2b(raw, digest_size=20).digest())
+    if key not in _LINKS_CACHE:
+        if len(_LINKS_CACHE) >= _PAGES_CACHE_MAX:
+            _LINKS_CACHE.pop(next(iter(_LINKS_CACHE)))
+        _LINKS_CACHE[key] = _read_link_facts(data.decode("latin-1") if isinstance(data, (bytes, bytearray)) else data)
+    return dict(_LINKS_CACHE[key])
+
+
+_LINKS_CACHE = {}       # the same bytes are asked about three times per pack
+
+
+def _read_link_facts(text):
     objs = {int(m.group(1)): m.group(2) for m in re.finditer(r"(\d+) 0 obj\s*(.*?)\s*endobj", text, re.S)}
     pages = [n for n, body in objs.items() if re.match(r"<<\s*/Type\s*/Page\b(?!s)", body)]
     page_set = set(pages)
@@ -501,7 +513,8 @@ def image_texts(folder):
         return list(_TEXTS_CACHE[key])
     mockups.DRAWN = []
     try:
-        mockups.make_images(folder)
+        with mockups.words_only():
+            mockups.make_images(folder)
         texts = list(mockups.DRAWN)
     except Exception:
         return []

@@ -54,6 +54,23 @@ def _verify_plaintext(path, plaintext_type):
         raise CryptError("decrypt failed: the DB_KEY is wrong or the file is damaged.") from None
 
 
+def _expand(path):
+    """A database that was squeezed before encryption (DB_SQUEEZE=1) becomes the plain database again."""
+    with open(path, "rb") as squeezed:
+        if squeezed.read(2) != b"\x1f\x8b":
+            return
+    whole = path + ".whole"
+    try:
+        with gzip.open(path, "rb") as squeezed, open(whole, "wb") as plain:
+            shutil.copyfileobj(squeezed, plain, 1024 * 1024)
+        os.replace(whole, path)
+    except (OSError, EOFError, zlib.error):
+        raise CryptError("decrypt failed: the DB_KEY is wrong or the file is damaged.") from None
+    finally:
+        if os.path.exists(whole):
+            os.remove(whole)
+
+
 def _openssl(mode, src, dst, key, plaintext_type="database"):
     """Run openssl. The key travels in a child environment variable, not in argv."""
     if not os.path.exists(src):
@@ -74,6 +91,8 @@ def _openssl(mode, src, dst, key, plaintext_type="database"):
             raise CryptError("decrypt failed: the DB_KEY is wrong or the file is damaged." if mode == "decrypt"
                              else "encrypt failed.")
         if mode == "decrypt":
+            if plaintext_type == "database":
+                _expand(tmp)
             _verify_plaintext(tmp, plaintext_type)
         os.replace(tmp, dst)
     finally:
@@ -82,7 +101,20 @@ def _openssl(mode, src, dst, key, plaintext_type="database"):
 
 
 def encrypt(src=PLAIN, dst=ENCRYPTED, environ=None):
-    _openssl("encrypt", src, dst, require_key(environ))
+    key = require_key(environ)
+    if (os.environ if environ is None else environ).get("DB_SQUEEZE") != "1" or not os.path.exists(src):
+        _openssl("encrypt", src, dst, key)
+        return
+    # Every save stays in the git history for ever, so a smaller file counts about a hundred times a day.
+    fd, small = tempfile.mkstemp(prefix=".db-small-", dir=os.path.dirname(os.path.abspath(dst)))
+    os.close(fd)
+    try:
+        with open(src, "rb") as plain, open(small, "wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as squeezed:
+            shutil.copyfileobj(plain, squeezed, 1024 * 1024)
+        _openssl("encrypt", small, dst, key)
+    finally:
+        if os.path.exists(small):
+            os.remove(small)
 
 
 def decrypt(src=ENCRYPTED, dst=PLAIN, environ=None):

@@ -54,6 +54,8 @@ class Look(Site):
         self.assertLessEqual(len(site_look.STYLE.encode()), 15 * 1024)
         self.look()
         for path in self.site.rglob('*.html'):
+            if path.name == 'app.html':
+                continue                # an offline app is one closed file to save, not a page of the site
             text = path.read_text()
             self.assertEqual(text.count('<style>'), 1, path)
             self.assertEqual(text.count('class="site-head"'), 1, path)

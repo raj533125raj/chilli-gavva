@@ -4,7 +4,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 SOURCES = frozenset({'site', 'pins', 'channel', 'video', 'community', 'sample'})   # P2-F-1: free sample -> paid
 
-SITE_MEDIUMS = ('tool', 'printable', 'guide', 'topic')   # T4-J: which kind of free page of our site sent the visit
+SITE_MEDIUMS = ('tool', 'printable', 'guide', 'topic', 'template', 'answer')   # T4-J: which kind of free page of our site sent the visit
 
 ALIASES = {'pinterest': 'pins', 'telegram': 'channel', 'youtube': 'video'}   # older source names in the code
 

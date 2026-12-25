@@ -158,6 +158,7 @@ CUSTOM_SPECS = {
     "recipe_book": _custom("recipe_book", "Everyday Recipe Book and Meal Planner", "recipe-book"),
     "email_signature": _custom("email_signature", "Email Signature Templates Pack", "email-signature"),
     "study_planner": _custom("study_planner", "Exam and Study Planner Printable", "study-planner"),
+    "offline_app": _custom("offline_app", "Family Budget Planner Offline App", "family-budget-planner-offline-app", app="year-budget"),
     "wall_art": _custom("wall_art", "Mindful Wall Art Print Set", "wall-art"),
     'teacher_planner': _custom('teacher_planner', 'Teacher Planner Printable', 'teacher-planner'),
     'fitness_planner': _custom('fitness_planner', 'Fitness Planner Printable', 'fitness-planner'),

@@ -521,6 +521,16 @@ def store_page_first(details, db_path=None):
     return sorted(details, key=lambda product: str(product.get('id')) in hidden)
 
 
+def buyer_first(details, db_path=None):
+    """V6-F-2: products a buyer stumbled over in the daily walk (live_check) come before every other repair."""
+    try:
+        import live_check
+        wanted = set(live_check.wanted(db_path))
+    except Exception:
+        return list(details)
+    return sorted(details, key=lambda product: str(product.get('id')) not in wanted)
+
+
 def _aid(folder):
     try:
         return int(Path(folder).name.split('-', 1)[0])
@@ -722,8 +732,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         except (APIError,AttributeError,TypeError,ValueError):
             catalog = None
         changed = []
-        for product in ([] if blocked else promise_first(store_page_first(details, db_path), lambda p: audit.local_pack(
-                p, db_path, auto.selltest.products_root(products_dir)))):   # a young unconfirmed write: read-only check today
+        for product in ([] if blocked else buyer_first(promise_first(store_page_first(details, db_path), lambda p: audit.local_pack(
+                p, db_path, auto.selltest.products_root(products_dir))), db_path)):   # a young unconfirmed write: read-only check today
             if product.get('published') not in (True, 'true') or product.get('deleted'):
                 continue
             folder, role, _members = audit.live_folder(product, db_path, auto.selltest.products_root(products_dir))

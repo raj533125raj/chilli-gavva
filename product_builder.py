@@ -1120,7 +1120,11 @@ def _norm_pages(data, spec):
 def _norm_dated(data, spec):
     import pdf_design
     spec["monthly_sections"] = list(pdf_design.MONTH_BOXES)   # fixed by the design, the same every month
-    spec["year"] = PLANNER_YEAR
+    # The spec's own year counts (from December the next year is made); 2027 is only the start value and the lower limit.
+    raw = data.get("dated_pages")
+    start = str(raw.get("start", ""))[:4] if isinstance(raw, dict) else ""
+    year = data.get("year", int(start) if re.fullmatch(r"20\d\d", start) else PLANNER_YEAR)
+    spec["year"] = year if type(year) is int and PLANNER_YEAR <= year <= 2099 else PLANNER_YEAR
     spec["calendar"] = data.get("calendar") if data.get("calendar") in pdf_design.CALENDARS else "jan-dec"
     reason = _norm_dated_pages(data, spec)
     if reason:

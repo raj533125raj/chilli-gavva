@@ -194,7 +194,12 @@ def daily(db_path=None, now=None, senders=None, products_dir=None, env=None, run
     with connect(db_path) as conn:
         if conn.execute('SELECT 1 FROM shorts_sent WHERE day=? AND automatic=1', (auto.local_day(now),)).fetchone():
             return None
-    for aid, _title in products(db_path, products_dir, now)[:3]:
+    rows = products(db_path, products_dir, now)[:3]
+    if rows:
+        import message_diet                                  # V5-E-1: the video counts as one of the 6 messages of the day
+        if not getattr(message_diet, 'claim', lambda *a: True)('short video', db_path, now):
+            return None
+    for aid, _title in rows:
         try:
             deliver(aid, senders, db_path, products_dir, now, True, env, runner)
             return aid

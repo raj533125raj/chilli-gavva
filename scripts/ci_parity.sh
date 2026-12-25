@@ -86,7 +86,7 @@ with lock_path.open('a+') as lock:
     if result == 0:
         evidence = work.with_name(work.name + '-evidence')
         evidence.mkdir(exist_ok=True)
-        for pattern in ('*.log', '*times.json'):
+        for pattern in ('*.log', '*times.json', 'test-map.json'):
             for path in work.glob(pattern):
                 shutil.copy2(path, evidence / path.name)
         if json.loads((work / 'source.json').read_text()) != str(parity.ROOT):

@@ -189,21 +189,29 @@ def remove_listed(approval_id: int, db_path=None) -> Optional[str]:
         conn.close()
 
 
-def all_listed(db_path=None) -> List[Dict[str, Any]]:
-    """Every listed pack, lowest number first: {"id", "url", "listed_ts", "title"}."""
+def _listed_rows(db_path=None) -> List[tuple]:
+    """(id, url, listed_ts, stored title) of every listed pack, lowest number first."""
     conn = _connect(db_path)
     try:
-        rows = conn.execute("SELECT l.approval_id, l.store_url, l.listed_ts, a.title FROM listed_packs l "
+        return conn.execute("SELECT l.approval_id, l.store_url, l.listed_ts, a.title FROM listed_packs l "
                             "LEFT JOIN approvals a ON a.id = l.approval_id ORDER BY l.approval_id").fetchall()
     finally:
         conn.close()
-    return [{"id": row[0], "url": row[1], "listed_ts": row[2], "title": clean_title(row[3])} for row in rows]
+
+
+def _listed_item(row) -> Dict[str, Any]:
+    return {"id": row[0], "url": row[1], "listed_ts": row[2], "title": clean_title(row[3])}
+
+
+def all_listed(db_path=None) -> List[Dict[str, Any]]:
+    """Every listed pack, lowest number first: {"id", "url", "listed_ts", "title"}."""
+    return [_listed_item(row) for row in _listed_rows(db_path)]
 
 
 def get_listed(approval_id: int, db_path=None) -> Optional[Dict[str, Any]]:
-    for item in all_listed(db_path):
-        if item["id"] == int(approval_id):
-            return item
+    for row in _listed_rows(db_path):       # only the wanted title is cleaned, not the title of every pack
+        if row[0] == int(approval_id):
+            return _listed_item(row)
     return None
 
 
@@ -212,7 +220,7 @@ def is_listed(approval_id: int, db_path=None) -> bool:
 
 
 def listed_ids(db_path=None) -> List[int]:
-    return [item["id"] for item in all_listed(db_path)]
+    return [row[0] for row in _listed_rows(db_path)]
 
 
 # ---- lines other commands show (/status, /ready) -------------------------------------

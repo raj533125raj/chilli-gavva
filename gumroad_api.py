@@ -1,4 +1,5 @@
 """Official Gumroad API transport. Credentials and server error bodies never escape."""
+import http.client
 import json
 import math
 import re
@@ -18,12 +19,33 @@ class APIError(Exception):
         super().__init__(reason)
 
 
+# What the owner reads instead of the words for programmers. The exact reason stays in the private records.
+# The messages about the key (missing, 401, 403, 404) already say what to do and stay as they are.
+_PLAIN = tuple((re.compile(rx), words) for rx, words in (
+    (r'API limit vachindi \(429\)', 'Gumroad ippudu busy ga undi'),
+    (r'API timeout leda network ledu', 'Gumroad nunchi answer raledu (internet leda Gumroad slow ga undi)'),
+    (r'API request fail ayindi', 'Gumroad ee pani cheyaledu'),
+    (r'API success confirm kaaledu|API response sari ledu|API user field ledu|Product read-back sari ledu|Launch offer readback ledu|Sales pagination sari ledu|'
+     r'Products pagination (?:sari ledu|limit vachindi)|(?:Offer codes response|Categories field|Products field|Sales field) (?:sari )?ledu|'
+     r'(?:Image upload|Upload) (?:fields|parts|part numbers) (?:sari )?levu|Upload (?:ETag|file_url) ledu', 'Gumroad sari aina answer ivvaledu'),
+))
+
+
+def plain(text):
+    """The same message in words the owner knows."""
+    for rx, words in _PLAIN:
+        text = rx.sub(words, str(text))
+    return text
+
+
 class NoRedirect(request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
 def https_url(value):
+    if not isinstance(value, str):      # a list or a number in a shop answer is no address
+        return False
     try:
         url = parse.urlsplit(value)
         return bool(url.scheme == 'https' and url.hostname and not url.username and not url.password)
@@ -74,16 +96,17 @@ class Client:
             except error.HTTPError as exc:
                 status = exc.code
                 exc.close()
-                if retry and (status == 429 or 500 <= status <= 599) and attempt < 3:
+                # retry='limit': only "too many requests" is a sure no. After any 5xx the thing may have been made.
+                if retry and (status == 429 or 500 <= status <= 599 and retry != 'limit') and attempt < 3:
                     self._sleep(2 ** attempt)
                     continue
                 reason = {401: 'token sari ledu (401)', 403: 'scope ledu (403)',
                           404: 'API live lo ledu (404)', 429: 'API limit vachindi (429)'}.get(status, 'API request fail ayindi')
                 raise APIError(reason, status) from None
-            except (OSError, error.URLError, TimeoutError):
+            except (OSError, error.URLError, TimeoutError, http.client.HTTPException):   # the last: an answer cut off in the middle
                 # A timed-out create may already exist: never repeat an ambiguous write.
                 raise APIError('API timeout leda network ledu') from None
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, RecursionError):
                 raise APIError('API response sari ledu') from None
 
     def check_token(self):
@@ -108,7 +131,9 @@ class Client:
                 raise APIError('Upload parts sari levu')
             if any(not isinstance(p, dict) for p in parts):
                 raise APIError('Upload parts sari levu')
-            parts = sorted(parts, key=lambda p: p.get('part_number', 0))
+            if any(type(p.get('part_number')) is not int for p in parts):
+                raise APIError('Upload part numbers sari levu')
+            parts = sorted(parts, key=lambda p: p['part_number'])
             if [p.get('part_number') for p in parts] != list(range(1, count + 1)):
                 raise APIError('Upload part numbers sari levu')
             completed = []
@@ -143,11 +168,37 @@ class Client:
             data['suggested_price_cents'] = 0
         if taxonomy_id is not None:
             data['taxonomy_id'] = taxonomy_id
-        result = self._request('POST', '/products', data)
+        for attempt in range(4):
+            try:
+                result = self._request('POST', '/products', data, retry='limit')
+                break
+            except APIError as exc:
+                if exc.status is None or exc.status < 500 or attempt == 3:
+                    raise
+                # The shop stumbled. The draft may be there all the same: look first, then ask again.
+                made = self._made(permalink, name)
+                if made is None:
+                    raise
+                if made:
+                    return made
+                self._sleep(2 ** attempt)
         product = result.get('product')
         if not isinstance(product, dict) or not product.get('id'):
             raise APIError('Product id ledu; /autolist off chesi Store drafts chudandi')
         return product
+
+    def _made(self, permalink, name):
+        """The unpublished product with this address and name; {} = surely none; None = cannot tell."""
+        if not permalink:
+            return None
+        try:
+            rows = [row for row in self.list_products() if row.get('custom_permalink') == permalink
+                    or str(row.get('short_url') or '').endswith('/l/' + permalink)]
+        except APIError:
+            return None
+        if not rows:
+            return {}
+        return rows[0] if len(rows) == 1 and rows[0].get('name') == name and rows[0].get('id') and rows[0].get('published') is not True else None
 
     def _product(self, method, product_id, suffix=''):
         if not isinstance(product_id, str) or not product_id.strip():
@@ -199,15 +250,15 @@ class Client:
         start = self._request('POST', '/direct_uploads', {'blob': {
             'filename': path.name, 'byte_size': len(data), 'content_type': content_type,
             'checksum': base64.b64encode(hashlib.md5(data).digest()).decode()}}, unwrapped=True, retry=False)
-        upload, signed_id = start.get('direct_upload', {}), start.get('signed_id')
-        url, headers = upload.get('url'), upload.get('headers')
+        upload, signed_id = start.get('direct_upload'), start.get('signed_id')
+        url, headers = (upload.get('url'), upload.get('headers')) if isinstance(upload, dict) else (None, None)
         if not signed_id or not https_url(url) or not isinstance(headers, dict) or any(k.lower() in ('authorization','cookie','host') for k in headers):
             raise APIError('Image upload fields sari levu')
         try:
             # Exact signed headers, no Bearer token, redirects forbidden, no ambiguous retries.
             with self._open(request.Request(url, data=data, headers=headers, method='PUT'), timeout=self.timeout):
                 pass
-        except (OSError, error.URLError, ValueError):
+        except (OSError, error.URLError, ValueError, http.client.HTTPException):
             raise APIError('Image upload fail ayindi') from None
         suffix = '/thumbnail' if thumbnail else '/covers'
         return self._request('POST', '/products/' + parse.quote(product_id, safe='') + suffix,
@@ -239,7 +290,7 @@ class Client:
     def add_cover(self, product_id, url):
         if not https_url(url):
             raise APIError('Public cover HTTPS URL ledu')
-        return self._request('POST', '/products/' + parse.quote(product_id, safe='') + '/covers', {'url': url})
+        return self._request('POST', '/products/' + parse.quote(product_id, safe='') + '/covers', {'url': url}, retry='limit')
 
     def list_offer_codes(self, product_id):
         result=self._product('GET',product_id,'/offer_codes').get('offer_codes')
@@ -257,7 +308,7 @@ class Client:
             raise APIError('Private launch offer profile sari ledu')
         result=self._request('POST','/products/'+parse.quote(product_id,safe='')+'/offer_codes',
                              {'name':name,'offer_type':'percent','amount_off':percent,'universal':'false',
-                              'valid_at':valid_at,'expires_at':expires_at})
+                              'valid_at':valid_at,'expires_at':expires_at},retry='limit')
         code=result.get('offer_code')
         if not isinstance(code,dict) or not code.get('id'):raise APIError('Launch offer readback ledu')
         return code

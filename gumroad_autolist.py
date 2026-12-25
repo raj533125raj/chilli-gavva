@@ -11,7 +11,7 @@ import hashlib
 import zipfile
 
 import guardrails
-from gumroad_api import APIError, Client
+from gumroad_api import APIError, Client, plain
 import listing_builder
 import selltest
 
@@ -69,6 +69,7 @@ def put(key, value, db_path=None):
 
 
 def report(text, send=None):
+    text = plain(text)
     if send is None:
         import notify
         send = notify.send
@@ -713,7 +714,7 @@ def status(db_path=None, products_dir=None, now=None):
     import ready_queue
     why = ready_queue.why_not_listed(db_path,now)
     lines = ['Autolist: '+('ON' if switch else 'OFF'),
-             'Probe: '+str(proof.get('reason') or 'inka run cheyaledu'),
+             'Probe: '+plain(proof.get('reason') or 'inka run cheyaledu'),
              f'Robot list chesindi: {listed_today(db_path,now)} (ee roju, max 2)'+(' — '+why if why else ''),
              'Next Pack: '+('check ayyaledu; robot next run lo malli chustundi' if packs is None else
                             f'#{packs[0].aid} {packs[0].name}' if packs else 'SELLABLE private profile tho kotha Pack ledu')]

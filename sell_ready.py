@@ -634,7 +634,7 @@ def inspect_design_theme(pack_dir: Path) -> Dict[str, Any]:
 
 _PACK_CACHE = OrderedDict()
 _PACK_CACHE_LOCK = threading.RLock()
-_PACK_CACHE_LIMIT = 128
+_PACK_CACHE_LIMIT = 1024   # more than the packs of the shop: with fewer places every walk over all packs throws out what the next one needs
 
 
 def clear_cache():

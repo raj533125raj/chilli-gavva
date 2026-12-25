@@ -14,11 +14,13 @@ Every fact on an image (page count, paper sizes, "Dated 2027", sheet count ...) 
 Checker's proofs (truth_check.image_facts). Never a page that is not in the product, never a brand name
 of another company, never a "..." cut.
 """
+import contextlib
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import unicodedata
 import zipfile
 
@@ -131,9 +133,29 @@ def fit(s, weight, size, min_size, max_w, max_lines, spacing=0):
         size = max(min_size, size - 2)
 
 
+_words = threading.local()
+
+
+@contextlib.contextmanager
+def words_only():
+    """In this thread only: go through every step of the drawing and note the words, but colour no pixel. Made for the
+    Truth Checker, which wants the words and throws the pictures away. A picture for a file is never drawn in here."""
+    before, _words.on = getattr(_words, "on", False), True
+    try:
+        yield
+    finally:
+        _words.on = before
+
+
+def _no_pixels():
+    return getattr(_words, "on", False)
+
+
 def draw_text(d, xy, s, f, fill, spacing=0):
     if DRAWN is not None:
         DRAWN.append(s)
+    if _no_pixels():
+        return
     if not spacing:
         d.text(xy, s, font=f, fill=fill)
         return
@@ -154,14 +176,16 @@ _page_cache = {}
 def render_pdf_page(pdf, number, height):
     """One real page of the PDF as a picture (poppler's pdftoppm), `height` pixels tall."""
     from PIL import Image
+    if _no_pixels():
+        return Image.new("RGB", (max(1, round(height / 1.4142)), height), "white")
     key = (os.path.abspath(pdf), number, height, os.path.getmtime(pdf))
     if key not in _page_cache:
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "p")
             subprocess.run(["pdftoppm", "-f", str(number), "-l", str(number), "-scale-to-y", str(height),
-                            "-scale-to-x", "-1", "-png", "-singlefile", pdf, out], check=True,
+                            "-scale-to-x", "-1", "-singlefile", pdf, out], check=True,
                            capture_output=True, timeout=60)
-            with Image.open(out + ".png") as im:
+            with Image.open(out + ".ppm") as im:     # the same pixels as PNG, without squeezing them first
                 _page_cache[key] = im.convert("RGB")
     return _page_cache[key].copy()
 
@@ -355,6 +379,10 @@ def product_pages(folder, facts):
             out = months[:1] + [p for p in out if p["kind"] == "year"] + \
                 [p for p in out if p["kind"] == "page"] + months[1:]
     elif kind == "sheets":
+        import india_shots                                     # V4: filled tabs of an Indian workbook
+        indian = india_shots.pages(folder, facts)
+        if indian:
+            return indian
         for name in facts["xlsx"]:
             for sheet, rows in _xlsx_sheets(os.path.join(folder, name)):
                 heads = [c for c in (rows[0] if rows else []) if c][:3]
@@ -466,6 +494,8 @@ def _description(facts, pages):
 # ---- the images -------------------------------------------------------------------------------------------
 def _tilted(canvas, page, center, angle, shadow=True):
     from PIL import Image, ImageFilter
+    if _no_pixels():
+        return
     page = page.convert("RGBA")
     rot = page.rotate(angle, expand=True, resample=Image.BICUBIC)
     x, y = int(center[0] - rot.width / 2), int(center[1] - rot.height / 2)

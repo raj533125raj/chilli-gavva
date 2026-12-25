@@ -85,7 +85,8 @@ class Workbook:
                 pattern = f.find(sc.NS + "patternFill")
                 solid = pattern is not None and pattern.get("patternType") == "solid"
                 self.fills.append(_rgb(pattern.find(sc.NS + "fgColor")) if solid else None)
-        self.seed = self._examples()
+        import india_shots                                     # V4: an Indian workbook brings its own example rows
+        self.seed = india_shots.example(self.book) or self._examples()
 
     # ---- charts
     def _read_charts(self, z):

@@ -91,7 +91,8 @@ def make(pack,kind=None,db_path=False):
             # B must differ from A, start with the keyword and stay 40-80 characters (cxad rule).
             options=[fit(o,b) for o in others]+[true+' - '+b,true+' - '+a,keyword+' - '+b,keyword+' - '+a]
             options=[listing_truth.fit_title(o,facts) if len(o)<40 else o for o in options]
-            title_b=next((o for o in options if o!=title_a and 40<=len(o)<=80
+            # The gate stops a brand word in a title: such a title is not chosen, or the whole good pack is parked for it.
+            title_b=next((o for o in options if o!=title_a and 40<=len(o)<=80 and not title_safety.ANY_BRAND_RX.search(o)
                           and o.lower().startswith(keyword.lower())),title_a)
             titles=(title_a,title_b)
     description=store_kits.trim_to_word_boundary(problem+' '+body,3000)

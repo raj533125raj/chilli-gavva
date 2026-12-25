@@ -35,6 +35,20 @@ jobs:
         with:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+      # The map says which files every test opened. After a red night an empty map is kept: then the next robot run
+      # plays all tests, names the failing one to the owner and works with the last good code, as always.
+      - name: Keep the test map of this night
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/robot-night"
+          cp "$RUNNER_TEMP/ci-parity-evidence/test-map.json" "$RUNNER_TEMP/robot-night/test-map.json" 2>/dev/null \
+            || echo '{"red": true}' > "$RUNNER_TEMP/robot-night/test-map.json"
+      - name: Save the test map
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-night
+          key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,3 +56,33 @@ jobs:
           path: |
             ${{ runner.temp }}/ci-parity/*.log
             ${{ runner.temp }}/ci-parity/chunk-times.json
+  office:
+    # Opens one product of every kind in a real office program. Its own job: a slow download never delays the tests.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install the office program
+        timeout-minutes: 12
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-calc libreoffice-writer poppler-utils fonts-urw-base35 fonts-liberation
+      - name: Open one product of every kind
+        timeout-minutes: 30
+        env:
+          CHILLI_TEST: '1'
+        run: |
+          python3 -m pip install --quiet Pillow==11.3.0
+          python3 tools/office_check.py --minutes 20 --json "$RUNNER_TEMP/office.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-check
+          path: ${{ runner.temp }}/office.json
