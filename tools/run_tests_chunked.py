@@ -230,7 +230,7 @@ def run_single_module(module, timeout=30, env=None, runner=subprocess.run):
 STACK_WAIT = 10  # seconds a stopped chunk gets to print its stack before it is killed
 
 
-def run_with_stack_on_timeout(cmd, timeout, env=None):
+def run_with_stack_on_timeout(cmd, timeout, env=None, cwd=None):
     """Run one chunk. At the time limit ask Python for its stack first (SIGABRT with the fault handler
     on prints every thread's "File ..., line N in test_x" lines), then kill it. Without this a hung
     test leaves no trace of WHICH test hung.
@@ -239,7 +239,7 @@ def run_with_stack_on_timeout(cmd, timeout, env=None):
     run_env = dict(os.environ if env is None else env)
     run_env.setdefault("PYTHONFAULTHANDLER", "1")
     process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                               errors="replace", env=run_env)
+                               errors="replace", env=run_env, cwd=cwd)
     try:
         output, _ = process.communicate(timeout=timeout)
         return process.returncode, output or "", False
@@ -284,8 +284,10 @@ def run_chunk(
     env=None,
     runner=subprocess.run,
     log_func=print,
+    python=None,
+    cwd=None,
 ):
-    """Run a chunk of modules via python3 -m unittest.
+    """Run a chunk of modules via python3 -m unittest (python and cwd: another Python, another checkout).
 
     Returns:
         dict: {
@@ -298,14 +300,14 @@ def run_chunk(
         }
     """
     t0 = time.time()
-    cmd = [sys.executable, "-m", "unittest"] + modules
+    cmd = [python or sys.executable, "-m", "unittest"] + modules
     timed_out = False
     output = ""
     rc = 0
 
     try:
         if runner is subprocess.run:
-            rc, output, timed_out = run_with_stack_on_timeout(cmd, timeout, env)
+            rc, output, timed_out = run_with_stack_on_timeout(cmd, timeout, env, cwd)
         else:
             res = runner(
                 cmd,

@@ -1,0 +1,109 @@
+name: Robot tests of new code
+
+# Every push of code: twelve machines play everything the nightly plays and leave one answer for the robot.
+# The robot's own saves say "[skip ci]" and start nothing. Its own merges start nothing by themselves either (GitHub's rule):
+# then tools/ci_test_plan.py starts this workflow from the next robot run.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**.md', 'README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Its own group: no robot run ever waits for it. Newer code replaces an older check that still runs.
+concurrency:
+  group: robot-tests
+  cancel-in-progress: true
+
+env:
+  SHARES: '12'
+  PUSHED: ${{ github.event.repository.pushed_at }}
+
+jobs:
+  share:
+    name: Share ${{ matrix.number }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 50
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install image tools
+        timeout-minutes: 8
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends poppler-utils fonts-urw-base35
+      - name: Play this share
+        run: scripts/ci_parity.sh --workspace "$RUNNER_TEMP/ci-parity" --share "${{ matrix.number }}/$SHARES" --answer "$RUNNER_TEMP/answers/share-${{ matrix.number }}.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: share-${{ matrix.number }}
+          path: ${{ runner.temp }}/answers
+          retention-days: 7
+
+  again:
+    name: Red parts once more, alone
+    needs: share
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 50
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/answers
+      - name: Which parts are red
+        id: reds
+        run: python3 tools/ci_shares.py reds --answers "$RUNNER_TEMP/answers" --shares "$SHARES" --out "$RUNNER_TEMP/red.json"
+      - name: Play them alone
+        if: steps.reds.outputs.again == 'yes'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends poppler-utils fonts-urw-base35
+          scripts/ci_parity.sh --workspace "$RUNNER_TEMP/ci-parity" --items "$RUNNER_TEMP/red.json" --answer "$RUNNER_TEMP/answers/again.json"
+      - name: Join the answers
+        id: join
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/ci_shares.py join --answers "$RUNNER_TEMP/answers" --shares "$SHARES" --sha "$(git rev-parse HEAD)" \
+            --since "$PUSHED" --out "$RUNNER_TEMP/code-answer.json"
+          if [ "$(tail -n 1 "$GITHUB_OUTPUT")" = "result=green" ]; then git rev-parse HEAD > "$RUNNER_TEMP/robot-full-sha.txt"; fi
+      - name: Save the answer for the robot
+        if: ${{ !cancelled() && (steps.join.outputs.result == 'green' || steps.join.outputs.result == 'red') }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/code-answer.json
+          key: robot-code-answer-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Save full test baseline
+        if: ${{ !cancelled() && steps.join.outputs.result == 'green' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-full-sha.txt
+          key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Say it on this page
+        if: ${{ !cancelled() && steps.join.outputs.result != 'green' }}
+        run: |
+          echo "The new code is not proven. The robot goes on with the last good code; the summary of this run names the tests."
+          exit 1

@@ -3,7 +3,10 @@
 Other tools measure and call record(); this module only keeps the numbers and judges them. A number that is older than
 its limit is not measured any more. Nothing here uses the network or runs a test.
 """
+import json
+import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 KEY = 'code_watch'
 # gate: (days a measurement stays true, measurements needed, how many are kept)
@@ -71,9 +74,35 @@ def gates(db_path=None, now=None):
     return found
 
 
-def run(db_path=None, now=None):
-    """Once per robot run. The measuring parts join here; each one keeps its own daily limit."""
-    return None
+def _facts(path):
+    try:
+        found = json.loads(Path(path).read_text())
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _keep(gate, value, stamp, db_path, now):
+    """One number of a run, once. A strange or future value is left out: then the gate stays "not measured"."""
+    try:
+        at = datetime.fromtimestamp(stamp, timezone.utc) if isinstance(stamp, (int, float)) else _moment(str(stamp).replace('Z', '+00:00'))
+        if at <= now + timedelta(minutes=5) and not any(_moment(row[0]) == at.replace(microsecond=0) for row in _load(db_path).get(gate, [])):
+            record(gate, value, db_path, at=min(at, now))
+    except (ValueError, TypeError, OverflowError, OSError):
+        return
+
+
+def run(db_path=None, now=None, folder=None):
+    """Once per robot run: take over what this run already knows. Two small files, no network."""
+    folder, now = folder or os.environ.get('RUNNER_TEMP'), _now(now)
+    if not folder:
+        return
+    answer = _facts(Path(folder) / 'code-answer.json')                     # robot-tests.yml: minutes from push to answer
+    if answer.get('result') == 'green' and answer.get('minutes') is not None:
+        _keep('C1', answer['minutes'], answer.get('at'), db_path, now)
+    health = _facts(Path(folder) / 'robot-failure-state.json').get('operational_health')
+    if isinstance(health, dict) and health.get('tested_at'):                # how long this run was silent because of tests
+        _keep('C2', health.get('test_minutes'), health['tested_at'], db_path, now)
 
 
 def evening_line(db_path=None, now=None):

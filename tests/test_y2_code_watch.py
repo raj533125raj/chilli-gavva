@@ -1,4 +1,5 @@
 """code_watch: a number counts only when it is fresh, and a missing number is never a good one."""
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
@@ -65,6 +66,27 @@ class Gates(unittest.TestCase):
         for number in range(25):
             watch.record('C1', 5, self.db, NOW + timedelta(minutes=number))
         self.assertEqual(len(watch._load(self.db)['C1']), watch.RULES['C1'][2])
+
+    def test_a_run_takes_over_its_own_numbers_once(self):
+        folder = Path(self.db).parent
+        (folder / 'code-answer.json').write_text(json.dumps({'result': 'green', 'minutes': 11.5, 'at': int(NOW.timestamp()) - 60}))
+        (folder / 'robot-failure-state.json').write_text(json.dumps(
+            {'operational_health': {'test_minutes': 0.4, 'tested_at': (NOW - timedelta(minutes=3)).isoformat()}}))
+        for number in range(3):
+            watch.run(self.db, NOW + timedelta(minutes=30 * number), folder)
+        self.assertEqual([len(watch._load(self.db)[gate]) for gate in ('C1', 'C2')], [1, 1])
+        self.assertEqual({key: row['ok'] for key, row in self.rows(NOW + timedelta(hours=1)).items()}, {'C1': True, 'C2': True})
+
+    def test_strange_files_measure_nothing(self):
+        folder = Path(self.db).parent
+        for answer, state in (('[]', '{"operational_health": 3}'), ('{', ''), (json.dumps({'result': 'red', 'minutes': 3, 'at': 5}), '{}'),
+                              (json.dumps({'result': 'green', 'minutes': 'x', 'at': 5}), json.dumps({'operational_health': {'tested_at': 'x', 'test_minutes': 1}})),
+                              (json.dumps({'result': 'green', 'minutes': 3, 'at': NOW.timestamp() + 9999}), '{}')):
+            (folder / 'code-answer.json').write_text(answer)
+            (folder / 'robot-failure-state.json').write_text(state)
+            watch.run(self.db, NOW, folder)
+        watch.run(self.db, NOW, folder / 'nowhere')
+        self.assertEqual(watch._load(self.db), {})
 
 
 if __name__ == '__main__':
