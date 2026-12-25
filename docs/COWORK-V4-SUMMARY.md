@@ -2,7 +2,7 @@
 
 1. 34 Excel workbooks for Indian shops, homes and groups: kirana, tuition, society, hostel, tailor, tiffin, staff, milk, family, medical shop, gym, bakery, driving school and more. Files in the repo 2746 -> 2953; 1 old file changed (deep_sheets.py, 4 lines).
 2. One switch changes headings, menus and help to English, Hindi or Telugu. Tamil, Kannada, Marathi and Bengali lists are ready but switched off ([picture](v4-pictures/four-languages.jpg)): no native reader has checked them. Each pack has a picture guide (A4 in three languages, US Letter in English).
-3. In the first ten workbooks, strict users typed a year of rows: 815 results counted a second time, 815 equal. Four kinds of wrong typing now show up in colour.
+3. Ten strict test users (played by the computer, before the last 18 workbooks) typed a year of rows: 815 results counted a second time, 815 equal. Four kinds of wrong typing now show up in colour.
 4. 4 printable exam planners, 19 free files and 18 pages for India on the website.
 5. 32 pictures ([picture](v4-pictures/forward-2.jpg)), 51 texts and 20 silent films ([picture](v4-pictures/films-2.jpg)) to forward. The films lie in `.jobs/v4-films` on this Mac. `/india` gives one a day; the robot sends nothing to anyone by itself.
 6. `/india answers`: 10 answers in Telugu to likely questions. `/india price`: three ways to a price in rupees ([V4-RUPEE-PRICE.md](V4-RUPEE-PRICE.md)). Nothing was changed at Gumroad.
