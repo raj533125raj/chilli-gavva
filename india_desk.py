@@ -27,7 +27,7 @@ def base(db_path=None):
 
 
 def queue(day):
-    """All things in their order: the calendar while the year is new, then six people in Telugu, then in Hindi."""
+    """All things in their order: people in Telugu, then in Hindi; while the year is new the calendar comes first and again after six days."""
     out = [(person, language) for language in ('te', 'hi') for person in forward.PEOPLE]
     new_year = [('calendar', 'te'), ('calendar', 'hi')]
     return [new_year[0]] + out[:6] + [new_year[1]] + out[6:] if day.month in (12, 1) else out

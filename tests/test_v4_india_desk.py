@@ -56,7 +56,7 @@ class Desk(unittest.TestCase):
         self.say('/india later')
         self.assertEqual(desk.today(self.db, DAY)['person'], 'shop')
         seen, now = [], DAY
-        for _ in range(20):
+        for _ in range(len(desk.queue(DAY.date()))):          # one thing a day
             now += dt.timedelta(days=1)
             self.online(now=now)
             item = desk.today(self.db, now)

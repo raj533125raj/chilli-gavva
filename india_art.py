@@ -27,6 +27,13 @@ TITLES = {
     'tiffin': {'en': 'How many meals this month?', 'hi': 'इस महीने कितने टिफ़िन हुए?', 'te': 'ఈ నెల ఎన్ని భోజనాలు?'},
     'hostel': {'en': 'Room rent, deposit and electricity', 'hi': 'कमरे का किराया, डिपॉज़िट और बिजली', 'te': 'గది అద్దె, డిపాజిట్, కరెంటు'},
     'family': {'en': 'Salary, rent, festivals on one page', 'hi': 'सैलरी, किराया, त्योहार एक पेज पर', 'te': 'జీతం, అద్దె, పండుగలు ఒకే పేజీలో'},
+    'medical': {'en': 'What ends soon, and what to buy', 'hi': 'किसकी तारीख खत्म हो रही है?', 'te': 'ఏ సరుకు తేదీ ముగుస్తోంది?'},
+    'mobile': {'en': 'Which phone is ready, who has to pay?', 'hi': 'कौन-सा फ़ोन तैयार है?', 'te': 'ఏ ఫోన్ రెడీ అయింది?'},
+    'gym': {'en': 'Whose plan ends this week?', 'hi': 'इस हफ़्ते किसका प्लान खत्म?', 'te': 'ఈ వారం ఎవరి ప్లాన్ ముగుస్తోంది?'},
+    'cable': {'en': 'Which homes still have to pay?', 'hi': 'किस घर से पैसा आना बाकी है?', 'te': 'ఏ ఇళ్ల నుండి డబ్బు రావాలి?'},
+    'dance': {'en': 'Batches, fees and costume money', 'hi': 'बैच, फ़ीस और ड्रेस का पैसा', 'te': 'బ్యాచ్‌లు, ఫీజు, డ్రెస్ డబ్బు'},
+    'driving': {'en': 'Lessons left and test days', 'hi': 'बची क्लास और टेस्ट के दिन', 'te': 'మిగిలిన క్లాసులు, టెస్ట్ రోజులు'},
+    'pickle': {'en': 'Orders to send, jars in hand', 'hi': 'कौन-सा ऑर्डर भेजना बाकी है?', 'te': 'ఏ ఆర్డర్ పంపాలి?'},
 }
 
 
@@ -120,6 +127,16 @@ SQUARES = {   # person: (workbook or 'exam', {language: big words}, {language: s
     'society': ('society', {'te': 'మెయింటెనెన్స్ ఎవరు ఇవ్వాలి?', 'hi': 'मेंटेनेंस किसका बाकी है?'}, {'te': 'వసూళ్లు, ఖర్చులు: అందరికీ కనిపించేలా', 'hi': 'जमा और खर्च: सबके सामने साफ़'}, 'list', 'top'),
     'student': ('exam', {'te': 'పరీక్షకు ఇంకా ఎన్ని చాప్టర్లు?', 'hi': 'परीक्षा तक कितने अध्याय बाकी?'}, {'te': 'నెల, వారం, మాక్ టెస్టులు, తప్పులు: 8 పేజీలు', 'hi': 'महीना, हफ़्ता, मॉक टेस्ट, गलतियाँ: 8 पेज'}, (6, 8), (5, 9)),
     'parent': ('family', {'te': 'ఈ నెల డబ్బు ఎక్కడికి పోయింది?', 'hi': 'इस महीने पैसा कहाँ गया?'}, {'te': 'జీతం, అద్దె, స్కూల్ ఫీజు, పండుగలు', 'hi': 'सैलरी, किराया, स्कूल फ़ीस, त्योहार'}, 'Spending', 'top'),
+    'bills': ('billbook', {'te': 'ఏ బిల్లు డబ్బు ఇంకా రాలేదు?', 'hi': 'किस बिल का पैसा नहीं आया?'}, {'te': 'బిల్లులు, వచ్చిన డబ్బు, బాకీ', 'hi': 'बिल, आया पैसा, बाकी'}, 'list', 'top'),
+    'tiffin': ('tiffin', {'te': 'ఈ నెల ఎన్ని భోజనాలు పంపాం?', 'hi': 'इस महीने कितने टिफ़िन गए?'}, {'te': 'వద్దన్న రోజులు కూడా లెక్కలో', 'hi': 'बंद दिनों का भी हिसाब'}, 'list', 'top'),
+    'hostel': ('hostel', {'te': 'ఈ నెల అద్దె ఎవరు ఇవ్వాలి?', 'hi': 'इस महीने किराया किसका बाकी?'}, {'te': 'గదులు, అద్దె, డిపాజిట్, కరెంటు', 'hi': 'कमरे, किराया, डिपॉज़िट, बिजली'}, 'list', 'top'),
+    'medical': ('medical', {'te': 'ఏ సరుకు తేదీ ముగుస్తోంది?', 'hi': 'किस माल की तारीख खत्म हो रही है?'}, {'te': 'స్టాక్, చివరి తేదీ, ఉద్దర', 'hi': 'स्टॉक, आखिरी तारीख, उधार'}, 'list', 'top'),
+    'mobile': ('mobile', {'te': 'ఏ ఫోన్ ఈ రోజు ఇవ్వాలి?', 'hi': 'आज कौन-सा फ़ोन देना है?'}, {'te': 'రిపేర్లు, అడ్వాన్స్, స్పేర్ పార్ట్‌లు', 'hi': 'रिपेयर, एडवांस, स्पेयर पार्ट'}, 'list', 'top'),
+    'gym': ('gym', {'te': 'ఎవరి జిమ్ ప్లాన్ ముగిసింది?', 'hi': 'किसका जिम प्लान खत्म हुआ?'}, {'te': 'ఎవరికి ఫోన్ చేయాలో అదే చూపిస్తుంది', 'hi': 'किसे फ़ोन करना है, खुद दिखाता है'}, 'list', 'top'),
+    'cable': ('cable', {'te': 'ఏ ఇళ్లు ఇంకా డబ్బు ఇవ్వాలి?', 'hi': 'किस घर से पैसा आना बाकी है?'}, {'te': 'ఇళ్లు, వీధులు, ఫిర్యాదులు', 'hi': 'घर, गलियाँ, शिकायतें'}, 'list', 'top'),
+    'dance': ('dance', {'te': 'డాన్స్ ఫీజు ఎవరు ఇవ్వలేదు?', 'hi': 'डांस क्लास की फ़ीस किसकी बाकी?'}, {'te': 'బ్యాచ్‌లు, ఫీజు, డ్రెస్ డబ్బు', 'hi': 'बैच, फ़ीस, ड्रेस का पैसा'}, 'list', 'top'),
+    'driving': ('driving', {'te': 'తర్వాతి డ్రైవింగ్ టెస్ట్ ఎవరిది?', 'hi': 'अगला ड्राइविंग टेस्ट किसका?'}, {'te': 'క్లాసులు, ఫీజు, కారు కాగితాలు', 'hi': 'क्लास, फ़ीस, गाड़ी के काग़ज़'}, 'list', 'top'),
+    'pickle': ('pickle', {'te': 'ఏ ఆర్డర్ ముందు పంపాలి?', 'hi': 'पहले कौन-सा ऑर्डर भेजना है?'}, {'te': 'పచ్చళ్లు, పొడులు, పార్సిల్ నంబర్లు', 'hi': 'अचार, पाउडर, पार्सल नंबर'}, 'list', 'top'),
 }
 
 
@@ -140,7 +157,7 @@ def square(person, language, path, temp):
         shot, high = sheet_html(key, language, 984, 600, cols=5 if choice == 'list' and key != 'tailor' else 6, **view)
     note = FREE[language] + (' · PDF' if key == 'exam' else ' · Excel, Google Sheets')
     body = (f'<div class="card" style="width:1080px;height:1080px;background:{colour}"><div style="padding:46px 48px 0"><div style="font-size:76px;font-weight:800;line-height:1.28;text-wrap:balance">{e(big[language])}</div>'
-            f'<div style="font-size:39px;font-weight:600;line-height:1.4;margin-top:14px">{e(small[language])}</div></div>'
+            f'<div style="font-size:39px;font-weight:600;line-height:1.4;margin-top:{30 if language == "te" else 14}px">{e(small[language])}</div></div>'
             f'<div style="position:absolute;left:{34 if key == "exam" else 48}px;top:{max(330, 645 - high / 2):.0f}px;color:#1F2933;white-space:nowrap">{shot}</div>'
             f'<div style="position:absolute;left:48px;bottom:32px"><span class="tag" style="font-size:36px">{e(note)}</span></div>'
             + ('' if key == 'exam' else f'<div style="position:absolute;right:48px;bottom:44px;font-size:23px">{e(EXAMPLE[language])}</div>') + '</div>')

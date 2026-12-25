@@ -13,7 +13,7 @@ STORE = site_extras.ASSETS / 'india'
 
 
 class FreeFiles(unittest.TestCase):
-    def test_eight_small_workbooks_and_three_calendars(self):
+    def test_small_workbooks_and_three_calendars(self):
         known = pages.facts()
         self.assertEqual(set(known) - {'calendar', 'exam'}, set(pages.PAGES))
         self.assertEqual(len(known['calendar']['files']), 3)
@@ -48,7 +48,7 @@ class FreeFiles(unittest.TestCase):
 class Pages(Site):
     def test_every_page_has_a_free_file_three_languages_and_help(self):
         urls = [u for u in self.build() if '/india/' in u]
-        self.assertEqual(len(urls), 11)
+        self.assertEqual(len(urls), 18)
         for url in urls[1:]:
             text = (self.site / url[len(BASE) + 1:] / 'index.html').read_text(encoding='utf-8')
             links = re.findall(r'href="([^"]+)" download', text)

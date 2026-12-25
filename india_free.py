@@ -1,6 +1,6 @@
 """V4-E-1: the free files for India, made once on a Mac with a browser (python india_free.py) and kept in site_assets/india/.
 
-BOOKS        the eight workbooks that have a free edition: the same file with 30 rows in each list, in three languages
+BOOKS        the workbooks that have a free edition: the same file with 30 rows in each list, in three languages
 CALENDAR     the India 2027 calendar in English, Hindi and Telugu: the year, then twelve months with the public holidays
 make()       writes the workbooks, a picture for each, the three calendars and files.json (what each free file really holds)
 The robot's computer has no browser: it only copies these files (india_pages.py).
@@ -20,7 +20,7 @@ import india_kit as kit
 
 STORE = Path(__file__).resolve().parent / 'site_assets' / 'india'
 DAY = dt.date(2026, 12, 24)                               # the sample day of every free file: same day = same bytes
-BOOKS = ('kirana', 'billbook', 'tuition', 'society', 'tailor', 'tiffin', 'hostel', 'family')
+BOOKS = ('kirana', 'billbook', 'tuition', 'society', 'tailor', 'tiffin', 'hostel', 'family', 'medical', 'mobile', 'gym', 'cable', 'dance', 'driving', 'pickle')
 ROWS = 30
 NOTE = 'Free edition: 30 rows in each list. The full workbook has 300 rows and more.'
 YEAR = 2027

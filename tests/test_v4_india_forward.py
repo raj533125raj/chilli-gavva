@@ -7,8 +7,8 @@ import india_forward as forward
 
 
 class Forward(unittest.TestCase):
-    def test_six_people_two_pictures_three_texts(self):
-        self.assertEqual(len(forward.PEOPLE), 6)
+    def test_sixteen_people_two_pictures_three_texts(self):
+        self.assertEqual(len(forward.PEOPLE), 16)
         for person, (_who, page, texts) in forward.PEOPLE.items():
             self.assertEqual(set(texts), set(forward.LANGUAGES))
             for language in forward.LANGUAGES:
@@ -27,7 +27,7 @@ class Forward(unittest.TestCase):
         except ImportError:
             self.skipTest('needs Pillow')
         files = sorted(forward.FORWARD.glob('*.jpg'))
-        self.assertEqual(len(files), 12)
+        self.assertEqual(len(files), 32)
         for path in files:
             self.assertLess(path.stat().st_size, 220_000)
             with Image.open(path) as picture:
