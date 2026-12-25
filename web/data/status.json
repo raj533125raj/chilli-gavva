@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T22:27:57Z",
+ "generated_at": "2026-12-25T22:58:49Z",
  "llm": {
   "calls_today": 45,
   "cap": 500
@@ -825,53 +825,45 @@
     "activity": "needs_you"
    }
   ],
-  "meetings": [
-   {
-    "draft_number": 274,
-    "agents": [
-     "Draft Worker",
-     "QA Checker"
-    ]
-   }
-  ],
+  "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-25T21:59:48Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.369; messages today 0",
+ "robot_health": "Save 2026-12-25T22:29:32Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.448; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-25T22:27:57Z"
+   "checked_at": "2026-12-25T22:58:49Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-25T22:27:57Z"
+   "checked_at": "2026-12-25T22:58:49Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-25T22:27:57Z"
+   "checked_at": "2026-12-25T22:58:49Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-25T22:27:57Z"
+   "checked_at": "2026-12-25T22:58:49Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-25T22:27:57Z"
+   "checked_at": "2026-12-25T22:58:49Z"
   }
  ],
  "minutes": {
@@ -2869,10 +2861,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-25T22:27:57Z",
-  "last_run_end": "2026-12-25T22:27:57Z",
+  "last_run_start": "2026-12-25T22:58:49Z",
+  "last_run_end": "2026-12-25T22:58:49Z",
   "runner": "github-actions",
-  "run_id": "51856907854"
+  "run_id": "51860286232"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
