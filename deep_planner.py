@@ -197,9 +197,18 @@ def build_planner(folder, spec):
 # ---- packs with their own builder -----------------------------------------------------------------------------
 def extend(pdf, name, theme, kinds, skip_titles=()):
     """Add whole sets behind the pages a builder has drawn. Returns the bookmarks and links for pdf.save."""
+    import planner_kinds
     book = Book(pdf.size, name, theme, footer=pdf.footer)
+    for role in ("line", "cell"):                        # V1-H-1: a home printer must still show the writing lines
+        book.st[role] = planner_kinds.darker(book.st[role])
     pages = [(pp.NAMES[kind], title.replace("{t}", pp.NAMES[kind]), node, sub) for kind in kinds for title, node, sub in pp.SETS[kind]]
     draw(book, [p for p in pages if p[1] not in skip_titles])
+    import planner_ideas
+    for kind in kinds:                                   # V1-I-1: pages that solve one problem
+        for group, title, node, sub in planner_ideas.pages(kind):
+            book.page(title, sub, group, group=group)
+            planner_ideas.draw(book, node)
+    planner_kinds.settle_notes(pdf)
     before = pdf.headings()
     more, links = book.append_to(pdf)
     return before + more, links

@@ -57,7 +57,7 @@ class HabitTrackerTests(unittest.TestCase):
 
     def test_both_paper_sizes_have_standard_names(self):
         names = sorted(p.name for p in self.folder.glob("*.pdf"))
-        self.assertEqual(names, ["habit-tracker-A4.pdf", "habit-tracker-Letter.pdf"])
+        self.assertEqual(names, ["habit-tracker-A4.pdf", "habit-tracker-Letter.pdf", "habit-tracker-ink-saving-A4.pdf", "habit-tracker-ink-saving-Letter.pdf"])
 
     def test_no_empty_page_problems(self):
         self.assertEqual(page_problems(self.folder), [])
@@ -107,7 +107,7 @@ class RecipeBookTests(unittest.TestCase):
 
     def test_both_paper_sizes_have_standard_names(self):
         names = sorted(p.name for p in self.folder.glob("*.pdf"))
-        self.assertEqual(names, ["recipe-book-A4.pdf", "recipe-book-Letter.pdf"])
+        self.assertEqual(names, ["recipe-book-A4.pdf", "recipe-book-Letter.pdf", "recipe-book-ink-saving-A4.pdf", "recipe-book-ink-saving-Letter.pdf"])
 
     def test_no_empty_page_problems(self):
         self.assertEqual(page_problems(self.folder), [])
@@ -152,7 +152,7 @@ class StudyPlannerTests(unittest.TestCase):
 
     def test_both_paper_sizes_have_standard_names(self):
         names = sorted(p.name for p in self.folder.glob("*.pdf"))
-        self.assertEqual(names, ["study-planner-A4.pdf", "study-planner-Letter.pdf"])
+        self.assertEqual(names, ["study-planner-A4.pdf", "study-planner-Letter.pdf", "study-planner-ink-saving-A4.pdf", "study-planner-ink-saving-Letter.pdf"])
 
     def test_no_empty_page_problems(self):
         self.assertEqual(page_problems(self.folder), [])
@@ -273,7 +273,7 @@ class FlashcardsTests(unittest.TestCase):
         self.assertEqual(names, ["alphabet-flashcards-A4.pdf", "alphabet-flashcards-Letter.pdf",
                                  "alphabet-flashcards-cover-A4.pdf"])
         facts = truth_check.facts(str(self.folder))
-        self.assertEqual(facts["pages"], 9)                       # how-to page + 4 sheets x (fronts + backs)
+        self.assertEqual(facts["pages"], 26)                      # how-to page + 4 sheets x (fronts + backs) + learning pages
         self.assertEqual(page_problems(self.folder), [])
 
     def test_every_card_has_front_and_back_text(self):
@@ -340,8 +340,8 @@ class FlashcardsTests(unittest.TestCase):
     def test_listing_page_count_ignores_the_box_label(self):
         import product_builder as pb
         facts = pb._delivery_facts(str(self.folder))
-        self.assertEqual(facts["pages"], 9)
-        self.assertIn("9 printable pages in every PDF", facts["details"])
+        self.assertEqual(facts["pages"], 26)
+        self.assertIn("26 printable pages in every PDF", facts["details"])
 
 
 @unittest.skipUnless(HAS_PIL, "needs Pillow")
@@ -427,7 +427,7 @@ class WallArtTests(unittest.TestCase):
         names = sorted(p.name for p in self.folder.glob("*.pdf"))
         self.assertEqual(names, ["wall-art-A4.pdf", "wall-art-Letter.pdf"])
         facts = truth_check.facts(str(self.folder))
-        self.assertEqual(facts["pages"], 3)
+        self.assertEqual(facts["pages"], 6)
         self.assertEqual(page_problems(self.folder), [])
 
     def test_every_page_is_full_bleed_art_with_the_quote(self):
@@ -439,7 +439,7 @@ class WallArtTests(unittest.TestCase):
                 joined = " ".join(texts)
                 for word in design["quote"].upper().split():
                     self.assertIn(word, joined)
-                self.assertIn(f"ART PRINT NO. {number:02d} / {len(designs):02d}", joined)
+                self.assertNotRegex(joined, r"(?i)art print no|chilli")     # the PDF has a page number for the print check, no shop name
                 self.assertIn(f"0.0 0.0 {w:.1f} {h:.1f} re f", stream_ops(self.folder, number, end))
                 self.assertGreaterEqual(page["drawn"], 4)
 

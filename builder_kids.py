@@ -198,12 +198,13 @@ def _certificate(pdf: Any, norm: Dict[str, Any]) -> None:
     pdf.text_center(pdf.w / 2, pdf.h - 300, "This certificate is for", 12, color=_COLORS["muted"])
     pdf.line(pdf.w / 2 - 150, pdf.h - 340, pdf.w / 2 + 150, pdf.h - 340, color=_COLORS["line"])
     pdf.text_center(pdf.w / 2, pdf.h - 333, "" if norm["child_name"] == "My Child" else norm["child_name"], 22, bold=True, color=_COLORS["ink"])
-    pdf.text_center(pdf.w / 2, pdf.h - 430, "for", 12, color=_COLORS["muted"])
-    pdf.line(pdf.w / 2 - 180, pdf.h - 470, pdf.w / 2 + 180, pdf.h - 470, color=_COLORS["line"])
+    pdf.text_center(pdf.w / 2, pdf.h - 390, "for", 12, color=_COLORS["muted"])
+    for step in range(4):                                # four lines keep the frame free of the automatic notes area
+        pdf.line(pdf.w / 2 - 180, pdf.h - 430 - 42 * step, pdf.w / 2 + 180, pdf.h - 430 - 42 * step, color=_COLORS["line"])
     pdf.text_center(pdf.w / 2, 200, "Signed: ____________________", 12, color=_COLORS["ink"])
 
 
-def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
+def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]):
     pdf = pdf_design.Pdf(PAPER_SIZES[paper], footer=f"{norm['title']} · {PAPER_SIZES[paper]} · for personal use", style="A")
     pdf.new_page()
     _cover(pdf, norm)
@@ -251,17 +252,21 @@ def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
     _table(pdf, "Kindness & Helping Log", "Record a helpful choice from the week.", ["Day", "Helping act", "Who was helped", "How felt"], 14)
     pdf.new_page()
     _certificate(pdf, norm)
-    pdf.save(str(path), title=norm["title"])
+    import planner_kinds
+    return planner_kinds.finish(pdf, path, norm["title"], FORMAT, planner_kinds.accent_style(_COLORS["accent"]), base=norm.get("file_base", "")), len(pdf.pages)
 
 
-def _readme(norm: Dict[str, Any]) -> str:
+def _readme(norm: Dict[str, Any], page_count: int = 0) -> str:
     return "\n".join([
         f"{norm['title']}",
         "=" * 52,
         "",
         "WHAT YOU GET",
         "- A4 PDF and US Letter PDF",
-        "- 24 printable pages",
+        "- The same pages again as ink-saving files without coloured areas",
+        "- A guide page and a filled example",
+        "- More pages: jobs by age, job wheel, reward ideas, feelings, books and a holiday list",
+        f"- {page_count} printable pages in each PDF",
         "- Weekly chore chart and reward chart",
         "- Reading log and morning/evening routine cards",
         "- Homework and screen-time trackers",
@@ -294,20 +299,21 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     if not HAS_PILLOW:
         raise RuntimeError("Pillow is required for kids chart images")
     norm = normalize_spec(spec)
+    norm["file_base"] = str(spec.get("short_name") or "")
     out_path = Path(out_dir).resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix="kids_build_"))
     names: List[str] = []
     try:
         for paper in PAPER_SIZES:
             name = f"kids_chore_reward_{paper}.pdf"
-            _build_pdf(temp_dir / name, paper, norm)
-            names.append(name)
+            files, page_count = _build_pdf(temp_dir / name, paper, norm)
+            names.extend(files)
         names.extend(["cover.png", "preview_1.png", "preview_2.png", "preview_3.png"])
         _cover_image(temp_dir / "cover.png", norm, 0)
         for index in range(1, 4):
             _cover_image(temp_dir / f"preview_{index}.png", norm, index)
         names.extend(["README.txt", "LICENSE.txt"])
-        (temp_dir / "README.txt").write_text(_readme(norm), encoding="utf-8")
+        (temp_dir / "README.txt").write_text(_readme(norm, page_count), encoding="utf-8")
         (temp_dir / "LICENSE.txt").write_text(_license(norm), encoding="utf-8")
         manifest = {
             "format": FORMAT,

@@ -661,6 +661,13 @@ GUMROAD_TYPES: Dict[str, Dict[str, Any]] = {
         "audience": ["Adults who plan better with short, clear pages", "Anyone who wants an undated planner for energy, routines or focus"],
         "tags": ["adhd planner", "printable planner", "undated planner", "daily planner", "routine planner", "focus planner", "brain dump", "energy planner"],
     },
+    "offline_app": {
+        "label": "offline app for the web browser",
+        "audience": ["People who want a small tool without an account",
+                     "Anyone who keeps private lists on their own computer"],
+        "tags": ["offline app", "browser app", "no account needed", "record keeping", "organizer app", "tracker app", "planner app",
+                 "private records"],
+    },
     "digital_pack": {
         "label": "digital download",
         "audience": ["Anyone who wants ready-made files to download and use",
@@ -991,7 +998,11 @@ def gumroad_how_to_use(files: List[Dict[str, Any]], linked: bool = False) -> Lis
     if exts & _DOC_EXTS:
         steps.append("Open the .docx file in your word processor and replace the sample text with your own.")
     if exts & {".html", ".htm"}:
-        steps.append("Open the .html file in a browser, then copy it into your email or web tool.")
+        if any("offline-app" in name and name.endswith(".html") for name in names):      # V1-J: an app is used, not copied
+            steps.append("Open the .html file with a double-click: it is the app and runs in your web browser. "
+                         "Always open the same file, so that you find your entries again.")
+        else:
+            steps.append("Open the .html file in a browser, then copy it into your email or web tool.")
     if exts & _IMAGE_EXTS:
         steps.append("Print the image files at home or at a print shop, or use them on screen.")
     if ".ics" in exts:

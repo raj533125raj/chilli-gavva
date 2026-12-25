@@ -315,7 +315,7 @@ def _sentence(text):
 
 def product_pages(folder, facts):
     """[{"title", "bullets", "picture"(callable height->Image)}] for the pages the images may show, all
-    real. For PDFs: the content pages (no cover, no How-to page, no 'cont.' pages)."""
+    real. For PDFs: the content pages (no cover, no contents or how-to page, no 'cont.' pages)."""
     import truth_check
     kind, theme = facts["kind"], _theme_for(facts.get("style"))
     out = []
@@ -326,7 +326,7 @@ def product_pages(folder, facts):
             big = [t for f_, s, _, _, t in page["items"] if f_ == "F2" and s >= 18]
             title = " ".join(big)
             heads = [_sentence(t) for f_, s, _, _, t in page["items"] if f_ == "F2" and 10.5 <= s < 18]
-            if n == 1 or not title or title == "How to use" or title.endswith("(cont.)"):
+            if n == 1 or not title or title in ("How to use", "Contents", "Start here") or title.endswith("(cont.)"):
                 continue
             month = re.fullmatch(r"(\w+) (\d{4})", title)
             week = facts.get("week_start")
@@ -345,7 +345,7 @@ def product_pages(folder, facts):
                 bullets = short_bullets(heads)
                 if len(bullets) < 3:
                     bullets.append("Room to write down to the bottom")
-                if len(bullets) < 3 and facts.get("sizes") == ["A4", "Letter"]:
+                if len(bullets) < 3 and {"A4", "Letter"} <= set(facts.get("sizes") or ()):
                     bullets.append("A4 and US Letter files included")
                 kind_ = "page"
             out.append({"number": n, "title": big_title, "bullets": [b for b in bullets if b][:3], "kind": kind_,

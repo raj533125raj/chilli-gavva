@@ -202,7 +202,7 @@ def _table_page(pdf: Any, title: str, subtitle: str, headers: List[str], rows: i
 
 
 def _monthly_review(pdf: Any) -> None:
-    _heading(pdf, "Monthly Review", "Counts only. Leave every value as a number, with no currency amount.")
+    _heading(pdf, "Monthly Review", "Count once a month. The trend is worth more than one number.")
     y = pdf.h - 140
     items = [
         ("Orders received", "Count"), ("Orders completed", "Count"), ("Open orders", "Count"),
@@ -236,7 +236,7 @@ PAGES = [
 ]
 
 
-def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
+def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]):
     pdf = pdf_design.Pdf(PAPER_SIZES[paper], footer=f"{norm['title']} · {PAPER_SIZES[paper]} · for personal use", style="A")
     pdf.new_page()
     _cover(pdf, norm)
@@ -258,7 +258,7 @@ def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
         _table_page(pdf, f"Weekly Planner {index}", "Plan the week, then mark each task complete.", ["Day", "Task", "Owner", "Done", "Next step"], 16)
     for index in range(1, 13):
         pdf.new_page()
-        _heading(pdf, f"Monthly Review {index}", "Counts only. Leave every value as a number, with no currency amount.")
+        _heading(pdf, f"Monthly Review {index}", "Count once a month. The trend is worth more than one number.")
         y = pdf.h - 140
         items = [("Orders received", "Count"), ("Orders completed", "Count"), ("Open orders", "Count"),
                  ("New customers", "Count"), ("Repeat customers", "Count"), ("Items packed", "Count"),
@@ -269,17 +269,21 @@ def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
             yy = y - row * 145
             _lined_box(pdf, x + 8, yy - 105, (pdf.w - 2 * pdf_design.MARGIN) / 2 - 24, 105, label)
             pdf.text(x + 18, yy - 41, unit, 8, color=_COLORS["muted"])
-    pdf.save(str(path), title=norm["title"])
+    import planner_kinds
+    return planner_kinds.finish(pdf, path, norm["title"], FORMAT, planner_kinds.accent_style(_COLORS["accent"]), base=norm.get("file_base", "")), len(pdf.pages)
 
 
-def _readme(norm: Dict[str, Any]) -> str:
+def _readme(norm: Dict[str, Any], page_count: int = 0) -> str:
     return "\n".join([
         f"{norm['title']}",
         "=" * 52,
         "",
         "WHAT YOU GET",
         "- A4 PDF and US Letter PDF",
-        "- 35 printable pages",
+        "- The same pages again as ink-saving files without coloured areas",
+        "- A guide page and a filled example",
+        "- More pages: products, costs, markets, custom orders, returns and a season plan",
+        f"- {page_count} printable pages in each PDF",
         "- Cover, order form, order tracker, customer list",
         "- Inventory and supplier logs",
         "- Weekly and monthly planning pages",
@@ -311,20 +315,21 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     if not HAS_PILLOW:
         raise RuntimeError("Pillow is required for small business log images")
     norm = normalize_spec(spec)
+    norm["file_base"] = str(spec.get("short_name") or "")
     out_path = Path(out_dir).resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix="smallbiz_build_"))
     names: List[str] = []
     try:
         for paper in PAPER_SIZES:
             name = f"small_business_log_{paper}.pdf"
-            _build_pdf(temp_dir / name, paper, norm)
-            names.append(name)
+            files, page_count = _build_pdf(temp_dir / name, paper, norm)
+            names.extend(files)
         names.extend(["cover.png", "preview_1.png", "preview_2.png", "preview_3.png"])
         _cover_image(temp_dir / "cover.png", norm, 0)
         for index in range(1, 4):
             _cover_image(temp_dir / f"preview_{index}.png", norm, index)
         names.extend(["README.txt", "LICENSE.txt"])
-        (temp_dir / "README.txt").write_text(_readme(norm), encoding="utf-8")
+        (temp_dir / "README.txt").write_text(_readme(norm, page_count), encoding="utf-8")
         (temp_dir / "LICENSE.txt").write_text(_license(norm), encoding="utf-8")
         manifest = {
             "format": FORMAT,

@@ -382,7 +382,8 @@ def fallback_spec(niche, draft):
     base = re.sub(r"(?i)\s*-\s*(?:PDF|XLSX|DOCX)(?:\s*\([^)]*\))?\s*$", "", title)
     if spec['kind'] == 'sheets':
         base = re.sub(r"(?i)\s+spreadsheet\s*$", "", base)
-    spec['short_name'] = _slug(base, whole_words=True)
+    if not spec.get("year_edition") and not spec.get("app"):      # V1-E-1: an edition brings its own whole-word file name
+        spec['short_name'] = _slug(base, whole_words=True)
     if new_year:
         spec["calendar_variants"] = False
     spec["_fallback"] = True
@@ -724,6 +725,17 @@ def parse_spec(text, niche, draft=""):
         reason = _norm_pages(data, spec)
     if reason:
         return None, reason
+    if kind == "dated_planner":                      # V1-E-1: a Draft that names a year edition gets its true words
+        import planner_2027_shop
+        edition = planner_2027_shop.edition_for(title)
+        if edition:
+            planner_2027_shop.apply(spec, edition)
+    if kind == "offline_app":                        # V1-J-1: the app the Draft names gets its true words
+        import app_shop
+        app = app_shop.app_for(title) or app_shop.app_for(data.get("name"))
+        if not app:
+            return None, "no offline app with this name"
+        app_shop.apply(spec, app)
     # Sanitize listing text and instructions to only promise features present in built files
     spec["listing"]["title"] = _sanitize_text(spec["listing"]["title"], spec)
     spec["listing"]["description"] = _sanitize_text(spec["listing"]["description"], spec)
@@ -824,7 +836,10 @@ def _sanitize_text(text, spec, facts=None):
         has_validations = facts.get("validations", 0) > 0
         has_charts = facts.get("charts", 0) > 0
     else:
-        if kind == "dated_planner":
+        if spec.get("year_edition"):
+            import planner_2027_shop
+            actual_count = planner_2027_shop.page_count(spec["year_edition"])
+        elif kind == "dated_planner":
             actual_count = 15 + len(spec.get("pages") or [])
         elif kind == "planner":
             actual_count = len(spec.get("pages") or []) + 2 + (1 if spec.get("daily_page") else 0)
@@ -834,7 +849,7 @@ def _sanitize_text(text, spec, facts=None):
             actual_count = len(spec.get("pages") or []) + len(spec.get("databases") or [])
         else:
             actual_count = 3
-        if kind in ("planner", "dated_planner") and spec.get("dated_pages"):
+        if kind in ("planner", "dated_planner") and spec.get("dated_pages") and not spec.get("year_edition"):
             from datetime import date, timedelta
             from pdf_design import dated_page_options
             opts = dated_page_options(spec)
@@ -870,6 +885,7 @@ def _sanitize_text(text, spec, facts=None):
         tablet = truth_check._proven("digital tablet version", facts)[0]
     else:
         linked = tablet = kind == "digital_planner"
+        linked = linked or bool(spec.get("year_edition"))      # V1-E-1: 14 or more links on every page (tested)
     if not linked:
         text = re.sub(r"\b(?:hyperlinked|hyperlinks?|clickable)\b", "printable", text, flags=re.I)
 
@@ -1629,6 +1645,12 @@ def _png_size(path):
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
+def _is_offline_app(path):
+    """V1-J-1: the HTML file of an offline app (app_kit) and not an e-mail signature."""
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return "window.SPEC=" in handle.read()
+
+
 def _delivery_facts(folder):
     """Inspect robot-built deliverables; filenames and spec promises are not PDF evidence."""
     import truth_check
@@ -1645,9 +1667,9 @@ def _delivery_facts(folder):
             count, size = _verified_pdf(path)
             verified = {size} if size else set()
             sizes.update(verified)
-            if "-cover-" not in name:       # CCC-5: a one-page box label is not "every PDF" of the product
+            if "-cover-" not in name and "-ink-saving-" not in name:       # V1-E-1: the thin copy is an extra; CCC-5: a one-page box label is not "every PDF" of the product
                 counts.append(count)
-            label = "US Letter" if verified == {"Letter"} else next(iter(verified), "paper size unspecified")
+            label = {"Letter": "US Letter", "HalfLetter": "Half Letter"}.get(size, next(iter(verified), "paper size unspecified"))
             # Counts are per file: A4 and Letter can paginate differently.
             contents.append(f"`{name}` — PDF, page count: {count}, {label}")
         elif ext == ".xlsx":
@@ -1661,7 +1683,7 @@ def _delivery_facts(folder):
             label = "tabs" if listed == tabs else "tabs include"
             contents.append(f"`{name}` — spreadsheet (.xlsx); {label}: " + ", ".join(listed))
         elif ext == ".html":
-            contents.append(f"`{name}` — HTML file (copy into your email program)")
+            contents.append(f"`{name}` — " + ("the app, one HTML file for your web browser" if _is_offline_app(path) else "HTML file (copy into your email program)"))
         elif ext == ".png" and not name.startswith(LISTING_IMAGE_PREFIXES):
             size = _png_size(path)
             contents.append(f"`{name}` — PNG image" + (f", {size[0]} x {size[1]} px" if size else ""))
@@ -1676,6 +1698,9 @@ def _delivery_facts(folder):
     facts["contents"] = contents
     facts["pdf_sizes"] = sorted(sizes)
     if counts:
+        links = facts.get("links") or {}
+        if links.get("pages") == facts["pages"]:     # V1-F-1: Letter can have a week page less than A4; the link proof stays
+            facts["links"] = dict(links, pages=min(counts))
         facts["pages"] = min(counts)
     return facts
 
@@ -2326,6 +2351,9 @@ def build_pack_variants(folder, spec, files, how_to):
     return deduped, how_to, variant_notes[:4]
 
 def _build_dated_planner(folder, spec):
+    if spec.get("year_edition"):                     # V1-E-1: the eight year editions with a page for every day
+        import planner_2027_shop
+        return planner_2027_shop.build(folder, spec)
     files = []
     # Ensure theme from spec or niche default is applied
     import pdf_themes
@@ -2735,7 +2763,12 @@ def write_listing_images(folder, spec=None):
     theme = listing_theme(folder, spec)
     with _listing_style(theme["slug"] if theme else None):
         try:
-            names = list(mockups.write_mockups(folder, spec))
+            import planner_2027_shop
+            edition = planner_2027_shop.edition_for(spec.get("name") or (spec.get("listing") or {}).get("title"))
+            import app_shop
+            app = spec.get("app") or app_shop.app_for(spec.get("name") or (spec.get("listing") or {}).get("title"))
+            names = (planner_2027_shop.pictures(folder, spec, edition) if edition else app_shop.pictures(folder, app) if app
+                     else list(mockups.write_mockups(folder, spec)))
         except ValueError:
             names = _fallback_listing_images(folder, spec, theme)
         if spec.get("pins"):

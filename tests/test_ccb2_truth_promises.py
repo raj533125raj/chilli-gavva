@@ -103,7 +103,8 @@ class PaperSizeTests(unittest.TestCase):
                 folder = built(kind)
                 pdfs = sorted(name for name in os.listdir(folder) if name.endswith(".pdf"))
                 short = kind.replace("_", "-")
-                self.assertEqual(pdfs, [f"{short}-A4.pdf", f"{short}-Letter.pdf"])
+                # V1-H: an ink-saving copy in both sizes belongs to these packs, named in the same way
+                self.assertEqual(pdfs, [f"{short}{part}-{size}.pdf" for part in ("", "-ink-saving") for size in ("A4", "Letter")])
 
     def test_size_promises_are_now_proven(self):
         for kind in ("habit_tracker", "study_planner", "recipe_book", "wall_art", "flashcards"):
@@ -123,7 +124,7 @@ class PaperSizeTests(unittest.TestCase):
     def test_returned_and_listed_file_names_follow_the_rename(self):
         folder = built("habit_tracker")
         text = what_you_get(folder)
-        self.assertIn("`habit-tracker-A4.pdf` — PDF, page count: 26, A4", text)
+        self.assertIn("`habit-tracker-A4.pdf` — PDF, page count: 29, A4", text)
         self.assertNotIn("habit_tracker_a4.pdf", text)
         with open(os.path.join(folder, "README.md"), encoding="utf-8") as handle:
             readme = handle.read()

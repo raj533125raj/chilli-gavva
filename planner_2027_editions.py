@@ -1,0 +1,371 @@
+"""planner_2027_editions.py — the pages that belong to one kind of buyer only (V1-D): eight editions, 25 or more own pages each.
+
+Plain data in the layout words of planner_pages (L lines, C tick boxes, T table, G tick grid, R below, K beside).
+Every edition has its own day page, week box, month box, a filled example month and at least 25 pages that no other edition has.
+Invented people only, always marked EXAMPLE. No medical, tax or legal advice and no promises.
+planner_2027_more.py adds further editions with the same shape.
+"""
+from planner_pages import C, G, K, L, R, T
+
+HOURS = [f"{h}:00" for h in range(7, 22)]
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+FIVE = WEEKDAYS[:5]
+D3 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def hours_day(left, right, low, hours=HOURS, plan="Plan", main="Three main things"):
+    """A day page: main things, hours on the left, two boxes of this edition on the right, two at the foot."""
+    return lambda day: R((1.2, L(main)), (4.6, K((1.1, T("", ["Time", plan], [1, 3.2], [], 20, hours)), (1, R((1.5, left), (1, right))))), (.9, K(*low)))
+
+
+def P(group, *pages):
+    return [(group, title, node, sub) for title, node, sub in pages]
+
+
+def N(count):
+    return [str(n) for n in range(1, count + 1)]
+
+
+EDITIONS = {}
+
+# ---- everyday ---------------------------------------------------------------------------------------------------------
+EDITIONS["everyday"] = {
+    "name": "2027 Everyday Planner", "who": "busy adults who want work, home and free time in one book", "short_who": "home, errands and free time",
+    "tag": "Work, home and free time in one place.", "theme": "calm_sage", "look": "calm", "week": "Errands and calls", "month": "Home and errands",
+    "first_step": "Choose three rooms or drawers for the page Small home projects.",
+    "day": hours_day(C("To do"), L("Errands and calls"), (L("Good today"), L("For tomorrow"))),
+    "pages": P("Home",
+        ("Home in one look", T("", ["What", "Where it is", "Checked"], [2, 2.6, .9], [], 22, ["Water tap (main)", "Fuse box", "Spare keys", "Papers", "Tools", "First aid box", "Torch", "Manuals"]), "So that everybody at home finds it."),
+        ("Small home projects", T("", ["Project", "First step", "Month", "Done"], [2, 2.4, .8, .6], [], 26), "One afternoon each. No big building sites here."),
+        ("Room by room", R(*[(1, K(L(a), L(b))) for a, b in (("Kitchen", "Bathroom"), ("Living room", "Bedroom"), ("Hall and storage", "Outside"))]), "What would make this room nicer?"),
+        ("Repairs", T("", ["What is broken", "Since", "Who repairs it", "Done"], [2.4, .8, 1.6, .6], [], 22), ""),
+        ("Machines and warranties", T("", ["Machine", "Bought", "Warranty until", "Paper is in"], [1.8, .9, 1.2, 1.6], [], 22), "Write it down on the day you buy it."),
+        ("Seasonal jobs", R((1, K(C("Spring", "Clean windows", "Check bikes", "Put winter coats away"), C("Summer", "Clean the fridge", "Sort photos", "Plan autumn dates"))), (1, K(C("Autumn", "Check heating date", "Batteries in torches", "Warm blankets out"), C("Winter", "Sort papers", "Empty one cupboard", "Fill in next year")))), "Tick what is done, add your own."),
+        ("Lent and borrowed", T("", ["What", "Who has it", "Since", "Back"], [2.2, 1.8, .9, .6], [], 22), "")) + P("Errands and shopping",
+        ("Shopping: what we always buy", K(C("Every week"), C("Every month"), C("Rarely")), "Write it once, copy it into your list."),
+        ("Shopping: bigger things", T("", ["What", "Why", "Compared", "Decision"], [1.8, 1.8, 1.4, 1.2], [], 26), "Wait a week, then decide."),
+        ("Gift list for the year", T("", ["For whom", "Occasion", "Idea", "Ready"], [1.4, 1.3, 2.2, .6], [], 20), "Write ideas down when people mention them."),
+        ("Sizes and measures", K(T("People", ["Name", "Clothes", "Shoes"], [1.6, 1, .8], [], 22), T("Home", ["What", "Size"], [1.6, 1.4], [], 22, ["Window", "Sofa", "Bed", "Table"])), "The page to photograph before you go shopping."),
+        ("Parcels and returns", T("", ["Ordered", "Shop", "What", "Here", "Sent back by"], [.8, 1.3, 1.8, .6, 1.1], [], 20), "")) + P("Free time",
+        ("Fifty small nice things", K(T("", ["No.", "What"], [.4, 3], [], 14.5, N(25)), T("", ["No.", "What"], [.4, 3], [], 14.5, N(50)[25:])), "Things that take less than an evening."),
+        ("Weekends", T("", ["Weekend of", "Idea", "With whom"], [1, 2.8, 1.4], [], 20), "Two planned weekends a month are plenty."),
+        ("Day trips", R(*[(1, K((1, R((1, L("Where to")), (1, L("How long, how far")))), (1.4, L("What we want to see")))) for _ in range(3)]), ""),
+        ("Books of the year", T("", ["Title and author", "Finished", "Stars", "One sentence"], [2, .8, .7, 2.2], [], 24), ""),
+        ("Films and series", T("", ["Title", "Where", "Seen", "Stars"], [2.6, 1.2, .7, .7], [], 20), ""),
+        ("Learning something new", R((1, K(L("What I want to learn"), L("Why now"))), (2, T("Ten short lessons", ["No.", "What", "Done"], [.5, 4, .7], [], 18, N(10))), (1, L("Who can help me"))), "Twenty minutes twice a week is enough to begin.")) + P("People",
+        ("Friends I want to see", T("", ["Who", "Last time", "Idea", "Date"], [1.6, 1, 2, .9], [], 22), ""),
+        ("Party at home", R((1, K((2, L("Occasion and date")), (1, L("People")))), (2, K(C("Before", "Invite", "Chairs and glasses", "Music", "Neighbours know"), C("On the day", "Fresh air", "Table", "Lights", "Phone away"))), (1.4, T("Who brings what", ["Who", "What"], [1, 2], [], 20))), ""),
+        ("Letters and calls", T("", ["To whom", "About", "By", "Done"], [1.6, 2.4, .8, .6], [], 22), "")) + P("Order in the head",
+        ("Empty your head", R((2.4, L("Everything that is on my mind")), (1.6, K(L("This week"), L("Later"), L("Not mine")))), "Write first, sort later."),
+        ("Papers and dates", T("", ["Paper", "Valid until", "Do this before", "Done"], [2, 1, 1.8, .6], [], 22, ["Passport", "ID card", "Driving licence", "Travel card", "Library card"]), "Passports often need weeks, so look at the date today."),
+        ("Subscriptions I pay for", T("", ["What", "Renews on", "How to end it", "Keep"], [1.8, 1, 2, .6], [], 22), "Read this page once in every quarter."),
+        ("Things I decided", T("", ["Date", "Decision", "Because"], [.7, 2.4, 2.4], [], 24), "Reading it later saves thinking twice."),
+        ("Looking back at 2027", R((1, K(L("Best days"), L("Hard days"))), (1, K(L("New people"), L("New places"))), (1, K(L("I am proud of"), L("I leave behind"))), (.7, L("Three words for this year"))), "For the last evening in December.")),
+    "example": {"who": "EXAMPLE of Mara, an invented person.",
+        "marks": {2: "Dentist 9:30", 6: "Lunch with Jo", 11: "Car check", 15: "Mum 60", 19: "Train 14:10", 20: "Trip to the sea", 21: "Trip", 25: "Library books back", 31: "Pay rent"},
+        "plan": {"goal": ["Empty the hall cupboard"], "dates": ["15 Mum's birthday", "19 to 21 trip"], "todo": ["Buy gift", "Book the car check", "Call the landlord"], "done": (0, 1),
+                 "box": ["New bulb in the hall", "Return the jacket"], "habits": ["Walk", "Read", "Water"], "marks": [{0, 1, 3, 4, 7, 9, 10, 13}, {0, 2, 4, 5, 8, 11, 12}, {1, 2, 3, 6, 9, 12, 14}], "good": ["Three walks with Jo"], "change": ["Shop on Friday"]},
+        "week": {"Main": ["Car check", "Gift for Mum", "Pack for the trip"], "Box": ["Call the library", "Bread, light bulbs"], "Monday": ["Team talk 9:00", "Walk with Jo"], "Tuesday": ["Work from home"], "Wednesday": ["Choir 19:00"],
+                 "Thursday": ["Car check 8:00"], "Friday": ["Train 14:10"], "Saturday": ["Beach"], "Sunday": ["Home by six"], "Notes": ["Water the plants"]}},
+}
+
+# ---- student --------------------------------------------------------------------------------------------------------------
+EDITIONS["student"] = {
+    "name": "2027 Student Planner", "who": "students with several courses, hand-in dates and exams", "short_who": "courses, papers and exams",
+    "tag": "Classes, hand-in dates and exams on real dates.", "theme": "ocean", "look": "calm", "week": "Hand in this week", "month": "Tests and hand-ins",
+    "first_step": "Fill in the page My courses, then copy every exam into its month.", "money": ["Money from home", "Job", "Rent", "Food", "Travel", "Books", "Phone", "Free time", "Savings", "Other"],
+    "day": hours_day(T("Classes and homework", ["Course", "To do", "Done"], [1.2, 2.2, .7], [], 20), L("Learned today"), (L("Questions to ask"), L("Bag for tomorrow"))),
+    "pages": P("Courses",
+        ("My courses", T("", ["Course", "Teacher", "Room and time", "Credits"], [1.8, 1.6, 1.6, .8], [], 26), "Fill it in during the first week."),
+        ("Timetable, first half of the year", T("", ["Time"] + D3[:5], [.8] + [1.2] * 5, [], 22, [f"{h}:00" for h in range(8, 20)]), "Classes in one colour, study time in another."),
+        ("Timetable, second half of the year", T("", ["Time"] + D3[:5], [.8] + [1.2] * 5, [], 22, [f"{h}:00" for h in range(8, 20)]), ""),
+        ("What counts for the grade", T("", ["Course", "Part", "Share in %", "Date", "Result"], [1.4, 1.5, .9, .8, .8], [["Biology", "Lab book", "30", "12 May", ""]], 20), "The coloured line is an example."),
+        ("Course notes: plan of topics", T("", ["Week", "Topic", "Read before", "Clear"], [.6, 2.4, 1.8, .6], [], 18, N(16)), "One copy for each course."),
+        ("Books and materials", T("", ["Course", "Title", "Where to get it", "Have it"], [1.2, 2, 1.4, .7], [], 22), "")) + P("Papers and projects",
+        ("All hand-in dates", T("", ["Due", "Course", "What", "Started", "Handed in"], [.7, 1.2, 2.2, .7, .8], [], 19), "Write a task down on the day you hear about it."),
+        ("Paper plan: backwards from the date", R((.8, K((2, L("Title or question")), (1, L("Hand-in date")))), (4, T("", ["Step", "Ready by", "Done"], [3.4, 1, .6], [], 20, ["Print or upload", "Read it aloud once", "Sources complete", "Second version", "First version", "Outline", "Sources read", "Question chosen"]))), "Begin at the end and walk back to today."),
+        ("Paper plan: second paper", R((.8, K((2, L("Title or question")), (1, L("Hand-in date")))), (2, T("Outline", ["Part", "Main sentence", "Pages"], [1, 3, .6], [], 20)), (1.4, L("What the reader should know at the end"))), ""),
+        ("Sources I used", T("", ["Author, title, year", "Page", "What I take from it"], [2.4, .6, 2.2], [], 26), "Write the page number at once. Looking for it later takes an evening."),
+        ("Group project", R((1.4, T("", ["Name", "Contact", "Takes care of"], [1.2, 1.6, 2], [], 20)), (2, T("What by when", ["Task", "Who", "By", "Done"], [2.6, 1, .8, .6], [], 20)), (1, L("What we agreed"))), ""),
+        ("Talk in front of the class", R((1, K(L("Topic"), L("Date and minutes"))), (2, T("My talk", ["Minute", "What I say", "Picture"], [.7, 3, 1.2], [], 22)), (1, C("Before I begin", "Spoken aloud twice", "File on a stick and online", "Water, notes")),), "")) + P("Exams",
+        ("Exam overview", T("", ["Exam", "Date and time", "Room", "Allowed", "Result"], [1.5, 1.4, .8, 1, .7], [], 26), ""),
+        ("Exam plan: four weeks", R(*[(1, K((.5, L(f"{n} weeks left" if n > 1 else "Last week")), (2, T("", ["Topic", "Read", "Practised", "Repeated"], [2.4, .7, .9, .9], [], 18)))) for n in (4, 3, 2, 1)]), "Hard topics first."),
+        ("Exam plan: second exam", R(*[(1, K((.5, L(f"{n} weeks left" if n > 1 else "Last week")), (2, T("", ["Topic", "Read", "Practised", "Repeated"], [2.4, .7, .9, .9], [], 18)))) for n in (4, 3, 2, 1)]), ""),
+        ("Repeat plan", T("", ["Topic", "Learned", "1 day", "3 days", "7 days", "14 days", "30 days"], [2.2, 1, .8, .8, .8, .9, .9], [["Parts of a cell", "4 Mar", "x", "x", "", "", ""]], 19), "Repeat shortly before you would forget. The coloured line is an example."),
+        ("Old exams I practised", T("", ["Year or number", "Points", "What was hard"], [1.2, .8, 3], [], 24), ""),
+        ("Mistakes worth keeping", T("", ["Task", "I wrote", "Right is", "Next time"], [1.2, 1.4, 1.4, 1.6], [], 30), "The most useful page on the evening before."),
+        ("The day of the exam", R((1, K(C("The evening before", "Pens and card", "Way and time", "Water, snack", "Alarm twice"), C("In the room", "Read everything once", "Easy ones first", "Look at the clock", "Name on every sheet"))), (1, L("My order of tasks")), (1, L("After it: what I remember"))), "")) + P("Study life",
+        ("Study times that work for me", G("", [], 7, "Hour", None, 14, D3), "Colour the hours in which you learned well. After two weeks you see a pattern."),
+        ("Reading list", T("", ["Text", "Pages", "Due", "Main idea"], [2, .7, .7, 2.2], [], 22), ""),
+        ("Words and formulas", K(T("", ["Word", "Meaning"], [1, 1.6], [], 19), T("", ["Word", "Meaning"], [1, 1.6], [], 19)), "Fold the page in the middle and test yourself."),
+        ("Office hours and questions", T("", ["Teacher", "When, where", "My question", "Answer"], [1.1, 1.2, 1.8, 1.8], [], 30), ""),
+        ("Forms, fees and offices", T("", ["What", "Office", "Until", "Done"], [2.2, 1.4, .8, .6], [], 22, ["Sign up for exams", "Student card", "Library", "Housing", "Travel ticket"]), "Dates of offices are the ones most often forgotten."),
+        ("After this year", R((1, K(L("Courses I liked"), L("Courses I did not like"))), (1, K(L("People I can ask"), L("Places to look at"))), (1.4, T("Next steps", ["Step", "By", "Done"], [3, .9, .6], [], 20))), ""),
+        ("Clubs, sport and jobs", T("", ["What", "Day and time", "Contact", "Cost or pay"], [1.6, 1.2, 1.6, 1], [], 22), "")),
+    "example": {"who": "EXAMPLE of Noor, an invented student.",
+        "marks": {1: "Biology lab 8:00", 5: "Essay outline", 9: "Group talk", 12: "Hand in essay", 17: "Library", 19: "Maths test", 24: "Talk in class", 27: "Visit home", 31: "Lab book due"},
+        "plan": {"goal": ["Essay done three days early"], "dates": ["12 essay", "19 maths test"], "todo": ["Outline", "Three sources", "Old maths test"], "done": (0,),
+                 "box": ["Essay, history", "Test, chapters 3 to 5"], "habits": ["Maths 20 min", "Read", "Sleep by 11"], "marks": [{0, 1, 2, 4, 7, 8, 9}, {0, 3, 5, 8, 10}, {1, 2, 6, 7, 9, 13}], "good": ["Library on Friday"], "change": ["Start earlier"]},
+        "week": {"Main": ["Essay to the end", "Maths, chapter 4", "Meet the group"], "Box": ["Friday: essay, history", "Lab sheet 5"], "Monday": ["8:00 Biology lab", "Essay, part 2"], "Tuesday": ["Group 16:00"], "Wednesday": ["Maths, chapter 4"],
+                 "Thursday": ["Read essay aloud"], "Friday": ["Hand in essay"], "Saturday": ["Job 10 to 15"], "Sunday": ["Free"], "Notes": ["Ask about question 7"]}},
+}
+
+# ---- teacher ----------------------------------------------------------------------------------------------------------------
+EDITIONS["teacher"] = {
+    "name": "2027 Teacher Planner", "who": "teachers with their own classes, lists and parent talks", "short_who": "classes, lessons and parents",
+    "tag": "Lessons, class lists and school dates in one book.", "theme": "terracotta", "look": "calm", "week": "Copy and prepare", "month": "School dates",
+    "first_step": "Fill in one class list and the timetable first.", "money": ["Class money in", "Copies", "Books", "Craft material", "Trip", "Room", "Gifts", "Own costs", "Paid back", "Other"],
+    "day": lambda day: R((3.6, T("", ["Lesson", "Class and topic", "Material", "Homework"], [.7, 2.2, 1.3, 1.4], [], 24, N(8))), (1.5, K(C("To do before home"), L("Absent and late"))), (1, K(L("What worked"), L("Parents and colleagues")))),
+    "pages": P("Classes",
+        ("Timetable", T("", ["Lesson"] + D3[:5], [.7] + [1.2] * 5, [], 30, N(9)), ""),
+        ("Class list 1", T("", ["No.", "Name", "Birthday", "Contact at home", "Note"], [.4, 1.7, .8, 1.6, 1.2], [], 16, N(28)), "Keep this page private."),
+        ("Class list 2", T("", ["No.", "Name", "Birthday", "Contact at home", "Note"], [.4, 1.7, .8, 1.6, 1.2], [], 16, N(28)), "Keep this page private."),
+        ("Seating plan 1", R((.5, L("Class and room")), (5, T("", [""] * 5, None, [], 62)), (.35, ("text", "Board", []))), "Write in pencil. Seats change."),
+        ("Seating plan 2", R((.5, L("Class and room")), (5, T("", [""] * 4, None, [], 62)), (.35, ("text", "Board", []))), "The same for a room with wider desks."),
+        ("Marks, first half", T("", ["Name"] + [""] * 9, [2.4] + [.8] * 9, [], 16, [""] * 24), "Write test and date at the top of each column."),
+        ("Marks, second half", T("", ["Name"] + [""] * 9, [2.4] + [.8] * 9, [], 16, [""] * 24), ""),
+        ("Who was absent", G("", [], 20, "Name", None, 24, [""] * 20), "One column for each lesson day. Write the dates above."),
+        ("Books and keys given out", T("", ["Name", "What", "Number", "Given", "Back"], [1.7, 1.5, .8, .7, .7], [], 18), "")) + P("Lessons",
+        ("Year plan by subject", T("", ["Month", "Topic", "Test", "Trip or project"], [1, 2.2, 1, 1.6], [], 26, ["January", "February", "March", "April", "May", "June", "August", "September", "October", "November", "December"]), ""),
+        ("Lesson plan", R((.8, K((2, L("Topic")), (1, L("Class, date")))), (.8, L("At the end they can")), (2.6, T("", ["Min.", "What we do", "Who works", "Material"], [.6, 2.4, 1, 1.4], [], 26)), (1, K(L("For fast ones"), L("For those who need time"))), (.8, L("Afterwards: keep, change"))), "Copy this page as often as you like."),
+        ("Unit on one page", R((.8, L("Unit and weeks")), (2.6, T("", ["Lesson", "Topic", "Method", "Homework"], [.7, 2, 1.4, 1.4], [], 20, N(8))), (1.2, K(L("How I see that they got it"), L("Material to collect")))), ""),
+        ("Test plan", T("", ["Class", "Topic", "Date", "Written", "Given back"], [.8, 2, .8, .8, .9], [], 22), ""),
+        ("Lesson for a stand-in", R((1, K(L("Class, room, time"), L("Where things are"))), (2, T("Easy plan for the day", ["Lesson", "Task", "Page"], [.7, 3, .7], [], 24, N(5))), (1.2, K(L("Children who can help you"), L("Please know"))), (.8, L("How it went"))), "Fill it in on a calm day. Somebody will thank you."),
+        ("Ideas for five minutes", K(C("Wake up", "Stretch", "Word chain", "Guess the number"), C("Calm down", "Listen to one sound", "Draw, eyes shut", "Quiet reading"), C("My own")), ""),
+        ("Material box", T("", ["Topic", "What I have", "Where it is"], [1.4, 2.4, 1.4], [], 22), "")) + P("Parents and team",
+        ("Parent talks: list of times", T("", ["Time", "Name", "Room", "Came"], [.8, 2.4, .8, .7], [], 19), ""),
+        ("Parent talk: notes", R(*[(1, R((.5, K((2, L("Child, with whom")), (1, L("Date")))), (1.1, K(L("What goes well"), L("What we try"))))) for _ in range(3)]), "Begin with something good. Private page."),
+        ("Letters to parents", T("", ["About", "Written", "Back by", "Still missing"], [2, .8, .8, 2], [], 22), ""),
+        ("Team meeting", R((.7, K((2, L("Topics")), (1, L("Date")))), (2, L("Notes")), (1.4, T("Who does what", ["What", "Who", "By"], [2.8, 1, .8], [], 20))), ""),
+        ("Duties", T("", ["Date", "Duty", "Where", "Swapped with"], [.8, 1.8, 1.2, 1.4], [], 20), "")) + P("School year",
+        ("School dates", T("", ["Date", "What", "Class", "My part"], [.8, 2.2, .8, 1.8], [], 20), "Holidays differ by state and school, so copy them from your own school list."),
+        ("Class trip", R((1, K(L("Where and when"), L("Bus, train, tickets"))), (2, K(C("Before", "Letter home", "Money collected", "Phone numbers", "Second adult"), C("Bag", "Class list", "First aid box", "Water", "Tickets"))), (1.2, T("Groups", ["Group", "Names", "Adult"], [.6, 3, 1.2], [], 20, N(4)))), ""),
+        ("Birthdays in class", T("", ["Month", "Names and days"], [1, 4], [], 22, ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]), "Put holiday birthdays on a day you like."),
+        ("Class money", T("", ["Date", "What for", "In", "Out", "Rest"], [.8, 2.4, .7, .7, .8], [], 19), "Keep the receipts in an envelope behind this page."),
+        ("End of the school year", R((1, K(C("Room", "Walls empty", "Cupboard sorted", "Keys back"), C("Papers", "Reports signed", "Lists for the next teacher", "Material saved"))), (1, K(L("I am proud of"), L("I will do differently")))), "")),
+    "example": {"who": "EXAMPLE of Ms Hall, an invented teacher.",
+        "marks": {2: "Test 4b, fractions", 5: "Duty, yard", 9: "Parent talks 16:00", 12: "Letter for the trip", 16: "Team meeting", 18: "Trip: museum", 23: "Reading hour", 26: "Give tests back", 30: "Copy new unit"},
+        "plan": {"goal": ["Finish fractions with 4b"], "dates": ["9 parent talks", "18 museum"], "todo": ["Letter for the trip", "Second adult", "Seating plan"], "done": (0,),
+                 "box": ["Reading hour 23rd", "No school on 26th"], "habits": ["Desk clear", "Home by five", "Call a parent"], "marks": [{0, 1, 2, 3, 8, 9}, {1, 3, 7, 9}, {2, 4, 8, 11}], "good": ["Quiet group work"], "change": ["Fewer copies"]},
+        "week": {"Main": ["Test 4b", "Trip letters back", "Plan unit on water"], "Box": ["28 sheets fractions", "Scissors, glue"], "Monday": ["Test 4b, lesson 2"], "Tuesday": ["Correct tests"], "Wednesday": ["Yard duty 9:40"],
+                 "Thursday": ["Museum, bus 8:15"], "Friday": ["Give tests back"], "Saturday": ["Free"], "Sunday": ["30 minutes: next week"], "Notes": ["Sam sits in front"]}},
+}
+
+# ---- freelancer ----------------------------------------------------------------------------------------------------------------
+EDITIONS["freelancer"] = {
+    "name": "2027 Freelancer Planner", "who": "freelancers who juggle clients, hours and invoices", "short_who": "clients, projects and invoices",
+    "tag": "Clients, projects, hours and invoices on real dates.", "theme": "midnight_focus", "look": "bold", "week": "Invoices and follow-ups", "month": "Deadlines",
+    "first_step": "Write every running project on the page Projects at a glance.", "money": ["Paid invoices", "Other income", "Software", "Office", "Travel", "Phone, internet", "Insurance", "Learning", "Put aside", "Other"],
+    "day": hours_day(T("Hours for clients", ["Client", "From, to", "Hours"], [2, 1.2, .8], [], 20), C("Send and answer"), (L("Done"), L("First thing tomorrow"))),
+    "pages": P("Clients",
+        ("Client list", T("", ["Client", "Contact", "Phone or e-mail", "Since"], [1.5, 1.3, 2, .7], [], 24), ""),
+        ("Client page", R((1, K(L("Name and contact"), L("How they like to work"))), (1.6, T("Projects", ["Project", "From, to", "Agreed price", "Paid"], [2.2, 1.1, 1.1, .6], [], 20)), (1, K(L("Good to know"), L("Next talk")))), "One copy for each client."),
+        ("New requests", T("", ["Date", "Who", "Wants", "Answer by", "Result"], [.7, 1.3, 2, .8, 1], [], 22), "A quick no is kinder than a late maybe."),
+        ("First talk with a client", R((1, L("What should be different after the project?")), (1, K(L("Who decides"), L("By when"))), (1, K(L("What is there already"), L("What is not part of it"))), (1, C("I promised", "Offer by", "Example to send", "Next talk"))), "Listen first, write second."),
+        ("Follow-ups", T("", ["Client", "About", "Last contact", "Next", "Done"], [1.4, 1.8, 1, .8, .6], [], 20), ""),
+        ("Kind words from clients", T("", ["Date", "Who", "What they said", "May I show it?"], [.7, 1.2, 2.8, 1], [], 34), "Real words only, and only with a yes.")) + P("Projects",
+        ("Projects at a glance", T("", ["Project", "Client", "Start", "Deadline", "Status"], [1.8, 1.3, .7, .9, .9], [], 22), ""),
+        ("Project page", R((.9, K((2, L("Project and goal")), (1, L("Deadline")))), (2, T("Steps", ["Step", "Hours planned", "Hours real", "Done"], [2.6, 1, 1, .6], [], 20)), (1.2, K(L("Files are in"), L("Changes the client asked for")))), "One copy for each project."),
+        ("Projects over the weeks", G("", [], 13, "Project", None, 14, N(13)), "Thirteen weeks are one quarter. Colour the weeks of each project."),
+        ("Changes and extras", T("", ["Date", "What changed", "Extra hours", "Agreed in writing"], [.7, 2.6, 1, 1.2], [], 24), "Small extras add up. Here you see them."),
+        ("Handing over a project", R((1.4, K(C("Files", "Final files named", "Links tested", "Backup made"), C("Client", "Short how-to", "Last questions", "Invoice sent"))), (1, L("What I learned")), (.8, L("What I can offer next"))), "")) + P("Offers and invoices",
+        ("Offers", T("", ["No.", "Client", "What", "Sent", "Yes or no"], [.5, 1.3, 2, .8, .9], [], 20), ""),
+        ("Offer: what belongs in it", R((1, K(L("What the client gets"), L("What is not included"))), (1.6, T("Parts", ["Part", "Hours", "Price"], [3, .8, 1], [], 20)), (1, C("Check", "Valid until", "When it is paid", "How many changes", "Start and end date"))), "A checklist for your own offers, not a contract."),
+        ("Invoices, first half", T("", ["No.", "Client", "Amount", "Sent", "Due", "Paid"], [.6, 1.7, 1, .8, .8, .8], [], 18), ""),
+        ("Invoices, second half", T("", ["No.", "Client", "Amount", "Sent", "Due", "Paid"], [.6, 1.7, 1, .8, .8, .8], [], 18), ""),
+        ("Late payments", T("", ["Invoice", "Due", "First note", "Second note", "Paid"], [1.2, .8, 1, 1.1, .8], [], 24), "Be friendly and early. Most people just forgot."),
+        ("Costs for work", T("", ["Date", "What", "Project", "Amount", "Receipt"], [.7, 1.9, 1.2, .9, .8], [], 18), "A record for you. Ask an expert about tax."),
+        ("Trips for work", T("", ["Date", "Where, why", "Client", "Distance or ticket"], [.7, 2, 1.2, 1.4], [], 20), "")) + P("Time",
+        ("Hours by month", T("", ["Month", "Paid work", "Offers, office", "Learning", "Free days"], [1.1, 1, 1.1, .9, .9], [], 24, ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]), "Count once a month from the day or week pages."),
+        ("My ideal week", T("", ["Part"] + D3[:5], [.9] + [1.2] * 5, [], 60, ["Early", "Late morning", "Afternoon", "Evening"]), "Put deep work where you are awake, meetings where you are not."),
+        ("Days off", T("", ["From", "To", "Why", "Clients know"], [1, 1, 2.2, 1], [], 24), "Write your holiday in before others fill the year.")) + P("My business",
+        ("What I offer", R(*[(1, K((1, L(f"Offer {n}")), (1.6, L("For whom, and what is better afterwards")))) for n in (1, 2, 3, 4)]), "Three clear offers are easier to remember than ten."),
+        ("Work to show", T("", ["Project", "What I may show", "Picture, text", "Online"], [1.6, 1.6, 1.3, .8], [], 26), ""),
+        ("Tools and accounts", T("", ["Tool", "What for", "Renews", "Login is saved in"], [1.3, 1.6, .9, 1.6], [], 22), "Write where the login is saved, never the password itself."),
+        ("Where clients came from", T("", ["Client", "Found me through", "Said thank you"], [1.6, 2.4, 1.1], [], 22), "After a year you know where to be seen."),
+        ("Quarter talk with myself", R((1, K(L("Best project, and why"), L("Project I would not take again"))), (1, K(L("More of this"), L("Less of this"))), (1, T("Next quarter", ["What", "By"], [3, 1], [], 20))), "")),
+    "example": {"who": "EXAMPLE of Ilya, an invented designer.",
+        "marks": {1: "Invoice 14 Rowan", 4: "Talk with Bay Shop", 8: "Logo, version 1", 12: "Offer to Mills", 15: "Logo, final", 17: "Website start", 22: "Day off", 25: "Invoice 15", 30: "Check late payments"},
+        "plan": {"goal": ["Logo done, website begun"], "dates": ["15 logo final", "22 day off"], "todo": ["Offer to Mills", "Invoice 14", "New photos"], "done": (1,),
+                 "box": ["Logo, Bay Shop, 15th", "Rowan texts, 29th"], "habits": ["Desk by nine", "Walk at noon", "Stop at six"], "marks": [{0, 1, 2, 3, 7, 8}, {0, 2, 7, 9}, {1, 3, 4, 8, 10}], "good": ["Clear briefs"], "change": ["Offer sooner"]},
+        "week": {"Main": ["Logo, final files", "Offer to Mills", "Website plan"], "Box": ["Invoice 14 sent", "Ask Rowan about texts"], "Monday": ["Logo 9 to 12"], "Tuesday": ["Call Bay Shop 10:00"], "Wednesday": ["Offer to Mills"],
+                 "Thursday": ["Logo, last round"], "Friday": ["Send files, invoice"], "Saturday": ["Free"], "Sunday": ["Free"], "Notes": ["Back up the files"]}},
+}
+
+# ---- family --------------------------------------------------------------------------------------------------------------------
+EDITIONS["family"] = {
+    "name": "2027 Family Planner", "who": "families who share dates, jobs and school things", "short_who": "children, jobs at home and family dates",
+    "tag": "Everybody's dates, jobs and school things on one page.", "theme": "festive_marigold", "look": "calm", "week": "Who needs what", "month": "Family dates",
+    "first_step": "Fill in the page Our family together, everybody writes one line.", "money": ["Income", "Home", "Food", "Children", "School", "Travel", "Clothes", "Trips", "Savings", "Other"],
+    "day": lambda day: R((3, T("", ["Time", "Adult", "Adult", "Child", "Child"], [.8, 1.4, 1.4, 1.4, 1.4], [], 26, ["Early", "Morning", "Noon", "Afternoon", "Evening"])), (1.9, K(C("Jobs today"), L("Bags and things to take"))), (1.1, K(L("What we eat"), L("Funny or sweet today")))),
+    "pages": P("Our family",
+        ("Our family", T("", ["Name", "Birthday", "Phone", "Shoe and clothes size"], [1.4, 1, 1.4, 1.6], [], 34), "Renew the sizes twice a year."),
+        ("Important numbers", T("", ["Who", "Name", "Number"], [1.6, 1.6, 1.6], [], 24, ["Emergency", "Doctor", "Dentist", "School", "Day care", "Neighbour", "Grandparents", "Babysitter"]), "Copy it for the fridge door."),
+        ("Family rules we agreed", R((2, L("Our rules")), (1, K(L("When it goes wrong"), L("We talk about it again on")))), "Five short rules are easier to keep than twenty."),
+        ("For the babysitter", R((1, K(L("Where we are, our number"), L("Who may pick up"))), (1.4, T("The evening", ["Time", "What"], [.7, 3.4], [], 22)), (1, K(L("Bedtime story, night light"), L("May and may not")))), "Leave a copy on the kitchen table."),
+        ("Family meeting", R((.6, K((2, L("Date and who leads")), (1, L("Biscuits by")))), (1.6, K(L("What was good"), L("What annoyed us"))), (1.4, T("We decided", ["What", "Who", "Until"], [2.8, 1, .8], [], 20))), "Fifteen minutes on Sunday. Everybody speaks once.")) + P("Children",
+        ("School timetables", R(*[(1, T(f"Child {n}", ["Lesson"] + D3[:5], [.8] + [1.2] * 5, [], 18, N(6))) for n in (1, 2)]), ""),
+        ("Afternoon plan", T("", ["Child", "What", "Day, time", "Who drives"], [1, 1.6, 1.2, 1.2], [], 24), "Sport, music, friends."),
+        ("School papers and dates", T("", ["What", "Child", "Back by", "Done"], [2.4, 1, .8, .6], [], 20), ""),
+        ("Growing up: sizes and heights", T("", ["Date", "Name", "Height", "Shoes", "Clothes"], [.9, 1.4, .9, .8, .9], [], 22), "Measure on birthdays and on the first school day."),
+        ("Things they said", R(*[(1, K((3, L("The sentence")), (1, L("Who, when")))) for _ in range(6)]), "In ten years this will be your favourite page."),
+        ("Books we read aloud", T("", ["Title", "From, to", "Who liked it"], [2.6, 1.1, 1.4], [], 20), ""),
+        ("Rainy day list", K(C("Quiet", "Puzzle", "Draw a map", "Audio story"), C("Loud", "Pillow course", "Dance", "Hide and seek"), C("Our own")), "Let the children fill in the last column."),
+        ("Pocket money", T("", ["Date", "Name", "In", "Out", "Saves for"], [.8, 1.2, .7, .7, 1.8], [], 19), ""),
+        ("Child's birthday party", R((1, K(L("Day, time, place"), L("Guests"))), (1.6, K(C("Before", "Invitations", "Cake", "Games", "Small bags"), T("Games", ["Game", "Needs"], [1.4, 1.4], [], 20))), (1, L("Who gave what, for the thank-you cards"))), "One guest for each year of age is a good number.")) + P("Jobs at home",
+        ("Who does what", T("", ["Job", "Who", "How often", "Swap with"], [2, 1.2, 1.2, 1.2], [], 22, ["Dishes", "Rubbish", "Washing", "Bathroom", "Vacuum", "Shopping", "Plants"]), "Fair does not always mean the same."),
+        ("Children's jobs: star chart", G("", [], 7, "Job", None, 12, D3), "Draw a star, a sun or a snail."),
+        ("Big clean, one room each", T("", ["Room", "Who", "By", "Reward"], [1.6, 1.2, .8, 1.8], [], 26, ["Kitchen", "Bathroom", "Living room", "Bedrooms", "Hall", "Cellar", "Balcony"]), ""),
+        ("Pets", T("", ["What", "Who", "When", "Next date"], [1.8, 1.2, 1.2, 1], [], 24, ["Food", "Walk", "Clean", "Vet", "Holiday care"]), "")) + P("Together",
+        ("Family wishes for 2027", R(*[(1, K(L("Name"), (2.4, L("I wish that we")))) for _ in range(6)]), "Everybody gets one wish that comes true."),
+        ("Holiday plan", R((1, K(L("Where and when"), L("Who comes along"))), (1.4, T("Bookings", ["What", "Booked", "Paid", "Number"], [2, .8, .7, 1.2], [], 20)), (1.4, K(L("Each of us wants to see"), L("For the journey")))), ""),
+        ("Packing list for the family", K(C("Everybody", "Papers", "Underwear", "Warm layer", "Toothbrush", "Charger"), C("Children", "Favourite toy", "Spare clothes", "Rain jacket", "Small snacks"), C("Before leaving", "Windows", "Plants", "Bins", "Keys")), ""),
+        ("Celebrations through the year", T("", ["Feast or day", "With whom", "Where", "Who brings what"], [1.4, 1.3, 1, 1.9], [], 26), "Your own feasts, in your own words."),
+        ("Visits and guests", T("", ["Who", "From, to", "Sleeps where", "Good to know"], [1.3, 1.1, 1.2, 1.8], [], 24), ""),
+        ("Letter to ourselves", R((3, L("Dear family in December 2028")), (1, L("Signed by"))), "Write it together in December, open it a year later."),
+        ("Our year in pictures", R(*[(1, K(("text", "", []), ("text", "", []))) for _ in range(3)]), "Six empty frames for photos, tickets or drawings.")),
+    "example": {"who": "EXAMPLE of the invented Berg family.",
+        "marks": {3: "Lea: swimming test", 6: "Grandma visits", 10: "Parents' evening", 13: "Tim's party", 16: "Dentist, all", 20: "Bike trip", 24: "Dad away", 25: "Dad away", 28: "Aunt Eva here", 31: "Library"},
+        "plan": {"goal": ["One evening without screens"], "dates": ["10 parents' evening", "13 Tim's party"], "todo": ["Invitations", "Cake pan from Eva", "Rain jackets"], "done": (0,),
+                 "box": ["Swimming on Wednesday", "Trip money by the 9th"], "habits": ["Read aloud", "Shoes away", "Outside"], "marks": [{0, 1, 2, 4, 5, 6, 8}, {2, 3, 7, 9}, {0, 1, 5, 6, 9, 12}], "good": ["Bike trip"], "change": ["Pack at night"]},
+        "week": {"Main": ["Tim's party", "Dentist", "Plan the bike trip"], "Box": ["Lea: swimsuit on Wed", "Tim: 5 for the trip"], "Monday": ["Tim: music 16:00"], "Tuesday": ["Dentist 15:00, all"], "Wednesday": ["Lea: swimming"],
+                 "Thursday": ["Bake with Eva"], "Friday": ["Movie night"], "Saturday": ["Party 14 to 17"], "Sunday": ["Nothing at all"], "Notes": ["Buy balloons"]}},
+}
+
+# ---- wedding --------------------------------------------------------------------------------------------------------------------
+EDITIONS["wedding"] = {
+    "name": "2027 Wedding Planner", "who": "couples who plan their own wedding in 2027", "short_who": "guests, tables, suppliers and the day",
+    "tag": "From the first list to the last dance.", "theme": "B", "look": "calm", "week": "Wedding steps this week", "month": "Wedding steps",
+    "first_step": "Write the wedding date on the page Our day in ten lines, together.", "money": ["Put aside", "Place", "Food, drinks", "Clothes", "Photos", "Music", "Flowers", "Paper", "Gifts", "Other"],
+    "day": hours_day(C("For the wedding"), L("Calls and answers"), (L("We decided"), L("Something nice for us")), main="Today's main things"),
+    "pages": P("First things",
+        ("Our day in ten lines", T("", ["", "Our answer"], [1.4, 3], [], 34, ["Date", "Place", "Guests, about", "Ceremony", "Party", "Colours", "Food", "Music", "Must have", "Must not have"]), "Each of you writes alone first. Then compare."),
+        ("What matters most to us", R((1, K(L("Top three of one of us"), L("Top three of the other"))), (1, L("Both of us")), (1, K(L("Nice, but not needed"), L("We leave it out")))), "This page settles many later talks."),
+        ("Twelve months to go", R((1, K(C("12 to 9 months", "Date and place", "Guest list, first", "Money plan"), C("8 to 6 months", "Photographer", "Music", "Clothes"))), (1, K(C("5 to 3 months", "Invitations out", "Rings", "Papers for the office"), C("2 to 1 months", "Seating plan", "Last fitting", "Plan of the day")))), "Shorter time? Start at the box that fits and do the first box too."),
+        ("The last four weeks", R(*[(1, K((.6, L(f"{n} weeks left" if n > 1 else "Last week")), (2, C("To do")))) for n in (4, 3, 2, 1)]), ""),
+        ("Papers and offices", T("", ["Paper", "From where", "Needed by", "Have it"], [1.8, 1.6, 1, .7], [], 24), "Ask your own office what it needs. Rules differ from place to place.")) + P("Guests",
+        ("Guest list 1", T("", ["No.", "Name", "Invited", "Comes", "Food wish"], [.4, 2.2, .8, .8, 1.4], [], 16, N(28)), ""),
+        ("Guest list 2", T("", ["No.", "Name", "Invited", "Comes", "Food wish"], [.4, 2.2, .8, .8, 1.4], [], 16, N(56)[28:]), ""),
+        ("Guest list 3", T("", ["No.", "Name", "Invited", "Comes", "Food wish"], [.4, 2.2, .8, .8, 1.4], [], 16, N(84)[56:]), "Print this page again for more guests."),
+        ("Addresses for the invitations", T("", ["Name", "Address", "Sent", "Thanked"], [1.4, 2.6, .6, .8], [], 26), ""),
+        ("Tables 1 to 4", R(*[(1, K(*[T(f"Table {n}", ["Seat", "Name"], [.5, 2.6], [], 15, N(10)) for n in pair])) for pair in ((1, 2), (3, 4))]), "Write in pencil until two weeks before."),
+        ("Tables 5 to 8", R(*[(1, K(*[T(f"Table {n}", ["Seat", "Name"], [.5, 2.6], [], 15, N(10)) for n in pair])) for pair in ((5, 6), (7, 8))]), ""),
+        ("Tables 9 to 12", R(*[(1, K(*[T(f"Table {n}", ["Seat", "Name"], [.5, 2.6], [], 15, N(10)) for n in pair])) for pair in ((9, 10), (11, 12))]), ""),
+        ("Room drawing", ("dots", "Tables, doors, music, cake"), "Choose your scale first, for example one dot for half a metre."),
+        ("Guests who sleep over", T("", ["Name", "Hotel or home", "Nights", "Booked"], [1.8, 1.8, .7, .8], [], 22), ""),
+        ("Gifts and thank-you cards", T("", ["From", "Gift", "Card sent"], [1.8, 2.4, .9], [], 20), "Write it down while you unpack.")) + P("Place and suppliers",
+        ("Places we looked at", T("", ["Place", "People", "Price", "Good", "Not so good"], [1.3, .8, .8, 1.4, 1.4], [], 44), ""),
+        ("Questions for the place", R((1.8, C("Ask", "How many people sit well?", "Until when may we have music?", "What if it rains?", "May we bring our own drinks?", "What is included in the price?", "When can we decorate?")), (1, L("Answers"))), ""),
+        ("Suppliers", T("", ["What", "Name", "Contact", "Booked"], [1.2, 1.5, 2, .8], [], 24, ["Place", "Food", "Cake", "Photos", "Music", "Flowers", "Hair", "Car", "Paper"]), ""),
+        ("Payments", T("", ["To whom", "Amount", "First part", "Rest due", "Paid"], [1.6, .9, 1, 1, .7], [], 22), "Write dates down as soon as you sign."),
+        ("Money plan", T("", ["Part", "Planned", "Real"], [2, 1, 1], [], 22, ["Place", "Food and drinks", "Clothes and rings", "Photos", "Music", "Flowers, decoration", "Paper", "Travel, rooms", "Something forgotten"]), "Keep a line for things you forgot. There is always one."),
+        ("Food and drinks", R((1.4, K(L("We offer"), L("Drinks"))), (1, K(L("For children"), L("Food wishes of guests"))), (1, T("Cake and coffee", ["What", "Who", "When"], [2, 1.2, .8], [], 20))), "")) + P("The day",
+        ("Plan of the day", T("", ["Time", "What", "Where", "Who takes care"], [.8, 2, 1.2, 1.4], [], 22), "Leave thirty free minutes after the ceremony."),
+        ("Who helps with what", T("", ["Job", "Who", "Knows it"], [2.4, 1.6, .8], [], 22, ["Rings", "Flowers to the place", "Drive the couple", "Children", "Gift table", "Older guests", "Music starts", "Last one locks up"]), ""),
+        ("Photos we want", K(C("People", "Both families", "Friends", "Grandparents", "Us alone"), C("Moments", "Getting ready", "Rings", "First dance", "Cake"), C("Details", "Shoes", "Flowers", "Tables")), "Give a copy to the photographer."),
+        ("Music", R((1.4, T("Moments", ["When", "Song"], [1.2, 2.8], [], 22, ["We come in", "We go out", "First dance", "Cake", "Last song"])), (1, K(L("Please play"), L("Please do not play")))), ""),
+        ("Words we want to say", R((1.6, L("Our promise")), (1.4, L("Thank you to"))), "Read it aloud twice. Short is good."),
+        ("Clothes", R((1, K(L("Dress, suit"), L("Shoes, small things"))), (1, T("Fittings", ["Date", "Where", "Bring along"], [.8, 1.6, 2], [], 20)), (1, C("Emergency bag", "Needle and thread", "Plasters", "Tissues", "Flat shoes", "Phone charger"))), ""),
+        ("Decoration and flowers", T("", ["Where", "What", "Who brings it", "Goes home with"], [1.1, 1.7, 1.2, 1.3], [], 24), ""),
+        ("After the wedding", R((1.4, K(C("First days", "Suits back", "Lost things", "Pay the rest"), C("Later", "Thank-you cards", "Change of name, if you want", "Choose photos"))), (1.2, L("What we never want to forget"))), "")),
+    "example": {"who": "EXAMPLE of Ana and Lou, an invented couple.",
+        "marks": {2: "Call the place", 6: "See three rooms", 9: "Guest list final", 13: "Fitting 11:00", 16: "Music: talk", 20: "Taste the cake", 23: "Send invitations", 27: "Free weekend", 31: "Pay first part"},
+        "plan": {"goal": ["Place booked, invitations out"], "dates": ["13 fitting", "23 invitations"], "todo": ["Addresses", "Stamps", "Ask Aunt Rosa"], "done": (0, 1),
+                 "box": ["Choose the music", "Rooms for 12 guests"], "habits": ["Talk 10 min", "No wedding day", "Walk"], "marks": [{0, 1, 3, 6, 8}, {5, 6, 12, 13}, {0, 2, 4, 7, 9}], "good": ["Cake tasting"], "change": ["Fewer lists"]},
+        "week": {"Main": ["Invitations out", "Talk to the band", "Taste cakes"], "Box": ["Addresses to Lou", "Stamps, 60"], "Monday": ["Write addresses"], "Tuesday": ["Band, 18:30"], "Wednesday": ["No wedding talk"],
+                 "Thursday": ["Post office"], "Friday": ["Dinner, just us"], "Saturday": ["Cake shop 11:00"], "Sunday": ["Free"], "Notes": ["Rosa needs a room"]}},
+}
+
+# ---- small shop --------------------------------------------------------------------------------------------------------------------
+EDITIONS["shop"] = {
+    "name": "2027 Small Shop Planner", "who": "makers and owners of a small shop, online or at markets", "short_who": "products, orders and markets",
+    "tag": "Products, orders, markets and season dates.", "theme": "A", "look": "bold", "week": "Orders to send", "month": "Sales and markets",
+    "first_step": "Write your ten best products on the page Products.", "money": ["Sales online", "Sales at markets", "Material", "Packing", "Post", "Fees", "Stand, rent", "Adverts", "Put aside", "Other"],
+    "day": hours_day(T("Orders", ["Order", "Packed", "Sent"], [2.2, .8, .8], [], 20), L("Making and stock"), (L("Messages to answer"), L("For tomorrow"))),
+    "pages": P("Products",
+        ("Products", T("", ["Product", "Sizes, colours", "Price", "In stock"], [1.8, 1.6, .8, .9], [], 22), ""),
+        ("One product, one page", R((1, K(L("Product"), L("For whom, for what day"))), (1.6, T("What goes into it", ["Material", "Amount", "Cost"], [2.2, .9, .9], [], 20)), (1.2, K(L("Time to make one"), L("Packing and post"))), (.8, L("My price, and why"))), "One copy for each product."),
+        ("New ideas", T("", ["Idea", "Who asked for it", "First sample", "Yes, no"], [2, 1.5, 1.1, .8], [], 26), "An idea that three people asked for comes first."),
+        ("Products to say goodbye to", T("", ["Product", "Sold last time", "Left", "What I do"], [1.8, 1.2, .7, 1.8], [], 26), ""),
+        ("Photo list", T("", ["Product", "Front", "Detail", "In use", "Size", "Online"], [2, .7, .7, .7, .7, .8], [], 20), "Daylight, plain ground, one picture with a hand for the size."),
+        ("Words for my products", R(*[(1, K((1, L("Product")), (2, L("What it is, for whom, what is inside")))) for _ in range(5)]), "Say what it is in the first sentence.")) + P("Orders and customers",
+        ("Orders, first half", T("", ["Date", "Name", "What", "Sent", "Number"], [.7, 1.4, 1.8, .7, 1.1], [], 18), ""),
+        ("Orders, second half", T("", ["Date", "Name", "What", "Sent", "Number"], [.7, 1.4, 1.8, .7, 1.1], [], 18), ""),
+        ("Custom order", R((.8, K((2, L("Name and contact")), (1, L("Ready by")))), (1.2, L("What exactly")), (1.4, ("dots", "Drawing")), (1, K(L("Price, first part"), C("Agreed", "Size", "Colour", "Text")))), "Let the customer read it before you begin."),
+        ("Returns and problems", T("", ["Date", "Order", "What happened", "Solution"], [.7, .9, 2, 2], [], 26), "Problems that come twice need a change, not an excuse."),
+        ("Customers who come back", T("", ["Name", "Likes", "Last order", "Next note"], [1.5, 1.8, 1, 1], [], 22), "Write only what they agreed that you keep."),
+        ("Questions people ask", T("", ["Question", "My short answer"], [1.6, 2.4], [], 32), "Copy good answers into your shop page.")) + P("Stock and material",
+        ("Material on the shelf", T("", ["Material", "Have", "Order at", "Supplier"], [2, .8, .9, 1.6], [], 20), ""),
+        ("Suppliers and prices", T("", ["Supplier", "What", "Days to come", "Smallest order"], [1.5, 1.6, 1.1, 1.2], [], 24), ""),
+        ("Shopping for the workshop", K(C("Now"), C("This month"), C("When there is money")), ""),
+        ("Making plan", G("", [], 12, "Product", None, 14, ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]), "Write how many you want to make in each month."),
+        ("Count day", T("", ["Product", "On the list", "Really there", "Difference"], [2, 1, 1.1, 1], [], 19), "Once in a quarter, with music.")) + P("Markets and season",
+        ("Dates my customers care about", T("", ["Day", "Idea", "Online by", "Post by"], [1.6, 2, .9, .9], [], 22, ["New Year", "Valentine's Day", "Mother's Day", "Summer", "Back to school", "Halloween", "Christmas"]), "Be online six weeks before. Look up the last post days yourself."),
+        ("Market list", T("", ["Date", "Market", "Costs", "Signed up", "Again?"], [.7, 1.9, .8, .9, .8], [], 22), ""),
+        ("Market bag", K(C("Stand", "Table, cloth", "Signs, prices", "Boxes", "Tape, scissors"), C("Selling", "Change", "Bags", "Cards", "Order sheets"), C("Me", "Water", "Warm jacket", "Chair", "Charger")), ""),
+        ("After the market", R(*[(1, K((1, L("Market and date")), (1.4, L("Sold well")), (1.4, L("Next time")))) for _ in range(5)]), "Write it in the car, before you drive home."),
+        ("Christmas plan", T("", ["Week", "Make", "Photos, texts", "Orders and post"], [1.2, 1.5, 1.5, 1.5], [], 28, ["September", "Early October", "Late October", "Early November", "Late November", "Early December", "Last post day"]), "")) + P("The shop",
+        ("Costs by product", T("", ["Product", "Material", "Post, fees", "Hours", "What is left"], [1.6, .9, 1, .7, 1.1], [], 22), "Fill it in once. It answers many price questions."),
+        ("Posts and pictures", T("", ["Date", "Picture", "Words", "Link"], [.7, 1.6, 2.2, .8], [], 22), ""),
+        ("Shop page check", C("Look at your shop like a stranger", "The first picture shows the product, not the logo", "Price and size are easy to find", "It says how long post takes", "It says what is inside", "Return rules can be found", "Every link works", "It looks good on a phone", "Somebody else read the texts"), "Ask a friend to do this on their phone."),
+        ("Year of the shop", T("", ["Month", "Orders", "Best product", "What I learned"], [1, .7, 1.6, 2.2], [], 24, ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]), "")),
+    "example": {"who": "EXAMPLE of Kim, an invented potter.",
+        "marks": {1: "Fire bowls", 4: "Photos: mugs", 6: "Market, town hall", 10: "Order clay", 14: "Mother's Day set online", 17: "Post: 6 parcels", 20: "Market, harbour", 25: "Count day", 29: "Glaze blue set"},
+        "plan": {"goal": ["Mother's Day set online"], "dates": ["6 and 20 markets"], "todo": ["Photos of mugs", "Order clay", "New price signs"], "done": (0, 1),
+                 "box": ["Town hall: table 14", "Harbour: tent needed"], "habits": ["Pack by noon", "Answer mail", "One photo"], "marks": [{0, 1, 3, 4, 8}, {0, 1, 2, 3, 7, 8}, {2, 4, 9, 11}], "good": ["Blue mugs sold out"], "change": ["Bring more bags"]},
+        "week": {"Main": ["Mother's Day set online", "Six parcels", "Clay order"], "Box": ["Mug, blue, for L.", "Two bowls for R."], "Monday": ["Photos, daylight"], "Tuesday": ["Texts, prices"], "Wednesday": ["Post, 6 parcels"],
+                 "Thursday": ["Throw 12 mugs"], "Friday": ["Pack market boxes"], "Saturday": ["Market 9 to 16"], "Sunday": ["Rest"], "Notes": ["Need change"]}},
+}
+
+# ---- job seeker --------------------------------------------------------------------------------------------------------------------
+EDITIONS["job"] = {
+    "name": "2027 Job Search Planner", "who": "job seekers who look for a new job in 2027", "short_who": "applications, talks and decisions",
+    "tag": "Applications, talks and next steps in order.", "theme": "minimal_mono", "look": "calm", "week": "Follow-ups this week", "month": "Applications and talks",
+    "first_step": "Fill in the page What I am looking for before you read a single advert.", "money": ["Money in", "Home", "Food", "Travel", "Phone, internet", "Printing, photos", "Courses", "Clothes", "Savings used", "Other"],
+    "day": hours_day(T("Applications today", ["Where", "What", "Sent"], [1.6, 1.6, .7], [], 20), C("Calls and follow-ups"), (L("What went well"), L("Not about jobs, just for me"))),
+    "pages": P("What I want",
+        ("What I am looking for", R((1, K(L("Kind of work"), L("Kind of place"))), (1, K(L("Hours, way to work"), L("Pay I need, pay I want"))), (1, K(L("Must have"), L("Not again")))), "The clearer this page, the fewer adverts you have to read."),
+        ("What I am good at", T("", ["I can", "I showed it when", "Somebody who saw it"], [1.4, 2.4, 1.5], [], 34), "Write what you did, not what you are."),
+        ("My working life in order", T("", ["From, to", "Where", "What I did", "What changed because of me"], [.9, 1.2, 1.6, 2], [], 42), "Everything first. You choose later."),
+        ("Six short stories", R(*[(1, K(L("Situation"), L("What I did"), L("What came of it"))) for _ in range(6)]), "For the question: tell me about a time when ..."),
+        ("Strong words for my papers", K(C("Things I did", "I built", "I planned", "I repaired", "I taught", "I sold", "I wrote", "I sorted", "I led"), L("My own words"), L("Words from the adverts")), "Tick the ones that are true for you.")) + P("Looking",
+        ("Places I would like to work", T("", ["Place", "Why", "Person I know", "Page to watch"], [1.3, 1.6, 1.3, 1.4], [], 28), ""),
+        ("People to ask", T("", ["Name", "How we know each other", "Asked", "Said"], [1.3, 1.8, .7, 1.9], [], 26), "Ask for advice, not for a job. It is easier to say yes to."),
+        ("Where I look", T("", ["Page or office", "How often", "Alarm set", "Worth it"], [2, 1, .9, .9], [], 24), ""),
+        ("Reading an advert", R((1, K((2, L("Job and place")), (1, L("Until")))), (1.8, T("", ["They ask for", "I have it", "I show it with"], [2, .8, 2.2], [], 20)), (1, K(L("What I like"), L("What I must ask")))), "One copy for each job you really want.")) + P("Applications",
+        ("Applications 1", T("", ["Date", "Place and job", "Answer by", "Follow up", "Result"], [.7, 2.2, .9, .9, 1], [], 19), ""),
+        ("Applications 2", T("", ["Date", "Place and job", "Answer by", "Follow up", "Result"], [.7, 2.2, .9, .9, 1], [], 19), ""),
+        ("Before I send it", C("Two minutes of checking", "Name of the person is right", "Name of the company is right", "The first sentence is about this job", "File has my name in its name", "Dates have no holes I cannot explain", "Read aloud once", "Somebody else read it", "Phone number is right", "A copy is saved"), ""),
+        ("Letter: four sentences first", R((1, L("Why this place")), (1, L("What I bring for this job")), (1, L("One example with a result")), (1, L("What happens next"))), "Four good sentences are half a letter."),
+        ("Which paper went where", T("", ["Place", "Resume version", "Letter version", "Sent by"], [1.6, 1.3, 1.3, 1], [], 22), ""),
+        ("Answers I got", T("", ["Date", "Place", "What they said", "What I take from it"], [.7, 1.2, 1.8, 2], [], 28), "A no is about one job on one day.")) + P("Talks",
+        ("Interview: getting ready", R((1, K(L("Place, job, date, time"), L("Who will be there"))), (1.4, K(L("What I found out about them"), L("Three things they should know"))), (1.2, K(C("The day before", "Way and time", "Clothes", "Papers, pen", "Phone charged"), L("My first sentence")))), "One copy for each talk."),
+        ("Questions they may ask", T("", ["Question", "My short answer"], [1.7, 2.3], [], 34, ["Tell us about yourself", "Why this job?", "Why did you leave?", "What is hard for you?", "A problem you solved", "Where do you see yourself?", "When can you start?", "What should it pay?"]), "Say the answers aloud, do not learn them by heart."),
+        ("Questions I ask", C("Choose three", "What does a normal day look like?", "Who would I work with?", "What should be done after three months?", "Why is the job free?", "How do people learn here?", "What do you like about working here?", "What happens next, and when?"), ""),
+        ("After the talk", R(*[(1, K((1, L("Place and date")), (1.5, L("Went well")), (1.5, L("Next time")))) for _ in range(5)]), "Write it within an hour. Then send a short thank you."),
+        ("Phone and video talks", R((1, K(C("Before", "Quiet room", "Light from the front", "Battery, sound", "Papers beside me"), L("Notes while we talk"))), (1, K(L("Name and number"), L("What we agreed")))), ""),
+        ("Trial days and tests", T("", ["Date", "Where", "What I had to do", "How it felt"], [.7, 1.2, 2, 1.7], [], 30), "")) + P("Deciding",
+        ("Offers side by side", T("", ["", "Offer 1", "Offer 2", "Offer 3"], [1.4, 1.3, 1.3, 1.3], [], 32, ["Work itself", "People", "Pay", "Hours", "Way to work", "Learning", "Safe for how long", "My feeling"]), ""),
+        ("Pay talk", R((1, K(L("What others pay for it"), L("Where I read it"))), (1, K(L("My number"), L("My lowest number"))), (1, L("My reason in two sentences")), (1, K(L("Other things that count"), L("What we agreed")))), "Write the numbers before the talk."),
+        ("Learning while I look", T("", ["Course or book", "Why", "Until", "Done"], [2, 1.8, .7, .6], [], 24), ""),
+        ("Papers I need", T("", ["Paper", "Have it", "Asked for", "Saved in"], [2, .7, 1, 1.6], [], 24, ["Resume", "Photo, if usual", "Last reference", "School papers", "Course papers", "ID or permit"]), ""),
+        ("First week in the new job", R((1.4, T("", ["Day", "What I learned", "Name to remember"], [.7, 2.4, 1.6], [], 26, D3[:5])), (1, K(L("Questions to ask"), L("Who helped me")))), "You will need this page. Leave it empty for now.")),
+    "example": {"who": "EXAMPLE of Dev, an invented job seeker.",
+        "marks": {1: "Resume, new version", 3: "Send to Hill Clinic", 8: "Call Ms Ford", 11: "Talk 10:00, Hill", 12: "Thank-you note", 16: "Course begins", 19: "Follow up: Lake", 24: "Video talk 14:00", 30: "Look back"},
+        "plan": {"goal": ["Two good talks"], "dates": ["11 talk, Hill Clinic", "24 video talk"], "todo": ["New photo", "Ask Lena to read it", "Six stories"], "done": (0,),
+                 "box": ["Hill: office job", "Lake: night desk"], "habits": ["One hour, morning", "Go outside", "Call someone"], "marks": [{0, 1, 2, 3, 7, 8, 9}, {0, 2, 5, 6, 8}, {3, 7, 10}], "good": ["Talk felt easy"], "change": ["Fewer adverts"]},
+        "week": {"Main": ["Talk at Hill Clinic", "Two applications", "Story about the move"], "Box": ["Lake: ask on Friday", "Lena: thank her"], "Monday": ["Read adverts, 1 hour"], "Tuesday": ["Letter to Mill Road"], "Wednesday": ["Practise with Lena"],
+                 "Thursday": ["Talk 10:00, Hill"], "Friday": ["Thank-you note, Lake"], "Saturday": ["Free"], "Sunday": ["Long walk"], "Notes": ["Bus 41, 25 minutes"]}},
+}
+
+ORDER = ["everyday", "student", "teacher", "freelancer", "family", "wedding", "shop", "job"]
+import planner_drawn  # noqa: E402  the drawn pages of every edition
+from planner_2027_groups import GROUPS  # noqa: E402  the further editions of the endless list, one dict each
+from planner_2027_life import LIFE  # noqa: E402
+from planner_2027_more import MORE  # noqa: E402
+from planner_2027_skills import SKILLS  # noqa: E402
+
+for _more in (MORE, LIFE, SKILLS, GROUPS):
+    EDITIONS.update(_more)
+    ORDER += list(_more)
+planner_drawn.add(EDITIONS)

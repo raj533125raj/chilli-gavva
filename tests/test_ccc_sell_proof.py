@@ -94,7 +94,7 @@ class BuyerZipTests(unittest.TestCase):
             _folder, pack, _result = staged("email_signature", tmp)
             with zipfile.ZipFile(pack / "product.zip") as archive:
                 names = set(archive.namelist())
-            self.assertEqual(len([n for n in names if n.endswith(".html")]), 6)
+            self.assertEqual(len([n for n in names if n.endswith(".html")]), 7)   # 6 templates and the offline maker (V1-H-1)
             self.assertEqual(len([n for n in names if n.startswith("signature_") and n.endswith(".png")]), 6)
             self.assertFalse([n for n in names if n.startswith(pb.LISTING_IMAGE_PREFIXES)])
             self.assertNotIn("listing.md", names)

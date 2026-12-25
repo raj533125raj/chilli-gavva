@@ -1,0 +1,235 @@
+"""planner_2027_life.py — five more year planner editions: reading, travel, baby's first year, home renovation, side job.
+
+Same shape as planner_2027_more.py (helpers come from there). Records only: no advice about health, building, money or law.
+"""
+from planner_2027_more import N, P, Q, S, times_day
+from planner_pages import C, G, K, L, MONTHS, R, T
+
+LIFE, LIFE_SHOP = {}, {}
+
+
+def F(page, *names):
+    """A page with writing boxes at its foot; ("Heading", "item", ...) makes a tick list."""
+    title, node, sub = page
+    parts = [C(*name) if isinstance(name, tuple) else L(name) for name in names]
+    return title, R((3.1, node), (1, K(*parts) if len(parts) > 1 else parts[0])), sub
+
+
+# ---- reading year ---------------------------------------------------------------------------------------------------------
+REVIEW = R((.8, K((2, L("Title and author")), (1, L("Read from, to")))), (1, L("What it is about, in my own words")), (1, K(L("I liked"), L("I did not like"))), (1, L("A sentence I want to keep, with page")), (.7, K(L("Stars"), L("Who would like it"))))
+LIFE["reading"] = {
+    "name": "2027 Reading Year Planner", "who": "readers who want to remember their books", "short_who": "books, notes and reading time",
+    "tag": "A reading diary with a page for every day.", "theme": "terracotta", "look": "calm", "week": "Reading this week", "month": "Books of the month",
+    "first_step": "Write three books that already wait at home on the page Books at home, not read yet.",
+    "day": lambda day: R((.9, K((2, L("Book of today")), (1, L("From page, to page")))), (2.6, K((1.2, L("What happened, what I think")), (1, R((1, L("New words")), (1, L("Who is who")))))), (1, L("A sentence worth keeping")), (1.4, K(L("Three main things today"), C("To do")))),
+    "pages": P("My list",
+        F(S("Books at home, not read yet", ["Title", "Author", "Since", "Read"], [2.4, 1.6, .7, .6], "Read these before you buy the next one.", (), 20), "Three I begin with"),
+        F(S("Books I wish for", ["Title", "Author", "Who told me", "Library has it"], [2.2, 1.5, 1.3, 1], "", (), 20), "For my birthday list"),
+        S("Books I read in 2027", ["No.", "Title and author", "Finished", "Pages", "Stars"], [.5, 3, .9, .7, .7], "Paper, screen and ear all count.", N(20), 22),
+        S("Books I read, second page", ["No.", "Title and author", "Finished", "Pages", "Stars"], [.5, 3, .9, .7, .7], "", [str(n) for n in range(21, 41)], 22),
+        F(S("Series in the right order", ["Series", "Part 1", "Part 2", "Part 3", "Part 4", "Part 5"], [1.6, 1, 1, 1, 1, 1], "Tick the parts you have read.", (), 30), "Next part comes out on"),
+        F(S("Library", ["Title", "Borrowed", "Back by", "Longer until", "Back"], [2.4, .9, .9, 1, .6], ""), "Opening times and card number", "Reserved for me"),
+        F(S("Lent and borrowed books", ["Title", "With whom", "Since", "Back"], [2.4, 1.6, .8, .6], ""), "Books I miss since years")) + P("Reading time",
+        ("When I can read", T("", ["", "Morning", "On the way", "Evening", "Minutes"], [1.1, 1.2, 1.2, 1.2, .8], [], 38, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]), "Ten pages a day are a thick book every month."),
+        ("Reading days of the year", G("", MONTHS, 31, "Month", None, 12), "Colour every day on which you read, even one page."),
+        ("Pages by month", T("", ["Month", "Books", "Pages", "Hours listened", "Best one"], [1.1, .7, .8, 1, 2.2], [], 32, MONTHS), ""),
+        ("Twelve small challenges", K(C("Try one of these", "A book older than you", "A thin book in one day", "A country you do not know", "Poems", "A true story", "A book for children", "A play", "A book somebody loves", "Read it again", "A cover you dislike", "Short stories", "The last one on the pile"), C("My own")), "No order and no rush."),
+        Q("What I want to read", ("How many books, honestly",), ("I want to read more", "I want to read less"), ("One long book I am a little afraid of",), ("How I notice that reading is fun",)),
+        F(S("Books I gave up", ["Title", "Up to page", "Why", "Try again"], [2.2, .8, 2.2, .8], "Giving up a dull book makes room for a good one."), "What I look for in the first ten pages")) + P("Notes",
+        *[(f"Book page {n}", REVIEW, "Copy this page before you write if you read a lot." if n == 1 else "") for n in (1, 2, 3, 4)],
+        S("Sentences I keep", ["Sentence", "Book", "Page"], [4, 1.4, .5], "", (), 34),
+        F(S("People in a thick book", ["Name", "Who is this", "Belongs to"], [1.3, 2.6, 1.6], "For books with forty names.", (), 20), "Map or family tree"),
+        F(S("Words I did not know", ["Word", "What it means", "Book"], [1.2, 2.8, 1.2], "", (), 20), "Five I want to use"),
+        F(S("Authors I follow", ["Author", "Read", "Next", "Comes out"], [1.8, 1.8, 1.8, .9], ""), "Talks and readings near me")) + P("Together",
+        ("Reading group: an evening", R((.8, K((2, L("Book")), (1, L("Date, at whose place")))), (1.8, L("Questions I bring")), (1.4, T("What the others said", ["Name", "Stars", "In one sentence"], [1.2, .6, 3], [], 24)), (.8, L("Next book, next date"))), "Copy it for every meeting."),
+        S("Reading group: the year", ["Month", "Book", "Chosen by", "At", "Snacks"], [1, 2.2, 1.1, 1, 1], "", MONTHS, 34),
+        F(S("Read to children", ["Title", "For whom", "Read on", "Again"], [2.6, 1.2, .9, .8], ""), "They laughed at", "Ask the library for"),
+        F(S("Books as a gift", ["For whom", "Title", "Occasion", "Given"], [1.4, 2.4, 1.3, .7], "Write it down, or you give it twice."), "They told me they like"),
+        F(S("Bookshops and libraries I visited", ["Place", "Town", "Date", "I took home"], [2, 1.3, .8, 1.9], ""), "Still on my list"),
+        Q("My reading year, looking back", ("Best book", "Biggest surprise"), ("Best place to read", "Best sentence"), ("The book I give to everybody",), ("Waiting for next year",))),
+    "example": {"who": "EXAMPLE of Ida, an invented reader.",
+        "marks": {3: "Library: two back", 7: "Finished: island book", 11: "Reading group 19:30", 14: "Start thick novel", 18: "Page 100", 21: "Book market", 25: "Read to Tom", 28: "Page 300", 31: "Count the pages"},
+        "plan": {"goal": ["The thick novel, 10 pages a day"], "dates": ["11 group", "21 book market"], "todo": ["Take two books back", "Questions for the group", "Book for Tom"], "done": (0, 1),
+                 "box": ["Island book, done", "Thick novel, page 300"], "habits": ["Ten pages", "No phone in bed", "One sentence"], "marks": [{0, 1, 2, 3, 5, 6, 8, 9, 10, 13}, {0, 2, 3, 6, 9}, {2, 6, 10}], "good": ["Reading on the train"], "change": ["Leave the phone in the hall"]},
+        "week": {"Main": ["Finish part one", "Questions for the group", "Library before Friday"], "Box": ["Mon to Thu: 10 pages", "Sat: two hours"], "Monday": ["Train, 14 pages"], "Tuesday": ["10 pages"], "Wednesday": ["Library 17:00"],
+                 "Thursday": ["Reading group 19:30"], "Friday": ["Too tired, 2 pages"], "Saturday": ["Sofa, 60 pages"], "Sunday": ["Read to Tom"], "Notes": ["Ask Jo for part two"]}},
+}
+LIFE_SHOP["reading"] = dict(name="Book Reader", made_for="book readers", keys=("reading", "reader", "readers", "library"), tags=["reading planner", "2027 planner", "reading journal", "book tracker", "printable planner"],
+    problem="A good book is easy to finish and just as easy to forget, and the name of the author goes first.",
+    more="Two lists hold 40 books, and four book pages ask what it was about and which sentence you want to keep. Library dates, series, lent books and wishes have their own lists, and there are pages for a reading group and for reading to children.")
+
+# ---- travel -----------------------------------------------------------------------------------------------------------------
+TRIP = R((.8, K((2, L("Where")), (1, L("From, to")), (1, L("With whom")))), (1.4, K(L("What I want to see"), L("What I want to eat or try"))), (1.8, T("Booked", ["What", "Number", "Time", "Paid"], [1.8, 1.4, 1, .6], [], 22, ["Way there", "Way back", "Bed"])), (1, K(L("How we get around"), L("Address of the bed"))))
+DAYS = R(*[(1, K((.7, L(f"Day {n}")), (1.4, L("Morning")), (1.4, L("Afternoon, evening")))) for n in range(1, 6)])
+LIFE["travel"] = {
+    "name": "2027 Travel Planner", "who": "travellers who plan weekend trips and holidays themselves", "short_who": "trips, bags and bookings",
+    "tag": "Trips from the first idea to the last photo.", "theme": "ocean", "look": "calm", "week": "Still to book", "month": "Trips and bookings",
+    "first_step": "Write every free week of the year on the page Free days and trips.",
+    "day": lambda day: R((.8, K((2, L("Where I am today")), (1, L("Bed for tonight")))), (3.4, K((1.2, T("", ["Time", "Plan, ticket, address"], [.8, 3.2], [], 22)), (1, R((1, C("Do not forget")), (1, L("Good food, good places")))))), (1.4, L("What I want to remember of today")), (.7, L("Spent today"))),
+    "pages": P("The year",
+        ("Free days and trips", T("", ["Month", "Free from, to", "Trip or idea", "Booked"], [1, 1.4, 2.4, .7], [], 32, MONTHS), "First the free days, then the dreams."),
+        F(S("Places I want to see", ["Place", "Best months", "Days", "Who comes along"], [2, 1.2, .6, 1.6], ""), "One near home, this spring", "One far away, some day"),
+        F(S("Weekend trips by train or car", ["Place", "Hours", "What to see", "Best with"], [1.6, .7, 2.4, 1.2], "Up to three hours is a weekend."), "Rainy weekend"),
+        Q("How we like to travel", ("Quiet or busy", "Early or late"), ("What made the last trip good",), ("What we never do again",), ("Everybody chooses one thing",), sub="Talk about it before you book.")) + P("Trips",
+        *[(f"Trip {n}", TRIP, "Copy this page for more trips." if n == 1 else "") for n in (1, 2, 3)],
+        *[(f"Trip {n}, day by day", DAYS, "Leave one half day empty.") for n in (1, 2)],
+        F(S("Compare beds", ["Place", "Where", "For a night", "Breakfast", "Cancel until"], [1.6, 1.4, .9, .8, 1], ""), "What matters to us"),
+        F(S("Compare ways to get there", ["Way", "Leaves", "Arrives", "Changes", "Price"], [1.6, .9, .9, .8, .8], "Count the way to the station or airport too."), "What we choose, and why"),
+        ("Planning backwards", R(*[(1, C(head, *items)) for head, items in (("Three months before", ("Passports looked at", "Free days asked", "Way and bed booked")), ("One month before", ("Tickets for big sights", "Somebody for plants and animals", "Money and cards")), ("One week before", ("Copies of papers", "Weather", "Washing")), ("Last evening", ("Bag at the door", "Rubbish out", "Keys")))]), "")) + P("Bag and papers",
+        ("Bag list, weekend", K(C("Clothes", "Shirts", "Underwear", "Warm layer", "Rain jacket", "Second shoes"), C("Small things", "Toothbrush", "Charger", "Glasses", "Tickets", "Water bottle"), C("My own")), ""),
+        ("Bag list, two weeks", R((1.3, K(C("Clothes", "Shirts", "Trousers", "Swimwear", "Hat", "Sleepwear"), C("Bathroom", "Soap", "Sun cream", "Plasters", "Comb", "Towel"))), (1, K(C("Papers", "Passport", "Tickets", "Cards", "Copies"), C("For the way", "Book", "Snacks", "Headphones", "Pillow")))), "Tick when it is in the bag, not when you think of it."),
+        ("Bag list for children", K(C("For the child", "Favourite toy", "Night light", "Extra clothes", "Hat", "Swim ring"), C("For the way", "Pens and paper", "Snacks", "Wet wipes", "A new small book"), C("My own")), ""),
+        F(S("Papers", ["Paper", "Whose", "Number ends with", "Valid until"], [1.8, 1.2, 1.4, 1.1], "Write only the last numbers. Look up the entry rules at the embassy.", ["Passport", "Passport", "ID card", "Driving licence", "Travel insurance", "Health card"], 24), "Copies are here", "Photos for new papers"),
+        ("When something goes wrong", R((1.6, T("Phone numbers", ["Who", "Number"], [2, 2], [], 22, ["Lock my bank card", "Insurance", "Embassy", "Home", "Bed for tonight"])), (1, K(L("Bag is lost"), L("Train or flight is late"))), (1, L("Words I need in this language"))), "Take a photo of this page before you leave."),
+        F(S("Home while we are away", ["What", "Who", "When", "Key"], [2, 1.4, 1.2, .7], "", ["Post", "Plants", "Pets", "Bins", "Lamps"], 24), "Note for the neighbour")) + P("Money and way",
+        F(S("Trip savings", ["Date", "Put aside", "For which trip", "Together now"], [.8, 1, 1.8, 1.1], ""), "What this trip should cost at most"),
+        F(S("Spent on the way", ["Date", "What", "Who paid", "How much"], [.8, 2.4, 1.1, .9], "", (), 19), "Who owes whom"),
+        S("Money in other countries", ["Country", "Money", "About how much is one", "Tips are usual"], [1.4, 1, 1.8, 1.3], "Look it up shortly before you leave."),
+        F(S("Tickets and reservations", ["What", "Date, time", "Number", "Printed"], [2, 1.2, 1.4, .7], ""), "Closed on these days"),
+        S("Phrases", ["In my language", "In theirs", "How it sounds"], [1.6, 1.6, 1.6], "", ["Hello", "Thank you", "Please", "How much is it?", "Where is the station?", "The bill, please", "I do not eat", "Help"], 26)) + P("Remember",
+        *[(f"Travel diary {n}", R((.6, K((2, L("Place")), (1, L("Date")))), (2, ("dots", "Glue in a ticket or draw")), (1.6, L("What happened"))), "") for n in (1, 2)],
+        F(S("Best places to eat and sleep", ["Name", "Town", "What was good", "Again"], [1.6, 1.1, 2.2, .6], ""), "Tell these friends about it"),
+        S("Postcards and small gifts", ["For whom", "Address", "Card", "Gift"], [1.3, 2.4, .6, 1.2], "", (), 26),
+        Q("Travel year, looking back", ("Best day", "Best bed"), ("Too much luggage", "Missing in the bag"), ("People we met",), ("Where to in 2028",))),
+    "example": {"who": "EXAMPLE of Kai and Jun, two invented travellers.",
+        "marks": {1: "Ask for free days", 5: "Compare trains", 9: "Book the bed", 13: "Day trip: old town", 18: "Passports", 22: "Museum tickets", 26: "Pack", 27: "Train 8:12", 30: "Back 19:40"},
+        "plan": {"goal": ["Four days at the lake"], "dates": ["27 to 30 lake", "13 old town"], "todo": ["Book the bed", "Plants to Lea", "Copies of papers"], "done": (0,),
+                 "box": ["Trains booked on the 6th", "Bed: free until the 20th"], "habits": ["Put aside", "Learn 3 words", "Long walk"], "marks": [{0, 7, 14}, {1, 2, 3, 6, 8, 9}, {5, 6, 12, 13}], "good": ["Small bag was enough"], "change": ["Book seats earlier"]},
+        "week": {"Main": ["Pack on Friday", "Plants to Lea", "Print the tickets"], "Box": ["Museum, Sunday 10:00", "Bus from the station"], "Monday": ["Museum tickets"], "Tuesday": ["Washing"], "Wednesday": ["Lea gets the key"],
+                 "Thursday": ["Look at the weather"], "Friday": ["Pack, early to bed"], "Saturday": ["Train 8:12"], "Sunday": ["Museum 10:00"], "Notes": ["Rain on Monday"]}},
+}
+LIFE_SHOP["travel"] = dict(name="Traveler Trip", made_for="travellers", keys=("travel", "traveler", "traveller", "trip", "holiday"), tags=["travel planner", "2027 planner", "trip planner", "packing list", "printable planner"],
+    problem="Tickets are in one mailbox, the bed is in another, and the passport is found on the last evening.",
+    more="Three trips have a page for bookings, two of them also a plan for five days. Compare beds and ways, plan backwards from the day you leave, and use the bag lists for a weekend, two weeks and children. Money, phrases and a travel diary are there too.")
+
+# ---- baby's first year ----------------------------------------------------------------------------------------------------------
+MONTH3 = lambda a: R(*[(1, K((.8, L(f"Month {n}")), (1.6, L("New this month")), (1.2, ("dots", "Photo")))) for n in range(a, a + 3)])
+LIFE["baby"] = {
+    "name": "2027 Baby First Year Planner", "who": "parents with a new baby", "short_who": "the first year with a baby",
+    "tag": "Dates, helpers and first times in one book.", "theme": "calm_sage", "look": "calm", "week": "For the baby", "month": "Visits and first times",
+    "first_step": "Fill in the page Important numbers and hang a copy on the fridge.",
+    "day": lambda day: R((3, T("", ["Time", "Milk or food", "Nappy", "Sleep from, to", "Note"], [.8, 1.3, .8, 1.3, 1.8], [], 24)), (1.4, K(C("To do, only small things"), L("Who helps today"))), (1, K(L("New today"), L("Something for me")))),
+    "pages": P("Good to know",
+        ("Important numbers", R((2, T("", ["Who", "Phone", "When"], [1.8, 1.8, 1.4], [], 26, ["Midwife", "Children's doctor", "Doctor at night", "Emergency", "Grandparents", "Neighbour", "Chemist"])), (1, K(L("Our address, floor, door name"), L("Baby: full name, born on")))), "In an emergency call the emergency number of your country first."),
+        F(S("Papers and offices", ["Paper", "Office", "Until", "Sent", "Done"], [1.9, 1.4, .8, .7, .6], "", ["Birth certificate", "Health insurance", "Parental leave", "Child benefit", "Passport", "Place in day care"], 26), "Copies are in"),
+        ("Things we need", R((1, K(C("Sleep", "Bed", "Sleeping bags", "Sheets"), C("Clothes", "Bodysuits", "Hats", "Socks"))), (1, K(C("On the way", "Pram", "Car seat", "Bag"), C("Changing", "Nappies", "Cloths", "Cream")))), "Half of it can be borrowed."),
+        F(S("Borrowed and given back", ["What", "From whom", "Since", "Back"], [2, 1.6, .8, .7], "", (), 24), "Clothes to pass on"),
+        F(S("Clothes and sizes", ["Size", "We have", "Still needed", "Fits since", "Too small"], [.7, 1.8, 1.6, .9, .9], ""), "Shoes and hats")) + P("Every day",
+        ("Our day, more or less", R((2.6, K(T("Now", ["Time", "What"], [.8, 2.4], [], 24), T("Three months later", ["Time", "What"], [.8, 2.4], [], 24))), (.8, L("What makes evenings easier"))), "Babies change it again as soon as it is written down."),
+        ("Nights: who gets up", T("", ["", "Until 2:00", "After 2:00", "Sleeps in"], [1.2, 1.4, 1.4, 1.4], [], 36, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]), "Two people, two shifts, some sleep."),
+        F(S("Feeding notes", ["Date", "Time", "What", "How much or how long", "Note"], [.8, .7, 1.2, 1.5, 1.8], "Take it along when you talk to your midwife or doctor.", (), 18), "Questions"),
+        F(S("First foods", ["Date", "Food", "Liked it", "What I noticed"], [.8, 1.8, .8, 2.4], "When and what to begin with: ask your doctor or midwife."), "Again next week", "Not yet"),
+        F(S("Songs, games and books", ["Name", "Since month", "What the baby does"], [2.2, 1, 2.6], ""), "Words of the song I always forget"),
+        ("Bag for going out", K(C("Always in", "Nappies", "Cloths", "Spare clothes", "Blanket", "Food or milk"), C("Only sometimes", "Sun hat", "Toy", "Papers", "Snack for us"), C("My own")), "Fill it again when you come home.")) + P("Visits",
+        F(S("Check-ups", ["Date", "Which one", "What was said", "Next one"], [.8, 1.2, 2.8, .9], "Dates come from your doctor. This book gives no advice."), "Bring along", "Ask next time"),
+        F(S("Vaccination dates from our doctor", ["Planned", "Which one", "Given on", "In the pass"], [.9, 2, .9, .9], ""), "What the doctor told us"),
+        S("Weight and length", ["Date", "Age", "Weight", "Length", "Measured by"], [.9, .8, .9, .9, 1.4], "Written down as told, every child has its own way.", (), 26),
+        Q("Questions for the doctor or midwife", ("What we noticed, since when",), ("What we want to ask",), ("The answer, in our own words",)),
+        F(S("Medicine given", ["Date, time", "What", "How much", "Told by", "Given by"], [1, 1.5, .9, 1, 1], "Only what a doctor told you, copied from the label."), "In the cupboard, valid until"),
+        F(S("Visitors", ["Date", "Who", "What they brought", "Said thank you"], [.8, 1.6, 2, 1], ""), "Please wash your hands, please bring food")) + P("Helpers",
+        ("Sheet for the babysitter", R((1, K(L("Where we are, phone"), L("Back at"))), (1.6, T("The evening", ["Time", "What", "How"], [.7, 1.8, 2.2], [], 24)), (1, K(L("Calms down with"), L("Please never"))), (.7, L("Doctor and neighbour"))), "Copy it and lay it on the table."),
+        F(S("Who helps us", ["Who", "With what", "Which day", "Thank-you"], [1.4, 2, 1.1, 1], "People like to be asked for one clear thing."), "Easy jobs for visitors", "Things only we do"),
+        F(S("Day care: visits and places", ["Name", "Seen on", "Places from", "What we felt"], [1.8, .8, 1, 2.2], ""), "Questions for every visit"),
+        Q("Back to work", ("From when, how many hours", "Who brings, who fetches"), ("When the baby is ill, we do this",), ("Talk with my boss: what I say", "What we agreed"))) + P("First times",
+        ("First times", T("", ["What", "Date", "Where, with whom"], [2, .9, 2.4], [], 26, ["Smile", "Laugh", "Turned over", "First tooth", "Sat alone", "First trip", "First word", "First step"]), "There is no right month for any of them."),
+        *[(name, MONTH3(a), "") for name, a in (("Months 1 to 3", 1), ("Months 4 to 6", 4), ("Months 7 to 9", 7), ("Months 10 to 12", 10))],
+        Q("A letter for later", ("The day you were born",), ("The people who waited for you",), ("What we wish for you",), sub="Read it together in eighteen years."),
+        ("First birthday", R((1, K((2, L("Guests")), (1, L("Date, time")))), (1.4, K(C("Before", "Small cake", "Candle", "Camera charged", "Nap planned"), L("Presents that fit"))), (1, L("How it was"))), "Short and early in the day is best."),
+        Q("One year later", ("We can do this in our sleep now", "This was hard"), ("Who we want to thank",), ("What we tell other new parents",))),
+    "example": {"who": "EXAMPLE of the Moreno family, invented.",
+        "marks": {2: "Midwife 10:00", 5: "Grandma comes", 9: "Check-up 9:20", 12: "Papers to the office", 16: "Walk with Ela", 19: "First laugh!", 23: "Baby group 10:30", 26: "Evening for us", 30: "Next size: clothes"},
+        "plan": {"goal": ["One evening for the two of us"], "dates": ["9 check-up", "26 babysitter"], "todo": ["Papers for the office", "Sheet for Ela", "Questions for the 9th"], "done": (0, 2),
+                 "box": ["Check-up on the 9th", "First laugh on the 19th"], "habits": ["Outside", "Nap for me", "One photo"], "marks": [{0, 1, 2, 4, 5, 7, 8, 9}, {1, 4, 5, 8}, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}], "good": ["Grandma cooked twice"], "change": ["Bag packed in the evening"]},
+        "week": {"Main": ["Check-up on Tuesday", "Papers in the post", "Sleep when it is quiet"], "Box": ["Bodysuits, next size", "Nappies"], "Monday": ["Grandma 14:00"], "Tuesday": ["Check-up 9:20"], "Wednesday": ["Nothing, on purpose"],
+                 "Thursday": ["Post office"], "Friday": ["Walk with Ela"], "Saturday": ["Ben gets up"], "Sunday": ["Mia gets up"], "Notes": ["Ask about the blanket"]}},
+}
+LIFE_SHOP["baby"] = dict(name="New Parents Baby", made_for="new parents", keys=("baby", "newborn", "parents"), tags=["baby planner", "2027 planner", "baby log", "new parents", "printable planner"],
+    problem="In the first year with a baby nobody remembers when the last feed was, and the papers have dates too.",
+    more="The day page has lines for milk, nappies and sleep. There are lists for papers and offices, check-ups, visitors and helpers, a plan for the nights, and a sheet for the babysitter. Twelve months have room for a photo and for what was new.")
+
+# ---- home renovation -------------------------------------------------------------------------------------------------------------
+ROOM = R((.7, K((2, L("Room")), (1, L("Length, width, height")))), (1.8, ("dots", "Sketch: doors, windows, sockets")), (1.5, T("Work in this room", ["What", "Who", "Needs first", "Done"], [2.2, 1.1, 1.4, .6], [], 22)), (.9, K(L("Colours and numbers"), L("To buy"))))
+LIFE["renovation"] = {
+    "name": "2027 Home Renovation Planner", "who": "homeowners who renovate rooms or a whole house", "short_who": "rooms, workers and deliveries",
+    "tag": "Rooms, offers, deliveries and work days in order.", "theme": "terracotta", "look": "calm", "week": "On the site this week", "month": "Workers and deliveries",
+    "first_step": "Write down on one page why you renovate and what may stay as it is.",
+    "day": lambda day: R((2.2, T("", ["Who is here", "From, to", "What was done"], [1.4, 1, 3], [], 26, [""] * 5)), (1.8, K((1, L("Delivered today")), (1, C("To decide or buy")))), (1.2, L("Agreed today, with whom")), (.9, K(L("Hidden now: cables, pipes, photo taken"), L("For tomorrow")))),
+    "pages": P("Before",
+        Q("Why we renovate", ("What does not work today",), ("Must be new", "Nice to have"), ("May stay as it is",), ("We are finished when",)),
+        ("Order of the work", T("", ["No.", "Work", "Who", "Start", "End", "Needs before"], [.4, 1.9, 1.1, .7, .7, 1.5], [], 26), "Noise and dust first, colour last. Ask your workers if the order is right."),
+        ("Year of the renovation", G("", ["Planning", "Offers", "Clearing out", "Walls", "Water, power", "Floors", "Painting", "Kitchen, bath", "Moving back"], 12, "Colour the months", None, 13), ""),
+        F(S("Permits and questions for the office", ["What", "Office or person", "Asked", "Answer"], [2, 1.5, .8, 2], "Rules differ from place to place, so ask before you begin."), "Neighbours are told on", "House rules, quiet hours"),
+        ("Where we live meanwhile", R((1, K(L("Cooking"), L("Washing"))), (1, K(L("Sleeping"), L("Things are stored at"))), (1.2, C("Before the dust", "Furniture covered", "Doors taped", "Shoes at the door", "Valuables away", "Filter for the vacuum"))), "")) + P("Rooms",
+        *[(f"Room {n}", ROOM, "Copy this page for every room." if n == 1 else "") for n in (1, 2, 3)],
+        ("Kitchen", R((1.4, ("dots", "Sketch from above")), (1.4, T("", ["Machine or cupboard", "Width", "Height", "Power, water"], [2, .8, .8, 1.4], [], 22, ["Fridge", "Oven", "Hob", "Sink", "Dishwasher"])), (1, K(L("Used every day, close at hand"), L("Annoys us today")))), "Measure twice."),
+        ("Bathroom", R((1.4, ("dots", "Sketch from above")), (1.4, T("", ["What", "Size", "Shop", "Here"], [2, 1, 1.4, .6], [], 22, ["Basin", "Shower", "Toilet", "Mirror", "Tiles", "Taps"])), (1, K(L("Places for towels"), L("Lamps and sockets")))), ""),
+        F(S("Doors, windows, curtains", ["Where", "Width", "Height", "Opens to", "Ordered"], [1.6, .7, .7, .9, .8], ""), "Measured by, on"),
+        F(S("Colours and materials", ["Room", "Colour, name, number", "Shop", "How much was needed"], [1.1, 2.2, 1.3, 1.4], "You will need this page again in five years."), "Glue in small pieces here"),
+        F(S("Lamps and sockets", ["Room", "Lamp or socket", "Where on the wall", "Switch at"], [1.1, 1.5, 1.8, 1.2], "The work itself belongs to an electrician."), "Where I will charge the phone")) + P("People and money",
+        F(S("Workers and firms", ["Name", "Work", "Phone", "Asked", "Offer"], [1.6, 1.2, 1.4, .8, .7], ""), "Good ones, told by friends"),
+        ("Compare three offers", T("", ["", "Offer 1", "Offer 2", "Offer 3"], [1.7, 1.4, 1.4, 1.4], [], 34, ["Firm", "What is in it", "What is not in it", "Material by whom", "Start and end", "Total", "Pay when", "What if it is late", "Feeling after the talk"]), "Offers can only be compared when they describe the same work."),
+        ("Talk on the site", R((.6, K((2, L("With whom")), (1, L("Date")))), (2, T("Agreed", ["What", "Who", "By"], [3, 1, .8], [], 24)), (1, L("Still open")), (.5, L("Both have read it: names"))), "Write it down together and sign it."),
+        F(S("What we planned to spend", ["Part", "Planned", "Offer", "Really"], [2.4, 1, 1, 1], "", ["Clearing out", "Walls", "Water and heating", "Power", "Floors", "Windows and doors", "Kitchen", "Bathroom", "Paint", "Unexpected"], 24), "We leave out if it gets too much"),
+        F(S("Paid", ["Date", "To whom", "For what", "How much", "Bill in folder"], [.7, 1.5, 1.7, .9, 1], "", (), 18), "Pay only after"),
+        F(S("Changes and extra work", ["Date", "What", "Asked by", "Costs more", "Agreed in writing"], [.7, 2, .9, .9, 1.2], "Small changes are the ones that surprise in the end."), "Before I say yes, I ask")) + P("Things",
+        F(S("Orders and deliveries", ["What", "Ordered", "Comes on", "Who opens", "Complete"], [2, .8, .8, 1, .8], ""), "Must be there before work begins", "Damaged, photo sent"),
+        S("Shopping list for the hardware shop", ["What", "Size, number", "How many", "Bought"], [2.4, 1.6, .8, .7], "Leave it open on the site. Everybody writes.", (), 20),
+        F(S("Tools", ["Tool", "Own", "Borrow from", "Rent", "Back on"], [1.8, .6, 1.4, .6, .8], ""), "Safety: glasses, gloves, mask"),
+        F(S("Do it ourselves", ["Work", "Who knows how", "Helpers", "Weekend"], [2, 1.4, 1.4, 1], ""), "Food for helpers", "We leave this to a firm")) + P("The end",
+        F(S("Not good yet", ["Room", "What", "Who repairs it", "Until", "Done"], [1, 2.4, 1.2, .7, .6], "Walk through every room by daylight."), "Shown to the firm on"),
+        F(S("Papers for later", ["Paper", "From", "Valid until", "In folder"], [2, 1.5, 1, .8], "", ["Warranty: kitchen", "Warranty: windows", "Manuals", "Plans", "Photos of the walls"], 24), "Main tap and fuse box"),
+        ("Before and after", R((1, K(("dots", "Before"), ("dots", "After"))), (1, K(("dots", "Before"), ("dots", "After")))), "Same corner, same light."),
+        Q("Looking back at the work", ("Best decision", "Too expensive"), ("Good workers, call again",), ("The next room, but not this year",))),
+    "example": {"who": "EXAMPLE of Ola and Sam, invented, who renovate a bathroom.",
+        "marks": {1: "Clear the bathroom", 3: "Old tiles out", 8: "Plumber 7:30", 11: "Tiles arrive", 15: "Tiler, 3 days", 19: "Talk on the site", 22: "Basin arrives", 25: "Painting", 30: "Walk through"},
+        "plan": {"goal": ["A shower that works by the 30th"], "dates": ["8 plumber", "15 tiler"], "todo": ["Tell the neighbours", "Choose the paint", "Photo of the pipes"], "done": (0, 2),
+                 "box": ["Tiles, 11th, Ola opens", "Basin, 22nd"], "habits": ["Photo", "Sweep", "Write it down"], "marks": [{0, 2, 7, 10, 14}, {2, 3, 7, 8, 14}, {0, 7, 8, 10, 14}], "good": ["Plumber was on time"], "change": ["Order paint earlier"]},
+        "week": {"Main": ["Plumber on Monday", "Count the tiles", "Decide on the mirror"], "Box": ["Mon, Tue: plumber", "Thu: delivery"], "Monday": ["Plumber 7:30"], "Tuesday": ["Photo of all pipes"], "Wednesday": ["Quiet day"],
+                 "Thursday": ["Tiles, 8 to 12"], "Friday": ["Call the tiler"], "Saturday": ["Hardware shop"], "Sunday": ["No work"], "Notes": ["Shower at Lea's place"]}},
+}
+LIFE_SHOP["renovation"] = dict(name="Homeowner Renovation", made_for="homeowners", keys=("renovation", "homeowner", "homeowners", "remodel"), tags=["renovation planner", "2027 planner", "home renovation", "house planner", "printable planner"],
+    problem="A renovation is a hundred appointments and measures, and the one you need is on a piece of cardboard.",
+    more="Three rooms, the kitchen and the bathroom have pages with a sketch and a work list. Compare three offers, write down what was agreed on the site, and follow orders, payments and extra work. At the end there is a list of what is not good yet.")
+
+# ---- side job --------------------------------------------------------------------------------------------------------------------
+LIFE["sidejob"] = {
+    "name": "2027 Side Job Planner", "who": "employees who build a small side business after work", "short_who": "evenings, customers and small steps",
+    "tag": "A second job that fits around the first one.", "theme": "ocean", "look": "calm", "week": "Side job hours", "month": "Orders and hours",
+    "first_step": "Mark on the page My week as it is where two free hours really are.",
+    "day": times_day(C("Side job, one hour"), L("Messages to answer"), (L("Hours: from, to"), L("In, out, receipt kept")), plan="Main job, family, side job"),
+    "pages": P("Is it worth it",
+        Q("Why I do this", ("What I want to have in one year",), ("What I am good at", "What people already ask me for"), ("What I will not give up for it",), ("I stop or change it when",)),
+        ("My week as it is", T("", ["", "Main job", "Family and fixed dates", "Really free"], [1, 1.4, 1.8, 1.2], [], 38, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]), "Two good hours are better than ten planned ones."),
+        F(S("Ten ideas, one winner", ["Idea", "I like it", "Somebody needs it", "Costs to begin", "Points"], [2.2, .8, 1.2, 1.1, .7], "Give one to five points in each column.", (), 28), "The winner, and why"),
+        F(S("Asked before I begin", ["Question", "Whom", "Answer", "Date"], [2.2, 1.2, 2, .7], "Rules differ. Ask your employer and the office in your town.", ["Is a side job allowed in my contract?", "Do I have to register?", "Which records do I need?", "Do I need insurance?"], 32), "Paper is in"),
+        ("First thirty days", T("", ["Days", "Small step", "Hours", "Done"], [.8, 3, .7, .6], [], 34, ["1 to 3", "4 to 6", "7 to 9", "10 to 12", "13 to 15", "16 to 18", "19 to 21", "22 to 24", "25 to 27", "28 to 30"]), "Every step fits into one evening.")) + P("What I sell",
+        ("My offer on one page", R((.8, L("For whom, in one sentence")), (1, K(L("They have this problem"), L("They get this from me"))), (1, K(L("Not included"), L("Ready in how many days"))), (.8, L("Price, and what it is made of")), (.8, L("What I say when somebody asks"))), "If it needs two pages, it is two offers."),
+        ("What one order really brings", T("", ["", "Order 1", "Order 2", "Order 3"], [1.8, 1.2, 1.2, 1.2], [], 34, ["Paid by the customer", "Material", "Post, way, fees", "Left over", "Hours, all of them", "Left over for one hour"]), "Count the messages and the packing too."),
+        F(S("First ten customers", ["Name", "How they found me", "What they bought", "Said about it"], [1.4, 1.5, 1.5, 2], "", N(10), 30), "Who could tell others"),
+        F(S("People I can tell about it", ["Name", "How I tell them", "Told on", "Answer"], [1.8, 1.8, .8, 1.6], ""), "My two sentences"),
+        F(S("What others offer", ["Who", "Price", "They do well", "I do differently"], [1.6, .8, 1.8, 1.8], ""), "I will not copy")) + P("Orders",
+        F(S("Order list", ["No.", "Customer", "What", "Ready by", "Paid", "Sent"], [.5, 1.5, 2, .8, .6, .6], "", (), 20), "Too many at once: I say this"),
+        ("Order sheet", R(*[(1, R((.8, K((2, L("Customer, contact")), (1, L("Ready by")))), (1.4, K((2, L("What exactly")), (1, C("Steps", "Agreed", "Paid", "Done", "Sent")))))) for _ in range(2)]), "Two orders on one page. Copy it."),
+        F(S("Questions I answer often", ["Question", "My answer"], [1.6, 3], "Copy the answer, save an evening.", (), 32), "Not possible, sorry"),
+        F(S("Something went wrong", ["Date", "Customer", "What", "How I solved it"], [.7, 1.2, 1.8, 2.2], ""), "So that it does not happen again"),
+        F(S("Kind words", ["Date", "From whom", "What they wrote", "May I show it"], [.7, 1.2, 3, .9], "Only show what people allowed you to show."), "I ask for a review like this")) + P("Hours and money",
+        ("Hours by month", T("", ["Month", "Planned", "Really", "Orders", "Too much, just right"], [1.2, .8, .8, .8, 1.8], [], 32, MONTHS), "Main job and side job together: look at the sum."),
+        F(S("Money in", ["Date", "From whom", "For what", "How much", "Bill no."], [.7, 1.6, 1.7, .9, .8], "For your own records.", (), 18), "Still waiting for"),
+        F(S("Money out", ["Date", "Shop", "What", "How much", "Receipt"], [.7, 1.6, 1.7, .9, .8], "For your own records.", (), 18), "Could I borrow it"),
+        ("Month by month", T("", ["Month", "In", "Out", "Left", "Put aside"], [1.4, 1, 1, 1, 1], [], 32, MONTHS), "Ask an adviser how much you should put aside."),
+        F(S("Things I bought for it", ["What", "When", "Paid", "Used how often"], [2.2, .8, .8, 1.4], ""), "I buy this only after ten orders")) + P("Staying well",
+        ("Evenings I keep free", G("", ["Free evening", "Sport or walk", "Family", "Side job", "Bed by eleven"], 31, "Mark the day", None, 9), "A free evening is part of the plan."),
+        Q("Talk at home about it", ("What it takes from us", "What it gives us"), ("Our rules: days, hours, room",), ("We talk about it again on",)),
+        F(S("Learn it when I need it", ["What", "Where", "Hours", "Used for"], [2, 1.6, .7, 1.7], ""), "Somebody who can show me"),
+        F(S("Every quarter: go on, change or stop", ["Quarter", "Hours", "Left over", "Joy, 1 to 5", "Decision"], [.8, .8, .9, 1, 2.4], "", ["1", "2", "3", "4"], 60), "What would make it easier"),
+        Q("My side job, looking back", ("Best customer", "Best evening"), ("Too much work for too little", "Surprisingly easy"), ("Next year: more, the same or less",))),
+    "example": {"who": "EXAMPLE of Ravi, an invented person who repairs bicycles after work.",
+        "marks": {2: "Order 14 ready", 4: "Free evening", 6: "Two repairs", 10: "Buy cables", 13: "Market, 9 to 13", 17: "Order 16 ready", 20: "Family day", 24: "Write to two shops", 31: "Count hours"},
+        "plan": {"goal": ["Six repairs, no Sunday work"], "dates": ["13 market", "20 family day"], "todo": ["Buy cables", "Sign for the market", "Answer Ana"], "done": (0,),
+                 "box": ["Order 15 by the 9th", "Order 16 by the 17th"], "habits": ["One hour", "Receipts", "Free evening"], "marks": [{0, 1, 4, 7, 8, 9}, {1, 5, 9}, {3, 4, 6, 10, 13}], "good": ["Two new customers"], "change": ["Answer messages once a day"]},
+        "week": {"Main": ["Finish order 15", "Pack for the market", "Sunday free"], "Box": ["Mon 19 to 20", "Wed 19 to 21"], "Monday": ["Order 15, brakes"], "Tuesday": ["Free evening"], "Wednesday": ["Order 15 done", "Buy cables"],
+                 "Thursday": ["Choir"], "Friday": ["Pack for the market"], "Saturday": ["Market 9 to 13"], "Sunday": ["Free"], "Notes": ["Ask for a table near the door"]}},
+}
+LIFE_SHOP["sidejob"] = dict(name="Employee Side Business", made_for="employees", keys=("side", "hustle", "employee", "employees"), tags=["side job planner", "2027 planner", "small business", "order tracker", "printable planner"],
+    problem="A side job starts with one evening a week and soon nobody knows how many hours it really takes.",
+    more="Find the free hours in your week, compare ten ideas and take small steps for thirty days. Then come order list, order sheet, first customers, hours by month and simple money lists. Four times a year you decide if you go on, change it or stop.")

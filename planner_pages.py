@@ -84,7 +84,7 @@ GOAL = [
 ]
 HABIT = [
     ("{t}: choose well", R((2.6, T("", ["Habit", "Why I want it", "Smallest version"], [1.5, 2.4, 2], [["Read", "Calm evenings", "One page"], ["Tidy the kitchen", "Good start in the morning", "Only the sink"]], 26)), (1.4, K(C("A good first habit", "Takes less than five minutes", "Has a fixed place in the day", "I can do it on a bad day", "Nobody else must agree"), L("Not now, maybe later")))), "The coloured lines are examples. Begin with one or two habits."),
-    ("{t}: my cue cards", R(*[(1, K(L("After I ..."), L("I will ..."), L("Then I enjoy ..."))) for _ in range(5)]), "Example: After I pour my coffee, I will write three lines. Then I enjoy the first sip."),
+    ("{t}: my cue cards", R(*[(1, K(L("After I do this"), L("I will do that"), L("Then I enjoy"))) for _ in range(5)]), "Example: After I pour my coffee, I will write three lines. Then I enjoy the first sip."),
     ("{t}: 31 days, filled example", R((3.4, G("", ["Read ten pages", "Walk", "Kitchen before bed", "No phone at the table"], 31, "Habit", [set(range(0, 18)) - {5, 11}, {0, 2, 3, 6, 7, 9, 10, 13, 14, 16}, set(range(4, 18)) - {12}, set(range(0, 18, 2))], 10)), (1, K(L("What I notice", "", "Walks happen when shoes stand ready"), L("Next month", "", "Keep three, drop the phone rule")))), EX),
     ("{t}: 31 days", R((4, G("", [], 31, "Habit", None, 14)), (1, K(L("What I notice"), L("Next month")))), "Fill one box a day. A gap is information, not a failure."),
     ("{t}: week by week", R(*[(1, G(f"Week {n}", [], 7, "Habit", None, 5, DAYS)) for n in (1, 2, 3, 4)]), "Four weeks with large boxes, good for the fridge door."),

@@ -29,6 +29,7 @@ except ImportError:
     HAS_PILLOW = False
 
 import pdf_design
+import planner_kinds
 
 
 # CCC-8: the PDF colours come from the pack's pdf_themes theme (set by build()), and the PDF records the
@@ -470,7 +471,7 @@ def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> int:
     _pantry_page(pdf, norm)
     import deep_planner
     outlines, links = deep_planner.extend(pdf, norm["title"], _STYLE["name"], ("kitchen",))
-    pdf.save(str(path), title=norm["title"], outlines=outlines, page_links=links)
+    planner_kinds.save_both(pdf, path, norm["title"], outlines, links, base=norm.get("file_base", ""))
     return len(pdf.pages)
 
 
@@ -482,6 +483,7 @@ def _readme(norm: Dict[str, Any]) -> str:
         "WHAT IS INSIDE",
         f"- {len(norm['recipes'])} recipe cards ({norm['recipes_per_page']} per page)",
         "- A4 PDF and US Letter PDF",
+        "- The same pages again as ink-saving files without coloured areas",
         "- Weekly meal plan page",
         "- Grocery list by aisle",
         "- Pantry inventory page",
@@ -521,6 +523,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     if not HAS_PILLOW:
         raise RuntimeError("Pillow is required for the recipe book builder")
     norm = normalize_spec(spec)
+    norm["file_base"] = str(spec.get("short_name") or "")
     _use_theme(spec)
     out_path = Path(out_dir).resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix="recipe_build_"))
@@ -529,7 +532,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
         for paper in PAPER_SIZES:
             name = f"recipe_book_{paper}.pdf"
             pages = _build_pdf(temp_dir / name, paper, norm)
-            names.append(name)
+            names.extend([name, planner_kinds.ink_name(name, norm["file_base"])])
 
         names.append("cover.png")
         _cover_image(temp_dir / "cover.png", norm, preview=0)

@@ -1,0 +1,82 @@
+diff --git a/file_facts.py b/file_facts.py
+index 1178ad24..4d50d011 100644
+--- a/file_facts.py
++++ b/file_facts.py
+@@ -547,6 +547,8 @@ def use_line(facts):
+     if (facts.get("measured") or {}).get("workspace_pages"):
+         return "Follow the import guide to bring the workspace into your own account, then keep the original download as a backup."
+     guide = "pdf" in (facts.get("extra_formats") or ())          # the PDF only explains the files; nothing in it to print
++    if "html" in formats and guide and any("offline-app" in str(n) and str(n).endswith(".html") for n in facts.get("buyer_files", [])):
++        return "Open the HTML file with a double-click and always use the same file; the install guide shows the first steps."
+     if "html" in formats and guide:
+         return "Follow the install guide with the file you like, then keep the original download as a backup."
+     if guide and not (facts.get("written") or {}):
+diff --git a/site_extras.py b/site_extras.py
+index ba159c18..98fb3cde 100644
+--- a/site_extras.py
++++ b/site_extras.py
+@@ -29,7 +29,7 @@ PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('january_k
+          # 24 Dec jobs, each used as soon as its file exists: U2 custom work, U5 partners
+          ('custom_page', 'made-for-you'), ('partner_page', 'partners'),
+          # 24 Dec, second round: V1 apps, V2 templates and spreadsheet answers, V3 books, V4 India
+-         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('book_pages', 'books'),
++         ('app_pages', 'apps'), ('planner_free', 'free-planners'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('book_pages', 'books'),
+          ('india_pages', 'india'))
+ # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
+ TOPICS = {
+@@ -325,7 +325,7 @@ def _page_title(path):
+ def home_links(site, base):
+     """The 'Free' block for the plain home page."""
+     parts = []
+-    for folder, heading in (('tools', 'Free tools'), ('printables', 'Free printables')):
++    for folder, heading in (('tools', 'Free tools'), ('printables', 'Free printables'), ('free-planners', 'Free planners for January'), ('apps', 'Free apps')):
+         rows = _links(site, folder, base, _page_title)
+         if rows:
+             parts.append('<h2><a href="' + e(base + '/' + folder + '/') + '">' + heading + '</a></h2><ul>' + ''.join(
+diff --git a/site_look.py b/site_look.py
+index 3778cf3e..7ac8c2dd 100644
+--- a/site_look.py
++++ b/site_look.py
+@@ -20,7 +20,7 @@ HOME_TITLE = 'Chilli Gavva: Budget Sheets, Planners and Free Tools'
+ HOME_TEXT = 'Spreadsheets and printables for money, job search, study and small business. Free tools and pages to try first.'
+ HOME_H1 = 'Simple sheets and printables for money, work and planning'
+ MENU = (('budget', 'Money'), ('job-search', 'Job search'), ('small-business', 'Small business'), ('students', 'Students'),
+-        ('planners-2027', 'Planners'), ('tools', 'Free tools'), ('printables', 'Free printables'), ('guides', 'Guides'))
++        ('planners-2027', 'Planners'), ('tools', 'Free tools'), ('printables', 'Free printables'), ('apps', 'Free apps'), ('guides', 'Guides'))
+ 
+ # Styles the extra pages need in both looks (forms, results, tables, print).
+ PARTS_CSS = '''.sheet{display:grid;gap:1.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));margin:1rem 0}.sheet>img{width:100%;height:auto;max-width:480px;box-shadow:0 6px 24px #1d2b2a22}.sheet .acts{display:flex;flex-wrap:wrap;gap:.7rem}.sheet a.second{background:#fff;color:#175749;border:1px solid #175749}.crumbs{font-size:.9rem;margin:.4rem 0 1rem}.tool-box,.result,.one-pack{background:#fff;border:1px solid #dfe5df;border-radius:14px;padding:1rem;margin:1rem 0}.fields{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.tool-box label,.tool-box legend{display:block;font-weight:600}.tool-box input,.tool-box select,.tool-box textarea{font:inherit;width:100%;box-sizing:border-box;margin-top:.3rem;padding:.6rem;border:1px solid #7d8c86;border-radius:8px;background:#fff;color:#1d2b2a;min-height:44px;font-weight:400}.tool-box input[type=checkbox]{width:22px;min-height:22px;margin:0 .5rem 0 0;vertical-align:middle}.tool-box textarea{min-height:9rem}.tool-box fieldset{border:0;padding:0;margin:0 0 1rem;min-width:0}.days label{display:inline-flex;align-items:center;margin:.3rem 1rem .3rem 0;font-weight:400}.scroll{overflow-x:auto}.tool-box table,.result table{border-collapse:collapse;width:100%}.tool-box th,.result th{text-align:left;font-size:.9rem}.tool-box td{padding:.15rem .25rem .15rem 0;min-width:88px}.result td,.result th{border:1px solid #cfd8d2;padding:.45rem .55rem}button,.button{display:inline-flex;align-items:center;box-sizing:border-box;font:inherit;font-weight:600;min-height:44px;cursor:pointer;border-radius:8px;border:0;background:#175749;color:#fff;padding:.6rem 1.1rem}.acts{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0 0}button.second{background:#fff;color:#175749;border:1px solid #175749}.big{font-size:1.7rem;font-weight:700;margin:.1rem 0}.result p{margin:.4rem 0}.pre{white-space:pre-wrap}.pack-row{display:grid;gap:1rem;grid-template-columns:minmax(0,300px) minmax(0,1fr);border:0;padding:0}.pack-row img{aspect-ratio:16/9;width:100%}.pack-row h3{margin:.1rem 0}@media(max-width:560px){.pack-row{grid-template-columns:1fr}}:focus-visible{outline:3px solid #b4531f;outline-offset:2px}.cal td{height:4.2rem;vertical-align:top;width:14.28%}@media print{header,footer,nav,.tool-box,.one-pack,.no-print,.faq,.acts,.about-tool,.next,.sticky{display:none!important}.result{border:0;padding:0}body{background:#fff}h1{font-size:1.4rem}}'''
+@@ -183,7 +183,7 @@ def free_shelf(site, base, shown=()):
+ 
+ def topic_chips(site, base):
+     links = [(base + '/' + slug + '/', name) for slug, name in MENU
+-             if slug not in ('tools', 'guides') and (Path(site) / slug / 'index.html').is_file()]
++             if slug not in ('tools', 'apps', 'guides') and (Path(site) / slug / 'index.html').is_file()]
+     return ('<nav class="chips" aria-label="Topics">' + ''.join('<a href="' + e(u) + '">' + e(n) + '</a>' for u, n in links) + '</nav>') if links else ''
+ 
+ 
+diff --git a/tests/test_t4_b_look.py b/tests/test_t4_b_look.py
+index a3eb1144..e691eeb8 100644
+--- a/tests/test_t4_b_look.py
++++ b/tests/test_t4_b_look.py
+@@ -54,6 +54,8 @@ class Look(Site):
+         self.assertLessEqual(len(site_look.STYLE.encode()), 15 * 1024)
+         self.look()
+         for path in self.site.rglob('*.html'):
++            if path.name == 'app.html':
++                continue                # an offline app is one closed file to save, not a page of the site
+             text = path.read_text()
+             self.assertEqual(text.count('<style>'), 1, path)
+             self.assertEqual(text.count('class="site-head"'), 1, path)
+diff --git a/tools/sell_proof.py b/tools/sell_proof.py
+index 581a4c14..f3a9d37d 100644
+--- a/tools/sell_proof.py
++++ b/tools/sell_proof.py
+@@ -158,6 +158,7 @@ CUSTOM_SPECS = {
+     "recipe_book": _custom("recipe_book", "Everyday Recipe Book and Meal Planner", "recipe-book"),
+     "email_signature": _custom("email_signature", "Email Signature Templates Pack", "email-signature"),
+     "study_planner": _custom("study_planner", "Exam and Study Planner Printable", "study-planner"),
++    "offline_app": _custom("offline_app", "Family Budget Planner Offline App", "family-budget-planner-offline-app", app="year-budget"),
+     "wall_art": _custom("wall_art", "Mindful Wall Art Print Set", "wall-art"),
+     'teacher_planner': _custom('teacher_planner', 'Teacher Planner Printable', 'teacher-planner'),
+     'fitness_planner': _custom('fitness_planner', 'Fitness Planner Printable', 'fitness-planner'),

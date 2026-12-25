@@ -360,6 +360,93 @@ def fit_quote_typography(text: str,
 
 # --- Procedural Shapes & Motifs (Pillow Only, No Stock Images) ---
 
+MOTIFS = ("arch", "sunburst", "botanical_leaves", "rings", "minimal_frame", "hills", "moon")
+
+
+def _arc(cx, cy, r, start, end, steps=48):
+    return [(cx + r * math.cos(math.radians(start + (end - start) * k / steps)), cy + r * math.sin(math.radians(start + (end - start) * k / steps)))
+            for k in range(steps + 1)]
+
+
+def _leaf(x, y, length, angle, fat=.2):
+    points = []
+    for k in range(37):
+        t = k / 18 if k <= 18 else (36 - k) / 18
+        side = 1 if k <= 18 else -1
+        along, off = t * length, side * fat * length * math.sin(math.pi * t) ** .8
+        points.append((x + along * math.cos(angle) - off * math.sin(angle), y + along * math.sin(angle) + off * math.cos(angle)))
+    return points
+
+
+def motif_shapes(motif: str) -> List[Tuple[List[Tuple[float, float]], str, str]]:
+    """V1-H-1: one drawing for the PDF and for the picture files. [(points, fill, line)] in a field from -1 to 1,
+    y upwards; fill and line are "", "accent", "light" or "paper". A line of two points is a stroke."""
+    shapes: List[Tuple[List[Tuple[float, float]], str, str]] = []
+    add = lambda points, fill="", line="accent": shapes.append((points, fill, line))
+    if motif == "arch":                                              # four arches in each other, a sun in the door
+        for n, r in enumerate((.72, .56, .40, .24)):
+            add([(-r, -.95), *reversed(_arc(0, .1, r, 0, 180)), (r, -.95)], ("light", "paper", "light", "paper")[n])
+        add(_arc(0, .1, .1, 0, 360), "accent")
+        add([(-1, -.95), (1, -.95)])
+        for x in (-.86, .86):
+            add([(x, -.95), (x, -.6)])
+            for k in range(3):
+                for side in (-1, 1):
+                    add(_leaf(x, -.88 + .1 * k, .15, math.radians(90 - side * 48)), "light")
+    elif motif == "sunburst":                                        # sun over the water
+        add(_arc(0, -.25, .42, 0, 180) + [(-.42, -.25)], "light")
+        for k in range(17):
+            a = math.pi * k / 16
+            far = 1.0 if k % 2 == 0 else .8
+            add([(.54 * math.cos(a), -.25 + .54 * math.sin(a)), (far * math.cos(a), -.25 + far * math.sin(a))])
+        for k in range(5):
+            half = 1.0 - .17 * k
+            add([(-half, -.25 - .14 * k), (half, -.25 - .14 * k)])
+    elif motif == "botanical_leaves":                                # three stems
+        for x, low, high, lean in ((-.5, -.95, .45, -.12), (0, -.95, .95, 0), (.5, -.95, .6, .12)):
+            add([(x, low), (x + lean, high)])
+            count = 6 if x == 0 else 4
+            for k in range(count):
+                t = .22 + .68 * k / count
+                px, py = x + lean * t, low + (high - low) * t
+                for side in (-1, 1):
+                    add(_leaf(px, py, .34 - .03 * k, math.radians(90 - side * 50), .2), "light" if (k + (side > 0)) % 2 else "paper")
+            add(_leaf(x + lean, high - .04, .2, math.radians(90 - lean * 60), .22), "accent")
+    elif motif == "rings":                                           # rings in water, a stone
+        for n, r in enumerate((.95, .8, .65, .5, .35)):
+            add(_arc(0, 0, r, 0, 360), "light" if n % 2 else "paper")
+        add(_arc(0, 0, .16, 0, 360), "accent")
+    elif motif == "minimal_frame":                                   # a window with a view
+        add([(-.8, -.9), (.8, -.9), (.8, .9), (-.8, .9)], "paper")
+        add([(-.7, -.8), (.7, -.8), (.7, .8), (-.7, .8)], "light")
+        add(_arc(.25, .3, .2, 0, 360), "accent")
+        add([(-.7, -.8), (-.7, -.2), (-.35, .1), (-.05, -.2), (.2, 0), (.7, -.35), (.7, -.8)], "paper")
+        add([(-.7, -.8), (-.7, -.5), (-.2, -.3), (.3, -.55), (.7, -.45), (.7, -.8)], "light")
+        add([(0, -.8), (0, .8)])
+        add([(-.7, 0), (.7, 0)])
+        add([(-.92, -.9), (.92, -.9)])
+    elif motif == "hills":
+        add(_arc(.2, .35, .32, 0, 360), "accent")
+        for n, (base, swing, shift) in enumerate(((.05, .24, .4), (-.2, .2, 2.4), (-.45, .16, .9), (-.68, .1, 3.2))):
+            ridge = [(-1 + 2 * k / 40, base + swing * math.sin(shift + 3.1 * k / 40 + n)) for k in range(41)]
+            add([(-1, -.95), *ridge, (1, -.95)], "light" if n % 2 == 0 else "paper")
+        for x, y in ((-.55, .62), (-.35, .74)):
+            add([(x - .09, y + .05), (x, y), (x + .09, y + .05)])
+    elif motif == "moon":
+        outer = _arc(0, .12, .62, 50, 310)
+        inner = list(reversed(_arc(.24, .12, .5, 72, 288)))
+        add(outer + inner, "light")
+        for x, y, r in ((.5, .5, .06), (.72, .1, .045), (.42, -.18, .05), (.3, .2, .07), (-.8, .75, .05), (.85, .8, .04)):
+            add([(x, y + r * 1.6), (x + r * .35, y + r * .35), (x + r * 1.6, y), (x + r * .35, y - r * .35), (x, y - r * 1.6),
+                 (x - r * .35, y - r * .35), (x - r * 1.6, y), (x - r * .35, y + r * .35)], "accent")
+        for k in range(3):
+            add([(-.7 + .15 * k, -.72 - .1 * k), (.7 - .15 * k, -.72 - .1 * k)])
+    else:
+        add([(-.8, 0), (.8, 0)])
+    return shapes
+
+
+# The five functions below drew the first pictures. The packs use motif_shapes; these stay for their own tests.
 def draw_arch_motif(draw: Any, bbox: Tuple[int, int, int, int], stroke_color: str, fill_color: Optional[str] = None, stroke_width: int = 6):
     """Draw a classic architectural / boho arch motif."""
     x0, y0, x1, y1 = bbox
@@ -486,55 +573,22 @@ def render_art_design(
     # Middle: Prominent typographic quote (approx 35-40% height)
     # Bottom: Elegant sub-phrase + gallery credit / edition line
     motif_center_x = w // 2
-    motif_area_h = int(safe_h * 0.38)
+    motif_area_h = int(safe_h * 0.50)
     motif_y_center = margin_y + motif_area_h // 2
 
-    # Draw motif based on choice
+    # The motif, the same shapes as in the PDF
     line_w = max(3, int(5 * scale))
-    if motif == "arch":
-        arch_w = int(min(safe_w * 0.45, motif_area_h * 0.8))
-        arch_h = int(arch_w * 1.3)
-        ax0 = motif_center_x - arch_w // 2
-        ay0 = motif_y_center - arch_h // 2
-        draw_arch_motif(draw, (ax0, ay0, ax0 + arch_w, ay0 + arch_h),
-                        stroke_color=accent_color,
-                        fill_color=light_accent,
-                        stroke_width=line_w)
-    elif motif == "sunburst":
-        r = int(min(safe_w * 0.28, motif_area_h * 0.45))
-        draw_sunburst_motif(draw, (motif_center_x, motif_y_center + r // 3),
-                            radius=r,
-                            color=accent_color,
-                            stroke_width=line_w)
-    elif motif == "botanical_leaves":
-        stem_h = int(motif_area_h * 0.85)
-        draw_botanical_stem(draw, (motif_center_x, motif_y_center),
-                            height=stem_h,
-                            color=accent_color,
-                            stroke_width=line_w)
-    elif motif == "rings":
-        max_r = int(min(safe_w * 0.25, motif_area_h * 0.42))
-        draw_concentric_rings(draw, (motif_center_x, motif_y_center),
-                              max_radius=max_r,
-                              color=accent_color,
-                              stroke_width=line_w)
-    elif motif == "minimal_frame":
-        box_w = int(min(safe_w * 0.55, motif_area_h * 0.9))
-        box_h = int(box_w * 0.75)
-        bx0 = motif_center_x - box_w // 2
-        by0 = motif_y_center - box_h // 2
-        draw_minimal_frame(draw, (bx0, by0, bx0 + box_w, by0 + box_h),
-                           stroke_color=accent_color,
-                           stroke_width=line_w)
-    else:
-        # Default decorative rule
-        rule_w = int(safe_w * 0.4)
-        draw.line([(motif_center_x - rule_w // 2, motif_y_center),
-                   (motif_center_x + rule_w // 2, motif_y_center)],
-                  fill=accent_color, width=line_w)
+    unit = min(motif_area_h / 2, safe_w / 2)
+    paint = {"accent": accent_color, "light": light_accent, "paper": bg_color}
+    for points, fill, line in motif_shapes(motif):
+        spots = [(motif_center_x + x * unit, motif_y_center - y * unit) for x, y in points]
+        if fill:
+            draw.polygon(spots, fill=paint[fill])
+        if line:
+            draw.line(spots + (spots[:2] if fill else []), fill=paint[line], width=line_w, joint="curve")
 
     # Elegant divider line under motif
-    divider_y = margin_y + motif_area_h + int(20 * scale)
+    divider_y = margin_y + motif_area_h + int(80 * scale)
     div_len = int(safe_w * 0.15)
     draw.line([(motif_center_x - div_len // 2, divider_y),
                (motif_center_x + div_len // 2, divider_y)],
@@ -542,8 +596,8 @@ def render_art_design(
 
     # Main Quote Area
     quote_top = divider_y + int(40 * scale)
-    quote_avail_h = int(safe_h * 0.38)
-    target_font_size = int(140 * scale)
+    quote_avail_h = int(safe_h * 0.34)
+    target_font_size = int(190 * scale)
     min_font_size = max(28, int(42 * scale))
 
     lines, quote_font, font_size, line_height = fit_quote_typography(
@@ -569,7 +623,7 @@ def render_art_design(
     sub_top = quote_start_y + total_quote_h + int(35 * scale)
     sub_max_w = int(safe_w * 0.85)
     sub_avail_h = int(safe_h * 0.12)
-    sub_font_size = max(20, int(38 * scale))
+    sub_font_size = max(20, int(52 * scale))
 
     if subtitle:
         sub_lines, sub_font, _, sub_line_h = fit_quote_typography(
@@ -586,26 +640,6 @@ def render_art_design(
             sx = (w - sw) // 2
             sy = sub_top + j * sub_line_h
             draw.text((sx, sy), sline, fill=secondary_color, font=sub_font)
-
-    # Subtle bottom edition / print mark (clean and minimalist)
-    edition_text = f"ART PRINT NO. {design_index:02d} / {total_designs:02d}  ·  CHILLI GAVVA ART COLLECTION"
-    edition_font = get_font("regular", max(16, int(22 * scale)))
-    ew, eh = measure_text(edition_text, edition_font)
-    ex = (w - ew) // 2
-    ey = h - margin_y - eh - int(10 * scale)
-    draw.text((ex, ey), edition_text, fill=secondary_color, font=edition_font)
-
-    # Subtle outer bleed margin guide / elegant corner crop ticks
-    tick_len = int(24 * scale)
-    tick_color = light_accent
-    draw.line([(margin_x, margin_y), (margin_x + tick_len, margin_y)], fill=tick_color, width=2)
-    draw.line([(margin_x, margin_y), (margin_x, margin_y + tick_len)], fill=tick_color, width=2)
-    draw.line([(w - margin_x, margin_y), (w - margin_x - tick_len, margin_y)], fill=tick_color, width=2)
-    draw.line([(w - margin_x, margin_y), (w - margin_x, margin_y + tick_len)], fill=tick_color, width=2)
-    draw.line([(margin_x, h - margin_y), (margin_x + tick_len, h - margin_y)], fill=tick_color, width=2)
-    draw.line([(margin_x, h - margin_y), (margin_x, h - margin_y - tick_len)], fill=tick_color, width=2)
-    draw.line([(w - margin_x, h - margin_y), (w - margin_x - tick_len, h - margin_y)], fill=tick_color, width=2)
-    draw.line([(w - margin_x, h - margin_y), (w - margin_x, h - margin_y - tick_len)], fill=tick_color, width=2)
 
     return img
 
@@ -663,14 +697,15 @@ def generate_printing_guide(
         f"",
         f"  A. AT HOME:",
         f"     - Use the combined PDF or individual A4 / 8x10 PNG files.",
+        f"     - For a frame take a PNG file: nothing but the picture is on it. The PDF has a",
+        f"       tiny page number in the lower margin, which a mat or frame covers.",
         f"     - Open in your printer software or PDF reader.",
         f"     - Set printer quality to 'Best' or 'High Quality Photo'.",
         f"     - Ensure scale is set to '100%' or 'Actual Size' (do NOT select 'Fit to Page'",
         f"       unless trimming with custom borders).",
         f"",
         f"  B. LOCAL PRINT SHOP OR ONLINE LAB:",
-        f"     - Transfer files via USB or online upload to your local print shop",
-        f"       (such as Walgreens, FedEx Office, Staples, Officeworks, Boots, or photo labs).",
+        f"     - Transfer files via USB or online upload to a print shop or photo lab.",
         f"     - Select your desired size (e.g., 8x10 in, 11x14 in, 16x20 in, A4, or A3).",
         f"     - Request heavyweight matte photo paper or archival cardstock.",
         f"",
@@ -695,7 +730,7 @@ def generate_printing_guide(
         f"    of these files in digital or physical form is strictly prohibited.",
         f"  * All artwork, typographic layouts, and designs are copyrighted.",
         f"",
-        f"Chilli Gavva Wall Art Studio · Thank you for supporting creative digital craft!",
+        f"Thank you, and enjoy your wall.",
         f"================================================================================",
     ]
     return "\n".join(guide_lines) + "\n"
@@ -769,62 +804,16 @@ def _pdf_poly(pdf: Any, points: List[Tuple[float, float]], fill: Optional[str], 
 
 
 def _pdf_motif(pdf: Any, motif: str, cx: float, cy: float, area_w: float, area_h: float,
-               accent: str, light: str, line_w: float) -> None:
-    if motif == "arch":
-        aw = min(area_w * 0.45, area_h * 0.62)
-        ah = aw * 1.3
-        x0, y0 = cx - aw / 2, cy - ah / 2
-        r = aw / 2
-        pts = [(x0, y0), (x0 + aw, y0), (x0 + aw, y0 + ah - r)]
-        pts += [(cx + r * math.cos(math.pi * k / 24), y0 + ah - r + r * math.sin(math.pi * k / 24)) for k in range(1, 24)]
-        pts += [(x0, y0 + ah - r)]
-        _pdf_poly(pdf, pts, light, accent, line_w)
-    elif motif == "sunburst":
-        r = min(area_w * 0.28, area_h * 0.45)
-        base = cy - r * 0.35
-        sun = [(cx + r * 0.32 * math.cos(math.pi * k / 24), base + r * 0.32 * math.sin(math.pi * k / 24))
-               for k in range(25)]
-        _pdf_poly(pdf, sun, light, accent, line_w)              # half sun on the horizon
-        for k in range(13):
-            angle = math.pi * k / 12
-            pdf.line(cx + r * 0.45 * math.cos(angle), base + r * 0.45 * math.sin(angle),
-                     cx + r * math.cos(angle), base + r * math.sin(angle), color=accent, width=line_w)
-        pdf.line(cx - r * 1.1, base, cx + r * 1.1, base, color=accent, width=line_w)
-    elif motif == "minimal_frame":
-        bw = min(area_w * 0.55, area_h * 0.9)
-        bh = bw * 0.75
-        x0, y0 = cx - bw / 2, cy - bh / 2
-        pdf.rect(x0, y0, bw, bh, color=accent, width=line_w)
-        tick = bw * 0.12
-        for (px, py, dx, dy) in ((x0, y0, 1, 1), (x0 + bw, y0, -1, 1), (x0, y0 + bh, 1, -1), (x0 + bw, y0 + bh, -1, -1)):
-            pdf.line(px - dx * 6, py, px + dx * tick, py, color=accent, width=line_w * 2)
-            pdf.line(px, py - dy * 6, px, py + dy * tick, color=accent, width=line_w * 2)
-        pdf.fill(x0 + bw * 0.3, y0 + bh * 0.3, bw * 0.4, bh * 0.4, light)
-    elif motif == "botanical_leaves":
-        stem_h = area_h * 0.85
-        bottom, top = cy - stem_h / 2, cy + stem_h / 2
-        pdf.line(cx, bottom, cx, top, color=accent, width=line_w)
-        for k in range(6):
-            ly = bottom + stem_h * (0.18 + 0.13 * k)
-            side = -1 if k % 2 == 0 else 1
-            length = stem_h * (0.26 - 0.02 * k)
-            angle = math.radians(35) * side
-            leaf = []
-            for t in range(24):
-                a = 2 * math.pi * t / 24
-                lx, ly2 = (length / 2) * (1 + math.cos(a)), (length * 0.18) * math.sin(a)
-                rx = lx * math.cos(angle) * side - ly2 * math.sin(angle)
-                ry = lx * math.sin(abs(angle)) + ly2 * math.cos(angle)
-                leaf.append((cx + rx, ly + ry))
-            _pdf_poly(pdf, leaf, light, accent, line_w * 0.8)
-        pdf.circle(cx, top, line_w * 2.2, fill=accent)
-    elif motif == "rings":
-        max_r = min(area_w * 0.25, area_h * 0.42)
-        for frac in (0.35, 0.65, 1.0):
-            pdf.circle(cx, cy, max_r * frac, stroke=accent, width=line_w)
-        pdf.circle(cx, cy, max_r * 0.12, fill=accent)
-    else:
-        pdf.line(cx - area_w * 0.2, cy, cx + area_w * 0.2, cy, color=accent, width=line_w)
+               accent: str, light: str, paper: str, line_w: float) -> None:
+    unit = min(area_w, area_h) / 2
+    paint = {"accent": accent, "light": light, "paper": paper}
+    for points, fill, line in motif_shapes(motif):
+        spots = [(cx + x * unit, cy + y * unit) for x, y in points]
+        if fill:
+            _pdf_poly(pdf, spots, paint[fill], paint.get(line), line_w)
+        else:
+            for (x0, y0), (x1, y1) in zip(spots, spots[1:]):
+                pdf.line(x0, y0, x1, y1, color=paint[line], width=line_w)
 
 
 def render_art_pdf_page(pdf: Any, design_info: Dict[str, str], palette: Dict[str, str],
@@ -842,15 +831,15 @@ def render_art_pdf_page(pdf: Any, design_info: Dict[str, str], palette: Dict[str
 
     pdf.fill(0, 0, w, h, bg)                                    # full bleed
     top = h - margin_y
-    motif_h = safe_h * 0.38
+    motif_h = safe_h * 0.50
     _pdf_motif(pdf, design_info.get("motif", "arch"), w / 2, top - motif_h / 2, safe_w, motif_h,
-               accent, light, line_w)
-    divider_y = top - motif_h - 8
+               accent, light, bg, line_w)
+    divider_y = top - motif_h - 20
     pdf.line(w / 2 - safe_w * 0.075, divider_y, w / 2 + safe_w * 0.075, divider_y, color=accent, width=1.2)
 
     quote = design_info.get("quote", "BREATHE IN PEACE").upper()
     quote_top = divider_y - 20
-    quote_h = safe_h * 0.36
+    quote_h = safe_h * 0.32
     lines, size, line_h = _pdf_fit(quote, safe_w, quote_h, 46, 18, True, 5)
     block = len(lines) * line_h
     y = quote_top - max(0.0, (quote_h - block) / 2) - size
@@ -865,21 +854,16 @@ def render_art_pdf_page(pdf: Any, design_info: Dict[str, str], palette: Dict[str
         for line in sub_lines:
             pdf.text_center(w / 2, y, line, sub_size, color=secondary)
             y -= sub_h
+    # The print check wants a number on every sheet. It stands alone in the margin; the picture files have none.
+    pdf.text_center(w / 2, 38, f"Page {design_index} of {total_designs}", 8, color=ensure_contrast(accent, bg, 4.6))
 
-    edition = f"ART PRINT NO. {design_index:02d} / {total_designs:02d}  ·  CHILLI GAVVA ART COLLECTION"
-    pdf.text_center(w / 2, margin_y + 6, edition, 8, color=secondary, spacing=0.6)
-    tick = 10
-    for x, y0, dx, dy in ((margin_x, margin_y, 1, 1), (w - margin_x, margin_y, -1, 1),
-                          (margin_x, h - margin_y, 1, -1), (w - margin_x, h - margin_y, -1, -1)):
-        pdf.line(x, y0, x + dx * tick, y0, color=light, width=0.8)
-        pdf.line(x, y0, x, y0 + dy * tick, color=light, width=0.8)
 
 
 def build_vector_pdf(path: Path, size: str, designs: List[Dict[str, str]], palette: Dict[str, str],
                      title: str) -> int:
     """The print-ready PDF of the whole set, one full-bleed design per page. Returns the page count."""
     import pdf_design
-    pdf = pdf_design.Pdf(size)
+    pdf = pdf_design.Pdf(size, footer="")                # V1-H-1: no shop name and no licence line on a picture for the wall
     pdf.auto_notes = False                               # a picture for the wall has no writing lines
     for index, design in enumerate(designs, 1):
         pdf.new_page()
@@ -946,10 +930,16 @@ def normalize_spec(spec: Dict[str, Any]) -> Tuple[str, List[Dict[str, str]], Dic
         desired_count = max(3, min(6, len(designs)))
 
     while len(designs) < desired_count:
-        idx = len(designs)
-        designs.append(dict(theme_quotes[idx % len(theme_quotes)]))
+        fresh = [q for quotes in [theme_quotes, *THEME_PRESETS.values()] for q in quotes
+                 if q["quote"].upper() not in {d["quote"].upper() for d in designs}]
+        designs.append(dict(fresh[0]))
 
     designs = designs[:desired_count]
+    seen = set()
+    for design in designs:                               # V1-H-1: six prints, six different pictures
+        if design.get("motif") in seen:
+            design["motif"] = next((m for m in MOTIFS if m not in seen), design["motif"])
+        seen.add(design.get("motif"))
     return title, designs, palette, palette_key
 
 
@@ -974,6 +964,8 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> Dict[str, Any]:
 
     out_path = Path(out_dir).resolve()
 
+    if str(spec.get("kind") or "").lower() == FORMAT and not spec.get("count"):
+        spec = dict(spec, count=6)                       # V1-G-1: a pack has six designs; three felt thin
     title, designs, palette, palette_key = normalize_spec(spec)
     total_designs = len(designs)
 

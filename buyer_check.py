@@ -37,6 +37,7 @@ TITLES={
 'small_business_log':'Entrepreneurs Small Business Log Organizing Records',
 'study_planner':'Students Study Planner For Organizing Weekly Tasks',
 'teacher_planner':'Teachers Lesson Planner For Organizing Classroom Records',
+'offline_app':'Families Offline Budget App Organizing Bills',
 'wall_art':'Decorators Printable Artwork For Coordinating Home Displays',
 }
 # The rule is at most six words; remove filler without losing who + what.

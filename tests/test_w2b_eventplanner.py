@@ -155,8 +155,8 @@ class TestSpecNormalization(unittest.TestCase):
 
     def test_19_normalize_venue_and_hosts_defaults(self):
         norm = builder_eventplanner.normalize_event_spec({})
-        self.assertIn("VENUE", norm["venue"])
-        self.assertIn("HOST", norm["hosts"])
+        self.assertRegex(norm["venue"], r"^_+$")          # an empty line to write on, no placeholder words
+        self.assertRegex(norm["hosts"], r"^_+$")
 
 
 class TestCountdownCalculations(unittest.TestCase):

@@ -406,6 +406,7 @@ def build_deck_pdf(path: Path, size: str, title: str, topic: str, cards_per_page
     sheets = _sheets(cards, cols * rows)
     pdf = pdf_design.Pdf(size, footer=f"{title} · print double-sided, flip on the long edge",
                          style=theme_style(spec))
+    pdf.style = dict(pdf.style, page=None) if pdf.style else None      # white paper costs no ink
     pdf.new_page()
     _deck_how_to_page(pdf, title, topic, cards, cards_per_page, len(sheets))
     left = PDF_LEFT
@@ -427,7 +428,9 @@ def build_deck_pdf(path: Path, size: str, title: str, topic: str, cards_per_page
                     _pdf_card_front(pdf, card, x, y_top, cw, ch, len(cards))
                 else:
                     _pdf_card_back(pdf, card, x, y_top, cw, ch, len(cards))
-    pdf.save(str(path), title=title)
+    import planner_kinds
+    outlines, links = planner_kinds.extend(pdf, title, "flashcards", theme_style(spec))
+    pdf.save(str(path), title=title, outlines=outlines, page_links=links)
     return len(pdf.pages)
 
 

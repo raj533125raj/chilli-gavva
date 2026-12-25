@@ -17,7 +17,7 @@ import re
 import unicodedata
 import pdf_fonts
 
-PAGE_SIZES = {"A4": (595.28, 841.89), "Letter": (612.0, 792.0)}
+PAGE_SIZES = {"A4": (595.28, 841.89), "Letter": (612.0, 792.0), "A5": (419.53, 595.28), "HalfLetter": (396.0, 612.0)}
 MARGIN = 42
 BOTTOM = 60            # content never goes below this line; the footer lives under it
 FOOTER_Y = 38

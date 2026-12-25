@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-16 (CC-BIG-12, branch robot-cc28).
 
+COWORK-V1 (year planners and offline apps; summary: docs/COWORK-V1-SUMMARY.md, branch robot-v1): planner_2027.py builds dated planners
+(27 editions in planner_2027_editions + _more/_life/_skills/_groups, drawings in planner_drawn.py, page writer pdf_book.py; school year and
+undated versions). planner_2027_shop.py = draft, listing, pictures and one Draft a day (`/yearplanners on`, default OFF, tg_planners.py).
+Offline apps: app_kit/app_specs/app_shop (13, `/apps on`, default OFF, tg_apps.py). Daily part: app_desk.run. Free site pages: app_pages.py
+(/apps/) and planner_free.py (/free-planners/), online after docs/V1-HANDOFF-apps.patch. pdf_fonts.slim keeps only printable letters.
+
 CC-BIG-12 (truth gate fixed, faster tests, /todo top 5; summary: docs/CC-BIG-12-SUMMARY.md): tools/truth_gate_audit.py
 (real-like AI packs 12/12, formats 27/27 through truth + kit). Test speed: per-process content-hash caches (truth_check
 PDF pages / image texts, mockups text widths) + commit before notify; full suite 1270 s, 4 jobs (docs/TEST-SPEED.md).

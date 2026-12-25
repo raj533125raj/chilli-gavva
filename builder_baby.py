@@ -507,9 +507,10 @@ def _important_contacts_page(pdf: Any, norm: Dict[str, Any]) -> None:
             break
 
 
-def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
+def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]):
     size = PAPER_SIZES[paper]
     pdf = pdf_design.Pdf(size, footer=f"{norm['title']} · Printable routine tracker", style=_STYLE["name"])
+    pdf.style = dict(pdf.style, page=None)               # white paper: a tinted page only costs the buyer ink
     pdf.new_page(); _title_page(pdf, norm)
     for day in range(1, DAILY_LOG_PAGES + 1):
         pdf.new_page(); _daily_log_page(pdf, norm, day)
@@ -520,16 +521,20 @@ def _build_pdf(path: Path, paper: str, norm: Dict[str, Any]) -> None:
     pdf.new_page(); _doctor_notes_page(pdf, norm)
     pdf.new_page(); _vaccine_date_table_page(pdf, norm)
     pdf.new_page(); _important_contacts_page(pdf, norm)
-    pdf.save(str(path), title=norm["title"])
+    import planner_kinds
+    return planner_kinds.finish(pdf, path, norm["title"], FORMAT, _STYLE["name"], base=norm.get("file_base", "")), len(pdf.pages)
 
 
-def _readme(norm: Dict[str, Any]) -> str:
+def _readme(norm: Dict[str, Any], page_count: int = 0) -> str:
     return "\n".join([
         f"{norm['title']}",
         "=" * 52,
         "",
         "WHAT IS INSIDE",
         "- A4 PDF and US Letter PDF",
+        "- The same pages again as ink-saving files without coloured areas",
+        "- A guide page and a filled example",
+        "- More pages: night sheet, notes for the sitter, clothes by size, firsts and month by month",
         f"- {DAILY_LOG_PAGES} daily log pages (feeding, sleep, diapers, notes)",
         "- 5 weekly summary pages",
         "- 2 milestones and memories pages",
@@ -545,7 +550,7 @@ def _readme(norm: Dict[str, Any]) -> str:
         "4. Use the date table for tracking only and follow your care team for guidance.",
         "",
         "PAGE COUNT",
-        f"- {1 + DAILY_LOG_PAGES + 5 + 5} pages per PDF (A4 and US Letter included)",
+        f"- {page_count} pages in each PDF (A4 and US Letter)",
         "",
         "LICENSE",
         "Personal use only. Do not resell or redistribute the files.",
@@ -572,6 +577,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     if not HAS_PILLOW:
         raise RuntimeError("Pillow is required for the baby tracker builder")
     norm = normalize_spec(spec)
+    norm["file_base"] = str(spec.get("short_name") or "")
     _use_theme(spec)
     out_path = Path(out_dir).resolve()
     temp_dir = Path(tempfile.mkdtemp(prefix="baby_build_"))
@@ -579,8 +585,8 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
     try:
         for paper in PAPER_SIZES:
             name = f"baby_tracker_{paper}.pdf"
-            _build_pdf(temp_dir / name, paper, norm)
-            names.append(name)
+            files, page_count = _build_pdf(temp_dir / name, paper, norm)
+            names.extend(files)
         cover_name = "cover.png"
         _cover_image(temp_dir / cover_name, norm, preview=0)
         names.append(cover_name)
@@ -589,7 +595,7 @@ def build(spec: Dict[str, Any], out_dir: Union[str, Path]) -> List[str]:
             _cover_image(temp_dir / name, norm, preview=index)
             names.append(name)
         names.extend(["README.txt", "LICENSE.txt"])
-        _write_text(temp_dir / "README.txt", _readme(norm))
+        _write_text(temp_dir / "README.txt", _readme(norm, page_count))
         _write_text(temp_dir / "LICENSE.txt", _license(norm))
         page_count = 1 + DAILY_LOG_PAGES + 5 + 5
         manifest = {
