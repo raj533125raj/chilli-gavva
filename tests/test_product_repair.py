@@ -15,7 +15,6 @@ import os
 import shutil
 import tempfile
 import unittest
-import zipfile
 from unittest.mock import patch
 
 import pdf_design
@@ -42,12 +41,10 @@ class TestProductRepair(unittest.TestCase):
         os.makedirs(folder, exist_ok=True)
 
         xlsx_path = os.path.join(folder, "fake-budget.xlsx")
-        with zipfile.ZipFile(xlsx_path, "w") as z:
-            z.writestr(
-                "xl/workbook.xml",
-                '<workbook><sheets><sheet name="Monthly Budget"/><sheet name="Expense Log"/></sheets></workbook>',
-            )
-            z.writestr("xl/worksheets/sheet1.xml", "<worksheet></worksheet>")
+        book = product_builder.Workbook()     # a real small file: the listing pictures are drawn from it
+        for tab in ("Monthly Budget", "Expense Log"):
+            book.add_sheet(tab)
+        book.save(xlsx_path)
 
         # Listing makes claims not supported by the files (e.g. dashboard, charts)
         with open(os.path.join(folder, "listing.md"), "w", encoding="utf-8") as f:

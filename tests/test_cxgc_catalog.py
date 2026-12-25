@@ -32,13 +32,17 @@ class Catalog(ReadyPacksFixture):
         self.assertIn(selltest_site.base_url(self.db) + '/listed-51/', urls)
         self.assertFalse(any('-52/' in url for url in urls))   # pack 52 (T4: not the page 52-week-savings-chart)
         self.assertIn('sitemap.xml', (site / 'robots.txt').read_text())
+        free_files = {p.read_bytes() for end in ('xlsx', 'docx')
+                      for p in (Path(__file__).resolve().parents[1] / 'site_assets').rglob('*.' + end)}
         for path in site.rglob('*'):
             if path.is_file():
-                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json', '.zip'))   # T4: free tools and printables
+                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json', '.zip', '.xlsx', '.docx'))   # T4: free tools and printables
+                if path.suffix in ('.xlsx', '.docx'):     # V2: only the public free files, byte for byte, never a product
+                    self.assertIn(path.read_bytes(), free_files)
                 if path.suffix == '.zip':      # U3: only the free January kit, never a product
                     self.assertEqual(path.parent.name, 'january-kit')
                 self.assertNotIn(path.name, ('product.zip', 'agent_data.db', 'products.version'))
-                if path.suffix not in ('.png', '.jpg', '.pdf', '.zip'):
+                if path.suffix not in ('.png', '.jpg', '.pdf', '.zip', '.xlsx', '.docx'):
                     text = path.read_text()
                     selltest_site.public_check(text)
                     self.assertNotIn(str(self.products), text)
