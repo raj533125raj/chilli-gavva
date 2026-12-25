@@ -19,6 +19,10 @@ Doubles that were taken out: the selling day with the timeout is not played a se
 the two short robot days run at the same time (cce_robot_day); nine repeated rebuilds of the same two recipes are copied, three stay real (x25_live_rebuild);
 `/sell` is asked once per pack instead of once per check (och_niche_sweep).
 
+Why it does not get faster this way any more: 545 packs are still built, 294 different recipes. The 251 repeats are nearly all the same recipe drawn in
+another way on purpose (without pictures, with a changed clock, with a replaced checker) or tests of the builder itself. Sharing those would give a test the
+wrong pack. Read in 12 files, one safe place was left. What is left to win is in the builder: the patches.
+
 | Changed test file | Before (s) | Now (s) | With patches (s) | Check lines before | after |
 |---|---|---|---|---|---|
 | cxw_product_integration | 414 | 264 | 199 | 17 | 17 |
