@@ -170,7 +170,14 @@ def flower(t):
             'Daily homes: still to come': sum(max(0, o) for o in owes), 'Counter sales this month': month(t('Day Book'), 'Date', lambda r: r['Cash Sales'] + r['UPI Sales']), 'Bought this month': month(t('Buying'), 'Date', lambda r: r['Quantity'] * r['Rate'])}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving, 'flower': flower}
+def travel(t):
+    live = [r for r in t('Bookings') if r['Status'] != 'Cancelled']
+    return {'Travel in the next 3 days': sum(0 <= (r['Travel On'] - DAY).days <= 3 and r['Status'] != 'Travelled' for r in live), 'Customers still pay': total(live, lambda r: r['Cost'] + r['Service Charge'] - (r.get('Paid') or 0)),
+            'You still pay suppliers': total([r for r in live if r['Status'] != 'Asked'], 'Cost') - total(t('Paid To Suppliers'), 'Amount'), 'Service charge this month': month(live, 'Date', 'Service Charge'),
+            'Refunds still to give': total(t('Refunds'), lambda r: r['Refund Expected'] - (r.get('Given To Customer') or 0)), 'Bookings this month': sum((r['Date'].year, r['Date'].month) == (DAY.year, DAY.month) for r in t('Bookings'))}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving, 'flower': flower, 'travel': travel}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
