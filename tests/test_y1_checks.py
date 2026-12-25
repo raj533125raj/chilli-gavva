@@ -49,11 +49,11 @@ class Checks(Base):
         return {row['id']: row['ok'] for row in watch.gates(self.db, DAY + dt.timedelta(days=days))}
 
     def test_a_normal_month(self):
-        self.assertEqual(self.run_at(), ['git', 'newest', 'drill', 'sizes'])
+        self.assertEqual(self.run_at(), ['git', 'newest', 'drill', 'small', 'sizes'])
         self.assertEqual(self.gates(), {'M2': True, 'M4': True})
         self.assertEqual(self.run_at(0.1), ['git'])                              # everything else once a day or once a month
-        self.assertEqual(self.run_at(1), ['git', 'newest', 'sizes'])
-        self.assertEqual(self.run_at(29), ['git', 'newest', 'drill', 'sizes'])
+        self.assertEqual(self.run_at(1), ['git', 'newest', 'small', 'sizes'])
+        self.assertEqual(self.run_at(29), ['git', 'newest', 'drill', 'small', 'sizes'])
         self.assertEqual(watch.evening_line(self.db, DAY + dt.timedelta(days=29)), '')
 
     def test_growth_counts_only_what_is_new(self):
@@ -82,7 +82,7 @@ class Checks(Base):
         self.assertEqual(self.gates(1), {'M2': True, 'M4': True})
 
     def test_without_key_or_repository_nothing_is_claimed(self):
-        self.assertEqual(self.run_at(environ={}), ['git', 'sizes'])
+        self.assertEqual(self.run_at(environ={}), ['git', 'small', 'sizes'])
         self.assertEqual(self.gates(), {})
         self.assertEqual(watch.run(self.db, DAY, root=self.side, environ=ENV), [])
 
@@ -104,7 +104,7 @@ class Checks(Base):
 
     def test_one_broken_part_stops_no_other(self):
         with mock.patch.object(watch, 'newest_opens', side_effect=OSError), mock.patch('builtins.print') as said:
-            self.assertEqual(self.run_at(), ['git', 'drill', 'sizes'])
+            self.assertEqual(self.run_at(), ['git', 'drill', 'small', 'sizes'])
         self.assertIn('newest skipped', said.call_args_list[0].args[0])
 
 

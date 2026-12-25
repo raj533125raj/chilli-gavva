@@ -18,7 +18,7 @@ COMMANDS = [
     {
         "cmd": "/dbcare",
         "words": ["dbcare", "db care", "database health", "db health", "db check"],
-        "help_en": "Show DB health, old rows plan, size, schema version and index advice. Buttons: Clean now / Check copy. /dbcare chat on = weekly encrypted copy in this chat.",
+        "help_en": "Show DB health, old rows plan, size, schema version and index advice. Buttons: Clean now / Check copy. /dbcare chat on = weekly encrypted copy in this chat, /dbcare small on = keep the database small.",
         "help_te": "DB health, clean plan, size, schema version mariyu index advice chupisthundi. Buttons: Clean now / Check copy.",
     },
 ]
@@ -44,7 +44,7 @@ def _matches(value: str, phrases) -> bool:
 
 
 def parse_action(text: str) -> Optional[str]:
-    """Return 'report', 'clean', 'copy' or 'chat [on|off]' when the text belongs to this plugin."""
+    """Return 'report', 'clean', 'copy', 'chat [on|off]' or 'small [on|off]' when the text belongs to this plugin."""
     value = _normalise(text)
     if not value:
         return None
@@ -55,7 +55,7 @@ def parse_action(text: str) -> Optional[str]:
     match = _CMD_RE.match((text or "").strip())
     if match:
         arg = _normalise(match.group(1) or "")
-        if arg in ("chat", "chat on", "chat off"):
+        if arg in ("chat", "chat on", "chat off", "small", "small on", "small off"):
             return arg
         if _matches(arg, ("clean", "cleanup")):
             return "clean"
@@ -111,6 +111,12 @@ def handle(text: str, ctx: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
         if action.startswith("chat"):
             return {"text": _chat_copy(action, db_path)}
+
+        if action.startswith("small"):
+            import memory_small
+            if action != "small":
+                memory_small.switch(action == "small on", db_path)
+            return {"text": memory_small.words(memory_small.plan(db_path, ctx.get("now")), memory_small.is_on(db_path))}
 
         report = db_maintenance.build_report(db_path, now=ctx.get("now"))
         return {

@@ -245,6 +245,10 @@ def run(db_path=None, now=None, root=ROOT, client=None, environ=None):
     if environ.get('DB_KEY') and _due('back_from_nothing', 28, db_path, now) and _due('drill_tried', 1, db_path, now):
         record('drill_tried', True, '', db_path, now)
         parts.append(('drill', lambda: small_drill(root, client, db_path, now, environ)))
+    if _due('small', 1, db_path, now):
+        import memory_small
+        record('small', True, '', db_path, now)
+        parts.append(('small', lambda: memory_small.run(db_path, now)))
     if client and _due('outside_sizes', 1, db_path, now):
         record('outside_sizes', True, '', db_path, now)
         parts.append(('sizes', lambda: outside_sizes(client, db_path, now)))
