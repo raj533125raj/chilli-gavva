@@ -6,6 +6,7 @@ Never touches real files. On mismatch returns one owner line. Standard library o
 """
 from __future__ import annotations
 
+from contextlib import closing
 import datetime
 import json
 import os
@@ -55,7 +56,7 @@ def _set_state(conn, key, value):
 
 def _safe_count_tables(db_path: Path):
     uri = db_path.resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as conn:
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
         rows = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
         names = sorted(r[0] for r in rows)
         return len(names), names
@@ -65,7 +66,7 @@ def _safe_count_packs(db_path: Path, products_dir: Path):
     pack_count = 0
     table_counts = {}
     uri = db_path.resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as conn:
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
         for table in ("product_builds", "listed_packs", "approvals"):
             try:
                 n = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]

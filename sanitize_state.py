@@ -1,4 +1,5 @@
 """Repair stored text with the shared scrubber before the secret guard/encryption. No values logged."""
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -23,7 +24,7 @@ def sanitize_database(path):
     if not Path(path).exists():
         return 0
     changed = 0
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         tables = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
         for (table,) in tables:
             columns = [r[1] for r in conn.execute(f"PRAGMA table_info({_identifier(table)})")]
@@ -53,7 +54,7 @@ def sanitize_database(path):
                     changed += 1
     if changed:
         # Remove old secret-bearing text from SQLite's freed pages, too.
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn, conn:
             conn.execute("VACUUM")
     return changed
 

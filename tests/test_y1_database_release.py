@@ -26,8 +26,9 @@ class World(unittest.TestCase):
         self.api = API()
         self.client = store.GitHub('owner/repo', 'sample-token', self.api)
         self.archive, self.database, self.told, self.saves = self.root / store.ARCHIVE, self.root / store.DATABASE, [], 0
-        for words in (('init', '-q'), ('config', 'user.name', 'Test'), ('config', 'user.email', 'name@example.com')):
-            self.git(*words)
+        self.git('init', '-q')
+        with open(self.root / '.git/config', 'a') as config:
+            config.write('[user]\n\tname = Test\n\temail = name@example.com\n[gc]\n\tauto = 0\n[maintenance]\n\tauto = false\n')
 
     def git(self, *args):
         return subprocess.check_output(['git', *args], cwd=self.root, stderr=subprocess.DEVNULL).decode().strip()
@@ -38,12 +39,8 @@ class World(unittest.TestCase):
         self.database.write_bytes(b'database %d' % self.saves)
         pointer = store.prepare_save(self.root, self.client)
         in_git = store.save_database(self.root, self.client, lambda text: self.told.append(text) or True, mode or self.mode, now)
-        self.git('add', store.POINTER)
-        if pointer['dual']:
-            self.git('add', '-f', store.ARCHIVE + '.parts')
-        if in_git:
-            self.git('add', store.DATABASE)
-        else:
+        self.git('add', '-f', store.POINTER, *([store.ARCHIVE + '.parts'] if pointer['dual'] else []), *([store.DATABASE] if in_git else []))
+        if not in_git:
             self.git('rm', '-q', '--cached', '--ignore-unmatch', store.DATABASE)
         self.git('commit', '-qm', f'save {self.saves}')
         return in_git
