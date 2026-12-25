@@ -100,9 +100,22 @@ def _openssl(mode, src, dst, key, plaintext_type="database"):
             os.remove(tmp)
 
 
+def _squeeze(environ):
+    """DB_SQUEEZE=1, or the database goes to the release (state_store.DATABASE_MODE); every reader opens both forms."""
+    if environ.get("DB_SQUEEZE") == "1":
+        return True
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if not os.path.isfile(os.path.join(root, "state_store.py")):      # this script alone, copied by a migration helper
+        return False
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import state_store
+    return state_store.database_mode(environ) != "git"
+
+
 def encrypt(src=PLAIN, dst=ENCRYPTED, environ=None):
     key = require_key(environ)
-    if (os.environ if environ is None else environ).get("DB_SQUEEZE") != "1" or not os.path.exists(src):
+    if not _squeeze(os.environ if environ is None else environ) or not os.path.exists(src):
         _openssl("encrypt", src, dst, key)
         return
     # Every save stays in the git history for ever, so a smaller file counts about a hundred times a day.

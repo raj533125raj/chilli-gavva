@@ -39,7 +39,7 @@ def groups(root):
 def history(root):
     """[(day, saves that day, database bytes or None, packs bytes or None)], oldest day first."""
     days = {}
-    for line in git(root, 'log', '--format=%H %cs', '--', DATABASE).splitlines():
+    for line in git(root, 'log', '--format=%H %cs', '--', DATABASE, POINTER).splitlines():
         commit, day = line.split()
         days.setdefault(day, []).append(commit)
     # Most old sizes are not on this machine; any save of the day whose size is known will do (newest first).
@@ -49,10 +49,12 @@ def history(root):
     rows = []
     for day, commits in sorted(days.items()):
         try:
-            packs = json.loads(git(root, 'show', f'{commits[0]}:{POINTER}')).get('size')
+            paper = json.loads(git(root, 'show', f'{commits[0]}:{POINTER}'))
         except ValueError:
-            packs = None
-        rows.append((day, len(commits), next((sizes[commit] for commit in commits if commit in sizes), None), packs))
+            paper = {}
+        # A database in the release is named by the pointer; it weighs nothing in the history.
+        named = (paper.get('database') or {}).get('size')
+        rows.append((day, len(commits), next((sizes[commit] for commit in commits if commit in sizes), named), paper.get('size')))
     return rows
 
 

@@ -1,0 +1,25 @@
+diff --git a/tools/candidate_preflight.py b/tools/candidate_preflight.py
+index 00b65be2..76218798 100644
+--- a/tools/candidate_preflight.py
++++ b/tools/candidate_preflight.py
+@@ -20,7 +20,7 @@ def stage_state(repo, source, ref, client=None):
+     if repo == source: raise ValueError('State rehearsal must be isolated')
+     names = git(source, 'ls-tree', '-r', '--name-only', ref).splitlines()
+     names = [name for name in names if is_private_state(name)]
+-    if not {'agent_data.db.enc','products.version'} <= set(names):
++    if 'products.version' not in names:
+         raise ValueError('Main has no complete encrypted state')
+     for path in list(repo.iterdir()) + [repo/'web/data/status.json']:
+         if is_private_state(path.relative_to(repo)):
+@@ -41,6 +41,11 @@ def stage_state(repo, source, ref, client=None):
+     import state_store
+     from scripts import product_parts
+     pointer=state_store.validate(json.loads((repo/'products.version').read_text()))
++    if 'agent_data.db.enc' not in names:
++        # The database lives in the release (state_store.DATABASE_MODE). Put the same bytes into the disposable commit.
++        if not pointer.get('database'): raise ValueError('Main has no complete encrypted state')
++        (repo/'agent_data.db.enc').write_bytes(state_store.fetch_database(pointer['database'],client))
++        names.append('agent_data.db.enc')
+     if pointer.get('mode') != 'parts':
+         if not product_parts.join(str(repo/state_store.ARCHIVE),str(repo/product_parts.PARTS_DIR)):
+             if client is None: raise ValueError('Release snapshot read access is unavailable')

@@ -10,6 +10,8 @@ from unittest.mock import patch
 import state_store as store
 from scripts import product_parts
 
+store.PAUSE = 0     # the stand-in GitHub answers at once, nobody has to wait for it
+
 
 class API:
     def __init__(self):
