@@ -38,8 +38,8 @@ class Forward(unittest.TestCase):
         slugs = {row[0] for row in india_pages.PAGES.values()} | {india_pages.CALENDAR[0], india_pages.EXAM[0]}
         self.assertLessEqual({row[1] for row in forward.PEOPLE.values()}, slugs)
 
-    def test_eight_silent_films(self):
-        self.assertEqual(len(films.FILMS), 8)
+    def test_twenty_silent_films(self):
+        self.assertEqual(len(films.FILMS), 20)
         if not films.STORE.is_dir():
             self.skipTest('the films are made on a Mac and stay outside git')
         for name in films.FILMS:
