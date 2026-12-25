@@ -33,6 +33,10 @@ class Gate(unittest.TestCase):
         self.root = tmp.name
         self.db = os.path.join(tmp.name, "robot.db")
         self.packs = truth_packs.make_all(self.root)
+        # These packs are only names of tabs, made for the text gate; how deep a pack is has its own tests (test_y0_shop_door).
+        deep = mock.patch("stage_gate.deep_pack", return_value=(True, []))
+        deep.start()
+        self.addCleanup(deep.stop)
 
     def pack(self, aid, name=None, description=None, sample_parent=0):
         folder = self.packs[aid]

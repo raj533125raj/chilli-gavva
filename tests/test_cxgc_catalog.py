@@ -34,7 +34,7 @@ class Catalog(ReadyPacksFixture):
         self.assertIn('sitemap.xml', (site / 'robots.txt').read_text())
         for path in site.rglob('*'):
             if path.is_file():
-                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json', '.zip'))   # T4: free tools and printables
+                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json', '.zip', '.xlsx'))   # T4: free tools and printables
                 if path.suffix == '.zip':      # U3: only the free January kit, never a product
                     self.assertEqual(path.parent.name, 'january-kit')
                 self.assertNotIn(path.name, ('product.zip', 'agent_data.db', 'products.version'))

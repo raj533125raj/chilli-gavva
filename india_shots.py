@@ -44,7 +44,10 @@ def pages(folder, facts):
     if len(found) != 1:
         return []
     path = Path(folder) / found[0]
-    file = sheet_check.Book(path)
+    try:
+        file = sheet_check.Book(path)
+    except (KeyError, ValueError, OSError):      # not one of ours: the other picture makers decide about such a file
+        return []
     year = file.cells.get(('Settings', 'B4'), {}).get('value')
     book = book_of(list(file.sheets), year)
     if book is None:
