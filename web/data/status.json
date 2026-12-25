@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-25T19:57:26Z",
+ "generated_at": "2026-12-25T20:28:34Z",
  "llm": {
-  "calls_today": 18,
+  "calls_today": 27,
   "cap": 500
  },
  "agents": [
@@ -47,7 +47,7 @@
     "research"
    ],
    "state": "idle",
-   "tasks_done": 135
+   "tasks_done": 137
   },
   {
    "name": "Draft Worker",
@@ -58,7 +58,7 @@
     "rewrite"
    ],
    "state": "idle",
-   "tasks_done": 99
+   "tasks_done": 100
   },
   {
    "name": "QA Checker",
@@ -68,7 +68,7 @@
     "review"
    ],
    "state": "idle",
-   "tasks_done": 107
+   "tasks_done": 108
   },
   {
    "name": "Review Worker",
@@ -90,10 +90,92 @@
   }
  ],
  "task_counts": {
-  "done": 341,
-  "failed": 53
+  "done": 345,
+  "failed": 54,
+  "queued": 4
  },
  "recent_tasks": [
+  {
+   "id": 403,
+   "kind": "review",
+   "status": "done",
+   "agent": "QA Checker",
+   "attempts": 1,
+   "ts": "2026-12-25T20:25:20.448999",
+   "finished_ts": "2026-12-25T20:25:21.462041"
+  },
+  {
+   "id": 402,
+   "kind": "draft",
+   "status": "done",
+   "agent": "Draft Worker",
+   "attempts": 1,
+   "ts": "2026-12-25T20:25:16.811115",
+   "finished_ts": "2026-12-25T20:25:20.452870"
+  },
+  {
+   "id": 401,
+   "kind": "draft",
+   "status": "failed",
+   "agent": "Draft Worker",
+   "attempts": 1,
+   "ts": "2026-12-25T20:24:50.918684",
+   "finished_ts": "2026-12-25T20:25:14.589865"
+  },
+  {
+   "id": 400,
+   "kind": "research",
+   "status": "queued",
+   "agent": null,
+   "attempts": 0,
+   "ts": "2026-12-25T20:24:36.495738",
+   "finished_ts": null
+  },
+  {
+   "id": 399,
+   "kind": "research",
+   "status": "queued",
+   "agent": null,
+   "attempts": 0,
+   "ts": "2026-12-25T20:24:36.493166",
+   "finished_ts": null
+  },
+  {
+   "id": 398,
+   "kind": "research",
+   "status": "queued",
+   "agent": "Research Worker",
+   "attempts": 1,
+   "ts": "2026-12-25T20:24:36.490644",
+   "finished_ts": "2026-12-25T20:25:23.380248"
+  },
+  {
+   "id": 397,
+   "kind": "research",
+   "status": "queued",
+   "agent": "Research Worker",
+   "attempts": 1,
+   "ts": "2026-12-25T20:24:36.488145",
+   "finished_ts": "2026-12-25T20:25:22.382158"
+  },
+  {
+   "id": 396,
+   "kind": "research",
+   "status": "done",
+   "agent": "Research Worker",
+   "attempts": 1,
+   "ts": "2026-12-25T20:24:36.485471",
+   "finished_ts": "2026-12-25T20:25:16.815563"
+  },
+  {
+   "id": 395,
+   "kind": "research",
+   "status": "done",
+   "agent": "Research Worker",
+   "attempts": 1,
+   "ts": "2026-12-25T20:24:36.482673",
+   "finished_ts": "2026-12-25T20:24:50.923131"
+  },
   {
    "id": 394,
    "kind": "rewrite",
@@ -120,87 +202,6 @@
    "attempts": 1,
    "ts": "2026-12-24T20:13:04.188207",
    "finished_ts": "2026-12-24T20:13:13.712376"
-  },
-  {
-   "id": 391,
-   "kind": "draft",
-   "status": "failed",
-   "agent": "Draft Worker",
-   "attempts": 1,
-   "ts": "2026-12-24T20:12:40.397518",
-   "finished_ts": "2026-12-24T20:13:12.920768"
-  },
-  {
-   "id": 390,
-   "kind": "draft",
-   "status": "failed",
-   "agent": "Draft Worker",
-   "attempts": 1,
-   "ts": "2026-12-24T20:12:38.085004",
-   "finished_ts": "2026-12-24T20:13:09.404324"
-  },
-  {
-   "id": 389,
-   "kind": "draft",
-   "status": "done",
-   "agent": "Draft Worker",
-   "attempts": 1,
-   "ts": "2026-12-24T20:12:36.188330",
-   "finished_ts": "2026-12-24T20:13:04.192334"
-  },
-  {
-   "id": 388,
-   "kind": "research",
-   "status": "done",
-   "agent": "Research Worker",
-   "attempts": 1,
-   "ts": "2026-12-24T20:12:25.267398",
-   "finished_ts": "2026-12-24T20:12:40.402839"
-  },
-  {
-   "id": 387,
-   "kind": "research",
-   "status": "done",
-   "agent": "Research Worker",
-   "attempts": 1,
-   "ts": "2026-12-24T20:12:25.264907",
-   "finished_ts": "2026-12-24T20:12:38.089852"
-  },
-  {
-   "id": 386,
-   "kind": "research",
-   "status": "done",
-   "agent": "Research Worker",
-   "attempts": 1,
-   "ts": "2026-12-24T20:12:25.262504",
-   "finished_ts": "2026-12-24T20:12:36.192417"
-  },
-  {
-   "id": 385,
-   "kind": "draft",
-   "status": "failed",
-   "agent": "Draft Worker",
-   "attempts": 1,
-   "ts": "2026-12-23T20:12:45.796931",
-   "finished_ts": "2026-12-23T20:43:10.721297"
-  },
-  {
-   "id": 384,
-   "kind": "draft",
-   "status": "failed",
-   "agent": "Draft Worker",
-   "attempts": 2,
-   "ts": "2026-12-23T20:12:43.891340",
-   "finished_ts": "2026-12-23T20:42:47.422352"
-  },
-  {
-   "id": 383,
-   "kind": "draft",
-   "status": "failed",
-   "agent": "Draft Worker",
-   "attempts": 1,
-   "ts": "2026-12-23T20:12:41.759347",
-   "finished_ts": "2026-12-23T20:12:50.342465"
   }
  ],
  "pending_approvals": [
@@ -631,12 +632,6 @@
    "title": "Draft #264"
   },
   {
-   "id": 265,
-   "ts": "2026-12-24T20:13:04.183303",
-   "kind": "public_draft",
-   "title": "Draft #265"
-  },
-  {
    "id": 266,
    "ts": "2026-12-25T00:47:00.062281",
    "kind": "public_draft",
@@ -677,6 +672,12 @@
    "ts": "2026-12-25T18:39:40.706678",
    "kind": "channel_post",
    "title": "Draft #272"
+  },
+  {
+   "id": 273,
+   "ts": "2026-12-25T20:25:20.443680",
+   "kind": "public_draft",
+   "title": "Draft #273"
   }
  ],
  "worker": {
@@ -687,8 +688,8 @@
   {
    "from_agent": "Draft Worker",
    "to_agent": "Content Manager",
-   "item": "draft #265",
-   "at": "2026-12-24T20:13:04Z"
+   "item": "draft #273",
+   "at": "2026-12-25T20:25:20Z"
   }
  ],
  "marketing": {
@@ -794,7 +795,7 @@
    {
     "name": "QA Checker",
     "team": "Quality Assurance Department",
-    "activity": "off_duty"
+    "activity": "idle"
    },
    {
     "name": "Review Worker",
@@ -809,48 +810,56 @@
    {
     "name": "Research Worker",
     "team": "Research Department",
-    "activity": "off_duty"
+    "activity": "idle"
    }
   ],
-  "meetings": [],
+  "meetings": [
+   {
+    "draft_number": 273,
+    "agents": [
+     "Draft Worker",
+     "QA Checker"
+    ]
+   }
+  ],
   "letters": []
  },
- "robot_health": "Save 2026-12-25T19:29:09Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.361; messages today 0",
+ "robot_health": "Save 2026-12-25T19:58:59Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.398; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-25T19:57:26Z"
+   "checked_at": "2026-12-25T20:28:34Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
-   "reason": "Provider request failed",
-   "checked_at": "2026-12-25T19:57:26Z"
+   "reason": "Provider request timed out",
+   "checked_at": "2026-12-25T20:28:34Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-25T19:57:26Z"
+   "checked_at": "2026-12-25T20:28:34Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-25T19:57:26Z"
+   "checked_at": "2026-12-25T20:28:34Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-25T19:57:26Z"
+   "checked_at": "2026-12-25T20:28:34Z"
   }
  ],
  "minutes": {
@@ -1110,11 +1119,11 @@
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 294
+   "count": 296
   },
   {
    "reason": "Target audience unclear",
-   "count": 280
+   "count": 281
   },
   {
    "reason": "Risky or prohibited claim",
@@ -1122,15 +1131,15 @@
   },
   {
    "reason": "Unclear value over free template",
-   "count": 65
+   "count": 66
   }
  ],
  "report": {
-  "drafts_made": 7,
+  "drafts_made": 8,
   "drafts_waiting": 79,
   "drafts_approved": 0,
   "products_built": 1,
-  "errors": 0
+  "errors": 1
  },
  "workers": [
   {
@@ -1161,19 +1170,19 @@
    "name": "Research Worker",
    "state": "off",
    "last_action": "Idle",
-   "last_seen": "2026-12-24T20:12:40.402839"
+   "last_seen": "2026-12-25T20:25:23.380248"
   },
   {
    "name": "Draft Worker",
    "state": "off",
    "last_action": "Idle",
-   "last_seen": "2026-12-24T23:43:07.238852"
+   "last_seen": "2026-12-25T20:25:20.452870"
   },
   {
    "name": "QA Checker",
    "state": "off",
    "last_action": "Idle",
-   "last_seen": "2026-12-24T23:42:46.581475"
+   "last_seen": "2026-12-25T20:25:21.462041"
   },
   {
    "name": "Review Worker",
@@ -1195,15 +1204,15 @@
   },
   "research": {
    "plan": 4,
-   "done": 0
+   "done": 2
   },
   "drafts": {
    "plan": 3,
-   "done": 0
+   "done": 1
   },
   "review": {
    "plan": 3,
-   "done": 0
+   "done": 1
   },
   "product_builds": {
    "plan": 2,
@@ -1238,68 +1247,86 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 18,
+   "calls_used_today": 27,
    "calls_limit_today": 500,
    "context_percent": null
   }
  ],
  "loop_events": [
+  {
+   "agent": "Research Worker",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-25T20:25:23Z"
+  },
+  {
+   "agent": "Research Worker",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-25T20:25:22Z"
+  },
+  {
+   "agent": "Draft Worker",
+   "kind": "error",
+   "label": "Task failed",
+   "at": "2026-12-25T20:25:14.589865Z"
+  },
   {
    "agent": "Unknown agent",
    "kind": "error",
@@ -1581,27 +1608,63 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-20T00:01:54Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-20T00:01:53Z"
-  },
-  {
-   "agent": "Draft Worker",
-   "kind": "error",
-   "label": "Task failed",
-   "at": "2026-12-19T20:57:49.141465Z"
-  },
-  {
-   "agent": "Draft Worker",
-   "kind": "error",
-   "label": "Task failed",
-   "at": "2026-12-19T20:57:29.012301Z"
   }
  ],
  "activity_events": [
+  {
+   "id": "task:398",
+   "agent": "Research Worker",
+   "label": "Task queued",
+   "at": "2026-12-25T20:25:23.380248Z"
+  },
+  {
+   "id": "task:397",
+   "agent": "Research Worker",
+   "label": "Task queued",
+   "at": "2026-12-25T20:25:22.382158Z"
+  },
+  {
+   "id": "task:403",
+   "agent": "QA Checker",
+   "label": "Task completed",
+   "at": "2026-12-25T20:25:21.462041Z"
+  },
+  {
+   "id": "task:402",
+   "agent": "Draft Worker",
+   "label": "Task completed",
+   "at": "2026-12-25T20:25:20.452870Z"
+  },
+  {
+   "id": "task:396",
+   "agent": "Research Worker",
+   "label": "Task completed",
+   "at": "2026-12-25T20:25:16.815563Z"
+  },
+  {
+   "id": "task:401",
+   "agent": "Draft Worker",
+   "label": "Task failed",
+   "at": "2026-12-25T20:25:14.589865Z"
+  },
+  {
+   "id": "task:395",
+   "agent": "Research Worker",
+   "label": "Task completed",
+   "at": "2026-12-25T20:24:50.923131Z"
+  },
+  {
+   "id": "task:400",
+   "agent": "Unknown agent",
+   "label": "Task queued",
+   "at": "2026-12-25T20:24:36.495738Z"
+  },
+  {
+   "id": "task:399",
+   "agent": "Unknown agent",
+   "label": "Task queued",
+   "at": "2026-12-25T20:24:36.493166Z"
+  },
   {
    "id": "task:394",
    "agent": "Draft Worker",
@@ -2747,60 +2810,6 @@
    "agent": "QA Checker",
    "label": "Task completed",
    "at": "2026-11-29T21:56:51.822282Z"
-  },
-  {
-   "id": "task:203",
-   "agent": "QA Checker",
-   "label": "Task completed",
-   "at": "2026-11-29T21:55:57.401537Z"
-  },
-  {
-   "id": "task:202",
-   "agent": "Draft Worker",
-   "label": "Task completed",
-   "at": "2026-11-29T21:53:55.661535Z"
-  },
-  {
-   "id": "task:201",
-   "agent": "Draft Worker",
-   "label": "Task completed",
-   "at": "2026-11-29T20:51:20.999009Z"
-  },
-  {
-   "id": "task:200",
-   "agent": "Draft Worker",
-   "label": "Task completed",
-   "at": "2026-11-29T20:51:19.060991Z"
-  },
-  {
-   "id": "task:199",
-   "agent": "Research Worker",
-   "label": "Task completed",
-   "at": "2026-11-29T20:51:17.285676Z"
-  },
-  {
-   "id": "task:198",
-   "agent": "Research Worker",
-   "label": "Task completed",
-   "at": "2026-11-29T20:51:15.678120Z"
-  },
-  {
-   "id": "task:197",
-   "agent": "Research Worker",
-   "label": "Task completed",
-   "at": "2026-11-29T20:51:14.070755Z"
-  },
-  {
-   "id": "task:196",
-   "agent": "Draft Worker",
-   "label": "Task completed",
-   "at": "2026-11-28T20:42:22.408477Z"
-  },
-  {
-   "id": "task:195",
-   "agent": "QA Checker",
-   "label": "Task completed",
-   "at": "2026-11-28T20:42:22.256005Z"
   }
  ],
  "schedules": [],
@@ -2848,10 +2857,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-25T19:57:26Z",
-  "last_run_end": "2026-12-25T19:57:26Z",
+  "last_run_start": "2026-12-25T20:28:34Z",
+  "last_run_end": "2026-12-25T20:28:34Z",
   "runner": "github-actions",
-  "run_id": "51839400194"
+  "run_id": "51842955300"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2877,8 +2886,14 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-26",
-  "summary": "No completed work recorded.",
-  "items_done": []
+  "summary": "4 tasks completed; 1 approvals reviewed; 0 products built.",
+  "items_done": [
+   "Review completed",
+   "Draft completed",
+   "Research completed",
+   "Research completed",
+   "Approval reviewed"
+  ]
  },
  "sunday_letter": null,
  "cubes": [
