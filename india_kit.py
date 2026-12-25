@@ -20,6 +20,7 @@ import copy
 import csv
 import datetime as dt
 import math
+import os
 import random
 import re
 import shutil
@@ -37,6 +38,9 @@ from product_builder import S_BOLD, S_HEADER, _col, _write_zip, _xml
 ROOT = Path(__file__).resolve().parent
 WORD_FOLDER = ROOT / 'specs' / 'india' / 'words'
 LANGUAGES = [('en', 'English'), ('hi', 'हिन्दी'), ('te', 'తెలుగు')]
+# Word files that no native reader has checked and no product uses: INDIA_MORE_LANGUAGES=ta,kn puts them into a trial file.
+MORE_LANGUAGES = {'ta': 'தமிழ்', 'kn': 'ಕನ್ನಡ', 'mr': 'मराठी', 'bn': 'বাংলা'}
+LANGUAGES += [(code, MORE_LANGUAGES[code]) for code in os.environ.get('INDIA_MORE_LANGUAGES', '').split(',') if code in MORE_LANGUAGES]
 LOG_ROWS, LIST_ROWS, SLOTS, TOP = 300, 150, 15, 10
 FIRST_SLOT, START_ROW, SHOWN_ROW, EXTRA_ROW = 19, 15, 16, 8
 RUPEE = '[>=10000000]"₹ "##\\,##\\,##\\,##0{d};[>=100000]"₹ "##\\,##\\,##0{d};"₹ "##,##0{d}'
@@ -308,13 +312,13 @@ class Book:
 
     def three(self, text):
         self.word(text)
-        return f"'Words'!$B${self.rows[text]}:$D${self.rows[text]}"
+        return f"'Words'!$B${self.rows[text]}:${_col(len(LANGUAGES))}${self.rows[text]}"
 
     def each(self, text):
         """The cells of a word that really differ (UPI is the same in every language)."""
         self.word(text)
         seen, out = set(), []
-        for letter, (code, _name) in zip('BCD', LANGUAGES):
+        for letter, (code, _name) in zip('BCDEFGH', LANGUAGES):
             value = translate(text, code)
             if value and value not in seen:
                 seen.add(value)
@@ -403,7 +407,7 @@ class Book:
     def month_number(self, cell):
         """1-12 for a month name in any language."""
         out = '1'
-        for letter in 'DCB':
+        for letter in reversed('BCDEFGH'[:len(LANGUAGES)]):
             out = f"IFERROR(MATCH({cell},'Words'!${letter}$2:${letter}$13,0),{out})"
         return out
 
@@ -648,15 +652,17 @@ def _settings(wb, book):
 
 
 def _words_tab(wb, book):
-    sheet = wb.add_sheet('Words', widths=[44, 44, 44, 44], freeze=True)
+    sheet = wb.add_sheet('Words', widths=[44] * (len(LANGUAGES) + 1), freeze=True)
     cells = sheet['cells']
     for c, name in enumerate(['Shown now'] + [n for _c, n in LANGUAGES]):
         cells[1, c] = (name, look.S_CALC_HEADER if not c else S_HEADER, None)
     chosen = "'Settings'!$B$3"
     for text in book.order:
         row = book.rows[text]
-        cells[row, 0] = (None, look.S_CALC_TEXT, f'IF({chosen}="{LANGUAGES[2][1]}",IF($D{row}="",$B{row},$D{row}),IF({chosen}="{LANGUAGES[1][1]}",'
-                                                 f'IF($C{row}="",$B{row},$C{row}),$B{row}))')
+        shown = f'$B{row}'
+        for c, (_code, name) in enumerate(LANGUAGES[1:], 2):
+            shown = f'IF({chosen}="{name}",IF(${_col(c)}{row}="",$B{row},${_col(c)}{row}),{shown})'
+        cells[row, 0] = (None, look.S_CALC_TEXT, shown)
         for c, (code, _name) in enumerate(LANGUAGES, 1):
             cells[row, c] = (translate(text, code) or None, 18, None)
     return sheet

@@ -254,5 +254,54 @@ class IndiaMore(unittest.TestCase):
                         self.assertLessEqual(india_kit.lines_needed(india_kit.translate(column.name, code), width), 2, (book.key, column.name, code))
 
 
+class MoreLanguages(unittest.TestCase):
+    """Tamil, Kannada, Marathi, Bengali: complete lists, switched off. No native reader has checked them."""
+
+    def test_lists_are_complete_marked_and_keep_menu_words_apart(self):
+        import re
+
+        import india_books
+        import india_kit
+        letters = {'ta': '\u0b80-\u0bff', 'kn': '\u0c80-\u0cff', 'mr': '\u0900-\u097f', 'bn': '\u0980-\u09ff'}
+        self.assertEqual(set(letters), set(india_kit.MORE_LANGUAGES))
+        wanted, menus = india_kit.words('te'), {tuple(options) for spec in india_books.all_books() for options in spec['lists'].values()}
+        for code, letter in letters.items():
+            words = india_kit.words(code)
+            self.assertEqual(set(words), set(wanted), code)
+            self.assertIn('Not checked by a native reader', (india_kit.WORD_FOLDER / f'{code}.txt').read_text(encoding='utf-8').splitlines()[0])
+            for english, other in words.items():
+                self.assertTrue(other, (code, english))
+                if code != 'mr':
+                    self.assertNotRegex(re.sub(f'[{letter}\u0964]', '', other), '[\u0900-\u0d7f]', (code, english))
+                if english not in ('Inter 1', 'Inter 2'):
+                    self.assertEqual(sorted(re.findall(r'\d+', english)), sorted(re.findall(r'\d+', other)), (code, english))
+            for options in menus:
+                self.assertEqual(len({words.get(w, w) for w in options}), len(options), (code, options))
+
+    def test_the_switch_is_off_and_a_trial_file_counts_the_same(self):
+        import json
+        import os
+        import subprocess
+        import sys
+        trial = """
+import datetime, json, tempfile, india_books, india_kit as k
+book = k.Book(india_books.spec_of('gym'), datetime.date(2026, 12, 24))
+with tempfile.TemporaryDirectory() as t:
+    k.build(book, t, 'x', guide=False, csv_copies=False)
+    out = {}
+    for code, _name in k.LANGUAGES:
+        o = k.open_filled(t + '/x.xlsx', book, code)
+        out[code] = [str(o.value('Dashboard', c + r)) for r in ('6', '9') for c in 'ACE'] + [o.value('Memberships', 'C1')]
+print(json.dumps(out))"""
+        def run(more):
+            env = {**os.environ, 'INDIA_MORE_LANGUAGES': more}
+            return json.loads(subprocess.run([sys.executable, '-c', trial], env=env, capture_output=True, text=True, check=True, timeout=120).stdout)
+        self.assertEqual(set(run('')), {'en', 'hi', 'te'})
+        rows = run('ta,kn,mr,bn')
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(len({tuple(r[:6]) for r in rows.values()}), 1, rows)
+        self.assertTrue(any(v not in ('', 'None') for v in rows['en'][:6]), rows)
+        self.assertEqual(len({r[6] for r in rows.values()}), 7, rows)
+
 if __name__ == '__main__':
     unittest.main()
