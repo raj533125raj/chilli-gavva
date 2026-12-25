@@ -1,0 +1,271 @@
+diff --git a/gumroad_api.py b/gumroad_api.py
+index ac9208aa1..c9bef98f4 100644
+--- a/gumroad_api.py
++++ b/gumroad_api.py
+@@ -1,4 +1,5 @@
+ """Official Gumroad API transport. Credentials and server error bodies never escape."""
++import http.client
+ import json
+ import math
+ import re
+@@ -18,12 +19,33 @@ class APIError(Exception):
+         super().__init__(reason)
+ 
+ 
++# What the owner reads instead of the words for programmers. The exact reason stays in the private records.
++# The messages about the key (missing, 401, 403, 404) already say what to do and stay as they are.
++_PLAIN = tuple((re.compile(rx), words) for rx, words in (
++    (r'API limit vachindi \(429\)', 'Gumroad ippudu busy ga undi'),
++    (r'API timeout leda network ledu', 'Gumroad nunchi answer raledu (internet leda Gumroad slow ga undi)'),
++    (r'API request fail ayindi', 'Gumroad ee pani cheyaledu'),
++    (r'API success confirm kaaledu|API response sari ledu|API user field ledu|Product read-back sari ledu|Launch offer readback ledu|Sales pagination sari ledu|'
++     r'Products pagination (?:sari ledu|limit vachindi)|(?:Offer codes response|Categories field|Products field|Sales field) (?:sari )?ledu|'
++     r'(?:Image upload|Upload) (?:fields|parts|part numbers) (?:sari )?levu|Upload (?:ETag|file_url) ledu', 'Gumroad sari aina answer ivvaledu'),
++))
++
++
++def plain(text):
++    """The same message in words the owner knows."""
++    for rx, words in _PLAIN:
++        text = rx.sub(words, str(text))
++    return text
++
++
+ class NoRedirect(request.HTTPRedirectHandler):
+     def redirect_request(self, req, fp, code, msg, headers, newurl):
+         return None
+ 
+ 
+ def https_url(value):
++    if not isinstance(value, str):      # a list or a number in a shop answer is no address
++        return False
+     try:
+         url = parse.urlsplit(value)
+         return bool(url.scheme == 'https' and url.hostname and not url.username and not url.password)
+@@ -74,16 +96,17 @@ class Client:
+             except error.HTTPError as exc:
+                 status = exc.code
+                 exc.close()
+-                if retry and (status == 429 or 500 <= status <= 599) and attempt < 3:
++                # retry='limit': only "too many requests" is a sure no. After any 5xx the thing may have been made.
++                if retry and (status == 429 or 500 <= status <= 599 and retry != 'limit') and attempt < 3:
+                     self._sleep(2 ** attempt)
+                     continue
+                 reason = {401: 'token sari ledu (401)', 403: 'scope ledu (403)',
+                           404: 'API live lo ledu (404)', 429: 'API limit vachindi (429)'}.get(status, 'API request fail ayindi')
+                 raise APIError(reason, status) from None
+-            except (OSError, error.URLError, TimeoutError):
++            except (OSError, error.URLError, TimeoutError, http.client.HTTPException):   # the last: an answer cut off in the middle
+                 # A timed-out create may already exist: never repeat an ambiguous write.
+                 raise APIError('API timeout leda network ledu') from None
+-            except (ValueError, TypeError):
++            except (ValueError, TypeError, RecursionError):
+                 raise APIError('API response sari ledu') from None
+ 
+     def check_token(self):
+@@ -108,7 +131,9 @@ class Client:
+                 raise APIError('Upload parts sari levu')
+             if any(not isinstance(p, dict) for p in parts):
+                 raise APIError('Upload parts sari levu')
+-            parts = sorted(parts, key=lambda p: p.get('part_number', 0))
++            if any(type(p.get('part_number')) is not int for p in parts):
++                raise APIError('Upload part numbers sari levu')
++            parts = sorted(parts, key=lambda p: p['part_number'])
+             if [p.get('part_number') for p in parts] != list(range(1, count + 1)):
+                 raise APIError('Upload part numbers sari levu')
+             completed = []
+@@ -143,12 +168,38 @@ class Client:
+             data['suggested_price_cents'] = 0
+         if taxonomy_id is not None:
+             data['taxonomy_id'] = taxonomy_id
+-        result = self._request('POST', '/products', data)
++        for attempt in range(4):
++            try:
++                result = self._request('POST', '/products', data, retry='limit')
++                break
++            except APIError as exc:
++                if exc.status is None or exc.status < 500 or attempt == 3:
++                    raise
++                # The shop stumbled. The draft may be there all the same: look first, then ask again.
++                made = self._made(permalink, name)
++                if made is None:
++                    raise
++                if made:
++                    return made
++                self._sleep(2 ** attempt)
+         product = result.get('product')
+         if not isinstance(product, dict) or not product.get('id'):
+             raise APIError('Product id ledu; /autolist off chesi Store drafts chudandi')
+         return product
+ 
++    def _made(self, permalink, name):
++        """The unpublished product with this address and name; {} = surely none; None = cannot tell."""
++        if not permalink:
++            return None
++        try:
++            rows = [row for row in self.list_products() if row.get('custom_permalink') == permalink
++                    or str(row.get('short_url') or '').endswith('/l/' + permalink)]
++        except APIError:
++            return None
++        if not rows:
++            return {}
++        return rows[0] if len(rows) == 1 and rows[0].get('name') == name and rows[0].get('id') and rows[0].get('published') is not True else None
++
+     def _product(self, method, product_id, suffix=''):
+         if not isinstance(product_id, str) or not product_id.strip():
+             raise APIError('Product id ledu')
+@@ -199,15 +250,15 @@ class Client:
+         start = self._request('POST', '/direct_uploads', {'blob': {
+             'filename': path.name, 'byte_size': len(data), 'content_type': content_type,
+             'checksum': base64.b64encode(hashlib.md5(data).digest()).decode()}}, unwrapped=True, retry=False)
+-        upload, signed_id = start.get('direct_upload', {}), start.get('signed_id')
+-        url, headers = upload.get('url'), upload.get('headers')
++        upload, signed_id = start.get('direct_upload'), start.get('signed_id')
++        url, headers = (upload.get('url'), upload.get('headers')) if isinstance(upload, dict) else (None, None)
+         if not signed_id or not https_url(url) or not isinstance(headers, dict) or any(k.lower() in ('authorization','cookie','host') for k in headers):
+             raise APIError('Image upload fields sari levu')
+         try:
+             # Exact signed headers, no Bearer token, redirects forbidden, no ambiguous retries.
+             with self._open(request.Request(url, data=data, headers=headers, method='PUT'), timeout=self.timeout):
+                 pass
+-        except (OSError, error.URLError, ValueError):
++        except (OSError, error.URLError, ValueError, http.client.HTTPException):
+             raise APIError('Image upload fail ayindi') from None
+         suffix = '/thumbnail' if thumbnail else '/covers'
+         return self._request('POST', '/products/' + parse.quote(product_id, safe='') + suffix,
+@@ -239,7 +290,7 @@ class Client:
+     def add_cover(self, product_id, url):
+         if not https_url(url):
+             raise APIError('Public cover HTTPS URL ledu')
+-        return self._request('POST', '/products/' + parse.quote(product_id, safe='') + '/covers', {'url': url})
++        return self._request('POST', '/products/' + parse.quote(product_id, safe='') + '/covers', {'url': url}, retry='limit')
+ 
+     def list_offer_codes(self, product_id):
+         result=self._product('GET',product_id,'/offer_codes').get('offer_codes')
+@@ -257,7 +308,7 @@ class Client:
+             raise APIError('Private launch offer profile sari ledu')
+         result=self._request('POST','/products/'+parse.quote(product_id,safe='')+'/offer_codes',
+                              {'name':name,'offer_type':'percent','amount_off':percent,'universal':'false',
+-                              'valid_at':valid_at,'expires_at':expires_at})
++                              'valid_at':valid_at,'expires_at':expires_at},retry='limit')
+         code=result.get('offer_code')
+         if not isinstance(code,dict) or not code.get('id'):raise APIError('Launch offer readback ledu')
+         return code
+diff --git a/gumroad_autolist.py b/gumroad_autolist.py
+index 8d4e6ec58..9a935065e 100644
+--- a/gumroad_autolist.py
++++ b/gumroad_autolist.py
+@@ -11,7 +11,7 @@ import hashlib
+ import zipfile
+ 
+ import guardrails
+-from gumroad_api import APIError, Client
++from gumroad_api import APIError, Client, plain
+ import listing_builder
+ import selltest
+ 
+@@ -69,6 +69,7 @@ def put(key, value, db_path=None):
+ 
+ 
+ def report(text, send=None):
++    text = plain(text)
+     if send is None:
+         import notify
+         send = notify.send
+@@ -713,7 +714,7 @@ def status(db_path=None, products_dir=None, now=None):
+     import ready_queue
+     why = ready_queue.why_not_listed(db_path,now)
+     lines = ['Autolist: '+('ON' if switch else 'OFF'),
+-             'Probe: '+str(proof.get('reason') or 'inka run cheyaledu'),
++             'Probe: '+plain(proof.get('reason') or 'inka run cheyaledu'),
+              f'Robot list chesindi: {listed_today(db_path,now)} (ee roju, max 2)'+(' — '+why if why else ''),
+              'Next Pack: '+('check ayyaledu; robot next run lo malli chustundi' if packs is None else
+                             f'#{packs[0].aid} {packs[0].name}' if packs else 'SELLABLE private profile tho kotha Pack ledu')]
+diff --git a/tests/test_v6_shop_answers.py b/tests/test_v6_shop_answers.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_v6_shop_answers.py
+@@ -0,0 +1,83 @@
++"""V6: every shop answer ends in a value or in a clean stop, and a stumble of the shop never makes a second product."""
++import http.client
++import io
++import json
++import unittest
++from urllib import error
++
++import gumroad_api
++from tools import shop_answers
++
++DRAFT = {'name': 'Plan', 'description': 'A plan.', 'price': 0, 'file_url': 'https://files.example.com/zip', 'permalink': 'pack-7'}
++
++
++class Shop:
++    """Answers one after another; an int is an error of the shop."""
++    def __init__(self, *answers):
++        self.answers, self.calls, self.waits = list(answers), [], []
++        self.client = gumroad_api.Client('fixture', opener=self.open, sleep=self.waits.append)
++
++    def open(self, request, timeout=None):
++        self.calls.append((request.get_method(), request.full_url.rsplit('/', 1)[-1]))
++        answer = self.answers.pop(0)
++        if isinstance(answer, int):
++            raise error.HTTPError(request.full_url, answer, 'x', {}, io.BytesIO(b''))
++        if isinstance(answer, Exception):
++            raise answer
++        return io.BytesIO(json.dumps(dict(answer, success=True)).encode())
++
++
++class ShopAnswers(unittest.TestCase):
++    def test_random_answers_stop_cleanly(self):
++        self.assertEqual(shop_answers.play(400, seed=11)['found'], {})
++
++    def test_a_cut_off_answer_is_the_robots_own_error(self):
++        for lost in (http.client.IncompleteRead(b'{'), http.client.BadStatusLine('x')):
++            with self.assertRaises(gumroad_api.APIError) as caught:
++                Shop(lost).client.enable('p1')
++            self.assertFalse(caught.exception.refused)      # it may have worked
++
++    def test_a_draft_that_was_made_all_the_same_is_taken(self):
++        there = {'id': 'p9', 'name': 'Plan', 'custom_permalink': 'pack-7', 'published': False}
++        shop = Shop(504, {'products': [{'id': 'p1', 'name': 'Other'}, there]})
++        self.assertEqual(shop.client.create_product(**DRAFT)['id'], 'p9')
++        self.assertEqual([method for method, _path in shop.calls], ['POST', 'GET'])
++
++    def test_a_draft_that_is_surely_not_there_is_asked_for_again(self):
++        shop = Shop(503, {'products': []}, {'product': {'id': 'p2'}})
++        self.assertEqual(shop.client.create_product(**DRAFT)['id'], 'p2')
++        self.assertEqual([method for method, _path in shop.calls], ['POST', 'GET', 'POST'])
++
++    def test_when_nobody_can_tell_nothing_is_made_again(self):
++        live = {'id': 'p9', 'name': 'Plan', 'custom_permalink': 'pack-7', 'published': True}
++        for answer in (404, {'products': [live]}, {'products': [dict(live, name='Another')]}):
++            shop = Shop(502, answer)
++            with self.assertRaises(gumroad_api.APIError) as caught:
++                shop.client.create_product(**DRAFT)
++            self.assertEqual(caught.exception.status, 502)
++            self.assertEqual([method for method, _path in shop.calls], ['POST', 'GET'])
++
++    def test_too_many_requests_is_still_tried_again(self):
++        shop = Shop(429, {'product': {'id': 'p3'}})
++        self.assertEqual(shop.client.create_product(**DRAFT)['id'], 'p3')
++        self.assertEqual(shop.waits, [1])
++
++    def test_a_cover_is_never_added_twice(self):
++        shop = Shop(500)
++        with self.assertRaises(gumroad_api.APIError):
++            shop.client.add_cover('p1', 'https://files.example.com/c.png')
++        self.assertEqual(len(shop.calls), 1)
++
++    def test_the_owner_reads_plain_words_and_the_record_keeps_the_exact_ones(self):
++        import gumroad_autolist
++        sent = []
++        gumroad_autolist.report('Pack #7: Upload ETag ledu\nNext: /autolist status', sent.append)
++        self.assertEqual(sent, ['Pack #7: Gumroad sari aina answer ivvaledu\nNext: /autolist status'])
++        self.assertEqual(gumroad_api.plain('Pack check fail ayindi; /ready chudandi'), 'Pack check fail ayindi; /ready chudandi')
++        for reason in ('API limit vachindi (429)', 'API timeout leda network ledu', 'API response sari ledu',
++                       'Products pagination limit vachindi', 'Offer codes response sari ledu', 'Upload part numbers sari levu'):
++            self.assertNotRegex(gumroad_api.plain(reason), r'API|ETag|field|pagination|response|429')
++
++
++if __name__ == '__main__':
++    unittest.main()
