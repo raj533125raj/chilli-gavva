@@ -79,7 +79,9 @@ def make(pack,kind=None,db_path=False):
         true=listing_truth.true_title(facts)
         if true:
             problem=file_facts.opening(facts)
-            keyword=' '.join(true.split()[:2]).rstrip(',:')
+            words=true.split()
+            size=next((n for n in range(2,len(words)) if words[n-1].lower().strip(',:') not in ('and','or','of','for','the','a','to','in','with')),2)
+            keyword=' '.join(words[:size]).rstrip(',:')      # "Library and Reading", not "Library and"
             def fit(title,benefit):
                 longer=title+' - '+benefit
                 return longer if len(title)<40 and len(longer)<=80 else title

@@ -38,6 +38,16 @@ class Names(unittest.TestCase):
             self.assertIn('title does not say what the product is (tracker, planner, budget ...)', listing_truth.title_shape(thin), thin)
 
 
+class Promises(unittest.TestCase):
+    def test_a_tab_called_refunds_is_no_promise(self):
+        import claim_check
+        facts = {'files': ['a.xlsx'], 'buyer_files': ['a.xlsx'], 'formats': ['xlsx'], 'sheets': {'a.xlsx': ['Bookings', 'Refunds', 'Group Tours']}, 'sheet_count': 3}
+        for line in ('a.xlsx: Excel workbook; tabs: Bookings, Refunds, Group Tours', 'It has Bookings, Group Tours and Refunds.'):
+            self.assertEqual([why for _s, why in claim_check.check(line, facts)[1] if 'store policy' in why], [], line)
+        for line in ('Refunds within 30 days.', 'You get refunds, no questions asked.', 'Bookings, and refunds for unhappy buyers.', 'Tabs: Bookings, refunds are possible.'):
+            self.assertTrue(claim_check.check(line, facts)[1], line)
+
+
 class Guides(unittest.TestCase):
     def test_only_an_exact_copy_of_our_own_guide_passes(self):
         kept = sorted(upload_pack.GUIDES.glob('*.pdf'))

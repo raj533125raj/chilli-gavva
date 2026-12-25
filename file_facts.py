@@ -504,11 +504,22 @@ def qualifier(facts):
     return " ".join(w[:1].upper() + w[1:] for w in words[:4])
 
 
+def is_app(facts):
+    """One of our offline apps (builder_offline_app): the HTML file is the product, the PDF only explains it."""
+    return "html" in facts.get("formats", []) and "pdf" in (facts.get("extra_formats") or ()) and any(
+        "offline-app" in str(n) and str(n).endswith(".html") for n in facts.get("buyer_files", []))
+
+
 def opening(facts):
     """A first sentence only THIS pack can have: it names its own files and tabs."""
     if (facts.get("written") or {}).get("opening"):
         return facts["written"]["opening"]
     name = thing_name(facts)
+    if is_app(facts):
+        pages = max([p for p in facts.get("pages", {}).values() if p] or [0])
+        sizes = f", in {_join(facts['pdf_sizes'])} size" if facts.get("pdf_sizes") else ""
+        return (f"{_a(name).capitalize()} {name}: one HTML file that opens in your web browser"
+                + (f", with an install guide as PDF ({pages} pages{sizes})." if pages else "."))
     main = [n for n in _main_files(facts) if Path(n).suffix.lower() not in (".md", ".txt")]
     distinct = list(dict.fromkeys(_base_stem(n).lower() for n in main))
     sheets = [s for s in _main_tabs(facts) if s.lower() not in ("instructions", "read me")]
@@ -581,7 +592,7 @@ def use_line(facts):
     if (facts.get("measured") or {}).get("workspace_pages"):
         return "Follow the import guide to bring the workspace into your own account, then keep the original download as a backup."
     guide = "pdf" in (facts.get("extra_formats") or ())          # the PDF only explains the files; nothing in it to print
-    if "html" in formats and guide and any("offline-app" in str(n) and str(n).endswith(".html") for n in facts.get("buyer_files", [])):
+    if is_app(facts):
         return "Open the HTML file with a double-click and always use the same file; the install guide shows the first steps."
     if "html" in formats and guide:
         return "Follow the install guide with the file you like, then keep the original download as a backup."
@@ -636,6 +647,7 @@ def sections(facts, buyer="", job=""):
     if "pdf" in facts.get("extra_formats", ()):
         steps.insert(1, "Open the help guide first: it shows the way from the job notice to the finished application."
                      if (facts.get("measured") or {}).get("resume_layouts") else
+                     "Open the HTML file with a double-click; the PDF guide shows the first steps." if is_app(facts) else
                      "Follow the PDF guide: it shows how to put the files into your own account."
                      if (facts.get("measured") or {}).get("workspace_pages") or "html" in formats else
                      "Look at the PDF guide: it shows each tab with made-up sample rows.")

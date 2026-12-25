@@ -110,6 +110,17 @@ def _evidence(facts):
     return file_facts.evidence_text(facts) + " " + extra
 
 
+def _without_tab_names(low, facts):
+    """"... tabs, including Bookings, Refunds and Group Tours": a tab of the buyer's workbook is no promise of our shop. Only the exact name
+    in a list goes (same length stays, so positions fit)."""
+    sheets = facts.get("sheets")
+    names = {str(n).lower() for tabs in sheets.values() for n in tabs} if isinstance(sheets, dict) else {str(n).lower() for n in sheets or ()}
+    for name in names:
+        if any(re.search(rx, name) for _key, rx in SERVICE):
+            low = re.sub(r"(?:(?<=[,:;] )|(?<= and ))" + re.escape(name) + r"(?=[,.;)]| and |$)", " " * len(name), low)
+    return low
+
+
 def _count_ok(n, unit, facts, phrase=""):
     unit = _stem(unit)
     buyer = facts.get("buyer_files", facts.get("files", []))
@@ -204,8 +215,9 @@ def claims(sentence, facts, policy):
         words = [_stem(w) for w in re.findall(r"[a-z]+", m.group(1).lower())]
         if not all(any(_stem(e) == w for e in evidence.split()) for w in words):
             reasons.append(f"bonus not in files: {m.group(1)}")
+    listed = _without_tab_names(low, facts)
     for key, rx in SERVICE:
-        m = re.search(rx, low)
+        m = re.search(rx, listed)
         if m and not negated(m.start()) and policy.get(key) is not True:
             reasons.append(f"promise not in store policy: {m.group(0)}")
     for kind, rx in NO_PROOF:
