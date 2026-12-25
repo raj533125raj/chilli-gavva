@@ -13,5 +13,14 @@
 11. Owner, part 2: once a week on the Mac: `python3 tools/memory_copy.py`. Part 3: say yes to the two switches of line 9.
 12. Not checked: the real GitHub release and its speed, real Telegram files, the real database (no key here), seconds on GitHub's machine.
 
+After the 12 lines, the extra list (made-up data, this Mac):
+- "What did the robot know on 3 November?": `python3 tools/memory_back.py --date 2026-11-03 --to <folder>`, open it with the key, then `python3 tools/memory_diff.py --then <file>`. Rehearsed for 15 months: each opens with the right day. The real saves of that time were not opened (no key here).
+- What changed between two saves: `python3 tools/memory_diff.py old.db new.db` (tables and row numbers, never the content).
+- Saves of 18 older versions of the code all open with the newest code.
+- With a database nine times as big (57 MB) and 300 MB of products the robot is back in 1.7 minutes from each of the three copies.
+- 15 % of the product files are saved twice (5.1 of 34.2 MB on a simulated day). Not changed.
+- The slowest question takes 0.02 seconds on a year-old database. Four new indexes: all 333 questions together 231 -> 144 ms, file 0.8 MB bigger; not worth it.
+- My own files now close the database (10 places). In files of other chats many places still leave that to Python.
+
 New files: memory_watch, memory_small, memory_chat, memory_code; tools/memory_*.py. No new chat command, only new words after /dbcare.
 Pictures: docs/y1-pictures/ (4).
