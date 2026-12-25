@@ -38,9 +38,9 @@ def verify(root=None,environ=None,compare_live=True,compare_products=True):
         except (db_crypt.CryptError,sqlite3.Error,OSError,ValueError):
             raise BackupError('Encrypted database open/match check fail ayindi.') from None
         try:
-            db_crypt.unpack_products(str(root/'products.tar.gz.enc'),str(temp/'products'),environ=env)
-            live=root/'exported_content'/'products'
-            if compare_live and compare_products and (not live.is_dir() or not db_crypt.compare_product_trees(str(live),str(temp/'products'))):raise ValueError
+            # Y1-J: opened once, from the first to the last byte, and compared on the way; nothing is written to the disk.
+            live=root/'exported_content'/'products' if compare_live and compare_products else None
+            if live and not live.is_dir() or not db_crypt.compare_products(str(root/'products.tar.gz.enc'),live and str(live),environ=env):raise ValueError
         except (db_crypt.CryptError,OSError,ValueError):
             raise BackupError('Encrypted products open/match check fail ayindi.') from None
     return True
