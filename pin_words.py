@@ -348,4 +348,5 @@ def guide_pins(folder=None):
 
 
 def entries():
-    return calendar_pins() + printable_pins() + tool_pins() + kit_pins() + topic_pins() + guide_pins()
+    import pin_words_templates
+    return calendar_pins() + printable_pins() + tool_pins() + kit_pins() + topic_pins() + guide_pins() + pin_words_templates.entries()

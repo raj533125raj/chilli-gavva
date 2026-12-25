@@ -139,6 +139,9 @@ def _list_sheet(title, rows, mark="box", lead=""):
 def sheet_picture(name):
     """The picture of the real page behind a pin (see pin_words)."""
     kind, _, rest = name.partition(":")
+    if kind.startswith("v2-"):
+        import pin_words_templates
+        return pin_words_templates.picture(name)
     if kind == "list" and rest == "kit":
         import january_kit
         import free_printables

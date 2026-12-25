@@ -29,7 +29,7 @@ PARTS = (('free_tools', 'tools'), ('free_printables', 'printables'), ('january_k
          # 24 Dec jobs, each used as soon as its file exists: U2 custom work, U5 partners
          ('custom_page', 'made-for-you'), ('partner_page', 'partners'),
          # 24 Dec, second round: V1 apps, V2 templates and spreadsheet answers, V3 books, V4 India
-         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('book_pages', 'books'),
+         ('app_pages', 'apps'), ('template_pages', 'templates'), ('answer_pages', 'spreadsheet-help'), ('which_pages', 'which'), ('es_pages', 'es'), ('book_pages', 'books'),
          ('india_pages', 'india'))
 # Topic -> (menu name, words that put a product, tool or guide there). Most specific first.
 TOPICS = {
@@ -325,7 +325,7 @@ def _page_title(path):
 def home_links(site, base):
     """The 'Free' block for the plain home page."""
     parts = []
-    for folder, heading in (('tools', 'Free tools'), ('printables', 'Free printables')):
+    for folder, heading in (('templates', 'Free templates'), ('spreadsheet-help', 'Spreadsheet help'), ('tools', 'Free tools'), ('printables', 'Free printables')):
         rows = _links(site, folder, base, _page_title)
         if rows:
             parts.append('<h2><a href="' + e(base + '/' + folder + '/') + '">' + heading + '</a></h2><ul>' + ''.join(
@@ -347,6 +347,8 @@ def after_render(site, models, base, db_path=None, products=None):
         selltest_site.public_check(text)
         home.write_text(text, encoding='utf-8')
     link_guides(site, base)
+    import template_links
+    template_links.link_guides(site, base)
     import site_look
     if site_look.is_on(db_path):
         site_look.apply(site, models, base, db_path, products)
@@ -358,6 +360,8 @@ def after_render(site, models, base, db_path=None, products=None):
     try:   # U3-G: three ways on from every page
         import page_links
         page_links.apply(site, base)
+        import es_pages
+        es_pages.headings(site)
     except (OSError, ValueError, KeyError) as exc:
         LOG.warning('next links skipped: %s: %s', type(exc).__name__, str(exc)[:120])
     import site_finish
