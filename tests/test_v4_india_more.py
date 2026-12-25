@@ -183,7 +183,15 @@ def ngo(t):
             'Donations this month': month(t('Donations'), 'Date', 'Amount'), 'Spent this month': month(t('Expenses'), 'Date', 'Amount'), 'Money left in all': total(t('Donations'), 'Amount') - total(t('Expenses'), 'Amount')}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving, 'flower': flower, 'travel': travel, 'ngo': ngo}
+def village(t):
+    todo = [r for r in t('Decisions') if r['Status'] not in ('Done', 'Dropped')]
+    asked = t('Requests')
+    return {'Decisions still open': len(todo), 'Decisions that are late': sum(r['Do It Before'] < DAY for r in todo), 'Requests still open': sum(r['Status'] not in ('Done', 'Dropped') for r in asked),
+            'Meetings this year': sum(r['Date'] >= dt.date(2026, 4, 1) for r in t('Meetings')), 'Money in the box': sum((r.get('Money In') or 0) - (r.get('Money Out') or 0) for r in t('Money')),
+            'Requests this month': sum((r['Date'].year, r['Date'].month) == (DAY.year, DAY.month) for r in asked)}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving, 'flower': flower, 'travel': travel, 'ngo': ngo, 'village': village}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
