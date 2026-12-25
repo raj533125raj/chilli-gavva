@@ -177,7 +177,13 @@ def travel(t):
             'Refunds still to give': total(t('Refunds'), lambda r: r['Refund Expected'] - (r.get('Given To Customer') or 0)), 'Bookings this month': sum((r['Date'].year, r['Date'].month) == (DAY.year, DAY.month) for r in t('Bookings'))}
 
 
-COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving, 'flower': flower, 'travel': travel}
+def ngo(t):
+    heads = lambda r: r['Women'] + r['Men'] + r['Children']  # noqa: E731
+    return {'People reached this month': month(t('Activities'), 'Date', heads), 'Activity days this month': sum((r['Date'].year, r['Date'].month) == (DAY.year, DAY.month) for r in t('Activities')), 'People reached in all': total(t('Activities'), heads),
+            'Donations this month': month(t('Donations'), 'Date', 'Amount'), 'Spent this month': month(t('Expenses'), 'Date', 'Amount'), 'Money left in all': total(t('Donations'), 'Amount') - total(t('Expenses'), 'Amount')}
+
+
+COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'dance': dance, 'daycare': daycare, 'library': library, 'sports': sports, 'cable': cable, 'vegetable': vegetable, 'bakery': bakery, 'pickle': pickle, 'bookshop': bookshop, 'gym': gym, 'driving': driving, 'flower': flower, 'travel': travel, 'ngo': ngo}
 
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
