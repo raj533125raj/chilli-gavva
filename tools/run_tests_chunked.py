@@ -442,6 +442,95 @@ def write_map(target, chunks, place, repo_root):
     write_text(target, json.dumps({"form": test_lanes.FORM, "sha": head, "tests": tests}, separators=(",", ":")))
 
 
+def _run_env(env, tests_dir, repo_root):
+    run_env = dict(os.environ if env is None else env)
+    run_env.setdefault("CHILLI_TEST", "1")
+    # GitHub's RUNNER_TEMP holds the real run state (robot-failure-state.json, failure.txt). Tests must never read
+    # or write it; a test that needs a runner folder makes its own (found by ci_parity --github-like).
+    run_env.pop("RUNNER_TEMP", None)
+    # Same import paths as "python3 -m unittest discover -s tests": the repo root AND the tests
+    # folder (several tests import shared helpers such as test_office_controls by plain name).
+    t_dir = os.path.abspath(tests_dir) if tests_dir else os.path.join(repo_root, "tests")
+    extra = [repo_root, t_dir]
+    old_pp = run_env.get("PYTHONPATH", "")
+    run_env["PYTHONPATH"] = os.pathsep.join(extra + ([old_pp] if old_pp else []))
+    return run_env
+
+
+def _pick_modules(tests_dir, suite, lane, repo_root, log_func):
+    modules = discover_test_modules(tests_dir)
+    if suite == "fast":
+        from tools.ci_fast_suite import FAST_MODULES
+        available = set(modules)
+        missing = set(FAST_MODULES) - available
+        if missing:
+            raise ValueError("Fast test modules missing: " + ", ".join(sorted(missing)))
+        modules = [m for m in modules if m in FAST_MODULES]
+    elif lane:
+        modules = lane_modules(lane, modules, repo_root, log_func)
+    return modules
+
+
+def _watch_files(run_env, temp_root, repo_root):
+    """Every chunk writes down which files its tests open."""
+    from tools import test_lanes
+    run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
+    watch = os.path.join(temp_root, "watch")
+    os.makedirs(watch)
+    Path(watch, "sitecustomize.py").write_text(test_lanes.RECORDER)
+    run_env["PYTHONPATH"] = os.pathsep.join((watch, run_env["PYTHONPATH"]))
+    run_env["V6_TOUCH_ROOT"] = repo_root
+
+
+def _is_red(res):
+    return res["returncode"] != 0 or res["timed_out"] or res["parsed"]["failures"] > 0 or res["parsed"]["errors"] > 0
+
+
+def _add(totals, parsed):
+    for key in totals:
+        totals[key] += parsed[key]
+
+
+def _tell_chunk(label, res, log_func):
+    """One line per chunk; a chunk with a problem shows its whole output, so details are visible in CI."""
+    parsed = res["parsed"]
+    if not _is_red(res):
+        log_func(f"{label} OK in {res['elapsed']:.2f}s ({parsed['run']} tests, {parsed['skipped']} skipped)")
+        return
+    log_func(f"{label} FAILED in {res['elapsed']:.2f}s (rc={res['returncode']}, timed_out={res['timed_out']}, "
+             f"failures={parsed['failures']}, errors={parsed['errors']})")
+    for line in (res["output"] or "").splitlines():
+        log_func(line)
+
+
+def _second_runs(failed_chunks, retry, run_numbered, totals, measured_chunks, total_chunks, log_func):
+    """-> (names of rescued tests, chunks that stay red).
+
+    A test that fails only when a clock ticks or the machine is busy must not send the robot back to old code.
+    Real breaks fail again; every rescued test is named in the log and in the report, so it gets repaired."""
+    flaky, still_failed = [], []
+    for idx, chk, res in failed_chunks:
+        parsed = res["parsed"]
+        if (not retry or len(failed_chunks) > MAX_RETRY_CHUNKS or res["timed_out"]
+                or res["elapsed"] > MAX_RETRY_SECONDS):
+            still_failed.append((idx, chk, res))
+            continue
+        again = run_numbered(total_chunks + idx, chk)
+        passed = not _is_red(again) and again["parsed"]["run"] > 0 and not again["parsed"]["failing_tests"]
+        log_func(f"[Chunk {idx}/{total_chunks}] Second run, alone: {'OK' if passed else 'FAILED again'} "
+                 f"in {again['elapsed']:.2f}s")
+        if not passed:
+            still_failed.append((idx, chk, res))
+            continue
+        totals["failures"] -= parsed["failures"]
+        totals["errors"] -= parsed["errors"]
+        totals["run"] += again["parsed"]["run"] - parsed["run"]
+        names = [line.split(": ", 1)[1] for line in parsed["failing_tests"]] or list(chk)
+        flaky.extend(names)
+        measured_chunks[idx - 1].update(returncode=0, flaky=names)
+    return flaky, still_failed
+
+
 def run_all_chunked(
     tests_dir=None,
     chunk_size=DEFAULT_CHUNK_SIZE,
@@ -467,29 +556,9 @@ def run_all_chunked(
     Returns:
         int: exit code (0 if all passed, non-zero if any failed or timed out)
     """
-    run_env = dict(os.environ if env is None else env)
-    run_env.setdefault("CHILLI_TEST", "1")
-    # GitHub's RUNNER_TEMP holds the real run state (robot-failure-state.json, failure.txt). Tests must never read
-    # or write it; a test that needs a runner folder makes its own (found by ci_parity --github-like).
-    run_env.pop("RUNNER_TEMP", None)
-    # Same import paths as "python3 -m unittest discover -s tests": the repo root AND the tests
-    # folder (several tests import shared helpers such as test_office_controls by plain name).
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    t_dir = os.path.abspath(tests_dir) if tests_dir else os.path.join(repo_root, "tests")
-    extra = [repo_root, t_dir]
-    old_pp = run_env.get("PYTHONPATH", "")
-    run_env["PYTHONPATH"] = os.pathsep.join(extra + ([old_pp] if old_pp else []))
-
-    modules = discover_test_modules(tests_dir)
-    if suite == "fast":
-        from tools.ci_fast_suite import FAST_MODULES
-        available = set(modules)
-        missing = set(FAST_MODULES) - available
-        if missing:
-            raise ValueError("Fast test modules missing: " + ", ".join(sorted(missing)))
-        modules = [m for m in modules if m in FAST_MODULES]
-    elif lane:
-        modules = lane_modules(lane, modules, repo_root, log_func)
+    run_env = _run_env(env, tests_dir, repo_root)
+    modules = _pick_modules(tests_dir, suite, lane, repo_root, log_func)
     if not modules:
         log_func("No tests found to run.")
         return 0
@@ -503,11 +572,7 @@ def run_all_chunked(
         f"{total_chunks} chunks (chunk_size={chunk_size}, timeout={timeout_per_chunk}s/chunk)."
     )
 
-    total_tests = 0
-    total_failures = 0
-    total_errors = 0
-    total_skipped = 0
-    all_failing_tests = []
+    totals = {"run": 0, "failures": 0, "errors": 0, "skipped": 0}
     chunk_timings = {}
     measured_chunks = []
 
@@ -527,13 +592,7 @@ def run_all_chunked(
         run_env["CHILLI_TEST_CACHE"] = os.path.join(temp_root, "packs")
     recording = bool(record and temp_root and suite == "full" and not lane)
     if recording:
-        from tools import test_lanes
-        run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
-        watch = os.path.join(temp_root, "watch")
-        os.makedirs(watch)
-        Path(watch, "sitecustomize.py").write_text(test_lanes.RECORDER)
-        run_env["PYTHONPATH"] = os.pathsep.join((watch, run_env["PYTHONPATH"]))
-        run_env["V6_TOUCH_ROOT"] = repo_root
+        _watch_files(run_env, temp_root, repo_root)
     if jobs > 1:
         log_func(f"[run_tests_chunked] Running up to {jobs} chunks side by side.")
 
@@ -568,58 +627,16 @@ def run_all_chunked(
 
         chunk_timings[chunk_name] = res["elapsed"]
         measured_chunks.append({"modules":chk,"seconds":res["elapsed"],"returncode":res["returncode"],"timed_out":res["timed_out"]})
-        parsed = res["parsed"]
-        total_tests += parsed["run"]
-        total_failures += parsed["failures"]
-        total_errors += parsed["errors"]
-        total_skipped += parsed["skipped"]
-
-        if res["returncode"] != 0 or res["timed_out"] or parsed["failures"] > 0 or parsed["errors"] > 0:
+        _add(totals, res["parsed"])
+        _tell_chunk(f"[Chunk {idx}/{total_chunks}]", res, log_func)
+        if _is_red(res) or res["parsed"]["failing_tests"]:   # a FAIL/ERROR line in a file that says OK still stops the run
             failed_chunks.append((idx, chk, res))
-            log_func(
-                f"[Chunk {idx}/{total_chunks}] FAILED in {res['elapsed']:.2f}s "
-                f"(rc={res['returncode']}, timed_out={res['timed_out']}, "
-                f"failures={parsed['failures']}, errors={parsed['errors']})"
-            )
-            # Print chunk output if there was a problem so details are visible in CI
-            if res["output"]:
-                for line in res["output"].splitlines():
-                    log_func(line)
-        else:
-            log_func(
-                f"[Chunk {idx}/{total_chunks}] OK in {res['elapsed']:.2f}s "
-                f"({parsed['run']} tests, {parsed['skipped']} skipped)"
-            )
-            if parsed["failing_tests"]:   # a FAIL/ERROR line in a file that says OK still stops the run
-                failed_chunks.append((idx, chk, res))
 
     if pool:
         pool.shutdown(wait=True)
 
-    # A test that fails only when a clock ticks or the machine is busy must not send the robot back to old code.
-    # Real breaks fail again; every rescued test is named in the log and in the report, so it gets repaired.
-    flaky = []
-    still_failed = []
-    for idx, chk, res in failed_chunks:
-        parsed = res["parsed"]
-        if (retry and len(failed_chunks) <= MAX_RETRY_CHUNKS and not res["timed_out"]
-                and res["elapsed"] <= MAX_RETRY_SECONDS):
-            again = run_numbered(total_chunks + idx, chk)
-            passed = (again["returncode"] == 0 and not again["timed_out"] and again["parsed"]["run"] > 0
-                      and not again["parsed"]["failures"] and not again["parsed"]["errors"]
-                      and not again["parsed"]["failing_tests"])
-            log_func(f"[Chunk {idx}/{total_chunks}] Second run, alone: {'OK' if passed else 'FAILED again'} "
-                     f"in {again['elapsed']:.2f}s")
-            if passed:
-                total_failures -= parsed["failures"]
-                total_errors -= parsed["errors"]
-                total_tests += again["parsed"]["run"] - parsed["run"]
-                names = [line.split(": ", 1)[1] for line in parsed["failing_tests"]] or list(chk)
-                flaky.extend(names)
-                measured_chunks[idx - 1].update(returncode=0, flaky=names)
-                continue
-        still_failed.append((idx, chk, res))
-        all_failing_tests.extend(parsed["failing_tests"])
+    flaky, still_failed = _second_runs(failed_chunks, retry, run_numbered, totals, measured_chunks, total_chunks, log_func)
+    all_failing_tests = [line for _idx, _chk, res in still_failed for line in res["parsed"]["failing_tests"]]
     any_failed = bool(still_failed)
     for name in flaky:
         log_func(f"FLAKY {name}")
@@ -631,10 +648,10 @@ def run_all_chunked(
 
     total_elapsed = time.time() - start_total
     summary_text = format_summary(
-        total_tests=total_tests,
-        total_failures=total_failures,
-        total_errors=total_errors,
-        total_skipped=total_skipped,
+        total_tests=totals["run"],
+        total_failures=totals["failures"],
+        total_errors=totals["errors"],
+        total_skipped=totals["skipped"],
         total_time=total_elapsed,
         chunk_timings=chunk_timings,
         all_failing_tests=all_failing_tests,
@@ -644,7 +661,7 @@ def run_all_chunked(
     log_func(summary_text)
     if report:
         from atomic_state import write_text
-        write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":total_tests,
+        write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":totals["run"],
             "passed":not any_failed and not all_failing_tests,"flaky":flaky,"chunks":measured_chunks}, indent=2))
 
     # For run_failure compatibility: print explicit FAIL: and ERROR: lines so regex picks them up
