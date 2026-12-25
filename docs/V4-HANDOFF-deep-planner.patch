@@ -1,0 +1,15 @@
+diff --git a/deep_planner.py b/deep_planner.py
+index a957e640..fb742179 100644
+--- a/deep_planner.py
++++ b/deep_planner.py
+@@ -177,6 +177,10 @@ def build_pdf(path, spec, size, saver=False):
+ 
+ 
+ def build_planner(folder, spec):
++    import india_study                                   # V4-D-1: a draft that names the pages of an exam planner gets that planner
++    ready = india_study.build(folder, spec)
++    if ready:
++        return ready
+     dated = spec.get("dated_pages") or {}
+     no_year = dated.get("year_overview") and not year_of(spec)     # with a year in the name its real months are inside
+     if spec.get("bundle_of") or dated.get("daily") or dated.get("weekly") or no_year:

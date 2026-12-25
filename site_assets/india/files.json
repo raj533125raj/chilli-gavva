@@ -1,0 +1,269 @@
+{
+ "billbook": {
+  "files": [
+   "free-small-shop-bill-book-payment-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Customers",
+   "Items",
+   "Bills",
+   "Bill Lines",
+   "Payments",
+   "Expenses",
+   "Print Bill",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "cable": {
+  "files": [
+   "free-cable-internet-operator-monthly-payment-collection-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Homes",
+   "Collection",
+   "Paid By Month",
+   "Streets",
+   "Complaints",
+   "Boxes",
+   "Expenses",
+   "Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "calendar": {
+  "files": [
+   "india-calendar-2027-english-A4.pdf",
+   "india-calendar-2027-hindi-A4.pdf",
+   "india-calendar-2027-telugu-A4.pdf"
+  ],
+  "pages": 13,
+  "holidays": 17
+ },
+ "dance": {
+  "files": [
+   "free-dance-music-class-batch-fee-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Batches",
+   "Students",
+   "Fees",
+   "Fees By Month",
+   "Extras",
+   "Absent",
+   "Lessons",
+   "Stage Shows",
+   "Expenses",
+   "Fee Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "driving": {
+  "files": [
+   "free-driving-school-owner-lesson-schedule-fee-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Courses",
+   "Students",
+   "Lessons",
+   "Payments",
+   "Cars",
+   "Expenses",
+   "Fee Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "exam": {
+  "files": [
+   "free-exam-study-planner-A4.pdf"
+  ],
+  "pages": [
+   "My exam on one page",
+   "From today to the exam",
+   "Month plan",
+   "Study week",
+   "Chapter list",
+   "Repeat rounds",
+   "Mock test log",
+   "Error book"
+  ]
+ },
+ "family": {
+  "files": [
+   "free-indian-household-month-festival-budget-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Income",
+   "Spending",
+   "Monthly Bills",
+   "Bills Paid",
+   "Festivals",
+   "School Fees",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "gym": {
+  "files": [
+   "free-gym-owner-member-fee-renewal-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Plans",
+   "Members",
+   "Memberships",
+   "Visits",
+   "Machines",
+   "Expenses",
+   "Fee Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "hostel": {
+  "files": [
+   "free-hostel-owner-room-rent-deposit-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Rooms",
+   "Guests",
+   "Rent Received",
+   "Rent By Month",
+   "Electricity",
+   "Repairs",
+   "Expenses",
+   "Rent Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "kirana": {
+  "files": [
+   "free-kirana-shop-stock-udhaar-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Day Book",
+   "Customers",
+   "Udhaar",
+   "Stock",
+   "Purchases",
+   "Expenses",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "medical": {
+  "files": [
+   "free-medical-shop-stock-expiry-date-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Day Book",
+   "Stock",
+   "Suppliers",
+   "Purchases",
+   "Returns",
+   "Payments",
+   "Asked For",
+   "Expenses",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "mobile": {
+  "files": [
+   "free-mobile-repair-shop-job-parts-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Repairs",
+   "Payments",
+   "Parts",
+   "Parts Used",
+   "Purchases",
+   "Expenses",
+   "Job Slip",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "pickle": {
+  "files": [
+   "free-pickle-home-food-seller-order-batch-cost-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Products",
+   "Batches",
+   "Orders",
+   "Ingredients",
+   "Expenses",
+   "Parcel Slip",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "society": {
+  "files": [
+   "free-housing-society-maintenance-expense-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Flats",
+   "Receipts",
+   "Paid By Month",
+   "Expenses",
+   "Complaints",
+   "Meeting Notes",
+   "Print Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "tailor": {
+  "files": [
+   "free-tailor-shop-order-measurement-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Customers",
+   "Measurements",
+   "Orders",
+   "Payments",
+   "Expenses",
+   "Order Slip",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "tiffin": {
+  "files": [
+   "free-kitchen-owner-tiffin-catering-order-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Customers",
+   "Skip And Extra",
+   "Closed Days",
+   "Payments",
+   "Party Orders",
+   "Expenses",
+   "Order Slip",
+   "By Month"
+  ],
+  "rows": 30
+ },
+ "tuition": {
+  "files": [
+   "free-tuition-teacher-fees-attendance-30-rows.xlsx"
+  ],
+  "tabs": [
+   "Students",
+   "Fees",
+   "Fees By Month",
+   "Absent",
+   "Tests",
+   "Lessons",
+   "Expenses",
+   "Fee Receipt",
+   "By Month"
+  ],
+  "rows": 30
+ }
+}
