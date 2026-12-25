@@ -1,11 +1,13 @@
 """Owner switch and all existing sell-day assertions with buyer-ready enabled."""
 import os
 from unittest.mock import patch
-from tests.test_x26_setup import Setup
+import tests.test_x26_setup as x26_setup_tests
+from tests.only_own import only_own_tests
 import gumroad_autolist as auto
 
 
-class Switch(Setup):
+@only_own_tests
+class Switch(x26_setup_tests.Setup):
     def test_switch_defaults_off_does_not_enable_autolist_and_changes_via_inbox(self):
         self.assertIs(auto.get('buyer_ready_on', False, self.db), False)
         self.assertIn('OFF', self.call('/buyerready')['text'])

@@ -16,7 +16,7 @@ except ImportError:
 
 import listing_audit as audit  # noqa: E402
 import listing_repairs as repairs  # noqa: E402
-from test_p2_a2_truth_25 import TwentyFiveTrue  # noqa: E402
+import test_p2_a2_truth_25 as p2_a2_truth_25_tests  # noqa: E402
 
 CATEGORIES = [{"id": 1, "path": "Productivity > Planners templates"},
               {"id": 2, "path": "Personal finance > Spreadsheets"},
@@ -25,11 +25,11 @@ CATEGORIES = [{"id": 1, "path": "Productivity > Planners templates"},
 
 @unittest.skipUnless(Image, "Pillow required")
 class PagePolish(unittest.TestCase):
-    day = TwentyFiveTrue.day
-    gate = TwentyFiveTrue.gate
+    day = p2_a2_truth_25_tests.TwentyFiveTrue.day
+    gate = p2_a2_truth_25_tests.TwentyFiveTrue.gate
 
     def setUp(self):
-        TwentyFiveTrue.setUp(self)   # the shared 25-listing fixture (its own tests are not repeated here)
+        p2_a2_truth_25_tests.TwentyFiveTrue.setUp(self)   # the shared 25-listing fixture (its own tests are not repeated here)
         for n in range(12):   # the truth fixes first (text is not under test here)
             repairs.run(self.db, self.root, self.day(n), self.client)
         for folder in self.packs.values():

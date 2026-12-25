@@ -2,14 +2,14 @@ import datetime as dt
 import os
 import unittest
 from unittest.mock import patch,Mock
-from tests.test_cxda_probe import Probe
+import tests.test_cxda_probe as cxda_probe_tests
 import gumroad_autolist as auto
 import tg_autolist
 
 
 class Start(unittest.TestCase):
     def setUp(self):
-        Probe.setUp(self)
+        cxda_probe_tests.Probe.setUp(self)
         self.enterContext(patch.object(auto,'configured_token',return_value='fixture'))
         self.now=dt.datetime(2026,11,27,tzinfo=dt.timezone.utc)
     def start(self,now=None):return auto.maybe_start(self.db,self.root,now or self.now,self.client,self.messages.append)

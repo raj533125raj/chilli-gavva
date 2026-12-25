@@ -25,7 +25,8 @@ import tg_listed  # noqa: E402
 import tg_todo  # noqa: E402
 import mockups  # noqa: E402
 from test_cxcd_listing import CHAT, NOW, ReadyPacksFixture  # noqa: E402
-from tests.test_x26_setup import Setup  # noqa: E402
+import tests.test_x26_setup as x26_setup_tests
+from tests.only_own import only_own_tests
 
 DEC = dt.datetime(2026, 12, 23, 6, tzinfo=dt.timezone.utc)
 SENTENCE = "Write each cost on the day you pay it so the list stays easy to read later. "
@@ -161,7 +162,8 @@ class Site(ReadyPacksFixture):
         self.assertEqual(pinterest_rss.live_problem(self.db), "0 pin feeds")
 
 
-class SetupTicks(Setup):
+@only_own_tests
+class SetupTicks(x26_setup_tests.Setup):
     def step(self, key):
         return next(r for r in owner_setup.steps(self.db) if r["key"] == key)
 

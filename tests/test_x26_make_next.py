@@ -9,12 +9,14 @@ import make_next
 import message_diet
 import niche_weights
 import scout
-from tests.test_x26_setup import Setup
+import tests.test_x26_setup as x26_setup_tests
+from tests.only_own import only_own_tests
 
 NOW = dt.datetime(2027, 1, 3, 14, tzinfo=dt.timezone.utc)
 
 
-class Memo(Setup):
+@only_own_tests
+class Memo(x26_setup_tests.Setup):
     def test_real_inbox_no_data_three_ideas_and_no_approval_side_effect(self):
         before = guardrails.pending(self.db)
         reply = self.call('/next')['text']

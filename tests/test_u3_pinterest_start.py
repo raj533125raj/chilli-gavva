@@ -12,14 +12,17 @@ import site_launch_check
 import site_health
 import tg_pinterest
 import verification_paste as paste
-from tests.test_x26_site_probe import NOW, Probe
+import tests.test_x26_site_probe as x26_site_probe_tests
+from tests.test_x26_site_probe import NOW
+from tests.only_own import only_own_tests
 
 CODE = '0123456789abcdef' * 2
 TAG = f'<meta name="p:domain_verify" content="{CODE}"/>'
 OWNER = int('1234' '5678')
 
 
-class Start(Probe):
+@only_own_tests
+class Start(x26_site_probe_tests.Probe):
     def call(self, text):
         import telegram_inbox
         with patch.dict(os.environ, {'TELEGRAM_CHAT_ID': str(OWNER), 'CHILLI_TEST': '1'}), patch('listed_site.prepare'), \

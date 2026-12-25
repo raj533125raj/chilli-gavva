@@ -14,7 +14,9 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import meme_channel
 import telegram_inbox
-from test_cuc1_memes import NOON, SAMPLE_CHAT_ID, Base, TelegramTests, png
+import test_cuc1_memes as cuc1_memes_tests
+from test_cuc1_memes import NOON, SAMPLE_CHAT_ID, Base, png
+from tests.only_own import only_own_tests
 
 
 class Limits(Base):
@@ -56,7 +58,8 @@ class Limits(Base):
         self.assertLessEqual(len(text.splitlines()), 5)
 
 
-class Forwarding(TelegramTests):
+@only_own_tests
+class Forwarding(cuc1_memes_tests.TelegramTests):
     def test_meme_then_forwarded_photo_is_saved(self):
         texts, _ = self.inbox({"text": "/meme"})
         self.assertIn("10 min", texts[0])

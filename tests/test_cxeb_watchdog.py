@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import patch
 import always_on
 import daily_report
-from tests.test_cxo_alarm_worker import AlarmButtonTests
+import tests.test_cxo_alarm_worker as cxo_alarm_worker_tests
+from tests.only_own import only_own_tests
 
 
 def _isolated_last_run_line(reply):
@@ -20,7 +21,8 @@ def _isolated_last_run_line(reply):
             return daily_report.last_run_line(reply, db_path=db, state_path=os.path.join(tmp, "missing.json"))
 
 
-class Watchdog(AlarmButtonTests):
+@only_own_tests
+class Watchdog(cxo_alarm_worker_tests.AlarmButtonTests):
     def test_ninety_minutes_without_success_dispatches_at_most_each_thirty(self):
         self.run_case(r"""
 updates=[];

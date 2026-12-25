@@ -13,7 +13,7 @@ Work (processor time) on the Mac, every file alone in its own process, five at a
 - Goal no file over 180 seconds on the clock: with the patches one file is over it (cxw_product_integration, 212 s); before the patches four are.
 - `cce_robot_day` was not measured before with this method; the lead gave 490 s for it on his machine.
 - During the "now" run the rule files changed for about 7 minutes and packs were built again; that number is a little too high.
-- No file has fewer tests than before and no file has fewer check lines.
+- No file has fewer tests than before and no file has fewer check lines. (Later, after this run, 246 repeated plays of the same tests were taken out: `V6-DOUBLES.md`.)
 
 Doubles that were taken out: the selling day with the timeout is not played a second time once it is proven the same (big16_sell_day, x26_buyer_switch);
 the two short robot days run at the same time (cce_robot_day); nine repeated rebuilds of the same two recipes are copied, three stay real (x25_live_rebuild);

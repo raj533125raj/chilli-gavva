@@ -7,14 +7,15 @@ import tg_autolist
 import tg_talk
 import gumroad_autolist as auto
 import tg_listed
-from tests.test_cxdb_run import Run, NOW
+import tests.test_cxdb_run as cxdb_run_tests
+from tests.test_cxdb_run import NOW
 
 CHAT=str(int('1234' '5678'))
 
 
 class Commands(unittest.TestCase):
     def setUp(self):
-        Run.setUp(self)
+        cxdb_run_tests.Run.setUp(self)
         self.ctx={'db_path':self.db,'products_dir':str(self.products),'now':NOW,'chat_id':CHAT,
                   'send_text':self.messages.append,'state_get':lambda k,d=None:d,'state_set':lambda k,v:None}
         self.enterContext(patch.dict(os.environ,TELEGRAM_CHAT_ID=CHAT))

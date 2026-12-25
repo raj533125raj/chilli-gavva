@@ -1,11 +1,13 @@
 """One truthful manual profile step, no API write, with a real Done callback."""
-from tests.test_x26_setup import Setup
+import tests.test_x26_setup as x26_setup_tests
+from tests.only_own import only_own_tests
 from unittest.mock import patch
 import owner_setup
 import gumroad_autolist as auto
 
 
-class Bio(Setup):
+@only_own_tests
+class Bio(x26_setup_tests.Setup):
     def test_bio_copy_passes_public_truth_checks_and_one_row(self):
         import cowork_gate
         import selltest_site

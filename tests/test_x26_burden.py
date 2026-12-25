@@ -1,11 +1,13 @@
 """Burden counts canonical work once and stays in the existing evening card."""
-from tests.test_x26_setup import Setup
+import tests.test_x26_setup as x26_setup_tests
+from tests.only_own import only_own_tests
 from unittest.mock import patch
 import owner_setup
 import owner_todo
 
 
-class Burden(Setup):
+@only_own_tests
+class Burden(x26_setup_tests.Setup):
     def test_distinct_setup_and_todo_counts_and_no_zero_line(self):
         row = {'kind': 'upgrade', 'key': '51'}
         with patch('owner_setup.pending', return_value=[{'key': 'bio'}, {'key': 'channel'}]), patch('owner_todo.items', return_value=[row]):
