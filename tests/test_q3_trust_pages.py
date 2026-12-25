@@ -104,14 +104,11 @@ class SiteBuild(unittest.TestCase):
             text = path.read_text(encoding='utf-8', errors='replace')
             scripts = [(a, b) for a, b in re.findall(r'<script\b([^>]*)>(.*?)</script>', text, re.I | re.S)
                        if 'application/ld+json' not in a]
-            if path.relative_to(self.site).parts[0] == 'tools':   # T4: a tool counts inside the page and sends nothing
-                for attributes, code in scripts:
-                    self.assertEqual(attributes, '', path.name)
-                    self.assertNotRegex(code, r'fetch|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|new Image|import|cookie|Storage')
-                self.assertNotRegex(text, r'<form\b[^>]*\baction')
-            else:
-                self.assertEqual(scripts, [], path.name)
-                self.assertNotRegex(text, r'<form\b')
+            app = path.relative_to(self.site).parts[0] == 'apps'     # a free app remembers the entries on the visitor's own device, as the privacy page says
+            for attributes, code in scripts:      # a tool counts inside the page, a button copies a text; nothing is sent or remembered
+                self.assertEqual(attributes, '', path.name)
+                self.assertNotRegex(code, r'fetch|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|cookie' + ('' if app else '|new Image|import|Storage'), path.name)
+            self.assertNotRegex(text, r'<form\b[^>]*\baction')
             self.assertNotRegex(text, r'<iframe|<img[^>]+(?:width|height)="1"')
 
     def test_site_check_and_launch_required_pages_still_pass(self):

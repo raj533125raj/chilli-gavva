@@ -255,8 +255,8 @@ SCENARIOS: List[Dict[str, Any]] = [
     {
         "key": "broken_builder",
         "title": "A broken builder (the habit tracker builder crashes)",
-        "inject": [("builder_habit.py", "    norm = normalize_spec(spec)\n    _use_theme(spec)\n",
-                    "    norm = normalize_spec(spec)[\"habits\"]\n    _use_theme(spec)\n")],
+        "inject": [("builder_habit.py", "    norm = normalize_spec(spec)\n    norm[\"file_base\"] = str(spec.get(\"short_name\") or \"\")\n    _use_theme(spec)\n",
+                    "    norm = normalize_spec(spec)[\"habits\"]\n    norm[\"file_base\"] = str(spec.get(\"short_name\") or \"\")\n    _use_theme(spec)\n")],
         "tests": ["test_gm1_builders"],
         "steps": ["tests"],
         "expect": "autofix",

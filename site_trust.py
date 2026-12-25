@@ -96,6 +96,7 @@ def page_html(slug, base, db_path=None):
     elif slug == 'privacy':
         body = (
             '<p>This site is a simple static website. It does not collect personal information, run accounts, or use tracking forms.</p>'
+            '<p>The free apps keep what you type in your own browser, on your own device. Nothing of it is sent to us.</p>'
             '<p>When you buy or download a product, Gumroad handles the payment and download process on its own platform. Please review Gumroad\'s own privacy and checkout terms when you use their service.</p>'
             '<p>We do not receive your payment card details.</p>'
         )

@@ -71,7 +71,9 @@ class StartLinkTests(unittest.TestCase):
                 mock.patch.object(inbox, "send_text", side_effect=lambda *args, **kwargs:
                                   self.sent.append(args[2]) or True):
             inbox.process_updates("fake-token", self.owner, self.db)
-        self.assertEqual(self.sent, [inbox.HELP])
+        self.assertEqual(len(self.sent), 1)              # one short answer: the menu of the day
+        self.assertIn('/today', self.sent[0])
+        self.assertNotIn('not found', self.sent[0])
 
 
 if __name__ == "__main__":
