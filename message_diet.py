@@ -364,7 +364,8 @@ def overflow_lines(db_path=None, now=None):
 # code (last_green INFRA), so a part that is not there yet, or breaks, is left out and never stops the card (#2186).
 EVENING_PARTS=('shop_pictures','shop_page','receipts','refund_choice','newyear_offer','discover_goal','sample_plan','site_visits',
                'kdp_books','order_desk','pin_factory','social_week','partners','keep_or_stop',   # U1-U6, silent until they exist
-               'app_desk','second_shelves','india_desk','today_card','live_check')               # V1-V6
+               'app_desk','second_shelves','india_desk','today_card','live_check',               # V1-V6
+               'memory_watch','code_watch','owner_watch','brain_watch','safety_watch','money_watch')   # Y1-Y6
 
 
 def evening_parts(db_path=None,now=None):

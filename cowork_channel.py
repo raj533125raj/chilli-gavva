@@ -47,7 +47,10 @@ PARTS = (("channel_check", "daily"),      # is the channel still connected? sile
          ("partners", "run"),            # U5: follow-ups for partners
          ("keep_or_stop", "run"),        # U6: the weekly decision per product
          # Second round of 24 Dec (V1-V6): the same rule, silent until the file exists.
-         ("app_desk", "run"), ("second_shelves", "run"), ("india_desk", "run"), ("today_card", "run"), ("live_check", "run"))
+         ("app_desk", "run"), ("second_shelves", "run"), ("india_desk", "run"), ("today_card", "run"), ("live_check", "run"),
+         # 25 Dec (Y1-Y6), the parts that finish the system. Each also measures four gates of system_gates.py.
+         ("memory_watch", "run"), ("code_watch", "run"), ("owner_watch", "run"), ("brain_watch", "run"), ("safety_watch", "run"),
+         ("money_watch", "run"))
 
 
 def robot_day(db_path=None, now=None):
