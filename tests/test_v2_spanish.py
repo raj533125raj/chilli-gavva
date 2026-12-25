@@ -16,6 +16,7 @@ import site_extras
 import site_finish
 import template_plan as plan
 from test_t4_a_extras import BASE, Site
+from tests import zip_same
 
 ITEMS = es_pages.load()
 ASSETS = site_extras.ASSETS / 'es'
@@ -33,7 +34,7 @@ class Sheets(unittest.TestCase):
             raw = io.BytesIO()
             fs.write(spanish, raw)
             file = ASSETS / i['slug'] / (i['slug'] + '.xlsx')
-            self.assertEqual(file.read_bytes(), raw.getvalue(), 'run python3 tools/make_v2_assets.py spanish ' + i['slug'])
+            self.assertEqual(zip_same.differences(str(file), raw.getvalue()), [], 'run python3 tools/make_v2_assets.py spanish ' + i['slug'])
             one, wrong_one = counted(site_extras.ASSETS / 'templates' / i['source'] / (i['source'] + '.xlsx'))
             two, wrong_two = counted(file)
             self.assertEqual((wrong_one, wrong_two), ([], []), i['slug'])

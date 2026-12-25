@@ -295,7 +295,8 @@ def _recipe_groups():
         specs = list(draft_writer.PROVEN) + proven_specs_p1._all_specs(draft_writer)
     except (ImportError, AttributeError):
         return ()
-    return tuple(sorted({angle[0] for spec in specs for angle in spec["angles"]}, key=lambda g: (-len(g), g)))
+    # Only the plural is a label. "Student Exam Planner", "Family Budget", "Undated Planner" are normal names and stay as they are.
+    return tuple(sorted({angle[0] for spec in specs for angle in spec["angles"] if re.search(r"(?i)[a-rt-z]s$", angle[0])}, key=lambda g: (-len(g), g)))
 
 
 def front_group(name):
@@ -472,7 +473,7 @@ A_BEFORE_VOWEL = re.compile(r"(?:\ba|(?:^|(?<=[.!?:]\s))A)\s+(?!one\b|once\b|eu|
 PROMISE_RX = re.compile(r"(?i)\bdebt[- ]free\b|\bin (?:just |only )?(?:a few )?minutes\b|\blifetime access\b|"
                         r"\b(?:pre-?tested|fully tested|tested formulas)\b|\bany language setting\b|"
                         r"\bavoid (?:any )?surprise\b")
-ACRONYMS = {"saas": "SaaS", "pdf": "PDF", "csv": "CSV", "diy": "DIY", "rsvp": "RSVP", "seo": "SEO"}
+ACRONYMS = {"saas": "SaaS", "pdf": "PDF", "csv": "CSV", "diy": "DIY", "rsvp": "RSVP", "seo": "SEO", "crm": "CRM", "ats": "ATS", "html": "HTML"}
 NAMED_FILE = re.compile(r"(?i)(?<![\w.])([a-z0-9][\w-]*\.(?:xlsx|docx|pdf|csv|pptx|gsheet))\b")
 
 

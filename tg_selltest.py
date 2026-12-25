@@ -87,7 +87,7 @@ def handle(text,ctx):
             post_planner.refresh_ready_plan(selltest.products_root(products),now=now,db_path=db)
         lines = selltest.plan_text(run,now,listed).splitlines()
         if not args or args == ['start']:
-            lines[-1] = 'Next: /today pampandi; ee roju pani chudandi.'
+            lines[-1] = 'Next: /today posts pampandi; ee roju posts chudandi.'
         if sample_note:
             lines.insert(-1,sample_note)
         decisions = selltest.review(db,now)

@@ -19,6 +19,7 @@ import site_extras
 import site_finish
 import template_plan as plan
 from test_t4_a_extras import BASE, Site
+from tests import zip_same
 
 ROWS = ap.load()
 FILES = Path(ap.__file__).resolve().parent / 'site_assets' / ap.MAIN / 'files'
@@ -61,7 +62,7 @@ class Formulas(unittest.TestCase):
             with self.subTest(a['slug']):
                 raw = io.BytesIO()
                 ap.write_sample(a, raw)
-                self.assertEqual((FILES / (a['slug'] + '.xlsx')).read_bytes(), raw.getvalue(), 'run tools/make_v2_assets.py answers')
+                self.assertEqual(zip_same.differences(str(FILES / (a['slug'] + '.xlsx')), raw.getvalue()), [], 'run tools/make_v2_assets.py answers')
                 with zipfile.ZipFile(raw) as z:
                     parts = {n: ET.fromstring(z.read(n)) for n in z.namelist()}
                 # Excel is strict about the order of the parts of a tab

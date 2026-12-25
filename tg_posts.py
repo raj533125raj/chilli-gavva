@@ -358,7 +358,7 @@ def _collect_carousel_assets(pack_id: str, post: Dict[str, Any], mkt_dir: Option
                 candidate = mkt_dir / "carousel" / str(item)
                 file = str(candidate.resolve()) if candidate.is_file() else None
             if not file or Path(file).suffix.lower() not in post_planner.IMAGE_EXTENSIONS:
-                return [], "Carousel Slide file ledu. Next: /today pampandi; ready plan malli chudandi."
+                return [], "Carousel Slide file ledu. Next: /today posts pampandi; ready plan malli chudandi."
             slides.append(file)
     if mkt_dir:
         car_dir = mkt_dir / "carousel"

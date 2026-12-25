@@ -17,7 +17,7 @@ import store_kits
 class CoverageTests(unittest.TestCase):
     def test_nineteen_formats_have_specs_and_profiles(self):
         kinds = set(format_registry.list_registered_formats())
-        self.assertEqual(len(kinds), 27)   # X23 adds three real record-keeping builders; all profiles must still match.
+        self.assertEqual(len(kinds), 28)   # X23 adds three real record-keeping builders, V1 the offline app; all profiles must still match.
         self.assertEqual(kinds, set(sell_proof.FORMAT_ORDER))
         self.assertEqual(kinds, set(store_kits.GUMROAD_PRODUCT_TYPES))
         for kind in kinds:

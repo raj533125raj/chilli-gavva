@@ -9,6 +9,7 @@ from pathlib import Path
 
 import free_docs as fd
 import sell_ready
+from tests import zip_same
 
 ASSETS = Path(__file__).resolve().parents[1] / 'site_assets' / 'templates'
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
@@ -30,7 +31,7 @@ class Docs(unittest.TestCase):
                 raw = io.BytesIO()
                 fd.write_word(i, raw)
                 path = ASSETS / i['slug'] / (i['slug'] + '.docx')
-                self.assertEqual(path.read_bytes(), raw.getvalue(), 'run tools/make_v2_assets.py letters ' + i['slug'])
+                self.assertEqual(zip_same.differences(str(path), raw.getvalue()), [], 'run tools/make_v2_assets.py letters ' + i['slug'])
                 with zipfile.ZipFile(raw) as z:
                     parts = {n: z.read(n) for n in z.namelist()}
                 for name, data in parts.items():

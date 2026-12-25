@@ -387,7 +387,14 @@ class Canvas:
 # ---- the five designs ------------------------------------------------------------------------
 def _theme(pack_dir: Path) -> Dict[str, Tuple[int, int, int]]:
     covers = sorted(Path(pack_dir).glob("cover*.png"))
-    return dict(_mv().theme_from_cover(covers[0] if covers else None))
+    mv = _mv()
+    th = dict(mv.theme_from_cover(covers[0] if covers else None))
+    # A middle green or grey is too light for white words and too dark for black ones: the same colour, a little deeper.
+    for _step in range(20):
+        if min(contrast((255, 255, 255), th["accent"]), contrast(th["accent"], th["bg"])) >= MIN_CONTRAST:
+            break
+        th.update(mv.theme_from_accent(mv.mix(th["accent"], (0, 0, 0), 0.08)))
+    return th
 
 
 def _footer(cv: Canvas, th, label: str = "Digital download - personal use") -> None:

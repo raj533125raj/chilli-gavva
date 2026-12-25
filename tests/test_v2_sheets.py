@@ -9,6 +9,7 @@ from pathlib import Path
 
 import free_sheets as fs
 import free_sheets_calc as calc
+from tests import zip_same
 
 ASSETS = Path(__file__).resolve().parents[1] / 'site_assets' / 'templates'
 DAY = dt.date(2027, 1, 20)
@@ -76,7 +77,7 @@ class Sheets(unittest.TestCase):
             raw = io.BytesIO()
             fs.write(s, raw)
             target = ASSETS / s['slug'] / (s['slug'] + '.xlsx')
-            self.assertEqual(target.read_bytes(), raw.getvalue(), f"run tools/make_v2_assets.py sheets {s['slug']}")
+            self.assertEqual(zip_same.differences(str(target), raw.getvalue()), [], f"run tools/make_v2_assets.py sheets {s['slug']}")
             self.assertLess(target.stat().st_size, 60_000)
             book = calc.Calc(io.BytesIO(raw.getvalue()), DAY)
             _results, problems = book.calculate()

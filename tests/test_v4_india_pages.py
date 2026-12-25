@@ -8,6 +8,7 @@ import india_packs
 import india_pages as pages
 import site_extras
 from tests.test_t4_a_extras import BASE, Site
+from tests import zip_same
 
 STORE = site_extras.ASSETS / 'india'
 
@@ -42,7 +43,7 @@ class FreeFiles(unittest.TestCase):
             for key in india_free.BOOKS:
                 name = india_free.name_of(key)
                 india_kit.build(india_free.book(key), temp, name[:-5], guide=False, csv_copies=False)
-                self.assertEqual((Path(temp) / name).read_bytes(), (STORE / name).read_bytes(), f'run python india_free.py {key}')
+                self.assertEqual(zip_same.differences(str(Path(temp) / name), str(STORE / name)), [], f'run python india_free.py {key}')
 
 
 class Pages(Site):
