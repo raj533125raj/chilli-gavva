@@ -163,6 +163,7 @@ def specs(module):
                           f"{len(ed['pages'])} extra pages only for {ed['short_who']}"))
         spec["file"] = "PDF (A4, US Letter, A5 and Half Letter)"
         spec["count"] = page_count(edition)
+        spec["say"] = f"{short(edition)} {WORD}"        # what stands in the name; the job above is the key ("... Undated")
         spec["how"] = steps(edition)
         out.append(spec)
     return out

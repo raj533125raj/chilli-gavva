@@ -201,6 +201,16 @@ def _listing(body):
             + "\n".join("- " + item for item in items) + "\n")
 
 
+GUIDES = Path(__file__).resolve().parent / "specs" / "india" / "guides"
+
+
+def _stored_guide(path):
+    """True for an exact copy of one of our own guides. They hold Hindi and Telugu letters, so a browser drew them once and they are
+    kept in the repository; the test reads the words of every one of them (tests/test_y0_india_door.py)."""
+    data = Path(path).read_bytes()
+    return any(kept.stat().st_size == len(data) and kept.read_bytes() == data for kept in GUIDES.glob("*.pdf"))
+
+
 def _scan(path):
     """Read human text, including workbook strings and the builder's PDF pages."""
     _check_money(path.name, path.name)
@@ -209,6 +219,8 @@ def _scan(path):
     elif path.suffix.lower() == ".pdf":
         pages = truth_check._pdf_pages(str(path))
         if not pages or not any(p["items"] for p in pages):
+            if _stored_guide(path):
+                return
             raise ValueError(f"Cannot inspect text in {path.name}; expected a robot-built PDF.")
         _check_money("\n".join(t for p in pages for _, _, _, _, t in p["items"]), path.name)
     elif path.suffix.lower() == ".xlsx":

@@ -64,7 +64,7 @@ DAYS = R(*[(1, K((.7, L(f"Day {n}")), (1.4, L("Morning")), (1.4, L("Afternoon, e
 LIFE["travel"] = {
     "name": "2027 Travel Planner", "who": "travellers who plan weekend trips and holidays themselves", "short_who": "trips, bags and bookings",
     "tag": "Trips from the first idea to the last photo.", "theme": "ocean", "look": "calm", "week": "Still to book", "month": "Trips and bookings",
-    "first_step": "Write every free week of the year on the page Free days and trips.",
+    "first_step": "Write your free weeks of the year on the page Free days and trips.",
     "day": lambda day: R((.8, K((2, L("Where I am today")), (1, L("Bed for tonight")))), (3.4, K((1.2, T("", ["Time", "Plan, ticket, address"], [.8, 3.2], [], 22)), (1, R((1, C("Do not forget")), (1, L("Good food, good places")))))), (1.4, L("What I want to remember of today")), (.7, L("Spent today"))),
     "pages": P("The year",
         ("Free days and trips", T("", ["Month", "Free from, to", "Trip or idea", "Booked"], [1, 1.4, 2.4, .7], [], 32, MONTHS), "First the free days, then the dreams."),

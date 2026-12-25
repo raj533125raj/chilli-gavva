@@ -244,6 +244,10 @@ PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|wo
                            r"charts?|monitors?|records?|signatures?|plans?|reports?|books?|workspaces?|"
                            r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?|sets?|prints?|"
                            r"challenges?|bookkeeping|timesheets?|itinerar(?:y|ies)|estimates?|quotes?|timelines?|scorecards?)\b")
+# "Kirana Shop Stock and Udhaar Spreadsheet": a spreadsheet that names what is written into it says enough.
+SHEET_THINGS = re.compile(r"(?i)\b(?:stock|udhaar|fees?|orders?|expenses?|rents?|deposits?|appointments?|trips?|fuel|attendance|wages|"
+                          r"collections?|payments?|bookings?|lending|donations?|guests?|vendors?|parts|members?|renewals?|deliver(?:y|ies)|"
+                          r"refunds?|tasks?|measurements?|maintenance|batch(?:es)?|milk)\b.*\bspreadsheet\b")
 SHARED_OPENINGS = {
     "scattered records make your next financial check harder than it needs to be.",
     "starting each job application from scattered documents takes extra effort.",
@@ -356,7 +360,7 @@ def title_shape(title):
             reasons.append(f"title says the buyer twice: {front.group(1)}")
         elif front.group(2).lower() in FRONT_ADJECTIVES:
             reasons.append(f"title starts with the buyer word: {front.group(1)} {front.group(2)}")
-    if title and not PRODUCT_NOUNS.search(title):
+    if title and not PRODUCT_NOUNS.search(title) and not SHEET_THINGS.search(title):
         reasons.append("title does not say what the product is (tracker, planner, budget ...)")
     return list(dict.fromkeys(reasons + _human_shape(title)))
 

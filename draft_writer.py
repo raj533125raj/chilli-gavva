@@ -419,7 +419,8 @@ def _angle_order(spec, topic):
 def compose(spec, angle):
     buyer, who = angle
     fid = spec["kind"]
-    title = f"{buyer} {spec['job']} {spec['word']}"
+    job = spec.get("say") or spec["job"]        # "job" is also the key of a recipe; two editions of one planner need two keys but one name
+    title = f"{buyer} {job} {spec['word']}"
     file_word = spec["file"]
     if spec.get("one_line"):   # Notion: product_builder reads the names from this one line
         details = []
@@ -443,7 +444,7 @@ def compose(spec, angle):
     import buyer_use
     description += buyer_use.draft_value(spec)
     return (f"PRODUCT NAME: {title}\n"
-            f"BUYER: {who[:1].upper() + who[1:]}. {spec['problem']} Use it to track {spec['job'].lower()} details in one place.\n"
+            f"BUYER: {who[:1].upper() + who[1:]}. {spec['problem']} Use it to track {job.lower()} details in one place.\n"
             "PRICE: [amount] (owner decides)\n"
             "PLATFORM: Gumroad\n"
             f"WHAT'S INSIDE:{inside}\n"
