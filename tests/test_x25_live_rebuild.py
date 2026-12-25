@@ -1,4 +1,5 @@
 import test_cache  # a pack another test already built is only copied
+import contextlib
 import datetime as dt
 from pathlib import Path
 import tempfile
@@ -43,7 +44,9 @@ class LiveRebuildTests(unittest.TestCase):
             clock = dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)
             with mock.patch('design_review.live_packs', return_value=rows), mock.patch.object(pipeline, '_allowed', return_value=True):
                 for day in range(4):     # three a day (lead push139), so twelve packs need four days
-                    result = live.run_daily(db, products, clock + dt.timedelta(days=day))
+                    # Day one builds for real. The later days have the same two recipes again: those packs are copied.
+                    with test_cache.through() if day else contextlib.nullcontext():
+                        result = live.run_daily(db, products, clock + dt.timedelta(days=day))
                     self.assertEqual(len(result), 3, result)
                     self.assertEqual([r['state'] for r in result], ['ready'] * 3, result)
                     self.assertEqual(live.run_daily(db, products, clock + dt.timedelta(days=day)), [])
