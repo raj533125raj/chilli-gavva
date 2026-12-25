@@ -175,6 +175,24 @@ COUNT_AGAIN = {'medical': medical, 'mobile': mobile, 'photocopy': photocopy, 'da
 
 @unittest.skipUnless(HAS_PILLOW, 'pictures need Pillow')
 class IndiaMore(unittest.TestCase):
+    def test_a_typed_menu_word_counts_in_every_language(self):
+        """Old rows keep their word after the buyer changes the language: IS(..) knows all languages, W(..) only the chosen one."""
+        import re
+
+        import india_books
+        import india_kit
+        for spec in india_books.all_books():
+            book = india_kit.Book(spec, DAY)
+            menus = {(tab.name, c.name) for tab in book.tabs for c in tab.columns if c.kind == 'list'}
+            texts = [('', card[2]) for card in spec['dashboard']['cards']]
+            for tab in book.tabs:
+                texts += [(tab.name, c.formula) for c in tab.columns if c.formula] + [(tab.name, c[1]) for c in tab.more.get('colours') or []] + [(tab.name, c[2]) for c in tab.more.get('cols') or []]
+            for where, text in texts:
+                for area in re.findall(r'\[([^\]]+)\],[^,\[]*\bW\(', text):
+                    self.assertNotIn(tuple(area.split('.', 1)), menus, (spec['key'], text))
+                for name in re.findall(r'\{([^}#]+)#?\}(?:=|<>)W\(', text):
+                    self.assertNotIn((where, name), menus, (spec['key'], text))
+
     def test_dashboard_counted_a_second_time(self):
         import india_books
         import india_kit

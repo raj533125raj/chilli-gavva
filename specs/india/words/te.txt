@@ -1513,3 +1513,4 @@ Thread and leaves => దారం, ఆకులు
 What this home pays for one day. => ఈ ఇల్లు ఒక రోజుకి ఎంత ఇస్తుంది.
 All days from the start until today, without the days off. => మొదటి రోజు నుండి ఈ రోజు వరకు, వద్దన్న రోజులు కాకుండా.
 The last day without flowers. => పూలు వద్దన్న చివరి రోజు.
+# driving

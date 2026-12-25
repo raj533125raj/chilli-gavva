@@ -51,14 +51,14 @@ Joined On | date ~ py:today-dt.timedelta(days=int((17-k)**1.96))
 Fee | money ~ py:pool['courses'][k%3][2]
 Paid | =money SUMIFS([Payments.Amount],[Payments.Student],{Student})
 Balance | =money {Fee#}-{Paid#}
-Lessons Done | =num COUNTIFS([Lessons.Student],{Student},[Lessons.Came],W(Yes))
+Lessons Done | =num SUMIFS([Lessons.Counts],[Lessons.Student],{Student})
 Lessons Left | =num IF({Course}="","",MAX(0,LOOK({Course}|Courses|Lessons)-{Lessons Done#}))
 Learner Paper Until | date ~ py:row['Joined On']+dt.timedelta(days=175)
 Test Day | date ~ py:row['Joined On']+dt.timedelta(days=42)
 Test Result | list Test Result ~ py:None if row['Test Day']>today else 'Try again' if k%6==4 else 'Passed'
 Sort | =num IF(OR({Test Day#}=0,{Test Day#}<TODAY(),{Test Result}<>""),"",{Test Day#}+{ROW}/10000)
 Notes | note''', sample=18, rows=500, colours=[('Balance', 'N({Balance})>0', RED), ('Test Day', 'AND(ISNUMBER({Sort}),N({Test Day})<=TODAY()+14)', AMBER),
-                ('Learner Paper Until', 'AND({Test Result}<>W(Passed),N({Learner Paper Until})>0,N({Learner Paper Until})<=TODAY()+30)', RED)]),
+                ('Learner Paper Until', 'AND(NOT(IS({Test Result}|Passed)),N({Learner Paper Until})>0,N({Learner Paper Until})<=TODAY()+30)', RED)]),
         log('Lessons', 'One row for each lesson. Write tomorrow in the evening, and Yes when the student came.', '''
 Date | date
 From Time | text
@@ -67,6 +67,7 @@ Teacher | text
 Car | ref Cars
 Kilometres | num
 Came | list Yes or No
+Counts | =num IF(IS({Came}|Yes),1,0)
 Notes | note''', sample_rows=_lessons, rows=5000, example=True, colours=[('Came', 'IS({Came}|No)', RED)]),
         log('Payments', 'One row for each payment. Two parts for one course: two rows.', '''
 Receipt No | num ~ no 1

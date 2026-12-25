@@ -1513,3 +1513,4 @@ Thread and leaves => धागा और पत्ते
 What this home pays for one day. => यह घर एक दिन का कितना देता है।
 All days from the start until today, without the days off. => शुरू से आज तक के सारे दिन, छुट्टी के दिन छोड़कर।
 The last day without flowers. => बिना फूल का आखिरी दिन।
+# driving
