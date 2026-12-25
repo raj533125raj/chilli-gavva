@@ -85,7 +85,7 @@ class FakeGitHub:
 
         def stop(code):
             raise HTTPError(request.full_url, code, 'stand-in', {}, None)
-        if self.repo and method == 'GET' and (url.netloc == 'raw.githubusercontent.com' or re.search(r'/(?:commits/main|contents/.+)$', url.path)):
+        if self.repo and method == 'GET' and (url.netloc in ('raw.githubusercontent.com', 'codeload.github.com') or re.search(r'/(?:commits/main|contents/.+)$', url.path)):
             return self.main_branch(url, query, stop)
         made = self.folder / 'release.json'
         if method == 'GET' and url.path.endswith('/releases/tags/robot-state'):
@@ -139,6 +139,9 @@ class FakeGitHub:
         if '/contents/' in url.path:
             name = url.path.split('/contents/')[1]
             return self.answer({'sha': git('rev-parse', f"{query['ref'][0]}:{name}").decode().strip()})
+        if url.netloc == 'codeload.github.com':
+            _owner, name, _form, commit = url.path.lstrip('/').split('/')
+            return io.BytesIO(git('archive', '--format=tar.gz', f'--prefix={name}-{commit}/', commit))
         _owner, _name, commit, name = url.path.lstrip('/').split('/', 3)
         data = git('show', f'{commit}:{name}')
         if self.break_after is not None and len(data) > self.break_after:

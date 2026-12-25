@@ -61,6 +61,7 @@ class WorkflowScriptTests(unittest.TestCase):
             'cycle_safety.py': [(['--outcome', 'success', '--mode', 'current'], 0)],
             'sanitize_state.py': [([], 0)],
             'save_check.py': [([], 0)],
+            'memory_chat.py': [([], 0)],               # OFF by default: nothing is sent
             'deploy_worker.py': [([], 0)],
             'listed_site.py': [([], 0)],
             # CXLB: an empty site checks clean; without a hosted key IndexNow is skipped (no network).

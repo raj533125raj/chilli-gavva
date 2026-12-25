@@ -18,7 +18,7 @@ COMMANDS = [
     {
         "cmd": "/dbcare",
         "words": ["dbcare", "db care", "database health", "db health", "db check"],
-        "help_en": "Show DB health, old rows plan, size, schema version and index advice. Buttons: Clean now / Check copy.",
+        "help_en": "Show DB health, old rows plan, size, schema version and index advice. Buttons: Clean now / Check copy. /dbcare chat on = weekly encrypted copy in this chat.",
         "help_te": "DB health, clean plan, size, schema version mariyu index advice chupisthundi. Buttons: Clean now / Check copy.",
     },
 ]
@@ -44,7 +44,7 @@ def _matches(value: str, phrases) -> bool:
 
 
 def parse_action(text: str) -> Optional[str]:
-    """Return 'report', 'clean' or 'copy' when the text belongs to this plugin."""
+    """Return 'report', 'clean', 'copy' or 'chat [on|off]' when the text belongs to this plugin."""
     value = _normalise(text)
     if not value:
         return None
@@ -55,6 +55,8 @@ def parse_action(text: str) -> Optional[str]:
     match = _CMD_RE.match((text or "").strip())
     if match:
         arg = _normalise(match.group(1) or "")
+        if arg in ("chat", "chat on", "chat off"):
+            return arg
         if _matches(arg, ("clean", "cleanup")):
             return "clean"
         if _matches(arg, ("copy", "check copy", "check-copy")):
@@ -79,6 +81,17 @@ def _is_owner_chat(ctx: Dict[str, Any]) -> bool:
     return True
 
 
+def _chat_copy(action: str, db_path: str) -> str:
+    """The weekly encrypted copy in this chat (memory_chat.py): show, switch on, switch off."""
+    import memory_chat
+    if action != "chat":
+        memory_chat.switch(action == "chat on", db_path)
+    if memory_chat.is_on(db_path):
+        return ("Memory copy ee chat ki: ON ✅\nVaaraniki oka chinna file, nelaki okasari anni Packs (sound raadu).\n"
+                "Files lock chesi untayi, key lekunda evaru open cheyaleru.\nNext: /dbcare chat off ante aagipotundi.")
+    return ("Memory copy ee chat ki: OFF.\nON chesthe GitHub poyina robot memory mee daggara untundi.\nNext: /dbcare chat on")
+
+
 @owner_reply
 def handle(text: str, ctx: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     action = parse_action(text)
@@ -95,6 +108,9 @@ def handle(text: str, ctx: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         if action == "copy":
             result = db_maintenance.safe_check_copy(db_path)
             return {"text": db_maintenance.format_copy_result(result)}
+
+        if action.startswith("chat"):
+            return {"text": _chat_copy(action, db_path)}
 
         report = db_maintenance.build_report(db_path, now=ctx.get("now"))
         return {

@@ -557,6 +557,8 @@ jobs:
             echo "Private pack or secret check failed; refusing unsafe state save."
             exit 1
           fi
+          # A weekly encrypted copy in the owner's chat (OFF until /dbcare chat on); it never stops the save.
+          timeout 240 python3 memory_chat.py || true
           # Monthly drill uses fake data/key only, and saves its month before encryption.
           python3 backup_check.py drill
           # Secret guard: never save a token, key, password, chat id or personal email (blocks the save).
