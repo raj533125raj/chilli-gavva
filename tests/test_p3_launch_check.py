@@ -47,8 +47,14 @@ class LiveSite(ReadyPacksFixture):
         self.assertEqual(row['missing'], [])
         self.assertTrue(row['ok'])
         import site_seo
-        for url in site_seo.sitemap_urls(self.site):                             # every sitemap page was opened
-            self.assertIn(url, self.calls)
+        pages = site_seo.sitemap_urls(self.site)
+        opened, days = {u for u in pages if u in self.calls}, 1
+        self.assertLessEqual(len(opened), lc.MAX_PAGES)
+        while set(pages) - opened and days < 15:                                  # every sitemap page is opened within a few days
+            opened |= set(lc.todays_pages(pages, NOW.date() + dt.timedelta(days=days)))
+            days += 1
+        self.assertEqual(set(pages) - opened, set())
+        self.assertLessEqual(days, 14)
         self.assertTrue(any(c.startswith('https://example.gumroad.com/l/p51') for c in self.calls))
         self.assertIn('✅', lc.status_line(self.db))
 

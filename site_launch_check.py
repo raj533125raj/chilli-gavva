@@ -193,6 +193,21 @@ def verify_lines(db_path=None, products_dir=None):
     return lines
 
 
+def todays_pages(urls, day, most=MAX_PAGES):
+    """Home and every product page each day; of all other pages (almost 500 since push140) the next part each day, so that every page of
+    the site is opened within a few days instead of only the first 80 for ever."""
+    urls = list(dict.fromkeys(urls))
+    if len(urls) <= most:
+        return urls
+    products = set(product_pages(urls))
+    first = [u for i, u in enumerate(urls) if i == 0 or u in products][:most - 20]
+    rest = [u for u in urls if u not in set(first)]
+    size = most - len(first)
+    parts = -(-len(rest) // size)
+    start = day.toordinal() % parts * size
+    return first + rest[start:start + size]
+
+
 def run(db_path=None, fetch=None, site_dir=None, now=None):
     """Run the whole launch check and save it. Returns the saved row."""
     import gumroad_autolist as auto
@@ -204,6 +219,8 @@ def run(db_path=None, fetch=None, site_dir=None, now=None):
     urls = site_seo.sitemap_urls(site)
     if base + '/' not in urls:
         urls = [base + '/'] + urls
+    import datetime as dt
+    urls = todays_pages(urls, dt.date.fromisoformat(auto.local_day(now)))
     if fetch is None:
         import site_health
         fetch = site_health.http_get

@@ -108,6 +108,7 @@ def make(pack, copy, description, removed=None):
     own_steps,unsaid=claim_check.check(' '.join(told['steps']),facts)
     if removed is not None:removed.extend(dropped+more+wrong+unsaid)
     steps=store_kits.gumroad_how_to_use(store_kits.gumroad_pack_files(pack),linked=linked)
+    if len(own_steps)<60:own_steps=''                     # "Open the workbook." says less than our own steps for these files
     use=re.sub(r'(?i)^unzip the pack and (\w)',lambda m:m.group(1).upper(),own_steps) or ' '.join(step for step in steps if not step.startswith(('Download','Unzip','Keep the original')))
     helper={'readme':'how-to steps','license':'license terms (personal use)','licence':'license terms (personal use)'}
     def line(name):

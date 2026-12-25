@@ -1589,8 +1589,10 @@ def _delivery_text(text, spec, facts):
     text = _articles(text)
     guides = [str(name) for name in facts.get("guides") or ()]      # "Picture guide as PDF: A4 in English, Hindi and Telugu" is true as well
     for label, pattern in (("A4", r"\bA4\b"), ("Letter", r"(?<!cover )(?<!cover-)\b(?:US\s+)?Letter\b(?!\s+to\b)")):
-        if label not in facts.get("pdf_sizes", []) and not any(name.endswith(f"-guide-{label}.pdf") for name in guides):
-            text = re.sub(pattern, "the supplied format", text, flags=re.I)
+        if label not in facts.get("pdf_sizes", []):
+            guide = any(name.endswith(f"-guide-{label}.pdf") for name in guides)      # true only in words about the guide itself
+            text = re.sub(pattern, lambda m: m.group(0) if guide and "guide" in re.split(r"[.;\n]", m.string[:m.start()])[-1].lower()
+                          else "the supplied format", text, flags=re.I)
     if not facts.get("sheets") and not any(str(name).lower().endswith(".xlsx") for name in facts.get("files") or []):
         text = _drop_unbacked_app_lines(text)
     return text
