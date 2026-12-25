@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
@@ -80,6 +81,7 @@ class FakeGitHub:
         url, method = urlsplit(request.full_url), request.method
         query = parse_qs(url.query)
         self.calls.append((method, url.path))
+        sys.audit('memory_world.call', method)          # tools/memory_plug.py pulls the plug here too
         if self.away:
             raise OSError('no answer')
 
