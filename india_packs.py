@@ -66,7 +66,7 @@ PACKS = {
               ['Staff', 'Days Off', 'Extra Work', 'Advances', 'Paid Wages'], ['staff attendance', 'wages register', 'advance register', 'days off tracker', 'wage slip'],
               ('staff', 'wages', 'workers', 'advances')),
     'temple': (HOMES, 'Festival Committee', 'Collection And Expense', 'festival committees and temple committees that collect money and must show where it went',
-               'After the festival everybody asks how much was collected and what it was spent on, and the receipts are in three bags.',
+               'After the festival everybody asks how much was collected and how it was used, and the receipts are in three bags.',
                ['Donors', 'Collection', 'Spending', 'Plan', 'Duties'], ['festival committee', 'temple donations', 'chanda hisab', 'donation receipt', 'committee expenses'],
                ('festival', 'temple', 'committee', 'donors')),
     'wedding': (HOMES, 'Indian Family', 'Wedding Guest And Vendor', 'Indian families who plan several wedding functions with two sides and many guests',

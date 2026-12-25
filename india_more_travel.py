@@ -98,7 +98,8 @@ Notes | note''', sample=3, rows=60),
     steps=['Write your suppliers first: bus agency, rooms, cars.', 'Every booking is one row, with the cost and your service charge apart.', 'A booking is cancelled: change the status and write one row on Refunds.'],
     help={'Service Charge': 'What stays with you for the work.', 'Cost': 'What the supplier gets for this booking.', 'Refund Expected': 'What the supplier gives back, after their cut.'})
 
-PACK = (SHOPS, 'Travel Agency Owner', 'Booking And Refund', 'owners of small travel offices who book buses, trains, rooms and cars',
-        'The ticket is booked, half of the money is open, and the refund for a cancelled trip waits because nobody wrote it down.',
-        ['Bookings', 'Suppliers', 'Paid To Suppliers', 'Refunds', 'Group Tours'], ['travel agent', 'ticket booking', 'travel agency', 'refund tracker', 'tour bookings'],
-        ('travel', 'booking', 'refund', 'tours'))
+# The shop page never says "refund": our own shop has its own rule for that, and a buyer could mix up the two.
+PACK = (SHOPS, 'Travel Agency Owner', 'Booking And Supplier Payment', 'owners of small travel offices who book buses, trains, rooms and cars',
+        'The ticket is booked, half of the money is open, and what comes back for a cancelled trip waits because nobody wrote it down.',
+        ['Bookings', 'Suppliers', 'Paid To Suppliers', 'Group Tours', 'Expenses'], ['travel agent', 'ticket booking', 'travel agency', 'supplier payments', 'tour bookings'],
+        ('travel', 'booking', 'suppliers', 'tours'))
