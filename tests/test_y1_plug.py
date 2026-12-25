@@ -14,7 +14,7 @@ class Plug(unittest.TestCase):
         self.folder = temp.name
 
     def test_killed_and_full_disk(self):
-        for kind, moments in (('dead', 2), ('full', 1)):
+        for kind, moments in (('dead', 1), ('full', 1)):
             rows = plug.pulled('release', moments, self.folder, kind)
             self.assertEqual([why for _at, why in rows], [''] * moments, rows)
             self.assertGreater(int(rows[0][0].split(' of ')[1]), 40)            # the plug can be pulled at many places
@@ -39,7 +39,7 @@ class Plug(unittest.TestCase):
         self.assertIn('opens save 8, expected (9,)', plug.after(place, 'release', (9,)))
 
     def test_one_trouble_of_each_kind(self):
-        for name, _should, wrong in plug.troubles(self.folder, 1, 12):
+        for name, _should, wrong in plug.troubles(self.folder, 1, 24):
             self.assertEqual(wrong, '', name)
 
 

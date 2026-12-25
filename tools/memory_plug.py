@@ -30,7 +30,8 @@ DAY = dt.datetime(2027, 1, 4, 6, tzinfo=dt.timezone.utc)
 STATE = (store.DATABASE, store.POINTER, store.ARCHIVE + '.parts')
 MODES = ('git', 'both', 'release')
 QUIET = dict(os.environ, GIT_AUTHOR_NAME='plug', GIT_COMMITTER_NAME='plug', GIT_AUTHOR_EMAIL='plug@example.invalid',
-             GIT_COMMITTER_EMAIL='plug@example.invalid', GIT_CONFIG_NOSYSTEM='1', GIT_TERMINAL_PROMPT='0')
+             GIT_COMMITTER_EMAIL='plug@example.invalid', GIT_CONFIG_NOSYSTEM='1', GIT_TERMINAL_PROMPT='0',
+             GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.fsync', GIT_CONFIG_VALUE_0='none')
 
 
 def git(folder, *args, ok=True):
@@ -47,7 +48,18 @@ class Place:
         self.folder, self.count = Path(folder), 0
         self.origin, self.hub = self.folder / 'origin.git', self.folder / 'hub'
 
+    ready = {}
+
     def make(self, mode, saves=8):
+        """The first saves are made once per process and copied afterwards."""
+        if (mode, saves) not in Place.ready:
+            keep = tempfile.TemporaryDirectory(prefix='memory-plug-first-')
+            Place.ready[mode, saves] = keep, Place(keep.name)._make(mode, saves)
+        shutil.copytree(Place.ready[mode, saves][0].name, self.folder, symlinks=True, dirs_exist_ok=True)
+        git(self.folder / 'first', 'remote', 'set-url', 'origin', str(self.origin))
+        return self
+
+    def _make(self, mode, saves):
         git('.', 'init', '-q', '--bare', '-b', 'main', str(self.origin))
         first = self.folder / 'first'
         git('.', 'clone', '-q', str(self.origin), str(first))
@@ -171,7 +183,8 @@ def pulled(mode, moments, folder, kind='dead', part=0, parts=1):
     place, machine = copy('count')
     total = accident(lambda: run(place, machine), 0)
     rows = []
-    for at in sorted({1 + round(i * (total - 1) / max(1, moments - 1)) for i in range(moments)})[part::parts]:
+    chosen = sorted({1 + round(i * (total - 1) / (moments - 1)) for i in range(moments)}) if moments > 1 else [total // 2]
+    for at in chosen[part::parts]:
         place, machine = copy(at)
         accident(lambda: run(place, machine), at, kind)
         rows.append((f'{at} of {total}', after(place, mode, (8, 9))))
