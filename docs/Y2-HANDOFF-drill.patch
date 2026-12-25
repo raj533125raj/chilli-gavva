@@ -1,0 +1,15 @@
+diff --git a/tools/autofix_drill.py b/tools/autofix_drill.py
+index 343b6db8..499abdf0 100644
+--- a/tools/autofix_drill.py
++++ b/tools/autofix_drill.py
+@@ -255,8 +255,8 @@ SCENARIOS: List[Dict[str, Any]] = [
+     {
+         "key": "broken_builder",
+         "title": "A broken builder (the habit tracker builder crashes)",
+-        "inject": [("builder_habit.py", "    norm = normalize_spec(spec)\n    _use_theme(spec)\n",
+-                    "    norm = normalize_spec(spec)[\"habits\"]\n    _use_theme(spec)\n")],
++        "inject": [("builder_habit.py", "    norm = normalize_spec(spec)\n    norm[\"file_base\"]",
++                    "    norm = normalize_spec(spec)[\"habits\"]\n    norm[\"file_base\"]")],
+         "tests": ["test_gm1_builders"],
+         "steps": ["tests"],
+         "expect": "autofix",
