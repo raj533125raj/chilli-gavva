@@ -19,6 +19,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+CYCLES = 3        # runs in a row per variant
+
 
 def scalar(value):
     value = value.strip()
@@ -310,7 +312,7 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines'
             if variant == 'machines':
                 reports += machines(jobs['cycle'], repo, bare, env, ctx, logs)
                 continue
-            for cycle in range(3):
+            for cycle in range(CYCLES):
                 # Each hosted run has fresh temporary files. Only records
                 # restored by actions/cache may survive into the next cycle.
                 cached = {'robot-green-sha.txt', 'robot-full-sha.txt',
