@@ -89,7 +89,7 @@ class GoLive(unittest.TestCase):
         with mock.patch('channel_plan.start', return_value='7 posts ready.'):
             text = self.ask(golive.BUTTON)
         self.assertEqual(set(self.states().values()), {'on'}, text)
-        self.assertIn('1, 2, 3, 4, 5, 6, 7, 8', text)
+        self.assertIn('files, photos, website, shop page, channel, roju video, thank-you words, articles', text)     # V5-K: names, not numbers
         self.assertTrue(site_look.is_on(self.db) and tg_shorts.is_on(self.db) and receipts.is_on(self.db))
         self.assertTrue(public_channel.username(self.db))
         self.assertEqual(owner_todo._golive(self.db), [])

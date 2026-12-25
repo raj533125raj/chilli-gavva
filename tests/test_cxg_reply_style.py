@@ -16,7 +16,7 @@ from tests.test_ocd_plugins_e2e import PluginMixin, PLUGINS, OWNER, BOT_TOKEN, N
 EXCLUDED = {"tg_bundle", "tg_preflight", "tg_upload", "tg_autoapprove",
             "tg_teams", "tg_posts", "tg_health"}
 OWNED = [plugin for plugin in PLUGINS if plugin.__name__ not in EXCLUDED]
-COPY_PLUGINS = {"tg_community", "tg_week"}
+COPY_PLUGINS = {"tg_community", "tg_today", "tg_week"}
 PYTHON_WORDS = re.compile(r"\b(?:None|True|False|dict|traceback|\w+Error|\w+Exception)\b", re.I)
 LOCAL_PATH = re.compile(r"(?:/Users/|/private/|/tmp/|[A-Za-z]:\\)")
 

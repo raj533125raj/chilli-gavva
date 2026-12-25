@@ -67,14 +67,17 @@ def _save(row, db_path, **fields):
 
 
 # ---- our own links ------------------------------------------------------------------------------------
-def free_url(offer, db_path=None):
+def free_url(offer, db_path=None, known=None):
     """The page of one free tool or printable on our site, '' for a pack."""
     if offer.startswith('pack-'):
         return ''
     import free_tools
     import selltest_site
     folder = 'tools' if offer in {t['slug'] for t in free_tools.TOOLS} else 'printables'
-    return selltest_site.base_url(db_path).rstrip('/') + f'/{folder}/{offer}/'
+    known = {} if known is None else known
+    if 'our site' not in known:
+        known['our site'] = selltest_site.base_url(db_path).rstrip('/')
+    return known['our site'] + f'/{folder}/{offer}/'
 
 
 def _is_up(url):
@@ -106,8 +109,11 @@ def refresh_online(db_path=None, now=None, is_up=None, force=False):
     return up
 
 
-def pack_link(offer, n, db_path=None):
-    """The shop page of a pack with this place's own tag, '' when the pack is not listed now."""
+def pack_link(offer, n, db_path=None, known=None):
+    """The shop page of a pack with this place's own tag, '' when the pack is not listed now. known = {offer: address} of one look at many places."""
+    if known is not None and offer in known:
+        import utm
+        return utm.tag(known[offer], 'community', f'partner-{n}') if known[offer] else ''
     import gumroad_bundles
     import tg_listed
     import utm
@@ -115,16 +121,18 @@ def pack_link(offer, n, db_path=None):
     row = (tg_listed.get_listed(aid, db_path) or next((r for r in gumroad_bundles.rows(db_path) if r['aid'] == aid), None)
            or next((r for a, r in auto.records(db_path).items() if a == aid and r['state'] == 'listed'), None))
     url = str((row or {}).get('url') or '')
+    if known is not None:
+        known[offer] = url.split('?')[0]
     return utm.tag(url.split('?')[0], 'community', f'partner-{n}') if url else ''
 
 
-def offer_link(row, db_path=None, up=None):
+def offer_link(row, db_path=None, up=None, known=None):
     """(offer, kind, link) that really works today, or None. A free page that is not online gives way to a free test copy of
     a listed pack; a list of free things never gets a paid pack instead."""
     up = (auto.get(ONLINE, {}, db_path) or {}).get('urls', []) if up is None else up
     offer, kind = words.offer_for(row)
     if not offer.startswith('pack-'):
-        url = free_url(offer, db_path)
+        url = free_url(offer, db_path, known)
         if url in up:
             return offer, kind, url
         if row['group'] == 'lists':
@@ -135,7 +143,7 @@ def offer_link(row, db_path=None, up=None):
         choices = (offer,) + words.PACK_FOR.get(row['group'], ())
     if kind == 'share' and not signup_link(db_path):
         kind = 'try'
-    return next(((o, kind, link) for o in choices if (link := pack_link(o, row['n'], db_path))), None)
+    return next(((o, kind, link) for o in choices if (link := pack_link(o, row['n'], db_path, known))), None)
 
 
 # ---- the day ------------------------------------------------------------------------------------------
@@ -158,10 +166,11 @@ def today(db_path=None, now=None):
         return [(keys[k], what) for k, what in saved['rows'] if k in keys]
     done = log(db_path)
     picked = [(r, 'reminder') for r in due_reminders(db_path, now)][:A_DAY]
+    up, known = (auto.get(ONLINE, {}, db_path) or {}).get('urls', []), {}
     for row in load():
         if len(picked) >= A_DAY:
             break
-        if row['key'] not in done and offer_link(row, db_path):
+        if row['key'] not in done and offer_link(row, db_path, up, known):
             picked.append((row, 'new'))
     if picked:
         auto.put(TODAY, {'day': day, 'rows': [(r['key'], what) for r, what in picked]}, db_path)

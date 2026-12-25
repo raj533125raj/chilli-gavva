@@ -31,7 +31,35 @@ def at(hour, minute=0):
     return DAY + dt.timedelta(hours=hour, minutes=minute)
 
 
-def run(workdir, live20=False):
+def switch_everything_on(db):
+    """Every switch the owner can press, as after a yes to all of them."""
+    import golive
+    import gumroad_autolist as auto
+    import social_week
+    import tg_shorts
+    auto.put('probe', {'ok': True}, db)
+    auto.put('enabled', True, db)
+    for name in (social_week.SWITCH, tg_shorts.SWITCH):
+        auto.put(name, True, db)
+    golive.apply({'chat_id': 'owner', 'db_path': db, 'now': at(1), 'send_text': lambda *a, **k: True}, True)
+
+
+def files_by_themselves(db, now, sent):
+    """The two parts that send videos without being asked: the real switches and limits, fake files."""
+    import social_week
+    import tg_shorts
+
+    def keep(kind):
+        return lambda *a, **k: sent.append(('auto', 'send' + kind, str(a[-1]) if a else '')) or True
+    with mock.patch.object(tg_shorts, 'products', return_value=[(31, 'Budget')]), \
+            mock.patch.object(tg_shorts, 'deliver', side_effect=lambda *a, **k: keep('Video')('Short video #31')):
+        tg_shorts.daily(db, now, (keep('Video'), keep('Album')))
+    with mock.patch.object(tg_shorts, 'products', return_value=[]):
+        social_week.run(db, now, {'video': keep('Video'), 'text': keep('Message'), 'photo': keep('Photo')}, '/bin/sh',
+                        make=lambda clip, path, tool: Path(path).write_bytes(b'video'))
+
+
+def run(workdir, live20=False, everything=False, daily_card=False):
     import doctor
     import gumroad_autolist as auto
     import gumroad_sales
@@ -55,6 +83,11 @@ def run(workdir, live20=False):
             deploy_worker.put(conn,'status','permission_needed')
         llm_provider_state.observe('Groq','openai/gpt-oss-20b',False,'rate_limit',path=db)
         llm_provider_state.observe('Gemini','gemini-3.8-flash',False,'quota',path=db)
+    if everything:
+        switch_everything_on(db)
+    if daily_card:
+        import today_card
+        today_card.set_on(True, db)
     sent = []        # every Telegram call: (kind, text)
     clock = {'now': at(0)}
 
@@ -75,6 +108,8 @@ def run(workdir, live20=False):
                mock.patch.object(notify, '_post', side_effect=fake_post),
                mock.patch.object(telegram_inbox, '_call', side_effect=fake_call),
                mock.patch('notification_hours.quiet', return_value=False)]
+    if daily_card:       # its sender is silent in tests: give it the same fake Telegram
+        patches.append(mock.patch('today_card._sender', return_value=lambda text, keyboard=None: fake_post('', '', text)))
     if live20:
         patches += [mock.patch.dict(os.environ,{'GROQ_API_KEY':'fixture-groq','GEMINI_API_KEY':'fixture-gemini','GUMROAD_ACCESS_TOKEN':'fixture-token','CF_API_TOKEN':'fixture-cf','CF_ACCOUNT_ID':'fixture-account'}),
                     mock.patch('daily_report._clock_status',return_value={})]
@@ -112,6 +147,9 @@ def run(workdir, live20=False):
             (14, 0, 'auto', lambda: message_diet.scheduled(lambda text: say(text) or True, db, clock['now'])),
             (15, 0, 'auto', lambda: say(gumroad_sales.sale_notice('Tutors Lesson Payment Log'))),
         ]
+        if everything:
+            steps.append((3, 40, 'auto', lambda: files_by_themselves(db, clock['now'], sent)))
+            steps.sort(key=lambda row: (row[0], row[1]))
         if live20:
             steps += [(4,20,'auto',lambda: say('Cloudflare token ki Workers Scripts:Edit permission kavali')),
                       (4,25,'auto',lambda: trend.send_telegram_digest([
@@ -140,7 +178,26 @@ def run(workdir, live20=False):
     return {'automatic': automatic, 'replies': replies, 'card_waiting': message_diet.details(db, at(15)), **extra}
 
 
+def told_twice(messages):
+    """Lines (not Next) that reach the owner more than once on the same day."""
+    seen, twice = set(), []
+    for text in messages:
+        for line in {x.strip().lower() for x in text.splitlines() if len(x.strip()) > 12 and not x.startswith('Next:')}:
+            (twice.append if line in seen else seen.add)(line)
+    return twice
+
+
 def main():
+    if '--all' in sys.argv:          # V5-E-1: everything switched on, without and with the card of the day
+        for card in (False, True):
+            with tempfile.TemporaryDirectory(prefix='message-day-') as temp:
+                found = run(temp, everything=True, daily_card=card)['automatic']
+            evening = next((t for t in found if t.startswith('Ee roju em ayyindi')), '')
+            print(f"everything ON, daily card {'ON ' if card else 'OFF'}: {len(found)} messages, evening card "
+                  f"{len(evening.splitlines())} lines, told twice {len(told_twice(found))}")
+            if '-v' in sys.argv:
+                print('\n'.join('  | ' + t.replace('\n', '\n  |   ') for t in found if len(found) < 12 or 'Ee roju' in t))
+        return 0
     with tempfile.TemporaryDirectory(prefix='message-day-') as temp:
         result = run(temp)
     for text in result['automatic']:

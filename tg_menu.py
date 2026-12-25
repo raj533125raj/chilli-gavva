@@ -268,7 +268,7 @@ BUILTIN_COMMANDS = [
     {"cmd": "/marketing", "words": ["marketing", "mkt"], "category": "Packs", "help_en": "Marketing assets for pack: /marketing <ID>", "help_te": "Pack marketing files choodandi: /marketing <ID>"},
 
     # Posts
-    {"cmd": "/today", "words": ["today", "ee roju"], "category": "Posts", "help_en": "Show scheduled posts for today", "help_te": "Ee roju post cheyalsina content"},
+    {"cmd": "/today", "words": ["today", "ee roju"], "category": "Sell", "help_en": "Your next small step (10 minutes a day)", "help_te": "Ee roju mee pani: okko step, 10 nimishalu lopu"},
     {"cmd": "/posted", "words": ["posted", "chesanu"], "category": "Posts", "help_en": "Mark post done: /posted <N>", "help_te": "Post complete ayyindi ani mark cheyandi: /posted <N>"},
     {"cmd": "/ab", "words": ["ab", "ab test"], "category": "Posts", "help_en": "Track A/B title clicks: /ab <pack> <title> <clicks>", "help_te": "A/B title test clicks track cheyandi"},
 
@@ -630,3 +630,19 @@ def handle(text: str, ctx: dict) -> dict | None:
 
     # If the text starts with a slash or question word or typo word, or explicitly unknown fallback requested:
     return {"text": format_unknown_suggestions(raw)}
+
+
+_menu_handle = handle
+
+
+@functools.wraps(_menu_handle)
+def handle(text, ctx):
+    """V5-F: /help is a page a person can read (today_menu): ten everyday commands, topics, search. The rest stays with the menu above."""
+    match = re.fullmatch(r"(?:/?help(?:@\w+)?|sahayam|ela\s+cheyali)(?:\s+(.*))?", str(text or "").strip().rstrip("?.! "), re.I | re.S)
+    message = (ctx or {}).get("message") or {}
+    if match and not any(kind in message for kind in ("photo", "document", "voice", "audio")):
+        import today_menu
+        found = today_menu.page(match[1] or "", collect_all_commands())
+        if found:
+            return found
+    return _menu_handle(text, ctx)

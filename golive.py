@@ -179,11 +179,14 @@ def card_text(db_path=None):
     return '\n'.join(lines)
 
 
+SHORT = {1: 'files', 2: 'photos', 3: 'website', 4: 'shop page', 5: 'channel', 6: 'roju video', 7: 'thank-you words', 8: 'articles'}       # a number alone tells him nothing
+
+
 def result_text(done, on=True):
     if not done:
         return 'Marchadaniki emi ledu; anni already ' + ('ON ✅' if on else 'OFF') + '.\nNext: /golive'
-    good = [str(n) for n, _w, r, _why in done if r == 'done']
-    same = [str(n) for n, _w, r, _why in done if r == 'same']
+    good = [SHORT.get(n, str(n)) for n, _w, r, _why in done if r == 'done']
+    same = [SHORT.get(n, str(n)) for n, _w, r, _why in done if r == 'same']
     lines = [('ON' if on else 'OFF') + ' ayyindi ✅: ' + ', '.join(good) if good else 'Kotha ga emi maaraledu.']
     if same:
         lines.append('Already ' + ('ON' if on else 'OFF') + ': ' + ', '.join(same))

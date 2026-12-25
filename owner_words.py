@@ -15,6 +15,11 @@ BANNED = re.compile(r'\b(' + '|'.join(REPLACEMENTS) + r')\b', re.I)
 
 def clean(text, dedupe=True):
     """Keep commands and facts; remove repeated sentences and fixed paired endings."""
+    try:
+        from today_words import easy             # V5-G: the hardest sentences, said again as one speaks
+        text = easy(text)
+    except ImportError:
+        pass
     text = BANNED.sub(lambda match: REPLACEMENTS[match[0].lower()], str(text))
     text = re.sub(r'(Next:\s*/[\w]+(?:\s+[^;\n]+)?)\s+pampandi;\s*([^\n]+?)\s+chudandi\.',
                   r'\1 — \2 chudochu.', text, flags=re.I)

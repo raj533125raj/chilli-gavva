@@ -103,29 +103,28 @@ class TgMenuUnitTests(unittest.TestCase):
                 self.assertIn("📋 *Chilli Gavva Menu*", "\n".join(self.pages+[res["text"]]))
 
     def test_help_no_args_shows_menu(self):
-        res = tg_menu.handle("/help", self.ctx)
-        self.assertIsNotNone(res)
-        self.assertIn("📋 *Chilli Gavva Menu*", "\n".join(self.pages+[res["text"]]))
+        res = tg_menu.handle("/help", self.ctx)                      # V5-F: ten everyday commands and the topics; /menu has all names
+        self.assertIn("/todo — ", res["text"])
+        self.assertIn("/help ammakam", str(res["keyboard"]))
 
     def test_help_specific_command(self):
         res = tg_menu.handle("/help list", self.ctx)
         self.assertIsNotNone(res)
         text = res["text"]
-        self.assertIn("Command Help: /list", text)
-        self.assertIn("Drafts", text)
-        self.assertIn("Waiting drafts", text)
+        self.assertTrue(text.startswith("/list — "))
+        self.assertIn("drafts", text)
 
     def test_help_specific_command_with_slash(self):
         res = tg_menu.handle("/help /packs", self.ctx)
         self.assertIsNotNone(res)
         text = res["text"]
-        self.assertIn("Command Help: /packs", text)
-        self.assertIn("Packs", text)
+        self.assertTrue(text.startswith("/packs — "))
+        self.assertIn("packs", text)
 
     def test_help_telugu_word(self):
         res = tg_menu.handle("/help aamodinchu", self.ctx)
         self.assertIsNotNone(res)
-        self.assertIn("Command Help: /approve", res["text"])
+        self.assertTrue(res["text"].startswith("/approve — "))
 
     def test_help_unknown_word_offers_suggestions(self):
         res = tg_menu.handle("/help nonexistentxyz", self.ctx)
@@ -253,7 +252,7 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
 
         self.assertEqual(handled, 1)
         self.assertEqual(len(self.sent), 1)
-        self.assertIn("Command Help: /today", self.sent[0][1])
+        self.assertTrue(self.sent[0][1].startswith("/today — "))
 
     def test_inbox_typo_command(self):
         updates = [_upd(5, "/pakcs")]
@@ -309,22 +308,21 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("Command Help: /pipeline", self.sent[0][1])
-        self.assertIn("Reports", self.sent[0][1])
-
+        self.assertTrue(self.sent[0][1].startswith("/pipeline — "))
+        
     def test_inbox_help_doctor_command(self):
         updates = [_upd(13, "/help doctor")]
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("Command Help: /doctor", self.sent[0][1])
+        self.assertTrue(self.sent[0][1].startswith("/doctor — "))
 
     def test_inbox_help_menu_command(self):
         updates = [_upd(14, "/help menu")]
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("Command Help: /menu", self.sent[0][1])
+        self.assertTrue(self.sent[0][1].startswith("/menu — "))
 
 
 if __name__ == "__main__":
