@@ -85,6 +85,8 @@ class FakeGitHub:
 
         def stop(code):
             raise HTTPError(request.full_url, code, 'stand-in', {}, None)
+        if method == 'GET' and re.fullmatch(r'/repos/[^/]+/[^/]+', url.path):
+            return self.answer({'size': 1000})
         if self.repo and method == 'GET' and (url.netloc in ('raw.githubusercontent.com', 'codeload.github.com') or re.search(r'/(?:commits/main|contents/.+)$', url.path)):
             return self.main_branch(url, query, stop)
         made = self.folder / 'release.json'
