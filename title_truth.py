@@ -100,7 +100,11 @@ def buyer_line(pack):
 
 def evidence(pack):
     """The pack's real words: product name, buyer line and the buyer file names."""
-    words = [product_name(pack), buyer_line(pack)]
+    import planner_2027_shop
+    name = product_name(pack)
+    edition = planner_2027_shop.edition_for(name) if "planner" in name.lower() else None
+    # "with Lesson Plans and Parent Talks": a year planner's own pages are no other kind of product
+    words = [name, buyer_line(pack), planner_2027_shop.shop_title(edition) if edition else ""]
     zpath = Path(pack) / "product.zip"
     if zpath.is_file() and not zpath.is_symlink():
         try:

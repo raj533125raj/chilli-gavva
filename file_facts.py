@@ -254,7 +254,7 @@ def _pack_facts(pack, facts):
         except (OSError, ValueError, ImportError):
             pass
         import live_doc_packs
-        written = live_doc_packs.written(pack, facts)
+        written = live_doc_packs.written(pack, facts) or __import__("planner_2027_shop").written(facts)
         if written:
             facts["written"] = written
     return facts

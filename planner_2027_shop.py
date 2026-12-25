@@ -3,6 +3,7 @@
 Only a Draft that names an edition ("2027 Student Daily And Weekly Planner") gets the new engine here; every other
 dated planner is built as before, so packs that are already in the shop stay what they are.
 """
+import functools
 import os
 import re
 
@@ -75,6 +76,62 @@ def lead(key):
 
 def title(key):
     return f"{lead(key)} {short(key)} {WORD} Planner"
+
+
+# What only this planner has, in two or three words of its own page names: (2027, undated, school year). "2027 Teacher Daily and Weekly
+# Planner" and "2027 Student Daily and Weekly Planner" differ in one word, so the shop door took the second one for a copy of the first and only
+# one of 57 planners could ever be live. With these words every one is its own product, and says why.
+OWN_WORDS = {
+    "everyday": ("Home Projects and Errands", "Repairs and Gift Lists"),
+    "student": ("Timetables and Exam Plans", "Course Notes and Paper Plans", "Hand-In Dates and Books"),
+    "teacher": ("Class Lists and Seating Plans", "Lesson Plans and Parent Talks", "Timetable and Duties"),
+    "freelancer": ("Client Pages and Invoices", "Project Pages and Offers"),
+    "family": ("School Timetables and Star Charts", "Pocket Money and Babysitter Sheet", "Afternoon Plan and Pets"),
+    "wedding": ("Guest Lists and Tables", "Suppliers and Room Drawing"),
+    "shop": ("Orders and Market Days", "Product Pages and Suppliers"),
+    "job": ("Applications and Interviews", "Strong Words and Answers"),
+    "nurse": ("Handover and Sleep Notes", "Swaps and Extra Hours"),
+    "gradebook": ("Homework Checks", "Term Marks and Test Plans"),
+    "garden": ("Sowing Diary and Beds", "Watering Plan and Harvest"),
+    "pet": ("Vet Visits and Walks", "Food and Training Diary"),
+    "fitness": ("Training Plans and Goals", "Strength Diary and Rest"),
+    "reading": ("Book Pages and Library", "Wish List and Sentences"),
+    "travel": ("Bag Lists and Trip Days", "Weekend Trips and Savings"),
+    "baby": ("Feeding and Night Notes", "First Foods and Check-Ups"),
+    "renovation": ("Room Pages and Offers", "Workers and Deliveries"),
+    "sidejob": ("First Customers", "Order Sheets and Hours"),
+    "cleaning": ("Turns and Big Jobs", "Washing Plan and Boxes"),
+    "music": ("Piece Pages and Scales", "Chords and Own Melodies"),
+    "language": ("Verbs and Real-Life Sentences", "Talks and Songs"),
+    "exam": ("Subject and Repeat Pages", "Old Exams and Formulas"),
+    "volunteer": ("Rota and Events", "Helpers and Visits"),
+    "vehicle": ("Service Book and Trip Log", "Tyres and Costs"),
+    "moving": ("Box Lists and Viewings", "Contracts and Room Plan"),
+    "party": ("Guest Lists and Games", "Gift Ideas and Tables"),
+    "farm": ("Fields and Animals", "Harvest and Egg Days"),
+}
+TITLE_LONGEST = 70
+
+
+def shop_title(key):
+    """"2027 Teacher Daily Planner with Class Lists and Seating Plans": the name on the shop page (the pack keeps title())."""
+    edition, kind = split(key)
+    own = OWN_WORDS[edition][{"": 0, "undated": 1, "school": 2}[kind]]
+    start = f"{lead(key)} {short(key).replace(' And ', ' and ')} Daily Planner"
+    whole = f"{start} with {own}"
+    return whole if len(whole) <= TITLE_LONGEST else f"{start} with {own.split(' and ')[0]}"
+
+
+def written(facts):
+    """{'title'} for the facts of a pack that really is one of these planners (its name and its page number say so), else {}."""
+    name = str(facts.get("product_name") or "")
+    edition = edition_for(name) if "planner" in name.lower() else None
+    return {"title": shop_title(edition)} if edition and pages_of(edition) in (facts.get("pages") or {}).values() else {}
+
+
+@functools.lru_cache(maxsize=None)
+def pages_of(edition):
+    return page_count(edition)
 
 
 def words_of(key):

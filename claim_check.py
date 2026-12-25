@@ -144,7 +144,7 @@ def _hand_written(facts):
 @functools.lru_cache(maxsize=64)
 def _edition_words(edition):
     import planner_2027_shop
-    return (planner_2027_shop.page_count(edition),
+    return (planner_2027_shop.pages_of(edition),
             frozenset(re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", planner_2027_shop.description(edition))))
 
 

@@ -221,6 +221,8 @@ def half_words(title, facts):
 def wrong_words(title, facts):
     """Reasons the title names a buyer or product type the files do not back."""
     import title_truth
+    if title and title == (facts.get("written") or {}).get("title"):      # a person wrote it for exactly these files
+        return [f"title longer than {TITLE_MAX} characters"] if len(title) > TITLE_MAX else []
     reasons = half_words(title, facts)
     own = " ".join([facts.get("buyer") or "", facts.get("product_name") or ""]).lower()
     # No buyer / product name in the real files = nothing to compare with; never block on empty evidence.
@@ -253,7 +255,7 @@ PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|wo
                            r"invoices?|receipts?|binders?|notebooks?|diar(?:y|ies)|guides?|toolkits?|routines?|"
                            r"charts?|monitors?|records?|signatures?|plans?|reports?|books?|workspaces?|"
                            r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?|sets?|prints?|"
-                           r"challenges?|bookkeeping|timesheets?|itinerar(?:y|ies)|estimates?|quotes?|timelines?|scorecards?)\b")
+                           r"challenges?|bookkeeping|time ?sheets?|apps?|itinerar(?:y|ies)|estimates?|quotes?|timelines?|scorecards?)\b")
 # "Kirana Shop Stock and Udhaar Spreadsheet": a spreadsheet that names what is written into it says enough.
 SHEET_THINGS = re.compile(r"(?i)\b(?:stock|udhaar|fees?|orders?|expenses?|rents?|deposits?|appointments?|trips?|fuel|attendance|wages|"
                           r"collections?|payments?|bookings?|lending|donations?|guests?|vendors?|parts|members?|renewals?|deliver(?:y|ies)|"

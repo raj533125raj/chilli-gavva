@@ -321,7 +321,7 @@ _REPEAT_OK = {"that", "had", "very", "bye", "no", "ha", "is"}
 _PHRASAL = {"log", "logs", "sign", "signs", "check", "checks", "plug", "fill", "fills", "turn", "type", "add", "adds",
             "print", "zoom", "write", "come", "go", "carry", "hold", "opt", "so", "later", "build", "built", "drop",
             "move", "keep", "keeps", "read", "set", "click", "tap", "switch", "log-in", "on", "lean", "hang", "pass",
-            "stay", "join", "asked", "logged", "signed", "checked", "filled", "turned", "typed", "added", "printed"}
+            "stay", "join", "asked", "apply", "applies", "applied", "want", "wants", "look", "looks", "logged", "signed", "checked", "filled", "turned", "typed", "added", "printed"}
 
 
 def _known_fixed(text):

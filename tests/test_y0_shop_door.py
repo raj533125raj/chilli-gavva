@@ -94,6 +94,11 @@ class Words(unittest.TestCase):
         comma = 'People who want a simple page to fill in, not another app'
         self.assertEqual(title_safety.sanitize_claim_text(comma), comma)
 
+    def test_a_page_called_exams_i_apply_for_is_no_broken_sentence(self):
+        import listing_lint
+        self.assertEqual(listing_lint.garble_issues('Try Exams I apply for, then replace the example.'), [])
+        self.assertTrue(listing_lint.garble_issues('Works in , and more.'))
+
     def test_cost_is_a_topic_and_a_price_is_not(self):
         for title in ('Pickle and Home Food Seller Order and Batch Cost Spreadsheet', 'Recipe Cost Calculator', 'Wedding Costs Planner'):
             self.assertFalse(keyword_bank.contains_brand_or_money(title), title)
@@ -231,6 +236,33 @@ class Door(unittest.TestCase):
             spec, why = pb.fallback_spec(pb.niche_for_draft(f'Draft: {name} for Busy Parents', text), text)
             pack = pipeline.prepare_upload(pb.build_product(spec, number, str(self.root)), str(self.root))
             self.assertEqual(stage_gate.deep_pack(pack, kind), (True, []), kind)
+
+
+class YearPlanners(unittest.TestCase):
+    """Only one of 57 year planners could ever be live: their names differ in one word and the shop door took each one for a copy."""
+
+    def test_every_planner_has_a_name_that_no_other_one_blocks(self):
+        shop = planner_2027_shop
+        titles = {edition: shop.shop_title(edition) for edition in shop.ALL}
+        for edition, title in titles.items():
+            self.assertLessEqual(len(title), listing_truth.TITLE_MAX, title)
+            self.assertEqual(title_safety.title_issues(title) + listing_truth.title_shape(title), [], title)
+            pages = ' '.join(f'{group} {name}' for group, name in shop.own_pages(edition)).lower()
+            said = [w for w in re.findall(r'[a-z]+', title.split(' with ', 1)[1].lower()) if w not in ('and', 'pages', 'sheet')]
+            self.assertEqual([w for w in said if w.rstrip('s') not in pages], [], title)          # it names pages this planner really has
+        names = list(titles.values())
+        close = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]
+                 if max(listing_truth.title_overlap(a, b), listing_truth.strict_overlap(a, b)) >= 0.8]
+        self.assertEqual(close, [])
+
+    def test_the_name_is_only_for_the_real_planner(self):
+        shop = planner_2027_shop
+        facts = {'product_name': shop.title('teacher'), 'pages': {'a-A4.pdf': shop.page_count('teacher')}, 'buyer_files': ['a-A4.pdf'],
+                 'files': ['a-A4.pdf'], 'formats': ['pdf'], 'sheets': {}}
+        self.assertEqual(shop.written(facts), {'title': '2027 Teacher Daily Planner with Class Lists and Seating Plans'})
+        self.assertEqual(shop.written(dict(facts, pages={'a-A4.pdf': 16})), {})
+        self.assertEqual(shop.written(dict(facts, product_name='Teachers 2027 Monthly Lesson Planner')), {})
+        self.assertEqual(listing_truth.true_title(dict(facts, written=shop.written(facts))), shop.shop_title('teacher'))
 
 
 class Names(unittest.TestCase):

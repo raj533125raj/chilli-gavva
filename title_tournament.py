@@ -200,7 +200,8 @@ def _own_title(pack, kind, buyer, terms, excluded_titles=()):
         made = listing_truth.true_titles(facts, taken)
     except (OSError, ValueError, KeyError):
         return None
-    rows = [(listing_truth.natural_title(listing_truth.full_name(facts)), 60, "own full name, truth-gated")]
+    rows = [((facts.get("written") or {}).get("title"), listing_truth.TITLE_MAX, "own name, written by hand")]
+    rows += [(listing_truth.natural_title(listing_truth.full_name(facts)), 60, "own full name, truth-gated")]
     rows += [(title, longest, "own files, truth-gated") for longest in (60, listing_truth.TITLE_MAX) for title in made]
     for title, longest, why in rows:
         if not title or len(title) > longest or listing_truth.wrong_words(title, facts) \
