@@ -11,7 +11,7 @@ GitHub never shows a saved key again. Keep every "must" key in a password app to
 | Name | Kind | Without it | Where a new one comes from |
 |---|---|---|---|
 | DB_KEY | must | no copy can be opened, ever; nobody can make a new one | only from your own note (docs/Y1-KEY-TENGLISH.md) |
-| TELEGRAM_BOT_TOKEN | must | the robot cannot write to you | Telegram: @BotFather, /mybots, your bot, API Token |
+| TELEGRAM_BOT_TOKEN | must | the robot cannot write to you | Telegram: @BotFather, the command mybots, your bot, API Token |
 | TELEGRAM_CHAT_ID | must | the robot does not know your chat | write to the new bot, then /start; docs/CLOUD_SETUP.md |
 | GUMROAD_ACCESS_TOKEN | must | no listing, no sales numbers | Gumroad: Settings, Advanced, your application, access token |
 | GEMINI_API_KEY | must (one AI is enough) | no new drafts | aistudio.google.com, Get API key |

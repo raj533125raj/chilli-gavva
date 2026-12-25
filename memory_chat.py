@@ -81,7 +81,7 @@ def parts(root, pointer, period, folder, client):
     if git.wait():
         raise ValueError('the code could not be read')
     paper = folder / store.POINTER
-    paper.write_bytes(subprocess.run(['git', 'show', 'HEAD:' + store.POINTER], cwd=root, capture_output=True, check=True).stdout)
+    store.atomic(paper, subprocess.run(['git', 'show', 'HEAD:' + store.POINTER], cwd=root, capture_output=True, check=True).stdout)
     return [('paper', paper), ('database', database)] + cut(code, 'code', stamp, folder) + cut(archive, 'products', stamp, folder)
 
 
