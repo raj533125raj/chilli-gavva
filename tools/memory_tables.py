@@ -11,8 +11,12 @@ import datetime as dt
 from pathlib import Path
 import re
 import sqlite3
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import memory_small                              # noqa: E402
+
 MADE = re.compile(r'CREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`\[]?(\w+)', re.I)
 WRITES = re.compile(r'(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`\[]?(\w+)', re.I)
 READS = re.compile(r'(?:\bFROM|\bJOIN)\s+["`\[]?(\w+)', re.I)
@@ -21,7 +25,7 @@ DELETES = re.compile(r'DELETE\s+FROM\s+["`\[]?(\w+)', re.I)
 
 def code_files(root=ROOT):
     return sorted(p for folder in ('', 'tools', 'scripts') for p in (root / folder).glob('*.py')
-                  if not p.name.startswith(('memory_growth', 'memory_plug', 'memory_seconds', 'memory_drill')))      # they make tables of their own
+                  if not p.name.startswith(('memory_growth', 'memory_plug', 'memory_seconds', 'memory_drill', 'memory_versions')))      # they make tables of their own
 
 
 def strings(path):
@@ -85,7 +89,11 @@ def unread(tables):
 def page(tables, found, source):
     lines = ['# All tables of the database', '', f'Made {dt.date.today().isoformat()} by tools/memory_tables.py. {source}', '',
              f'{len(tables)} tables in the code. "Names only": a helper that builds its question from the name.', '',
-             '| Table | Rows | KB | Made in | Written by | Read by | Rows are removed by |', '|---|---|---|---|---|---|---|']
+             '| Table | Rows | KB | Made in | Written by | Read by | Rows are removed by | Limit in memory_small.py |', '|---|---|---|---|---|---|---|---|']
+    limits = {}
+    for table, _day, days, _more, change in memory_small.RULES:
+        limits.setdefault(table, []).append(f"{days} days: {'row goes' if change is None else 'text shorter'}")
+    limits.update(dict.fromkeys(memory_small.NEVER, ['stays for ever']))
 
     def some(files):
         rows = sorted(files)
@@ -96,7 +104,7 @@ def page(tables, found, source):
         use = tables[name]
         only = use['named'] - use['makes'] - use['writes'] - use['reads']
         lines.append(f"| {name} | {rows} | {round(size / 1024) if size else ''} | {some(use['makes'])} | {some(use['writes'])} | "
-                     f"{some(use['reads']) or ('names only: ' + some(only) if only else '**nobody**')} | {some(use['deletes']) or '—'} |")
+                     f"{some(use['reads']) or ('names only: ' + some(only) if only else '**nobody**')} | {some(use['deletes']) or '—'} | {'; '.join(limits.get(name, ['none']))} |")
     return '\n'.join(lines) + '\n'
 
 
