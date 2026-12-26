@@ -39,6 +39,7 @@ class Site(unittest.TestCase):
         self.products.mkdir()
         self.enterContext(patch('selltest_site.base_url', lambda db=None: BASE))
         self.enterContext(test_cache.free_planners())        # the 54 free planner files are drawn once per test run, then copied
+        self.enterContext(test_cache.pages_read_once())
         self.fresh()
 
     def fresh(self):

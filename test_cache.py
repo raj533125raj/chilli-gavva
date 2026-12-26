@@ -215,6 +215,19 @@ def shop_pictures():
         yield
 
 
+@contextlib.contextmanager
+def pages_read_once():
+    """Inside this block the check for private data and amounts reads each different page text once.
+
+    The answer depends on the text alone. A page that changed by one letter is read again, and a page that is refused
+    is refused every time (an error is never kept). For a test that builds the same website several times."""
+    import functools
+    from unittest import mock
+    import selltest_site
+    with mock.patch.object(selltest_site, 'public_check', functools.lru_cache(maxsize=None)(selltest_site.public_check)):
+        yield
+
+
 # Free pages with their own tests; a test about one product page, an article or a Pin does not look at them.
 BIG_PARTS = ('planner_free', 'app_pages', 'book_pages', 'template_pages', 'es_pages', 'india_pages', 'calendar_pages', 'calendar_2028')
 

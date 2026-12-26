@@ -13,6 +13,7 @@ import notify
 import site_health
 import site_seo
 import telegram_inbox as inbox
+import test_cache
 import tg_listed
 from tests.test_cxlb_site import ENV, response
 
@@ -35,6 +36,7 @@ class TagLive(unittest.TestCase):
         site_seo.set_auto(True, self.db)
         self.posted = []
         self.enterContext(patch.dict(os.environ, TELEGRAM_CHAT_ID=CHAT))
+        self.enterContext(test_cache.small_site())             # the question is the tag on the pages, not the free pages
         self.enterContext(patch.object(inbox, 'build_plugin_ctx', return_value={
             'db_path': self.db, 'products_dir': self.products, 'chat_id': CHAT, 'now': NOW}))
 
