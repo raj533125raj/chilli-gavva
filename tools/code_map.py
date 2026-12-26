@@ -84,6 +84,7 @@ def purpose(tree):
     text = ' '.join((ast.get_docstring(tree) or '').split('\n\n')[0].split())
     text = re.sub(r'^[\w./]+\.py\s*(?:\u2014|-|:)\s*', '', text)
     text = re.sub(r'^[A-Z]+\d*(?:-[A-Z]*\d*)*:\s*', '', text)
+    text = re.sub(r'(?:[$\u20ac\u00a3\u20b9]|Rs\.?\s?)\s?\d[\d,.]*', 'free' if '$0' in text else 'an amount', text)      # no money amounts in public documents
     text = re.split(r'(?<=[a-z)])[.:;]\s', text)[0].rstrip('.:')
     return text[:117].rsplit(' ', 1)[0] + ' ...' if len(text) > 120 else text
 

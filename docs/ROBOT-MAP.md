@@ -69,7 +69,7 @@ answers the owner on Telegram, builds approved products, looks after the shop an
 
 | Part | What it does | Files | Lines | Most used files |
 |---|---|---|---|---|
-| Tests and code check | Tries every change before it may run; keeps the last good code. | 30 | 6,326 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
+| Tests and code check | Tries every change before it may run; keeps the last good code. | 32 | 6,601 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
 | Memory | Keeps what the robot knows: the locked database, the private packs, one safe save per run. | 16 | 3,190 | `atomic_state.py` (9), `state_paths.py` (8), `scripts/db_crypt.py` (7), `state_store.py` (7) |
 | Never stops | Starts every run, watches time and failures, repairs or goes back to older code. | 31 | 11,624 | `guardrails.py` (179), `secret_guard.py` (56), `rest_window.py` (14), `cycle_safety.py` (10) |
 | AI team | Asks the free AI helpers, writes drafts, lets the council judge them, checks every claim. | 75 | 24,134 | `workforce.py` (40), `truth_check.py` (33), `marketing/__init__.py` (31), `llm_router.py` (24) |
@@ -80,7 +80,7 @@ answers the owner on Telegram, builds approved products, looks after the shop an
 | Hand tools | Programs a person starts: checks, rehearsals and one-time imports. | 25 | 3,880 | `tools/short_video.py` (6), `tools/depth_report.py` (2), `scripts/check_upload_packs.py` (0), `scripts/make_office_fixture.py` (0) |
 | Small helpers | Everything else. | 15 | 2,722 | `recipe_runner.py` (3), `button_timing.py` (2), `coder.py` (2), `earning_digest.py` (2) |
 
-Plus 938 test files with 152,681 lines. The number behind a file: how many files use it.
+Plus 939 test files with 152,207 lines. The number behind a file: how many files use it.
 
 ## Who uses whom
 
@@ -116,7 +116,7 @@ flowchart LR
 
 ## Every file
 
-<details><summary>Tests and code check: 30 files</summary>
+<details><summary>Tests and code check: 32 files</summary>
 
 | File | Lines | What it says about itself |
 |---|---|---|
@@ -131,6 +131,8 @@ flowchart LR
 | `tools/ci_real_packs.py` | 62 | Expose twelve actual built upload packs to the sole disposable CI checkout |
 | `tools/ci_shares.py` | 241 | New code in minutes |
 | `tools/ci_test_plan.py` | 146 | What does this run do about its code? Decided from Git ancestry, the pass record and the answer of the test machines |
+| `tools/code_doubles.py` | 97 | Which code stands in the repository more than once? (Y2-F-2) |
+| `tools/code_map.py` | 178 | Draws docs/ROBOT-MAP.md from the code itself |
 | `tools/code_run_profile.py` | 131 | Where the seconds of a robot run go |
 | `tools/csa2_rehearsal.py` | 210 | CC-BIG-6 CSA-2: a 7-day rehearsal of the real draft path on a live-shaped robot DB (offline) |
 | `tools/factory_rehearsal.py` | 158 | the live 1-2 Dec build stall, rebuilt and run through the REAL build step |
@@ -906,7 +908,7 @@ flowchart LR
 | `earning_digest.py` | 154 | monthly "free earning" digest — which zero-cost ways to reach buyers the creators talk about, and how well each fits ... |
 | `feeds.py` | 221 | Free public API feeds relevant to Chilli Gavva content (Indian food, spices, cooking) |
 | `fix_reasons.py` | 93 | Why approved product drafts are not ready packs yet |
-| `log_validation.py` | 75 | Daily tracker for the two-week $0 validation test (see docs/VALIDATION_PLAN.md) |
+| `log_validation.py` | 75 | Daily tracker for the two-week free validation test (see docs/VALIDATION_PLAN.md) |
 | `ops_dashboard.py` | 632 | Self-contained HTML Operations Dashboard for Chilli Gavva robot |
 | `optional_steps.py` | 55 | Optional setup facts are shown only inside Sunday's existing card/details |
 | `recipe_runner.py` | 225 | YAML recipe runner — Goose-style one-command job launcher |
