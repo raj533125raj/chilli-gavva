@@ -13,7 +13,7 @@ Three of the cuts below were tried in a scratch copy on 26 December 2026: **234 
 5. The name of a new file must not begin with `tg_` or `builder_`: the robot loads such files by their name as plug-ins.
 6. After each cut: the tests below, the three guards, `tools/code_rules.py --shorter`, `tools/code_map.py`. One cut, one commit.
 
-## product_builder.py: 3,358 lines, about 600 stay
+## product_builder.py: 3,358 lines, about 1,190 stay
 
 | Order | New file | What moves | Lines | Replaced in | Tests that prove it |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Three of the cuts below were tried in a scratch copy on 26 December 2026: **234 
 Steps 1 to 4 have no replaced name at all: they are safe and already take out 1,596 lines, so the file falls under 1,800.
 Records and bundles use `build_product` and `PRODUCTS_DIR` both ways; cutting them is work without a gain today.
 
-## telegram_inbox.py: 3,214 lines, about 1,900 stay
+## telegram_inbox.py: 3,214 lines, about 2,010 stay
 
 | Order | New file | What moves | Lines | Replaced in | Tests that prove it |
 |---|---|---|---|---|---|
