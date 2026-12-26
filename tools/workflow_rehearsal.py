@@ -15,6 +15,7 @@ import signal
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -157,6 +158,7 @@ def run_job(job, repo, env, context, logs, timeout_tests=False, before=None):
         step_env.update({k: expand(v, context) for k, v in step.get('env', {}).items()})
         if step.get('id') in RECORDS or name in RECORDS: step_env.pop('CHILLI_TEST', None)
         log = logs / (str(len(list(logs.iterdir()))) + '.log')
+        began = time.monotonic()
         with log.open('w') as stream:
             process = subprocess.Popen(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=repo,
                                        env=step_env, stdout=stream, stderr=subprocess.STDOUT,
@@ -167,7 +169,7 @@ def run_job(job, repo, env, context, logs, timeout_tests=False, before=None):
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
                 rc = 124
-        record.update(outcome='success' if rc == 0 else 'failure', log=str(log), returncode=rc)
+        record.update(outcome='success' if rc == 0 else 'failure', log=str(log), returncode=rc, seconds=round(time.monotonic() - began, 2))
         for line in output.read_text().splitlines():
             if '=' not in line: raise ValueError('Unsupported step output: ' + line)
             key, value = line.split('=', 1)
