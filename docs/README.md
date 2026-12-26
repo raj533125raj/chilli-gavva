@@ -160,6 +160,7 @@ For whoever repairs the robot.
 - [Y2-MUTANTS.md](Y2-MUTANTS.md): Do our tests notice a mistake?
 - [Y2-QUIET-FAULTS.md](Y2-QUIET-FAULTS.md): Faults that nobody hears of
 - [Y2-SLOW-PARTS.md](Y2-SLOW-PARTS.md): Where the seconds of one robot run go (Y2-C-2, 26 December 2026)
+- [Y2-STORY.md](Y2-STORY.md): A run of the robot, told like a story
 - [Y2-TIMES.md](Y2-TIMES.md): The heavy test files, before and after (Y2-B, 26 December 2026)
 - [Y2-TWO-RUNS.md](Y2-TWO-RUNS.md): Two runs that wait: is anything lost, does anything wait for the tests?
 - [V6-BAD-DAYS.md](V6-BAD-DAYS.md): Sixty bad days
