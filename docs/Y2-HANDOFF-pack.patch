@@ -1,0 +1,165 @@
+diff --git a/scripts/db_crypt.py b/scripts/db_crypt.py
+index 74914089..1e4572e8 100644
+--- a/scripts/db_crypt.py
++++ b/scripts/db_crypt.py
+@@ -11,6 +11,7 @@ import gzip
+ import hashlib
+ import os
+ import shutil
++import stat
+ import subprocess
+ import sys
+ import tempfile
+@@ -147,8 +148,57 @@ def _products_archive(source):
+         raise
+ 
+ 
++def _same_products(source, archive):
++    """True when the archive holds exactly these files (name, rights, every byte). Anything unusual is False: then the
++    normal way compresses, compares and complains as always."""
++    waiting = {}
++    for root, dirs, files in os.walk(source, followlinks=False):
++        dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(root, d))]
++        for name in files:
++            path = os.path.join(root, name)
++            if os.path.islink(path) or not os.path.isfile(path):
++                return False
++            waiting[os.path.relpath(path, source)] = path
++    try:
++        with tarfile.open(archive, "r|gz") as tar:
++            for member in tar:
++                path = waiting.pop(member.name, None)
++                if path is None or not member.isfile():
++                    return False
++                state = os.stat(path)
++                if state.st_size != member.size or stat.S_IMODE(state.st_mode) != member.mode:
++                    return False
++                packed = tar.extractfile(member)
++                with open(path, "rb") as handle:
++                    while True:
++                        left, right = packed.read(1024 * 1024), handle.read(1024 * 1024)
++                        if left != right:
++                            return False
++                        if not left:
++                            break
++    except (tarfile.TarError, OSError, EOFError, zlib.error):
++        return False
++    return not waiting
++
++
++def _nothing_new(source, dst, key):
++    if not os.path.isfile(dst) or not os.path.isdir(source):
++        return False
++    fd, plain = tempfile.mkstemp(prefix=".products-existing-")
++    os.close(fd)
++    try:
++        _openssl("decrypt", dst, plain, key, plaintext_type="archive")
++        return _same_products(source, plain)
++    except CryptError:
++        return False
++    finally:
++        os.remove(plain)
++
++
+ def pack_products(source=PRODUCTS, dst=PRODUCTS_ENCRYPTED, environ=None):
+     key = require_key(environ)
++    if _nothing_new(source, dst, key):     # most runs: no compressing, the saved archive stays as it is
++        return
+     archive = _products_archive(source)
+     plain_existing = None
+     try:
+diff --git a/tests/test_y2_pack_only_new.py b/tests/test_y2_pack_only_new.py
+new file mode 100644
+index 00000000..1864b10f
+--- /dev/null
++++ b/tests/test_y2_pack_only_new.py
+@@ -0,0 +1,89 @@
++"""Packing the products compresses only when a product file really differs, and never misses a difference."""
++import os
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++from scripts import db_crypt
++
++KEY = {'DB_KEY': 'made-up-words-for-this-test-only-0123456789'}
++
++
++class PackOnlyNew(unittest.TestCase):
++    def setUp(self):
++        folder = tempfile.TemporaryDirectory()
++        self.addCleanup(folder.cleanup)
++        self.home = Path(folder.name).resolve()
++        self.products, self.saved = self.home / 'products', self.home / 'products.enc'
++        for name, content in (('1-a/page.pdf', b'%PDF' + bytes(range(256)) * 9000), ('1-a/read.txt', b'hello'),
++                              ('upload/1-a/empty.txt', b''), ('2-b/\u0c24.txt', b'telugu name')):
++            path = self.products / name
++            path.parent.mkdir(parents=True, exist_ok=True)
++            path.write_bytes(content)
++            path.chmod(0o644)
++        self.pack()
++
++    def pack(self):
++        real = db_crypt._products_archive
++        with mock.patch.object(db_crypt, '_products_archive', side_effect=real) as compress:
++            db_crypt.pack_products(str(self.products), str(self.saved), KEY)
++        return compress.call_count
++
++    def the_saved_copy_is_right(self):
++        with tempfile.TemporaryDirectory(dir=self.home) as out:
++            db_crypt.unpack_products(str(self.saved), out, KEY)
++            self.assertTrue(db_crypt.compare_product_trees(str(self.products), out))
++
++    def test_nothing_new_leaves_the_saved_archive_alone(self):
++        before = self.saved.read_bytes()
++        os.utime(self.products / '1-a/read.txt', (1, 1))       # only the clock time of a file
++        self.assertEqual(self.pack(), 0)
++        self.assertEqual(self.saved.read_bytes(), before)
++
++    def test_every_kind_of_difference_is_saved(self):
++        def one_byte():
++            path = self.products / '1-a/page.pdf'
++            content = bytearray(path.read_bytes())
++            content[-1] ^= 1
++            path.write_bytes(content)
++        changes = {'one byte, same length': one_byte,
++                   'new file': lambda: (self.products / 'new.txt').write_text('x'),
++                   'empty new file': lambda: (self.products / 'new-empty.txt').write_text(''),
++                   'file gone': lambda: (self.products / '1-a/read.txt').unlink(),
++                   'new name': lambda: (self.products / 'new.txt').rename(self.products / 'other.txt'),
++                   'rights': lambda: (self.products / '1-a/page.pdf').chmod(0o755)}
++        for words, change in changes.items():
++            with self.subTest(words):
++                before = self.saved.read_bytes()
++                change()
++                self.assertEqual(self.pack(), 1)
++                self.assertNotEqual(self.saved.read_bytes(), before)
++                self.the_saved_copy_is_right()
++                self.assertEqual(self.pack(), 0)
++
++    def test_a_damaged_or_missing_saved_archive_is_made_again(self):
++        self.saved.write_bytes(self.saved.read_bytes()[:-4000])
++        self.assertEqual(self.pack(), 1)
++        self.the_saved_copy_is_right()
++        self.saved.unlink()
++        self.assertEqual(self.pack(), 1)
++        self.the_saved_copy_is_right()
++
++    def test_a_link_is_refused_as_always(self):
++        (self.products / 'link.txt').symlink_to(self.products / '1-a/read.txt')
++        before = self.saved.read_bytes()
++        with self.assertRaises(db_crypt.CryptError):
++            db_crypt.pack_products(str(self.products), str(self.saved), KEY)
++        self.assertEqual(self.saved.read_bytes(), before)
++
++    def test_no_plain_copy_is_left_behind(self):
++        with tempfile.TemporaryDirectory(dir=self.home) as tmp, mock.patch.object(tempfile, 'tempdir', tmp):
++            self.pack()
++            (self.products / 'new.txt').write_text('x')
++            self.pack()
++            self.assertEqual(os.listdir(tmp), [])
++
++
++if __name__ == '__main__':
++    unittest.main()
