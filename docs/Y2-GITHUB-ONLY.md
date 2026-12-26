@@ -1,8 +1,8 @@
 # Failures that only GitHub's machine showed (Y2-E-3)
 
 Sources: the public run pages (api.github.com/repos/raj533125raj/chilli-gavva/actions, read 26 December 2026) and the repair
-commits in the history. **280 failed runs since 13 October**, in all workflows. The failing step was read for 63 of them (at least one per
-workflow and day; GitHub allows 60 questions an hour). The logs need a login, so a cause stands here only when a repair commit names it.
+commits in the history. **280 failed runs since 13 October**, in all workflows. The failing step was read for 63 of them (one or two per
+workflow and day, without "Robot auto-fix"; GitHub allows 60 questions an hour). The logs need a login, so a cause stands here only when a repair commit names it.
 
 "Our check" = `scripts/ci_parity.sh` on this Mac and on the twelve test machines.
 
