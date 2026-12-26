@@ -492,5 +492,102 @@ class SecondLook(Folder):
             cubes.validate_cube_pack(dict(data, schedule_hints=5), folder.parent.name)
 
 
+class ThirdLook(Folder):
+    """The order desk and the last ones that matter."""
+    TODAY = dt.date(2027, 1, 8)
+
+    def read(self, text):
+        import order_read
+        return order_read.read(text, self.TODAY)
+
+    def test_the_words_of_an_order(self):
+        tabs = lambda text: [(t['name'], [c['name'] for c in t['columns']]) for t in self.read(text)['spec']['tabs']]
+        self.assertEqual(tabs('A spreadsheet for my wedding: guest, address, thank you sent'), [('Guests', ['Guest', 'Address', 'Thank you sent'])])
+        self.assertEqual(tabs('Client jobs done: name, phone, city, amount'), [('Clients', ['Name', 'Phone', 'City', 'Amount'])])
+        for menu, more in (('open/paid', []), ('draft/sent', ['Payment status'])):
+            self.assertEqual(tabs(f'Invoice tracker with columns: client, amount, status ({menu}). Show me what is not paid yet and open')[0][1], ['Client', 'Amount', 'Status'] + more)
+
+    def test_the_pages_of_an_order(self):
+        pages = lambda text: self.read(text)['spec']['pages']
+        self.assertEqual([p['span'] for p in pages('A printable planner. Daily page: priorities, water, mood. Weekly page: goals, meals')], ['day', 'week'])
+        self.assertEqual([s['type'] for s in pages('A printable log book with columns: date, plant, height')[0]['sections']], ['table'])
+
+    def test_how_big_an_order_is(self):
+        import order_read
+        for count, parts, right in ((22, 2, 'small'), (23, 2, 'medium'), (22, 3, 'medium'), (45, 4, 'medium'), (46, 4, 'large')):
+            order = {'reqs': [0] * count}
+            order_read.measure(order, parts)
+            self.assertEqual((order['size'], order['days']), (right, order_read.DAYS[right]))
+        self.assertEqual(order_read._pages({}), 0)
+
+    def test_one_letter_has_no_number_and_two_have(self):
+        import order_files
+        self.patches((order_resume, 'lines', lambda person: []), (order_resume, 'LAYOUTS', ()), (order_files, 'fits_pdf', lambda line: True), (order_files, 'neutral', lambda path: None),
+                     (order_resume, 'letter_docx', lambda *a: None), (order_resume, 'letter_pdf', lambda *a: None))
+        for targets, letters, right in ((1, 1, ['a-b-letter.docx', 'a-b-letter.pdf']), (2, 1, ['a-b-letter.docx', 'a-b-letter.pdf']),
+                                        (2, 2, ['a-b-letter-1.docx', 'a-b-letter-1.pdf', 'a-b-letter-2.docx', 'a-b-letter-2.pdf'])):
+            files, _facts = order_resume.build(self.root, {'name': 'A B', 'targets': ['x'] * targets}, letters=letters)
+            self.assertEqual(files, right)
+
+    def test_a_place_without_a_name_is_no_job(self):
+        self.assertIsNone(order_resume._job('I helped (2020 - 2021)'))
+        self.assertEqual(order_resume._job('I helped at the animal shelter (2020 - 2021)')[0], 'Animal shelter')
+
+    def test_a_note_of_a_sale_is_kept(self):
+        for note, right in (('  from the fair ', 'from the fair'), (None, '')):
+            with sales_ledger.get_db_connection(self.db) as conn:
+                conn.execute('DELETE FROM sales')
+            sales_ledger.record_sale('5', note=note, db_path=self.db)
+            with sales_ledger.get_db_connection(self.db) as conn:
+                self.assertEqual(conn.execute('SELECT note FROM sales').fetchall()[0][0], right)
+
+    def test_the_last_step_to_a_word(self):
+        self.assertEqual([tg_menu.levenshtein_distance(a, b) for a, b in (('a', 'ab'), ('', 'abc'), ('abc', ''), ('Today', 'today'))], [1, 3, 3, 0])
+
+    def test_old_columns_of_a_live_pack(self):
+        import sheet_check
+        (self.root / 'pack.xlsx').write_bytes(b'x')
+        cell = lambda value: {'value': value}
+        cells = {('Bills', 'A1'): cell('My bills'), ('Bills', 'A12'): cell('Name'), ('Bills', 'B12'): cell('Amount'),
+                 ('Late', 'A13'): cell('Name'), ('Late', 'B13'): cell('Amount'), ('Dashboard', 'A1'): cell('x'), ('Dashboard', 'B1'): cell('y')}
+        with mock.patch.object(sheet_check, 'Book', return_value=types.SimpleNamespace(sheets=['Dashboard', 'Bills', 'Late'], cells=cells)):
+            tabs = live_rebuild.old_tabs(self.root)
+        self.assertEqual([(t['name'], [c['name'] for c in t['columns']]) for t in tabs], [('Bills', ['Name', 'Amount'])])
+
+    def test_the_evening_card_begins_at_half_past_seven(self):
+        import daily_report
+        import message_diet
+        for clock, right in (((19, 29), 'morning'), ((19, 30), 'evening')):
+            with mock.patch.object(message_diet.notification_hours, 'local_now', return_value=dt.datetime(2026, 11, 20, *clock)), \
+                    mock.patch.object(message_diet, 'card', side_effect=lambda kind, *a: kind):
+                self.assertEqual(daily_report.report_text(self.db, NOW), right)
+
+    def test_a_cube_with_two_agents_has_a_left_hand(self):
+        folder = Path(cubes.__file__).parent / 'cube_packs/instagram-team/cube.json'
+        made = cubes.validate_cube_pack(json.loads(folder.read_text()), folder.parent.name)
+        self.assertGreater(len(made['agents']), 1)
+        self.assertEqual(made['left_hand'], made['agents'][1])
+
+    def test_a_listing_without_a_number_keeps_an_empty_one(self):
+        self.assertEqual([listing_audit.audit_product({'id': i})['product_id'] for i in ('p1', None)], ['p1', ''])
+
+    def test_when_the_owner_puts_a_task_off(self):
+        self.assertEqual(today_card.REST.get(1), 1)
+        row = {'key': 'k', 'words': 'w', 'steps': [{}]}
+        said = []
+        self.patches((today_card, 'current', lambda *a: (row, 0)), (today_card, 'remember', lambda *a, **k: None), (today_card, 'go_on', lambda ctx, text='': said.append(text)))
+        for later in (0, 1):
+            with mock.patch.object(today_card, 'memory', return_value={'later': later}):
+                today_card.press({'now': NOW, 'db_path': self.db}, 'later')
+        self.assertIn('repu', said[0])
+        self.assertNotIn('repu', said[1])
+
+    def test_ten_shop_numbers_are_shown_the_rest_is_counted(self):
+        import tg_listed
+        for count, more in ((10, False), (11, True)):
+            with mock.patch.object(tg_listed, 'listed_ids', return_value=list(range(1, count + 1))):
+                self.assertEqual(' +1)' in tg_listed.status_line(self.db), more)
+
+
 if __name__ == '__main__':
     unittest.main()

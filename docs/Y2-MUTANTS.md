@@ -124,27 +124,27 @@ Most of them choose letter sizes, bold letters or between two good titles; sever
 
 ## The third list: 40 more files (tools/test_mutants.py --third --named)
 
-400 changes, **157 not noticed, after the new tests (tests/test_y2_third_rest.py, 58 tests, 0.2 s) 74**. To save time only test files of at most 8 seconds that name one of
-these files were played, and each change got at most 40 seconds. So both numbers are too high: a slower test may notice some of the 74.
+400 changes, **157 not noticed, after the new tests (tests/test_y2_third_rest.py, 71 tests, 0.2 s) 55**. To save time only test files of at most 8 seconds that name one of
+these files were played, and each change got at most 40 seconds. So both numbers are too high: a slower test may notice some of the 55.
 
 | File | Changes | Not noticed at first | Not noticed now |
 |---|---|---|---|
-| order_read.py | 10 | 8 | 8 |
-| live_rebuild.py | 10 | 7 | 4 |
-| tg_menu.py | 10 | 7 | 4 |
-| order_resume.py | 10 | 6 | 4 |
-| sales_ledger.py | 10 | 6 | 4 |
-| daily_report.py | 10 | 4 | 4 |
+| order_read.py | 10 | 8 | 1 |
+| live_rebuild.py | 10 | 7 | 2 |
+| tg_menu.py | 10 | 7 | 3 |
+| order_resume.py | 10 | 6 | 2 |
+| sales_ledger.py | 10 | 6 | 2 |
+| daily_report.py | 10 | 4 | 3 |
 | sheet_check.py | 10 | 4 | 4 |
-| today_card.py | 10 | 7 | 3 |
+| today_card.py | 10 | 7 | 2 |
 | checker.py | 10 | 4 | 3 |
 | title_truth.py | 10 | 4 | 3 |
 | file_facts.py | 10 | 3 | 3 |
 | autofix.py | 10 | 5 | 2 |
-| cubes.py | 10 | 4 | 2 |
+| cubes.py | 10 | 4 | 1 |
 | telegram_inbox.py | 10 | 4 | 2 |
 | kdp_rules.py | 10 | 3 | 2 |
-| listing_audit.py | 10 | 3 | 2 |
+| listing_audit.py | 10 | 3 | 1 |
 | repair_holds.py | 10 | 3 | 2 |
 | rest_window.py | 10 | 3 | 2 |
 | robot_health.py | 10 | 3 | 2 |
@@ -160,7 +160,7 @@ these files were played, and each change got at most 40 seconds. So both numbers
 | product_counts.py | 10 | 2 | 1 |
 | utm.py | 10 | 2 | 1 |
 | store_kits.py | 10 | 1 | 1 |
-| tg_listed.py | 10 | 1 | 1 |
+| tg_listed.py | 10 | 1 | 0 |
 | order_build.py | 10 | 9 | 0 |
 | store_write.py | 10 | 5 | 0 |
 | chat_brain.py | 10 | 4 | 0 |
@@ -169,9 +169,15 @@ these files were played, and each change got at most 40 seconds. So both numbers
 | supply.py | 10 | 3 | 0 |
 | google_verification.py | 10 | 2 | 0 |
 | next_step.py | 10 | 0 | 0 |
-| **together** | **400** | **157** | **74** |
+| **together** | **400** | **157** | **55** |
 
-Still open, by place: tg_listed:233, telegram_inbox:1089, tg_menu:353, telegram_inbox:58, tg_menu:535, tg_menu:131, file_facts:769, tg_menu:115, workforce:130, file_facts:423, file_facts:300, cubes:205, cubes:278, sheet_check:564, store_kits:489, sheet_check:675, sheet_check:92, sheet_check:597, rest_window:19, rest_window:18, utm:27, today_card:232, today_card:419, today_card:469, checker:475, checker:178, checker:178, title_truth:114, title_truth:114, title_truth:148, daily_report:457, daily_report:416, partners:329, daily_report:131, daily_report:360, pinterest_rss:115, site_launch_check:24, receipts:44, product_counts:87, always_on:26, kdp_rules:231, kdp_rules:208, listing_audit:138, order_read:573, order_read:572, order_read:835, listing_audit:51, order_read:109, order_read:841, order_read:398, order_resume:98, order_read:343, order_read:186, order_resume:440, order_resume:511, order_resume:404, sales_ledger:421, sales_ledger:234, live_rebuild:398, sales_ledger:356, live_rebuild:153, live_rebuild:153, sales_ledger:539, live_rebuild:356, tg_settings:193, autofix:361, autofix:333, channel_queue:186, repair_holds:143, repair_holds:38, selltest_auto:175, robot_health:50, robot_health:17, selltest_auto:31.
+Still open, by place: telegram_inbox:1089, telegram_inbox:58, tg_menu:535, tg_menu:131, file_facts:769, tg_menu:115, workforce:130, file_facts:423, file_facts:300, cubes:278, sheet_check:564, store_kits:489, sheet_check:675, sheet_check:92, sheet_check:597, rest_window:19, rest_window:18, utm:27, today_card:232, today_card:419, checker:475, checker:178, checker:178, title_truth:114, title_truth:114, title_truth:148, daily_report:416, partners:329, daily_report:131, daily_report:360, pinterest_rss:115, site_launch_check:24, receipts:44, product_counts:87, always_on:26, kdp_rules:231, kdp_rules:208, listing_audit:51, order_read:343, order_resume:440, order_resume:404, sales_ledger:234, live_rebuild:398, sales_ledger:539, live_rebuild:356, tg_settings:193, autofix:361, autofix:333, channel_queue:186, repair_holds:143, repair_holds:38, selltest_auto:175, robot_health:50, robot_health:17, selltest_auto:31.
+Most of them are one more in a limit, a word in a card, or a line that a later line repeats.
 
 Seen on the way: chat_brain.py takes "5 books" for an approval of draft 5 (the letters "ok") and "12 notes" for a rejection of draft 12 (the letters "no"). By the code nothing is
 decided by that, because a yes is always asked for first; but the owner gets a question instead of an answer. Repair: Y2-HANDOFF-words.patch.
+
+Seen on the way, too: the order desk (order_read.py) read eight usual orders wrongly. "Tab Orders with date, customer and tab Stock with item, quantity" became one tab with a
+column "Tab Orders with date"; "with sections:", "with 2 tabs:" or "only these tabs:" became the name of a page or a tab; "for my lessons with student, date, fee" became a column "Lessons with
+student". Repair with tests: Y2-HANDOFF-orders.patch. Of 355 sentences in the tests one is read differently with it, and that one was wrong before. Not repaired: "a planner with these
+pages: goals, notes, contacts" gives one page with three parts, not three pages.

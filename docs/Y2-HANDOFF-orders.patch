@@ -1,0 +1,79 @@
+diff --git a/order_read.py b/order_read.py
+index f08c06d9..196749ac 100644
+--- a/order_read.py
++++ b/order_read.py
+@@ -174,9 +174,18 @@ def _tabs_and_columns(text, planner=False):
+         bullet = bool(re.match(r'^(?:[-•*]|\d+[.)])\s*', clause))
+         body = re.sub(r'^(?:[-•*]|\d+[.)])\s*', '', clause)
+         low = plain(body)
++        # 'tab Orders with date, customer and tab Stock with item, quantity'
++        heads = [] if planner else list(re.finditer(r'(?i)(?:\b(?:and|an?|one|the)\s+)*\b(?:tab|sheet)\s+(?!(?:for|with|called|named|like|are|where|that|to|and|has)\b)["“]?([^\s:,"”]+(?:\s[^\s:,"”]+){0,2}?)["”]?\s+with\s+(?:(?:the\s+)?columns?\s*:?\s+)?', body))
++        ends = [h.start() for h in heads[1:]] + [len(body)]
++        made = [(_tab_name(h[1]), columns(re.sub(r'(?i)[\s,;]+(?:and)?\s*$', '', body[h.end():end]))) for h, end in zip(heads, ends)]
++        if len(made) > 1 and all(name and cols for name, cols in made):
++            for name, cols in made:
++                add(name, cols)
++            continue
+         # 'Orders tab: date, customer' | 'Orders: date, customer' (a bullet) | 'Tab 1 Orders: date, customer'
+         found = re.match(rf'(?i)^(?:(?:tab|sheet)\s*\d*\s*[:\-]?\s*)?["“]?([^:,"”]{{2,40}}?)["”]?(\s+{TAB})?\s*(?::|\s-\s|\(columns?:?)\s*(.+)$', body)
+-        if found and (found[2] or bullet or re.match(r'(?i)^(?:tab|sheet)\s*\d', body)) and not re.match(rf'(?i)^(?:the\s+)?(?:\w+\s+)?(?:columns?|{TAB}|fields?)$', plain(found[1])):
++        named_by = found and not re.search(r'(?i)\b(?:with|has|have|having|includ(?:es?|ing)|these|following|two|three|four|five|six|\d+)$', plain(found[1]))      # 'a planner with sections:' names no page
++        if named_by and (found[2] or bullet or re.match(r'(?i)^(?:tab|sheet)\s*\d', body)) and not re.match(rf'(?i)^(?:the\s+)?(?:\w+\s+)?(?:columns?|{TAB}|fields?)$', plain(found[1])):
+             cols = columns(found[3].rstrip(')'))
+             if len(cols) >= 2 and _tab_name(found[1]) and not re.search(r'(?i)google\s*$|\bspread\s*$', plain(found[1])):
+                 add(_tab_name(found[1]), cols)
+@@ -220,6 +229,9 @@ def _tabs_and_columns(text, planner=False):
+         # 'columns: date, item, price' | 'with date, item, price' | 'track date, item and price'
+         found = re.search(r'(?i)\b(?:columns?|fields?|headings?|sections?|boxes|areas)\s*(?:for|are|should be|like|with|needed|i need|:)?\s*:?\s*(.+)$', body) or \
+             re.search(r'(?i)\b(?:with|track(?:s|ing)?|record|enter|write(?: down)?|note(?: down)?|log|list|save|see|store|includ(?:e|es|ing)|contain(?:s|ing)?|showing|like|needs?|for)\b\s*(?:the\s+|my\s+|each\s+|:\s*)*(.+)$', body)
++        inner = re.match(r'(?i)[^,;:]*?\bwith\s+(?:the\s+)?(.+)$', found[1]) if found and re.match(r'(?i)(?:for|list|log)\b', found[0]) else None
++        if inner and len(columns(inner[1])) >= 3:             # 'for lessons with student, date, fee': the columns begin behind 'with'
++            found = inner
+         after = body.split(':', 1)[1] if ':' in body else ''
+         if after and len(columns(after)) >= max(3, .6 * len(split_list(after))):      # 'Inventory: item, bought for, sold for'
+             found = re.search(r'(?s):\s*(.+)$', body)
+diff --git a/tests/test_y2_order_words.py b/tests/test_y2_order_words.py
+new file mode 100644
+index 00000000..05cc6ab5
+--- /dev/null
++++ b/tests/test_y2_order_words.py
+@@ -0,0 +1,39 @@
++"""Y2: eight usual ways to order a spreadsheet or a planner that were read wrongly (needs docs/Y2-HANDOFF-orders.patch)."""
++import datetime as dt
++import unittest
++
++import order_read
++
++TODAY = dt.date(2027, 1, 8)
++
++
++class OrderWords(unittest.TestCase):
++    def spec(self, text):
++        return order_read.read(text, TODAY)['spec']
++
++    def tabs(self, text):
++        return [(t['name'], [c['name'] for c in t['columns']]) for t in self.spec(text)['tabs']]
++
++    def test_two_tabs_in_one_sentence(self):
++        right = [('Orders', ['Date', 'Customer', 'Amount']), ('Stock', ['Item', 'Quantity'])]
++        self.assertEqual(self.tabs('A spreadsheet for my small shop: tab Orders with date, customer, amount and tab Stock with item, quantity'), right)
++        self.assertEqual(self.tabs('I run a shop. Sheet Orders with date, customer and amount, and a sheet Stock with item, quantity.'), right)
++
++    def test_the_words_before_the_list_of_tabs_are_no_name(self):
++        for text in ('Excel file having these tabs: Rent, Repairs', 'Excel with 2 tabs: Rent, Repairs', 'Workbook with two sheets: Rent and Repairs'):
++            self.assertEqual([name for name, _columns in self.tabs(text)], ['Rent', 'Repairs'], text)
++
++    def test_the_words_before_the_sections_are_no_title(self):
++        page, = self.spec('A printable weekly planner with sections: goals, meals, notes')['pages']
++        self.assertEqual((page['title'], [s['heading'] for s in page['sections']]), ('Weekly page', ['Goals', 'Meals', 'Notes']))
++
++    def test_columns_begin_behind_with(self):
++        self.assertEqual(self.tabs('A spreadsheet for my lessons with student, date, fee'), [('Lessons', ['Student', 'Date', 'Fee'])])
++        self.assertEqual(self.tabs('A guest list for a wedding with name, table, meal and RSVP'), [('Guests', ['Name', 'Table', 'Meal', 'RSVP'])])
++
++    def test_a_tab_with_its_own_name_still_works(self):
++        self.assertEqual(self.tabs('Orders tab: date, customer, amount'), [('Orders', ['Date', 'Customer', 'Amount'])])
++
++
++if __name__ == '__main__':
++    unittest.main()

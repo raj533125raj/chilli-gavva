@@ -199,6 +199,7 @@ Written and tested, not yet in the code. Apply `Y2-HANDOFF-drill.patch` first.
 - [Y2-HANDOFF-drill.patch](Y2-HANDOFF-drill.patch): patch for `tools/autofix_drill.py`
 - [Y2-HANDOFF-guard.patch](Y2-HANDOFF-guard.patch): patch for `secret_guard.py`
 - [Y2-HANDOFF-menu.patch](Y2-HANDOFF-menu.patch): patch for `tg_menu.py`
+- [Y2-HANDOFF-orders.patch](Y2-HANDOFF-orders.patch): Y2 hand-over for the lead (order_read.py belongs to nobody): eight usual ways to order a spreadsheet or a planner are read rightly. With its tests.
 - [Y2-HANDOFF-pack.patch](Y2-HANDOFF-pack.patch): patch for `scripts/db_crypt.py`
 - [Y2-HANDOFF-pages.patch](Y2-HANDOFF-pages.patch): Y2-F-1 for the lead (mockups.py belongs to no chat). New printable packs show in their pictures: own first pag
 - [Y2-HANDOFF-quiet.patch](Y2-HANDOFF-quiet.patch): patch for `chat_brain.py`
