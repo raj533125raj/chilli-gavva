@@ -119,3 +119,59 @@ changed after the approval is never published, a message that did not go out nev
 
 Still open, by place: gumroad_samples:182, gumroad_samples:161, gumroad_samples:102, gumroad_samples:165, post_planner:94, pin_ready:757, pin_factory:100, pin_factory:156, pin_factory:413, product_council:564, llm_provider_state:292, llm_provider_state:271, recipe_runner:191, notify:52, selltest_listings:121, selltest_listings:88, selltest_listings:87, selltest_listings:87, selltest_site:335, selltest_site:348, selltest_site:350, selltest_site:22, listed_site:381, listed_site:196, upload_pack:78, free_sample:62, injection_guard:231, prompt_guard:46, prompt_guard:35.
 Most of them choose letter sizes, bold letters or between two good titles; several have no effect because a line before or after says the same (for example post_planner:94, listed_site:381).
+
+(Later the same evening: 26 of the 392 are still open; llm_provider_state:292, selltest_site:22 and prompt_guard:46 have a test now, tests/test_y2_third.py.)
+
+## The third list: 40 more files (tools/test_mutants.py --third --named)
+
+400 changes, **157 not noticed, after the new tests (tests/test_y2_third_rest.py, 58 tests, 0.2 s) 74**. To save time only test files of at most 8 seconds that name one of
+these files were played, and each change got at most 40 seconds. So both numbers are too high: a slower test may notice some of the 74.
+
+| File | Changes | Not noticed at first | Not noticed now |
+|---|---|---|---|
+| order_read.py | 10 | 8 | 8 |
+| live_rebuild.py | 10 | 7 | 4 |
+| tg_menu.py | 10 | 7 | 4 |
+| order_resume.py | 10 | 6 | 4 |
+| sales_ledger.py | 10 | 6 | 4 |
+| daily_report.py | 10 | 4 | 4 |
+| sheet_check.py | 10 | 4 | 4 |
+| today_card.py | 10 | 7 | 3 |
+| checker.py | 10 | 4 | 3 |
+| title_truth.py | 10 | 4 | 3 |
+| file_facts.py | 10 | 3 | 3 |
+| autofix.py | 10 | 5 | 2 |
+| cubes.py | 10 | 4 | 2 |
+| telegram_inbox.py | 10 | 4 | 2 |
+| kdp_rules.py | 10 | 3 | 2 |
+| listing_audit.py | 10 | 3 | 2 |
+| repair_holds.py | 10 | 3 | 2 |
+| rest_window.py | 10 | 3 | 2 |
+| robot_health.py | 10 | 3 | 2 |
+| selltest_auto.py | 10 | 2 | 2 |
+| site_launch_check.py | 10 | 7 | 1 |
+| partners.py | 10 | 4 | 1 |
+| pinterest_rss.py | 10 | 4 | 1 |
+| receipts.py | 10 | 4 | 1 |
+| always_on.py | 10 | 3 | 1 |
+| channel_queue.py | 10 | 3 | 1 |
+| tg_settings.py | 10 | 3 | 1 |
+| workforce.py | 10 | 3 | 1 |
+| product_counts.py | 10 | 2 | 1 |
+| utm.py | 10 | 2 | 1 |
+| store_kits.py | 10 | 1 | 1 |
+| tg_listed.py | 10 | 1 | 1 |
+| order_build.py | 10 | 9 | 0 |
+| store_write.py | 10 | 5 | 0 |
+| chat_brain.py | 10 | 4 | 0 |
+| review_miner.py | 10 | 4 | 0 |
+| newyear_offer.py | 10 | 3 | 0 |
+| supply.py | 10 | 3 | 0 |
+| google_verification.py | 10 | 2 | 0 |
+| next_step.py | 10 | 0 | 0 |
+| **together** | **400** | **157** | **74** |
+
+Still open, by place: tg_listed:233, telegram_inbox:1089, tg_menu:353, telegram_inbox:58, tg_menu:535, tg_menu:131, file_facts:769, tg_menu:115, workforce:130, file_facts:423, file_facts:300, cubes:205, cubes:278, sheet_check:564, store_kits:489, sheet_check:675, sheet_check:92, sheet_check:597, rest_window:19, rest_window:18, utm:27, today_card:232, today_card:419, today_card:469, checker:475, checker:178, checker:178, title_truth:114, title_truth:114, title_truth:148, daily_report:457, daily_report:416, partners:329, daily_report:131, daily_report:360, pinterest_rss:115, site_launch_check:24, receipts:44, product_counts:87, always_on:26, kdp_rules:231, kdp_rules:208, listing_audit:138, order_read:573, order_read:572, order_read:835, listing_audit:51, order_read:109, order_read:841, order_read:398, order_resume:98, order_read:343, order_read:186, order_resume:440, order_resume:511, order_resume:404, sales_ledger:421, sales_ledger:234, live_rebuild:398, sales_ledger:356, live_rebuild:153, live_rebuild:153, sales_ledger:539, live_rebuild:356, tg_settings:193, autofix:361, autofix:333, channel_queue:186, repair_holds:143, repair_holds:38, selltest_auto:175, robot_health:50, robot_health:17, selltest_auto:31.
+
+Seen on the way: chat_brain.py takes "5 books" for an approval of draft 5 (the letters "ok") and "12 notes" for a rejection of draft 12 (the letters "no"). By the code nothing is
+decided by that, because a yes is always asked for first; but the owner gets a question instead of an answer. Repair: Y2-HANDOFF-words.patch.

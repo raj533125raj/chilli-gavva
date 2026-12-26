@@ -204,6 +204,7 @@ Written and tested, not yet in the code. Apply `Y2-HANDOFF-drill.patch` first.
 - [Y2-HANDOFF-quiet.patch](Y2-HANDOFF-quiet.patch): patch for `chat_brain.py`
 - [Y2-HANDOFF-waiting.patch](Y2-HANDOFF-waiting.patch): patch for `product_pipeline.py`
 - [Y2-HANDOFF-widths.patch](Y2-HANDOFF-widths.patch): Y2 hand-over for the lead (pin_ready.py belongs to nobody): a line width that was measured once is remembered.
+- [Y2-HANDOFF-words.patch](Y2-HANDOFF-words.patch): Y2 hand-over for Y3 (chat_brain.py): "5 books" is no approval of draft 5; only the whole words ok, okay, no and bad count. With its test.
 - [V4-HANDOFF-secret-guard.patch](V4-HANDOFF-secret-guard.patch): patch for `secret_guard.py`
 
 ## Reports that the code still names
