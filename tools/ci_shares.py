@@ -102,7 +102,7 @@ def play(parts, work, repo, python, env, log=print):
     with tempfile.TemporaryDirectory(prefix='shares_', dir=env['TMPDIR']) as temp:
         base = {key: value for key, value in ci_parity.like_github(work, repo, env).items() if key != 'RUNNER_TEMP'}
         base['CHILLI_TEST_CACHE'] = os.path.join(temp, 'packs')
-        base = test_net.install(base, os.path.join(temp, 'watch'), test_github.MACHINE)
+        base = test_net.install(base, os.path.join(temp, 'watch'), test_github.MACHINE + test_net.QUICK)
         def one(numbered):
             number, part = numbered
             kind, name = part.split(':', 1)
