@@ -9,8 +9,8 @@ mentions anywhere counts as "used". So this list is careful: a file stands here 
 
 | File | Lines | Last change | What it is | Suggestion |
 |---|---|---|---|---|
-| example_pages.py | 67 | 23 Dec | Picks the pages of a pack that show a buyer the most | **Connect it**: the preview pictures still show "Contents" and "Start here" |
-| listing_live_check.py | 61 | 16 Dec | Runs the truth gate over the text of every live listing | Connect it, or leave it to `live_check` |
+| example_pages.py | 67 | 23 Dec | Picks the pages of a pack that show a buyer the most | **Connected by** docs/Y2-HANDOFF-pages.patch (for the lead) |
+| listing_live_check.py | 61 | 16 Dec | Runs the truth gate over the text of every live listing | Leave it: listing_repairs asks the same truth gate for every live listing already; two tests use this file |
 | owner_lines_check.py | 107 | 16 Dec | Checks owner lines for spoken Tenglish; 6 test files use it | Keep (it is a test helper) |
 | approvals_ledger.py | 235 | 6 Nov | Reads the approvals, started by hand | Owner tool; keep if used |
 | pack_report.py | 138 | 12 Nov | Report of the packs, named in two Tenglish guides | Keep, the guides name it |
