@@ -31,6 +31,7 @@ import autofix            # noqa: E402
 import autofix_retry      # noqa: E402
 import run_failure        # noqa: E402
 import run_tests_chunked  # noqa: E402
+from tests.same_steps import media_brain_patch
 
 try:
     import PIL  # noqa: F401
@@ -456,14 +457,6 @@ class FakeGitHub:
             type(self).merged.append(data)
             return {"merged": True}
         return dict(self.pr)
-
-
-def media_brain_patch():
-    try:
-        import media_brain  # noqa: F401
-        return []
-    except Exception:
-        return [mock.patch.dict(sys.modules, {"media_brain": types.ModuleType("media_brain")})]
 
 
 class RecoveryInboxTests(unittest.TestCase):

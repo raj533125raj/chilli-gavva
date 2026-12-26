@@ -374,24 +374,6 @@ class TestFb22WeeklyEdges(unittest.TestCase):
         )
         self.assertFalse(_has_money(summary))
 
-    def test_compose_summary_replaces_accidental_price_text(self):
-        marketing_res = {"status": "ok", "processed_count": 1, "ready_count": 1}
-        newsletter_res = {"status": "ok", "week": "2026-W46", "files": []}
-        calendar_res = {"status": "ok", "events_count": 0}
-        ops_res = {"status": "ok", "summary": {}}
-        changelog_res = {"status": "ok", "packs_processed": 0}
-        dup_res = {"status": "ok", "warnings_count": 0, "has_high_similarity": False}
-
-        before = weekly_routine.compose_tenglish_summary(
-            marketing_res=marketing_res,
-            newsletter_res=newsletter_res,
-            calendar_res=calendar_res,
-            ops_res=ops_res,
-            changelog_res=changelog_res,
-            dup_res=dup_res,
-        )
-        self.assertFalse(_has_money(before))
-
     def test_fallback_error_text_has_no_money_amount(self):
         dt = datetime.datetime(2026, 11, 15, 0, 0, tzinfo=weekly_routine.IST)
         products = _make_products(self.tmp, 1)

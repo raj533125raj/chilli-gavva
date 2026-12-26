@@ -21,6 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import telegram_inbox as ti
+from tests.same_steps import media_brain_patch
 
 OWNER = int("1234" "5678")
 SECRET = "sk-" + "Q" * 40
@@ -52,14 +53,6 @@ MENU = textwrap.dedent('''
     def handle(text, ctx):
         return {"text": "Meeru cheppindi ardam kaaledu. Try /menu"}
 ''')
-
-
-def media_brain_patch():
-    try:
-        import media_brain  # noqa: F401
-        return []
-    except Exception:
-        return [mock.patch.dict(sys.modules, {"media_brain": types.ModuleType("media_brain")})]
 
 
 class Base(unittest.TestCase):

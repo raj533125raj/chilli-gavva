@@ -38,6 +38,7 @@ import secret_guard
 import store_kits
 import telegram_inbox as ti
 import truth_check
+from tests.same_steps import _approvals
 
 OWNER = str(int("9876" "5432"))
 TOKEN = str(int("1234" "5678")) + ":fake_token_for_ocg_tests"
@@ -124,20 +125,6 @@ class Recorder:
     @property
     def all_text(self):
         return "\n".join(self.chunks)
-
-
-def _approvals(db):
-    conn = guardrails.connect(db)
-    import real_pack_cache
-    for index, kind in real_pack_cache.KINDS.items():
-        conn.execute(
-            "INSERT OR REPLACE INTO approvals "
-            "(id, ts, kind, title, payload, status, review) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (index, "2026-11-15T00:00:00", "public_draft",
-             f"Draft: {kind} real pack", "PRODUCT NAME: real pack", "approved", ""),
-        )
-    conn.commit()
-    conn.close()
 
 
 def _build_real_packs(root: Path):
