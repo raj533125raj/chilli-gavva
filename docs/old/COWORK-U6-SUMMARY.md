@@ -12,8 +12,8 @@
 9. **The owner decides:** the prices, the New Year percent, the second-pack percent, the packs with one name, and both extras.
 10. **Not checked:** the real Gumroad account, the real Telegram chat and a real checkout. Everything was tested with a fake shop, including a whole month. Views per product come only from the store or from numbers the owner pastes.
 
-For the lead: apply `docs/U6-HANDOFF-autolist.patch` (without it the season kits wait behind single packs) and
-`docs/U6-HANDOFF-next-step.patch` (without it the "next pack" line is in no file). For U3: `docs/U6-HANDOFF-january-kit.md`.
+For the lead: apply `docs/old/U6-HANDOFF-autolist.patch` (without it the season kits wait behind single packs) and
+`docs/old/U6-HANDOFF-next-step.patch` (without it the "next pack" line is in no file). For U3: `docs/old/U6-HANDOFF-january-kit.md`.
 The number of command files in `tests/test_cxg_reply_style.py` is now 64; other chats that add commands must add theirs.
 The `/help` list is full: one or two more commands and it no longer fits in one Telegram message, so `tg_menu.py` needs a shorter list.
-Pictures: `docs/u6-pictures/` (4 files).
+Pictures: `docs/old/u6-pictures/` (4 files).

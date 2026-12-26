@@ -11,4 +11,4 @@
 9. Checked by our code: page size, margins, spine, fonts, safe area, title, words, at most 30 % same pages between two books.
 10. Not checked: a real KDP upload and preview, a printed copy, the live Telegram chat, how many people search or buy.
 
-Pictures: docs/u1-pictures/. Two older test files fail without this work too: tests/test_t1_k_january.py (1 test) and tests/test_t2_january_packs.py.
+Pictures: docs/old/u1-pictures/. Two older test files fail without this work too: tests/test_t1_k_january.py (1 test) and tests/test_t2_january_packs.py.

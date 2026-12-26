@@ -11,4 +11,4 @@
 9. The lead chat should also put in docs/V2-HANDOFF-utm.patch, one line in a file that belongs to another chat.
 10. **Not checked:** the files in the real Excel, Word, LibreOffice and Google Sheets; the Spanish by a native speaker; how often people search the phrases; what Google does with the pages. Clicks to the shop without a sale cannot be counted.
 
-Pictures: docs/v2-pictures/
+Pictures: docs/old/v2-pictures/

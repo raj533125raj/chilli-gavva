@@ -8,7 +8,7 @@
 6. 119 hard sentences are said simply (about a third shorter). 97 ways to ask get a live answer; a number nobody counted is called unknown.
 7. When a buyer writes: paste it as `buyer: ...` and a ready English answer comes back. Nothing is sent by the robot, and money back stays the owner's choice.
 8. What the owner must do: say yes to the morning card; press Start each day; type passwords, codes, bank and tax details only on the real sites.
-9. What the lead must do: apply `docs/V5-HANDOFF-telegram-inbox.patch` and `docs/V5-HANDOFF-videos.patch` (both tested in a separate copy). Without the first, a bare `/today` still shows the old posts.
+9. What the lead must do: apply `docs/V5-HANDOFF-telegram-inbox.patch` and `docs/old/V5-HANDOFF-videos.patch` (both tested in a separate copy). Without the first, a bare `/today` still shows the old posts.
 10. Not checked: a real phone or Telegram, any real account page, whether Ko-fi, Behance or Contra can pay out to his Indian bank. Minutes are estimates. No sale is promised.
 
 Pictures: `docs/v5-pictures/`. Tests on the last full run: 305 modules, 6300 tests. A later run of 49 modules also found old failures in the product-building tests. All failures that remain also fail on the untouched starting copy.

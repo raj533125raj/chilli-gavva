@@ -11,4 +11,4 @@
 9. **Not checked:** Word, Google Docs, LibreOffice, a real Notion import, a real printer, a real upload, and whether more people buy.
 10. **For the other chats:** the notes and tested changes are in `docs/T2-HANDOFF-*`. One old practice test (a test that fails once on purpose) already failed before this work and still fails.
 
-Pictures: `docs/t2-pictures/`. Numbers: `docs/T2-DEPTH.md` and `docs/T2-SPEED.md`.
+Pictures: `docs/old/t2-pictures/`. Numbers: `docs/T2-DEPTH.md` and `docs/T2-SPEED.md`.

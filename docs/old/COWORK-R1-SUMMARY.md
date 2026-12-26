@@ -9,4 +9,4 @@
 7. Fixed unknown messages: a command from a newer update says so; other text gets the 2 closest commands. The GitHub look was tested only with a fake GitHub.
 8. Proof: the owner's messages are kept as a test (tests/test_r1_h_replay.py). The old code fails it, the new code passes. Final test runs: 4638 OK and 2032 OK. The lead still runs the full check.
 9. Blocked / not changed: a product already retitled once is not retitled again; a refused Gumroad sales login (401/403/404) still turns listing OFF, for safety.
-10. Handoff for Codex: docs/R1-HANDOFF-card-listed-reason.patch (morning card shows why 0 were listed). It still applies cleanly.
+10. Handoff for Codex: docs/old/R1-HANDOFF-card-listed-reason.patch (morning card shows why 0 were listed). It still applies cleanly.

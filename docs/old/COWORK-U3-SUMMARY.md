@@ -7,7 +7,7 @@
 5. The home page and the pins follow the months until December 2027 by themselves.
 6. Owner step 1: send `/pinterest start` and follow four short messages. Pinterest shows our pins only after that.
 7. Owner step 2: answer the articles question in `/todo` once ("Todo yes articles"). Without it the guides stay offline.
-8. For the lead: read and apply `docs/U3-HANDOFF-setup.patch` (one line in /setup). U6 can use `site_assets/january-kit`.
+8. For the lead: read and apply `docs/old/U3-HANDOFF-setup.patch` (one line in /setup). U6 can use `site_assets/january-kit`.
 9. Not checked: a real Pinterest account, the live site and feeds, the owner's Search Console, real paper. Nothing was pushed.
 10. No visitors or sales are promised. Search engines and Pinterest need weeks. Look at `docs/U3-WEEKLY-LOOK.md` every Sunday.
 

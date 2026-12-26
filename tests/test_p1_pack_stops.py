@@ -99,7 +99,7 @@ def week_supply():
     """Distinct real-shape Drafts: one per proven spec (first buyer angle), in the robot's own Draft format.
     Two angles of one spec are near-duplicates that the Checker rightly stops. PDF kinds only where poppler
     makes their listing pictures (the robot's cloud run installs it). The resume bundle waits for the truth
-    check's DOCX reading (docs/P1-HANDOFF-truth-docx.patch)."""
+    check's DOCX reading (docs/old/P1-HANDOFF-truth-docx.patch)."""
     import mockups
     kinds = {"sheets", "notion"} | ({"planner", "dated_planner"} if mockups.available() else set())
     drafts = []

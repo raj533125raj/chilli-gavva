@@ -1,7 +1,7 @@
 # U6: why people look and leave
 
 Read on 24 December 2026, in a phone-size window (375 x 812), without a login. Shop front opened as a page; the 26 products read through the
-store's own public data address (`.json`). Nothing was bought or sent. Picture: `docs/u6-pictures/1-shop-like-a-stranger.png`.
+store's own public data address (`.json`). Nothing was bought or sent. Picture: `docs/old/u6-pictures/1-shop-like-a-stranger.png`.
 
 **Not checked:** how a product page looks on a phone, and the checkout itself. After 26 reads the store showed a security check ("not a bot"),
 and that is a place where we stop. So the reason why 4 people left at checkout is not proven. Below is what they had seen before it.

@@ -57,7 +57,7 @@
 - When the shop stumbled (500, 502, 503, 504) while a product was being made, the robot asked again at once. The first product may have been
   there already.
 
-With `docs/V6-HANDOFF-shop-answers.patch` (90,000 random answers, 0 not clean):
+With `docs/old/V6-HANDOFF-shop-answers.patch` (90,000 random answers, 0 not clean):
 
 - After a stumble the robot looks in the shop first. The draft is there: it goes on with it. Surely not there: it asks again. It cannot tell: it stops.
 - A cover picture and a start offer are never sent a second time after a stumble.

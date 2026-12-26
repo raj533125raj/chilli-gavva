@@ -9,4 +9,4 @@
 7. A client's data leaves the robot 60 days after "paid", or at once with `/order 1 forget`. Messages and files in your Telegram chat you delete yourself.
 8. You do: create ONE profile (Contra first, why: docs/U2-WHERE.md), paste the text, then send `/order link <address>`. That also turns on our "Made for you" page. Gumroad Commission is ready to paste too: docs/u2-gigs/COPY-GUMROAD.html.
 9. Not checked: opening the files in the real Excel and Google Sheets programs, real Telegram, real clients, r/forhire rules, and payout to your country.
-10. Nothing was pushed, posted or sent. One small patch waits for the lead: docs/U2-HANDOFF-reply-count.patch.
+10. Nothing was pushed, posted or sent. One small patch waits for the lead: docs/old/U2-HANDOFF-reply-count.patch.

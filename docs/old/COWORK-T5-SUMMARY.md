@@ -14,7 +14,7 @@
 Pictures: `docs/t5-pictures/` (03 is the video frame set).
 
 ## For the lead
-- Apply after review; each was tested while applied, then undone: `docs/T5-HANDOFF-telegram-inbox.patch` (S1), `T5-HANDOFF-samples.patch` (S1),
+- Apply after review; each was tested while applied, then undone: `docs/old/T5-HANDOFF-telegram-inbox.patch` (S1), `T5-HANDOFF-samples.patch` (S1),
   `T5-HANDOFF-start-here.patch` (T1/T2), `T5-HANDOFF-refund-page.patch` and `T5-HANDOFF-visits.patch` (T4 and the owner of the store checks).
   `tests/test_t5_handoffs.py` wakes up for each patch.
 - Evening lines to connect (`evening_line(db_path, now)` and `mark_reported(db_path)`): receipts, refund_choice, newyear_offer, discover_goal, sample_plan.

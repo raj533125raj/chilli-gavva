@@ -4,7 +4,7 @@ Each live pack gets five JPEG slides, one fact-based caption and hashtags in `in
 
 The owner-only `/instagram on|off|status` switch defaults OFF. Posting requires that switch, the robot guard, a live pack, matching current caption and public JPEG bytes, a ready container and an atomic one-per-day reservation. Unknown writes are held rather than repeated. Confirmed posts enter the existing owner card queue. No account was connected and nothing was posted during this work; API tests use a fake client.
 
-The single conditional `/setup` row gives the professional-account, profile-link and Meta dashboard steps, then names the two GitHub Secrets. Tokens are never entered through chat. `docs/X26-HANDOFF-workflow.patch` adds their environment mappings; it is checked but unapplied because workflow files belong to the lead.
+The single conditional `/setup` row gives the professional-account, profile-link and Meta dashboard steps, then names the two GitHub Secrets. Tokens are never entered through chat. `docs/old/X26-HANDOFF-workflow.patch` adds their environment mappings; it is checked but unapplied because workflow files belong to the lead.
 
 The client follows Meta's [publishing guide](https://developers.facebook.com/documentation/instagram-platform/content-publishing) and [Instagram Login setup guide](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started): JPEG assets on a public host, child containers, carousel parent, status check, then media publish. The documented Instagram Login host and v27.0 path are used. The setup guide documents dashboard-generated long-lived tokens; renewal remains an owner Secrets operation.
 

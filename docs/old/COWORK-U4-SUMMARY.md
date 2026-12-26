@@ -2,7 +2,7 @@
 
 1. 30 different videos are planned, 26 December to 24 January, one a day: real pages and sheets that fill themselves. No music, no voice, no logos.
 2. `/week on`, then `/week videos`: 7 videos, one table picture, and title, description, tags ready to copy. The robot uploads nothing.
-3. The clicks for YouTube Studio and Business Suite: [WEEK-TENGLISH.md](WEEK-TENGLISH.md), or `/week help` as two phone pictures.
+3. The clicks for YouTube Studio and Business Suite: [WEEK-TENGLISH.md](../WEEK-TENGLISH.md), or `/week help` as two phone pictures.
 4. `/week kit`: YouTube banner, profile picture, 5 name ideas, description, links, 3 playlists, first comment.
 5. `/insta week`: 7 sets of 5 pictures (30 sets in all, 4 of them show a product when one is ready). `/week facebook`: cover, page texts, 14 posts. `/week linkedin`: 5 posts.
 6. `/week invite`: QR picture and 10 invitation texts. `/week answers`: 40 answers to likely comments. `/week loop 3`: 6-second loop and pin picture.

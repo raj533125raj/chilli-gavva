@@ -19,4 +19,4 @@ The timeout case used the real chunk controller, restored the pre-test database 
 
 All 24 protected files, including the three quality gates, match merge baseline `4032c15`. Office and mobile files are unchanged. `git ls-files .jobs` is empty. The same single test checkout was reused and nothing was pushed.
 
-Owner setup is in [CHANNEL-TENGLISH.md](CHANNEL-TENGLISH.md).
+Owner setup is in [CHANNEL-TENGLISH.md](../CHANNEL-TENGLISH.md).

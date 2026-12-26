@@ -9,7 +9,7 @@
 7. New command `/shelves`: one task at a time, with cover, ZIP and copy page. Sales of other shops go into `/money`, privately.
 8. Pattern packs were skipped: no chosen place takes them.
 9. The folders are on the owner's Mac in `.jobs/V3-BOOKS/` and `.jobs/V3-SHELVES/` (not in git). After the merge `/shelves` sends freshly made ones.
-10. For the lead: docs/V3-HANDOFF-week-words.patch repairs one line in tg_week.py that two word tests did not like before this job.
+10. For the lead: docs/old/V3-HANDOFF-week-words.patch repairs one line in tg_week.py that two word tests did not like before this job.
 
 ## What the owner must do
 1. Open a Google Play Books partner account (guide: docs/SHELVES-TENGLISH.md); bank and tax details filled in only by the owner.
@@ -23,4 +23,4 @@
 - The garden dates come from general knowledge and one critical read, not from a gardener.
 - How many people will look or buy.
 
-Pictures: docs/v3-pictures/.
+Pictures: docs/old/v3-pictures/.

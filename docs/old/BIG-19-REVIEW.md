@@ -28,7 +28,7 @@ bounded send timeout and Node coverage. A true webhook/queue integration needs
 the Python inbox to accept queued webhook updates; today it explicitly refuses
 an active webhook. `telegram_inbox.py` is outside BIG-19's ownership list.
 No webhook was enabled, no queued command was consumed, and no deployment was
-performed. See [the owner guide](INSTANT-TENGLISH.md) for the actual timing and
+performed. See [the owner guide](../INSTANT-TENGLISH.md) for the actual timing and
 optional Cloudflare permission step.
 
 The board's owner-choice event is durable, contains actionable pack IDs, and is

@@ -68,7 +68,7 @@ plus all three guards passed: `Ran 18 tests in 1.817s`, `OK`.
 
 The strict two-second reply and evening-only escalation requirements still
 need changes in unowned `telegram_inbox.py` and `message_diet.py`. See
-[the review notes](BIG-19-REVIEW.md) and [the timing guide](INSTANT-TENGLISH.md).
+[the review notes](BIG-19-REVIEW.md) and [the timing guide](../INSTANT-TENGLISH.md).
 No webhook, deployment, real store action, or GitHub push was performed.
 
 The protected-state comparison includes additions and removals as well as

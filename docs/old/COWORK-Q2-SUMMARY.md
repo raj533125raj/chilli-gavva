@@ -13,7 +13,7 @@
    category -> one owner /todo item.
 7. F: 7 faked days: /todo never over 5 rows, no duplicates, done rows never return. Fixed: "done" on a store row
    used to hide every later problem of that pack.
-8. G: Sunday line "Store: 9 visible / 25, 12 need fix — /todo" + docs/Q2-HANDOFF-card.patch (message_diet, Q4).
+8. G: Sunday line "Store: 9 visible / 25, 12 need fix — /todo" + docs/old/Q2-HANDOFF-card.patch (message_diet, Q4).
 9. H: the 16 "hidden" products are really on the store page after "Load more" (page data: total 25). One /todo
    row with clicks from Gumroad's help (Settings → Profile → section editor). Live tags include "adhd ..." words:
    flagged for the lead/owner.

@@ -8,5 +8,5 @@
 6. New Year: /more newyear shows what is ready for each day from 26 Dec to 10 Jan. Real drafts only; nothing posts without its switch.
 7. Safety: 3,000 random days (1,033 listings, 243 crashes) break no rule. Two bugs found and fixed: one listing told on several days, and a pack put on hold in the middle of a run could still go live.
 8. Older code with today's cards: tools/fallback_mix_check.py runs the cards, save and restore inside tools/ci_parity.py. One crash in /more with week-old code fixed.
-9. Open: 4 or more packs waiting is not reached every day; the size line needs docs/S1-HANDOFF-size-line.patch (product_builder is not in this job); the live shop, site and feeds were not read here.
+9. Open: 4 or more packs waiting is not reached every day; the size line needs docs/old/S1-HANDOFF-size-line.patch (product_builder is not in this job); the live shop, site and feeds were not read here.
 10. Owner: the lead checks and pushes; then "Todo yes articles", the Pinterest feed step in /setup, and /channel @name.

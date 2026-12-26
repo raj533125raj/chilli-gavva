@@ -49,7 +49,7 @@ Measured with doc_depth.py from the real product.zip of one test build per type 
 | wall_art | 19 | 3 | 3 | 71 | 0 | 0 | 0 | no |
 
 The fifth resume layout is the simple empty resume on top of the pack. The workspace pack has 8 pages and 12 example rows in each table.
-Before | after pictures: docs/t2-pictures/.
+Before | after pictures: docs/old/t2-pictures/.
 
 ## The minimum (data: doc_depth.MINIMUM)
 

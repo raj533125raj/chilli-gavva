@@ -1,5 +1,5 @@
 """Q2-G-1: one Sunday line 'Store: X visible / 25, Y need fix' from the daily public check (store_health), and the
-handoff patch docs/Q2-HANDOFF-card.patch really puts it into the Sunday card parts (message_diet.sunday_extras)."""
+handoff patch docs/old/Q2-HANDOFF-card.patch really puts it into the Sunday card parts (message_diet.sunday_extras)."""
 import datetime as dt
 import importlib.util
 import re
@@ -40,7 +40,7 @@ class StoreLine(unittest.TestCase):
         self.assertIn("check paatha", store_health.sunday_line(self.db, SUNDAY))             # never old numbers as new
 
     def test_handoff_patch_puts_the_line_in_the_sunday_card(self):
-        # lead 17 Dec: the lead APPLIED docs/Q2-HANDOFF-card.patch, so check the real card (re-applying would double it).
+        # lead 17 Dec: the lead APPLIED docs/old/Q2-HANDOFF-card.patch, so check the real card (re-applying would double it).
         import message_diet
         auto.put(store_health.STATE_KEY, saved("2026-12-20", [["cover"]] * 3 + [[]] * 18), self.db)
         parts = message_diet.sunday_extras(self.db, SUNDAY, "evening")

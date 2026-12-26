@@ -28,4 +28,4 @@ The obsolete tests were corrected where the workflow deliberately moved unpackin
 
 The live merchant probe was not run in this coding session. API and Telegram tests used fake network transport with genuine temporary buyer packs. Live listing stays OFF until the owner supplies the private price profile and Gumroad token, runs a successful live probe, and sends /autolist on.
 
-Owner setup: [Gumroad](GUMROAD-SETUP-TENGLISH.md), [Pinterest](PINTEREST-SETUP-TENGLISH.md), [Pages](PAGES-TENGLISH.md). Documentation changes after the tested source do not change runtime behavior.
+Owner setup: [Gumroad](../GUMROAD-SETUP-TENGLISH.md), [Pinterest](../PINTEREST-SETUP-TENGLISH.md), [Pages](../PAGES-TENGLISH.md). Documentation changes after the tested source do not change runtime behavior.
