@@ -176,14 +176,13 @@ class EmptyFolderTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_PIL, "needs Pillow")
 class SellProofToolTests(unittest.TestCase):
-    def test_three_types_are_sellable_through_the_real_path(self):
-        rows = sell_proof.run(["notion", "resume", "wall_art"])
-        for row in rows:
-            with self.subTest(kind=row["type"]):
-                self.assertIn(row["status"], ("SELLABLE", "ALMOST"), row["fixes"])
-                self.assertEqual(row["zip"], "ok")
-                self.assertTrue(row["sell_message"])
-                self.assertTrue(row["truth"].startswith("ready"))
+    def test_a_type_is_sellable_through_the_real_path(self):
+        """The same answers for all 28 types: tests/test_cxw_product_integration.py and its other parts."""
+        for row in sell_proof.run(["notion"]):
+            self.assertIn(row["status"], ("SELLABLE", "ALMOST"), row["fixes"])
+            self.assertEqual(row["zip"], "ok")
+            self.assertTrue(row["sell_message"])
+            self.assertTrue(row["truth"].startswith("ready"))
 
     def test_table_and_exit_code(self):
         rows = [{"type": "planner", "status": "SELLABLE", "truth": "ready 100", "zip": "ok", "sell_message": True,

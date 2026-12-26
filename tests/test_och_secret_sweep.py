@@ -165,14 +165,14 @@ def _approvals(db):
 
 
 def _build_real_packs(root: Path):
-    """Ten real packs, one of each family, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
+    """Six real packs, one of each family, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import real_pack_cache
     products, marketing, _build_db, _cache_root = real_pack_cache.real_packs()
     return products, marketing
 
 
-PACK_NUMBERS = (1, 2, 3, 5, 6, 9)     # sheets, Notion, documents, tablet PDF, pictures, app (tests/real_pack_cache.py)
+PACK_NUMBERS = range(1, 7)     # one of each family (tests/real_pack_cache.py)
 PACK_COMMANDS = {
     "files", "covers", "pins", "carousel", "reel", "blog", "landing", "launch",
     "kit", "seokit", "sell", "ready", "preflight", "upload", "asset",

@@ -92,15 +92,10 @@ def split_slow_chunks(chunks):
             continue
         if share and chunk == [cached[1]]:
             continue
-        if chunk == ['tests.test_cxw_product_integration']:
-            base = chunk[0]
-            result += [[base+'.CoverageTests'], [base+'.EvidenceTests']]
-            result += [[base+'.ImportedFormatsTests.test_formats_'+str(n)] for n in range(1,5)]
-        elif chunk == ['tests.test_big16_sell_day']:
+        # Long lists of product types are shared out over files of their own: tests/shared_out.py.
+        if chunk == ['tests.test_big16_sell_day']:
             result += [[chunk[0]+'.LiveSellingDay.test_normal_saved_day_with_real_schema_and_public_channel'],
                        [chunk[0]+'.LiveSellingDay.test_timeout_saved_day_with_real_schema_and_public_channel']]
-        elif chunk == ['tests.test_cce_robot_day']:
-            result += [[chunk[0]+'.ShortRobotDayTests'], [chunk[0]+'.ShortBadDayTests']]
         else:
             result.append(chunk)
     return result

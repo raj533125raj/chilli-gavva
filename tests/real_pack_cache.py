@@ -1,4 +1,4 @@
-"""CCI-3: build ten real sellable packs, one of each product family, ONCE per test run, in parallel, and share them.
+"""CCI-3: build six real sellable packs, one of each product family, ONCE per test run, in parallel, and share them.
 
 test_ocg_all_commands_real_packs and test_och_secret_sweep both need the same packs
 (tools/sell_proof.spec_for + product_builder.build_product, staged like the robot does). Building them
@@ -27,9 +27,8 @@ for _path in (ROOT, ROOT / "tools"):
         sys.path.insert(0, str(_path))
 
 MAX_WORKERS = 4
-# number -> type. Sheets, documents, print PDFs, a linked tablet PDF, pictures, cards, HTML and an app.
-KINDS = dict(enumerate(("sheets", "notion", "resume", "planner", "digital_planner", "wall_art", "flashcards",
-                        "email_signature", "offline_app", "biz_sheets"), 1))
+# number -> type: a workbook, a workspace, documents, a linked PDF, pictures and an app.
+KINDS = dict(enumerate(("sheets", "notion", "resume", "digital_planner", "wall_art", "offline_app"), 1))
 _CACHE: dict = {}
 
 
@@ -52,7 +51,7 @@ def _build_one(task):
 
 
 def real_packs():
-    """(products folder, marketing folder) of the ten real packs. Built on the first call only."""
+    """(products folder, marketing folder) of the six real packs. Built on the first call only."""
     if "packs" in _CACHE:
         return _CACHE["packs"]
     import sell_proof

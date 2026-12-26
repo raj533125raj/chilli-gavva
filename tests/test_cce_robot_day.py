@@ -6,9 +6,8 @@ the repo folder and no real network, secret or database is used.
 Two days are simulated:
   - a normal day: drafts are made, the owner approves with the real buttons, products are built, 0 errors;
   - a bad day: state files cut in half and a clock that jumps back -> no crash, one Tenglish line each,
-    and the run after it is clean.
+    and the run after it is clean (tests/test_y2_robot_bad_day.py, in its own file: each day takes about a minute).
 """
-import concurrent.futures
 import importlib.util
 import shutil
 import subprocess
@@ -53,21 +52,15 @@ def _trouble(sim):
     return trouble
 
 
+def play(events=None):
+    """One simulated day of three hours in its own folder: {'sim', 'report', 'before', 'after'}."""
+    sim, before = _sim(), _repo_state()
+    more = {"events": {1: _trouble(sim)}, "scenarios": SCENARIOS} if events else {}
+    report = sim.simulate(hours=3, every=60, **more)
+    return {"sim": sim, "report": report, "before": before, "after": _repo_state()}
+
+
 SCENARIOS = [(1, 1, "half_state_and_clock_back", "state files cut in half + clock 3 h back")]
-_DAYS = {}
-
-
-def _days():
-    """Both simulated days, played at the same time: each has its own folder and its own robot processes."""
-    if not _DAYS:
-        good, bad = _sim(), _sim()
-        _DAYS["before"] = _repo_state()
-        with concurrent.futures.ThreadPoolExecutor(2) as pool:
-            first = pool.submit(good.simulate, hours=3, every=60)
-            second = pool.submit(bad.simulate, hours=3, every=60, events={1: _trouble(bad)}, scenarios=SCENARIOS)
-            _DAYS["good"], _DAYS["bad"] = (good, first.result()), (bad, second.result())
-        _DAYS["after"] = _repo_state()
-    return _DAYS
 
 
 def _errors_text(sim, report):
@@ -80,9 +73,8 @@ class ShortRobotDayTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        days = _days()
-        cls.sim, cls.report = days["good"]
-        cls.before, cls.after = days["before"], days["after"]
+        day = play()
+        cls.sim, cls.report, cls.before, cls.after = day["sim"], day["report"], day["before"], day["after"]
 
     def test_no_error_no_traceback_no_failed_run(self):
         self.assertEqual(self.report["errors"], [], _errors_text(self.sim, self.report))
@@ -120,36 +112,6 @@ class ShortRobotDayTests(unittest.TestCase):
 
     def test_repo_folder_untouched(self):
         self.assertEqual(self.before, self.after)
-
-
-@unittest.skipUnless(CAN_RUN, WHY)
-class ShortBadDayTests(unittest.TestCase):
-    """Run 2 starts with half-written state files and a clock that went 3 hours back; run 3 must be clean."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.sim, cls.report = _days()["bad"]
-        cls.scenario = cls.report["scenarios"][0]
-        cls.texts = cls.scenario["queued_messages"]
-
-    def test_no_crash_and_the_next_run_is_clean(self):
-        self.assertEqual(self.report["errors"], [], _errors_text(self.sim, self.report))
-        self.assertEqual(self.report["failed_runs"], 0)
-        self.assertEqual(self.scenario["failed_steps"], [])
-        self.assertTrue(self.scenario["next_run_clean"])
-
-    def test_one_tenglish_line_for_the_damaged_state(self):
-        lines = [t for t in self.texts if "sagam matrame raasi undi" in t]
-        self.assertEqual(len(lines), 1, self.texts)
-        self.assertIn("status.json", lines[0])
-
-    def test_one_tenglish_line_for_the_clock(self):
-        lines = [t for t in self.texts if "clock venakki velindi" in t]
-        self.assertEqual(len(lines), 1, self.texts)
-
-    def test_the_robot_kept_working(self):
-        self.assertGreaterEqual(self.report["drafts"].get("approved", 0), 2)
-        self.assertTrue(any(b["status"] == "built" for b in self.report["builds"]), self.report["builds"])
 
 
 if __name__ == "__main__":

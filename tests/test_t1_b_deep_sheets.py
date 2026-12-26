@@ -12,6 +12,7 @@ import sheet_check
 import sheet_compatibility
 import sheet_presets
 from product_builder import _col
+from tests.shared_out import part
 from tools.depth_report import build_zip, proven_specs
 
 TODAY = dt.date(2027, 3, 10)
@@ -68,9 +69,10 @@ class Case:
         return self
 
 
-class DeepSheets(unittest.TestCase):
+class EveryDraft:
     def test_every_proven_draft_is_deep_keeps_its_names_and_has_no_error(self):
-        for name, made in SPECS.items():
+        for name in self.KINDS:
+            made = SPECS[name]
             with self.subTest(name), tempfile.TemporaryDirectory() as temp:
                 target = build_zip(made, 1, temp)
                 self.assertEqual(depth_gate.check(target), (True, []))
@@ -88,6 +90,10 @@ class DeepSheets(unittest.TestCase):
                 for (tab, ref), cell in case.book.cells.items():
                     if tab in {t.name for t in case.plan['tabs']} and not ref.endswith('1') and not cell['formula']:
                         self.assertIsNone(cell['value'], (tab, ref))
+
+
+class DeepSheets(EveryDraft, unittest.TestCase):
+    KINDS = part(SPECS, 0, 't1_b_deep_sheets')      # the other drafts: tests/test_y2_t1_b_deep_sheets_2.py to _6.py
 
     def test_dashboard_adds_up_the_same_as_python(self):
         case = Case(SPECS['Irregular Income Budget']).fill()

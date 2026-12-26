@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import product_builder as pb
 import test_ccb1_theme_images as kinds      # spec_for() for all 12 product types; not re-collected here
 import truth_check
+from tests.shared_out import part
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _BUILT = {}
@@ -311,20 +312,25 @@ class FeatureTests(unittest.TestCase):
             self.assertNotIn(line, text)
 
 
-class HonestyTests(unittest.TestCase):
-    """Every added line is proven; nothing is promised that the files do not have."""
+class EveryType:
+    """For each product type of KINDS: every added line is proven and carries no money."""
 
     def test_no_unmet_promise_in_any_product_type(self):
-        for kind in kinds.ALL_KINDS:
+        for kind in self.KINDS:
             with self.subTest(kind=kind):
                 verdict = check(built(kind))
                 self.assertFalse([p for p in verdict["problems"] if p.startswith("Promises ")], verdict["problems"])
 
     def test_added_lines_never_carry_money(self):
         import upload_pack
-        for kind in kinds.ALL_KINDS:
+        for kind in self.KINDS:
             with self.subTest(kind=kind):
                 upload_pack._check_money(what_you_get(built(kind)), "listing")
+
+
+class HonestyTests(EveryType, unittest.TestCase):
+    """Every added line is proven; nothing is promised that the files do not have."""
+    KINDS = part(kinds.ALL_KINDS, 0, "ccb2_truth_promises")      # the others: tests/test_y2_ccb2_truth_promises_2.py
 
     def test_truth_check_file_is_untouched_by_this_task(self):
         import subprocess
@@ -339,9 +345,8 @@ class HonestyTests(unittest.TestCase):
                     self.assertIsNone(archive.testzip())
 
     def test_survey_counts_ready_types(self):
-        ready = [kind for kind in kinds.ALL_KINDS if check(built(kind))["verdict"] == "ready"]
-        for kind in ("sheets", "resume", "planner", "dated_planner"):
-            self.assertIn(kind, ready)
+        for kind in ("sheets", "resume", "planner", "dated_planner"):      # only these four are asked for, so only these are built
+            self.assertEqual(check(built(kind))["verdict"], "ready", kind)
 
 
 if __name__ == "__main__":

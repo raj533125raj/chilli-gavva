@@ -35,22 +35,27 @@ class Switch(x26_setup_tests.Setup):
             self.assertEqual(auto.choices(self.db, '/private/tmp'), [])
 
 
-class SellingDays(__import__('unittest').TestCase):
-    def test_normal_timeout_and_rehearsal_keep_paid_and_free_listings(self):
-        from tools.sell_rehearsal import rehearse
-        played = None     # the timeout day proves that it is the same day as the one before it
-        for shape, timeout in [(False, False), (True, False), (True, True)]:
-            with self.subTest(live_shape=shape, timeout=timeout):
-                import buyer_ready
-                def checked(folder, now=None, kind='', sample=False):
-                    score = buyer_ready.score(folder, now=now, kind=kind, sample=sample)
-                    if not score['passed']:
-                        print('X26 gate failure', kind, score, flush=True)
-                    return score['passed']
-                with patch('buyer_ready.allowed', side_effect=checked):
-                    result = played = rehearse(live_shape=shape, test_timeout=timeout, buyerready=True, played=played if timeout else None)
-                self.assertEqual(result['paid_listings'], 2)
-                self.assertEqual(result['free_listings'], 2)
+def play_day(shape, timeout, played=None):
+    """One selling day with the buyer-ready switch ON; the same day again after a test timeout takes `played`."""
+    import buyer_ready
+    from tools.sell_rehearsal import rehearse
+
+    def checked(folder, now=None, kind='', sample=False):
+        score = buyer_ready.score(folder, now=now, kind=kind, sample=sample)
+        if not score['passed']:
+            print('X26 gate failure', kind, score, flush=True)
+        return score['passed']
+    with patch('buyer_ready.allowed', side_effect=checked):
+        return rehearse(live_shape=shape, test_timeout=timeout, buyerready=True, played=played)
+
+
+class SellingDays(unittest.TestCase):
+    """The day with the robot's real number of packs: tests/test_y2_buyer_switch_live.py."""
+
+    def test_normal_day_keeps_paid_and_free_listings(self):
+        result = play_day(False, False)
+        self.assertEqual(result['paid_listings'], 2)
+        self.assertEqual(result['free_listings'], 2)
 
 
 class PreviewPolicy(__import__('unittest').TestCase):

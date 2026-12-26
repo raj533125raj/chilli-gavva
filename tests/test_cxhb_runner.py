@@ -18,11 +18,13 @@ class RunnerCapacity(unittest.TestCase):
 
     def test_splits_cover_every_format_exactly_once_and_keep_shared_fixtures(self):
         from tools.sell_proof import FORMAT_ORDER
-        self.assertEqual(sorted(sum([FORMAT_ORDER[n::4] for n in range(4)],[])),sorted(FORMAT_ORDER))
+        from tests.shared_out import FAMILIES,part
+        for family,parts in FAMILIES.items():
+            self.assertEqual(sorted(kind for n in range(parts) for kind in part(FORMAT_ORDER,n,family)),sorted(FORMAT_ORDER),family)
         source=['tests.test_cxw_product_integration','tests.test_cce_robot_day',
                 'tests.test_ocg_all_commands_real_packs','tests.test_och_secret_sweep']
         chunks=runner.split_slow_chunks([[m] for m in source])
-        self.assertEqual(len(chunks),9)  # X26: both sweeps share the real-pack cache process
+        self.assertEqual(len(chunks),3)  # X26: both sweeps share the real-pack cache process; Y2-B: the others have files of their own
         self.assertIn(source[2:],chunks)
         self.assertEqual(sum(chunk.count(source[2]) for chunk in chunks),1)
         self.assertEqual(sum(chunk.count(source[3]) for chunk in chunks),1)

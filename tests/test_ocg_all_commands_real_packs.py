@@ -1,6 +1,6 @@
 """OCG-1: every Telegram command against one real pack of every product family.
 
-The test builds ten real product packs with the same code the robot uses
+The test builds six real product packs with the same code the robot uses
 (``tools/sell_proof.spec_for`` + ``product_builder.build_product``), stages the
 upload pack + marketing files, then sends every declared command and Tenglish
 word through ``telegram_inbox.call_plugins`` with fake send callbacks.
@@ -62,7 +62,7 @@ NEXT_RE = re.compile(
 
 # Commands whose handlers accept a pack number directly. Appending "1" only to
 # these keeps the matrix honest (for example "listed packs 1" is not a command).
-PACK_NUMBERS = (1, 2, 3, 5, 6, 9)     # sheets, Notion, documents, tablet PDF, pictures, app (tests/real_pack_cache.py)
+PACK_NUMBERS = range(1, 7)     # one of each family (tests/real_pack_cache.py)
 PACK_COMMANDS = {
     "files", "covers", "pins", "carousel", "reel", "blog", "landing", "launch",
     "kit", "seokit", "sell", "ready", "preflight", "upload", "asset",
@@ -141,7 +141,7 @@ def _approvals(db):
 
 
 def _build_real_packs(root: Path):
-    """Ten real packs, one of each family, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
+    """Six real packs, one of each family, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import real_pack_cache
     products, marketing, _build_db, _cache_root = real_pack_cache.real_packs()

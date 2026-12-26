@@ -200,14 +200,15 @@ BIG_PARTS = ('planner_free', 'app_pages', 'book_pages', 'template_pages', 'es_pa
 
 
 @contextlib.contextmanager
-def small_site():
+def small_site(keep=()):
     """Inside this block the website is built without the big groups of free pages (1.5 seconds instead of 3.7).
+    keep: groups that this question needs after all.
 
     Only for tests that build the site on the way to another question. The whole site is checked by test_cxgc_catalog,
     test_p3_launch_check and test_t4_*.py: a class says WHOLE_SITE = True when it looks at all of it."""
     from unittest import mock
     import site_extras
-    with mock.patch.object(site_extras, 'PARTS', tuple(part for part in site_extras.PARTS if part[0] not in BIG_PARTS)):
+    with mock.patch.object(site_extras, 'PARTS', tuple(part for part in site_extras.PARTS if part[0] not in BIG_PARTS or part[0] in keep)):
         yield
 
 

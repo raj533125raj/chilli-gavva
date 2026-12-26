@@ -9,6 +9,7 @@ try:
 except ImportError:
     Image = None
 
+from tests.shared_out import part
 from tools import sell_proof
 import format_registry
 import store_kits
@@ -24,8 +25,8 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(sell_proof.spec_for(kind)['kind'], kind)
 
 
-@unittest.skipUnless(Image is not None, 'Pillow required')
-class ImportedFormatsTests(unittest.TestCase):
+class EveryFormat:
+    """The whole road of each type of KINDS: pack, /sell answer, listing words, ZIP, Pins and picture row."""
     def prove_formats(self, kinds):
         import listing_lint
         import pin_ready
@@ -35,6 +36,9 @@ class ImportedFormatsTests(unittest.TestCase):
             with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temp:
                 row = sell_proof.prove(kind, Path(temp), make=test_cache.dressed)
                 self.assertIn(row['status'], ('SELLABLE', 'ALMOST'), row)
+                self.assertEqual(row['zip'], 'ok', row)
+                self.assertTrue(row['sell_message'], row)
+                self.assertTrue(row['truth'].startswith('ready'), row)
                 pack = Path(row['pack'])
                 self.assertTrue(listing_lint.quality_report(pack)['ok'])
                 info = store_kits.parse_listing_file(pack/'listing.txt')
@@ -46,17 +50,13 @@ class ImportedFormatsTests(unittest.TestCase):
                 carousel = carousel_maker.make_ready_carousel(pack, Path(temp)/'carousel')
                 self.assertTrue(carousel['check']['ok'], carousel)
 
-    def test_formats_1(self):
-        self.prove_formats(sell_proof.FORMAT_ORDER[0::4])
+    def test_formats(self):
+        self.prove_formats(self.KINDS)
 
-    def test_formats_2(self):
-        self.prove_formats(sell_proof.FORMAT_ORDER[1::4])
 
-    def test_formats_3(self):
-        self.prove_formats(sell_proof.FORMAT_ORDER[2::4])
-
-    def test_formats_4(self):
-        self.prove_formats(sell_proof.FORMAT_ORDER[3::4])
+@unittest.skipUnless(Image is not None, 'Pillow required')
+class ImportedFormatsTests(EveryFormat, unittest.TestCase):
+    KINDS = part(sell_proof.FORMAT_ORDER, 0, 'cxw_product_integration')     # the others: tests/test_y2_cxw_product_integration_2.py to _7.py
 
 
 @unittest.skipUnless(Image is not None, 'Pillow required')

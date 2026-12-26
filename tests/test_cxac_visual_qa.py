@@ -4,6 +4,8 @@ import shutil
 import tempfile
 import unittest
 import test_cache
+from tests.shared_out import part
+from tools import sell_proof
 from tools import visual_qa as qa
 
 
@@ -54,18 +56,21 @@ class VisualDetectionTests(unittest.TestCase):
 # 2,700 pages, more than all other types together: tests/test_y2_tablet_planner_pages.py looks at its landscape files,
 # tests/test_p1_planner_quality.py at its portrait files.
 ALONE=('digital_planner',)
+LOOKED_AT=tuple(k for k in sell_proof.FORMAT_ORDER if k not in ALONE)
 
 
 @unittest.skipUnless(qa.available(),'Pillow and Poppler required')
 class AllFormatsVisualTests(unittest.TestCase):
+    KINDS=part(LOOKED_AT,0,'cxac_visual_qa')          # the others: tests/test_y2_cxac_visual_qa_2.py
+    PAGES=300
+
     def test_every_page_and_preview_of_every_registered_format_has_zero_flags(self):
         import format_registry
         with tempfile.TemporaryDirectory() as temp:
-            from tools import sell_proof
-            kinds=[k for k in sell_proof.FORMAT_ORDER if k not in ALONE]
-            rows=qa.audit(Path(temp)/'audit',kinds,build=test_cache.build_product)
-            self.assertEqual({r['format'] for r in rows}|set(ALONE),set(format_registry.list_registered_formats()))
-            self.assertEqual(len(rows)+len(ALONE),28)   # BIG-23 adds three real workbook formats, V1 the offline app; keep every visual rule.
-            self.assertGreater(sum(r['pdf_pages'] for r in rows),600)
+            rows=qa.audit(Path(temp)/'audit',self.KINDS,build=test_cache.build_product)
+            self.assertEqual({r['format'] for r in rows},set(self.KINDS))
+            self.assertEqual(set(LOOKED_AT)|set(ALONE),set(format_registry.list_registered_formats()))
+            self.assertEqual(len(LOOKED_AT)+len(ALONE),28)   # BIG-23 adds three real workbook formats, V1 the offline app; keep every visual rule.
+            self.assertGreater(sum(r['pdf_pages'] for r in rows),self.PAGES)
             self.assertTrue(all(r['previews']>=3 for r in rows))
             self.assertEqual({r['format']:r['flags'] for r in rows if r['flags']},{})

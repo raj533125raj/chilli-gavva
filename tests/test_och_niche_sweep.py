@@ -51,6 +51,7 @@ import telegram_inbox
 import tg_sell
 import truth_check
 import upload_pack
+from tests.shared_out import part
 from tools import sell_proof
 
 try:
@@ -474,8 +475,16 @@ def _make_kind_class(kind):
     return type(name, (SweepBase,), attrs)
 
 
-for _kind in FORMAT_ORDER:
-    globals()[_make_kind_class(_kind).__name__] = _make_kind_class(_kind)
+def kind_classes(kinds, module):
+    """{name: class}, one class for each type, as tests of that module."""
+    classes = {cls.__name__: cls for cls in map(_make_kind_class, kinds)}
+    for cls in classes.values():
+        cls.__module__ = module
+    return classes
+
+
+KINDS = part(FORMAT_ORDER, 0, "och_niche_sweep")      # the other types: tests/test_y2_och_niche_sweep_2.py and _3.py
+globals().update(kind_classes(KINDS, __name__))
 
 if __name__ == "__main__":
     unittest.main()
