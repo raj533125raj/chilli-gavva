@@ -15,6 +15,8 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import guardrails  # noqa: E402,F401  loaded before sys.modules is replaced below, else every test loads its own copy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import test_cc1_sell as sell_fixture   # the /sell fixtures (temp packs, recorder); not re-collected here

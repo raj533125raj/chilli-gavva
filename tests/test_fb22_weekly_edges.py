@@ -37,6 +37,8 @@ from unittest import mock
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
+import guardrails  # noqa: E402,F401  loaded before sys.modules is replaced below, else every test loads its own copy
+
 import weekly_routine
 
 

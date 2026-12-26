@@ -53,7 +53,8 @@ class TestKMARepair(unittest.TestCase):
         self.assertEqual(init["verdict"], "needs fix")
         res = product_repair.repair_product(1, "1-pack", db_path=self.db, out_dir=self.out)
         self.assertEqual(res["verdict"], "ready")
-        text = open(os.path.join(root, "listing.md"), encoding="utf-8").read().lower()
+        with open(os.path.join(root, "listing.md"), encoding="utf-8") as handle:
+            text = handle.read().lower()
         self.assertNotIn("**", text)
         self.assertNotIn("sticker", text)
         self.assertNotIn("mrr tracker", text)

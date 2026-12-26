@@ -9,18 +9,27 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
 
+def again():
+    """Load guardrails once more, the way a new program would; the test folder of the old copy goes away first."""
+    import importlib
+    import guardrails
+    if guardrails._TEST_DATABASE:
+        guardrails._TEST_DATABASE.cleanup()
+    importlib.reload(guardrails)
+
+
 class TestChilliTestFlag(unittest.TestCase):
     """record_call() must be a no-op when CHILLI_TEST=1."""
 
     def test_record_call_noop_in_test_mode(self):
-        import importlib, guardrails
+        import guardrails
         tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         tmp.close()
         original = os.environ.get("CHILLI_TEST")
         try:
             guardrails.connect(tmp.name).close()
             os.environ["CHILLI_TEST"] = "1"
-            importlib.reload(guardrails)
+            again()
             before = guardrails.calls_today(tmp.name)
             guardrails.record_call(tmp.name)
             guardrails.record_call(tmp.name)
@@ -31,16 +40,16 @@ class TestChilliTestFlag(unittest.TestCase):
                 os.environ.pop("CHILLI_TEST", None)
             else:
                 os.environ["CHILLI_TEST"] = original
-            importlib.reload(guardrails)
+            again()
             os.unlink(tmp.name)
 
     def test_record_call_works_without_flag(self):
-        import importlib, guardrails
+        import guardrails
         tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         tmp.close()
         original = os.environ.pop("CHILLI_TEST", None)
         try:
-            importlib.reload(guardrails)
+            again()
             guardrails.connect(tmp.name).close()
             before = guardrails.calls_today(tmp.name)
             guardrails.record_call(tmp.name)
@@ -49,7 +58,7 @@ class TestChilliTestFlag(unittest.TestCase):
         finally:
             if original is not None:
                 os.environ["CHILLI_TEST"] = original
-            importlib.reload(guardrails)
+            again()
             os.unlink(tmp.name)
 
 

@@ -37,7 +37,8 @@ class ExportStatusScriptTests(unittest.TestCase):
             with mock.patch.object(export_status, "build_status", side_effect=RuntimeError("boom")):
                 with self.assertRaises(RuntimeError):
                     export_status.write_status(path=path, db_path=os.path.join(tmp, "x.db"))
-            self.assertEqual(json.loads(open(path, encoding="utf-8").read()), {"old": True})
+            with open(path, encoding="utf-8") as handle:
+                self.assertEqual(json.load(handle), {"old": True})
             self.assertFalse(os.path.exists(path + ".tmp"))
 
     def test_main_block_is_the_last_statement(self):
