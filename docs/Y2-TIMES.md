@@ -77,3 +77,6 @@ the same way were joined with all their questions. `tests/test_y2_shared_out.py`
 
 Three hand-over patches make some of them shorter as soon as their owners take them: docs/Y2-HANDOFF-guard.patch (robot days),
 docs/Y2-HANDOFF-menu.patch (all commands) and docs/Y2-HANDOFF-pack.patch.
+
+After that measurement (26 December 2026, computing time, other files ran beside them, before → after): test_ocd_plugins_e2e 56 → 22 s, test_cxg_reply_style 33 → 14 s, test_ocg_all_commands_real_packs 80 → 64 s,
+test_och_secret_sweep 81 → 64 s. They played the same "/selfcheck" (a program of 6 to 8 seconds) up to six times; now once per file. That is about 1.4 minutes less; all files together were not measured again.
