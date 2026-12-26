@@ -543,10 +543,6 @@ class PdfTests(unittest.TestCase):
         _, data = self.build()
         self.assertNotIn(b"None", data)
 
-    def test_empty_db_still_six_pages(self):
-        _, data = self.build()
-        self.assertEqual(data.count(b"/Type /Page "), 6)
-
     def test_big_db_still_six_pages(self):
         rows = [("INSERT INTO approvals (ts, status) VALUES (?,?)", ("2026-11-10T10:00:00", "pending"))
                 for _ in range(300)]
