@@ -18,16 +18,19 @@ import selltest
 import selltest_listings
 import telegram_inbox
 import upload_pack
+from tests.shared_out import part
 from tools import sell_proof
 
 @unittest.skipUnless(Image,'needs Pillow')
-class AllFormatBuyerTests(unittest.TestCase):
+class EveryFormatBuyerTests(unittest.TestCase):
+    KINDS=part(sell_proof.FORMAT_ORDER,0,'cxap_buyers')          # the others: tests/test_y2_cxap_buyers_2.py and _3.py
+
     def test_nineteen_actual_formats_private_fix_and_strict_evidence_rules(self):
         self.assertEqual(set(buyer.TITLES),set(format_registry.list_registered_formats()))
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);products=root/'products';db=str(root/'queue.db')
             guardrails.connect(db).close()
-            for aid,kind in enumerate(sell_proof.FORMAT_ORDER,1):
+            for aid,kind in enumerate(self.KINDS,1):
                 with self.subTest(kind=kind):
                     name=test_cache.build_product(sell_proof.spec_for(kind),aid,str(products))
                     pack=upload_pack.make(products/name,products/'upload')
@@ -52,6 +55,9 @@ class AllFormatBuyerTests(unittest.TestCase):
                     self.assertFalse(report['checks']['files']);self.assertFalse(report['checks']['inside'])
                     self.assertLessEqual(len(report['top_fixes']),3)
 
+
+@unittest.skipUnless(Image,'needs Pillow')
+class AllFormatBuyerTests(unittest.TestCase):
     def test_freelancer_invoice_and_student_workspace_keep_the_real_buyer_and_topic(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);products=root/'products';db=str(root/'queue.db');guardrails.connect(db).close()
