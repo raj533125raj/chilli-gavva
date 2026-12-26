@@ -534,6 +534,62 @@ def _second_runs(failed_chunks, retry, run_numbered, totals, measured_chunks, to
     return flaky, still_failed
 
 
+def _first_runs(chunks, jobs, report, run_numbered, totals, log_func):
+    """Run every chunk once and tell the results in order. Returns (seconds by name, rows for the report, red chunks)."""
+    total_chunks = len(chunks)
+    chunk_timings, measured_chunks, failed_chunks = {}, [], []
+    pool = ThreadPoolExecutor(max_workers=jobs) if jobs > 1 else None
+    futures = {}
+    if pool:
+        for index in schedule_order(chunks, report):
+            futures[index] = pool.submit(run_numbered, index+1, chunks[index])
+
+    for idx, chk in enumerate(chunks, 1):
+        chunk_name = f"chunk_{idx:02d}_{chk[0].split('.')[-1]}"
+        if not pool:
+            log_func(f"[Chunk {idx}/{total_chunks}] Running {len(chk)} modules...")
+
+        res = futures[idx - 1].result() if pool else run_numbered(idx, chk)
+
+        chunk_timings[chunk_name] = res["elapsed"]
+        measured_chunks.append({"modules":chk,"seconds":res["elapsed"],"returncode":res["returncode"],"timed_out":res["timed_out"]})
+        _add(totals, res["parsed"])
+        _tell_chunk(f"[Chunk {idx}/{total_chunks}]", res, log_func)
+        if _is_red(res) or res["parsed"]["failing_tests"]:   # a FAIL/ERROR line in a file that says OK still stops the run
+            failed_chunks.append((idx, chk, res))
+
+    if pool:
+        pool.shutdown(wait=True)
+    return chunk_timings, measured_chunks, failed_chunks
+
+
+def _tell_end(suite, jobs, total_elapsed, totals, chunk_timings, measured_chunks, flaky, any_failed, all_failing_tests, report, log_func):
+    """Print the summary, write the report file and return the exit code."""
+    summary_text = format_summary(
+        total_tests=totals["run"],
+        total_failures=totals["failures"],
+        total_errors=totals["errors"],
+        total_skipped=totals["skipped"],
+        total_time=total_elapsed,
+        chunk_timings=chunk_timings,
+        all_failing_tests=all_failing_tests,
+        failed=any_failed,
+        flaky=flaky,
+    )
+    log_func(summary_text)
+    if report:
+        from atomic_state import write_text
+        write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":totals["run"],
+            "passed":not any_failed and not all_failing_tests,"flaky":flaky,"chunks":measured_chunks}, indent=2))
+
+    # For run_failure compatibility: print explicit FAIL: and ERROR: lines so regex picks them up
+    if all_failing_tests:
+        for f in all_failing_tests:
+            log_func(f)
+
+    return 1 if (any_failed or all_failing_tests) else 0
+
+
 def run_all_chunked(
     tests_dir=None,
     chunk_size=DEFAULT_CHUNK_SIZE,
@@ -576,11 +632,7 @@ def run_all_chunked(
     )
 
     totals = {"run": 0, "failures": 0, "errors": 0, "skipped": 0}
-    chunk_timings = {}
-    measured_chunks = []
-
     start_total = time.time()
-    failed_chunks = []
 
     real_run = runner is subprocess.run
     if retry is None:
@@ -615,28 +667,8 @@ def run_all_chunked(
             log_func=log_func,
         )
 
-    pool = ThreadPoolExecutor(max_workers=jobs) if jobs > 1 else None
-    futures = {}
-    if pool:
-        for index in schedule_order(chunks, report):
-            futures[index] = pool.submit(run_numbered, index+1, chunks[index])
-
-    for idx, chk in enumerate(chunks, 1):
-        chunk_name = f"chunk_{idx:02d}_{chk[0].split('.')[-1]}"
-        if not pool:
-            log_func(f"[Chunk {idx}/{total_chunks}] Running {len(chk)} modules...")
-
-        res = futures[idx - 1].result() if pool else run_numbered(idx, chk)
-
-        chunk_timings[chunk_name] = res["elapsed"]
-        measured_chunks.append({"modules":chk,"seconds":res["elapsed"],"returncode":res["returncode"],"timed_out":res["timed_out"]})
-        _add(totals, res["parsed"])
-        _tell_chunk(f"[Chunk {idx}/{total_chunks}]", res, log_func)
-        if _is_red(res) or res["parsed"]["failing_tests"]:   # a FAIL/ERROR line in a file that says OK still stops the run
-            failed_chunks.append((idx, chk, res))
-
-    if pool:
-        pool.shutdown(wait=True)
+    chunk_timings, measured_chunks, failed_chunks = _first_runs(
+        chunks, jobs, report, run_numbered, totals, log_func)
 
     flaky, still_failed = _second_runs(failed_chunks, retry, run_numbered, totals, measured_chunks, total_chunks, log_func)
     all_failing_tests = [line for _idx, _chk, res in still_failed for line in res["parsed"]["failing_tests"]]
@@ -650,30 +682,8 @@ def run_all_chunked(
         _tell_net(temp_root, log_func)
         shutil.rmtree(temp_root, ignore_errors=True)
 
-    total_elapsed = time.time() - start_total
-    summary_text = format_summary(
-        total_tests=totals["run"],
-        total_failures=totals["failures"],
-        total_errors=totals["errors"],
-        total_skipped=totals["skipped"],
-        total_time=total_elapsed,
-        chunk_timings=chunk_timings,
-        all_failing_tests=all_failing_tests,
-        failed=any_failed,
-        flaky=flaky,
-    )
-    log_func(summary_text)
-    if report:
-        from atomic_state import write_text
-        write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":totals["run"],
-            "passed":not any_failed and not all_failing_tests,"flaky":flaky,"chunks":measured_chunks}, indent=2))
-
-    # For run_failure compatibility: print explicit FAIL: and ERROR: lines so regex picks them up
-    if all_failing_tests:
-        for f in all_failing_tests:
-            log_func(f)
-
-    return 1 if (any_failed or all_failing_tests) else 0
+    return _tell_end(suite, jobs, time.time() - start_total, totals, chunk_timings, measured_chunks,
+                     flaky, any_failed, all_failing_tests, report, log_func)
 
 
 def main(argv=None):
