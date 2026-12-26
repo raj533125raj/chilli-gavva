@@ -119,10 +119,12 @@ class PluginTests(Base):
                 mock.patch.object(telegram_inbox, "send_text", return_value=True), \
                 mock.patch.object(rd_scout, "QUEUE_FILE", self.queue):
             self.assertIn("#1 Pillow", call("/rd list"))
-            self.assertIn("RD-QUEUE.md", call("/rd approve 1"))
+            answer = call("/rd approve 1")                  # V5: spoken words, no file names for the owner
+            self.assertIn("#1 OK chesaru", answer)
+            self.assertIn("install cheyadu", answer)
             self.assertIn("kotha ideas levu", call("/rd"))
             self.assertIn("R&D scout OFF", call("/rd off"))
-        self.assertTrue(self.queue.is_file())
+        self.assertIn("Pillow", self.queue.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

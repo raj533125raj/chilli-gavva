@@ -71,7 +71,9 @@ class StartLinkTests(unittest.TestCase):
                 mock.patch.object(inbox, "send_text", side_effect=lambda *args, **kwargs:
                                   self.sent.append(args[2]) or True):
             inbox.process_updates("fake-token", self.owner, self.db)
-        self.assertEqual(self.sent, [inbox.HELP])
+        import today_menu
+        self.assertEqual(self.sent, [today_menu.first_page()["text"]])     # V5-F: the short everyday page
+        self.assertNotEqual(self.sent, [inbox.HELP])                       # not the old list for a broken menu
 
 
 if __name__ == "__main__":
