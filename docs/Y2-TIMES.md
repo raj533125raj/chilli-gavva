@@ -80,3 +80,7 @@ docs/Y2-HANDOFF-menu.patch (all commands) and docs/Y2-HANDOFF-pack.patch.
 
 After that measurement (26 December 2026, computing time, other files ran beside them, before → after): test_ocd_plugins_e2e 56 → 22 s, test_cxg_reply_style 33 → 14 s, test_ocg_all_commands_real_packs 80 → 64 s,
 test_och_secret_sweep 81 → 64 s. They played the same "/selfcheck" (a program of 6 to 8 seconds) up to six times; now once per file. That is about 1.4 minutes less; all files together were not measured again.
+
+Later the same day: test_cc1_telegram_e2e 33 → 17 s (the same self check once), 23 site test files together 336 → 243 s and 44 files with ready packs together 636 → 596 s (every different
+page text is checked once for private data and amounts instead of again at every build; a refused page is refused every time). Both steps of this day together: about 4 minutes less.
+Calculated from that, all tests need about 102 minutes instead of 105.7; all files together were not measured again. The first two numbers compare two different runs, the last one two runs after each other.

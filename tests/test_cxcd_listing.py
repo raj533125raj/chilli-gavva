@@ -24,6 +24,7 @@ class ReadyPacksFixture(unittest.TestCase):
         self.products=Path(temp.name)/'products';self.db=str(Path(temp.name)/'robot.db')
         self.enterContext(patch.object(pb,'PRODUCTS_DIR',str(self.products)))
         self.enterContext(test_cache.free_planners() if self.WHOLE_SITE else test_cache.small_site())
+        self.enterContext(test_cache.pages_read_once())
         from tools.sell_proof import spec_for
         for aid,kind in getattr(self,'PACKS',((51,'sheets'),(52,'resume'))):
             spec=spec_for(kind)

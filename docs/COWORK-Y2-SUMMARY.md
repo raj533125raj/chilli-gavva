@@ -3,7 +3,7 @@
 1. **New code, from push to answer:** before about 98 minutes of tests in a row; now twelve test machines work side by side, about 4 minutes each plus their setup. Both are estimates from times on this Mac.
 2. **The robot no longer waits for its tests:** it goes on with the last good code until the new code is proven. All seven cases were right in the rehearsal. After three hours without an answer it tests by itself.
 3. **One robot run:** on GitHub the middle run took 486 seconds and the longest 4,226; none of the 44 runs read was under 4 minutes. In the rehearsal on this Mac one run without tests takes 39 seconds.
-4. **All tests together:** 134.8 → 105.7 minutes of work; files over a minute 27 → 11. The goal of 75 is not reached.
+4. **All tests together:** 134.8 → 105.7 minutes of work (measured), then about 4 minutes less (calculated); files over a minute 27 → 11. The goal of 75 is not reached.
 5. **Failures by chance:** 577 test files (6,986 tests) played 32 times at other moments and in other orders: 0 differences. About 360 slower files were not played this way. Fourteen nights in a row can only be counted on GitHub.
 6. **Do the tests notice a mistake?** Of 429 small wrong changes 155 went unnoticed, now 11. In 40 more files it was 171 of 392, now 29. (Always the same changes, tried again after the new tests.)
 7. **Tests that reached the internet:** 12 → 0, also when a test is started by hand. About 15 test files still try; a lock stops them. A test run no longer gets a real key of the computer either.
