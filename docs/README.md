@@ -156,6 +156,7 @@ For whoever repairs the robot.
 
 - [Y2-CUT-PLAN.md](Y2-CUT-PLAN.md): Cut plan for the two biggest files (Y2-G-2)
 - [Y2-GITHUB-ONLY.md](Y2-GITHUB-ONLY.md): Failures that only GitHub's machine showed (Y2-E-3)
+- [Y2-IMPORTS.md](Y2-IMPORTS.md): Seconds before a program does anything
 - [Y2-MUTANTS.md](Y2-MUTANTS.md): Do our tests notice a mistake?
 - [Y2-QUIET-FAULTS.md](Y2-QUIET-FAULTS.md): Faults that nobody hears of
 - [Y2-SLOW-PARTS.md](Y2-SLOW-PARTS.md): Where the seconds of one robot run go (Y2-C-2, 26 December 2026)
