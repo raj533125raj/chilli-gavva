@@ -82,18 +82,6 @@ class RedFlagClearedTests(unittest.TestCase):
     def test_the_red_flag_rule_itself_is_unchanged(self):
         self.assertEqual((truth_check.READY_MIN, truth_check.RED_FLAG, truth_check.EXTRA_PROOF_PROMISES), (80, 95, 3))
 
-    def test_every_bible_spec_stays_ready(self):
-        import glob
-        out = os.path.join(_TMP, "bible")
-        os.makedirs(out, exist_ok=True)
-        for index, path in enumerate(sorted(glob.glob(os.path.join(ROOT, "specs", "bible", "*.json")))):
-            with self.subTest(spec=os.path.basename(path)):
-                with open(path, encoding="utf-8") as handle:
-                    spec = json.load(handle)
-                folder = os.path.join(out, pb.build_product(spec, 300 + index, out))
-                verdict = check(folder)
-                self.assertEqual(verdict["verdict"], "ready", verdict["problems"])
-
 
 class PaperSizeTests(unittest.TestCase):
     """Fix 2: a format builder's PDF that IS A4 / US Letter gets the standard name, so the size is proven."""
@@ -330,7 +318,7 @@ class EveryType:
 
 class HonestyTests(EveryType, unittest.TestCase):
     """Every added line is proven; nothing is promised that the files do not have."""
-    KINDS = part(kinds.ALL_KINDS, 0, "ccb2_truth_promises")      # the others: tests/test_y2_ccb2_truth_promises_2.py
+    KINDS = part(kinds.ALL_KINDS, 0, "ccb2_truth_promises")      # the others: tests/test_y2_ccb2_truth_promises_2.py and _3.py
 
     def test_truth_check_file_is_untouched_by_this_task(self):
         import subprocess

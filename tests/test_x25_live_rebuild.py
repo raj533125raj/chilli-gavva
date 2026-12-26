@@ -17,6 +17,7 @@ import tg_files
 
 def setUpModule():
     unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
+    unittest.enterModuleContext(test_cache.shop_pictures())  # many packs of a few recipes
 
 
 class LiveRebuildTests(unittest.TestCase):

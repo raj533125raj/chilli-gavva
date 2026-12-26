@@ -195,6 +195,26 @@ def free_planners():
         yield
 
 
+@contextlib.contextmanager
+def shop_pictures():
+    """Inside this block two packs with the same page pictures, words and colours share one set of shop pictures.
+
+    For a test with many packs of a few recipes. The pictures themselves: tests/test_*images*.py."""
+    from unittest import mock
+    import gumroad_images as shop
+    real = shop.build_gumroad_images
+
+    def shared(pack_dir, out_dir):
+        pack, out = Path(pack_dir).resolve(), Path(out_dir).resolve()
+        meta, theme = shop._product_meta(pack), shop._theme(pack)
+        pages = [[page.mode, page.size, hashlib.sha256(page.tobytes()).hexdigest()] for page in shop._pages(pack, theme, meta['name'])]
+        files, names = keep(['shop pictures', meta, repr(theme), pages], lambda folder: [os.path.basename(path) for path in real(pack, folder)])
+        copy(files, out)
+        return [str(out / name) for name in names]
+    with mock.patch.object(shop, 'build_gumroad_images', shared):
+        yield
+
+
 # Free pages with their own tests; a test about one product page, an article or a Pin does not look at them.
 BIG_PARTS = ('planner_free', 'app_pages', 'book_pages', 'template_pages', 'es_pages', 'india_pages', 'calendar_pages', 'calendar_2028')
 

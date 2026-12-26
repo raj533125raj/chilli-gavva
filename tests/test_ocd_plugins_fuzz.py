@@ -62,7 +62,7 @@ def tearDownModule():
         _SCRATCH_CWD.cleanup()
 
 
-class TestPluginFuzz(unittest.TestCase):
+class PluginFuzz:
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="ocd_fuzz_")
         self.addCleanup(self.tmp.cleanup)
@@ -144,6 +144,10 @@ class TestPluginFuzz(unittest.TestCase):
         self.assertGreaterEqual(len(PLUGIN_NAMES), 19)  # new plugins may be added (tg_launch made 20)
 
 
+class TestPluginFuzz(PluginFuzz, unittest.TestCase):
+    """Filled below."""
+
+
 def _make_fuzz_method(index):
     def test(self):
         self._fuzz(index)
@@ -153,8 +157,12 @@ def _make_fuzz_method(index):
     return test
 
 
-for _index in range(METHOD_COUNT):
-    setattr(TestPluginFuzz, f"test_fuzz_{_index:02d}", _make_fuzz_method(_index))
+def attach(cls, indexes):
+    for index in indexes:
+        setattr(cls, f"test_fuzz_{index:02d}", _make_fuzz_method(index))
+
+
+attach(TestPluginFuzz, range(0, METHOD_COUNT, 2))      # the odd ones: tests/test_y2_ocd_plugins_fuzz_2.py
 
 
 if __name__ == "__main__":

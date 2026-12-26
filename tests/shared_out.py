@@ -5,7 +5,7 @@
 tests/test_y2_shared_out.py proves for each family that its files together have every type, and none twice."""
 
 FAMILIES = {'och_niche_sweep': 3, 'ccb1_theme_images': 3, 'cxac_visual_qa': 2, 'cxw_product_integration': 7,
-            'ccb2_truth_promises': 2, 't1_b_deep_sheets': 6}
+            'ccb2_truth_promises': 3, 't1_b_deep_sheets': 6}
 
 
 def files(family):

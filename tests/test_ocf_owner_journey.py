@@ -317,8 +317,13 @@ class FormatJourneyTests(Harness):
         self.assertIn("NOT YET", sell)
         self.assertTrue("A4" in sell or "Letter" in sell or "truth" in sell.lower(), sell)
 
-    def _assert_listed_and_today(self, kind):
+    def _assert_sell_listed_and_today(self, kind):
+        """One built pack answers all three questions, in the owner's order."""
         aid, folder = self.build_format(kind)
+        sell = self.say(f"/sell {aid}")
+        self.assertIn(f"#{aid}", sell)
+        self.assertNotIn("NOT YET", sell)
+        self.assertIn("GUMROAD FIELDS", sell)
         listed = self.say(f"/listed {aid} https://example.gumroad.com/l/{kind}")
         self.assertIn(f"#{aid}", listed)
         self.assertIn(f"https://example.gumroad.com/l/{kind}", listed)
@@ -328,27 +333,13 @@ class FormatJourneyTests(Harness):
         self.assertIn(folder, today)
         self.assertIn("posted 1", today)
 
-    def test_habit_tracker_sell_reaches_gumroad_fields(self):
+    def test_habit_tracker_sell_listed_and_today(self):
         # Claude Code CCC-1 made the habit tracker sellable, so /sell now shows the Gumroad fields.
-        aid, _folder = self.build_format("habit_tracker")
-        sell = self.say(f"/sell {aid}")
-        self.assertIn(f"#{aid}", sell)
-        self.assertNotIn("NOT YET", sell)
-        self.assertIn("GUMROAD FIELDS", sell)
+        self._assert_sell_listed_and_today("habit_tracker")
 
-    def test_habit_tracker_listed_and_today(self):
-        self._assert_listed_and_today("habit_tracker")
-
-    def test_wall_art_sell_reaches_gumroad_fields(self):
+    def test_wall_art_sell_listed_and_today(self):
         # Claude Code CCC-7 made the wall art sellable, so /sell now shows the Gumroad fields.
-        aid, _folder = self.build_format("wall_art")
-        sell = self.say(f"/sell {aid}")
-        self.assertIn(f"#{aid}", sell)
-        self.assertNotIn("NOT YET", sell)
-        self.assertIn("GUMROAD FIELDS", sell)
-
-    def test_wall_art_listed_and_today(self):
-        self._assert_listed_and_today("wall_art")
+        self._assert_sell_listed_and_today("wall_art")
 
 
 if __name__ == "__main__":

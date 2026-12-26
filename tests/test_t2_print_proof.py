@@ -22,9 +22,9 @@ def texts(path):
     return [' '.join(item[4] for item in page[2]) for page in pdf_proof.pages(path)]
 
 
-class Types(unittest.TestCase):
+class EveryType:
     def test_every_type_prints_well(self):
-        for number, kind in enumerate(KINDS, 1):
+        for number, kind in enumerate(self.KINDS, 1):
             with self.subTest(kind), tempfile.TemporaryDirectory() as temp:
                 folder = Path(temp) / test_cache.build_product(sell_proof.spec_for(kind), number, out_dir=temp)
                 files = sorted(folder.glob('*.pdf'))
@@ -38,6 +38,10 @@ class Types(unittest.TestCase):
                     evening = [page for page in texts(files[0]) if 'Evening Routine Cards' in page]
                     self.assertTrue(evening)
                     self.assertFalse(any('Wake up' in page for page in evening))
+
+
+class Types(EveryType, unittest.TestCase):
+    KINDS = KINDS[::2]          # the others: tests/test_y2_print_proof_2.py
 
     def test_the_tablet_planner(self):
         import builder_digital_planner

@@ -1,4 +1,4 @@
-"""Y2-B: part 2 of 2 of tests/test_ccb2_truth_promises.py (see tests/shared_out.py)."""
+"""Y2-B: part 2 of 3 of tests/test_ccb2_truth_promises.py (see tests/shared_out.py)."""
 import unittest
 
 from tests import test_ccb2_truth_promises as promises

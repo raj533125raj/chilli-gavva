@@ -27,8 +27,8 @@ for _path in (ROOT, ROOT / "tools"):
         sys.path.insert(0, str(_path))
 
 MAX_WORKERS = 4
-# number -> type: a workbook, a workspace, documents, a linked PDF, pictures and an app.
-KINDS = dict(enumerate(("sheets", "notion", "resume", "digital_planner", "wall_art", "offline_app"), 1))
+# number -> type: a workbook, a workspace, documents, a print PDF, pictures and an app.
+KINDS = dict(enumerate(("sheets", "notion", "resume", "planner", "wall_art", "offline_app"), 1))
 _CACHE: dict = {}
 
 

@@ -26,6 +26,7 @@ from tests.test_cxgb_honesty import REJECTIONS
 
 def setUpModule():
     unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
+    unittest.enterModuleContext(test_cache.shop_pictures())  # many packs of a few recipes
 
 
 NOW=dt.datetime(2026,11,29,14,tzinfo=dt.timezone.utc)
