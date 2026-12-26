@@ -5,7 +5,7 @@
 3. **One robot run:** on GitHub the middle run took 486 seconds and the longest 4,226; none of the 44 runs read was under 4 minutes. In the rehearsal on this Mac one run without tests takes 39 seconds.
 4. **All tests together:** 134.8 → 105.7 minutes of work; files over a minute 27 → 11. The goal of 75 is not reached.
 5. **Failures by chance:** 577 test files (6,986 tests) played 32 times at other moments and in other orders: 0 differences. About 360 slower files were not played this way. Fourteen nights in a row can only be counted on GitHub.
-6. **Do the tests notice a mistake?** Of 429 small wrong changes 155 went unnoticed, now 11. These are the same changes; new ones were not tried yet.
+6. **Do the tests notice a mistake?** Of 429 small wrong changes 155 went unnoticed, now 11. In 40 more files it was 171 of 392, now 71. (Always the same changes, tried again after the new tests.)
 7. **Tests that asked the internet:** 12 → 0. A test run no longer gets a real key of the computer either.
 8. **Thrown away:** 2,999 lines, and 418 more wait in a patch. The goal of 6,000 is not reached. With the new tools and tests the whole code is about 1,800 lines longer than at the start. Entries in docs: 355 → 197.
 9. **Lead, before the first push:** apply `Y2-HANDOFF-drill.patch`, otherwise one test is red and the machines say no. Then guard, menu, apply, waiting, pack, pages, doubles, quiet, depth, widths, in this order. They fit one after another on this branch.
