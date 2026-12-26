@@ -38,6 +38,10 @@ SECOND = ('gumroad_samples gumroad_retitle gumroad_bundles title_safety post_pla
           'product_council llm_router llm_provider_state run_failure doctor autofix_retry recipe_runner scheduler cloud_runner worker_daemon '
           'message_diet notify owner_todo selltest selltest_listings selltest_site selltest_posts selltest_today sale_sources aftersale_drafts '
           'cowork_channel listed_site upload_pack free_sample site_health injection_guard prompt_guard product_qa_deep tg_sell replacement_delivery').split()
+THIRD = ('tg_listed telegram_inbox tg_menu workforce file_facts cubes store_kits rest_window sheet_check store_write utm next_step '
+         'google_verification today_card checker title_truth partners daily_report site_launch_check pinterest_rss product_counts always_on receipts '
+         'newyear_offer kdp_rules listing_audit supply order_read order_build order_resume sales_ledger live_rebuild chat_brain tg_settings autofix '
+         'channel_queue review_miner repair_holds robot_health selltest_auto').split()
 NOTE = '\n# (harmless line of tools/test_mutants.py)\n'
 
 TRACER = r'''
@@ -207,11 +211,14 @@ def in_lanes(jobs, folders, work):
             yield done.result()
 
 
-def cover(work, folders, seconds, longest):
+def cover(work, folders, seconds, longest, named=False):
     """{test file: {'code', 'seconds', 'lines': {file: [numbers]}}}, kept in work/cover.json so that it can go on later."""
     kept = work / 'cover.json'
     result = json.loads(kept.read_text()) if kept.exists() else {}
     names = sorted((path.stem for path in (folders[0] / 'tests').glob('test_*.py')), key=lambda name: -seconds.get(name, 3))
+    if named:
+        wanted = re.compile(r'\b(' + '|'.join(file.split('/')[-1] for file in FILES) + r')\b')
+        names = [name for name in names if wanted.search((folders[0] / 'tests' / (name + '.py')).read_text(encoding='utf-8'))]
     todo = [name for name in names if name not in result and seconds.get(name, 3) <= longest]
 
     def look(name, copy):
@@ -339,12 +346,13 @@ def main(argv=None):
     parser.add_argument('--longest', type=float, default=25, help='test files over this many seconds are left out')
     parser.add_argument('--budget', type=float, default=150, help='seconds of tests per change')
     parser.add_argument('--second', action='store_true', help='the next 40 files instead of the first list')
+    parser.add_argument('--third', action='store_true', help='the 40 files after that')
+    parser.add_argument('--named', action='store_true', help='cover: only test files that name one of the files (quicker, misses more)')
     parser.add_argument('--table', action='store_true')
     parser.add_argument('--again', nargs='+', metavar='TEST_FILE')
     args = parser.parse_args(argv)
-    if args.second:
-        global FILES
-        FILES = SECOND
+    global FILES
+    FILES = THIRD if args.third else SECOND if args.second else FILES
     work = args.work.resolve()
     if args.table:
         print(table(json.loads((work / 'mutants.json').read_text())))
@@ -357,7 +365,7 @@ def main(argv=None):
     if args.again:
         print(table(again(work, folders, args.again)))
         return 0
-    covered = cover(work, folders, seconds, args.longest)
+    covered = cover(work, folders, seconds, args.longest, args.named)
     print('test files that are green in the copy:', sum(row['code'] == 0 for row in covered.values()), 'of', len(covered), flush=True)
     result = round_(work, folders, covered, args.count, args.skip, args.budget)
     print(table(result))
