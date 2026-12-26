@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-26T20:38:48Z",
+ "generated_at": "2026-12-26T21:09:08Z",
  "llm": {
-  "calls_today": 42,
+  "calls_today": 54,
   "cap": 500
  },
  "agents": [
@@ -668,12 +668,6 @@
    "title": "Draft #272"
   },
   {
-   "id": 274,
-   "ts": "2026-12-25T20:55:10.793229",
-   "kind": "public_draft",
-   "title": "Draft #274"
-  },
-  {
    "id": 275,
    "ts": "2026-12-26T00:25:41.090647",
    "kind": "public_draft",
@@ -774,12 +768,6 @@
    "to_agent": "Content Manager",
    "item": "draft #285",
    "at": "2026-12-26T20:04:48Z"
-  },
-  {
-   "from_agent": "Draft Worker",
-   "to_agent": "Content Manager",
-   "item": "draft #274",
-   "at": "2026-12-25T20:55:10Z"
   }
  ],
  "marketing": {
@@ -928,42 +916,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2026-12-26T20:11:01Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.454; messages today 0",
+ "robot_health": "Save 2026-12-26T20:41:02Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.434; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-26T20:38:48Z"
+   "checked_at": "2026-12-26T21:09:08Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-26T20:38:48Z"
+   "checked_at": "2026-12-26T21:09:08Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-26T20:38:48Z"
+   "checked_at": "2026-12-26T21:09:08Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-26T20:38:48Z"
+   "checked_at": "2026-12-26T21:09:08Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-26T20:38:48Z"
+   "checked_at": "2026-12-26T21:09:08Z"
   }
  ],
  "minutes": {
@@ -971,6 +959,18 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 274,
+   "short_title": "Digital Marketing Campaign Portfolio B",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 273,
    "short_title": "Resume and Cover Letter Bundle for Job",
@@ -1202,18 +1202,6 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 45,
-   "short_title": "Daily gratitude & habit tracker for ne",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
@@ -1240,9 +1228,9 @@
  ],
  "report": {
   "drafts_made": 13,
-  "drafts_waiting": 91,
-  "drafts_approved": 1,
-  "products_built": 1,
+  "drafts_waiting": 90,
+  "drafts_approved": 2,
+  "products_built": 2,
   "errors": 3
  },
  "workers": [
@@ -1320,7 +1308,7 @@
   },
   "product_builds": {
    "plan": 2,
-   "done": 1
+   "done": 2
   },
   "promotion": {
    "plan": 2,
@@ -1351,68 +1339,74 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 42,
+   "calls_used_today": 54,
    "calls_limit_today": 500,
    "context_percent": null
   }
  ],
  "loop_events": [
+  {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2026-12-26T21:06:58Z"
+  },
   {
    "agent": "Draft Worker",
    "kind": "error",
@@ -1706,12 +1700,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-20T00:02:15Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-20T00:02:13Z"
   }
  ],
  "activity_events": [
@@ -2961,10 +2949,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-26T20:38:48Z",
-  "last_run_end": "2026-12-26T20:38:48Z",
+  "last_run_start": "2026-12-26T21:09:08Z",
+  "last_run_end": "2026-12-26T21:09:08Z",
   "runner": "github-actions",
-  "run_id": "52004668917"
+  "run_id": "52008147129"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2990,7 +2978,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-27",
-  "summary": "12 tasks completed; 1 approvals reviewed; 1 products built.",
+  "summary": "12 tasks completed; 2 approvals reviewed; 2 products built.",
   "items_done": [
    "Review completed",
    "Draft completed",
@@ -3006,7 +2994,7 @@
  },
  "sunday_letter": {
   "date_ist": "2026-12-27",
-  "summary": "52 tasks completed; 9 approvals reviewed; 3 products built."
+  "summary": "52 tasks completed; 10 approvals reviewed; 4 products built."
  },
  "cubes": [
   {
@@ -3372,8 +3360,8 @@
   "total": 0
  },
  "marketing_kits_count": {
-  "total": 48,
-  "draft": 48,
+  "total": 49,
+  "draft": 49,
   "approved": 0
  }
 }
