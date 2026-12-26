@@ -6,11 +6,16 @@ import telegram_inbox as inbox
 import tg_autolist
 import tg_talk
 import gumroad_autolist as auto
+import test_cache
 import tg_listed
 import tests.test_cxdb_run as cxdb_run_tests
 from tests.test_cxdb_run import NOW
 
 CHAT=str(int('1234' '5678'))
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 class Commands(unittest.TestCase):
