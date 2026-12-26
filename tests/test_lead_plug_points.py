@@ -12,8 +12,13 @@ from unittest.mock import Mock, patch
 import gumroad_autolist as auto
 import listed_site
 import product_builder
+import test_cache
 from gumroad_api import APIError
 from tests.test_r1_a_listing_flow import Shelf
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 def plug(name, **functions):
