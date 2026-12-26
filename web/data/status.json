@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-26T00:58:58Z",
+ "generated_at": "2026-12-26T01:20:23Z",
  "llm": {
-  "calls_today": 17,
+  "calls_today": 22,
   "cap": 500
  },
  "agents": [
@@ -828,42 +828,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-26T00:34:54Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.364; messages today 0",
+ "robot_health": "Save 2026-12-26T01:00:58Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.598; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-26T00:58:58Z"
+   "checked_at": "2026-12-26T01:20:23Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-26T00:58:58Z"
+   "checked_at": "2026-12-26T01:20:23Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-26T00:58:58Z"
+   "checked_at": "2026-12-26T01:20:23Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-26T00:58:58Z"
+   "checked_at": "2026-12-26T01:20:23Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-26T00:58:58Z"
+   "checked_at": "2026-12-26T01:20:23Z"
   }
  ],
  "minutes": {
@@ -871,18 +871,6 @@
   "limit": null
  },
  "products": [
-  {
-   "id": 266,
-   "short_title": "Freelance Client Tracker Sheet",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
   {
    "id": 250,
    "short_title": "New Parent Daily Routine Planner",
@@ -1114,20 +1102,32 @@
     "reasons": []
    },
    "store_url": null
+  },
+  {
+   "id": 44,
+   "short_title": "Study schedule planner for ADHD colleg",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 533
+   "count": 534
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 301
+   "count": 302
   },
   {
    "reason": "Target audience unclear",
-   "count": 287
+   "count": 289
   },
   {
    "reason": "Risky or prohibited claim",
@@ -1141,7 +1141,7 @@
  "report": {
   "drafts_made": 1,
   "drafts_waiting": 80,
-  "drafts_approved": 1,
+  "drafts_approved": 0,
   "products_built": 0,
   "errors": 0
  },
@@ -1207,23 +1207,23 @@
    "done": 0
   },
   "research": {
-   "plan": 2,
+   "plan": 4,
    "done": 0
   },
   "drafts": {
-   "plan": 2,
+   "plan": 3,
    "done": 0
   },
   "review": {
-   "plan": 2,
+   "plan": 3,
    "done": 1
   },
   "product_builds": {
-   "plan": 1,
+   "plan": 2,
    "done": 0
   },
   "promotion": {
-   "plan": 1,
+   "plan": 2,
    "done": 0
   }
  },
@@ -1251,63 +1251,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 17,
+   "calls_used_today": 22,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2861,10 +2861,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-26T00:58:58Z",
-  "last_run_end": "2026-12-26T00:58:58Z",
+  "last_run_start": "2026-12-26T01:20:23Z",
+  "last_run_end": "2026-12-26T01:20:23Z",
   "runner": "github-actions",
-  "run_id": "51873666779"
+  "run_id": "51875939580"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -3257,8 +3257,8 @@
  "office_requests": [],
  "scout_ideas_count": {
   "total": 109,
-  "pending": 2,
-  "approved": 73
+  "pending": 1,
+  "approved": 74
  },
  "trend_items_count": {
   "total": 510,
