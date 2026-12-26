@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-MAP = 'docs/ROBOT-MAP.md'
+MAP, PAGES = 'docs/ROBOT-MAP.md', 'docs/parts'
 
 # Which file belongs to which part: the first pattern that fits wins. A new file finds its part by the first word of its name.
 PARTS = (
@@ -125,6 +125,62 @@ def steps(root=ROOT):
     return rows
 
 
+def slug(part):
+    return re.sub(r'[^a-z]+', '-', part.lower().replace("'", '')).strip('-')
+
+
+def facts(root, found):
+    """{file: {commands, tables, tests}}: what the owner can type, what is remembered, which test files open the file."""
+    out = {name: {'commands': set(), 'tables': set(), 'tests': set()} for name in found}
+    for name, row in found.items():
+        for use in row['uses'] if name.startswith('tests/') else ():
+            out[use]['tests'].add(name)
+        if name.startswith(('tests/', 'tools/')):
+            continue
+        text = (Path(root) / name).read_text(encoding='utf-8')
+        out[name]['tables'].update(re.findall(r'(?i)CREATE TABLE (?:IF NOT EXISTS )?(?!IF )["\'`]?([a-z_0-9]+)', text))
+        for node in ast.parse(text).body if 'COMMANDS' in text else ():
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id.endswith('COMMANDS') for t in node.targets):
+                out[name]['commands'].update(str(value.value) for part in ast.walk(node.value) if isinstance(part, ast.Dict)
+                                             for key, value in zip(part.keys, part.values) if isinstance(key, ast.Constant) and key.value == 'cmd' and isinstance(value, ast.Constant))
+    return out
+
+
+def pages(root=ROOT):
+    """{file name: text}: one page for every part of the robot, all from the code."""
+    found, rows = read(root), steps(root)
+    known, out = facts(root, found), {}
+    for part, words, _patterns in PARTS:
+        mine = sorted(name for name, row in found.items() if row['part'] == part and not name.startswith('tests/'))
+        users = {name: sum(name in row['uses'] for other, row in found.items() if not other.startswith('tests/')) for name in mine}
+        tests = {test for name in mine for test in known[name]['tests']}
+        bare = [name for name in mine if not known[name]['tests'] and not name.endswith('__init__.py')]
+        tables = {table: name for name in mine for table in known[name]['tables']}
+        said = sorted({command for name in mine for command in known[name]['commands']})
+        inside = [(number, name, programs) for number, (name, programs, _when, _limit) in enumerate(rows, 1) if set(programs) & set(mine)]
+        text = [f'# {part}', '', words, '', 'Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../ROBOT-MAP.md).', '', '## In numbers', '',
+                '| Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |', '|---|---|---|---|---|',
+                f'| {len(mine)} | {sum(found[n]["lines"] for n in mine):,} | {len(tests)} | {len(bare)} | {len(tables)} |', '', '## When it works in a run', '']
+        text += [f'- Step {number}, {name}: ' + ', '.join(f'`{p}`' for p in programs if p in mine) for number, name, programs in inside] or ['No step starts it directly; other parts call it.']
+        text += ['', '## The files to read first', '', '| File | Lines | Used by | Test files | What it says about itself |', '|---|---|---|---|---|']
+        text += [f'| `{n}` | {found[n]["lines"]:,} | {users[n]} | {len(known[n]["tests"])} | {clean(found[n]["purpose"])} |' for n in sorted(mine, key=lambda n: (-users[n], n))[:12]]
+        if said:
+            text += ['', '## What the owner can type', '', ' '.join(f'`{command if command.startswith("/") else "/" + command}`' for command in said)]
+        if tables:
+            text += ['', '## What it remembers', '', '| Table | Made in |', '|---|---|'] + [f'| `{table}` | `{name}` |' for table, name in sorted(tables.items())]
+        if bare:
+            text += ['', '## Files that no test opens by name', '', 'They may still be played on the way to something else.', ''] + [f'- `{name}`, {found[name]["lines"]:,} lines' for name in bare]
+        big = sorted((n for n in mine if found[n]['lines'] > 1000), key=lambda n: -found[n]['lines'])
+        if big:
+            text += ['', '## Big files, over 1,000 lines', '', ', '.join(f'`{n}` {found[n]["lines"]:,}' for n in big) + '.']
+        out[slug(part) + '.md'] = '\n'.join(text) + '\n'
+    return out
+
+
+def clean(text):
+    return text.replace('|', '/').replace('`', '').replace('<', '(').replace('>', ')')
+
+
 def draw(root=ROOT):
     found, out = read(root), [HEAD]
     rows = steps(root)
@@ -137,7 +193,7 @@ def draw(root=ROOT):
     for part, words, _patterns in PARTS:
         mine = [name for name in robot if robot[name]['part'] == part]
         top = sorted(mine, key=lambda name: (-used[name], name))[:4]
-        out.append(f'| {part} | {words} | {len(mine)} | {sum(robot[n]["lines"] for n in mine):,} | {", ".join(f"`{n}` ({used[n]})" for n in top)} |')
+        out.append(f'| [{part}](parts/{slug(part)}.md) | {words} | {len(mine)} | {sum(robot[n]["lines"] for n in mine):,} | {", ".join(f"`{n}` ({used[n]})" for n in top)} |')
     tests = [name for name in found if name.startswith('tests/')]
     out.append(f'\nPlus {len(tests)} test files with {sum(found[n]["lines"] for n in tests):,} lines. The number behind a file: how many files use it.')
     edges = defaultdict(int)
@@ -154,7 +210,7 @@ def draw(root=ROOT):
     for part, _words, _patterns in PARTS:
         mine = sorted(name for name in robot if robot[name]['part'] == part)
         out.append(f'<details><summary>{part}: {len(mine)} files</summary>\n\n| File | Lines | What it says about itself |\n|---|---|---|')
-        out += [f'| `{n}` | {robot[n]["lines"]} | {robot[n]["purpose"].replace("|", "/").replace("`", "").replace("<", "(").replace(">", ")")} |' for n in mine]
+        out += [f'| `{n}` | {robot[n]["lines"]} | {clean(robot[n]["purpose"])} |' for n in mine]
         out.append('\n</details>\n')
     return '\n'.join(out).rstrip() + '\n'
 
@@ -170,6 +226,9 @@ def main(argv=None):
         print(f'{len(new - old)} lines are new, {len(old - new)} are old')
         return int(new != old)
     path.write_text(text, encoding='utf-8')
+    (ROOT / PAGES).mkdir(exist_ok=True)
+    for name, page in pages().items():
+        (ROOT / PAGES / name).write_text(page, encoding='utf-8')
     print(f'{MAP}: {text.count(chr(10))} lines')
     return 0
 

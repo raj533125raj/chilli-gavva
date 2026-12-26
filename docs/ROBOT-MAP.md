@@ -69,18 +69,18 @@ answers the owner on Telegram, builds approved products, looks after the shop an
 
 | Part | What it does | Files | Lines | Most used files |
 |---|---|---|---|---|
-| Tests and code check | Tries every change before it may run; keeps the last good code. | 33 | 6,826 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
-| Memory | Keeps what the robot knows: the locked database, the private packs, one safe save per run. | 16 | 3,190 | `atomic_state.py` (9), `state_paths.py` (8), `scripts/db_crypt.py` (7), `state_store.py` (7) |
-| Never stops | Starts every run, watches time and failures, repairs or goes back to older code. | 31 | 11,624 | `guardrails.py` (179), `secret_guard.py` (56), `rest_window.py` (14), `cycle_safety.py` (10) |
-| AI team | Asks the free AI helpers, writes drafts, lets the council judge them, checks every claim. | 75 | 24,134 | `workforce.py` (40), `truth_check.py` (33), `marketing/__init__.py` (31), `llm_router.py` (24) |
-| Shop | Lists, repairs and updates products in the shop; pictures, pins, videos and visits; all behind switches. | 187 | 59,170 | `gumroad_autolist.py` (154), `selltest.py` (47), `sell_ready.py` (45), `selltest_site.py` (42) |
-| Owner's phone | Reads the buttons and words of the owner, writes the morning and evening card. | 130 | 28,894 | `notify.py` (67), `tg_listed.py` (60), `tg_menu.py` (52), `message_diet.py` (37) |
-| Website | Builds the free public website, its pages, tools and samples. | 76 | 20,412 | `site_extras.py` (25), `site_seo.py` (15), `site_health.py` (14), `free_sample.py` (13) |
-| Products | Turns an approved draft into real files: planners, workbooks, books, pictures. | 146 | 49,235 | `product_builder.py` (70), `mockups.py` (48), `pdf_design.py` (40), `design_review.py` (27) |
-| Hand tools | Programs a person starts: checks, rehearsals and one-time imports. | 25 | 3,880 | `tools/short_video.py` (6), `tools/depth_report.py` (2), `scripts/check_upload_packs.py` (0), `scripts/make_office_fixture.py` (0) |
-| Small helpers | Everything else. | 15 | 2,722 | `recipe_runner.py` (3), `button_timing.py` (2), `coder.py` (2), `earning_digest.py` (2) |
+| [Tests and code check](parts/tests-and-code-check.md) | Tries every change before it may run; keeps the last good code. | 33 | 6,926 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
+| [Memory](parts/memory.md) | Keeps what the robot knows: the locked database, the private packs, one safe save per run. | 16 | 3,190 | `atomic_state.py` (9), `state_paths.py` (8), `scripts/db_crypt.py` (7), `state_store.py` (7) |
+| [Never stops](parts/never-stops.md) | Starts every run, watches time and failures, repairs or goes back to older code. | 31 | 11,624 | `guardrails.py` (179), `secret_guard.py` (56), `rest_window.py` (14), `cycle_safety.py` (10) |
+| [AI team](parts/ai-team.md) | Asks the free AI helpers, writes drafts, lets the council judge them, checks every claim. | 75 | 24,134 | `workforce.py` (40), `truth_check.py` (33), `marketing/__init__.py` (31), `llm_router.py` (24) |
+| [Shop](parts/shop.md) | Lists, repairs and updates products in the shop; pictures, pins, videos and visits; all behind switches. | 187 | 59,170 | `gumroad_autolist.py` (154), `selltest.py` (47), `sell_ready.py` (45), `selltest_site.py` (42) |
+| [Owner's phone](parts/owners-phone.md) | Reads the buttons and words of the owner, writes the morning and evening card. | 130 | 28,894 | `notify.py` (67), `tg_listed.py` (60), `tg_menu.py` (52), `message_diet.py` (37) |
+| [Website](parts/website.md) | Builds the free public website, its pages, tools and samples. | 76 | 20,412 | `site_extras.py` (25), `site_seo.py` (15), `site_health.py` (14), `free_sample.py` (13) |
+| [Products](parts/products.md) | Turns an approved draft into real files: planners, workbooks, books, pictures. | 146 | 49,235 | `product_builder.py` (70), `mockups.py` (48), `pdf_design.py` (40), `design_review.py` (27) |
+| [Hand tools](parts/hand-tools.md) | Programs a person starts: checks, rehearsals and one-time imports. | 25 | 3,880 | `tools/short_video.py` (6), `tools/depth_report.py` (2), `scripts/check_upload_packs.py` (0), `scripts/make_office_fixture.py` (0) |
+| [Small helpers](parts/small-helpers.md) | Everything else. | 15 | 2,722 | `recipe_runner.py` (3), `button_timing.py` (2), `coder.py` (2), `earning_digest.py` (2) |
 
-Plus 943 test files with 153,238 lines. The number behind a file: how many files use it.
+Plus 946 test files with 153,295 lines. The number behind a file: how many files use it.
 
 ## Who uses whom
 
@@ -132,7 +132,7 @@ flowchart LR
 | `tools/ci_shares.py` | 241 | New code in minutes |
 | `tools/ci_test_plan.py` | 146 | What does this run do about its code? Decided from Git ancestry, the pass record and the answer of the test machines |
 | `tools/code_doubles.py` | 97 | Which code stands in the repository more than once? (Y2-F-2) |
-| `tools/code_map.py` | 178 | Draws docs/ROBOT-MAP.md from the code itself |
+| `tools/code_map.py` | 237 | Draws docs/ROBOT-MAP.md from the code itself |
 | `tools/code_rules.py` | 188 | Seven simple rules that keep the code small and findable (Y2-G-1) |
 | `tools/code_run_profile.py` | 131 | Where the seconds of a robot run go |
 | `tools/csa2_rehearsal.py` | 210 | CC-BIG-6 CSA-2: a 7-day rehearsal of the real draft path on a live-shaped robot DB (offline) |
@@ -143,14 +143,14 @@ flowchart LR
 | `tools/listing_kit_rehearsal.py` | 150 | a live-shaped 3-day rehearsal |
 | `tools/marketing_rehearsal.py` | 210 | one offline marketing week with the real robot code and fake outside services |
 | `tools/month_rehearsal.py` | 295 | thirty robot days with every part switched on and a fake outside world |
-| `tools/run_tests_chunked.py` | 723 | Run all tests in chunks with per-chunk timeout and summary |
+| `tools/run_tests_chunked.py` | 733 | Run all tests in chunks with per-chunk timeout and summary |
 | `tools/sell_rehearsal.py` | 367 | Real buyer packs, official API clients and encrypted Git save/restore, offline |
 | `tools/test_clocks.py` | 239 | V6-D-1/D-2: do the quick tests give the same answer at every hour, in every order and on a slow machine? |
 | `tools/test_diary.py` | 135 | The diary of the nightly tests (Y2-E-1) |
 | `tools/test_github.py` | 86 | What is different on GitHub's machine, copied for a test run on any other machine (Y2-E-3) |
 | `tools/test_lanes.py` | 254 | The right tests for each change |
 | `tools/test_mutants.py` | 360 | Do our tests notice a mistake? One small change at a time in a COPY of the code (Y2-D-1) |
-| `tools/test_net.py` | 73 | No test talks to the internet |
+| `tools/test_net.py` | 104 | No test talks to the internet |
 | `tools/test_times.py` | 302 | Where the test time goes |
 | `tools/workflow_rehearsal.py` | 372 | Execute agent.yml shell steps offline in the single disposable parity checkout |
 

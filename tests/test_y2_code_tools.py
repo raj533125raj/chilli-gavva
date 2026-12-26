@@ -30,6 +30,13 @@ class Map(unittest.TestCase):
             if said:
                 self.assertEqual(answer, said)
 
+    def test_every_part_has_its_page(self):
+        pages = {path.name for path in (code_map.ROOT / code_map.PAGES).glob('*.md')}
+        self.assertEqual(pages, {code_map.slug(part) + '.md' for part, _words, _patterns in code_map.PARTS})
+        memory = (code_map.ROOT / code_map.PAGES / 'memory.md').read_text(encoding='utf-8')
+        for word in ('## In numbers', '## When it works in a run', '`state_store.py`'):
+            self.assertIn(word, memory)
+
     def test_the_drawn_map_names_every_part(self):
         text = (code_map.ROOT / code_map.MAP).read_text(encoding='utf-8')
         for part, _words, _patterns in code_map.PARTS:

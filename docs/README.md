@@ -192,6 +192,7 @@ For whoever repairs the robot.
 Written and tested, not yet in the code. Apply `Y2-HANDOFF-drill.patch` first.
 
 - [Y2-HANDOFF-apply.patch](Y2-HANDOFF-apply.patch): patch for `coder.py`
+- [Y2-HANDOFF-depth.patch](Y2-HANDOFF-depth.patch): patch for `sheet_check.py`
 - [Y2-HANDOFF-doubles.patch](Y2-HANDOFF-doubles.patch): Y2-F-2 for the lead: ten groups of functions that stood in 2 to 9 files, word for word with the same meaning, 
 - [Y2-HANDOFF-drill.patch](Y2-HANDOFF-drill.patch): patch for `tools/autofix_drill.py`
 - [Y2-HANDOFF-guard.patch](Y2-HANDOFF-guard.patch): patch for `secret_guard.py`
@@ -237,6 +238,7 @@ Finished; they stay here only because a program or a comment names them.
 
 ## Folders
 
+- [parts/](parts/): one page for every part of the robot: what it does, its tests, its numbers
 - [q1-cover-mockups/](q1-cover-mockups/): pictures or examples that a page or program still uses
 - [reviews/](reviews/): reviews by other helpers
 - [t3-pictures/](t3-pictures/): pictures or examples that a page or program still uses
