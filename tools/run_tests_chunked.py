@@ -475,7 +475,7 @@ def _watched(run_env, temp_root, repo_root, recording):
     if recording:
         run_env = dict(run_env, V6_TOUCH_ROOT=repo_root)
         run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
-    more = test_github.MACHINE + (test_lanes.RECORDER if recording else "")     # GitHub's machine only when ci_parity.py asks for it
+    more = test_github.MACHINE + (test_lanes.RECORDER if recording else test_net.QUICK)     # GitHub's machine only when ci_parity.py asks for it
     return test_net.install(run_env, os.path.join(temp_root, "watch"), more)
 
 

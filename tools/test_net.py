@@ -49,6 +49,37 @@ def _y2_no_net():
 _y2_no_net()
 '''
 
+# Tests save their pictures faster: the same pixels, files about 4 % bigger, less than half the time. Pillow's
+# `optimize=True` tries every way to pack a picture; a buyer's file is worth that, a test is not, so the word is taken
+# away again just before saving. The full run of the night (the one that writes the map) saves the real way.
+QUICK = r'''
+import sys as _y2_sys
+class _Y2Quick:
+    """Waits until Pillow's PNG part is loaded; a test without pictures pays nothing."""
+    NAME = "PIL.PngImagePlugin"
+    def find_spec(self, name, path=None, target=None):
+        if name != self.NAME:
+            return None
+        _y2_sys.meta_path.remove(self)
+        import importlib.util
+        spec = importlib.util.find_spec(name)
+        if spec is None or spec.loader is None:
+            return spec
+        load = spec.loader.exec_module
+        def exec_module(module):
+            load(module)
+            from PIL import Image
+            slow = Image.SAVE["PNG"]
+            def save(im, fp, filename, *more, **words):
+                if im.encoderinfo.get("optimize"):
+                    im.encoderinfo["optimize"] = False
+                return slow(im, fp, filename, *more, **words)
+            Image.register_save("PNG", save)
+        spec.loader.exec_module = exec_module
+        return spec
+_y2_sys.meta_path.insert(0, _Y2Quick())
+'''
+
 
 def install(env, folder, more=''):
     """The same environment with the lock in it. `folder` is a private folder of the test run."""
