@@ -92,8 +92,21 @@ def _keep(gate, value, stamp, db_path, now):
         return
 
 
+def _night_diary(path, db_path, now):
+    """C4: how many tests failed by chance in each night (tools/test_diary.py)."""
+    rows, known = _facts(path).get('nights'), {row[0]: row[1] for row in _load(db_path).get('C4', [])}
+    for row in rows[-20:] if isinstance(rows, list) else []:
+        try:
+            night, count = str(row['night']), sum(len(tests) for tests in row['chance'].values())
+            at = _moment(night)
+            if at <= now and known.get(night) != count:
+                record('C4', count, db_path, at=at)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            continue
+
+
 def run(db_path=None, now=None, folder=None):
-    """Once per robot run: take over what this run already knows. Two small files, no network."""
+    """Once per robot run: take over what this run already knows. Three small files, no network."""
     folder, now = folder or os.environ.get('RUNNER_TEMP'), _now(now)
     if not folder:
         return
@@ -103,6 +116,7 @@ def run(db_path=None, now=None, folder=None):
     health = _facts(Path(folder) / 'robot-failure-state.json').get('operational_health')
     if isinstance(health, dict) and health.get('tested_at'):                # how long this run was silent because of tests
         _keep('C2', health.get('test_minutes'), health['tested_at'], db_path, now)
+    _night_diary(Path(folder) / 'robot-night' / 'diary.json', db_path, now)
 
 
 def evening_line(db_path=None, now=None):

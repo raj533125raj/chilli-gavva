@@ -20,6 +20,7 @@ from state_paths import is_private_state
 
 ROOT=Path(__file__).resolve().parents[1]
 PATIENCE=3*3600      # seconds without an answer before the robot plays the tests itself
+A_DAY=24*3600        # longest time that files of the shaky list (tools/test_diary.py) hold new code back
 ASKS=2               # times the robot itself starts the test machines for the same code
 WORKFLOW='robot-tests.yml'
 FAIL_LINE=re.compile(r'(?:FAIL|ERROR): [\w.]+ \([\w.]+\)')
@@ -87,6 +88,8 @@ def decide(repo,head,answer,green,safety,now=None,env=None,opener=urllib.request
     if covers(repo,answer.get('sha',''),head):
         safety.pop('waiting',None)
         if answer['result']=='green':return 'fast',[]
+        at=answer.get('at')
+        if answer.get('known') is True and type(at) in (int,float) and 0<at<=now-A_DAY:return 'fast',[]
         return 'red',[line for line in answer['failed'] if isinstance(line,str) and FAIL_LINE.fullmatch(line)]
     if reason_against(repo,green,safety):return 'full',[]
     waiting=safety.get('waiting')

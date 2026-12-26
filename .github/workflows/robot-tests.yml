@@ -83,12 +83,20 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends poppler-utils fonts-urw-base35
           scripts/ci_parity.sh --workspace "$RUNNER_TEMP/ci-parity" --items "$RUNNER_TEMP/red.json" --answer "$RUNNER_TEMP/answers/again.json"
+      - name: Restore the diary of the nightly tests
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/robot-night
+          key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-test-map-v1-${{ runner.os }}-
       - name: Join the answers
         id: join
         if: ${{ !cancelled() }}
         run: |
           python3 tools/ci_shares.py join --answers "$RUNNER_TEMP/answers" --shares "$SHARES" --sha "$(git rev-parse HEAD)" \
-            --since "$PUSHED" --out "$RUNNER_TEMP/code-answer.json"
+            --since "$PUSHED" --diary "$RUNNER_TEMP/robot-night/diary.json" --out "$RUNNER_TEMP/code-answer.json"
           if [ "$(tail -n 1 "$GITHUB_OUTPUT")" = "result=green" ]; then git rev-parse HEAD > "$RUNNER_TEMP/robot-full-sha.txt"; fi
       - name: Save the answer for the robot
         if: ${{ !cancelled() && (steps.join.outputs.result == 'green' || steps.join.outputs.result == 'red') }}

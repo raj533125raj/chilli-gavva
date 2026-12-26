@@ -155,9 +155,12 @@ def reds(rows, again=AGAIN):
     return sorted(red) if len(red) <= again and not any(rows[part]['timed_out'] for part in red) else []
 
 
-def join(parts, rows, second=None):
-    """-> {'result': 'green' | 'red' | 'unknown', 'failed', 'shaky', 'missing'}. Only a complete list can be green."""
-    second = second or {}
+def join(parts, rows, second=None, known=()):
+    """-> {'result': 'green' | 'red' | 'unknown', 'failed', 'shaky', 'missing', 'known'}. Only a complete list can be green.
+
+    'known': red only because of files on the shaky list of the nightly diary (test_diary.py); that holds new code back
+    for one day at most."""
+    second, serious = second or {}, False
     missing = [part for part in parts if part not in rows]
     failed, shaky = [], []
     for part in parts:
@@ -169,7 +172,10 @@ def join(parts, rows, second=None):
             shaky += names
         else:
             failed += names
-    return {'result': 'red' if failed else 'unknown' if missing else 'green', 'failed': failed, 'shaky': shaky, 'missing': missing}
+            files = part[5:].split(',') if part.startswith('test:') else ['']
+            serious = serious or row['timed_out'] or not all('.'.join(name.split('.')[:2]) in known for name in files)
+    return {'result': 'red' if failed else 'unknown' if missing else 'green', 'failed': failed, 'shaky': shaky, 'missing': missing,
+            'known': bool(failed) and not serious and not missing}
 
 
 def summary(found, rows, minutes):
@@ -192,6 +198,7 @@ def main(argv=None):
     parser.add_argument('--shares', required=True, type=int)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--sha', default='')
+    parser.add_argument('--diary', type=Path, help='the diary of the nightly tests')
     parser.add_argument('--since', default='', help='seconds since 1970 of the push')
     args = parser.parse_args(argv)
     rows = read_rows(args.answers, 'share-*.json')
@@ -208,7 +215,8 @@ def main(argv=None):
     now = time.time()
     minutes = (now - int(args.since)) / 60 if re.fullmatch(r'\d{10}', args.since) and 0 <= now - int(args.since) < 86400 else None
     parts = everything()
-    found = join(parts, rows, read_rows(args.answers, 'again*.json'))
+    from tools import test_diary
+    found = join(parts, rows, read_rows(args.answers, 'again*.json'), test_diary.shaky(test_diary.read(args.diary)) if args.diary else ())
     text = summary(found, rows, minutes)
     print(text)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
@@ -216,6 +224,7 @@ def main(argv=None):
             page.write(text)
     if found['result'] != 'unknown':
         write(args.out, {'form': FORM, 'sha': args.sha, 'result': found['result'], 'failed': found['failed'][:50], 'shaky': found['shaky'][:50],
+                         'known': found['known'],
                          'minutes': None if minutes is None else round(minutes, 1), 'at': int(now)})
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
