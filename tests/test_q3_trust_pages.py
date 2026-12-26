@@ -59,11 +59,16 @@ class LaunchText(unittest.TestCase):
         self.assertNotRegex(refund, r'\d+\s*(?:day|week|month)')
 
 
+SCRIPT_FOLDERS = {'tools', 'apps', 'spreadsheet-help', 'templates'}      # templates: the search field of the list
+SENDS = r'fetch|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|new Image|\bimport\b|cookie|localStorage|sessionStorage|indexedDB'
+OWN_DEVICE = {'localStorage', 'new Image'}      # an app keeps what the visitor types, and pictures they add, on their own device
+
+
 class SiteBuild(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from tests.test_cxcd_listing import ReadyPacksFixture
-        cls.fixture = type('F', (ReadyPacksFixture,), {'runTest': lambda self: None})()
+        cls.fixture = type('F', (ReadyPacksFixture,), {'runTest': lambda self: None, 'WHOLE_SITE': True})()     # no tracking on any page
         cls.fixture.setUp()
         import listed_site
         import tg_listed
@@ -100,19 +105,24 @@ class SiteBuild(unittest.TestCase):
         self.assertFalse(sell_ready.check_money_text(re.sub(r'<[^>]+>', ' ', terms)))
 
     def test_privacy_claim_holds_no_tracking_script_anywhere_on_the_site(self):
+        """T4 tools count inside the page, V1 apps and V2 lists and answers work inside it too: every script on every page
+        stays in the page. Only these folders may have one at all."""
+        seen = set()
         for path in self.site.rglob('*.html'):
             text = path.read_text(encoding='utf-8', errors='replace')
-            scripts = [(a, b) for a, b in re.findall(r'<script\b([^>]*)>(.*?)</script>', text, re.I | re.S)
-                       if 'application/ld+json' not in a]
-            if path.relative_to(self.site).parts[0] == 'tools':   # T4: a tool counts inside the page and sends nothing
-                for attributes, code in scripts:
-                    self.assertEqual(attributes, '', path.name)
-                    self.assertNotRegex(code, r'fetch|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|new Image|import|cookie|Storage')
-                self.assertNotRegex(text, r'<form\b[^>]*\baction')
-            else:
-                self.assertEqual(scripts, [], path.name)
-                self.assertNotRegex(text, r'<form\b')
-            self.assertNotRegex(text, r'<iframe|<img[^>]+(?:width|height)="1"')
+            place = path.relative_to(self.site)
+            for attributes, code in re.findall(r'<script\b([^>]*)>(.*?)</script>', text, re.I | re.S):
+                if 'application/ld+json' in attributes:
+                    continue
+                seen.add(place.parts[0])
+                self.assertEqual(attributes, '', place)
+                found = set(re.findall(SENDS, code)) - (OWN_DEVICE if place.parts[0] == 'apps' else set())
+                self.assertEqual(found, set(), place)
+                self.assertNotRegex(code, r'''\.src\s*=\s*["'`]''', str(place))      # no picture with a fixed address
+            self.assertNotRegex(text, r'<form\b[^>]*\baction' if place.parts[0] in SCRIPT_FOLDERS else r'<form\b', str(place))
+            self.assertNotRegex(text, r'<iframe|<img[^>]+(?:width|height)="1"', str(place))
+        self.assertLessEqual(seen, SCRIPT_FOLDERS)
+        self.assertIn('tools', seen)
 
     def test_site_check_and_launch_required_pages_still_pass(self):
         import site_launch_check
