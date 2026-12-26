@@ -147,6 +147,7 @@ def run_job(job, repo, env, context, logs, timeout_tests=False, before=None):
         script = expand(step['run'], context)
         # Omit installer commands, retaining the rest of their shell blocks
         # (in particular the real mockup/tool checks after installation).
+        script = re.sub(r'if ! python3 tools/ci_install\.py[^\n]*; then', 'if false; then', script)      # everything is ready here
         script = re.sub(r'^.*(?:python3 tools/ci_install\.py|python3 -m pip install|sudo apt-get)[^\n]*$',
                         ': # package installation supplied by the parent CI job', script, flags=re.M)
         script = re.sub(r'^.*python3 tools/run_tests_chunked.py[^\n]*$',
