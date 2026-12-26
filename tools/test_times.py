@@ -178,6 +178,8 @@ def measure(name, home, limit=LIMIT, root=ROOT, packs=None):
         env = {'PATH': os.pathsep.join([here, *os.environ.get('V6_TOOLS_PATH', '').split(os.pathsep), '/usr/bin', '/bin']),
                'HOME': str(work / 'home'), 'TZ': 'UTC', 'CHILLI_TEST': '1', 'GITHUB_ACTIONS': 'true', 'CI': 'true',
                'LANG': 'C.UTF-8', 'TMPDIR': os.path.realpath(work / 'tmp'), 'PYTHONDONTWRITEBYTECODE': '1',
+               # as on GitHub: the temp folder is in no git repository, also when somebody's home folder is one
+               'GIT_CEILING_DIRECTORIES': os.path.realpath(work),
                'PYTHONPATH': os.pathsep.join([str(work / 'watch'), str(root), str(Path(root) / 'tests')]),
                'V6_TOUCH_FILE': str(work / 'touch'), 'V6_TOUCH_ROOT': str(root), 'V6_TIMES_FILE': str(notes), 'V6_TIMES_HEAVY': json.dumps(HEAVY)}
         if packs:   # as in a real test run: one folder of finished packs for all files
