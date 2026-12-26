@@ -1,8 +1,8 @@
 diff --git a/order_read.py b/order_read.py
-index f08c06d9..196749ac 100644
+index f08c06d9..29935ffd 100644
 --- a/order_read.py
 +++ b/order_read.py
-@@ -174,9 +174,18 @@ def _tabs_and_columns(text, planner=False):
+@@ -174,9 +174,28 @@ def _tabs_and_columns(text, planner=False):
          bullet = bool(re.match(r'^(?:[-•*]|\d+[.)])\s*', clause))
          body = re.sub(r'^(?:[-•*]|\d+[.)])\s*', '', clause)
          low = plain(body)
@@ -14,6 +14,16 @@ index f08c06d9..196749ac 100644
 +            for name, cols in made:
 +                add(name, cols)
 +            continue
++        # 'write down my orders (customer, cake, pickup date, price)': the columns stand in brackets behind the name
++        inside = [] if planner else [m for m in re.finditer(r'([^\s,;:()]+)\s*\(([^()]*,[^()]*,[^()]*)\)', body)
++                                     if len(re.findall(r'(?i)\b(?:date|amount|price|total|quantity|qty|name|phone|e-?mail|customer|client)\b', plain(m[2]))) >= 2]
++        outside = re.sub(r'\([^()]*\)', '', body)
++        if inside and not re.search(r'[:;]', outside) and outside.count(',') < len(inside) and not re.search(rf'(?i)^(?:columns?|fields?|{TAB})$', plain(inside[0][1])):
++            made = [(_tab_name(m[1]), columns(m[2])) for m in inside]
++            if all(name and len(cols) >= 3 for name, cols in made):
++                for name, cols in made:
++                    add(name, cols)
++                continue
          # 'Orders tab: date, customer' | 'Orders: date, customer' (a bullet) | 'Tab 1 Orders: date, customer'
          found = re.match(rf'(?i)^(?:(?:tab|sheet)\s*\d*\s*[:\-]?\s*)?["“]?([^:,"”]{{2,40}}?)["”]?(\s+{TAB})?\s*(?::|\s-\s|\(columns?:?)\s*(.+)$', body)
 -        if found and (found[2] or bullet or re.match(r'(?i)^(?:tab|sheet)\s*\d', body)) and not re.match(rf'(?i)^(?:the\s+)?(?:\w+\s+)?(?:columns?|{TAB}|fields?)$', plain(found[1])):
@@ -22,7 +32,7 @@ index f08c06d9..196749ac 100644
              cols = columns(found[3].rstrip(')'))
              if len(cols) >= 2 and _tab_name(found[1]) and not re.search(r'(?i)google\s*$|\bspread\s*$', plain(found[1])):
                  add(_tab_name(found[1]), cols)
-@@ -220,6 +229,9 @@ def _tabs_and_columns(text, planner=False):
+@@ -220,6 +239,9 @@ def _tabs_and_columns(text, planner=False):
          # 'columns: date, item, price' | 'with date, item, price' | 'track date, item and price'
          found = re.search(r'(?i)\b(?:columns?|fields?|headings?|sections?|boxes|areas)\s*(?:for|are|should be|like|with|needed|i need|:)?\s*:?\s*(.+)$', body) or \
              re.search(r'(?i)\b(?:with|track(?:s|ing)?|record|enter|write(?: down)?|note(?: down)?|log|list|save|see|store|includ(?:e|es|ing)|contain(?:s|ing)?|showing|like|needs?|for)\b\s*(?:the\s+|my\s+|each\s+|:\s*)*(.+)$', body)
@@ -32,13 +42,64 @@ index f08c06d9..196749ac 100644
          after = body.split(':', 1)[1] if ':' in body else ''
          if after and len(columns(after)) >= max(3, .6 * len(split_list(after))):      # 'Inventory: item, bought for, sold for'
              found = re.search(r'(?s):\s*(.+)$', body)
+@@ -245,11 +267,16 @@ def _tabs_and_columns(text, planner=False):
+ 
+ def _topic(text, tabs, loose):
+     names = ' '.join(t[1] for t in tabs)
++    outside = re.sub(r'\([^()]*\)', ' ', text)                # 'my expenses (rent, food, fuel)' are expenses, no rent list
++    if outside != text and any(re.search(rf'(?i)\b(?:{words}|expenses?)\b', outside) for words, *_r in W.SHEET_TOPICS.values()):
++        text = outside
+     best, score = None, 0
+     for key, (words, _title, _tabs) in W.SHEET_TOPICS.items():
+         points = 2 * len(re.findall(rf'(?i)\b(?:{words})\b', text)) + 2 * len(re.findall(rf'(?i)\b(?:{words})\b', names))
+         if points > score:
+             best, score = key, points
++    if best is None and re.search(r'(?i)\bexpenses?\b', text) and 'budget' in W.SHEET_TOPICS:
++        return 'budget'
+     return best
+ 
+ 
+@@ -573,6 +600,15 @@ def read_planner(text, order, today):
+     table = has(r'columns?|table|rows?|log ?book|log', english) and not has(r'sections?|boxes|areas', english)
+     ignore = {'date', 'a4', 'letter', 'us letter', 'a5', 'logo'}
+     loose = [c for c in loose if c[1].lower() not in ignore or (table and c[1].lower() == 'date')]
++    loose = [c for c in loose if not re.fullmatch(r'(?i)\d+ (?:pages|sheets)|(?:no|without|with) dates|undated|dated|month(?:ly)? (?:overview|calendar)|week(?:ly)? overview|(?:called|named|titled) .+', c[1])]      # how many, not a column
++    whole = [c for c in loose if not table and re.match(r'(?i)[^\W\d].* pages?$', c[1])]           # 'with budget page, guest list page and notes pages'
++    listed = has(r'pages\s*:', english) and len(loose) > 1 and not table       # 'these pages: goals, notes, contacts'
++    if listed or whole:
++        for name, en, options in (loose if listed else whole):
++            short = re.sub(r'(?i)\s*\bpages?$', '', name).strip() or name
++            if short.lower() not in ('notes', 'blank') or listed:   # notes pages come below
++                pages.append({'title': short, 'span': _span_of(en), 'sections': [_own_section((short, re.sub(r'(?i)\s*\bpages?$', '', en), options))]})
++        loose = [] if listed else [c for c in loose if c not in whole and not re.match(r'(?i)pages? (?:for|per) ', c[1])]
+     if loose:
+         if table and not any(o for _n, _e, o in loose) and table:
+             extra = [_section(s) for s in template if '|' not in s][:2] if len(loose) < 3 else []
+@@ -595,6 +631,8 @@ def read_planner(text, order, today):
+     if has(r'undated|without dates|no dates', english):
+         start = None
+     count = re.search(r'(?i)(\d{1,3})\s+(?:\w+\s+)?(?:pages|sheets|days|copies)', english)
++    if count and listed and int(count[1]) == len(pages):         # '3 pages: goals, meals, notes' says which pages, not how many of each
++        count = None
+     weeks, months = re.search(r'(?i)(\d{1,2})\s+weeks', english), re.search(r'(?i)(\d{1,2})\s+months', english)
+     if has(r'(?:full|whole|entire|one|a) year|year ?long|12 months|365[ -]days?|52 weeks|all year', english) or start and not (count or weeks or months) and re.search(r'(?i)\bfor (?:the year )?20\d\d|20\d\d planner', english):
+         amount = 365
+@@ -782,6 +820,8 @@ def read(text, today=None, service=''):
+     marked = to_english(raw, lang)
+     english = plain(marked)
+     found = services(marked)
++    if not found and has(r'logs?|diary', english) and has(r'\d+ pages', english):
++        found = ['planner']                                   # 'Blood pressure log, 60 pages': paper, a spreadsheet has no pages
+     order = {'service': service or (found[0] if found else ''), 'also': [], 'title': '', 'wants': [], 'reqs': [], 'questions': [], 'can': 'yes', 'reason': '', 'cannot': [], 'refused': '',
+              'days': 0, 'size': 'small', 'flags': {'no_ai': bool(has(W.NO_AI, english)), 'rush': bool(has(W.RUSH, english))}, 'lang': lang, 'spec': {}}
+     no = refused(marked)
 diff --git a/tests/test_y2_order_words.py b/tests/test_y2_order_words.py
 new file mode 100644
-index 00000000..05cc6ab5
+index 00000000..49fdf1d0
 --- /dev/null
 +++ b/tests/test_y2_order_words.py
-@@ -0,0 +1,39 @@
-+"""Y2: eight usual ways to order a spreadsheet or a planner that were read wrongly (needs docs/Y2-HANDOFF-orders.patch)."""
+@@ -0,0 +1,73 @@
++"""Y2: many usual ways to order a spreadsheet or a planner that were read wrongly (needs docs/Y2-HANDOFF-orders.patch)."""
 +import datetime as dt
 +import unittest
 +
@@ -70,6 +131,40 @@ index 00000000..05cc6ab5
 +    def test_columns_begin_behind_with(self):
 +        self.assertEqual(self.tabs('A spreadsheet for my lessons with student, date, fee'), [('Lessons', ['Student', 'Date', 'Fee'])])
 +        self.assertEqual(self.tabs('A guest list for a wedding with name, table, meal and RSVP'), [('Guests', ['Name', 'Table', 'Meal', 'RSVP'])])
++
++    def pages(self, text):
++        return [(p['title'], p['span'], [s['heading'] or s['columns'] or s['type'] for s in p['sections']]) for p in self.spec(text)['pages']]
++
++    def test_named_pages_are_pages(self):
++        self.assertEqual([p[0] for p in self.pages('A planner with these pages: Goals, Notes, Contacts')], ['Goals', 'Notes', 'Contacts'])
++        self.assertEqual([p[:2] for p in self.pages('I want a printable planner with 3 pages: weekly plan, meal plan, shopping list')], [('Weekly plan', 'week'), ('Meal plan', ''), ('Shopping list', '')])
++        self.assertEqual([p[0] for p in self.pages('A wedding planner with budget page, guest list page and timeline page')], ['Budget', 'Guest list', 'Timeline'])
++        self.assertEqual(self.pages('A daily planner with goals, water and a notes page'), [('Daily page', 'day', ['Goals', 'Water']), ('Notes', '', ['Notes'])])
++
++    def test_how_many_pages_is_no_column(self):
++        self.assertEqual(self.pages('Visitor log book pdf: name, company, time in, time out. 50 pages, no dates, A4'), [('Daily page', 'day', [['Name', 'Company', 'Time in', 'Time out']])])
++        self.assertEqual(self.pages('Printable reading log, columns date, book, pages. One page per week, A4')[0][2][0], ['Date', 'Book', 'Pages'])
++        order = order_read.read('Blood pressure log, 60 pages, with date, time, upper, lower, pulse', TODAY)
++        self.assertEqual((order['service'], order['spec']['count'], order['spec']['pages'][0]['sections'][0]['columns']), ('planner', 60, ['Date', 'Time', 'Upper', 'Lower', 'Pulse']))
++
++    def test_three_named_pages_are_not_printed_three_times(self):
++        order = order_read.read('I want a printable planner with 3 pages: weekly plan, meal plan, shopping list', TODAY)
++        self.assertEqual(order['spec']['count'], 30)
++        self.assertTrue(any('How many pages' in q for q in order['questions']))
++
++    def test_a_title_and_an_overview_are_no_boxes(self):
++        text = 'A printable day planner from 1 June 2027, 40 days, with hours, top three and notes, called "My Calm Year", also a month overview'
++        self.assertEqual([p[2] for p in self.pages(text)], [['Hours', 'Top three', 'Notes'], ['month']])
++
++    def test_expenses_alone_are_a_budget(self):
++        self.assertIn('Expenses', [name for name, _columns in self.tabs('A spreadsheet for my expenses')])
++
++    def test_columns_in_brackets(self):
++        self.assertEqual(self.tabs('I sell cakes. I want to write down orders (customer, cake, size, pickup date, price, deposit) and see how much I earned each month.'),
++                         [('Orders', ['Customer', 'Cake', 'Size', 'Pickup date', 'Price', 'Deposit'])])
++        self.assertEqual(self.tabs('A tracker for clients (name, phone, email) and invoices (date, client, amount)'), [('Clients', ['Name', 'Phone', 'Email']), ('Invoices', ['Date', 'Client', 'Amount'])])
++        self.assertEqual(self.tabs('Excel with columns: client, amount, status (open, late, paid)')[0][1][:3], ['Client', 'Amount', 'Status'])
++        self.assertNotIn('Rent', [name for name, _columns in self.tabs('A spreadsheet for my expenses (rent, food, fuel) with totals')])
 +
 +    def test_a_tab_with_its_own_name_still_works(self):
 +        self.assertEqual(self.tabs('Orders tab: date, customer, amount'), [('Orders', ['Date', 'Customer', 'Amount'])])

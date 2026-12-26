@@ -179,5 +179,11 @@ decided by that, because a yes is always asked for first; but the owner gets a q
 
 Seen on the way, too: the order desk (order_read.py) read eight usual orders wrongly. "Tab Orders with date, customer and tab Stock with item, quantity" became one tab with a
 column "Tab Orders with date"; "with sections:", "with 2 tabs:" or "only these tabs:" became the name of a page or a tab; "for my lessons with student, date, fee" became a column "Lessons with
-student". Repair with tests: Y2-HANDOFF-orders.patch. Of 355 sentences in the tests one is read differently with it, and that one was wrong before. Not repaired: "a planner with these
-pages: goals, notes, contacts" gives one page with three parts, not three pages.
+student". Repair with tests: Y2-HANDOFF-orders.patch. Of 355 sentences in the tests one is read differently with it, and that one was wrong before.
+
+A second look with twenty more everyday orders (same patch): columns in brackets, "orders (customer, cake, pickup date, price)", were replaced by our own; "with budget page, guest list page" and
+"these pages: goals, notes" gave one page instead of several; "50 pages", "no dates" and the title became columns or boxes; a paper log with a number of pages was not known as paper; "my
+expenses" had no topic. The test sentences read differently with the patch were looked at one by one. Still plain: a page called "Budget" has only lines until the client says more.
+
+Owner sentences: "don't approve 12", "approve cheyaku 12" and "don't pause" were answered with "Next: /approve 12" or "/pause", the opposite. Nothing was ever done without a tap or a command.
+Repair with tests: Y2-HANDOFF-donot.patch (after words): the answer says that nothing changes.
