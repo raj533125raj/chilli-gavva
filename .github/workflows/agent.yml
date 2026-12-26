@@ -259,8 +259,16 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         id: image_tools
         timeout-minutes: 8
+        # A stuck download cost whole runs (#1499, #1543, #1545, #2302). Only the full tests cannot do without these
+        # tools; the short guard tests can, and a build that needs pictures tries again in "Install free image tools".
+        env:
+          TEST_SUITE: ${{ steps.test_plan.outputs.suite || 'full' }}
         run: |
-          if ! python3 tools/ci_install.py --store "$RUNNER_TEMP/robot-tools"; then
+          if timeout 270s python3 tools/ci_install.py --store "$RUNNER_TEMP/robot-tools"; then
+            echo "Ready."
+          elif [ "$TEST_SUITE" != "full" ]; then
+            echo "The image tools could not be fetched. Only short tests are planned: this run goes on without them."
+          else
             echo "The image tools are not ready yet: fetching them once more."
             python3 -m pip install --quiet --disable-pip-version-check -r .agent-image-requirements.txt
             # Product/launch-pack tests need poppler (PDF page pictures) and the URW fonts, same as real builds.

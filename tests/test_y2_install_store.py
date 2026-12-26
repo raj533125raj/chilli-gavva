@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import types
 import unittest
@@ -113,6 +114,39 @@ class Store(unittest.TestCase):
         self.assertEqual(ci_install.wanted(self.temp / 'need.txt'), NEED)
         self.assertEqual(ci_install.wanted(self.temp / 'none.txt'), ci_install.DEFAULT_PACKAGE)
         self.assertEqual(ci_install.wanted(Path(ci_install.ROOT) / 'none', 'Pillow==1'), 'Pillow==1')
+
+
+class StuckMirror(unittest.TestCase):
+    """The script of the workflow step itself, with stand-ins for every program that would fetch something."""
+
+    def play(self, suite, store_works, mirror_works=True):
+        workflow = (Path(ci_install.ROOT) / '.github/workflows/agent.yml').read_text()
+        step = workflow.split('- name: Install test dependencies\n')[1].split('      - name:')[0]
+        script = '\n'.join(line[10:] for line in step.split('        run: |\n')[1].splitlines())
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder, 'log')
+            for name, body in (('timeout', 'shift; exec "$@"'), ('sudo', f'echo "$@" >> {log}; exit {int(not mirror_works)}'),
+                               ('python3', f'echo "$@" >> {log}; case "$1" in tools/ci_install.py) exit {int(not store_works)};; esac')):
+                path = Path(folder, name)
+                path.write_text('#!/bin/bash\n' + body + '\n')
+                path.chmod(0o755)
+            done = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], capture_output=True, text=True, cwd=folder,
+                                  env={'PATH': folder + ':/usr/bin:/bin', 'RUNNER_TEMP': folder, 'TEST_SUITE': suite})
+            return done.returncode, log.read_text().count('apt-get'), done.stdout
+
+    def test_a_ready_store_needs_nothing_else(self):
+        for suite in ('fast', 'full'):
+            self.assertEqual(self.play(suite, True)[:2], (0, 0))
+
+    def test_short_tests_go_on_without_the_tools(self):
+        for suite in ('fast', 'waiting', 'red'):
+            code, fetched, said = self.play(suite, False)
+            self.assertEqual((code, fetched), (0, 0))
+            self.assertIn('goes on without them', said)
+
+    def test_the_full_tests_never_go_on_without_them(self):
+        self.assertEqual(self.play('full', False)[:2], (0, 2))
+        self.assertNotEqual(self.play('full', False, mirror_works=False)[0], 0)
 
 
 if __name__ == '__main__':
