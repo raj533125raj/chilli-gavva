@@ -69,7 +69,7 @@ answers the owner on Telegram, builds approved products, looks after the shop an
 
 | Part | What it does | Files | Lines | Most used files |
 |---|---|---|---|---|
-| Tests and code check | Tries every change before it may run; keeps the last good code. | 32 | 6,601 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
+| Tests and code check | Tries every change before it may run; keeps the last good code. | 33 | 6,826 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
 | Memory | Keeps what the robot knows: the locked database, the private packs, one safe save per run. | 16 | 3,190 | `atomic_state.py` (9), `state_paths.py` (8), `scripts/db_crypt.py` (7), `state_store.py` (7) |
 | Never stops | Starts every run, watches time and failures, repairs or goes back to older code. | 31 | 11,624 | `guardrails.py` (179), `secret_guard.py` (56), `rest_window.py` (14), `cycle_safety.py` (10) |
 | AI team | Asks the free AI helpers, writes drafts, lets the council judge them, checks every claim. | 75 | 24,134 | `workforce.py` (40), `truth_check.py` (33), `marketing/__init__.py` (31), `llm_router.py` (24) |
@@ -80,7 +80,7 @@ answers the owner on Telegram, builds approved products, looks after the shop an
 | Hand tools | Programs a person starts: checks, rehearsals and one-time imports. | 25 | 3,880 | `tools/short_video.py` (6), `tools/depth_report.py` (2), `scripts/check_upload_packs.py` (0), `scripts/make_office_fixture.py` (0) |
 | Small helpers | Everything else. | 15 | 2,722 | `recipe_runner.py` (3), `button_timing.py` (2), `coder.py` (2), `earning_digest.py` (2) |
 
-Plus 939 test files with 152,207 lines. The number behind a file: how many files use it.
+Plus 943 test files with 153,238 lines. The number behind a file: how many files use it.
 
 ## Who uses whom
 
@@ -116,7 +116,7 @@ flowchart LR
 
 ## Every file
 
-<details><summary>Tests and code check: 32 files</summary>
+<details><summary>Tests and code check: 33 files</summary>
 
 | File | Lines | What it says about itself |
 |---|---|---|
@@ -133,6 +133,7 @@ flowchart LR
 | `tools/ci_test_plan.py` | 146 | What does this run do about its code? Decided from Git ancestry, the pass record and the answer of the test machines |
 | `tools/code_doubles.py` | 97 | Which code stands in the repository more than once? (Y2-F-2) |
 | `tools/code_map.py` | 178 | Draws docs/ROBOT-MAP.md from the code itself |
+| `tools/code_rules.py` | 188 | Seven simple rules that keep the code small and findable (Y2-G-1) |
 | `tools/code_run_profile.py` | 131 | Where the seconds of a robot run go |
 | `tools/csa2_rehearsal.py` | 210 | CC-BIG-6 CSA-2: a 7-day rehearsal of the real draft path on a live-shaped robot DB (offline) |
 | `tools/factory_rehearsal.py` | 158 | the live 1-2 Dec build stall, rebuilt and run through the REAL build step |
@@ -148,7 +149,7 @@ flowchart LR
 | `tools/test_diary.py` | 135 | The diary of the nightly tests (Y2-E-1) |
 | `tools/test_github.py` | 86 | What is different on GitHub's machine, copied for a test run on any other machine (Y2-E-3) |
 | `tools/test_lanes.py` | 254 | The right tests for each change |
-| `tools/test_mutants.py` | 323 | Do our tests notice a mistake? One small change at a time in a COPY of the code (Y2-D-1) |
+| `tools/test_mutants.py` | 360 | Do our tests notice a mistake? One small change at a time in a COPY of the code (Y2-D-1) |
 | `tools/test_net.py` | 73 | No test talks to the internet |
 | `tools/test_times.py` | 302 | Where the test time goes |
 | `tools/workflow_rehearsal.py` | 372 | Execute agent.yml shell steps offline in the single disposable parity checkout |
