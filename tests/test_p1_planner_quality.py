@@ -94,10 +94,13 @@ class PlannerQuality(unittest.TestCase):
                           "text (cloud CI installs poppler-utils; see docs/Q1-CLOUD-TESTS.md)")
         with tempfile.TemporaryDirectory() as out:
             flags = []
-            for pdf in sorted(self.folder.glob("digital_planner*.pdf")):
-                # portrait size needs docs/P1-HANDOFF-visual-qa-portrait.patch; until then compare within the file
-                kind = "" if "portrait" in pdf.name else "digital_planner"
-                flags += visual_qa.check_pdf(pdf, Path(out) / pdf.stem, kind)["flags"]
+            # The landscape files are looked at in tests/test_y2_tablet_planner_pages.py (each page once per test run).
+            pdfs = sorted(self.folder.glob("digital_planner*portrait*.pdf"))
+            self.assertEqual(len(pdfs), 2)
+            for pdf in pdfs:
+                report = visual_qa.check_pdf(pdf, Path(out) / pdf.stem, "digital_planner")
+                self.assertGreater(len(report["pages"]), 400)
+                flags += report["flags"]
             self.assertEqual(flags, [])
 
 

@@ -14,6 +14,11 @@ except ImportError:
 import guardrails
 import selltest_site as pages
 from tests.test_cxx_selltest import NOW, CHAT
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 class PageParser(HTMLParser):

@@ -1,6 +1,11 @@
 import unittest
 import mockups
 from tools import sell_rehearsal
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 class SellJourney(unittest.TestCase):

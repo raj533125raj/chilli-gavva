@@ -51,14 +51,21 @@ class VisualDetectionTests(unittest.TestCase):
     def test_report_must_not_be_inside_repository(self):
         with self.assertRaises(ValueError):qa.audit(qa.ROOT/'visual-report',[])
 
+# 2,700 pages, more than all other types together: tests/test_y2_tablet_planner_pages.py looks at its landscape files,
+# tests/test_p1_planner_quality.py at its portrait files.
+ALONE=('digital_planner',)
+
+
 @unittest.skipUnless(qa.available(),'Pillow and Poppler required')
 class AllFormatsVisualTests(unittest.TestCase):
     def test_every_page_and_preview_of_every_registered_format_has_zero_flags(self):
         import format_registry
         with tempfile.TemporaryDirectory() as temp:
-            rows=qa.audit(Path(temp)/'audit',build=test_cache.build_product)
-            self.assertEqual({r['format'] for r in rows},set(format_registry.list_registered_formats()))
-            self.assertEqual(len(rows),28)   # BIG-23 adds three real workbook formats, V1 the offline app; keep every visual rule.
+            from tools import sell_proof
+            kinds=[k for k in sell_proof.FORMAT_ORDER if k not in ALONE]
+            rows=qa.audit(Path(temp)/'audit',kinds,build=test_cache.build_product)
+            self.assertEqual({r['format'] for r in rows}|set(ALONE),set(format_registry.list_registered_formats()))
+            self.assertEqual(len(rows)+len(ALONE),28)   # BIG-23 adds three real workbook formats, V1 the offline app; keep every visual rule.
             self.assertGreater(sum(r['pdf_pages'] for r in rows),600)
             self.assertTrue(all(r['previews']>=3 for r in rows))
             self.assertEqual({r['format']:r['flags'] for r in rows if r['flags']},{})

@@ -4,6 +4,12 @@ from unittest.mock import patch
 import tests.test_x26_setup as x26_setup_tests
 from tests.only_own import only_own_tests
 import gumroad_autolist as auto
+import unittest
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 @only_own_tests

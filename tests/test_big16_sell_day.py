@@ -2,6 +2,11 @@
 import unittest
 import mockups
 from tools.sell_rehearsal import rehearse
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 @unittest.skipUnless(mockups.available(),'Pillow and Poppler required for actual buyer packs')

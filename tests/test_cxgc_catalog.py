@@ -12,6 +12,8 @@ from tests.test_cxcd_listing import ReadyPacksFixture
 
 
 class Catalog(ReadyPacksFixture):
+    WHOLE_SITE = True         # every page of the site is looked at here
+
     def test_home_niches_sitemap_meta_and_unlisting(self):
         site = self.products / 'public'
         tg_listed.set_listed(51, 'https://gumroad.com/l/budget-pack', self.db, self.ctx['now'])

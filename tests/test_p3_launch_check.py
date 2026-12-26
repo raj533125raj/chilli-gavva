@@ -17,6 +17,8 @@ NOW = dt.datetime(2026, 12, 16, 7, tzinfo=dt.timezone.utc)
 
 
 class LiveSite(ReadyPacksFixture):
+    WHOLE_SITE = True         # every page of the site is looked at here
+
     def setUp(self):
         super().setUp()
         import listed_site

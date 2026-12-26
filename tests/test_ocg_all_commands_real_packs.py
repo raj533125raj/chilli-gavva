@@ -1,6 +1,6 @@
-"""OCG-1: every Telegram command against one real pack of every sellable type.
+"""OCG-1: every Telegram command against one real pack of every product family.
 
-The test builds the twelve real product packs with the same code the robot uses
+The test builds ten real product packs with the same code the robot uses
 (``tools/sell_proof.spec_for`` + ``product_builder.build_product``), stages the
 upload pack + marketing files, then sends every declared command and Tenglish
 word through ``telegram_inbox.call_plugins`` with fake send callbacks.
@@ -35,7 +35,6 @@ import mockups
 import notify
 import product_builder as pb
 import secret_guard
-import sell_proof
 import store_kits
 import telegram_inbox as ti
 import truth_check
@@ -63,6 +62,7 @@ NEXT_RE = re.compile(
 
 # Commands whose handlers accept a pack number directly. Appending "1" only to
 # these keeps the matrix honest (for example "listed packs 1" is not a command).
+PACK_NUMBERS = (1, 2, 3, 5, 6, 9)     # sheets, Notion, documents, tablet PDF, pictures, app (tests/real_pack_cache.py)
 PACK_COMMANDS = {
     "files", "covers", "pins", "carousel", "reel", "blog", "landing", "launch",
     "kit", "seokit", "sell", "ready", "preflight", "upload", "asset",
@@ -128,7 +128,8 @@ class Recorder:
 
 def _approvals(db):
     conn = guardrails.connect(db)
-    for index, kind in enumerate(sell_proof.FORMAT_ORDER, 1):
+    import real_pack_cache
+    for index, kind in real_pack_cache.KINDS.items():
         conn.execute(
             "INSERT OR REPLACE INTO approvals "
             "(id, ts, kind, title, payload, status, review) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -140,7 +141,7 @@ def _approvals(db):
 
 
 def _build_real_packs(root: Path):
-    """The twelve real packs, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
+    """Ten real packs, one of each family, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import real_pack_cache
     products, marketing, _build_db, _cache_root = real_pack_cache.real_packs()
@@ -235,7 +236,7 @@ class AllCommandsRealPacksTests(unittest.TestCase):
             action = command.lstrip("/").lower()
             candidates = [command]
             if action in PACK_COMMANDS:
-                candidates.append(f"{command} 1")
+                candidates += [f"{command} {number}" for number in PACK_NUMBERS]
             for word in entry.get("words") or []:
                 word = str(word).strip()
                 if not word:

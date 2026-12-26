@@ -15,6 +15,10 @@ import product_pipeline as pipeline
 import tg_files
 
 
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
+
+
 class LiveRebuildTests(unittest.TestCase):
     def test_twelve_real_like_packs_daily_cap_listing_facts_and_files_flow(self):
         with tempfile.TemporaryDirectory() as tmp:

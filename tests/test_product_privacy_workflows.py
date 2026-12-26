@@ -9,6 +9,11 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 
 import site_builder  # noqa: E402
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.free_planners())     # the website is built here, its free PDFs are not the question
 
 
 class ProductPrivacyWorkflowTests(unittest.TestCase):

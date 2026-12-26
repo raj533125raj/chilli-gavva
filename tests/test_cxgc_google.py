@@ -9,6 +9,11 @@ import listed_site
 import site_builder
 import telegram_inbox as inbox
 import tg_google
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.free_planners())     # the website is built here, its free PDFs are not the question
 
 
 class SearchConsole(unittest.TestCase):

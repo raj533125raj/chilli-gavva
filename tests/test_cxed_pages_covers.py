@@ -8,6 +8,11 @@ import listed_site
 import tg_listed
 import tests.test_cxdc_site as cxdc_site_tests
 from tests.only_own import only_own_tests
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 @only_own_tests

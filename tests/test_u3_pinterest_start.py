@@ -15,6 +15,13 @@ import verification_paste as paste
 import tests.test_x26_site_probe as x26_site_probe_tests
 from tests.test_x26_site_probe import NOW
 from tests.only_own import only_own_tests
+import unittest
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.free_planners())     # the website is built here, its free PDFs are not the question
+
 
 CODE = '0123456789abcdef' * 2
 TAG = f'<meta name="p:domain_verify" content="{CODE}"/>'
