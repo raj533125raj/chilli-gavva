@@ -69,7 +69,7 @@ answers the owner on Telegram, builds approved products, looks after the shop an
 
 | Part | What it does | Files | Lines | Most used files |
 |---|---|---|---|---|
-| [Tests and code check](parts/tests-and-code-check.md) | Tries every change before it may run; keeps the last good code. | 34 | 7,040 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
+| [Tests and code check](parts/tests-and-code-check.md) | Tries every change before it may run; keeps the last good code. | 34 | 7,048 | `tools/last_green.py` (4), `tools/run_tests_chunked.py` (4), `tools/test_github.py` (4), `test_cache.py` (3) |
 | [Memory](parts/memory.md) | Keeps what the robot knows: the locked database, the private packs, one safe save per run. | 16 | 3,190 | `atomic_state.py` (9), `state_paths.py` (8), `scripts/db_crypt.py` (7), `state_store.py` (7) |
 | [Never stops](parts/never-stops.md) | Starts every run, watches time and failures, repairs or goes back to older code. | 31 | 11,624 | `guardrails.py` (179), `secret_guard.py` (56), `rest_window.py` (14), `cycle_safety.py` (10) |
 | [AI team](parts/ai-team.md) | Asks the free AI helpers, writes drafts, lets the council judge them, checks every claim. | 75 | 24,134 | `workforce.py` (40), `truth_check.py` (33), `marketing/__init__.py` (31), `llm_router.py` (24) |
@@ -80,7 +80,7 @@ answers the owner on Telegram, builds approved products, looks after the shop an
 | [Hand tools](parts/hand-tools.md) | Programs a person starts: checks, rehearsals and one-time imports. | 25 | 3,880 | `tools/short_video.py` (6), `tools/depth_report.py` (2), `scripts/check_upload_packs.py` (0), `scripts/make_office_fixture.py` (0) |
 | [Small helpers](parts/small-helpers.md) | Everything else. | 15 | 2,722 | `recipe_runner.py` (3), `button_timing.py` (2), `coder.py` (2), `earning_digest.py` (2) |
 
-Plus 955 test files with 153,596 lines. The number behind a file: how many files use it.
+Plus 955 test files with 153,605 lines. The number behind a file: how many files use it.
 
 ## Who uses whom
 
@@ -149,7 +149,7 @@ flowchart LR
 | `tools/test_diary.py` | 135 | The diary of the nightly tests (Y2-E-1) |
 | `tools/test_github.py` | 86 | What is different on GitHub's machine, copied for a test run on any other machine (Y2-E-3) |
 | `tools/test_lanes.py` | 254 | The right tests for each change |
-| `tools/test_mutants.py` | 360 | Do our tests notice a mistake? One small change at a time in a COPY of the code (Y2-D-1) |
+| `tools/test_mutants.py` | 368 | Do our tests notice a mistake? One small change at a time in a COPY of the code (Y2-D-1) |
 | `tools/test_net.py` | 110 | No test talks to the internet |
 | `tools/test_story.py` | 105 | The rehearsal of the workflow, told like a story a person can read (Y2 endless list) |
 | `tools/test_times.py` | 302 | Where the test time goes |

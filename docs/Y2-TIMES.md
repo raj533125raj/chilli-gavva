@@ -13,7 +13,11 @@ numbers as "at most", and compare them only with each other.
 | Test files | 889 | 919 |
 | Tests | 12812 | 12850 |
 
-**The goal of 75 minutes is not reached yet.** The next cuts are in the endless list (the next 60 slowest files).
+**The goal of 75 minutes is not reached.**
+
+Measured once more the same evening, after the first cuts of the endless list: **106 minutes**, 11 files over 60 s (of 939 files, 12,855 tests). The
+files nobody had touched took the same time as before (289 files, 5,263 and 5,274 s), so the two rounds can be compared. The table below is from the
+first round. `Y2-HANDOFF-depth.patch` takes about 4 more minutes away. What is left is mostly real work: whole robot days, real products, real pictures.
 
 ## The 26 heaviest files
 

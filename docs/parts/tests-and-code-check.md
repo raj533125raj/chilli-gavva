@@ -8,7 +8,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |
 |---|---|---|---|---|
-| 34 | 7,040 | 112 | 9 | 0 |
+| 34 | 7,048 | 112 | 9 | 0 |
 
 ## When it works in a run
 

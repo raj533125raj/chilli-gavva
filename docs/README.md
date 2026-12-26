@@ -203,6 +203,7 @@ Written and tested, not yet in the code. Apply `Y2-HANDOFF-drill.patch` first.
 - [Y2-HANDOFF-pages.patch](Y2-HANDOFF-pages.patch): Y2-F-1 for the lead (mockups.py belongs to no chat). New printable packs show in their pictures: own first pag
 - [Y2-HANDOFF-quiet.patch](Y2-HANDOFF-quiet.patch): patch for `chat_brain.py`
 - [Y2-HANDOFF-waiting.patch](Y2-HANDOFF-waiting.patch): patch for `product_pipeline.py`
+- [Y2-HANDOFF-widths.patch](Y2-HANDOFF-widths.patch): Y2 hand-over for the lead (pin_ready.py belongs to nobody): a line width that was measured once is remembered.
 - [V4-HANDOFF-secret-guard.patch](V4-HANDOFF-secret-guard.patch): patch for `secret_guard.py`
 
 ## Reports that the code still names
@@ -216,6 +217,7 @@ Finished; they stay here only because a program or a comment names them.
 - [COWORK-Q3-SUMMARY.md](COWORK-Q3-SUMMARY.md): COWORK-Q3 summary (17 Dec, branch robot-q3, base 5fbaaddf, nothing pushed)
 - [COWORK-V1-SUMMARY.md](COWORK-V1-SUMMARY.md): COWORK V1: year planners and offline apps
 - [COWORK-V6-SUMMARY.md](COWORK-V6-SUMMARY.md): COWORK-V6 in ten lines
+- [COWORK-Y2-SUMMARY.md](COWORK-Y2-SUMMARY.md): COWORK-Y2 in twelve lines
 - [P1-HANDOFF-draft-labels.patch](P1-HANDOFF-draft-labels.patch): patch for `draft_quality.py`
 - [P1-HANDOFF-draft-writer.patch](P1-HANDOFF-draft-writer.patch): patch for `draft_writer.py`
 - [P1-HANDOFF-newyear-bundle.patch](P1-HANDOFF-newyear-bundle.patch): patch for `gumroad_bundles.py`
@@ -249,4 +251,5 @@ Finished; they stay here only because a program or a comment names them.
 - [u2-gigs/](u2-gigs/): ready texts and pictures for the service offers
 - [v4-pictures/](v4-pictures/): pictures or examples that a page or program still uses
 - [v5-pictures/](v5-pictures/): pictures or examples that a page or program still uses
+- [y2-pictures/](y2-pictures/): pictures of the test and speed round
 - [old/](old/): everything that is finished
