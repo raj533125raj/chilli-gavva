@@ -471,11 +471,12 @@ def _pick_modules(tests_dir, suite, lane, repo_root, log_func):
 def _watched(run_env, temp_root, repo_root, recording):
     """The environment of every chunk: the internet is locked (tools/test_net.py); a recording run also writes down
     which files its tests open."""
-    from tools import test_lanes, test_net
+    from tools import test_github, test_lanes, test_net
     if recording:
         run_env = dict(run_env, V6_TOUCH_ROOT=repo_root)
         run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
-    return test_net.install(run_env, os.path.join(temp_root, "watch"), test_lanes.RECORDER if recording else "")
+    more = test_github.MACHINE + (test_lanes.RECORDER if recording else "")     # GitHub's machine only when ci_parity.py asks for it
+    return test_net.install(run_env, os.path.join(temp_root, "watch"), more)
 
 
 def _tell_net(temp_root, log_func):

@@ -96,12 +96,13 @@ def _row(part, result):
 
 def play(parts, work, repo, python, env, log=print):
     """Play these parts inside the prepared checkout. Tests and clocks share the lanes, rehearsals come after them, alone."""
-    from tools import ci_clock
+    from tools import ci_clock, test_github, test_net
     weight, rows = weigh(parts, measured()), []
     quick = sorted((part for part in parts if not part.startswith('rehearsal:')), key=lambda part: -weight[part])
     with tempfile.TemporaryDirectory(prefix='shares_', dir=env['TMPDIR']) as temp:
-        base = {key: value for key, value in env.items() if key != 'RUNNER_TEMP'}
+        base = {key: value for key, value in ci_parity.like_github(work, repo, env).items() if key != 'RUNNER_TEMP'}
         base['CHILLI_TEST_CACHE'] = os.path.join(temp, 'packs')
+        base = test_net.install(base, os.path.join(temp, 'watch'), test_github.MACHINE)
         def one(numbered):
             number, part = numbered
             kind, name = part.split(':', 1)
@@ -118,6 +119,10 @@ def play(parts, work, repo, python, env, log=print):
                 rows.append(_row(part, result))
                 if not rows[-1]['ok']:
                     log(f'RED {part}\n' + result['output'][-6000:])
+        for name, hosts in sorted(test_net.asked(os.path.join(temp, 'watch')).items()):
+            log(f"INTERNET {name} asked {', '.join(hosts)} (refused)")
+        if quick:
+            ci_parity.left_alone(work)
     if any(part.startswith('rehearsal:') for part in parts):
         ci_parity.check_packs(work, repo, python, env)
     for name, *_rest in ci_parity.REHEARSALS:       # their own order: each one leaves the checkout as the next one expects it

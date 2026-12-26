@@ -99,6 +99,21 @@ def clean_env(work, python):
         PYTHONNOUSERSITE='1', PYTHONUNBUFFERED='1', PYTHONHASHSEED='0', CHILLI_TEST_JOBS='4', LANG='en_US.UTF-8')
 
 
+def like_github(work, repo, env):
+    """The environment of the tests (not of the rehearsals): also the names, processors and disk of GitHub's machine."""
+    from tools import test_github
+    return dict(test_github.names(work, repo), **env)
+
+
+def left_alone(work):
+    """No test may write into the files that belong to the real run (GITHUB_OUTPUT, GITHUB_STEP_SUMMARY ...)."""
+    from tools import test_github
+    found = test_github.written(work)
+    if found:
+        print('GITHUB FILES: written by tests: ' + ', '.join(sorted(found)), flush=True)
+    return not found
+
+
 def fingerprint(path):
     import hashlib
     path = Path(path)
@@ -228,7 +243,7 @@ def main(argv=None):
         if args.modules:
             modules = list(dict.fromkeys(args.modules + ['tests.test_r22_markdown_currency', 'tests.test_secret_guard', 'tests.test_autofix_control_copy']))
             log = work / 'focused.log'
-            ok = run_checked([str(hosted), '-m', 'unittest', *modules], env, repo, log)
+            ok = run_checked([str(hosted), '-m', 'unittest', *modules], like_github(work, repo, env), repo, log)
             check_packs(work, repo, hosted, env)
             print('\n'.join(log.read_text().splitlines()[-18:]), flush=True)
             print('CI PARITY FOCUSED: ' + ('PASS' if ok else 'FAIL'), flush=True)
@@ -245,17 +260,18 @@ def main(argv=None):
         # Plant the runner state after the prepare step (which builds its own repo state on purpose).
         planted = github_like(work, repo, hosted, env) if args.github_like else {}
         ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json'),
-                          '--record', str(work/'test-map.json')], env, repo, work / 'full.log')
+                          '--record', str(work/'test-map.json')], like_github(work, repo, env), repo, work / 'full.log')
         print('\n'.join((work / 'full.log').read_text().splitlines()[-18:]), flush=True)
         modules = sensitive_modules(repo)
         for moment in CLOCKS:
             log = work / ('clock-' + moment[11:16].replace(':', '') + '.log')
-            passed = run_checked([str(hosted), 'tools/ci_clock.py', *modules], dict(env, CI_PARITY_NOW=moment), repo, log)
+            passed = run_checked([str(hosted), 'tools/ci_clock.py', *modules], dict(like_github(work, repo, env), CI_PARITY_NOW=moment), repo, log)
             print(f'UTC {moment[11:16]}: {len(modules)} clock-sensitive modules; ' +
                   '\n'.join(log.read_text().splitlines()[-5:]), flush=True)
             if not passed:
                 print('Details: ' + str(log), flush=True)
             ok = passed and ok
+        ok = left_alone(work) and ok
         if planted:
             # The unit-test stages are over: no test may have changed the runner state or the repo database.
             # (The rehearsals below act like real workflow steps and are allowed to write them.)

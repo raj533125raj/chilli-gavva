@@ -15,7 +15,8 @@ HOOK = (
 
 def write_hook(folder):
     Path(folder).mkdir(parents=True, exist_ok=True)
-    Path(folder, 'sitecustomize.py').write_text(HOOK)
+    from tools import test_github, test_net
+    Path(folder, 'sitecustomize.py').write_text(HOOK + test_net.LOCK + test_github.MACHINE)      # both sleep until their name is set
 
 
 def environment(folder, root, env):
