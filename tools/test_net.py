@@ -6,6 +6,7 @@ emptying the environment later does not open it. Its own computer stays allowed;
 always in the same way, and written down with the name of the test.
 """
 import os
+import re
 from pathlib import Path
 
 LOCK = r'''
@@ -79,6 +80,11 @@ class _Y2Quick:
         return spec
 _y2_sys.meta_path.insert(0, _Y2Quick())
 '''
+
+
+def without_keys(env):
+    """The same settings without any real key, token or chat number of this computer: a test brings its own made-up ones."""
+    return {name: value for name, value in env.items() if not re.search(r'(?i)(KEY(_\d+)?|TOKEN|SECRET|PASSWORD|CHAT_ID|ACCOUNT_ID)$', name)}
 
 
 def install(env, folder, more=''):

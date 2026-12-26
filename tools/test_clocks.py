@@ -177,7 +177,7 @@ def rounds(name, limit):
 
 # ---- outside -----------------------------------------------------------------------------------------------
 def measure(name, clock, limit, wait):
-    env = dict(os.environ, V6_CLOCK_LIBRARY=str(clock), V6_CLOCK_SHIFT='0', CHILLI_TEST='1',
+    env = dict(test_net.without_keys(os.environ), V6_CLOCK_LIBRARY=str(clock), V6_CLOCK_SHIFT='0', CHILLI_TEST='1',
                PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / 'tests'))))
     env['DYLD_INSERT_LIBRARIES' if sys.platform == 'darwin' else 'LD_PRELOAD'] = str(clock)
     with tempfile.TemporaryDirectory(prefix='clock_') as home:

@@ -127,7 +127,8 @@ class InboxTests(Base):
         msg = {"message_id": 5, "chat": {"id": SAMPLE_CHAT_ID}, "from": {"id": SAMPLE_CHAT_ID}, "voice": dict(VOICE)}
         msg.update(extra or {})
         update = {"update_id": 900, "message": msg}
-        env = {"GROQ_API_KEY": FAKE_KEY} if keys else {}
+        env = {name: "" for name in os.environ if name.endswith("_API_KEY")}      # a real key of this computer is not part of the question
+        env.update({"GROQ_API_KEY": FAKE_KEY} if keys else {})
         http = FakeHTTP(said, fail)
         with mock.patch.dict(os.environ, env), mock.patch.object(telegram_inbox, "_call", side_effect=fake_call), \
                 mock.patch("media_brain.download_telegram_file", side_effect=self.download), \

@@ -440,7 +440,10 @@ def write_map(target, chunks, place, repo_root):
 
 
 def _run_env(env, tests_dir, repo_root):
-    run_env = dict(os.environ if env is None else env)
+    if env is None:                          # a caller that gives its own settings knows what is in them
+        from tools import test_net
+        env = test_net.without_keys(os.environ)
+    run_env = dict(env)
     run_env.setdefault("CHILLI_TEST", "1")
     # GitHub's RUNNER_TEMP holds the real run state (robot-failure-state.json, failure.txt). Tests must never read
     # or write it; a test that needs a runner folder makes its own (found by ci_parity --github-like).

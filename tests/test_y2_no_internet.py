@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from tools import run_tests_chunked, test_net
@@ -73,6 +74,15 @@ class NoInternet(unittest.TestCase):
         run_tests_chunked._tell_net(str(self.home), said.append)
         self.assertEqual(len(said), 1)
         self.assertIn('INTERNET tests.a.B.test_c asked shop.example', said[0])
+
+
+class NoKeys(unittest.TestCase):
+    def test_a_test_run_never_gets_the_real_keys_of_this_computer(self):
+        from tools import run_tests_chunked, test_net
+        mine = {'GEMINI_API_KEY_2': 'x', 'TELEGRAM_BOT_TOKEN': 'x', 'telegram_chat_id': 'x', 'DB_KEY': 'x', 'HOME': 'h', 'KEYBOARD': 'k'}
+        self.assertEqual(test_net.without_keys(mine), {'HOME': 'h', 'KEYBOARD': 'k'})
+        with unittest.mock.patch.dict('os.environ', mine):
+            self.assertFalse(set(run_tests_chunked._run_env(None, None, '.')) & {'GEMINI_API_KEY_2', 'TELEGRAM_BOT_TOKEN', 'telegram_chat_id', 'DB_KEY'})
 
 
 if __name__ == '__main__':
