@@ -11,7 +11,7 @@
 9. **Lead, before the first push:** apply `Y2-HANDOFF-drill.patch`, otherwise one test is red and the machines say no. Then guard, menu, apply, waiting, pack, pages, doubles, quiet, depth, widths, in this order. They fit one after another on this branch.
 10. **Lead, after joining the six branches:** run `python tools/code_rules.py --accept` once, then look at the first run of "robot-tests" and of the robot itself.
 11. **Only a real GitHub run can show:** the true minutes from push to answer, the seconds of a robot run, whether enough machines are free at the same time, and the fourteen nights.
-12. **Not checked:** the real shop, the real Telegram bot, real keys, and the two other rehearsal kinds (time limit, Sunday) after the last changes.
+12. **Not checked:** the real shop, the real Telegram bot, real keys and a real run on GitHub. Checked at the end: 1,932 tests around every changed file, 0 red, and all four kinds of rehearsal (normal, time limit, Sunday, test machines) passed.
 
 Pages: [tests and times](Y2-TIMES.md), [chance](Y2-CLOCKS.md), [mistakes](Y2-MUTANTS.md), [GitHub only](Y2-GITHUB-ONLY.md), [slow parts of a run](Y2-SLOW-PARTS.md),
 [two runs at once](Y2-TWO-RUNS.md), [hidden faults](Y2-QUIET-FAULTS.md), [a run as a story](Y2-STORY.md), [imports](Y2-IMPORTS.md), [cut plan](Y2-CUT-PLAN.md), [map](ROBOT-MAP.md).
