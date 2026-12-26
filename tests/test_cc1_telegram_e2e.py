@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import guardrails
 import telegram_inbox
 import tg_sell
+from tests.same_steps import one_self_check
 
 REPO = Path(__file__).resolve().parent.parent
 OWNER = int("1234" "5678")
@@ -56,6 +57,7 @@ class Inbox(unittest.TestCase):
     """Temp folder, temp database, fake Telegram."""
 
     def setUp(self):
+        self.enterContext(one_self_check())
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
