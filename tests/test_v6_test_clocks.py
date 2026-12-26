@@ -38,7 +38,8 @@ class Clocks(unittest.TestCase):
             home = Path(folder)
             (home / 'tools').mkdir()
             (home / 'tests').mkdir()
-            shutil.copy(ROOT / 'tools' / 'test_clocks.py', home / 'tools')
+            for name in ('test_clocks.py', 'test_net.py'):
+                shutil.copy(ROOT / 'tools' / name, home / 'tools')
             (home / 'tests' / 'test_sample.py').write_text(SAMPLE)
             out = home / 'out.json'
             done = subprocess.run([sys.executable, 'tools/test_clocks.py', '--out', str(out), '--table', str(home / 'table.md')], cwd=home,
@@ -47,10 +48,10 @@ class Clocks(unittest.TestCase):
             self.assertEqual(done.returncode, 1, done.stderr)
             self.assertNotIn('left_out', row)
             found = {(test.split('.')[-1], label) for test, label, _why in row['differs']}
-            self.assertEqual({label for name, label in found if name == 'test_c_not_in_february'}, {'28 February', '29 February'})
+            self.assertEqual({label for name, label in found if name == 'test_c_not_in_february'}, {'28 February', '29 February', 'end of 29 February in India'})
             self.assertTrue(any(label.startswith('order') for name, label in found if name == 'test_b_needs_the_first'))
             self.assertFalse([name for name, _label in found if name in ('test_same_moment_everywhere', 'test_loaded_on_the_same_day')])
-            self.assertIn('28 February, 29 February', (home / 'table.md').read_text())
+            self.assertIn('28 February, 29 February, end of 29 February in India', (home / 'table.md').read_text())
 
 
 if __name__ == '__main__':
