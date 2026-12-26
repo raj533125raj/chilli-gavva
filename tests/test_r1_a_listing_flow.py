@@ -13,6 +13,7 @@ import ready_queue
 import sell_ready
 import selltest
 import store_kits
+import test_cache
 import tg_listed
 from gumroad_api import APIError
 from listing_builder import Listing, PROFILE
@@ -20,6 +21,10 @@ from listing_builder import Listing, PROFILE
 NOW = dt.datetime(2026, 12, 22, 7, tzinfo=dt.timezone.utc)
 NAMES = ['Budget Workbook', 'Pet Care Log', 'Invoice Register', 'Study Timetable', 'Chore Chart', 'Garden Journal',
          'Travel Checklist', 'Reading Diary']
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 class Shelf(unittest.TestCase):
