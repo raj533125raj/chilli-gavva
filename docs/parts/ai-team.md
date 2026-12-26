@@ -8,7 +8,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |
 |---|---|---|---|---|
-| 75 | 24,134 | 291 | 1 | 69 |
+| 75 | 24,134 | 292 | 1 | 69 |
 
 ## When it works in a run
 
@@ -27,7 +27,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 | `auto_approve.py` | 807 | 13 | 26 | Safe Auto-Decision Engine for chilli-gavva robot (BINNY-V3C) |
 | `niche_topics.py` | 223 | 13 | 15 | a growing topic pool per niche agent, with a "done topics" list (no repeats) |
 | `season.py` | 210 | 12 | 4 | COC-1 Season watcher |
-| `claim_check.py` | 270 | 11 | 11 | every claim in a buyer description must match a file fact (file_facts) or the store policy file |
+| `claim_check.py` | 270 | 11 | 12 | every claim in a buyer description must match a file fact (file_facts) or the store policy file |
 | `marketing/team.py` | 157 | 11 | 12 | the marketing team as cubes — registry, owner on/off switches, daily limits and the job book |
 | `draft_titles.py` | 139 | 10 | 7 | Specific buyer titles and non-medical planning copy for newly written drafts |
 

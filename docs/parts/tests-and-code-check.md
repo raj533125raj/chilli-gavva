@@ -8,7 +8,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |
 |---|---|---|---|---|
-| 33 | 6,926 | 104 | 9 | 0 |
+| 34 | 7,040 | 112 | 9 | 0 |
 
 ## When it works in a run
 
@@ -24,10 +24,10 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 | File | Lines | Used by | Test files | What it says about itself |
 |---|---|---|---|---|
 | `tools/last_green.py` | 208 | 4 | 10 | Run known-good code without rolling back today's private state or Git HEAD |
-| `tools/run_tests_chunked.py` | 733 | 4 | 9 | Run all tests in chunks with per-chunk timeout and summary |
+| `tools/run_tests_chunked.py` | 736 | 4 | 10 | Run all tests in chunks with per-chunk timeout and summary |
 | `tools/test_github.py` | 86 | 4 | 1 | What is different on GitHub's machine, copied for a test run on any other machine (Y2-E-3) |
-| `test_cache.py` | 300 | 3 | 69 | Finished test packs, built once and used often |
-| `tools/test_net.py` | 104 | 3 | 1 | No test talks to the internet |
+| `test_cache.py` | 300 | 3 | 75 | Finished test packs, built once and used often |
+| `tools/test_net.py` | 110 | 3 | 2 | No test talks to the internet |
 | `tools/ci_fast_suite.py` | 9 | 2 | 2 | Bounded routine-cycle unit/guard suite |
 | `tools/after_save_rehearsal.py` | 142 | 1 | 2 | Exercise real encrypted saves and subsequent tests in the sole disposable clone |
 | `tools/ci_clock.py` | 61 | 1 | 0 | Test-only process clock injection |

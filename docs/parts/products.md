@@ -8,7 +8,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |
 |---|---|---|---|---|
-| 146 | 49,235 | 281 | 33 | 12 |
+| 146 | 49,235 | 282 | 33 | 12 |
 
 ## When it works in a run
 
@@ -21,7 +21,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 | `product_builder.py` | 3,358 | 70 | 146 | Product Builder agent |
 | `mockups.py` | 744 | 48 | 65 | listing images made from the REAL product files (free tools only) |
 | `pdf_design.py` | 1,503 | 40 | 33 | printable planner pages in the owner-approved design (mockups of 2026-10-16) |
-| `design_review.py` | 513 | 27 | 11 | the owner sees new designs FIRST; nothing changes on Gumroad until Approve |
+| `design_review.py` | 513 | 27 | 12 | the owner sees new designs FIRST; nothing changes on Gumroad until Approve |
 | `india_kit.py` | 1,223 | 27 | 7 | the engine of the Indian workbooks |
 | `pdf_themes.py` | 1,005 | 26 | 5 | Premium PDF Planner Design System |
 | `india_books.py` | 608 | 25 | 6 | what is inside the Indian workbooks |

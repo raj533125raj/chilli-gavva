@@ -8,7 +8,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |
 |---|---|---|---|---|
-| 31 | 11,624 | 359 | 3 | 14 |
+| 31 | 11,624 | 360 | 3 | 14 |
 
 ## When it works in a run
 
@@ -28,7 +28,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | File | Lines | Used by | Test files | What it says about itself |
 |---|---|---|---|---|
-| `guardrails.py` | 408 | 179 | 286 | Safety layer |
+| `guardrails.py` | 408 | 179 | 287 | Safety layer |
 | `secret_guard.py` | 280 | 56 | 20 | stop secrets and private data from being saved to the repository |
 | `rest_window.py` | 89 | 14 | 3 | two short daily rest windows (12 minutes a day) |
 | `cycle_safety.py` | 102 | 10 | 7 | Small independent cycle record |

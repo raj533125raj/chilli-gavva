@@ -8,7 +8,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |
 |---|---|---|---|---|
-| 16 | 3,190 | 32 | 1 | 4 |
+| 16 | 3,190 | 33 | 1 | 4 |
 
 ## When it works in a run
 
@@ -29,7 +29,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 | `state_store.py` | 506 | 7 | 12 | Stream encrypted product snapshots to official GitHub Release assets |
 | `daily_receipts.py` | 138 | 4 | 2 | Reserve a daily send before contacting Telegram, independently of the state-save commit |
 | `scripts/product_parts.py` | 124 | 2 | 4 | keep the encrypted products archive under GitHub's 100 MB file limit |
-| `backup_check.py` | 111 | 1 | 2 | Reopen encrypted backups with the existing run key |
+| `backup_check.py` | 111 | 1 | 3 | Reopen encrypted backups with the existing run key |
 | `backup_restore_check.py` | 191 | 1 | 1 | Weekly backup restore check |
 | `db_maintenance.py` | 912 | 1 | 2 | Database health, safe cleanup, backups and schema migrations for the robot DB |
 | `maintenance.py` | 141 | 1 | 1 | Housekeeping so the database stays healthy and small |

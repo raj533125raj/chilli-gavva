@@ -8,7 +8,7 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 
 | Files | Lines | Test files that open them | Files that no test opens by name | Tables it keeps |
 |---|---|---|---|---|
-| 187 | 59,170 | 492 | 9 | 91 |
+| 187 | 59,170 | 497 | 9 | 91 |
 
 ## When it works in a run
 
@@ -23,9 +23,9 @@ Drawn from the code by `tools/code_map.py`. The whole robot: [ROBOT-MAP.md](../R
 | `sell_ready.py` | 1,081 | 45 | 48 | "Sellable Now" gate evaluation engine |
 | `selltest_site.py` | 370 | 42 | 16 | Private, immutable landing drafts |
 | `file_facts.py` | 777 | 33 | 26 | one "file facts" reader — what the buyer really downloads — and listing sections built only from it |
-| `gumroad_api.py` | 356 | 28 | 39 | Official Gumroad API transport |
+| `gumroad_api.py` | 356 | 28 | 40 | Official Gumroad API transport |
 | `pin_ready.py` | 758 | 28 | 20 | Pinterest Pins that are ready to post, for every SELLABLE pack |
-| `product_pipeline.py` | 827 | 24 | 54 | Durable approved-product delivery |
+| `product_pipeline.py` | 827 | 24 | 55 | Durable approved-product delivery |
 | `listing_truth.py` | 638 | 23 | 28 | CTD-1 / CTD-2 / CTF-1: true, unique titles and page text that matches the real files |
 | `post_planner.py` | 960 | 22 | 29 | 30-day post planner + 'What to post today' for the owner |
 | `gumroad_sales.py` | 247 | 19 | 24 | Incremental, paginated Gumroad sales with private ledger and durable owner notices |

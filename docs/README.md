@@ -154,6 +154,7 @@ How deep a pack is, which kinds exist, what buyers look for.
 
 For whoever repairs the robot.
 
+- [Y2-CLOCKS.md](Y2-CLOCKS.md): Tests that fail by chance: the big round
 - [Y2-CUT-PLAN.md](Y2-CUT-PLAN.md): Cut plan for the two biggest files (Y2-G-2)
 - [Y2-GITHUB-ONLY.md](Y2-GITHUB-ONLY.md): Failures that only GitHub's machine showed (Y2-E-3)
 - [Y2-IMPORTS.md](Y2-IMPORTS.md): Seconds before a program does anything
