@@ -4,6 +4,7 @@
     cover    : every test file up to --longest seconds is played once; written down: which lines of the important files it runs
     play     : each change is made in a copy, then the tests that run that very line are played, nearest and shortest first,
                until one goes red ("noticed"). None goes red: "not noticed"
+    again    : only the changes nobody noticed, against the new test files that are named (they are copied into the lanes)
     table    : docs table, file by file
 
 The important files get a harmless comment at their end before `cover`, so a test that only looks whether a file was
@@ -281,6 +282,38 @@ def round_(work, folders, covered, count, skip, budget, only=()):
     return result
 
 
+def again(work, folders, names):
+    """Play the changes nobody noticed once more, against the named new test files only."""
+    kept = work / 'mutants.json'
+    result = json.loads(kept.read_text())
+    for folder in folders:
+        for name in names:
+            shutil.copy(ROOT / 'tests' / (name + '.py'), folder / 'tests')
+    red = [name for name in names if play(folders[0], 'tests.' + name, 300, None, work / 'box-again')[0]]
+    if red:
+        raise SystemExit('red without any change: ' + ', '.join(red))
+
+    def one(key, copy):
+        row = result[key]
+        path = copy / (row['file'] + '.py')
+        source = path.read_text(encoding='utf-8')
+        start = int(key.split(':')[2])
+        change = next(c for c in changes(source) if (c[0], c[1], c[2], c[4]) == (row['line'], row['kind'], start, row['new']))
+        old = path.stat().st_mtime
+        try:
+            path.write_text(changed(source, change), encoding='utf-8')
+            os.utime(path, (old + 5, old + 5))
+            return next((name for name in names if play(copy, 'tests.' + name, 300, None, work / ('box-' + copy.name))[0]), None)
+        finally:
+            path.write_text(source, encoding='utf-8')
+            os.utime(path, (old + 10, old + 10))
+    for key, name in in_lanes([key for key, row in result.items() if not row['by']], folders, one):
+        if name:
+            result[key]['by'] = name
+        kept.write_text(json.dumps(result, indent=1))
+    return result
+
+
 def table(result):
     files = {}
     for row in result.values():
@@ -302,6 +335,7 @@ def main(argv=None):
     parser.add_argument('--longest', type=float, default=25, help='test files over this many seconds are left out')
     parser.add_argument('--budget', type=float, default=150, help='seconds of tests per change')
     parser.add_argument('--table', action='store_true')
+    parser.add_argument('--again', nargs='+', metavar='TEST_FILE')
     args = parser.parse_args(argv)
     work = args.work.resolve()
     if args.table:
@@ -312,6 +346,9 @@ def main(argv=None):
         for module in row['modules']:
             seconds[module.split('.')[1]] = float(row['seconds'])
     folders = copies(work, args.lanes)
+    if args.again:
+        print(table(again(work, folders, args.again)))
+        return 0
     covered = cover(work, folders, seconds, args.longest)
     print('test files that are green in the copy:', sum(row['code'] == 0 for row in covered.values()), 'of', len(covered), flush=True)
     result = round_(work, folders, covered, args.count, args.skip, args.budget)

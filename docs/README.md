@@ -1,6 +1,6 @@
 # All documents, one line each
 
-What the robot is and does stands in [ROBOT-MAP.md](ROBOT-MAP.md) (drawn from the code). Finished reports, old hand-over
+Newest rule first: what the robot is and does stands in [ROBOT-MAP.md](ROBOT-MAP.md) (drawn from the code). Finished reports, old hand-over
 patches and old pictures lie in [old/](old/): nobody needs them for daily work. Names with a letter and a number (`T2-`, `V4-`) come from the job that wrote them.
 
 ## Start here
@@ -155,6 +155,7 @@ How deep a pack is, which kinds exist, what buyers look for.
 For whoever repairs the robot.
 
 - [Y2-GITHUB-ONLY.md](Y2-GITHUB-ONLY.md): Failures that only GitHub's machine showed (Y2-E-3)
+- [Y2-MUTANTS.md](Y2-MUTANTS.md): Do our tests notice a mistake?
 - [Y2-SLOW-PARTS.md](Y2-SLOW-PARTS.md): Where the seconds of one robot run go (Y2-C-2, 26 December 2026)
 - [Y2-TIMES.md](Y2-TIMES.md): The heavy test files, before and after (Y2-B, 26 December 2026)
 - [Y2-TWO-RUNS.md](Y2-TWO-RUNS.md): Two runs that wait: is anything lost, does anything wait for the tests?
@@ -195,7 +196,7 @@ Written and tested, not yet in the code. Apply `Y2-HANDOFF-drill.patch` first.
 - [Y2-HANDOFF-pack.patch](Y2-HANDOFF-pack.patch): patch for `scripts/db_crypt.py`
 - [Y2-HANDOFF-pages.patch](Y2-HANDOFF-pages.patch): Y2-F-1 for the lead (mockups.py belongs to no chat). New printable packs show in their pictures: own first pag
 - [Y2-HANDOFF-waiting.patch](Y2-HANDOFF-waiting.patch): patch for `product_pipeline.py`
-- [V4-HANDOFF-secret-guard.patch](V4-HANDOFF-secret-guard.patch): videos (.mp4) count as pictures for the secret guard; written on 24 December, never applied
+- [V4-HANDOFF-secret-guard.patch](V4-HANDOFF-secret-guard.patch): patch for `secret_guard.py`
 
 ## Reports that the code still names
 
