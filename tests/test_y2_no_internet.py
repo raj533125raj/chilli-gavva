@@ -67,6 +67,21 @@ class NoInternet(unittest.TestCase):
         self.assertEqual(noted['V6_TOUCH_ROOT'], '/code')
         self.assertIn(test_lanes.RECORDER, (self.home / 'two/watch/sitecustomize.py').read_text())
 
+    def test_a_test_started_by_hand_is_locked_too_and_sees_no_key(self):
+        code = ("import os, socket, subprocess, sys, tests\n"
+                "ask = 'import socket; socket.create_connection((\"203.0.113.9\", 80), 5)'\n"
+                "try:\n    exec(ask)\nexcept OSError as error:\n    print(error.errno)\n"
+                "print(subprocess.run([sys.executable, '-c', ask], capture_output=True, text=True).stderr.strip().endswith('(tests stay on this computer)'))\n"
+                "print(os.environ.get('TELEGRAM_BOT_TOKEN'), os.path.dirname(os.environ['Y2_NET_FILE']))")
+        env = {'PATH': os.environ.get('PATH', ''), 'TELEGRAM_BOT_TOKEN': 'x'}
+        done = subprocess.run([sys.executable, '-c', code], cwd=Path(__file__).parents[1], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr[-600:])
+        number, child, rest = done.stdout.strip().split('\n')
+        self.assertEqual((number, child), ('101', 'True'))
+        token, folder = rest.split(' ', 1)
+        self.assertEqual(token, 'None')
+        self.assertFalse(Path(folder).exists())                                   # cleaned up at the end
+
     def test_the_runner_names_the_test(self):
         env = test_net.install({}, self.home / 'watch')
         Path(env['Y2_NET_FILE']).write_text('tests.a.B.test_c\tshop.example\ntests.a.B.test_c\tshop.example\n')
