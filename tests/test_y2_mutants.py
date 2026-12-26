@@ -55,8 +55,9 @@ class Changes(unittest.TestCase):
         self.assertIn('| **together** | **3** | **2** | **1** |', text)
 
     def test_the_important_files_are_there(self):
-        self.assertEqual(len(tool.FILES), len(set(tool.FILES)))
-        self.assertEqual([name for name in tool.FILES if not (tool.ROOT / (name + '.py')).is_file()], [])
+        both = list(tool.FILES) + list(tool.SECOND)
+        self.assertEqual(len(both), len(set(both)))
+        self.assertEqual([name for name in both if not (tool.ROOT / (name + '.py')).is_file()], [])
 
 
 if __name__ == '__main__':

@@ -34,6 +34,10 @@ FILES = ('guardrails secret_guard gumroad_api gumroad_autolist listing_truth lis
          'public_export public_store publisher pinterest_api public_channel state_store state_guard save_check sanitize_state '
          'backup_check atomic_state cycle_safety auto_approve stage_gate qa_checklist claim_check truth_check control_inbox '
          'webhook_inbox scripts/db_crypt').split()
+SECOND = ('gumroad_samples gumroad_retitle gumroad_bundles title_safety post_planner pin_ready pin_queue pin_factory promise_check buyer_check '
+          'product_council llm_router llm_provider_state run_failure doctor autofix_retry recipe_runner scheduler cloud_runner worker_daemon '
+          'message_diet notify owner_todo selltest selltest_listings selltest_site selltest_posts selltest_today sale_sources aftersale_drafts '
+          'cowork_channel listed_site upload_pack free_sample site_health injection_guard prompt_guard product_qa_deep tg_sell replacement_delivery').split()
 NOTE = '\n# (harmless line of tools/test_mutants.py)\n'
 
 TRACER = r'''
@@ -334,9 +338,13 @@ def main(argv=None):
     parser.add_argument('--skip', type=int, default=0)
     parser.add_argument('--longest', type=float, default=25, help='test files over this many seconds are left out')
     parser.add_argument('--budget', type=float, default=150, help='seconds of tests per change')
+    parser.add_argument('--second', action='store_true', help='the next 40 files instead of the first list')
     parser.add_argument('--table', action='store_true')
     parser.add_argument('--again', nargs='+', metavar='TEST_FILE')
     args = parser.parse_args(argv)
+    if args.second:
+        global FILES
+        FILES = SECOND
     work = args.work.resolve()
     if args.table:
         print(table(json.loads((work / 'mutants.json').read_text())))
