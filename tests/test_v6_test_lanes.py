@@ -132,7 +132,7 @@ class Night(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve() / 'repo'
         self.map = self.root.parent / 'map.json'
-        for name in ('tools/run_tests_chunked.py', 'tools/test_lanes.py', 'atomic_state.py'):
+        for name in ('tools/run_tests_chunked.py', 'tools/test_lanes.py', 'tools/test_net.py', 'atomic_state.py'):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
         for letter in 'ab':

@@ -468,15 +468,20 @@ def _pick_modules(tests_dir, suite, lane, repo_root, log_func):
     return modules
 
 
-def _watch_files(run_env, temp_root, repo_root):
-    """Every chunk writes down which files its tests open."""
-    from tools import test_lanes
-    run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
-    watch = os.path.join(temp_root, "watch")
-    os.makedirs(watch)
-    Path(watch, "sitecustomize.py").write_text(test_lanes.RECORDER)
-    run_env["PYTHONPATH"] = os.pathsep.join((watch, run_env["PYTHONPATH"]))
-    run_env["V6_TOUCH_ROOT"] = repo_root
+def _watched(run_env, temp_root, repo_root, recording):
+    """The environment of every chunk: the internet is locked (tools/test_net.py); a recording run also writes down
+    which files its tests open."""
+    from tools import test_lanes, test_net
+    if recording:
+        run_env = dict(run_env, V6_TOUCH_ROOT=repo_root)
+        run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
+    return test_net.install(run_env, os.path.join(temp_root, "watch"), test_lanes.RECORDER if recording else "")
+
+
+def _tell_net(temp_root, log_func):
+    from tools import test_net
+    for name, hosts in sorted(test_net.asked(os.path.join(temp_root, "watch")).items()):
+        log_func(f"INTERNET {name} asked {', '.join(hosts)} (refused; give this test a stand-in)")
 
 
 def _is_red(res):
@@ -588,8 +593,8 @@ def run_all_chunked(
     if temp_root:   # V6-B: finished test packs are made once per run and shared by all files (test_cache.py)
         run_env["CHILLI_TEST_CACHE"] = os.path.join(temp_root, "packs")
     recording = bool(record and temp_root and suite == "full" and not lane)
-    if recording:
-        _watch_files(run_env, temp_root, repo_root)
+    if temp_root:
+        run_env = _watched(run_env, temp_root, repo_root, recording)
     if jobs > 1:
         log_func(f"[run_tests_chunked] Running up to {jobs} chunks side by side.")
 
@@ -641,6 +646,7 @@ def run_all_chunked(
         write_map(record, chunks, lambda number: os.path.join(temp_root, f"touched_{number:02d}"), repo_root)
         log_func(f"[run_tests_chunked] Wrote the map of {len(modules)} test files.")
     if temp_root:
+        _tell_net(temp_root, log_func)
         shutil.rmtree(temp_root, ignore_errors=True)
 
     total_elapsed = time.time() - start_total
