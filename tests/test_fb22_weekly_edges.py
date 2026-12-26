@@ -480,14 +480,5 @@ class TestFb22WeeklyEdges(unittest.TestCase):
         self.assertIsNone(mon_start)
 
 
-class _Fb22ExpectedFailureSentinel(unittest.TestCase):
-    """Kept so the expectedFailure convention is visible in this file."""
-
-    @unittest.expectedFailure
-    def test_placeholder_expected_failure_stays_covered(self):
-        # One-line reason: boundary placeholder kept so expectedFailure rule is visible.
-        self.fail("placeholder expectedFailure, remove once real behavior is confirmed")
-
-
 if __name__ == "__main__":
     unittest.main()
