@@ -58,8 +58,7 @@ nadapisthundi."
 8. **Upload pack.** `launch_pack.py` / `upload_pack.py` assemble a private
    pack (files, listing, checklist) that `scripts/check_upload_packs.py` can
    verify; you upload it yourself, with no accounts and no automation.
-9. **Post plan.** `post_planner.py` writes a 30-day plan, `publish_schedule.py`
-   picks fair daily posting times, and `publisher.py` runs a safe
+9. **Post plan.** `post_planner.py` writes a 30-day plan, and `publisher.py` runs a safe
    owner-approved posting queue; approved text also flows to
    `content_export.py` and `site_builder.py` for the public site.
 10. **Honest records.** `record_earning.py` keeps only real, proof-backed

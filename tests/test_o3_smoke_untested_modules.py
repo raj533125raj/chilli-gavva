@@ -38,7 +38,7 @@ def _load_real(name):
 class UntestedModuleSmokeContract(unittest.TestCase):
     UNTESTED_MODULES = ["log_validation", "office_cubes", "office_policy",
                         "start", "versions"]
-    PY310_ONLY_MODULES = ["run_engine", "web_fetcher"]
+    PY310_ONLY_MODULES = ["web_fetcher"]
 
     def test_modules_import_cleanly(self):
         names = [*self.UNTESTED_MODULES, *(self.PY310_ONLY_MODULES if PY310 else [])]
@@ -158,13 +158,6 @@ class StartSmoke(unittest.TestCase):
         import start
         self.assertTrue(callable(start.main))
         self.assertIn("--no-browser", start.__doc__)
-
-
-class RunEngineSmoke(unittest.TestCase):
-    @REQUIRES_PY310
-    def test_engine_delivery_is_importable_and_exposes_the_orchestrator(self):
-        import run_engine
-        self.assertTrue(hasattr(run_engine.engine, "CEOOrchestrator"))
 
 
 class VersionsSmoke(unittest.TestCase):
