@@ -86,10 +86,14 @@ def copy_path(source, target):
             if child.is_file():
                 copy_path(child, target / child.relative_to(source))
     elif source.is_file():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        from atomic_state import write_bytes
-        write_bytes(target, source.read_bytes())
-        shutil.copymode(source, target)
+        content = source.read_bytes()
+        # The same bytes are there already (nearly every file, every run): nothing to write. A link is always replaced.
+        if target.is_symlink() or not target.is_file() or target.read_bytes() != content:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            from atomic_state import write_bytes
+            write_bytes(target, content)
+        if target.stat().st_mode != source.stat().st_mode:
+            shutil.copymode(source, target)
 
 
 def remove(path):
