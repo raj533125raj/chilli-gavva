@@ -47,8 +47,11 @@ class EveryFormat:
                     self.assertIsNone(archive.testzip())
                 pins = pin_ready.make_pins(pack, Path(temp)/'pins', store_link='https://example.com/pack')
                 self.assertTrue(pins['check']['ok'], pins)
-                carousel = carousel_maker.make_ready_carousel(pack, Path(temp)/'carousel')
-                self.assertTrue(carousel['check']['ok'], carousel)
+                carousel = pack.parents[1]/'marketing'/pack.name/'carousel'      # a SELLABLE pack already has its picture row
+                if row['status'] != 'SELLABLE':
+                    carousel = Path(temp)/'carousel'
+                    carousel_maker.make_ready_carousel(pack, carousel)
+                self.assertEqual(carousel_maker.check_ready_carousel(carousel), [])
 
     def test_formats(self):
         self.prove_formats(self.KINDS)
