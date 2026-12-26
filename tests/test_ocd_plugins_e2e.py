@@ -9,7 +9,6 @@ from __future__ import annotations
 import base64
 import contextlib
 import datetime
-import functools
 import glob
 import importlib
 import io
@@ -18,7 +17,6 @@ import os
 import re
 import shutil
 import sqlite3
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,6 +27,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from tests.same_steps import one_self_check
 import guardrails
 import notify
 import secret_guard
@@ -167,28 +166,9 @@ def _make_fixture(products, marketing):
     return pack
 
 
-_CHECKED = []
-
-
-def one_self_check(command, **more):
-    """/selfcheck plays every command in a program of its own (6 seconds; tests/test_cxea_selfcheck.py is about that). The first
-    one of a test file is real; the others ask the same question again and get its answer."""
-    output = Path(command[-1])
-    if _CHECKED:
-        output.write_bytes(_CHECKED[0])
-        return subprocess.CompletedProcess(command, 0, b"", b"")
-    done = subprocess.run(command, **more)
-    if done.returncode == 0 and output.is_file():
-        _CHECKED.append(output.read_bytes())
-    return done
-
-
 class PluginMixin:
     def setUp(self):
-        import telegram_selfcheck
-        check = mock.patch.object(telegram_selfcheck, "run", functools.partial(telegram_selfcheck.run, runner=one_self_check))
-        check.start()
-        self.addCleanup(check.stop)
+        self.enterContext(one_self_check())
         self.tmp = tempfile.TemporaryDirectory(prefix="ocd_plugins_")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)

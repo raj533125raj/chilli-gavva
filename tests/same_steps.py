@@ -1,9 +1,12 @@
 """Helpers that several test files need, once (Y2-F-2)."""
+import functools
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
+from pathlib import Path
 from unittest import mock
 
 try:
@@ -131,3 +134,25 @@ def _isolated_last_run_line(reply):
         env = {k: v for k, v in os.environ.items() if k != "RUNNER_TEMP"}
         with mock.patch.dict(os.environ, env, clear=True):
             return daily_report.last_run_line(reply, db_path=db, state_path=os.path.join(tmp, "missing.json"))
+
+
+_CHECKED = []
+
+
+def _checked_once(command, **more):
+    """/selfcheck plays every command in a program of its own (6 seconds; tests/test_cxea_selfcheck.py is about that). The first
+    one of a test file is real; the others ask the same question again and get its answer."""
+    output = Path(command[-1])
+    if _CHECKED:
+        output.write_bytes(_CHECKED[0])
+        return subprocess.CompletedProcess(command, 0, b"", b"")
+    done = subprocess.run(command, **more)
+    if done.returncode == 0 and output.is_file():
+        _CHECKED.append(output.read_bytes())
+    return done
+
+
+def one_self_check():
+    """Put this around the commands of a test: `self.enterContext(one_self_check())`."""
+    import telegram_selfcheck
+    return mock.patch.object(telegram_selfcheck, "run", functools.partial(telegram_selfcheck.run, runner=_checked_once))

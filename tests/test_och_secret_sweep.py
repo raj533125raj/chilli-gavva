@@ -43,7 +43,7 @@ import product_builder as pb
 import secret_guard
 import store_kits
 import telegram_inbox as ti
-from tests.same_steps import _approvals
+from tests.same_steps import _approvals, one_self_check
 
 FAKE_TOKEN = str(int("1234" "5678")) + ":fake_token_och_secret_sweep_0001"
 FAKE_CHAT_ID = str(int("1234" "5678"))
@@ -192,6 +192,7 @@ class SecretSweepTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def setUp(self):
+        self.enterContext(one_self_check())
         self.rec = Recorder()
         cfg = mock.patch.object(notify, "_cfg", return_value={})
         cfg.start()

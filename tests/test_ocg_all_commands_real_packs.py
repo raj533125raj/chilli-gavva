@@ -38,7 +38,7 @@ import secret_guard
 import store_kits
 import telegram_inbox as ti
 import truth_check
-from tests.same_steps import _approvals
+from tests.same_steps import _approvals, one_self_check
 
 OWNER = str(int("9876" "5432"))
 TOKEN = str(int("1234" "5678")) + ":fake_token_for_ocg_tests"
@@ -153,6 +153,7 @@ class AllCommandsRealPacksTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def setUp(self):
+        self.enterContext(one_self_check())
         self.rec = Recorder()
         env = mock.patch.dict(os.environ, {
             "TELEGRAM_CHAT_ID": OWNER,
