@@ -831,6 +831,15 @@ def _reply(token, chat_id, text, buttons=None, keyboard=None):
     return _send_out(token, chat_id, text, buttons, keyboard)
 
 
+def _send_or_keep(token, chat_id, text, buttons=None, keyboard=None, db_path=None):
+    """Send an answer; what Telegram does not take waits for the next run (phone_outbox)."""
+    sent = _send_out(token, chat_id, text, buttons, keyboard)
+    if sent is False:
+        import phone_outbox
+        phone_outbox.keep(text, buttons, db_path)
+    return sent
+
+
 def _send_out(token, chat_id, text, buttons=None, keyboard=None):
     if buttons:
         return _send_text_kw(token, chat_id, text, buttons)
@@ -892,8 +901,10 @@ def _open_answer(words, token, chat_id, db_path=None, asked=None):
     """The answer to the message before is complete; collect the next one."""
     import phone_edge
     phone_edge.end()
-    phone_edge.begin(words, lambda text, buttons, keyboard: _send_out(token, chat_id, text, buttons, keyboard), db_path)
+    phone_edge.begin(words, lambda text, buttons, keyboard: _send_or_keep(token, chat_id, text, buttons, keyboard, db_path), db_path)
     phone_edge.current().asked = asked
+    import phone_outbox
+    phone_outbox.begin(asked[0] if asked else 0, words, db_path)
 
 
 def _send_text_kw(token, chat_id, text, buttons=None, keyboard=None):
@@ -2548,6 +2559,8 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
     """Handle new commands and button presses; every answer leaves as one short card (phone_edge)."""
     import phone_edge
     back = _RETURN_CARD.set([])
+    if _worker_update is None:                    # the start of a run: what an earlier run could not finish comes first
+        _finish_earlier(token, owner_chat_id, db_path)
     try:
         return _process_updates(token, owner_chat_id, db_path, stats, worker_updates, _worker_update)
     finally:
@@ -2558,6 +2571,19 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
 
 
 _RETURN_CARD = contextvars.ContextVar("return_card", default=None)
+
+
+def _finish_earlier(token, owner_chat_id, db_path=None):
+    import phone_outbox
+    try:
+        phone_outbox.flush(lambda text, buttons: _send_out(token, owner_chat_id, text, buttons), db_path)
+        left = phone_outbox.broken(db_path)
+        if left and left[0] == "tell" and not _send_text_kw(token, owner_chat_id, left[1]):
+            phone_outbox.keep(left[1], None, db_path)
+        elif left and left[0] == "ask":
+            _process_updates(token, owner_chat_id, db_path, None, None, {"update_id": 0, "message": {"chat": {"id": owner_chat_id}, "text": left[1]}})
+    except Exception as exc:                      # the messages of now are more important than those of before
+        print(f"[telegram_inbox] earlier answers skipped: {type(exc).__name__}")
 
 
 def _he_is_here(db_path=None):
@@ -2666,6 +2692,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
         update_id = upd["update_id"]
         if next_offset is not None and update_id < next_offset:
             continue
+        phone_edge.end()          # the answer before is out; only then is the next message marked as read (a run may die here)
         if _worker_update is None:
             acknowledge_update(token, update_id)
             set_state("update_offset", update_id + 1, db_path)
@@ -2848,7 +2875,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             if sense and sense[0] == "do":            # it would change something: said back to him with a yes button
                 asked = phone_ask.confirm(sense[1], db_path)
                 if asked:
-                    _send_text_kw(token, owner_chat_id, _plugin_burst(asked[0], burst_note), asked[1])
+                    _send_or_keep(token, owner_chat_id, _plugin_burst(asked[0], burst_note), asked[1], db_path=db_path)
                     handled += 1
                     continue
             if sense:
@@ -2856,7 +2883,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
         import phone_ask
         phone_ask.forget_yes(db_path)                # a yes belongs to the question right before it
         if isinstance(meant, dict):                  # it would change something: he presses the command himself
-            _send_text_kw(token, owner_chat_id, _plugin_burst(meant["text"], burst_note))
+            _send_or_keep(token, owner_chat_id, _plugin_burst(meant["text"], burst_note), db_path=db_path)
             handled += 1
             continue
 

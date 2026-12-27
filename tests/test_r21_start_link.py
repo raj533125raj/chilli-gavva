@@ -73,7 +73,7 @@ class StartLinkTests(unittest.TestCase):
                 mock.patch.object(inbox, "send_text", side_effect=lambda *args, **kwargs:
                                   self.sent.append(args[2]) or True):
             inbox.process_updates("fake-token", self.owner, self.db)
-        self.assertEqual(self.sent, [inbox.HELP])
+        self.assertEqual(self.sent, [inbox._help_page()])          # red since V5 made the readable help page
 
 
 if __name__ == "__main__":

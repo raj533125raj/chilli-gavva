@@ -252,6 +252,11 @@ def end():
     except Exception as exc:                              # the memory is a comfort; the answer goes out without it
         print(f'phone memory skipped: {type(exc).__name__}', flush=True)
     sent = answer.close()
+    try:
+        import phone_outbox
+        phone_outbox.done(answer.db)
+    except Exception as exc:
+        print(f'phone outbox skipped: {type(exc).__name__}', flush=True)
     if answer.asked:                                      # (update id, when he wrote): the measured waiting time, gate O3
         try:
             import phone_times
