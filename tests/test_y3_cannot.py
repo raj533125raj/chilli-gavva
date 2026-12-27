@@ -32,5 +32,27 @@ class Cannot(unittest.TestCase):
             self.assertEqual(owner_lines_check.problems(said), [], said)
 
 
+class Numbers(unittest.TestCase):
+    def test_lakh_and_veyyi(self):
+        import phone_numbers
+        for number, said in ((999, ''), (1000, '1 veyyi'), (25_300, '25 velu 300'), (125_000, '1 lakh 25 velu'), (10_000_000, '1 koti'), (23_456_789, '2 kotlu 34 lakhs 56 velu 789')):
+            self.assertEqual(phone_numbers.words(number), said)
+
+    def test_only_private_texts_and_only_amounts(self):
+        import tempfile
+
+        import phone_edge
+        from owner_private import OwnerPrivateText
+        sent = []
+        with tempfile.TemporaryDirectory() as folder:
+            for text in (OwnerPrivateText('Total INR 125,000; 1200 views\nNext: /sales'), 'Pack 1200 pages\nNext: /listed'):
+                phone_edge.begin('/sales', lambda said, buttons, keyboard: sent.append(said) or True, folder + '/a.db')
+                phone_edge.current().text(text)
+                phone_edge.end()
+        self.assertIn('INR 125,000 (1 lakh 25 velu); 1200 views', sent[0])
+        self.assertIsInstance(sent[0], OwnerPrivateText)
+        self.assertEqual(sent[1], 'Pack 1200 pages\nNext: /listed')
+
+
 if __name__ == '__main__':
     unittest.main()

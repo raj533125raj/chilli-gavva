@@ -51,6 +51,10 @@ class Answer:
                 return True
             return self.send(fix_next(value, self), None, keyboard)
         import phone_easy
+        from owner_private import OwnerPrivateText
+        if isinstance(value, OwnerPrivateText):
+            import phone_numbers
+            value = phone_numbers.say(value)
         self.texts.append((phone_easy.say(value), keyboard))      # before the marks go: the spoken words are found by the whole line
         return True
 
