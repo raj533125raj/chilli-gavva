@@ -1,0 +1,124 @@
+# The exam: written after the reader was finished. The reader is NOT changed for these lines; the result is the honest number.
+/sales | ivala okka sale ayina vachinda
+/sales | manam enni ammam
+/sales | sales start ayyaya
+/sales | evaraina buy chesara
+/sales | inka zero sales ena
+/sales | ammakalu perigaya
+/sales | ee roju biznes ela undi
+/money | bank ki entha vachindi
+/money | dabbu sampadinchava
+/money | mottham income chupinchu
+/money | mana shop ni entha mandi chustunnaru
+/status | hello robot unnava akkada
+/status | nuvvu bagane pani chestunnava
+/status | current status enti
+/status | robot active ga unda
+/status | anni sakramanga nadustunnaya
+/status | running lo unda
+/doctor | ekkadaina problem vachinda
+/doctor | robot enduku fail avutundi
+/doctor | emaina error vaste cheppu
+/did | ivala nuvvu chesina panulu
+/did | ee roju work summary
+/did | today progress em undi
+/did | em em chesav ivala
+/week | ee vaaram report pampu
+/week | weekly report
+/week | vaaram lo em em ayyayi
+/today | ivala naa kosam pani unda
+/today | nenu mundu em cheyali
+/today | next naa step enti
+/today | naku oka pani cheppu
+/today | em cheyamantav ippudu
+/todo | naa decision kavalsinavi
+/todo | nenu ok cheppali ani emaina unda
+/list | drafts emaina ready aa
+/list | kotha drafts chupinchava
+/list | pending drafts pampu
+/list | drafts anni chupinchu
+/list | enni drafts pending lo unnayi
+/listed | store lo unna products pampu
+/listed | manam pettina products anni
+/listed | shop chupinchu
+/listed | gumroad link ivvu
+/listed | enni items unnayi store lo
+/ready | ready packs chupinchu
+/ready | enni packs tayaru ayyayi
+/ready | shop ki vellataniki em ready
+/autolist | roju products pedutunnava
+/autolist | listing enduku aagindi
+/autolist | ivala kothaga em pettav
+/autolist | robot listing on lo unda
+/orders | kotha orders unnaya
+/orders | client reply ivvala
+/orders | custom work emaina vachinda
+/setup | inka setup em undi
+/setup | connect cheyalsinavi enti
+/accounts | ye accounts open cheyali nenu
+/accounts | youtube account ela cheyali
+/site | website pani cheyatledu
+/site | mana website address enti
+/pinterest | pinterest lo post ayyaya
+/pinterest | pins enni pettav
+/channel | channel lo ivala em pettav
+/channel | telegram channel link
+/youtube | youtube videos ela unnayi
+/shorts | ivalti video pampu
+/shorts | videos ravatledu enduku
+/instagram | instagram lo em jarugutundi
+/system | robot complete avvadaniki entha time
+/system | system lo inka em migilindi
+/next | next em product chestunnav
+/ideas | product ideas pampu
+/trends | trends em unnayi
+/prices | products rates chupinchu
+/prices | enta ki ammali
+/reviews | rating emaina vachinda
+/samples | free samples enni ichav
+/refund | refund adigithe em cheyali
+/books | amazon books ela unnayi
+/golive | anni panulu on chey ela
+/partners | ivala evariki pampali message
+/team | marketing ela jarugutundi
+/logs | last run eppudu
+/pictures | products photos pampinchu
+/pics | kotha designs ready aa
+/fixes | shop lo emaina tappu unda
+/hidden | naa product shop lo kanipinchatledu
+/google | google lo vastunnama
+/traffic | visitors ni ela techukovali
+/files 204 | 204 files pampinchava
+/pack 204 | pack 204 details kavali
+/covers 204 | 204 covers chupinchu
+/view 209 | draft 209 motham pampu
+/why 206 | 206 inka enduku pettaledu
+/instant | replies late ga vastunnayi enduku
+/voice | voice tho adagocha
+/help | ela use cheyali
+/help | nuvvu em em chestav
+/settings | raatri notifications vaddu ela
+/reportpdf | weekly pdf pampu
+/shelves | vere shops lo mana products unnaya
+/away | 5 rojulu undanu nenu
+/approve! | 209 ok cheseyi
+/approve! | draft 210 approve chesey
+/approve! | anni drafts approve chey
+/reject! | 210 vaddu
+/reject! | 211 reject chesey
+/pause! | robot ni aapeyi
+/pause! | panulu anni aapu
+/resume! | robot malli modalupettu
+/unlist! | 201 ni shop nunchi teesi vey
+/relist! | 203 malli shop lo pettu
+/autolist! | listing aapeyi
+/undo! | undo cheseyi
+/prices! | price tagginchu
+/youtube! | youtube off cheseyi
+/shorts! | roju video pampaku
+/refund! | refund 14 rojulu cheyi
+- | good night
+- | emi ledu le
+- | ok thanks
+- | nenu bus lo unna
+- | ee paata bagundi

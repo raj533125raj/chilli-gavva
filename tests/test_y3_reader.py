@@ -14,8 +14,8 @@ CHAT = str(int('4242' '4242'))
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def sentences():
-    for line in (ROOT / 'tools' / 'phone_sentences.txt').read_text(encoding='utf-8').splitlines():
+def sentences(name='phone_sentences.txt'):
+    for line in (ROOT / 'tools' / name).read_text(encoding='utf-8').splitlines():
         if line and not line.startswith('#'):
             command, text = (part.strip() for part in line.split('|', 1))
             yield command, text
@@ -38,6 +38,16 @@ class Reader(unittest.TestCase):
                 wrong.append((command, text, found))
         self.assertLessEqual(len(wrong), 20, wrong)              # 95 of 100
         self.assertEqual(acts, [])                               # a question never becomes an action
+
+    def test_the_other_sets_and_no_question_becomes_an_action_there(self):
+        for name, least in (('phone_sentences_2.txt', .92), ('phone_sentences_3.txt', .80)):          # 3 is the exam the reader was not made for
+            rows, right = list(sentences(name)), 0
+            for command, text in rows:
+                found = phone_reader.read(text)
+                if command == '-' or not command.endswith('!'):
+                    self.assertNotEqual((found or ('ask',))[0], 'do', text)
+                right += found is None if command == '-' else bool(found) and found[1].split()[0] == command.rstrip('!').split()[0]
+            self.assertGreaterEqual(right / len(rows), least, name)
 
     def test_sound_and_spoken_numbers(self):
         for one, two in (('chstnda', 'chestunda'), ('dabulu', 'dabbulu'), ('robt', 'robot')):
