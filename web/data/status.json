@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27T17:49:59Z",
+ "generated_at": "2026-12-27T19:26:53Z",
  "llm": {
   "calls_today": 74,
   "cap": 500
@@ -738,6 +738,42 @@
    "ts": "2026-12-26T20:04:56.882159",
    "kind": "public_draft",
    "title": "Draft #287"
+  },
+  {
+   "id": 288,
+   "ts": "2026-12-27T19:26:48.165406",
+   "kind": "site_article",
+   "title": "Draft #288"
+  },
+  {
+   "id": 289,
+   "ts": "2026-12-27T19:26:48.170259",
+   "kind": "site_article",
+   "title": "Draft #289"
+  },
+  {
+   "id": 290,
+   "ts": "2026-12-27T19:26:48.175114",
+   "kind": "site_article",
+   "title": "Draft #290"
+  },
+  {
+   "id": 291,
+   "ts": "2026-12-27T19:26:53.190710",
+   "kind": "channel_post",
+   "title": "Draft #291"
+  },
+  {
+   "id": 292,
+   "ts": "2026-12-27T19:26:53.194899",
+   "kind": "channel_post",
+   "title": "Draft #292"
+  },
+  {
+   "id": 293,
+   "ts": "2026-12-27T19:26:53.198730",
+   "kind": "channel_post",
+   "title": "Draft #293"
   }
  ],
  "worker": {
@@ -768,10 +804,9 @@
   "days": 7,
   "jobs_done": {
    "site_seo": 10,
-   "pinterest": 1,
    "analytics": 7,
    "short_video": 6,
-   "email_followers": 4,
+   "email_followers": 5,
    "community_drafts": 3,
    "affiliate": 1
   },
@@ -888,42 +923,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-27T17:21:54Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.478; messages today 3",
+ "robot_health": "Save 2026-12-27T17:52:13Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 63.886; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-27T17:49:59Z"
+   "checked_at": "2026-12-27T19:26:53Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-27T17:49:59Z"
+   "checked_at": "2026-12-27T19:26:53Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-27T17:49:59Z"
+   "checked_at": "2026-12-27T19:26:53Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-27T17:49:59Z"
+   "checked_at": "2026-12-27T19:26:53Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-27T17:49:59Z"
+   "checked_at": "2026-12-27T19:26:53Z"
   }
  ],
  "minutes": {
@@ -1200,8 +1235,8 @@
   }
  ],
  "report": {
-  "drafts_made": 0,
-  "drafts_waiting": 89,
+  "drafts_made": 6,
+  "drafts_waiting": 95,
   "drafts_approved": 0,
   "products_built": 15,
   "errors": 0
@@ -2922,10 +2957,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-27T17:49:59Z",
-  "last_run_end": "2026-12-27T17:49:59Z",
+  "last_run_start": "2026-12-27T19:26:53Z",
+  "last_run_end": "2026-12-27T19:26:53Z",
   "runner": "github-actions",
-  "run_id": "52147037536"
+  "run_id": "52150704802"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2950,25 +2985,11 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-27",
-  "summary": "30 tasks completed; 3 approvals reviewed; 16 products built.",
-  "items_done": [
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Review completed"
-  ]
+  "date_ist": "2026-12-28",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
- "sunday_letter": {
-  "date_ist": "2026-12-27",
-  "summary": "70 tasks completed; 11 approvals reviewed; 18 products built."
- },
+ "sunday_letter": null,
  "cubes": [
   {
    "id": "executive",
