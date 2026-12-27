@@ -68,7 +68,7 @@ LINES = [
     (' - Delete asset', ' okati teeseyandi'),
     ('📦 Owner Assets emi levu.', '📦 Mee logo, photos inka levu.'),
     ('/assets pampandi; kavalsina Asset number enchukondi.', '/assets (number chudandi)'),
-    ('no data yet', 'inka teliyadu'),
+    ('no data yet', 'inka teliyadu'), ('Tap Yes to apply leda No to cancel.', 'Avunu ante Yes, vaddu ante No ani pampandi.'), ('apply cheyamantara?', 'ani pettala?'),
     ('Public posting kosam approved production access + OAuth token kavali; Trial Pins creator ki maatrame kanipinchavachu.',
      'Andariki kanipinchali ante Pinterest OK cheppali; appati varaku pins meeku matrame kanipistayi.'),
     ('Read-only test token posting ki saripodu.', 'Chadive thaalam tho post cheyaleru.'),

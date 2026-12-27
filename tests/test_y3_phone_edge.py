@@ -100,6 +100,14 @@ class Next(Base):
         self.assertEqual(self.fix('/unlist', 'Next: /unlist N'), 'Next: /listed')                            # never offers to take a product away
         self.assertEqual(self.fix('/google', 'Next: /google CODE'), 'Next: Google ichina code ni /google tarvata paste cheyandi.')
 
+    def test_a_switch_names_its_way_back(self):
+        answer = lambda words, text: phone_next.repair(text, phone_edge.Answer(words, None, self.db))  # noqa: E731
+        self.assertEqual(answer('/samples on', 'Plan ON\nNext: /samples off'), 'Plan ON\nNext: /samples off')
+        self.assertIn('Venakki marchali ante: /site auto off', answer('/site auto on', 'Site ON\nNext: /today'))
+        self.assertIn('Venakki marchali ante: /memes on', answer('/memes off', 'Memes OFF\nNext: /today'))
+        self.assertNotIn('Venakki', answer('/channel on', 'Channel connect avvaledu.\nNext: /setup'))
+        self.assertNotIn('Venakki', answer('/status', 'ok\nNext: /today'))
+
     def test_a_good_line_stays(self):
         for line in ('Next: /status — chudochu.', 'Next: repu /shoppage pampandi.', 'Next: ee step chesaka /setup', 'Next: /covers 7', 'Next: button nokkandi.'):
             self.assertEqual(self.fix('/setup' if 'setup' in line else '/x', line), line)

@@ -20,7 +20,7 @@ SAY = {'/orders': 'client raasthe aa message ni /order tarvata paste cheyandi.',
        '/memechannel': 'mee meme channel peru @ tho kalipi pampandi.'}
 GAP = re.compile(r'<[^<>\n]{2,30}>|\bN\b|@name\b|\bCODE\b')
 COMMAND = re.compile(r'(?<![\w/.:])/[a-z][a-z0-9_]*')
-AWAY = re.compile(r'(?<![\w/.:])(?:/unlist\b|/[a-z_]+ off\b)')
+AWAY = re.compile(r'(?<![\w/.:])(?:/unlist\b|/(?!away)[a-z_]+ off\b)')
 _WORDS = {}
 
 
@@ -60,9 +60,23 @@ def step(name, answer):
     return AFTER.get(name, '/today')
 
 
+def back(words):
+    """The command that takes a switch back: "/samples on" -> "/samples off"; '' when he switched nothing."""
+    match = re.fullmatch(r'(/[a-z_]+(?:@\w+)?(?: [a-z]+){0,2}) (on|off)', ' '.join(str(words or '').strip().lower().split()))
+    return f"{match.group(1).split('@')[0]} {'off' if match.group(2) == 'on' else 'on'}" if match else ''
+
+
 def repair(text, answer=None):
     value = str(text)
     lines = value.split('\n')
+    way = back(getattr(answer, 'words', ''))
+    if way and lines[-1].startswith('Next:') and way not in '\n'.join(lines[:-1]) and not re.search(r'(?:kaa|avva|cheya)ledu|ledu; mode|\bYes\b', value):
+        if way in lines[-1]:
+            return text                                   # the Next line already is the way back
+        lines.insert(len(lines) - 1, f'Venakki marchali ante: {way}')          # right after a switch he sees how to undo it
+        value = '\n'.join(lines)
+        from owner_private import OwnerPrivateText
+        text = OwnerPrivateText(value) if isinstance(text, OwnerPrivateText) else value
     at = next((n for n in range(len(lines) - 1, -1, -1) if lines[n].startswith('Next:')), None)
     if at is None:
         return text
