@@ -1,0 +1,108 @@
+diff --git a/site_launch_check.py b/site_launch_check.py
+index 81d74c8d..30aec6f4 100644
+--- a/site_launch_check.py
++++ b/site_launch_check.py
+@@ -21,7 +21,8 @@ from pathlib import Path
+ from urllib.parse import urljoin, urlsplit
+ 
+ STATE_KEY = 'site_launch_check'
+-MAX_PAGES = 80
++MAX_PAGES = 400         # the site has over 150 pages; a page above the limit is reported, never taken as fine
++SILENT_STOP = 5         # so many pages in a row without any answer: the site is down, the rest is not asked one by one
+ MAX_PRODUCT_LINKS = 60
+ PHONE = 375
+ REQUIRED = ('index.html', 'privacy/index.html', 'contact/index.html', 'faq/index.html', 'licence/index.html',
+@@ -82,11 +83,16 @@ def live_check(urls, fetch, sharing=None):
+     """(ok pages, [bad page urls with code], [broken product links]) for the given public page URLs."""
+     import site_health
+     ok, bad, products = [], [], []
+-    for url in list(urls)[:MAX_PAGES]:
++    urls, silent = list(urls), 0
++    for place, url in enumerate(urls):
++        if place >= MAX_PAGES or silent >= SILENT_STOP:
++            bad.append(f'{url} (not checked, and {len(urls) - place - 1} more)')
++            break
+         try:
+             code, body = fetch(url)
+         except (OSError, ValueError):
+             code, body = 0, ''
++        silent = 0 if code else silent + 1
+         if site_health.classify(code, body) != 'live':
+             bad.append(f'{url} ({code or "no answer"})')
+             continue
+diff --git a/template_pages.py b/template_pages.py
+index 49ce7b67..f5172cdf 100644
+--- a/template_pages.py
++++ b/template_pages.py
+@@ -15,7 +15,7 @@ MAIN, SHORT_TITLE = 'templates', 60
+ GROUPS = (('letters', 'Letters and forms'), ('lists', 'Checklists to print'), ('money', 'Money'), ('work', 'Work and shop'), ('school', 'School'), ('home', 'Home'), ('events', 'Events and clubs'))
+ # A pack for a special group of people is offered only on a page that is about them.
+ NARROW = set('pet musician gear textbook college saas maintenance wedding freelancer teacher nurse student couple'.split())
+-SEARCH = '''(function(){var q=document.getElementById("find"),n=document.getElementById("found"),c=[].slice.call(document.querySelectorAll(".shelf article")),s=[].slice.call(document.querySelectorAll(".shelf"));function go(){var w=q.value.toLowerCase().split(/\\s+/).filter(Boolean),k=0;c.forEach(function(a){var t=(a.textContent+" "+(a.getAttribute("data-w")||"")).toLowerCase(),ok=w.every(function(x){return t.indexOf(x)>-1});a.hidden=!ok;if(ok)k++});s.forEach(function(x){x.hidden=!x.querySelector("article:not([hidden])")});n.textContent=w.length?(k?k+(k==1?" thing fits":" things fit"):"Nothing fits. Try a shorter word, for example list or budget."):""}q.addEventListener("input",go);q.form.addEventListener("submit",function(e){e.preventDefault();go()})})();'''
++SEARCH = '''(function(){var q=document.getElementById("find"),n=document.getElementById("found"),c=[].slice.call(document.querySelectorAll(".shelf article")),s=[].slice.call(document.querySelectorAll(".shelf"));function go(){var w=q.value.toLowerCase().split(/\\s+/).filter(Boolean),k=0;c.forEach(function(a){var t=(a.textContent+" "+(a.getAttribute("data-w")||"")).toLowerCase(),ok=w.every(function(x){return t.indexOf(x)>-1});a.hidden=!ok;if(ok)k++});s.forEach(function(x){x.hidden=!x.querySelector("article:not([hidden])")});n.textContent=w.length?(k?k+(k==1?" thing fits":" things fit"):"Nothing fits. Try a shorter word, for example list or budget."):""}q.addEventListener("input",go)})();'''
+ 
+ 
+ def titled(name, *ends):
+@@ -220,8 +220,8 @@ def shelf(ctx, items, online):
+     letters = sum('blocks' not in i for i in items)
+     fresh = sorted((i for i in items if plan.is_new(online[MAIN + '/' + i['slug']], today)), key=lambda i: online[MAIN + '/' + i['slug']], reverse=True)[:4]
+     body = ('<p>Small, complete files for one job each. Every sheet comes with an empty tab and a filled example. No sign-up, free for personal use.</p>'
+-            '<form class="tool-box" role="search"><label for="find">What do you need?</label><input id="find" type="search" autocomplete="off" placeholder="for example: rent, guests, hours">'
+-            '<p id="found" aria-live="polite"></p></form>')
++            '<div class="tool-box" role="search"><label for="find">What do you need?</label><input id="find" type="search" autocomplete="off" placeholder="for example: rent, guests, hours">'
++            '<p id="found" aria-live="polite"></p></div>')
+     if fresh and len(fresh) < len(items):
+         body += '<section><h2>New this week</h2><ul>' + ''.join(f'<li><a href="{sx.e(base)}/{MAIN}/{i["slug"]}/">{sx.e(i["title"])}</a></li>' for i in fresh) + '</ul></section>'
+     for group, name in GROUPS:
+diff --git a/tests/test_y3_site_pages.py b/tests/test_y3_site_pages.py
+new file mode 100644
+index 00000000..b5d1fbd9
+--- /dev/null
++++ b/tests/test_y3_site_pages.py
+@@ -0,0 +1,46 @@
++"""The launch check looks at every page of the site, and says so when it could not."""
++import unittest
++from unittest.mock import patch
++
++import site_launch_check as lc
++
++BASE = 'https://example.github.io/shop/'
++PAGE = (200, '<html><title>Chilli Gavva</title></html>')
++
++
++class EveryPage(unittest.TestCase):
++    def setUp(self):
++        self.asked = []
++        quiet = patch('site_health.classify', side_effect=lambda code, body: 'live' if code == 200 else 'down')
++        quiet.start()
++        self.addCleanup(quiet.stop)
++
++    def check(self, urls, answer):
++        def fetch(url):
++            self.asked.append(url)
++            return answer(url)
++        return lc.live_check(urls, fetch)
++
++    def test_a_broken_page_far_down_the_list_is_found(self):
++        urls = [f'{BASE}{n}/' for n in range(157)]
++        ok, bad, _ = self.check(urls, lambda u: (404, '') if u == urls[150] else PAGE)
++        self.assertEqual(self.asked, urls)
++        self.assertEqual((len(ok), bad), (156, [urls[150] + ' (404)']))
++
++    def test_pages_above_the_limit_are_never_taken_as_fine(self):
++        with patch.object(lc, 'MAX_PAGES', 3):
++            ok, bad, _ = self.check([f'{BASE}{n}/' for n in range(5)], lambda u: PAGE)
++        self.assertEqual((len(ok), bad), (3, [f'{BASE}3/ (not checked, and 1 more)']))
++
++    def test_a_silent_site_is_not_asked_157_times(self):
++        ok, bad, _ = self.check([f'{BASE}{n}/' for n in range(157)], lambda u: (0, ''))
++        self.assertEqual((ok, len(self.asked), len(bad)), ([], lc.SILENT_STOP, lc.SILENT_STOP + 1))
++
++    def test_one_slow_page_does_not_stop_the_check(self):
++        urls = [f'{BASE}{n}/' for n in range(20)]
++        ok, bad, _ = self.check(urls, lambda u: (0, '') if u in urls[2:6] else PAGE)
++        self.assertEqual((len(self.asked), len(ok), len(bad)), (20, 16, 4))
++
++
++if __name__ == '__main__':
++    unittest.main()

@@ -1,0 +1,97 @@
+diff --git a/tests/test_cxgc_catalog.py b/tests/test_cxgc_catalog.py
+index 4021eb63..6a786c6d 100644
+--- a/tests/test_cxgc_catalog.py
++++ b/tests/test_cxgc_catalog.py
+@@ -32,13 +32,20 @@ class Catalog(ReadyPacksFixture):
+         self.assertIn(selltest_site.base_url(self.db) + '/listed-51/', urls)
+         self.assertFalse(any('-52/' in url for url in urls))   # pack 52 (T4: not the page 52-week-savings-chart)
+         self.assertIn('sitemap.xml', (site / 'robots.txt').read_text())
++        office = ('.xlsx', '.docx')
++        sold = {p.read_bytes() for p in self.products.rglob('*') if p.is_file() and p.suffix in office + ('.pdf', '.zip') and site not in p.parents}
++        self.assertTrue(sold)
+         for path in site.rglob('*'):
+             if path.is_file():
+-                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json', '.zip'))   # T4: free tools and printables
++                self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json', '.zip') + office)   # T4: free tools and printables
++                if path.suffix in office:      # the free templates and examples, never a file somebody pays for
++                    self.assertIn(path.relative_to(site).parts[0], ('templates', 'spreadsheet-help', 'india'))
++                if path.suffix in office + ('.pdf', '.zip'):
++                    self.assertNotIn(path.read_bytes(), sold, path.name)
+                 if path.suffix == '.zip':      # U3: only the free January kit, never a product
+                     self.assertEqual(path.parent.name, 'january-kit')
+                 self.assertNotIn(path.name, ('product.zip', 'agent_data.db', 'products.version'))
+-                if path.suffix not in ('.png', '.jpg', '.pdf', '.zip'):
++                if path.suffix not in ('.png', '.jpg', '.pdf', '.zip') + office:
+                     text = path.read_text()
+                     selltest_site.public_check(text)
+                     self.assertNotIn(str(self.products), text)
+diff --git a/tests/test_kma_repair.py b/tests/test_kma_repair.py
+index b88fe1b7..b47e6a90 100644
+--- a/tests/test_kma_repair.py
++++ b/tests/test_kma_repair.py
+@@ -3,10 +3,10 @@ import os
+ import shutil
+ import tempfile
+ import unittest
+-import zipfile
+ from unittest.mock import patch
+ 
+ import pdf_design
++import product_builder
+ import product_repair
+ import truth_check
+ 
+@@ -26,10 +26,12 @@ class TestKMARepair(unittest.TestCase):
+     def _sheet_pack(self, aid, folder, listing, readme=None):
+         root = os.path.join(self.out, folder)
+         os.makedirs(root, exist_ok=True)
+-        with zipfile.ZipFile(os.path.join(root, "pack.xlsx"), "w") as z:
+-            z.writestr("xl/workbook.xml",
+-                       '<workbook><sheets><sheet name="Budget"/><sheet name="Summary"/></sheets></workbook>')
+-            z.writestr("xl/worksheets/sheet1.xml", "<worksheet></worksheet>")
++        book = product_builder.Workbook()      # written like every pack: a hand-made ZIP was no workbook the picture maker could open
++        for name in ("Budget", "Summary"):
++            sheet = book.add_sheet(name)
++            for column, text in enumerate(("Date", "Item", "Notes")):
++                book.put(sheet, 1, column, text, product_builder.S_HEADER)
++        book.save(os.path.join(root, "pack.xlsx"))
+         with open(os.path.join(root, "listing.md"), "w", encoding="utf-8") as f:
+             f.write(listing)
+         with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as f:
+diff --git a/tests/test_q3_trust_pages.py b/tests/test_q3_trust_pages.py
+index 669d710f..58d27b51 100644
+--- a/tests/test_q3_trust_pages.py
++++ b/tests/test_q3_trust_pages.py
+@@ -100,6 +100,12 @@ class SiteBuild(unittest.TestCase):
+         self.assertFalse(sell_ready.check_money_text(re.sub(r'<[^>]+>', ' ', terms)))
+ 
+     def test_privacy_claim_holds_no_tracking_script_anywhere_on_the_site(self):
++        import answer_pages
++        import template_pages
++        sends = r'fetch|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|new Image|import|cookie|Storage'
++        known = [('', answer_pages.COPY), ('', template_pages.SEARCH)]      # the Copy button and the search box, letter for letter
++        for _, code in known:
++            self.assertNotRegex(code, sends)
+         for path in self.site.rglob('*.html'):
+             text = path.read_text(encoding='utf-8', errors='replace')
+             scripts = [(a, b) for a, b in re.findall(r'<script\b([^>]*)>(.*?)</script>', text, re.I | re.S)
+@@ -107,10 +113,17 @@ class SiteBuild(unittest.TestCase):
+             if path.relative_to(self.site).parts[0] == 'tools':   # T4: a tool counts inside the page and sends nothing
+                 for attributes, code in scripts:
+                     self.assertEqual(attributes, '', path.name)
+-                    self.assertNotRegex(code, r'fetch|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|new Image|import|cookie|Storage')
++                    self.assertNotRegex(code, sends)
+                 self.assertNotRegex(text, r'<form\b[^>]*\baction')
++            elif path.name == 'app.html' and path.relative_to(self.site).parts[0] == 'apps':   # an app keeps its entries on the device
++                self.assertRegex(text, r'Content-Security-Policy" content="[^"]*default-src \'none\'')      # the browser itself lets nothing out
++                self.assertNotRegex(text, r'connect-src|form-action (?!\'none\')')
++                for attributes, code in scripts:
++                    self.assertEqual(attributes, '', path.name)
++                    self.assertNotRegex(code, r'fetch\(|XMLHttp|sendBeacon|WebSocket|EventSource|https?:|cookie|window\.open|\bimport\(')
++                self.assertNotRegex(text, r'<form\b')
+             else:
+-                self.assertEqual(scripts, [], path.name)
++                self.assertEqual([s for s in scripts if s not in known], [], path.name)
+                 self.assertNotRegex(text, r'<form\b')
+             self.assertNotRegex(text, r'<iframe|<img[^>]+(?:width|height)="1"')
+ 
