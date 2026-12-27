@@ -42,8 +42,8 @@ class Commands(unittest.TestCase):
         self.call('/autolist off');self.call('pack 1 list chey');self.client.enable.assert_not_called()
         self.call('/autolist on');self.call('pack 1 list chey')
         self.client.enable.assert_called_once_with('pack-1')
-        text=self.call('/autolist status');self.assertIn('Robot list chesindi: 1',text)
-        self.assertIn('Next Pack: #3',text)
+        text=self.call('/autolist status');self.assertIn('Ee roju pettindi: 1',text)
+        self.assertIn('Line lo',text)          # Y3-A: which pack comes next is decided by the full check of the run, not while he waits
     def test_unlist_and_guarded_relist_same_product_no_new_create(self):
         self.call('pack 1 list chey');self.call('/unlist 1')
         self.assertEqual(auto.listed_today(self.db,NOW),1)
@@ -65,7 +65,7 @@ class Commands(unittest.TestCase):
         self.assertIsNotNone(owner_talk.action_hint('approve 1'))
         self.assertIsNotNone(owner_talk.action_hint('publish pack 1'))
         self.call('autolist off');self.assertTrue(auto.enabled(self.db))
-        self.assertIn('Autolist: ON',self.call('autolist'))
+        self.assertIn('Robot listing: ON',self.call('autolist'))
     def test_inbox_without_token_queues_for_the_secret_scoped_step(self):
         self.call('pack 1 list chey')
         with patch.object(auto,'configured_token',return_value=''):

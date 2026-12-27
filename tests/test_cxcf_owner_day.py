@@ -34,7 +34,8 @@ class OwnerDay(fixture.ReadyPacksFixture):
         messages=self.texts+[caption for _,caption in self.photos]
         self.assertTrue(messages,label)
         for text in messages:
-            self.assertLessEqual(len(text.splitlines()),15,(label,text))
+            if 'copy cheyandi' not in text:          # Y3-A: a text to paste is never cut
+                self.assertLessEqual(len(text.splitlines()),15,(label,text))
             self.assertTrue(text.splitlines()[-1].startswith('Next:'),(label,text))
             self.assertRegex(text,r'cheyandi|pampandi|chudandi|chudochu|nokkandi|chesanu|kavali')
             self.assertNotRegex(text,r'Draft:|Inside Agent|\(v4|rewritten|Daily P \(')

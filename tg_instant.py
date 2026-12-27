@@ -84,9 +84,9 @@ def text(f):
         missing.append("Webhook OFF: python3.11 tools/instant_setup_check.py --enable (operator)")
     ready = not missing and f.get("enabled") is True
     lines = [f"Instant answers: {'READY ✅' if ready else 'inka ready kaadu'}",
-             f"Cloudflare permission: {word[f['permission']]}; Worker latest: {yn(f.get('latest'))}",
-             f"Webhook: {'ON' if f.get('enabled') else 'OFF' if f.get('enabled') is False else 'teliyadu'}; "
-             f"Telegram/queue: {yn(f.get('telegram') and f.get('queue') if f.get('telegram') is not None else None)}"]
+             f"Cloudflare thaalam: {word[f['permission']]}; program kothadena: {yn(f.get('latest'))}",
+             f"Switch: {'ON' if f.get('enabled') else 'OFF' if f.get('enabled') is False else 'teliyadu'}; "
+             f"Telegram tho matalu: {yn(f.get('telegram') and f.get('queue') if f.get('telegram') is not None else None)}"]
     lines.append("Next: " + (missing[0] if missing else ("emi avasaram ledu." if ready else "/instant malli konchem sepu tarvata.")))
     return "\n".join(lines)
 

@@ -149,7 +149,8 @@ def owner_numbers(db_path=None, products_dir=None, now=None):
     import product_builder
     import tg_listed
     products = products_dir or product_builder.PRODUCTS_DIR
-    counts = product_counts.snapshot(db_path, products, now=now)
+    import phone_ready
+    counts = phone_ready.view(db_path, products, now=now)
     path = product_path(db_path, now)
     return {'ready_packs': counts['upload_ready'] if counts is not None else _count_ready_upload_packs(products),
             'listed': len(tg_listed.listed_ids(db_path)), 'drafts': path['drafts_waiting'],

@@ -590,7 +590,7 @@ class NonOwnerAndExistingCommandsTests(unittest.TestCase):
 
         self.assertEqual(handled, 1)
         self.assertEqual(len(self.sent), 1)
-        self.assertIn("Product Pipeline Status", self.sent[0][1])
+        self.assertIn("Ee roju products pani", self.sent[0][1])
 
     def test_existing_command_week_still_works(self):
         updates = [_upd(43, "/week")]
@@ -599,7 +599,7 @@ class NonOwnerAndExistingCommandsTests(unittest.TestCase):
 
         self.assertEqual(handled, 1)
         self.assertEqual(len(self.sent), 1)
-        self.assertIn("Ee Vaaram Summary", self.sent[0][1])
+        self.assertIn("Ee vaaram:", self.sent[0][1])
 
     def test_existing_command_doctor_still_works(self):
         updates = [_upd(44, "/doctor")]

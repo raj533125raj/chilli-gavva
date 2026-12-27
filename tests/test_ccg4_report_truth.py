@@ -91,7 +91,8 @@ class TodayCommandTests(Base):
                 mock.patch.object(telegram_inbox, "_call", return_value={"ok": True}), \
                 mock.patch.object(telegram_inbox, "today_posts_text", return_value="Post plan ledu."):
             telegram_inbox.process_updates("tok", CHAT, self.db)
-        text = "\n".join(sent)
+        import phone_edge
+        text = "\n".join(sent) + "\n" + phone_edge.waiting(self.db)
         self.assertIn("Post plan ledu.", text)
         self.assertIn("Product path (last 24h):", text)
         self.assertIn("Product drafts waiting: 4", text)

@@ -9,7 +9,6 @@ import json
 KEY = 'owner_watch'
 IDS = ('O1', 'O2', 'O3', 'O4')
 FRESH_HOURS = {'O1': 48, 'O2': 48, 'O3': 48, 'O4': 24 * 8}      # O4 is a long rehearsal: once a week is enough
-MEASURES = {}                                                   # id -> function(db_path, now) -> (shown value, True/False) or None
 
 
 def _utc(now=None):
@@ -40,6 +39,35 @@ def record(gate, value, ok, db_path=None, now=None):
     _save(saved, db_path)
 
 
+def answers(db_path=None, now=None):
+    """O1: the last daily self-check (telegram_selfcheck): every command and word, asked in his own and in an empty robot."""
+    import telegram_inbox as inbox
+    import telegram_selfcheck
+    report = json.loads(inbox.get_state(telegram_selfcheck.KEY, '{}', db_path) or '{}')
+    if not report.get('asked') or _utc(now) - _utc(dt.datetime.fromisoformat(report['at'])) > dt.timedelta(hours=FRESH_HOURS['O1']):
+        return None
+    return f"{report['right']}/{report['asked']}", report['right'] == report['asked']
+
+
+def messages(db_path=None, now=None):
+    """O2: the fullest of the last seven whole days, counted where every automatic message is written down before it leaves."""
+    import message_diet
+    import notification_hours
+    today = notification_hours.local_now(now).date()
+    days = [(today - dt.timedelta(days=n)).isoformat() for n in range(1, 8)]
+    with message_diet.connect(db_path) as conn:
+        first = conn.execute('SELECT MIN(day) FROM message_sends').fetchone()[0]
+        if not first or first > days[-1]:                       # the robot has not been writing for a whole week: no result
+            return None
+        counts = dict(conn.execute('SELECT day,COUNT(*) FROM message_sends WHERE day BETWEEN ? AND ? GROUP BY day', (days[-1], days[0])))
+    most = max(counts.values(), default=0)
+    return f'roju ekkuva ante {most}', most <= 6
+
+
+# id -> function(db_path, now) -> (shown value, True or False), or None when there is nothing to measure yet
+MEASURES = {'O1': answers, 'O2': messages}
+
+
 def _fresh(gate, row, now):
     try:
         age = _utc(now) - _utc(dt.datetime.fromisoformat(row['at']))
@@ -54,8 +82,20 @@ def gates(db_path=None, now=None):
             if isinstance(saved.get(gate), dict) and saved[gate].get('ok') in (True, False) and _fresh(gate, saved[gate], now)]
 
 
+def _helpers(db_path, now):
+    """Work of every run, so that his questions are answered from what is already known."""
+    import phone_later
+    import phone_ready
+    for name, job in (('phone_later', lambda: phone_later.run(db_path, now)), ('phone_ready', lambda: phone_ready.refresh(db_path))):
+        try:
+            job()
+        except Exception as exc:
+            print(f'owner_watch {name} skipped: {type(exc).__name__}', flush=True)
+
+
 def run(db_path=None, now=None):
     """Once a day (Indian day) every quick measurement; one that fails is tried again in the next run and hides no other."""
+    _helpers(db_path, now)
     import notification_hours
     today = notification_hours.local_now(now).date().isoformat()
     for gate, measure in MEASURES.items():

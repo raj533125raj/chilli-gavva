@@ -788,8 +788,12 @@ class EndToEndTests(TalkBase):
         self.assertIn("Families Monthly Budget And Bills Spreadsheet", "\n".join(texts))
 
     def test_robot_ela_undi(self):
+        import phone_edge
         _handled, texts = self.say("robot ela undi")
-        self.assertEqual([_no_clock(t) for t in texts], [_no_clock(telegram_inbox.status_text(self.db))])
+        self.assertEqual(len(texts), 1)
+        said = _no_clock(texts[0] + "\n" + phone_edge.waiting(self.db))         # Y3-A: a short card, the rest behind the button
+        for part in _no_clock(telegram_inbox.status_text(self.db)).replace(" · ", "\n").split("\n"):
+            self.assertIn(part.strip(), said)
 
     def test_ee_roju_sales_entha(self):
         _handled, texts = self.say("ee roju sales entha")

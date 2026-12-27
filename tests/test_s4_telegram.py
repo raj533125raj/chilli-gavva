@@ -369,7 +369,7 @@ class S4TelegramJobCTests(unittest.TestCase):
             ti.process_updates(token, owner, db_path=self.db)
 
         self.assertEqual(len(sent), 1)
-        self.assertIn("Ee Vaaram Summary (This Week)", sent[0])
+        self.assertIn("🗓️ Ee vaaram:", sent[0])
 
     def test_33_process_updates_tenglish_ee_vaaram(self):
         token = "123:TOKEN"
@@ -382,7 +382,7 @@ class S4TelegramJobCTests(unittest.TestCase):
             ti.process_updates(token, owner, db_path=self.db)
 
         self.assertEqual(len(sent), 1)
-        self.assertIn("Ee Vaaram Summary (This Week)", sent[0])
+        self.assertIn("🗓️ Ee vaaram:", sent[0])
 
     def test_34_process_updates_tenglish_eevaaram_single_word(self):
         token = "123:TOKEN"
@@ -395,7 +395,7 @@ class S4TelegramJobCTests(unittest.TestCase):
             ti.process_updates(token, owner, db_path=self.db)
 
         self.assertEqual(len(sent), 1)
-        self.assertIn("Ee Vaaram Summary (This Week)", sent[0])
+        self.assertIn("🗓️ Ee vaaram:", sent[0])
 
     def test_35_process_updates_this_week_phrase(self):
         token = "123:TOKEN"
@@ -408,7 +408,7 @@ class S4TelegramJobCTests(unittest.TestCase):
             ti.process_updates(token, owner, db_path=self.db)
 
         self.assertEqual(len(sent), 1)
-        self.assertIn("Ee Vaaram Summary (This Week)", sent[0])
+        self.assertIn("🗓️ Ee vaaram:", sent[0])
 
     def test_36_week_summary_output_length_and_no_money(self):
         res = ti.week_summary_text(db_path=self.db)

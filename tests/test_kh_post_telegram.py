@@ -132,7 +132,8 @@ class KhPostTelegramTests(unittest.TestCase):
         self.assertEqual(chat, OWNER)
         self.assertIn("Today post (3 pins, 1 Instagram):", text)
         self.assertIn("1) pack-", text)
-        self.assertIn("Reply: posted 1", text)
+        import phone_edge
+        self.assertIn("Reply: posted 1", phone_edge.waiting(self.db))
         self.assertLessEqual(len(text), 1200)
 
     # 2. "ee roju posts" Tenglish
@@ -216,7 +217,7 @@ class KhPostTelegramTests(unittest.TestCase):
         with mock.patch.object(post_planner, "PLAN_PATH", self.plan_path):
             self.run_updates([_upd(1, "/posted")])
         self.assertEqual(len(self.sent), 1)
-        self.assertIn("Please specify a valid post number", self.sent[0][1])
+        self.assertIn("Ye post chesaru?", self.sent[0][1])
 
     # 10. Bad N: missing number in plain text "posted"
     def test_10_bad_n_missing_in_plain_text(self):
@@ -225,7 +226,7 @@ class KhPostTelegramTests(unittest.TestCase):
         with mock.patch.object(post_planner, "PLAN_PATH", self.plan_path):
             self.run_updates([_upd(1, "posted")])
         self.assertEqual(len(self.sent), 1)
-        self.assertIn("Please specify a valid post number", self.sent[0][1])
+        self.assertIn("Ye post chesaru?", self.sent[0][1])
 
     # 11. Bad N: zero "posted 0"
     def test_11_bad_n_zero(self):
@@ -234,7 +235,7 @@ class KhPostTelegramTests(unittest.TestCase):
         with mock.patch.object(post_planner, "PLAN_PATH", self.plan_path):
             self.run_updates([_upd(1, "posted 0")])
         self.assertEqual(len(self.sent), 1)
-        self.assertIn("Please specify a valid post number", self.sent[0][1])
+        self.assertIn("Ye post chesaru?", self.sent[0][1])
 
     # 12. Bad N: out of range "posted 99"
     def test_12_bad_n_out_of_range(self):

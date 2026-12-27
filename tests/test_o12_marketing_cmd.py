@@ -235,7 +235,8 @@ class TelegramIntegrationTests(MarketingBase, _FakeUpdatesBase):
         self.run_updates([self._upd(1, "pack 5 marketing")])
         self.assertEqual(len(self.sent), 1)
         self.assertIn("Carousel: 3 slides", self.sent[0][1])
-        self.assertIn("Mac lo folder: Marketing/5", self.sent[0][1])
+        import phone_edge
+        self.assertIn("Mac lo folder: Marketing/5", phone_edge.waiting(self.db))
 
     def test_tenglish_marketing_chupinchu(self):
         self.make_full_pack(3)

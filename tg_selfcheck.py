@@ -11,6 +11,7 @@ def handle(text, ctx):
     import os
     if os.environ.get("CHILLI_SELFCHECK") == "1":
         return {"text":"Self-check ippudu nadusthondi.\nNext: /status"}
+    import phone_later
     import telegram_selfcheck as check
-    check.run(ctx.get('db_path'), ctx.get('now'), force=True)
-    return {'text':check.line(ctx.get('db_path'))+'\nNext: /status'}
+    phone_later.ask(['selfcheck'], ctx.get('db_path'))      # playing every command takes long: the robot run does it
+    return {'text':check.line(ctx.get('db_path'))+'\nKotha check robot next round lo chestundi.\nNext: /status'}

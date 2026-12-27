@@ -57,7 +57,7 @@ class Replay(unittest.TestCase):
                                                        "CHILLI_PRODUCTS_DIR": str(self.root / "products")}))
         self.packs = []
         self.enterContext(mock.patch.object(selltest, "candidates", side_effect=lambda *a, **k: self.packs))
-        self.enterContext(mock.patch("product_counts.snapshot", return_value={
+        self.enterContext(mock.patch("phone_ready.view", return_value={
             "built": 0, "upload_ready": len(READY), "packs": [(n, title(n), "", evaluation(n)) for n in READY]}))
         self.original = str(self.root / "robot.db")
         self.seed(self.original)

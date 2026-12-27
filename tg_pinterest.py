@@ -12,7 +12,7 @@ def guide():
     return ('Pinterest Business account create/convert cheyandi → developers.pinterest.com → My apps → app create cheyandi.\n'
             'Public posting kosam approved production access + OAuth token kavali; Trial Pins creator ki maatrame kanipinchavachu.\n'
             'OAuth scopes: boards:read, boards:write, pins:read, pins:write. Read-only test token posting ki saripodu.\n'
-            'GitHub repository → Settings → Secrets and variables → Actions → Secrets → New repository secret: PINTEREST_ACCESS_TOKEN.\n'
+            'GitHub repository → Settings → Secrets and variables → Actions → Secrets → New repository secret. Name box lo PINTEREST_ACCESS_TOKEN.\n'
             'Actions → Variables → New repository variable: PINTEREST_BOARD_ID; mee own board ID ivvandi.\n'
             'Probe OK + /autolist on unte robot niche Boards create chesi 11 checked Pins nunchi rojuki max 5 attempts chestundi.\n'
             'Verified Site page unte aa link, lekapothe listed Gumroad link vadutundi. /autolist off tho posting aaguthundi.\n'

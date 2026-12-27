@@ -62,6 +62,41 @@ class OwnerWatch(unittest.TestCase):
         owner_watch.mark_reported(self.db, NOW)
         self.assertEqual(owner_watch.evening_line(self.db, NOW), '')
 
+    def test_o1_counts_every_answer_and_one_wrong_answer_is_red(self):
+        import json
+        import telegram_inbox
+        import telegram_selfcheck
+        self.assertIsNone(owner_watch.answers(self.db, NOW))
+        for right, ok in ((601, True), (600, False)):
+            telegram_inbox.set_state(telegram_selfcheck.KEY, json.dumps({'asked': 601, 'right': right, 'at': NOW.isoformat()}), self.db)
+            self.assertEqual(owner_watch.answers(self.db, NOW), (f'{right}/601', ok))
+        self.assertIsNone(owner_watch.answers(self.db, NOW + dt.timedelta(days=3)))
+
+    def test_o2_needs_a_whole_week_and_takes_the_fullest_day(self):
+        import message_diet
+
+        def sends(day, count):
+            with message_diet.connect(self.db) as conn:
+                conn.executemany("INSERT INTO message_sends(day,hash,kind) VALUES(?,?,'urgent')", [(day, f'{day}-{n}') for n in range(count)])
+        sends('2026-12-27', 6)
+        self.assertIsNone(owner_watch.messages(self.db, NOW))              # one day is no week
+        sends('2026-12-21', 2)
+        self.assertEqual(owner_watch.messages(self.db, NOW), ('roju ekkuva ante 6', True))
+        sends('2026-12-28', 9)                                            # today is not over
+        self.assertEqual(owner_watch.messages(self.db, NOW)[1], True)
+        sends('2026-12-24', 7)
+        self.assertEqual(owner_watch.messages(self.db, NOW), ('roju ekkuva ante 7', False))
+
+
+class SelfCheckGuard(unittest.TestCase):
+    def test_reading_the_own_name_is_allowed_and_every_way_out_stays_shut(self):
+        import telegram_selfcheck
+        guard = telegram_selfcheck.audit_guard('/tmp/box')
+        guard('socket.gethostname', ())
+        for event in ('socket.connect', 'socket.getaddrinfo', 'socket.__new__', 'subprocess.Popen', 'os.system'):
+            with self.assertRaises(PermissionError):
+                guard(event, ())
+
 
 if __name__ == '__main__':
     unittest.main()

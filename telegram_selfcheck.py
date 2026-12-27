@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parent
 KEY = 'telegram_selfcheck'
@@ -39,10 +40,10 @@ def check_reply(messages, crashed=False):
     for message in messages:
         if len(str(message).splitlines()) > 15:
             return 'long_reply'
-        if 'Next:' not in str(message):
-            return 'missing_next'
         if INSIDE.search(str(message)):
             return 'inside_name'
+    if 'Next:' not in str(messages[-1]):          # texts to copy come before it, without a Next line
+        return 'missing_next'
     return ''
 
 
@@ -70,6 +71,8 @@ def backup(source, dest):
 def audit_guard(sandbox):
     sandbox=Path(sandbox).resolve()
     def audit(event, args):
+        if event == 'socket.gethostname':          # reads this computer's own name; nothing leaves the machine
+            return
         if event.startswith('socket.') or event in {'subprocess.Popen', 'os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'os.forkpty'}:
             raise PermissionError('Self-check external actions blocked')
         targets = []
@@ -134,6 +137,7 @@ def child(seed, output):
     # Capture real final replies; no Telegram or file upload can leave this process.
     messages = []
     inbox.send_text = lambda token, chat, text, *a, **k: messages.append(str(text)) or True
+    inbox._call = lambda *a, **k: {'ok': True}
     inbox.send_document = lambda token, chat, path, caption='', **k: messages.append(caption or 'File check ayyindi.\nNext: /files') or True
     inbox.send_photo = inbox.send_document
     inbox.send_media_group = inbox.send_document
@@ -142,9 +146,18 @@ def child(seed, output):
     previous = signal.signal(signal.SIGALRM, timeout)
     results = []
     try:
-        for index, text in enumerate(registry):
-            db = sandbox / ('case-' + str(index) + '.db')
-            backup(seed, db)
+        import phone_check
+        import phone_edge
+        import phone_words
+        empty = sandbox / 'empty.db'
+        guardrails.connect(str(empty)).close()
+        commands = [text for text in registry if text.startswith('/')]
+        facts, first = {seed: phone_check.truth(str(seed)), empty: phone_check.truth(str(empty))}, {}
+        # His own robot with every word, then an empty one with every command (the commands come first: a word is compared with its command).
+        plan = [(seed, n, text) for n, text in sorted(enumerate(registry), key=lambda row: not row[1].startswith('/'))] + [(empty, registry.index(t), t) for t in commands]
+        db = sandbox / 'case.db'
+        for source, index, text in plan:
+            backup(source, db)
             guardrails.DB_PATH = str(db)
             messages.clear()
             seen_handlers.clear()
@@ -155,26 +168,30 @@ def child(seed, output):
                     except sqlite3.OperationalError:
                         return 0
             before_crash = crash_id()
-            problem = ''
+            problem, wrong, began = '', [], time.perf_counter()
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 try:
-                    signal.setitimer(signal.ITIMER_REAL, 1.0)
-                    cmd, ids = inbox.parse_command(text)
-                    if cmd:
-                        reply = inbox.handle_command(cmd, ids, db_path=str(db))
-                        if reply:
-                            inbox.send_text('selfcheck', OWNER_CHAT, reply)
-                    else:
-                        handled, reply = inbox.call_plugins(text, 'selfcheck', OWNER_CHAT, db_path=str(db))
-                        if handled and isinstance(reply, dict) and reply.get('text'):
-                            inbox.send_text('selfcheck', OWNER_CHAT, reply['text'])
+                    signal.setitimer(signal.ITIMER_REAL, 10.0)
+                    inbox.process_updates('selfcheck', str(OWNER_CHAT), str(db), _worker_update={'update_id': index + 1, 'message': {
+                        'message_id': index + 1, 'chat': {'id': OWNER_CHAT}, 'text': text}})
                     problem = check_reply(messages, crash_id() > before_crash)
                 except (Exception, SystemExit):
                     problem = 'crash'
                 finally:
                     signal.setitimer(signal.ITIMER_REAL, 0)
-            results.append({'case': index, 'phrase': text, 'problem': problem, 'handlers':list(dict.fromkeys(seen_handlers)),
-                            'errors': [r['error_class'] for r in inbox.plugin_crashes(str(db))[:2]] if problem == 'crash' else []})
+                answer = {'messages': [('text', message, None) for message in messages], 'seconds': round(time.perf_counter() - began, 2),
+                          'crash': problem == 'crash' and 'crash' or '', 'part': seen_handlers[-1] if seen_handlers else ''}
+                wrong = phone_check.judge(answer, facts[source])
+                command = phone_words.table().get(text, '')
+                if source == seed and text.startswith('/'):
+                    first[text] = answer
+                elif command in first and text not in phone_words.OWN and not phone_check.same(answer, first[command], command):
+                    wrong.append('the word brings something else')
+            if source == seed or problem:
+                results.append({'case': index, 'phrase': text, 'problem': problem, 'handlers':list(dict.fromkeys(seen_handlers)), 'wrong': wrong,
+                                'errors': [r['error_class'] for r in inbox.plugin_crashes(str(db))[:2]] if problem == 'crash' else []})
+            else:
+                results.append({'case': index, 'phrase': text, 'problem': '', 'wrong': wrong, 'empty': True})
             # Never retain copied private rows after checking a command.
             for suffix in ('', '-wal', '-shm', '-journal'):
                 Path(str(db)+suffix).unlink(missing_ok=True)
@@ -215,7 +232,11 @@ def run(db_path=None, now=None, force=False, runner=subprocess.run):
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
             rows = [{'case': 0, 'phrase': '/selfcheck', 'problem': 'checker_failed', 'errors': [type(exc).__name__]}]
 
-    report = {'day': day, 'total': len(rows), 'ok': sum(not r['problem'] for r in rows),
+    unhappy = [r for r in rows if r.get('wrong') or r['problem']]
+    asked, rows = len(rows), [r for r in rows if not r.get('empty')]
+    report = {'day': day, 'total': len(rows), 'ok': sum(not r['problem'] for r in rows), 'at': now.isoformat(),
+              'asked': asked, 'right': asked - len(unhappy),        # gate O1: every single answer, also those of an empty robot
+              'wrong': [{'phrase': r['phrase'], 'wrong': (r.get('wrong') or [r['problem']])[:3]} for r in unhappy[:20]],
               'problems': [r for r in rows if r['problem']],
               'handlers_seen':sorted({name for r in rows for name in r.get('handlers',[])})}
     inbox.set_state(KEY, json.dumps(report), db_path)

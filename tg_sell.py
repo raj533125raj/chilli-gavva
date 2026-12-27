@@ -535,8 +535,8 @@ def _send_images(pack_id: int, images: List[Path], ctx: Dict[str, Any],
 def handle_list(ctx: Dict[str, Any]) -> Dict[str, Any]:
     import sell_ready
     base = products_dir(ctx)
-    import product_counts
-    counts = product_counts.snapshot(ctx.get('db_path'), base, ctx.get('marketing_dir'), now=ctx.get('now'))
+    import phone_ready
+    counts = phone_ready.view(ctx.get('db_path'), base, ctx.get('marketing_dir'), now=ctx.get('now'))
     evaluations = []
     if counts is not None:
         evaluations = [row[3] for row in counts['packs']]

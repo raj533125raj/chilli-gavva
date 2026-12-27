@@ -11,11 +11,11 @@ COMMANDS=[{'cmd':'/listnext','words':['listnext'],'category':'Sell',
 
 
 def next_pack(ctx):
+    import phone_ready
     import selltest
     import tg_listed
     listed=set(tg_listed.listed_ids(ctx.get('db_path')))
-    choices=selltest.candidates(ctx.get('db_path'),ctx.get('products_dir'),ctx.get('now'))
-    return next((pack for pack in choices if pack['id'] not in listed),None)
+    return phone_ready.next_pack(ctx.get('db_path'),selltest.products_root(ctx.get('products_dir')),ctx.get('now'),listed)
 
 
 @owner_reply

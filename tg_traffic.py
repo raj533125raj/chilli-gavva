@@ -15,4 +15,8 @@ def handle(text, ctx):
     if word not in ('/traffic', 'traffic', 'traffic status'):
         return None
     import traffic_switches
-    return {'text': traffic_switches.card_text(ctx.get('db_path'))}
+    lines = traffic_switches.card_text(ctx.get('db_path')).split('\n')
+    open_ones = any(line.startswith('❌') for line in lines)
+    last = lines[-1].removeprefix('Next:').strip()
+    count = last.split(';')[0].strip() + '.' if 'ON' in last else last
+    return {'text': '\n'.join([count] + lines[:-1] + ['Next: ' + ('/setup' if open_ones else '/traffic week')])}

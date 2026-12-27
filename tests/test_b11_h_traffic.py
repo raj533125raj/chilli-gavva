@@ -52,7 +52,7 @@ class Traffic(unittest.TestCase):
         self.assertIn("❌ Channel: Telegram lo public channel create cheyandi", text)
         self.assertIn("❌ Pinterest: GitHub → chilli-gavva → Settings → Secrets and variables → Actions", text)
         self.assertIn("❌ Search Console: Search Console → Add property", text)
-        self.assertTrue(lines[-1].startswith("Next: Traffic 0/4 ON; Website step"))
+        self.assertEqual((lines[0], lines[-1]), ("Traffic 0/4 ON.", "Next: /setup lo chudochu."))          # Y3-A: a step, not a report
 
     def test_site_on_but_pages_missing_shows_the_real_pages_step(self):
         site_seo.set_auto(True, self.db)

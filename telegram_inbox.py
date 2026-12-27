@@ -323,7 +323,8 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
     import message_diet
     if _AUTOMATIC_OUTPUT.get() and not message_diet.DELIVERING.get():
         return message_diet.dispatch(text, lambda value: send_text(token, chat_id, value, buttons, keyboard))
-    params = {"chat_id": chat_id, "text": text}
+    import phone_easy
+    params = {"chat_id": chat_id, "text": phone_easy.say(text)}
     if buttons:
         params["reply_markup"] = {"inline_keyboard": [[{"text": label, "callback_data": data} for label, data in row]
                                                       for row in buttons]}
@@ -490,6 +491,13 @@ def send_alert(token, chat_id, text, buttons=None, db_path=None, now=None):
 
 def draft_buttons(approval_id):
     return [[("✅ Approve", f"a:{approval_id}"), ("❌ Reject", f"r:{approval_id}"), ("\U0001f441 View", f"v:{approval_id}")]]
+
+
+def list_buttons(db_path=None):
+    """One row of buttons for every waiting Draft (up to 10) under ONE list, not one message for each."""
+    import auto_approve
+    return [[(f"✅ #{it['id']}", f"a:{it['id']}"), (f"❌ #{it['id']}", f"r:{it['id']}"), (f"👁 #{it['id']}", f"v:{it['id']}")]
+            for it in auto_approve.split_waiting(db_path)[0][:10]] or None
 
 
 def reason_buttons(approval_id):
@@ -815,6 +823,41 @@ def discover_plugins(repo_root=None):
     return plugins
 
 
+def _reply(token, chat_id, text, buttons=None, keyboard=None):
+    """An answer to the owner's own message: collected by phone_edge while one is open, sent at once otherwise."""
+    import phone_edge
+    if phone_edge.current() is not None:
+        return phone_edge.current().text(text, buttons, keyboard)
+    return _send_out(token, chat_id, text, buttons, keyboard)
+
+
+def _send_out(token, chat_id, text, buttons=None, keyboard=None):
+    if buttons:
+        return _send_text_kw(token, chat_id, text, buttons)
+    return _send_text_kw(token, chat_id, text, keyboard=keyboard)
+
+
+def _office_just_changed(db_path=None, minutes=30):
+    import sqlite3
+    try:
+        with guardrails.connect(db_path) as conn:
+            row = conn.execute("SELECT MAX(ts) FROM office_requests").fetchone()
+        then = datetime.datetime.fromisoformat(str(row[0]).replace("Z", "+00:00")) if row and row[0] else None
+    except (sqlite3.Error, ValueError):
+        return False
+    if then is None:
+        return False
+    then = then if then.tzinfo else then.replace(tzinfo=datetime.timezone.utc)
+    return datetime.datetime.now(datetime.timezone.utc) - then < datetime.timedelta(minutes=minutes)
+
+
+def _open_answer(words, token, chat_id, db_path=None):
+    """The answer to the message before is complete; collect the next one."""
+    import phone_edge
+    phone_edge.end()
+    phone_edge.begin(words, lambda text, buttons, keyboard: _send_out(token, chat_id, text, buttons, keyboard), db_path)
+
+
 def _send_text_kw(token, chat_id, text, buttons=None, keyboard=None):
     """Helper that passes keyboard only if non-None, avoiding unexpected kwarg in mocked send_text."""
     if keyboard is not None:
@@ -854,7 +897,7 @@ def build_plugin_ctx(token, chat_id, db_path=None, now=None, message=None):
         now_utc = datetime.datetime.fromtimestamp(now, tz=datetime.timezone.utc)
 
     def _ctx_send_text(text, keyboard=None):
-        return _send_text_kw(token, chat_id, text, keyboard=keyboard)
+        return _reply(token, chat_id, text, keyboard=keyboard)
 
     def _ctx_download_file(file_id, dest_path, max_bytes=2 * 1024 * 1024):
         return download_telegram_file_to_path(token, file_id, dest_path, max_bytes=max_bytes)
@@ -896,6 +939,7 @@ def _plugin_burst(text, note):
 
 def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, message=None):
     """Run loaded plugins on text in sorted order. Returns (handled: bool, reply_dict or None)."""
+    import phone_edge
     full_registry = plugins is None
     if plugins is None:
         plugins = discover_plugins()
@@ -922,6 +966,7 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
     crash_note = crash_side_note = None
     for plugin in plugins:
         try:
+            phone_edge.by(getattr(plugin, '__name__', ''))
             res = plugin.handle(text, ctx)
         except (Exception, SystemExit) as exc:
             # One broken plugin must never stop the others or the inbox. The owner hears one short line,
@@ -1402,7 +1447,7 @@ def status_text(db_path=None):
     try:
         rep = public_export.get_public_report(db_path)
         d_made = rep.get("drafts_made", 0)
-        d_waiting = rep.get("drafts_waiting", 0)
+        d_waiting = len(__import__("auto_approve").split_waiting(db_path)[0])      # the same Drafts as in /list
         d_approved = rep.get("drafts_approved", 0)
         built_today = rep.get("products_built", 0)
     except Exception:
@@ -2078,6 +2123,11 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
             send_text(token, owner_chat_id, result['text'], keyboard=result.get('keyboard'))
             return result['text']
         return None
+    if data == 'p:more':                      # phone_edge.PRESS: the rest of a long answer
+        import phone_edge
+        text, buttons = phone_edge.more(db_path) or ('Migilindi emi ledu; motham chupinchanu.\nNext: /today', None)
+        send_text(token, owner_chat_id, text, buttons)
+        return text
     if data == 'cb:diet:more':
         handled, result = call_plugins('/more',token,owner_chat_id,db_path=db_path)
         if isinstance(result,dict) and result.get('text'):
@@ -2399,7 +2449,7 @@ def _send_owner_media(token, chat_id, text, buttons=None):
     pages = owner_reply_pages('Media vachindi; ee details chudandi.\n'+text,
                               '/today pampandi; ee roju pani chudandi.')
     for i,page in enumerate(pages):
-        send_text(token,chat_id,page,buttons if i==len(pages)-1 else None)
+        _reply(token,chat_id,page,buttons if i==len(pages)-1 else None)
 
 
 def claim_owner_edit(message, db_path=None):
@@ -2423,11 +2473,21 @@ def claim_owner_edit(message, db_path=None):
 
 
 def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updates=None, _worker_update=None):
+    """Handle new commands and button presses; every answer leaves as one short card (phone_edge)."""
+    import phone_edge
+    try:
+        return _process_updates(token, owner_chat_id, db_path, stats, worker_updates, _worker_update)
+    finally:
+        phone_edge.end()
+
+
+def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updates=None, _worker_update=None):
     """Handle new commands and button presses from the owner chat. Returns number handled.
 
     stats (optional dict from new_stats()) is filled with counts only: never ids, tokens or text.
     """
     import auto_approve
+    import phone_edge
     if worker_updates is not None:
         import webhook_inbox
         stats = stats if stats is not None else new_stats()
@@ -2460,6 +2520,9 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
 
     # Pre-count occurrences of each message key for owner messages in this batch
     def _message_key(m_text):
+        import phone_words
+        meant = phone_words.route(m_text)
+        m_text = meant if isinstance(meant, str) else m_text
         app_id = parse_start_payload(m_text)
         if app_id is not None:
             return ("start_payload", app_id)
@@ -2517,7 +2580,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             import channel_connect
             note = channel_connect.receive(upd, owner_chat_id, db_path)
             if note:
-                send_text(token, owner_chat_id, note)
+                _reply(token, owner_chat_id, note)
                 handled += 1
             continue
         cb = upd.get("callback_query")
@@ -2549,12 +2612,14 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             data = cb.get("data") if isinstance(cb.get("data"), str) else ""
             receipt_context = _BUTTON_RECEIPT.set((update_id, db_path, cb.get("id"), data == "t:ping"))
             try:
+                _open_answer(data, token, owner_chat_id, db_path)
                 reply = handle_callback(token, owner_chat_id, data, db_path, message_id=msg_id)
+                phone_edge.end()
             except Exception as exc:
                 # The update is already confirmed on Telegram: a crash here used to stop the whole inbox and
                 # the press was lost without a word. Now the owner hears it and the other updates still run.
                 print(f"Button handling failed: {type(exc).__name__}", file=sys.stderr)
-                send_text(token, owner_chat_id, button_failed_text(data))
+                _reply(token, owner_chat_id, button_failed_text(data))
                 handled += 1
                 continue
             finally:
@@ -2563,7 +2628,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 handled += 1
             else:
                 stats["skipped"]["unknown button"] += 1
-                if send_text(token, owner_chat_id, UNKNOWN_BUTTON_TEXT):
+                if _reply(token, owner_chat_id, UNKNOWN_BUTTON_TEXT):
                     promise_check.button_answered(update_id, db_path)
             continue
         msg = upd.get("edited_message") or upd.get("message")
@@ -2582,7 +2647,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 note = ""
             if note:
                 stats["text"] += 1
-                send_text(token, owner_chat_id, note)
+                _reply(token, owner_chat_id, note)
                 handled += 1
                 continue
 
@@ -2601,6 +2666,14 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             stats["skipped"]["duplicate edit"] = stats["skipped"].get("duplicate edit", 0) + 1
             continue
 
+        _open_answer(msg.get("text", ""), token, owner_chat_id, db_path)
+        if "text" in msg and phone_edge.ASK.fullmatch(msg["text"].strip()):
+            waiting = phone_edge.more(db_path)
+            if waiting:                       # the rest of the last long answer
+                send_text(token, owner_chat_id, waiting[0], waiting[1])
+                handled += 1
+                continue
+
         import media_brain
         caption = msg.get("caption", "")
 
@@ -2608,7 +2681,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             plugin_handled, plugin_res = call_plugins(caption, token, owner_chat_id, db_path=db_path, message=msg)
             if plugin_handled:
                 if isinstance(plugin_res, dict) and plugin_res.get("text"):
-                    _send_text_kw(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
+                    _reply(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
                 handled += 1
                 continue
             reply_text, buttons, _ = media_brain.process_photo(token, msg["photo"], caption=caption, db_path=db_path)
@@ -2628,7 +2701,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             plugin_handled, plugin_res = call_plugins(caption, token, owner_chat_id, db_path=db_path, message=msg)
             if plugin_handled:
                 if isinstance(plugin_res, dict) and plugin_res.get("text"):
-                    _send_text_kw(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
+                    _reply(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
                 handled += 1
                 continue
             reply_text, buttons, _ = media_brain.process_document(token, msg["document"], db_path=db_path)
@@ -2637,6 +2710,12 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             continue
 
         message_text = msg.get("text", "")
+        import phone_words
+        meant = phone_words.route(message_text)      # a word from the help brings its own command, before any guess
+        if isinstance(meant, str):
+            message_text = meant
+        elif isinstance(meant, dict) and meant["text"].endswith("/undo") and _office_just_changed(db_path):
+            meant = None                             # "undo" right after an Office change means that change
         m_key = (("edit", msg.get("message_id"), msg.get("edit_date"))
                  if "edited_message" in upd else _message_key(message_text))
         is_duplicate = m_key in seen_message_keys
@@ -2649,6 +2728,11 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             handled += 1
             continue
 
+        if isinstance(meant, dict):                  # it would change something: he presses the command himself
+            _send_text_kw(token, owner_chat_id, _plugin_burst(meant["text"], burst_note))
+            handled += 1
+            continue
+
         import owner_talk
         import owner_commands
         # Known Office controls keep their own explicit language. Robot talk
@@ -2658,7 +2742,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             hint = None
         if hint is not None:
             if not is_duplicate:
-                send_text(token,owner_chat_id,_plugin_burst(hint['text'],burst_note))
+                _reply(token, owner_chat_id, _plugin_burst(hint['text'],burst_note))
             handled += 1
             continue
 
@@ -2666,7 +2750,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
         if approval_id is not None:
             if not is_duplicate:
                 reply = view_text(approval_id, db_path) + burst_note
-                send_text(token, owner_chat_id, reply, draft_buttons(approval_id))
+                _reply(token, owner_chat_id, reply, draft_buttons(approval_id))
             handled += 1
             continue
 
@@ -2689,7 +2773,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             if re.match(r"^\s*(?:ee\s*vaaram|eevaaram|this\s*week)\s*$", message_text or "", re.IGNORECASE):
                 if not is_duplicate:
                     reply = week_summary_text(db_path=db_path) + burst_note
-                    send_text(token, owner_chat_id, reply)
+                    _reply(token, owner_chat_id, reply)
                 handled += 1
                 continue
 
@@ -2698,7 +2782,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             ab_reply = ab_results.parse_and_handle_ab(message_text, db_path=db_path)
             if ab_reply is not None:
                 if not is_duplicate:
-                    send_text(token, owner_chat_id, ab_reply + burst_note)
+                    _reply(token, owner_chat_id, ab_reply + burst_note)
                 handled += 1
                 continue
 
@@ -2707,7 +2791,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             if marketing_n is not None:
                 if not is_duplicate:
                     reply = marketing_text(marketing_n) + burst_note
-                    send_text(token, owner_chat_id, reply)
+                    _reply(token, owner_chat_id, reply)
                 handled += 1
                 continue
 
@@ -2725,7 +2809,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                                     and str(early_res.get("text", "")).startswith(_MENU_FALLBACK))
                 if plugin_handled and not is_menu_fallback:
                     if not is_duplicate and isinstance(early_res, dict) and early_res.get("text"):
-                        _send_text_kw(token, owner_chat_id, _plugin_burst(early_res["text"], burst_note),
+                        _reply(token, owner_chat_id, _plugin_burst(early_res["text"], burst_note),
                                       keyboard=early_res.get("keyboard"))
                     handled += 1
                     continue
@@ -2736,42 +2820,40 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 if not is_duplicate:
                     if c_intent == "list_drafts":
                         reply = handle_command("list", [], db_path) + burst_note
-                        send_text(token, owner_chat_id, reply)
-                        for it in auto_approve.split_waiting(db_path)[0][:10]:
-                            send_text(token, owner_chat_id, draft_card(it, db_path=db_path), draft_buttons(it["id"]))
+                        _reply(token, owner_chat_id, reply, list_buttons(db_path))
                     elif c_intent == "show_status":
                         reply = status_text(db_path) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent in ("daily_report", "what_happened_today"):
                         import daily_report
                         reply = daily_report.report_text(db_path=db_path) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "list_packs":
                         page = c_args.get("page") or c_args.get("n") or 1
                         reply = ready_packs_text(page=page) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "show_pack":
                         n = c_args.get("n")
                         reply = (pack_detail_text(n, db_path=db_path) if n is not None
                                  else "Send /pack <number> to view pack details.") + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "post_today":
                         reply = today_posts_text() + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "post_done":
                         n = c_args.get("n")
                         reply = mark_post_done_text(n) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "help":
                         hint_msg = cmd_info.get("hint") or HELP
-                        send_text(token, owner_chat_id, hint_msg + burst_note)
+                        _reply(token, owner_chat_id, hint_msg + burst_note)
                 handled += 1
                 continue
 
             if c_intent in RISKY_OWNER_INTENTS:
                 if not is_duplicate:
                     prompt_text, buttons = create_confirmation_prompt(c_intent, c_args, db_path=db_path)
-                    send_text(token, owner_chat_id, prompt_text + burst_note, buttons)
+                    _reply(token, owner_chat_id, prompt_text + burst_note, buttons)
                 handled += 1
                 continue
 
@@ -2785,7 +2867,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                         print(f"Office request not saved: {type(exc).__name__}", file=sys.stderr)
                         reply = (f"Office request save kaaledu: {action_desc}. Malli try cheyandi leda /doctor chudandi."
                                  + burst_note)
-                    send_text(token, owner_chat_id, reply)
+                    _reply(token, owner_chat_id, reply)
                 handled += 1
                 continue
 
@@ -2796,14 +2878,14 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 plugin_handled, plugin_res = call_plugins(message_text, token, owner_chat_id, db_path=db_path)
             if plugin_handled:
                 if not is_duplicate and isinstance(plugin_res, dict) and plugin_res.get("text"):
-                    _send_text_kw(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
+                    _reply(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
                 handled += 1
                 continue
 
             # Fallback for unknown text: reply with parser's Tenglish help hint
             if not is_duplicate:
                 hint_text = cmd_info.get("hint") or UNKNOWN_TEXT_HINT
-                send_text(token, owner_chat_id, hint_text + burst_note)
+                _reply(token, owner_chat_id, hint_text + burst_note)
             handled += 1
             continue
 
@@ -2812,7 +2894,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             if cmd == "rules":
                 import improver_loop
                 text, buttons = improver_loop.format_rules_list(db_path)
-                send_text(token, owner_chat_id, text + burst_note, buttons)
+                _reply(token, owner_chat_id, text + burst_note, buttons)
             elif cmd == "cubes":
                 call_plugins('/cubes', token, owner_chat_id, db_path=db_path)
             else:
@@ -2827,16 +2909,15 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                     plugin_handled, plugin_res = call_plugins(message_text, token, owner_chat_id, db_path=db_path)
                     if plugin_handled:
                         if isinstance(plugin_res, dict) and plugin_res.get("text"):
-                            _send_text_kw(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
+                            _reply(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
 
                 if not plugin_handled and cmd != "buttontest":
-                    reply = (_help_page() if cmd == "help" else handle_command(cmd, ids, db_path)) + burst_note
-                    send_text(token, owner_chat_id, reply)
-            if cmd == "list":       # fresh buttons for every waiting draft (up to 10)
-                for it in auto_approve.split_waiting(db_path)[0][:10]:
-                    send_text(token, owner_chat_id, draft_card(it, db_path=db_path), draft_buttons(it["id"]))
-            elif cmd == "buttontest":
-                if send_text(token, owner_chat_id, "Ee Test button nokkandi. Reply next run lo vastundi (door bell unte 1-2 min).\n"
+                    if cmd == "help":         # the one page that shows all everyday commands at once
+                        send_text(token, owner_chat_id, _help_page() + burst_note)
+                    else:
+                        _reply(token, owner_chat_id, handle_command(cmd, ids, db_path) + burst_note, list_buttons(db_path) if cmd == "list" else None)
+            if cmd == "buttontest":
+                if _reply(token, owner_chat_id, "Ee Test button nokkandi. Reply next run lo vastundi (door bell unte 1-2 min).\n"
                              "Next: Test button nokkandi; reply chudandi." + burst_note, [[("Test button", "t:ping")]]):
                     # The next run reports what really happened (press received, webhook, allowed_updates).
                     set_state(BUTTONTEST_PENDING,

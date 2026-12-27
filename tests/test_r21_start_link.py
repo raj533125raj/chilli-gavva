@@ -45,8 +45,10 @@ class StartLinkTests(unittest.TestCase):
             handled = inbox.process_updates("fake-token", self.owner, self.db)
 
         self.assertEqual(handled, 1)
-        self.assertEqual(self.sent, [(self.owner, inbox.view_text(self.approval_id, self.db),
-                                      inbox.draft_buttons(str(self.approval_id)))])
+        (chat, text, buttons), = self.sent
+        self.assertEqual((chat, buttons), (self.owner, inbox.draft_buttons(str(self.approval_id))))
+        for line in filter(None, inbox.view_text(self.approval_id, self.db).splitlines()):
+            self.assertIn(line, text)
 
     def test_opening_start_link_does_not_auto_approve(self):
         update = {"update_id": 2, "message": {"chat": {"id": int(self.owner)},

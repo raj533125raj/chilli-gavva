@@ -294,14 +294,14 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("📋 *Chilli Gavva Menu*", self.sent[0][1])
+        self.assertIn("📋 Chilli Gavva Menu", self.sent[0][1])
 
     def test_inbox_commands_slash_menu_triggers_menu(self):
         updates = [_upd(11, "/menu")]
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("📋 *Chilli Gavva Menu*", self.sent[0][1])
+        self.assertIn("📋 Chilli Gavva Menu", self.sent[0][1])
 
     def test_inbox_help_pipeline_command(self):
         updates = [_upd(12, "/help pipeline")]

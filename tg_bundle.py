@@ -186,11 +186,12 @@ def help_text(ctx: Dict[str, Any]) -> str:
              "Ila pampandi: /bundle 3,5,7", ""]
     try:
         import bundle_builder
+        import phone_ready
         import sell_ready
         packs = ready_packs(ctx)
-        good = {number: folder for number, folder in packs.items()
-                if sell_ready.evaluate_pack(folder, marketing_for(folder, ctx)).get("status")
-                in (sell_ready.STATUS_SELLABLE, sell_ready.STATUS_ALMOST)}
+        results, _late = phone_ready.evaluations(list(packs.values()), products_dir(ctx) / "marketing", (ctx or {}).get("db_path"))
+        good = {number: folder for (number, folder), result in zip(packs.items(), results)
+                if result and result["status"] in (sell_ready.STATUS_SELLABLE, sell_ready.STATUS_ALMOST)}
         by_name = {folder.name: number for number, folder in good.items()}
         ideas = []
         for suggestion in bundle_builder.suggest_bundles(list(good.values()))[:3]:

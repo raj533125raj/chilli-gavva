@@ -83,20 +83,20 @@ class InstantTests(unittest.TestCase):
 
     def test_permission_missing_named_first(self):
         text = self.status("permission_needed", code="old")
-        self.assertIn("Cloudflare permission: ledu", text)
+        self.assertIn("Cloudflare thaalam: ledu", text)
         self.assertTrue(text.splitlines()[-1].startswith("Next: Cloudflare token ki Workers Scripts:Edit permission"))
 
     def test_permission_ok_webhook_off(self):
         text = self.status("latest")
-        self.assertIn("Cloudflare permission: yes; Worker latest: yes", text)
-        self.assertIn("Webhook: OFF", text)
+        self.assertIn("Cloudflare thaalam: yes; program kothadena: yes", text)
+        self.assertIn("Switch: OFF", text)
         self.assertIn("--enable", text.splitlines()[-1])
         self.assertLessEqual(len(text.splitlines()), 5)
 
     def test_ready(self):
         text = self.status("latest", mode={"ok": True, "enabled": True})
         self.assertTrue(text.startswith("Instant answers: READY"))
-        self.assertIn("Webhook: ON", text)
+        self.assertIn("Switch: ON", text)
 
     def test_no_token_and_no_worker(self):
         text = self.status(env={})
@@ -108,8 +108,8 @@ class InstantTests(unittest.TestCase):
         with deploy_worker.connect(self.db) as conn:
             deploy_worker.put(conn, "status", "latest")
         text = tg_instant.text(tg_instant.facts(self.db, lambda *a, **k: None, ENV))
-        self.assertIn("Worker latest: teliyadu", text)
-        self.assertIn("Webhook: teliyadu", text)
+        self.assertIn("program kothadena: teliyadu", text)
+        self.assertIn("Switch: teliyadu", text)
 
     def test_reachable_through_call_plugins(self):
         import telegram_inbox

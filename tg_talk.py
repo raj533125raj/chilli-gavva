@@ -154,9 +154,9 @@ def sell_card_data(ctx: Dict[str, Any]) -> Dict[str, Any]:
             listed_ids = list(listed_plugin.listed_ids(ctx.get("db_path")))
         except Exception:
             listed_ids = []
-    import product_counts
-    view = product_counts.snapshot(ctx.get('db_path'),base,ctx.get('marketing_dir'),ctx.get('now'))
-    allowed = {row[0] for row in view['packs']} if view is not None else None
+    import phone_ready
+    view = phone_ready.view(ctx.get('db_path'),base,ctx.get('marketing_dir'),ctx.get('now'))
+    allowed = {row[0]: row[3] for row in view['packs']} if view is not None else None
     to_list, listed = [], []
     for number, title, path in sell_ready.find_all_ready_packs(base):
         if number is None or (allowed is not None and number not in allowed):
@@ -172,7 +172,7 @@ def sell_card_data(ctx: Dict[str, Any]) -> Dict[str, Any]:
             continue
         try:
             marketing = seller.marketing_base(Path(path), ctx) if seller is not None else None
-            evaluation = sell_ready.evaluate_pack(path, marketing)
+            evaluation = allowed[number] if allowed is not None else sell_ready.evaluate_pack(path, marketing)
         except Exception:
             continue
         if evaluation.get("status") in (sell_ready.STATUS_SELLABLE, sell_ready.STATUS_ALMOST):
