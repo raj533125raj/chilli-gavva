@@ -629,7 +629,7 @@ class QuietHoursTests(Inbox):
         self.say("morning 9")
         self.say("Yes")
         _handled, texts = self.say("/settings")
-        self.assertIn("Morning Post Time: 09:00 UTC", texts[0])
+        self.assertIn("Podduna post time: 09:00 UTC", texts[0])
 
 
 class RegressionTests(Inbox):
@@ -760,7 +760,7 @@ class RegressionTests(Inbox):
         self.assertIn("Next: /pause", texts[0])
         self.assertFalse(guardrails.is_paused(self.db))
         _handled, texts = self.say("today posts")
-        self.assertEqual(texts, self.say("/post today")[1])       # Y3-A: the words of /post bring /post
+        self.assertEqual(texts, [telegram_inbox.today_posts_text()])
 
     def test_plugins_first_rules(self):
         self.assertTrue(telegram_inbox.plugins_first("pack 3 files pampu", "show_pack"))
@@ -801,7 +801,7 @@ class RegressionTests(Inbox):
 
     def test_post_chey_gives_todays_posts(self):
         _handled, texts = self.say("post chey")
-        self.assertIn("Next: /post", texts[0])
+        self.assertIn("Post plan", texts[0])
         self.assertEqual(self.files(), [])
         _handled, expected = self.say("/post today")
         self.assertTrue(expected)

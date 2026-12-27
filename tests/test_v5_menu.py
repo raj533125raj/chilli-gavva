@@ -14,7 +14,7 @@ class Help(unittest.TestCase):
     def check(self, page):
         text = page['text']
         self.assertLessEqual(len(text), 4096)
-        self.assertLessEqual(len(text.splitlines()), 14, text)
+        self.assertLessEqual(len(text.splitlines()), 15, text)
         self.assertEqual(sum(x.startswith('Next:') for x in text.splitlines()), 1, text)
         self.assertTrue(text.splitlines()[-1].startswith('Next:'), text)
         return text
@@ -29,9 +29,9 @@ class Help(unittest.TestCase):
         self.assertEqual(len({say for _t, say in menu.SAY.values()}), len(menu.SAY))
         self.assertTrue({t for t, _s in menu.SAY.values()} <= set(menu.TOPICS))
 
-    def test_ten_everyday_commands_first(self):
+    def test_a_dozen_everyday_commands_first(self):
         text = self.check(menu.page('', self.rows))
-        self.assertEqual([x.split(' — ')[0] for x in text.splitlines()[1:11]], list(menu.FIRST))
+        self.assertEqual([x.split(' — ')[0] for x in text.splitlines()[1:13]], list(menu.FIRST))
 
     def test_every_command_is_on_a_topic_page(self):
         seen = set()

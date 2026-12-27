@@ -1518,15 +1518,15 @@ def status_text(db_path=None):
 
     return "\n".join([line for line in [
         "🤖 Chilli Gavva Status",
-        ai_line,
-        gh_line,
+        listed_line,           # what he asks for comes first: shop, Drafts, is the robot working
         drafts_line,
+        last_run_line,
         built_line,
         prod_check_line,
-        listed_line,
         pipe_line,
-        last_run_line,
         last_card_line,
+        ai_line,
+        gh_line,
     ] if line])
 
 
@@ -2128,6 +2128,13 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
         text, buttons = phone_edge.more(db_path) or ('Migilindi emi ledu; motham chupinchanu.\nNext: /today', None)
         send_text(token, owner_chat_id, text, buttons)
         return text
+    if str(data or '').startswith('go:'):     # phone_family: a relative of the command he just read, like typing it
+        import phone_family
+        wanted = phone_family.pressed(data)
+        if not wanted:
+            return None
+        _process_updates(token, owner_chat_id, db_path, None, None, {'update_id': 0, 'message': {'chat': {'id': owner_chat_id}, 'text': wanted}})
+        return wanted
     if data == 'cb:diet:more':
         handled, result = call_plugins('/more',token,owner_chat_id,db_path=db_path)
         if isinstance(result,dict) and result.get('text'):
@@ -2714,6 +2721,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
         meant = phone_words.route(message_text)      # a word from the help brings its own command, before any guess
         if isinstance(meant, str):
             message_text = meant
+            phone_edge.current().words = meant
         elif isinstance(meant, dict) and meant["text"].endswith("/undo") and _office_just_changed(db_path):
             meant = None                             # "undo" right after an Office change means that change
         m_key = (("edit", msg.get("message_id"), msg.get("edit_date"))

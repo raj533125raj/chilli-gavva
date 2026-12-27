@@ -779,7 +779,8 @@ class EndToEndTests(TalkBase):
 
     def test_ee_roju_em_jarigindi(self):
         _handled, texts = self.say("ee roju em jarigindi")
-        self.assertEqual(texts, [daily_report.report_text(db_path=self.db)])
+        import phone_easy
+        self.assertEqual(texts, [phone_easy.say(t) for t in [daily_report.report_text(db_path=self.db)]])
 
     def test_pending_drafts_entha(self):
         self.add_draft()
@@ -808,7 +809,7 @@ class EndToEndTests(TalkBase):
     def test_ee_vaaram_ela_undi(self):
         _handled, texts = self.say("ee vaaram ela undi")
         self.assertEqual(len(texts), 1)
-        self.assertIn("Ee Vaaram Summary", texts[0])
+        self.assertIn("🗓️ Ee vaaram:", texts[0])
 
     def test_telugu_number_words_one_to_five_end_to_end(self):
         for index, word in enumerate(TELUGU_ORDINAL[:5], 1):

@@ -68,7 +68,7 @@ class Answer:
             return None
         keyboard = next((k for _t, k in reversed(texts) if k is not None), None)
         if len(texts) == 1 and short(texts[0][0]):
-            return self.send(fix_next(texts[0][0], self), None, keyboard)
+            return self.send(fix_next(texts[0][0], self), self.family() if keyboard is None else None, keyboard)
         from owner_private import OwnerPrivateText
         private = any(isinstance(t, OwnerPrivateText) for t, _k in texts)
         lines, step = [], ''
@@ -85,7 +85,16 @@ class Answer:
         value = fix_next('\n'.join(first + [step]), self)
         if rest:
             save({'lines': rest, 'next': split(value)[1], 'private': private}, self.db)
-        return self.send(OwnerPrivateText(value) if private else value, *markup(rest, keyboard))
+        found, keyboard = markup(rest, keyboard)
+        if keyboard is None:
+            found = (found or []) + (self.family() or []) or None
+        return self.send(OwnerPrivateText(value) if private else value, found, keyboard)
+
+    def family(self):
+        """The relatives of a head command as buttons (only for the bare command: "/week 3" already is a step deeper)."""
+        import phone_family
+        words = self.words.strip().lower().split('@')[0]
+        return phone_family.buttons(words)
 
 
 def markup(rest, keyboard):
