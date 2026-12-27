@@ -871,6 +871,10 @@ def _sense(text, db_path=None):
         found = phone_ask.refer(text, db_path)
         if found and found[0] == "do":
             return "ask", found[1]                    # the yes to a question that was already asked
+        import phone_cannot
+        other = None if found else phone_cannot.answer(text)
+        if other:
+            return "no", other                        # not his robot's business: said honestly, with who can
         return found or (None if phone_reader.theirs(text, db_path) else phone_reader.read(text))
     except Exception as exc:                          # a reader that breaks never costs him the answer of the older ones
         print(f"[telegram_inbox] phone reader skipped: {type(exc).__name__}")

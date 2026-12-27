@@ -260,7 +260,7 @@ def template_answer(text=''):
     """B12-H: the non-AI answer when every AI helper is slow or empty. R1-G-1: the 2 closest commands, no status dump."""
     import tg_menu
     near = tg_menu.closest_commands(text)
-    return ('AI ippudu busy. Mee prashna ki daggara unna commands:\n'
+    return ('Idi naaku ardam kaaledu (AI ippudu busy). Daggara unna commands:\n'
             + '\n'.join(f'• {cmd} — {help_text}' for cmd, help_text in near)
             + '\nNext: ' + (near[0][0] if near else '/menu') + ' pampandi.')
 
