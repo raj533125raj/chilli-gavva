@@ -2,10 +2,9 @@
 (live products the public store page does not show, with the likely reason)."""
 from tg_menu import owner_reply
 
-# "/why N" (CTH-1 hold reason) is answered by handle() below; it is not a menu line (menu page <= 3800 chars).
 COMMANDS = [
-    {'cmd': '/fixes', 'words': ['fixes', 'listing fixes', '/why'],
-     'help_en': 'Last listing text fixes', 'help_te': 'Fixes, /why N'},
+    {'cmd': '/fixes', 'words': ['fixes', 'listing fixes'],
+     'help_en': 'Last listing text fixes', 'help_te': 'Fixes'},
     {'cmd': '/hidden', 'words': ['hidden', 'hidden products'],
      'help_en': 'Products hidden on the public page', 'help_te': 'Hidden'},
 ]
@@ -69,19 +68,6 @@ def waiting_reply(db_path=None, now=None):
     return {'text': text, 'keyboard': keyboard}
 
 
-def why_text(aid, db_path=None):
-    """/why N: the listing truth gate's hold reasons for Pack N (Tenglish, <= 5 lines)."""
-    import gumroad_autolist as auto
-    held = auto.get(f'truth_hold_{aid}', None, db_path)
-    if not held:
-        return f'Pack #{aid}: listing truth hold ledu.\nNext: /ready {aid}'
-    lines = [f"Pack #{aid} listing aagindi ({held.get('day', '')}): text files tho match kaaledu."]
-    import listing_truth   # B11-I-1: reasons in spoken Tenglish
-    lines += ['- ' + _short(listing_truth.say(r), 80) for r in held.get('reasons', [])[:3]]
-    lines.append('Next: robot files nunchi text malli rastundi; leda /files ' + str(aid) + ' chudandi.')
-    return '\n'.join(lines[:5])
-
-
 @owner_reply
 def handle(text, ctx):
     word = ' '.join(str(text or '').strip().lower().split())
@@ -97,11 +83,6 @@ def handle(text, ctx):
     if match:   # B11-A-2: the owner checked the product on Gumroad
         import listing_repairs
         return {'text': listing_repairs.owner_seen(int(match.group(1)), ctx.get('db_path'), ctx.get('now'))}
-    match = re.fullmatch(r'/?why\s+#?(\d+)', word)
-    if match:
-        return {'text': why_text(int(match.group(1)), ctx.get('db_path'))}
-    if word in {'/why', 'why'}:
-        return {'text': 'Pack number tho pampandi: /why 31 (listing enduku aagindo chupistundi).\nNext: /ready'}
     if word in {'/hidden', 'hidden', 'hidden products'}:
         import hidden_actions   # CUG-1: two owner buttons per hidden product
         return hidden_actions.list_reply(ctx.get('db_path'))

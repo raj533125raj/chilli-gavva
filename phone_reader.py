@@ -150,7 +150,7 @@ ASKS = tuple((command, frozenset(need.split()), frozenset(never.split())) for co
     ('/doctor', 'PROBLEM', ''), ('/health', 'STOPPED ROBOT WHAT', 'WORKS ALIVE I'), ('/health', 'ROBOT WHAT AYINDA', ''),
     ('/week', 'WEEK', ''),
     ('/todo', 'I DECIDE', ''), ('/todo', 'DECIDE', ''), ('/todo', 'I WAITING', ''), ('/todo', 'I OKAY', ''), ('/todo', 'I STOPPED', ''),
-    ('/more', 'REPORT', ''), ('/more', 'TODAY DID', 'I'), ('/more', 'EE DAY DID', ''), ('/more', 'YESTERDAY', ''), ('/more', 'TODAY WORK DID', ''),
+    ('/more', 'REPORT', ''), ('/did', 'TODAY DID', 'I'), ('/more', 'EE DAY DID', ''), ('/more', 'YESTERDAY', ''), ('/did', 'TODAY WORK DID', ''),
     ('/today', 'TODO', ''), ('/today', 'I WORK', ''), ('/today', 'WORK WHAT', 'ROBOT WORKS'), ('/today', 'WORK DAY', ''), ('/today', 'WORK', 'ROBOT WORKS DID LEFT'), ('/today', 'WORK TODAY', ''), ('/today', 'THEN WHAT', ''),
     ('/health', 'ROBOT AYINDA', ''),
     ('/status', 'ROBOT', ''), ('/status', 'WORKS', ''), ('/status', 'ALIVE', ''), ('/status', 'SYSTEM', ''), ('/status', 'THAT DID', ''), ('/status', 'THAT RAN', ''),
@@ -334,8 +334,8 @@ def theirs(raw, db_path=None, now=None, products=None):
     if tg_settings.parse_setting_request(raw):
         return True
     old = talk_intents.detect(raw)
-    if old and old['confidence'] >= .9 and old['command'] in ('daily', 'next') and (read(raw) or ('', ''))[1] in ('/more', '/today'):
-        return True                                       # "ee roju em jarigindi", "em cheyali ippudu": they have an answer of their own
+    if old and old['confidence'] >= .9 and old['command'] == 'next' and (read(raw) or ('', ''))[1] == '/today':
+        return True                                       # "em cheyali ippudu" has an answer of its own
     names = {w for w in tokens(raw) if w in ('sell', 'kit', 'upload', 'marketing', 'pins', 'carousel', 'reel', 'blog', 'landing', 'launch', 'faq', 'lint', 'seo', 'versions', 'preflight', 'sale')}
     return bool(names and numbers(tokens(raw)))           # "pack 3 marketing", "sale pack 3 Gumroad"
 
@@ -356,6 +356,8 @@ def read(text):
     if wanted:
         return 'do', wanted
     number = next((n for n in found if n > 9), None)
+    if found and len(found) == 1 and re.search(r'\b(?:enduku|yenduku|why)\b', raw, re.I) and got & {'PACK', 'PRODUCT', 'SHOP', 'PUT', 'DRAFT', 'LISTING'}:
+        return 'ask', f'/why {found[0]}'
     if number is not None and len(found) == 1:
         if 'DRAFT' in got:
             return 'ask', f'/view {number}'
