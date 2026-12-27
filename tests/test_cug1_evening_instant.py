@@ -84,7 +84,7 @@ class InstantTests(unittest.TestCase):
     def test_permission_missing_named_first(self):
         text = self.status("permission_needed", code="old")
         self.assertIn("Cloudflare thaalam: ledu", text)
-        self.assertTrue(text.splitlines()[-1].startswith("Next: Cloudflare token ki Workers Scripts:Edit permission"))
+        self.assertTrue(text.splitlines()[-1].startswith("Next: Cloudflare lo okka permission kavali: Workers Scripts, Edit"))
 
     def test_permission_ok_webhook_off(self):
         text = self.status("latest")
@@ -101,7 +101,7 @@ class InstantTests(unittest.TestCase):
     def test_no_token_and_no_worker(self):
         text = self.status(env={})
         self.assertIn("CF_API_TOKEN ledu", text)
-        self.assertIn("Next: Cloudflare token", text)
+        self.assertIn("Next: Cloudflare lo okka permission", text)
 
     def test_worker_unreachable_is_unknown_not_off(self):
         import deploy_worker

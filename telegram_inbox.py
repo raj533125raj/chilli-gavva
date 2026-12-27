@@ -888,11 +888,12 @@ def _answer_each(questions, token, chat_id, db_path=None):
     return "\n".join(lines + ["Next: " + questions[0][1]])
 
 
-def _open_answer(words, token, chat_id, db_path=None):
+def _open_answer(words, token, chat_id, db_path=None, asked=None):
     """The answer to the message before is complete; collect the next one."""
     import phone_edge
     phone_edge.end()
     phone_edge.begin(words, lambda text, buttons, keyboard: _send_out(token, chat_id, text, buttons, keyboard), db_path)
+    phone_edge.current().asked = asked
 
 
 def _send_text_kw(token, chat_id, text, buttons=None, keyboard=None):
@@ -2182,6 +2183,16 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
             return text
         _process_updates(token, owner_chat_id, db_path, None, None, {'update_id': 0, 'message': {'chat': {'id': owner_chat_id}, 'text': wanted}})
         return wanted
+    if str(data or '').startswith('pc:'):     # a page of an instant card that the alarm clock did not show itself
+        import phone_card
+        import phone_edge
+        wanted = phone_card.pressed(data)
+        if not wanted:
+            return None
+        found = phone_card._answer(wanted[0], db_path)
+        text = found[0][min(wanted[1], len(found[0]) - 1)] if found else 'Ee card maarindi.\nNext: ' + wanted[0]
+        send_text(token, owner_chat_id, text)
+        return text
     if str(data or '').startswith('go:'):     # phone_family: a relative of the command he just read, like typing it
         import phone_family
         wanted = phone_family.pressed(data)
@@ -2560,6 +2571,10 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             if type(uid) is not int or uid in saved:
                 continue
             # Cached replies can suppress only their read-only command, never an action.
+            message = update.get('message') or {}
+            if row.get('instant_answered') is True and type(row.get('instant_at')) in (int, float):
+                import phone_times
+                phone_times.record(uid, message.get('date'), db_path, row['instant_at'] / 1000, True)
             if not webhook_inbox.was_answered(row):
                 handled += process_updates(token,owner_chat_id,db_path,stats,_worker_update=update)
             saved.append(uid)
@@ -2727,7 +2742,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             stats["skipped"]["duplicate edit"] = stats["skipped"].get("duplicate edit", 0) + 1
             continue
 
-        _open_answer(msg.get("text", ""), token, owner_chat_id, db_path)
+        _open_answer(msg.get("text", ""), token, owner_chat_id, db_path, (update_id, msg.get("date")) if "message" in upd else None)
         if "text" in msg and phone_edge.ASK.fullmatch(msg["text"].strip()):
             waiting = phone_edge.more(db_path)
             if waiting:                       # the rest of the last long answer

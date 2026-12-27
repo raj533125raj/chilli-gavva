@@ -64,8 +64,17 @@ def messages(db_path=None, now=None):
     return f'roju ekkuva ante {most}', most <= 6
 
 
+def waiting_time(db_path=None, now=None):
+    """O3: the middle of the last seven days, from his message to the real answer."""
+    import phone_times
+    found = phone_times.week(db_path, _utc(now))
+    if found is None:
+        return None
+    return f"{phone_times.spoken(found['middle'])}, ekkuva {phone_times.spoken(found['slowest'])}", found['middle'] <= 10
+
+
 # id -> function(db_path, now) -> (shown value, True or False), or None when there is nothing to measure yet
-MEASURES = {'O1': answers, 'O2': messages}
+MEASURES = {'O1': answers, 'O2': messages, 'O3': waiting_time}
 
 
 def _fresh(gate, row, now):
@@ -84,9 +93,10 @@ def gates(db_path=None, now=None):
 
 def _helpers(db_path, now):
     """Work of every run, so that his questions are answered from what is already known."""
+    import phone_card
     import phone_later
     import phone_ready
-    for name, job in (('phone_later', lambda: phone_later.run(db_path, now)), ('phone_ready', lambda: phone_ready.refresh(db_path))):
+    for name, job in (('phone_later', lambda: phone_later.run(db_path, now)), ('phone_ready', lambda: phone_ready.refresh(db_path)), ('phone_card', lambda: phone_card.publish(db_path, now))):
         try:
             job()
         except Exception as exc:

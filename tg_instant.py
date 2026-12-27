@@ -71,7 +71,7 @@ def text(f):
     yn = lambda v: "teliyadu" if v is None else ("yes" if v else "ledu")
     missing = []
     if f["permission"] in ("no", "no_token"):
-        missing.append("Cloudflare token ki Workers Scripts:Edit permission ivvandi (docs/INSTANT-TENGLISH.md)")
+        missing.append("Cloudflare lo okka permission kavali: Workers Scripts, Edit. Steps: docs/INSTANT-REPLY-STEPS.md")
     if not f["worker"]:
         missing.append("ALWAYS_ON_URL secret ledu (docs/ALWAYS_ON.md)")
     elif f.get("latest") is None:

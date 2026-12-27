@@ -33,7 +33,7 @@ class Queue(unittest.TestCase):
         self.assertEqual(bridge.receipts(self.db),[50,49])
 
     def test_answered_cached_commands_skip_duplicate_reply_but_actions_never_do(self):
-        self.assertEqual(self.run_rows([self.row(1,'/status',True),self.row(2,'/ideas',True)]),['/ideas'])
+        self.assertEqual(self.run_rows([self.row(1,'/status',True),self.row(2,'/relist 2',True)]),['/relist 2'])     # Y3-E: /ideas is a finished card now
         self.assertEqual(self.run_rows([self.row(3,'/keywords',False,edited=True)]),['/keywords'])
 
     def test_other_chat_never_reaches_command_plugin(self):

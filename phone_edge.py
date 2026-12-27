@@ -25,7 +25,7 @@ _NOW = contextvars.ContextVar('phone_answer', default=None)
 class Answer:
     def __init__(self, words, send, db_path=None, products_dir=None):
         self.words, self.send, self.db, self.products = str(words or ''), send, db_path, products_dir
-        self.part, self.texts, self.copies, self.kept, self.shown = '', [], 0, [], []
+        self.part, self.texts, self.copies, self.kept, self.shown, self.asked = '', [], 0, [], [], None
 
     def copied(self):
         return self.part in COPY or self.part in WITH_NUMBER and bool(re.search(r'\d', self.words))
@@ -251,4 +251,11 @@ def end():
         phone_ask.remember(answer.words if answer.words.startswith('/') else phone_next.command(answer.words), answer.shown, answer.db)
     except Exception as exc:                              # the memory is a comfort; the answer goes out without it
         print(f'phone memory skipped: {type(exc).__name__}', flush=True)
-    return answer.close()
+    sent = answer.close()
+    if answer.asked:                                      # (update id, when he wrote): the measured waiting time, gate O3
+        try:
+            import phone_times
+            phone_times.record(answer.asked[0], answer.asked[1], answer.db)
+        except Exception as exc:
+            print(f'phone time skipped: {type(exc).__name__}', flush=True)
+    return sent

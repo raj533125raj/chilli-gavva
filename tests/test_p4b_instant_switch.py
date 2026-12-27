@@ -87,7 +87,7 @@ class SwitchTests(unittest.TestCase):
         reply = tg_instant.handle("/instant on", self.ctx(worker))
         self.assertEqual(worker.mode_writes, [])
         self.assertIn("mode marchaledu", reply["text"])
-        self.assertIn("Workers Scripts:Edit", reply["text"])
+        self.assertIn("Workers Scripts, Edit", reply["text"])
         self.assertTrue(tg_instant.wanted(self.ctx(worker)))
 
     def test_on_old_worker_code_no_change(self):
@@ -130,7 +130,7 @@ class SwitchTests(unittest.TestCase):
 
     def test_steps_doc_exists_tenglish(self):
         doc = (ROOT / "docs" / "INSTANT-REPLY-STEPS.md").read_text()
-        for word in ("/instant on", "/instant off", "Workers Scripts:Edit", "OFF"):
+        for word in ("/instant on", "/instant off", "**Workers Scripts** → **Edit**", "OFF"):
             self.assertIn(word, doc)
         self.assertNotIn("CF_API_TOKEN=", doc)
 
