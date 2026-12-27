@@ -16,6 +16,17 @@ def _rows(conn, sql, *args):
         return []
 
 
+def sales(db_path=None):
+    """[(Indian day, pack number, count)]: real sales only. Gumroad sales as gumroad_sales counts them (no refund, no test, no free sample),
+    and what he wrote down himself for other shops."""
+    import gumroad_sales
+    import guardrails
+    out = [(str(r['day']), str(r['id']), int(r['sales'] or 0)) for r in gumroad_sales.counts(db_path)]
+    with guardrails.connect(db_path) as conn:
+        out += [(str(_local(ts) or ''), str(pack), int(count or 0)) for ts, pack, count in _rows(conn, "SELECT ts,pack_id,count FROM sales WHERE COALESCE(store,'')!='Gumroad'")]
+    return out
+
+
 def _local(stamp):
     """The Indian day of a saved time (saved times without a zone are UTC), or None."""
     import notification_hours
@@ -53,7 +64,7 @@ def product(aid, db_path=None, now=None):
         item = dict(item, reason=(_rows(conn, 'SELECT reason FROM approvals WHERE id=?', aid) or [('',)])[0][0])
         built = (_rows(conn, 'SELECT status,note,ts FROM product_builds WHERE approval_id=? ORDER BY ts DESC LIMIT 1', aid) or [None])[0]
         truth = (_rows(conn, 'SELECT verdict FROM truth_checks WHERE approval_id=?', aid) or [None])[0]
-        sold = (_rows(conn, 'SELECT SUM(count) FROM sales WHERE pack_id=?', str(aid)) or [(0,)])[0][0] or 0
+    sold = sum(count for _d, pack, count in sales(db_path) if pack == str(aid))
     came = f"{_day(item['ts'])} na Draft vachindi"
     by = 'nenu' if str(item.get('reason') or '') == 'auto-approved' or 'auto' in str(item.get('reason') or '').lower() else 'meeru'
     if item['status'] == 'pending':
@@ -113,7 +124,7 @@ def numbers(first, last, db_path=None):
     with guardrails.connect(db_path) as conn:
         inside = lambda sql: sum(int(row[1] or 0) for row in _rows(conn, sql) if str(_local(row[0]) or '') in span)  # noqa: E731
         listed = sum(1 for (day,) in _rows(conn, 'SELECT day FROM gumroad_success') if str(day) in span)
-        return {'listed': listed, 'built': inside("SELECT ts,1 FROM product_builds WHERE status='built'"), 'sales': inside('SELECT ts,count FROM sales'),
+        return {'listed': listed, 'built': inside("SELECT ts,1 FROM product_builds WHERE status='built'"), 'sales': sum(count for day, _p, count in sales(db_path) if day in span),
                 'yes': inside("SELECT decided_ts,1 FROM approvals WHERE kind='public_draft' AND status='approved' AND decided_ts IS NOT NULL"),
                 'no': inside("SELECT decided_ts,1 FROM approvals WHERE kind='public_draft' AND status='rejected' AND decided_ts IS NOT NULL"),
                 'failed': inside("SELECT ts,1 FROM product_builds WHERE status IN ('needs_fix','retry','failed')")}

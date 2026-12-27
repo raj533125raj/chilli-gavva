@@ -142,7 +142,7 @@ def facts(db_path=None, now=None):
     naive = _utc(dt.datetime.fromisoformat(since)).replace(tzinfo=None).isoformat()
     with guardrails.connect(db_path) as conn:
         return {'days': (_day(now) - dt.date.fromisoformat(day)).days, 'listed': _one(conn, 'SELECT COUNT(*) FROM gumroad_success WHERE day>=?', day),
-                'sales': _one(conn, 'SELECT SUM(count) FROM sales WHERE substr(ts,1,10)>=?', day),
+                'sales': sum(count for when, _p, count in __import__('phone_story').sales(db_path) if when >= day),
                 'yes': _one(conn, "SELECT COUNT(*) FROM approvals WHERE kind='public_draft' AND status='approved' AND decided_ts>=?", naive),
                 'no': _one(conn, "SELECT COUNT(*) FROM approvals WHERE kind='public_draft' AND status='rejected' AND decided_ts>=?", naive),
                 'stops': _one(conn, 'SELECT COUNT(*) FROM message_incidents WHERE opened>=?', naive)}

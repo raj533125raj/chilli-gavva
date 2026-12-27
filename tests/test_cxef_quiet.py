@@ -11,7 +11,7 @@ import trend
 
 class Quiet(unittest.TestCase):
     def test_ist_boundaries(self):
-        for hour,minute,expected in ((16,29,False),(16,30,True),(1,59,True),(2,0,False)):
+        for hour,minute,expected in ((16,29,False),(16,30,True),(2,29,True),(2,30,False)):
             self.assertEqual(n.quiet(dt.datetime(2026,11,27,hour,minute,tzinfo=dt.timezone.utc)),expected)
     def test_nonurgent_notify_defers_but_urgent_errors_and_manual_replies_work(self):
         with patch.object(n,'quiet',return_value=True),patch.object(notify,'_telegram_configured',return_value=(True,'fixture','owner')),patch.object(notify,'_post',return_value=True) as post:

@@ -37,12 +37,12 @@ class MonthReplay(unittest.TestCase):
                         diet.dispatch('Sale vachindi night receipt '+str(day), transport, db, now)
                     if day in (2, 3, 4):
                         diet.dispatch('AI providers down; robot rules tho nadustundi', transport, db, now)
-                    if day in (5, 6, 7) and hour == 20:
+                    if day in (5, 6, 7) and hour == 14:
                         urgent('Save aagindi; paatha code tho nadustundi')
                         urgent('Robot 3 gantalu aagindi; save failed')
                     if day == 8 and hour == 3:
                         urgent('Save malli OK ✅')
-                    if day in (12, 13, 14) and hour == 20:
+                    if day in (12, 13, 14) and hour == 14:
                         run_failure.write_summary(summary, run_failure.STEPS['tests'], 'AssertionError: replay check')
                         for _ in range(2):
                             run_failure.finish('failure', state, summary, send=urgent, env={}, now=now.timestamp())
@@ -62,7 +62,7 @@ class MonthReplay(unittest.TestCase):
             self.assertTrue(all(len(text) <= 3800 for text in cards))
             for now, text in phone:
                 if hours.quiet(now):
-                    self.assertTrue(text.startswith('Save aagindi') or 'FAILED' in text, text)
+                    self.assertTrue(text.startswith('Sale vachindi'), text)          # Y3: the one message of the night
             self.assertEqual(sum(text == diet.INCIDENT_TEXT for _, text in phone), 1)
             self.assertEqual(sum(text == diet.FIXED_TEXT for _, text in phone), 1)
             self.assertEqual(sum('FAILED' in text for _, text in phone), 1)

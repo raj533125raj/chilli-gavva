@@ -201,10 +201,8 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
         return False
     if DELIVERING.get():
         return send(text)
-    import telegram_diagnostics
-    alarm = incident_kind(text) == 'open' or (category(text) != 'optional'
-            and telegram_diagnostics.looks_like_error(text))
-    if notification_hours.quiet(now) and not alarm:
+    # Y3 (owner's list): at night nothing but a sale. An alarm waits for 08:00; if the trouble is over by then, he never needed it.
+    if notification_hours.quiet(now) and not str(text).startswith('Sale vachindi'):
         enqueue(text, db_path, now)
         return False
     if kind is None and not immediate(text):

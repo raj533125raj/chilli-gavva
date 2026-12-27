@@ -28,7 +28,7 @@ class Story(unittest.TestCase):
         product_builder._record(self.db, 999, 'built', 'x')                    # makes the tables of the builder
         with guardrails.connect(self.db) as conn:
             conn.execute('CREATE TABLE IF NOT EXISTS truth_checks (approval_id INTEGER PRIMARY KEY, verdict TEXT, score INTEGER, notified TEXT)')
-            conn.execute('CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY, pack_id TEXT, count INTEGER, ts TEXT)')
+            conn.execute('CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY, pack_id TEXT, store TEXT, count INTEGER, ts TEXT)')
             conn.execute('DELETE FROM product_builds')
 
     def draft(self, status='approved', reason='auto-approved', built='', note='', truth=''):
@@ -77,6 +77,11 @@ class Story(unittest.TestCase):
         self.assertIn('Sales 2', self.told(aid))
         # 20:00 UTC on the 27th is already the 28th in India: today, not yesterday
         self.assertIn('sales 2 (ninna 0)', phone_story.did(1, self.db, NOW))
+        with guardrails.connect(self.db) as conn:                              # the raw Gumroad line alone is no proof: it may be refunded or a test
+            conn.execute("INSERT INTO sales(pack_id,store,count,ts) VALUES(?,'Gumroad',9,'2026-12-27T20:00:00')", (str(aid),))
+        self.assertIn('Sales 2', self.told(aid))
+        with mock.patch('gumroad_sales.counts', return_value=[{'id': aid, 'day': '2026-12-28', 'sales': 1}]):
+            self.assertIn('Sales 3', self.told(aid))
 
     def test_today_and_week_against_before(self):
         for day, count in (('2026-12-28', 2), ('2026-12-27', 1), ('2026-12-18', 3)):
