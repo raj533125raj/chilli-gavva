@@ -226,7 +226,7 @@ class BuiltInBehaviourTests(Inbox):
         import phone_edge
         self.assertEqual(len(texts), 1)
         said = no_clock(texts[0] + "\n" + phone_edge.waiting(self.db))
-        for part in re.split(r" · |\n", no_clock(telegram_inbox.status_text(self.db))):
+        for part in re.split(r" · |\n", no_clock(__import__("phone_easy").say(telegram_inbox.status_text(self.db)))):
             self.assertIn(part.strip(), said)
 
     def test_list_shows_drafts_with_buttons(self):

@@ -794,7 +794,7 @@ class EndToEndTests(TalkBase):
         _handled, texts = self.say("robot ela undi")
         self.assertEqual(len(texts), 1)
         said = _no_clock(texts[0] + "\n" + phone_edge.waiting(self.db))         # Y3-A: a short card, the rest behind the button
-        for part in _no_clock(telegram_inbox.status_text(self.db)).replace(" · ", "\n").split("\n"):
+        for part in _no_clock(__import__("phone_easy").say(telegram_inbox.status_text(self.db))).replace(" · ", "\n").split("\n"):
             self.assertIn(part.strip(), said)
 
     def test_ee_roju_sales_entha(self):
