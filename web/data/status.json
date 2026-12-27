@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27T20:51:56Z",
+ "generated_at": "2026-12-27T21:19:57Z",
  "llm": {
   "calls_today": 103,
   "cap": 500
@@ -92,8 +92,7 @@
  "task_counts": {
   "done": 395,
   "failed": 60,
-  "needs_owner": 1,
-  "queued": 1
+  "needs_owner": 2
  },
  "recent_tasks": [
   {
@@ -180,7 +179,7 @@
   {
    "id": 448,
    "kind": "research",
-   "status": "queued",
+   "status": "needs_owner",
    "agent": "Research Worker",
    "attempts": 2,
    "ts": "2026-12-27T20:15:56.295453",
@@ -912,7 +911,7 @@
    {
     "name": "Research Worker",
     "team": "Research Department",
-    "activity": "idle"
+    "activity": "needs_you"
    }
   ],
   "meetings": [
@@ -926,42 +925,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2026-12-27T20:25:28Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.616; messages today 0",
+ "robot_health": "Save 2026-12-27T20:54:27Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.437; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-27T20:51:56Z"
+   "checked_at": "2026-12-27T21:19:57Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-27T20:51:56Z"
+   "checked_at": "2026-12-27T21:19:57Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-27T20:51:56Z"
+   "checked_at": "2026-12-27T21:19:57Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-27T20:51:56Z"
+   "checked_at": "2026-12-27T21:19:57Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-27T20:51:56Z"
+   "checked_at": "2026-12-27T21:19:57Z"
   }
  ],
  "minutes": {
@@ -1415,8 +1414,8 @@
   {
    "agent": "Research Worker",
    "kind": "loop",
-   "label": "Stuck task check",
-   "at": "2026-12-27T20:46:34.444642Z"
+   "label": "Loop prevention check",
+   "at": "2026-12-27T21:15:42Z"
   },
   {
    "agent": "Research Worker",
@@ -1729,7 +1728,7 @@
   {
    "id": "task:448",
    "agent": "Research Worker",
-   "label": "Task queued",
+   "label": "Task activity",
    "at": "2026-12-27T20:46:34.444642Z"
   },
   {
@@ -2960,10 +2959,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-27T20:51:56Z",
-  "last_run_end": "2026-12-27T20:51:56Z",
+  "last_run_start": "2026-12-27T21:19:57Z",
+  "last_run_end": "2026-12-27T21:19:57Z",
   "runner": "github-actions",
-  "run_id": "52168822160"
+  "run_id": "52172434066"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
