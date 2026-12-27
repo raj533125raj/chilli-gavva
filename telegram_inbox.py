@@ -54,7 +54,8 @@ import notify
 import telegram_diagnostics as diagnostics
 
 API = "https://api.telegram.org/bot{token}/{method}"
-MAX_MESSAGE = 3500          # Enforced maximum outgoing message limit
+from phone_base import (   # noqa: F401  the card frame and the last cleaning of every outgoing text
+    MAX_MESSAGE, owner_card, _scrub_outgoing)
 MAX_UPDATES = 50
 _TIMEOUT = 15
 WAITING_DRAFT_AGE_SECONDS = 12 * 60 * 60
@@ -79,18 +80,6 @@ HELP = ("🌶️ Chilli Gavva approvals\n"
 # The exported help value follows the same five-line contract as its transport.
 from owner_words import card as _spoken_card
 HELP = _spoken_card(HELP)
-
-def owner_card(next_step):
-    """Keep core owner cards readable using the same renderer as plugins."""
-    import functools
-    def decorate(function):
-        @functools.wraps(function)
-        def render(*args, **kwargs):
-            from tg_menu import owner_reply_pages
-            from owner_words import card
-            return card("\n\n".join(owner_reply_pages(function(*args, **kwargs), next_step)))
-        return render
-    return decorate
 
 
 REASON_LABELS = {
@@ -201,27 +190,6 @@ def _call(token, method, params, opener=None, sleep_fn=None):
             safe_error("response error", "invalid JSON")
             diagnostics.record(method, kind="invalid_response")
             return None
-
-
-def _scrub_outgoing(text: str) -> str:
-    """Scrub secrets, tokens, API keys, emails, and truncate to <= MAX_MESSAGE chars."""
-    if not text:
-        return ""
-    import public_export
-    from owner_private import OwnerPrivateText
-    if isinstance(text, OwnerPrivateText):
-        import secret_guard
-        scrubbed = secret_guard.scrub_text(text)
-        scrubbed = public_export.SECRET_PATTERN.sub("[redacted]", scrubbed)
-        scrubbed = secret_guard.EMAIL.sub("[redacted]", scrubbed).strip()
-    else:
-        scrubbed = public_export.scrub_text(text)
-    if len(scrubbed) > MAX_MESSAGE:
-        cut_suffix = "\n\n...(cut, message length limit)"
-        scrubbed = scrubbed[:MAX_MESSAGE - len(cut_suffix)] + cut_suffix
-    from owner_words import clean
-    scrubbed = clean(scrubbed, dedupe=False)
-    return scrubbed
 
 
 def _call_multipart(token, method, fields, files, opener=None, sleep_fn=None):
@@ -486,7 +454,6 @@ def send_alert(token, chat_id, text, buttons=None, db_path=None, now=None):
     import message_diet
     diagnostics.error_queued(text,db_path,now)
     return message_diet.dispatch(text, lambda value: send_text(token, chat_id, value, buttons), db_path, now)
-
 
 
 def draft_buttons(approval_id):
@@ -3120,7 +3087,6 @@ def alert_new_drafts(token, owner_chat_id, db_path=None):
         message_diet.enqueue(f"Draft #{item['id']}: {item['title']}",db_path,group='draft')
     set_state('last_alerted_id',max(item['id'] for item in new),db_path)
     return len(new)
-
 
 
 def _approval_time(value):
