@@ -48,10 +48,10 @@ def handle(text, ctx):
     if not asked:
         return {'text': 'Emi vethakali? Ila rayandi: /find pinterest, /find budget, /find 57\nNext: /help'}
     import today_menu
-    lines, nxt = [], ''
+    lines, names, nxt = [], [], ''             # his own things first, then the names of commands
     commands = [row for row in today_menu.search(' '.join(asked)) if row[0] != '/find'][:3]
     if commands:
-        lines.append('Commands: ' + ' · '.join(f'{row[0]} ({row[2][:44].rstrip()})' for row in commands))
+        names.append('Commands: ' + ' · '.join(f'{row[0]} ({row[2][:44].rstrip()})' for row in commands))
         nxt = commands[0][0]
     try:
         hits, count = products(asked, ctx)
@@ -67,8 +67,9 @@ def handle(text, ctx):
         print(f'find steps skipped: {type(exc).__name__}', flush=True)
         mine = []
     if mine:
-        lines.append('Mee panulu: ' + ' · '.join(mine))
+        lines.insert(0, 'Mee panulu: ' + ' · '.join(mine))
         nxt = nxt or '/today'
+    lines += names
     if not lines:
         return {'text': f'"{" ".join(asked)[:40]}" ki emi dorakaledu. Vere maata tho try cheyandi.\nNext: /help'}
     return {'text': '\n'.join(lines + ['Next: ' + nxt])}

@@ -231,7 +231,7 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         self.assertEqual(handled, 1)
         combined="\n".join(text for _,text in self.sent)
         self.assertEqual(combined.count("Chilli Gavva Menu"),1)
-        self.assertIn("/channel",combined)
+        self.assertIn("/channel",combined+__import__("phone_edge").waiting(self.db))   # Y3-L-8: short rows, the rest behind the button
         self.assertTrue(all(len(text.splitlines())<=15 for _,text in self.sent))
 
     def test_inbox_plain_menu_command(self):
@@ -242,7 +242,7 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         self.assertEqual(handled, 1)
         combined="\n".join(text for _,text in self.sent)
         self.assertEqual(combined.count("Chilli Gavva Menu"),1)
-        self.assertIn("/channel",combined)
+        self.assertIn("/channel",combined+__import__("phone_edge").waiting(self.db))   # Y3-L-8: short rows, the rest behind the button
         self.assertTrue(all(len(text.splitlines())<=15 for _,text in self.sent))
 
     def test_inbox_help_word(self):

@@ -56,7 +56,7 @@ def judge(answer, facts):
         wrong.append('not understood')
     import phone_edge
     for kind, text, _buttons in answer['messages']:
-        copied = answer.get('part') in phone_edge.COPY | phone_edge.WITH_NUMBER or 'Roju kavalsinavi' in text          # a text to paste somewhere keeps its own shape
+        copied = answer.get('copied', answer.get('part') in phone_edge.COPY | phone_edge.WITH_NUMBER) or 'Roju kavalsinavi' in text          # a text to paste somewhere keeps its own shape
         if kind == 'text' and not copied and len(text.split('\n')) > LINES:
             wrong.append(f"{len(text.split(chr(10)))} lines")
         if kind == 'text' and not copied and len(text) > WALL:

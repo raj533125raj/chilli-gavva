@@ -19,6 +19,7 @@ COPY = {'tg_listnext', 'tg_upload', 'tg_kits', 'tg_seokit', 'tg_order', 'tg_orde
         'tg_today', 'tg_insta', 'tg_week', 'tg_shorts', 'tg_youtube', 'tg_drafts', 'tg_buyer', 'tg_accounts', 'tg_paper', 'tg_golive', 'tg_todo', 'tg_india', 'tg_posts'}
 WITH_NUMBER = {'tg_sell'}             # "/sell" is a list to read, "/sell 12" are the fields to copy
 NOTE = re.compile(r'\(answered \d+ messages\)')
+TO_READ = {'/accounts', '/books', '/orders', '/paper', '/shorts', '/youtube'}          # the bare command of these parts is a list to read, nothing to paste
 _NOW = contextvars.ContextVar('phone_answer', default=None)
 
 
@@ -28,6 +29,8 @@ class Answer:
         self.part, self.texts, self.copies, self.kept, self.shown, self.asked = '', [], 0, [], [], None
 
     def copied(self):
+        if self.words.strip().lower().split('@')[0] in TO_READ:
+            return False
         return self.part in COPY or self.part in WITH_NUMBER and bool(re.search(r'\d', self.words))
 
     def text(self, value, buttons=None, keyboard=None):
@@ -134,7 +137,7 @@ def waiting(db_path=None):
 
 def short(text):
     lines = [line for line in str(text).split('\n') if line.strip()]
-    return len(lines) <= LINES + 1 and len(text) <= ROOM + 120 and not re.search(r'\*[^*\n]+\*|`', text) and any(line.startswith('Next:') for line in lines)
+    return len(lines) <= LINES + 1 and not any(len(items(line)) > 1 for line in lines if not line.startswith('Next:')) and len(text) <= ROOM + 120 and not re.search(r'\*[^*\n]+\*|`', text) and any(line.startswith('Next:') for line in lines)
 
 
 def split(text):
@@ -149,8 +152,31 @@ def split(text):
     return body, step
 
 
+WIDE = 64                            # letters of one list row: two rows on a phone, readable with weak eyes
+
+
+def items(line):
+    """A list that was pressed into one long line ("Head: a · b · c", "a; b; c"): short rows again, no item cut in two."""
+    if len(line) <= 90 or '→' in line or 'http' in line or re.match(r'\d+\. ', line):      # a way to click, a link, one numbered answer
+        return [line]
+    mark = ' · ' if ' · ' in line else next((m for m in ('; ', ', ') if line.count(m) >= 3 and '(' not in line), '')
+    if not mark:
+        return [line]
+    head = re.match(r'[^:·;,]{2,40}:\s+', line)
+    rows, row = [head.group(0).strip()] if head else [], ''
+    for item in line[head.end() if head else 0:].split(mark):
+        if row and len(row) + len(mark) + len(item) > WIDE:
+            rows.append(row)
+            row = ''
+        row = row + mark + item if row else item
+    return rows + [row]
+
+
 def pieces(line, room=ROOM):
-    """A line that alone is longer than a card, cut where a sentence or an item ends."""
+    """A line that is a list or longer than a card, cut where an item or a sentence ends."""
+    rows = items(line)
+    if len(rows) > 1:
+        return [part for row in rows for part in pieces(row, room)]
     out = []
     while len(line) > room:
         at = max(line.rfind(mark, room // 3, room) for mark in (' · ', '. ', '; ', ', '))

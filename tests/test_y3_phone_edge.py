@@ -56,6 +56,17 @@ class Card(Base):
         self.assertLess(len(first), 640)
         self.assertIn('AI: unknown', phone_edge.waiting(self.db))
 
+    def test_a_list_in_one_line_gets_short_rows(self):
+        self.answer('/x', 'Books: ' + ', '.join(f'{n} A Book With A Name' for n in range(9)) + '\nNext: /status')
+        said = self.sent[0][0] + '\n' + phone_edge.waiting(self.db)
+        self.assertTrue(all(len(line) <= phone_edge.WIDE for line in said.split('\n')), said)
+        for n in range(9):
+            self.assertIn(f'{n} A Book With A Name', said)
+        path = 'GitHub → Settings → Secrets → Actions · a · b · c · New secret, name box, value box, save, and then come back here please'
+        one = '2. Sales: ' + ', '.join(['product name'] * 9)
+        self.assertEqual(phone_edge.items(one), [one])                          # one numbered answer stays one line
+        self.assertEqual(phone_edge.items(path), [path])                        # a way to click stays one line
+
     def test_texts_to_copy_stay_whole_and_come_three_at_a_time(self):
         long = 'Title\n\n' + 'A line to paste.\n' * 9
         self.answer('/listnext', *[f'{n} {long}' for n in range(6)], part='tg_listnext')
