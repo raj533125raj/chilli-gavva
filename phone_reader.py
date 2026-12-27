@@ -156,7 +156,7 @@ ASKS = tuple((command, frozenset(need.split()), frozenset(never.split())) for co
     ('/status', 'ROBOT', ''), ('/status', 'WORKS', ''), ('/status', 'ALIVE', ''), ('/status', 'SYSTEM', ''), ('/status', 'THAT DID', ''), ('/status', 'THAT RAN', ''),
     ('/help', 'HELP', ''),
 ))
-SAID = {'nuvvu evaru': '/help', 'anni sariga unnaya': '/health'}          # whole sentences no rule can know
+SAID = {'nuvvu evaru': '/help', 'nijama': '/sales', 'nijamga': '/sales', 'anni sariga unnaya': '/health'}          # whole sentences no rule can know
 _EXACT, _SOUND, _NUMBERS = {}, {}, {}
 
 

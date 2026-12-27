@@ -626,6 +626,15 @@ def scheduled(send, db_path=None, now=None):
     told_parts=list(evening_parts(db_path,now)) if build=='evening' else []
     try:
         text=card(build,db_path,now,limit)
+        if build=='evening':
+            try:   # Y3-J-1: word for word yesterday's card is not sent again (the place of the day is taken, so nobody calls it late)
+                import today_card, today_quiet
+                if today_card.is_on(db_path) and today_quiet.nothing_new(text,db_path,now):
+                    with connect(db_path) as conn:
+                        conn.execute("INSERT OR IGNORE INTO message_sends(day,hash,kind,delivered,ts) VALUES(?,?,?,?,?)",(day(now),'quiet-evening-'+day(now),'evening',0,None))
+                    return False
+            except (ImportError,AttributeError):
+                pass
         sent=traffic_switches.delivered(dispatch(_late(text,bool(card_day)) if late else text, send, db_path, now, kind),db_path)
         if card_day:   # yesterday's evening card is now told (or was tried): never again
             with connect(db_path) as conn:
@@ -636,7 +645,7 @@ def scheduled(send, db_path=None, now=None):
             if build=='evening':
                 try:
                     import today_card, today_quiet
-                    if today_card.is_on(db_path):today_quiet.remember(text,db_path,now)
+                    if today_card.is_on(db_path):today_quiet.remember(text,db_path,now); today_quiet.told(text,db_path,now)
                 except Exception:pass
                 gumroad_retitle.mark_reported(rendered,db_path)
                 listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('live_rebuild').mark_reported(db_path); parts_reported(told_parts,db_path,now); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1

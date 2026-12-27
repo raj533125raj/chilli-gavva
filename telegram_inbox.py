@@ -2132,7 +2132,8 @@ def handle_command(cmd, ids, db_path=None):
         return robot_cubes.pages(db_path)[0]
     if cmd == "doctor":
         import doctor
-        return doctor.format_last_cases(db_path=db_path)
+        import phone_trouble
+        return phone_trouble.answer(doctor.format_last_cases(db_path=db_path), db_path)
     if cmd == "autofix_drill":
         import autofix
         res = autofix.run_drill()

@@ -32,7 +32,7 @@ def status(db,products,now):
     lines=['Robot listing: '+('ON ✅ Rojuki 2 varaku shop lo pedutundi.' if on else 'OFF. Kotha packs shop lo pettadu.'),
            f"Ee roju pettindi: {auto.listed_today(db,now)}. Shop lo motham: {sum(r['state']=='listed' for r in auto.records(db).values())}."+(' '+phone_reasons.say(why) if why and on else ''),
            f"Line lo {len(names)} packs unnayi"+(f"; modata chusedi #{names[0][0]} {names[0][1][:50]}." if names else '.')]
-    if proof.get('ok') is not True:lines.append('Shop: '+phone_reasons.say(proof.get('reason') or 'not started'))
+    if proof.get('ok') is not True and not (why and on):lines.append('Shop: '+phone_reasons.say(proof.get('reason') or 'not started'))
     return '\n'.join(lines+['Next: '+nxt])
 
 

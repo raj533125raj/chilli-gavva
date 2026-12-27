@@ -59,7 +59,7 @@ def messages(db_path=None, now=None):
         first = conn.execute('SELECT MIN(day) FROM message_sends').fetchone()[0]
         if not first or first > days[-1]:                       # the robot has not been writing for a whole week: no result
             return None
-        counts = dict(conn.execute('SELECT day,COUNT(*) FROM message_sends WHERE day BETWEEN ? AND ? GROUP BY day', (days[-1], days[0])))
+        counts = dict(conn.execute("SELECT day,COUNT(*) FROM message_sends WHERE day BETWEEN ? AND ? AND hash NOT LIKE 'quiet-%' AND hash NOT LIKE 'late-evening-%' GROUP BY day", (days[-1], days[0])))
     most = max(counts.values(), default=0)
     return f'roju ekkuva ante {most}', most <= 6
 

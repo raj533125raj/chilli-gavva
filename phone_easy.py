@@ -29,7 +29,8 @@ LINES = [
     ('Inka clicks record avaledu.', 'clicks inka raaledu.'),
     ('No active learned rules.', 'Kotha rules inka levu.'),
     ('No drafts waiting. ✅', 'Mee kosam aagina drafts levu ✅'),
-    ('{n} draft(s) waiting:', '{n} drafts mee kosam unnayi:'),
+    ('{n} draft(s) waiting', '{n} drafts mee kosam unnayi'), ('Gumroad lo listed:', 'Shop lo unnavi:'), ('Products built today:', 'Ee roju tayaru ayinavi:'),
+    ('Drafts today: {n} made,', 'Drafts ee roju: {n} chesanu,'), ('Product quality:', 'Files check:'), ('Last run:', 'Chivari pani:'), ('of 0 posts done', 'lo 0 posts'),
     ('Reply /view ID to read, /approve ID or /reject ID.', '✅ OK · ❌ vaddu · 👁 motham. Nokkakunte robot chestundi.'),
     ('Proposals waiting:', 'Robot adugutunna vishayalu:'),
     ('(product drafts kaadu)', '(ivi products kaavu)'),
@@ -74,6 +75,14 @@ LINES = [
     ('Telegram lo public channel create cheyandi → bot ni Admin ga add cheyandi →', 'Telegram lo channel cheyandi → bot ni Admin cheyandi →'),
     ('(docs/CHANNEL-TENGLISH.md)', ''), ('(docs/PINTEREST-SETUP-TENGLISH.md)', ''), ('(docs/GOOGLE-SEARCH-TENGLISH.md)', ''),
     ('inka run avvaledu', 'inka jaragaledu'),
+    # the two daily cards
+    ('Gumroad test OK kaaledu:', 'karanam:'), ('API timeout leda network ledu', 'shop daari dorakaledu'),
+    ('Ready to list: 0 — ', 'Shop ki kothavi ready levu: '), ('Ready to list:', 'Shop ki ready:'), ('waiting approval', 'chudalsina drafts'), ('truth hold', 'sari chestunnavi'),
+    ('meeru: /todo lo Drafts approve cheyandi', '24 gantallo nene decide chestanu'), ('· listed today', '· ee roju pettindi'), ('· total', '· motham'),
+    ('Packs {n} build ayyayi', '{n} packs tayaru'), ('Drafts {n} waiting', '{n} drafts unnayi'), ('Council pass unknown', 'AI marks inka levu'),
+    ('products ki sale undi', 'products ammudayyayi'), ('Discover:', 'Ippati varaku'), ('Robot updates', 'Robot vishayalu'), ('Owner choice (/todo)', 'Mee avunu / kaadu (/todo)'),
+    ('Vaaram decision: inka too early', 'Vaaram decision ki inka time undi'), ('visitor numbers levu', 'enta mandi chusaro teliyadu'), ('Sunday extras /more sunday lo undi', 'migilinavi: /more sunday'),
+    ('Blocker:', 'Addu:'), ('Robot health', 'Robot marks'),
     ('Next batch ready cheyadaniki', 'Tarvata vi cheyadaniki'),
 ]
 _RULES = []
