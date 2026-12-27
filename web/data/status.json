@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-27T00:09:20Z",
+ "generated_at": "2026-12-27T00:40:18Z",
  "llm": {
-  "calls_today": 8,
+  "calls_today": 18,
   "cap": 500
  },
  "agents": [
@@ -668,12 +668,6 @@
    "title": "Draft #272"
   },
   {
-   "id": 275,
-   "ts": "2026-12-26T00:25:41.090647",
-   "kind": "public_draft",
-   "title": "Draft #275"
-  },
-  {
    "id": 276,
    "ts": "2026-12-26T18:43:14.569511",
    "kind": "site_article",
@@ -894,42 +888,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-26T23:42:32Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.32; messages today 0",
+ "robot_health": "Save 2026-12-27T00:11:07Z; last failed tests (Failed tests: test_q4g_voice_round2.VoiceRound2.test_spoken_status_runs_the_status_command); fallbacks today 0; test minutes 0.502; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-20b",
+   "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-27T00:09:20Z"
+   "checked_at": "2026-12-27T00:40:18Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-27T00:09:20Z"
+   "checked_at": "2026-12-27T00:40:18Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-27T00:09:20Z"
+   "checked_at": "2026-12-27T00:40:18Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-27T00:09:20Z"
+   "checked_at": "2026-12-27T00:40:18Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-27T00:09:20Z"
+   "checked_at": "2026-12-27T00:40:18Z"
   }
  ],
  "minutes": {
@@ -937,6 +931,18 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 275,
+   "short_title": "Telugu Wedding Planner Checklist for Students",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 274,
    "short_title": "Digital Marketing Campaign Portfolio B",
@@ -1169,28 +1175,16 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 56,
-   "short_title": "Personal Brand Builder\" - helps freela",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 524
+   "count": 529
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 295
+   "count": 296
   },
   {
    "reason": "Target audience unclear",
@@ -1207,8 +1201,8 @@
  ],
  "report": {
   "drafts_made": 0,
-  "drafts_waiting": 90,
-  "drafts_approved": 0,
+  "drafts_waiting": 89,
+  "drafts_approved": 1,
   "products_built": 15,
   "errors": 0
  },
@@ -1318,63 +1312,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 8,
+   "calls_used_today": 18,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2928,10 +2922,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-27T00:09:20Z",
-  "last_run_end": "2026-12-27T00:09:20Z",
+  "last_run_start": "2026-12-27T00:40:18Z",
+  "last_run_end": "2026-12-27T00:40:18Z",
   "runner": "github-actions",
-  "run_id": "52028792212"
+  "run_id": "52032068382"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -2957,7 +2951,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-27",
-  "summary": "15 tasks completed; 2 approvals reviewed; 16 products built.",
+  "summary": "15 tasks completed; 3 approvals reviewed; 16 products built.",
   "items_done": [
    "Review completed",
    "Review completed",
@@ -2973,7 +2967,7 @@
  },
  "sunday_letter": {
   "date_ist": "2026-12-27",
-  "summary": "55 tasks completed; 10 approvals reviewed; 18 products built."
+  "summary": "55 tasks completed; 11 approvals reviewed; 18 products built."
  },
  "cubes": [
   {
