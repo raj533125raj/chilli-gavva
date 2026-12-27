@@ -11,7 +11,7 @@
 9. **Gates:** O1, O2, O3 and O4 are measured by the robot itself. O1 and O4 can turn green in the first days, O2 needs a whole week, **O3 stays yellow until instant answers are ON.**
 10. **What the owner must do:** the one Cloudflare step in `docs/INSTANT-REPLY-STEPS.md`; then `/instant on`; and choose the wording of `/system` (`docs/y3-pictures/system-as-promise.png`).
 11. **What the lead must do:** apply `docs/Y3-HANDOFF-pack-folder.patch` (lead: faster with 200 products), `docs/Y3-HANDOFF-instant-worker.patch` (Y5's alarm clock, needed for line 6), `docs/Y3-HANDOFF-system-words.patch` (if chosen). All three were tested while applied and then undone.
-12. **Not checked:** a real phone, the real Telegram, the real Cloudflare account, a real buyer. The AI was not there in the sentence tests. Only three kinds of numbers (Drafts, products, sales) are compared with the database in every answer. Two tests in `test_v1b_files` and `test_w2c_kits` are red on every Mac (a path of /tmp), also before Y3.
+12. **Not checked:** a real phone, the real Telegram, the real Cloudflare account, a real buyer. The AI was not there in the sentence tests. Only three kinds of numbers (Drafts, products, sales) are compared with the database in every answer. The last run of the 224 affected test modules (5,001 tests, not the full suite) had no new red: two tests in `test_v1b_files` and `test_w2c_kits` are red on every Mac (a path of /tmp), also before Y3.
 
 For Y6: in the 30 days two free samples got the same name ("Free sample: Family Monthly Budget Spreadsheet - Preview PDF").
 

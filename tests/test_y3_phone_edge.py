@@ -63,6 +63,8 @@ class Card(Base):
         for n in range(9):
             self.assertIn(f'{n} A Book With A Name', said)
         path = 'GitHub → Settings → Secrets → Actions · a · b · c · New secret, name box, value box, save, and then come back here please'
+        facts = 'Products built: 0 · Upload packs ready: 40 · Store lo pettalsina best packs (inka 16 unnayi) ikkada unnayi:'
+        self.assertEqual(phone_edge.items(facts)[0], 'Products built: 0 · Upload packs ready: 40')      # two facts keep their numbers beside them
         one = '2. Sales: ' + ', '.join(['product name'] * 9)
         self.assertEqual(phone_edge.items(one), [one])                          # one numbered answer stays one line
         self.assertEqual(phone_edge.items(path), [path])                        # a way to click stays one line

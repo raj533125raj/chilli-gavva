@@ -163,6 +163,8 @@ def items(line):
     if not mark:
         return [line]
     head = re.match(r'[^:·;,]{2,40}:\s+', line)
+    if head and re.search(r':(?:\s|$)', line[head.end():]):
+        head = None                                       # "Built: 0 · Ready: 40" are facts of their own, not a list under one heading
     rows, row = [head.group(0).strip()] if head else [], ''
     for item in line[head.end() if head else 0:].split(mark):
         if row and len(row) + len(mark) + len(item) > WIDE:
