@@ -1045,6 +1045,7 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
             if crash_note:
                 res = _with_crash_note(res, crash_side_note, ctx, token, chat_id, db_path)
             return True, res
+    phone_edge.by('')              # nobody of them answered: what follows is the inbox itself or the AI
     if crash_note:     # the plugin that owned the text crashed: say so instead of a "did not understand" guess
         return True, {"text": crash_note}
     if str(text).strip().startswith('/'):
@@ -2867,7 +2868,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             handled += 1
             continue
 
-        if meant is None and not office and not pressed and message_text == msg.get("text", ""):          # not a command and not a declared word: how he really writes
+        if meant is None and not office and not pressed and message_text == msg.get("text", "") and not parse_command(message_text)[0]:          # not a command and not a declared word: how he really writes
             import phone_ask
             questions = phone_ask.several(message_text)
             if questions:

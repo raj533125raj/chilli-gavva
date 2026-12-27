@@ -287,7 +287,7 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("1 drafts waiting", self.sent[0][1])
+        self.assertIn("1 drafts chudali", self.sent[0][1])
 
     def test_inbox_options_word_triggers_menu(self):
         updates = [_upd(10, "options")]

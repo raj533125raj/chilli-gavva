@@ -87,7 +87,7 @@ class KdOwnerTextTests(unittest.TestCase):
     def test_approve_chey_flow(self):
         draft_id = self.add(title="Planner 59")
         self.run_updates([_upd(1, f"{draft_id} approve chey")])
-        self.assertIn(f'Next: /approve {draft_id}',self.sent[0][1])
+        self.assertIn(f'/approve {draft_id} pampandi',self.sent[0][1])          # Y3-D: asked back in his words, with a yes button
         self.assertEqual(guardrails.get_approval(draft_id,self.db)['status'],'pending')
         self.sent.clear()
         self.legacy_prompt('approve_draft',{'n':draft_id})
@@ -132,7 +132,7 @@ class KdOwnerTextTests(unittest.TestCase):
     def test_reject_chey_flow(self):
         draft_id = self.add(title="Planner 61")
         self.run_updates([_upd(1, f"draft {draft_id} reject chey, too generic")])
-        self.assertIn(f'Next: /reject {draft_id}',self.sent[0][1])
+        self.assertIn(f'/reject {draft_id} pampandi',self.sent[0][1])
         self.assertEqual(guardrails.get_approval(draft_id,self.db)['status'],'pending')
         self.sent.clear()
         self.legacy_prompt('reject_draft',{'n':draft_id,'reason':'too generic'})
@@ -208,17 +208,17 @@ class KdOwnerTextTests(unittest.TestCase):
         # "daily report"
         self.sent.clear()
         self.run_updates([_upd(3, "roju report chupinchu")])
-        self.assertTrue(any("Ee roju" in t for _, t, _ in self.sent))
+        self.assertTrue(any("Ee roju" in t or "Sunday" in t for _, t, _ in self.sent))          # on a Sunday the report begins with the week
 
         # "list packs"
         self.sent.clear()
         self.run_updates([_upd(4, "packs chupinchu")])
-        self.assertTrue(any("upload pack" in t.lower() or "ready pack" in t.lower() for _, t, _ in self.sent))
+        self.assertTrue(any("upload pack" in t.lower() or "ready" in t.lower() for _, t, _ in self.sent))
 
         # "help"
         self.sent.clear()
         self.run_updates([_upd(5, "help")])
-        self.assertTrue(any("Commands:" in t or "approvals" in t for _, t, _ in self.sent))
+        self.assertTrue(any("Roju kavalsinavi" in t for _, t, _ in self.sent))
 
     # 7. Unknown plain text replies with parser's Tenglish help hint
     def test_unknown_command_returns_tenglish_hint(self):
@@ -259,7 +259,7 @@ class KdOwnerTextTests(unittest.TestCase):
     def test_pause_and_resume_all_confirm(self):
         # "anni aapu" -> pause_all
         self.run_updates([_upd(1, "anni aapu")])
-        self.assertIn('Next: /pause',self.sent[-1][1])
+        self.assertIn('/pause pampandi',self.sent[-1][1])
         self.legacy_prompt('pause_all',{})
         self.assertIn("Confirm: pause all? Yes/No", self.sent[-1][1])
         cb_yes = self.sent[-1][2][0][0][1]
@@ -271,7 +271,7 @@ class KdOwnerTextTests(unittest.TestCase):
 
         # "malli start chey" -> resume_all
         self.run_updates([_upd(3, "malli start chey")])
-        self.assertIn('Next: /resume',self.sent[-1][1])
+        self.assertIn('/resume pampandi',self.sent[-1][1])
         self.legacy_prompt('resume_all',{})
         self.assertIn("Confirm: resume all? Yes/No", self.sent[-1][1])
         cb_resume_yes = self.sent[-1][2][0][0][1]

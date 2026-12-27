@@ -77,7 +77,7 @@ LINES = [
     ('inka run avvaledu', 'inka jaragaledu'),
     # the two daily cards
     ('Gumroad test OK kaaledu:', 'karanam:'), ('API timeout leda network ledu', 'shop daari dorakaledu'),
-    ('Ready to list: 0 — ', 'Shop ki kothavi ready levu: '), ('Ready to list:', 'Shop ki ready:'), ('waiting approval', 'chudalsina drafts'), ('truth hold', 'sari chestunnavi'),
+    ('Ready to list: 0 — ', 'Shop ki kothavi ready levu: '), ('Ready to list:', 'Shop ki ready:'), ('drafts waiting approval', 'drafts chudali'), ('waiting approval', 'chudalsina drafts'), ('truth hold', 'sari chestunnavi'),
     ('meeru: /todo lo Drafts approve cheyandi', '24 gantallo nene decide chestanu'), ('· listed today', '· ee roju pettindi'), ('· total', '· motham'),
     ('Packs {n} build ayyayi', '{n} packs tayaru'), ('Drafts {n} waiting', '{n} drafts unnayi'), ('Council pass unknown', 'AI marks inka levu'),
     ('products ki sale undi', 'products ammudayyayi'), ('Discover:', 'Ippati varaku'), ('Robot updates', 'Robot vishayalu'), ('Owner choice (/todo)', 'Mee avunu / kaadu (/todo)'),

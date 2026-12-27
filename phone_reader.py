@@ -321,7 +321,7 @@ def action(text, got, found):
     if got & {'REJECT'} or number and (got & {'NO'} or 'DRAFT' in got and 'REMOVE' in got):
         return f'/reject {number}' if number else '/list'
     if 'APPROVE' in got or 'OKAY' in got and (number or got & {'DRAFT', 'ALL', 'FIRSTONE'} and got & {'DO', 'ALL', 'DRAFT'}):
-        return f'/approve {number}' if number and number > 1 else '/approve'
+        return f'/approve {number}' if number and 'FIRSTONE' not in got else '/approve'
     if got & {'UNDO', 'TAKEBACK'}:
         return '/undo'
     if wants_off and not got & {'NO', 'NIGHT'} and not number and got <= {'STOP', 'OFF', 'ROBOT', 'WORK', 'ALL', 'NOW', 'DO', 'YOU', 'SHOP'}:

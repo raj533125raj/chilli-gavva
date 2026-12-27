@@ -58,7 +58,7 @@ class OwnerDay(fixture.ReadyPacksFixture):
         for text in ('/selltest stats','/list','/drafts','/buttontest','/doctor','/help','zzyyxx'):
             self.say(text)
             if text=='/list':
-                self.assertIn('No drafts waiting',self.texts[0]);self.assertIn('Proposals waiting: 16',self.texts[0])
+                self.assertIn('drafts levu',self.texts[0]);self.assertIn('vishayalu: 16',self.texts[0])
             if text=='/drafts':self.assertIn('Proposals waiting: 16','\n'.join(self.texts))
         image_bytes=next((self.products/'upload').glob('*/cover.png')).read_bytes()
         with patch('media_brain.download_telegram_file',return_value=(image_bytes,None)), \
