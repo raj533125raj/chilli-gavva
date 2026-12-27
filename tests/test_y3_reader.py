@@ -143,6 +143,19 @@ class Talk(unittest.TestCase):
         self.assertEqual(phone_ask.several('sales entha? robot ni aapu'), [])        # an action is never answered in a list
         self.assertEqual(phone_ask.several('sales entha'), [])
 
+    def test_a_button_is_never_read_as_a_sentence(self):
+        for label in ('🛑 Stop', '✅ Ee prices pettu', '🚫 Eppudu adagoddu', '✋ Prices ilage unchu', '▶️ Start'):
+            self.assertTrue(phone_ask.is_button(label, self.db), label)
+        self.assertFalse(phone_ask.is_button('Malli try 5', self.db))
+        phone_ask.offer({'keyboard': [[{'text': 'Malli try 5'}], ['Stop']]}, self.db)
+        phone_ask.offer([['Fix chusanu 1']], self.db)
+        for label in ('Malli try 5', 'Stop', 'Fix chusanu 1'):
+            self.assertTrue(phone_ask.is_button(label, self.db), label)
+        for text in ('robot ni aapu', '/status', '#5 enti', 'sales'):
+            self.assertFalse(phone_ask.is_button(text, self.db), text)
+        self.say('/decide')
+        self.assertNotIn('motham aapala', self.say('🛑 Stop'))
+
     def test_a_broken_reader_leaves_the_older_ones(self):
         with mock.patch.object(phone_reader, 'read', side_effect=ValueError('x')):
             self.assertTrue(self.say('robot ela undi'))

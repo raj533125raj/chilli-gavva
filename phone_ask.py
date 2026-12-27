@@ -127,6 +127,37 @@ def refer(text, db_path=None):
     return None
 
 
+# ---- the robot's own buttons -----------------------------------------------------------------------------------------------------
+KEYS = 'phone_keys'
+
+
+def offer(keyboard, db_path=None):
+    """Remember the words on the buttons under the writing line: Telegram sends them back like something he typed."""
+    rows = keyboard.get('keyboard') if isinstance(keyboard, dict) else keyboard
+    labels = [str(item.get('text', '') if isinstance(item, dict) else item).strip() for row in rows or () if isinstance(rows, list) for item in (row if isinstance(row, (list, tuple)) else [row])]
+    if labels:
+        import telegram_inbox as inbox
+        try:
+            old = json.loads(inbox.get_state(KEYS, '[]', db_path) or '[]')
+        except ValueError:
+            old = []
+        inbox.set_state(KEYS, json.dumps(list(dict.fromkeys(labels + [x for x in old if isinstance(x, str)]))[:80]), db_path)
+
+
+def is_button(text, db_path=None):
+    """True for the words of a button (it begins with a sign, or the robot has offered it): never read as a sentence."""
+    said = str(text or '').strip()
+    if not said:
+        return False
+    if not (said[0].isalnum() or said[0] in '/#"\'(<@+-'):
+        return True
+    import telegram_inbox as inbox
+    try:
+        return said in json.loads(inbox.get_state(KEYS, '[]', db_path) or '[]')
+    except ValueError:
+        return False
+
+
 # ---- several questions -----------------------------------------------------------------------------------------------------------
 _CUT = re.compile(r'\?+\s*|\s*(?:,|;|\.\s|\n|\bmariyu\b|\band\b|\balage\b|\bplus\b)\s*', re.I)
 

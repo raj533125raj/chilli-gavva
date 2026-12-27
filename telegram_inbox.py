@@ -833,6 +833,9 @@ def _reply(token, chat_id, text, buttons=None, keyboard=None):
 
 def _send_or_keep(token, chat_id, text, buttons=None, keyboard=None, db_path=None):
     """Send an answer; what Telegram does not take waits for the next run (phone_outbox)."""
+    if keyboard is not None:
+        import phone_ask
+        phone_ask.offer(keyboard, db_path)
     sent = _send_out(token, chat_id, text, buttons, keyboard)
     if sent is False:
         import phone_outbox
@@ -1006,7 +1009,8 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
         import sales_question   # R1-C-1: "epati varaku enni sell chesavu" is a question, never /sell
         if sales_question.asks(text):
             return True, sales_question.reply(db_path, ctx['now'])
-        hint = owner_talk.action_hint(text)
+        import phone_ask
+        hint = None if phone_ask.is_button(text, db_path) else owner_talk.action_hint(text)      # a button of the robot itself is no loose sentence
         if hint is not None:
             return True, hint
     # A "did not understand" suggestion (tg_menu) is only a fallback: a later plugin that really owns
@@ -2641,8 +2645,9 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
 
     # Pre-count occurrences of each message key for owner messages in this batch
     def _message_key(m_text):
+        import phone_ask
         import phone_words
-        meant = phone_words.route(m_text)
+        meant = None if phone_ask.is_button(m_text, db_path) else phone_words.route(m_text)
         m_text = meant if isinstance(meant, str) else m_text
         app_id = parse_start_payload(m_text)
         if app_id is not None:
@@ -2842,7 +2847,8 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             _reply(token, owner_chat_id, owed[1])
             handled += 1
             continue
-        meant = owed[1] if owed else phone_words.route(message_text)      # a word from the help brings its own command, before any guess
+        pressed = not owed and phone_ask.is_button(message_text, db_path)
+        meant = owed[1] if owed else None if pressed else phone_words.route(message_text)      # a word from the help brings its own command, before any guess
         if isinstance(meant, str):
             message_text = meant
             phone_edge.current().words = meant
@@ -2861,7 +2867,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             handled += 1
             continue
 
-        if meant is None and not office and message_text == msg.get("text", ""):          # not a command and not a declared word: how he really writes
+        if meant is None and not office and not pressed and message_text == msg.get("text", ""):          # not a command and not a declared word: how he really writes
             import phone_ask
             questions = phone_ask.several(message_text)
             if questions:
@@ -2892,7 +2898,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
         import owner_commands
         # Known Office controls keep their own explicit language. Robot talk
         # actions require a slash command or the existing decision buttons.
-        hint = owner_talk.action_hint(message_text)
+        hint = None if pressed else owner_talk.action_hint(message_text)
         if hint is not None and owner_commands.parse(message_text).get('intent') in OFFICE_INTENTS:
             hint = None
         if hint is not None:

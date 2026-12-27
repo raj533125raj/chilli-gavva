@@ -25,7 +25,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
 import phone_answers as pa  # noqa: E402
 import phone_check  # noqa: E402
 
-OWN = {'telegram_state', 'plugin_crashes', 'phone_ready', 'sqlite_sequence', 'message_events', 'message_sends', 'message_incidents', 'card_overflow', 'shelf_notes', 'phone_times', 'doctor_cases'}   # the chat's own notes
+OWN = {'telegram_state', 'plugin_crashes', 'phone_ready', 'sqlite_sequence', 'message_events', 'message_sends', 'message_incidents', 'card_overflow', 'shelf_notes', 'phone_times', 'doctor_cases', 'button_log', 'promise_cycles', 'button_receipts', 'promise_alerts', 'button_timings'}   # the chat's own notes
 LOST = ('ardam kaaledu', 'ai ippudu busy', 'okati tap cheyandi', 'emi dorakaledu', 'ki daggara unna')
 
 

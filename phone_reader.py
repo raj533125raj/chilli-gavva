@@ -36,7 +36,7 @@ WORDS = {
     'WORK': 'pani panulu panlu',
     'THEN': 'tarvata taruvata tarvatha next',
     'NOW': 'ippudu',
-    'DECIDE': 'adugutunnava cheppalsinavi yes decide decision answer valla',
+    'DECIDE': 'adugutunnava cheppalsinavi decide decision answer valla',
     'WAITING': 'waiting pending aagina',
     'DRAFT': 'draft drafts drft draftlu drafs drftlu approval',
     'SHOP': 'shop store gumroad gumrod gumraod storelo',

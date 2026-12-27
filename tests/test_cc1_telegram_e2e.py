@@ -753,7 +753,7 @@ class RegressionTests(Inbox):
     def test_old_owner_sentences_still_work(self):
         self.add_draft()
         _handled, texts = self.say("list drafts")
-        self.assertIn("Next: /list", texts[0])
+        self.assertIn("Families Monthly Budget And Bills Spreadsheet", texts[0])          # Y3-D: the list itself, not the way to it
         _handled, texts = self.say("/list")
         self.assertIn("Families Monthly Budget And Bills Spreadsheet", texts[0])
         _handled, texts = self.say("pause all")
@@ -888,10 +888,9 @@ class RegressionTests(Inbox):
         self.assertIn("Pack number cheppandi", texts[0])
 
     def test_two_suggestions_question_has_no_ardam_kaaledu(self):
-        _handled, texts = self.say("money vishayam")
-        self.assertIn("Okati tap cheyandi", texts[0])
+        _handled, texts = self.say("money vishayam")          # Y3-D: understood, so it is answered instead of asked back
+        self.assertIn("Money:", texts[0])
         self.assertNotIn("ardam kaaledu", texts[0].lower())
-        self.assertEqual(self.sent[0]["keyboard"], [["/sales"], ["/menu"]])
 
 
 class CleanlinessTests(Inbox):
