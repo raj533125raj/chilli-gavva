@@ -44,7 +44,7 @@ class Phone(unittest.TestCase):
 class Find(Phone):
     def test_commands_products_and_his_steps(self):
         self.assertIn('/pinterest', self.say('/find pinterest')[0][0])
-        for words in ('/find couples budget', 'budget couples ekkada undi?', '/find 5'):
+        for words in ('/find couples budget', '/find couples budget pack', 'budget couples ekkada undi?', '/find 5'):
             self.assertIn('#5 Couples Shared Budget shop lo undi', self.say(words)[0][0], words)
         with mock.patch('today_card.open_tasks', return_value=[{'words': 'Amazon account teravadam', 'key': 'account:kdp'}]):
             self.assertIn('Mee panulu: Amazon account teravadam', self.say('/find amazon')[0][0])

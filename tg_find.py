@@ -7,6 +7,9 @@ ASKED = re.compile(r'^(?:/find(?:@\w+)?|find|vethuku)(?:\s+(.{1,60}))?$|^(.{2,40
 _SPLIT = re.compile(r'[^\w]+')
 
 
+KIND = {'pack', 'packs', 'product', 'products', 'maa', 'mana', 'mee', 'aa'}
+
+
 def _words(text):
     return [w for w in _SPLIT.split(str(text).lower()) if w]
 
@@ -45,6 +48,7 @@ def handle(text, ctx):
     if not match:
         return None
     asked = _words(match.group(1) or match.group(2) or '')
+    asked = [w for w in asked if w not in KIND] or asked          # "budget pack": no product name has the word pack in it
     if not asked:
         return {'text': 'Emi vethakali? Ila rayandi: /find pinterest, /find budget, /find 57\nNext: /help'}
     import today_menu

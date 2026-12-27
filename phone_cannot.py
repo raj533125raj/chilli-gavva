@@ -26,7 +26,7 @@ LIFE = (      # his own day: nothing is changed, he only hears what he can do
     (re.compile(rf'^(?:(?:{FEAST})[\s!.,🎉🙏]*)+$', re.I), FEAST_NAME, 'Subhakankshalu 🎉 Ee roju meeru emi cheyakkarledu.\nShop pani nenu chusukuntanu.', 'emi cheyakkarledu; malli kavali ante /today'),
     (re.compile(r'^(?!.*\b(?:ela|raatri|ratri|night)\b).*\b(?:messages?|disturb|notifications?|cards?)\b', re.I), re.compile(r'\b(?:vadd?h?u|pampaku|pampakandi|raakudadu|cheyaku|cheyakandi)\b', re.I),
      'Sari. Kinda unna line pampithe rendu rojulu roju cards raavu.\nSale, robot aagipovadam, buyer waiting: ivi matrame cheptanu.', '/away 2'),
-    (re.compile(r"\b(?:(?:pani )?chey+ale+nu|time ledu|khaa?li ledu|busy ga|oorlo lenu|oori ki|ooriki|prayanam|rest kavali|alasata|alisipoya\w*)\b", re.I), None,
+    (re.compile(r"\b(?:(?:pani )?chey+ale+nu|time ledu|khaa?li ledu|busy ga|oorlo lenu|oori ki|(?:ooru|oori|uru) (?:ki )?(?:vel|pothu|potu)\w*|ooriki|prayanam|rest kavali|alasata|alisipoya\w*)\b", re.I), None,
      'Parledu 🙏 Ee roju meeru emi cheyakkarledu, robot pani aagadu.\nRoju cards kuda vaddante kinda unna line pampandi.', '/away 3'),
 )
 

@@ -10,17 +10,17 @@ import re
 SOUNDS = (('ksh', 'x'), ('chh', 'c'), ('ch', 'c'), ('sh', 's'), ('th', 't'), ('dh', 'd'), ('ph', 'f'), ('bh', 'b'), ('kh', 'k'), ('gh', 'g'), ('jh', 'j'), ('rh', 'r'),
           ('w', 'v'), ('z', 's'), ('q', 'k'), ('ee', 'i'), ('oo', 'u'), ('ou', 'u'), ('ai', 'e'), ('ay', 'e'))
 WORDS = {
-    'SALE': 'sold customer customers sals konaledu konaleda konna teesukunnara sale sales sels seyls salse sls ammudu ammakam ammakalu ammudayyayi ammudayyindi ammudayyaya ammindi konnaru konnara konnavallu konnadu konindi buyer buyers',
+    'SALE': 'business biznes sold customer customers sals konaledu konaleda konna teesukunnara sale sales sels seyls salse sls ammudu ammakam ammakalu ammudayyayi ammudayyindi ammudayyaya ammindi konnaru konnara konnavallu konnadu konindi buyer buyers',
     'MONEY': 'earn earned dabbu dabbulu money income profit labham sampadincham sampadana sampadinchav earnings revenue',
     'VISIT': 'visitors visitor views chusaru chusara chustunnara chustunnaru chusinavallu',
     'PEOPLE': 'janam andariki',
     'WHO': 'evaru evaraina evariki evarina entamandi',
     'ROBOT': 'robot rbt robo robotu robt robots nuvvu ninnu nuvu bot',
     'SYSTEM': 'system finish purthi dooram complete tayaruga',
-    'ALIVE': 'running working jarugutunda jarugutundi nadustonda alive unnava bathike nadustunda nadustunnaya nadustundi silent status bagane baagunda bagunda baaga baagunnava antha anta',
+    'ALIVE': 'jarugutonda jarugutondi running working jarugutunda jarugutundi nadustonda alive unnava bathike nadustunda nadustunnaya nadustundi silent status bagane baagunda bagunda baaga baagunnava antha anta',
     'WORKS': 'chestunda chestunnav chestunnava chestunnavu chestundi',
     'PROBLEM': 'wrong problem problems tappu tappulu error errors fail failed paadayyinda paadayyindi red issue debba',
-    'STOPPED': 'aagindi aagipoyinda aagipoyindi aagayi aagipoyayi aagipoyina',
+    'STOPPED': 'emaindi aagindi aagipoyinda aagipoyindi aagayi aagipoyayi aagipoyina',
     'DID': 'happened chesavo ayipoyinda aipoyinda ayipoyindi chesav chesavu chesindi chesayi chesaru chesaav jarigindi jarigindha jarigindhi ayyindi ayyayi ayyinda ayinda ayyaya ayindi',
     'TODAY': 'poddunnunchi ivala ivaala iyala today iroju eeroju ivvala',
     'DAY': 'roju daily',
@@ -31,9 +31,9 @@ WORDS = {
     'REPORT': 'report reports summary',
     'PDF': 'pdf',
     'I': 'nenu naa na naku naaku nen maa',
-    'TODO': 'cheyataniki chyali cheyali cheyyali cheyyaly cheyalsindi cheyalsinavi chesthe cheyala',
+    'TODO': 'cheyamantav cheyamantavu cheyataniki chyali cheyali cheyyali cheyyaly cheyalsindi cheyalsinavi chesthe cheyala',
     'WHAT': 'em emi enti emiti yem emaina edaina emina enduku ela yela eppudu ekkada ye edi',
-    'WORK': 'pani panulu panlu',
+    'WORK': 'work pani panulu panlu',
     'THEN': 'tarvata taruvata tarvatha next',
     'NOW': 'ippudu',
     'DECIDE': 'adugutunnava cheppalsinavi decide decision answer valla',
@@ -71,6 +71,7 @@ WORDS = {
     'BACK': 'venakki tirigi',
     'BOOK': 'book books',
     'ALL': 'everything anni andaru motam prathi all',
+    'MEME': 'meme memes',
     'PARTNER': 'cheptunnara partner partners cheptaru',
     'MESSAGE': 'message messages',
     'MARKETING': 'marketing promotion chupistunnav',
@@ -124,7 +125,7 @@ ASKS = tuple((command, frozenset(need.split()), frozenset(never.split())) for co
     ('/fixes', 'FIX SHOP', ''), ('/fixes', 'FIX PRODUCT', ''), ('/fixes', 'PROBLEM PRODUCT', ''), ('/fixes', 'PROBLEM SHOP', ''),
     ('/doctor', 'DOCTOR', ''), ('/doctor', 'ROBOT FIX', ''),
     ('/accounts', 'ACCOUNT', ''), ('/books', 'BOOK', ''), ('/shelves', 'PLAY', ''), ('/books', 'AMAZON', ''),
-    ('/youtube', 'YOUTUBE', ''), ('/channel', 'CHANNEL', ''), ('/instagram', 'INSTA', ''), ('/pinterest', 'PINTEREST', ''), ('/shorts', 'VIDEO', ''),
+    ('/youtube', 'YOUTUBE', ''), ('/channel', 'CHANNEL', ''), ('/instagram', 'INSTA', ''), ('/pinterest', 'PINTEREST', ''), ('/memes', 'MEME', ''), ('/shorts', 'VIDEO', ''),
     ('/google', 'GOOGLE', ''), ('/samples', 'SAMPLE', ''), ('/samples', 'FREE', 'I NOW'), ('/reviews', 'REVIEW', 'DRAFT'),
     ('/orders', 'ORDER', ''),
     ('/traffic', 'TRAFFIC', ''), ('/traffic', 'PEOPLE COME', ''), ('/traffic', 'VISIT WHAT', 'HOWMANY WHO SHOP PRODUCT'),
@@ -152,14 +153,14 @@ ASKS = tuple((command, frozenset(need.split()), frozenset(never.split())) for co
     ('/week', 'WEEK', ''),
     ('/todo', 'I DECIDE', ''), ('/todo', 'DECIDE', ''), ('/todo', 'I WAITING', ''), ('/todo', 'I OKAY', 'TODO'), ('/todo', 'I STOPPED', ''),
     ('/more', 'REPORT', ''), ('/did', 'TODAY DID', 'I'), ('/more', 'EE DAY DID', ''), ('/did', 'DAY DID', ''), ('/more', 'ABOUT LEFT', ''), ('/more', 'YESTERDAY', ''), ('/did', 'TODAY WORK DID', ''),
-    ('/today', 'TODO', ''), ('/today', 'I WORK', ''), ('/today', 'WORK WHAT', 'ROBOT WORKS'), ('/today', 'WORK DAY', ''), ('/today', 'WORK', 'ROBOT WORKS DID LEFT'), ('/today', 'WORK TODAY', ''), ('/today', 'THEN WHAT', ''),
+    ('/doctor', 'STOPPED WHAT', 'I'), ('/status', 'WORK ALIVE', 'I'), ('/today', 'TODO', ''), ('/today', 'I WORK', ''), ('/today', 'WORK WHAT', 'ROBOT WORKS'), ('/today', 'WORK DAY', ''), ('/today', 'WORK', 'ROBOT WORKS DID LEFT'), ('/today', 'WORK TODAY', ''), ('/today', 'THEN WHAT', ''),
     ('/health', 'ROBOT AYINDA', ''),
     ('/status', 'ROBOT', ''), ('/status', 'WORKS', ''), ('/status', 'ALIVE', ''), ('/status', 'SYSTEM', ''), ('/status', 'THAT DID', ''), ('/status', 'THAT RAN', ''),
     ('/help', 'HELP', ''),
 ))
 # meanings that alone do not say what a sentence is about
 WEAK = {'WHAT', 'HOWMANY', 'WHO', 'I', 'THAT', 'NOW', 'DO', 'EE', 'DID', 'LEFT', 'NEW', 'ALL', 'DAY', 'TODAY', 'OKAY', 'NO', 'ON', 'START', 'AGAIN', 'TODO', 'THEN', 'MESSAGE', 'TIME', 'READ', 'ABOUT', 'AYINDA', 'FREE', 'OLD', 'CHANGE'}
-SHOP_DOWN = re.compile(r'\b(?:shop|store|gumroad)\b.*\b(?:open|pani|work|load)\s+(?:avv?a|chey+a|kaa)\w*(?:ledu|le|ledhu)\b|\b(?:shop|store|gumroad)\s+down\b', re.I)
+SHOP_DOWN = re.compile(r'\b(?:shop|store|gumroad)\b.*\b(?:open|pani|work|load)\s+(?:avv?a|chey+a|kaa)\w*(?:ledu|le|ledhu)\b|\b(?:shop|store|gumroad)\s+down\b|\b(?:enduku|yenduku|robot)\b.*\bpani\s+chey+a(?:tledu|tle|tledhu|dam ledu)\b', re.I)
 SAID = {'nuvvu evaru': '/help', 'nijama': '/sales', 'nijamga': '/sales', 'anni sariga unnaya': '/health'}          # whole sentences no rule can know
 _EXACT, _SOUND, _NUMBERS = {}, {}, {}
 

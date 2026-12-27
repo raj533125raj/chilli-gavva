@@ -44,7 +44,7 @@ def state(db):
             if name in OWN:
                 continue
             rows = conn.execute(f'SELECT * FROM "{name}"').fetchall()
-            rows = [r for r in rows if not str(r[0]).startswith(('talk_', 'telegram_', 'today', 'prices_shown'))]          # his chat and his own card of the day
+            rows = [r for r in rows if not str(r[0]).startswith(('talk_', 'telegram_', 'today', 'prices_shown', 'keep_line_from'))]          # his chat, his own card of the day, where its Sunday line came from
             if rows:                                       # an empty table that was only created is no change
                 out.update(repr((name, rows)).encode())
     return out.hexdigest()

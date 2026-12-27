@@ -28,6 +28,10 @@ class Cannot(unittest.TestCase):
         import phone_reader
         for text in ('shop open avvatledu', 'gumroad pani cheyatledu', 'store open kaavatledu'):
             self.assertEqual(phone_reader.read(text), ('ask', '/doctor'), text)
+        for text in ('enduku pani cheyatledu', 'robot pani cheyatledu'):          # not his own work list
+            self.assertEqual(phone_reader.read(text), ('ask', '/doctor'), text)
+        self.assertEqual(phone_reader.read('pani jarugutonda'), ('ask', '/status'))
+        self.assertIn('Next: /away', phone_cannot.answer('nenu ooru veltunna 4 rojulu'))
         self.assertNotEqual(phone_reader.read('shop lo emi unnayi'), ('ask', '/doctor'))
 
     def test_no_normal_sentence_is_sent_away(self):
