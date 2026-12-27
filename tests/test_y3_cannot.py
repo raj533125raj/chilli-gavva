@@ -17,6 +17,19 @@ class Cannot(unittest.TestCase):
             self.assertIsNotNone(said, text)
             self.assertIn(who, said, text)
 
+    def test_his_own_day(self):
+        for text, said in (('ee roju pandaga', 'Subhakankshalu'), ('happy sankranti', 'Subhakankshalu'), ('Happy Diwali!', 'Subhakankshalu'), ('repu messages vaddu', 'Next: /away 2'),
+                           ('ee roju nenu pani cheyalenu', 'Next: /away 3'), ('ee vaaram time ledu', 'Next: /away 3')):
+            self.assertIn(said, phone_cannot.answer(text) or '', text)
+        for text in ('diwali pack undi?', 'christmas planner ready aa', 'ee roju', 'maa shop undi', 'new year offer enti'):      # about products, not about his day
+            self.assertIsNone(phone_cannot.answer(text), text)
+
+    def test_the_shop_does_not_open(self):
+        import phone_reader
+        for text in ('shop open avvatledu', 'gumroad pani cheyatledu', 'store open kaavatledu'):
+            self.assertEqual(phone_reader.read(text), ('ask', '/doctor'), text)
+        self.assertNotEqual(phone_reader.read('shop lo emi unnayi'), ('ask', '/doctor'))
+
     def test_no_normal_sentence_is_sent_away(self):
         for name in ('phone_sentences.txt', 'phone_sentences_2.txt', 'phone_sentences_3.txt'):
             for line in (ROOT / 'tools' / name).read_text(encoding='utf-8').splitlines():

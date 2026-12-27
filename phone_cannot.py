@@ -19,6 +19,17 @@ ANSWERS = (   # (words that must be there, words that must be there too or '', w
     (r'repu|vache vaaram|vache nela|next month|ee nela|future|eppudu', r'sale vastunda|sales vastaya|sale vastundi|sampadistam|sampadistanu|ammudu pothundi|entha vastundi|ammudu avutunda', 'Rabothe sales evaru cheppaleru, nenu kuda. Oohinchi cheppanu.\nIppati nijamaina lekka chupinchagalanu.', '/sales'),
     (r'weather|varsham vastunda|cricket|match score|cinema|movie|pm evaru|cm evaru|election|news enti|joke', '', 'Idi naaku teliyadu; nenu mana shop pani matrame chustanu.\nGoogle ni adagandi.', '/help (nenu cheyagaligevi)'),
 )
+FEAST = ('happy|shubh|subhakankshalu|shubhakankshalu|pandaga|pandagalu|sankranti|sankranthi|bhogi|kanuma|ugadi|diwali|deepavali|dasara|dussehra|holi|ramzan|eid|christmas|new year|vinayaka chavithi|'
+         'birthday|ee ?roju|ivala|repu|meeku|neeku|andariki|mana|maa|maaku|kada|ani|ga|undi|naa|na')
+FEAST_NAME = re.compile(r'\b(?:pandaga\w*|sankranth?i|bhogi|kanuma|ugadi|diwali|deepavali|dasara|dussehra|holi|ramzan|eid|christmas|new year|vinayaka chavithi|birthday|su?h?ubhakankshalu)\b', re.I)
+LIFE = (      # his own day: nothing is changed, he only hears what he can do
+    (re.compile(rf'^(?:(?:{FEAST})[\s!.,🎉🙏]*)+$', re.I), FEAST_NAME, 'Subhakankshalu 🎉 Ee roju meeru emi cheyakkarledu.\nShop pani nenu chusukuntanu.', 'emi cheyakkarledu; malli kavali ante /today'),
+    (re.compile(r'^(?!.*\b(?:ela|raatri|ratri|night)\b).*\b(?:messages?|disturb|notifications?|cards?)\b', re.I), re.compile(r'\b(?:vadd?h?u|pampaku|pampakandi|raakudadu|cheyaku|cheyakandi)\b', re.I),
+     'Sari. Kinda unna line pampithe rendu rojulu roju cards raavu.\nSale, robot aagipovadam, buyer waiting: ivi matrame cheptanu.', '/away 2'),
+    (re.compile(r"\b(?:(?:pani )?chey+ale+nu|time ledu|khaa?li ledu|busy ga|oorlo lenu|oori ki|ooriki|prayanam|rest kavali|alasata|alisipoya\w*)\b", re.I), None,
+     'Parledu 🙏 Ee roju meeru emi cheyakkarledu, robot pani aagadu.\nRoju cards kuda vaddante kinda unna line pampandi.', '/away 3'),
+)
+
 _ANSWERS = [(re.compile(W % one, re.I), re.compile(W % two, re.I) if two else None, said, nxt) for one, two, said, nxt in ANSWERS]
 
 
@@ -27,7 +38,7 @@ def answer(text):
     said = ' '.join(str(text or '').split())
     if not said or said.startswith('/') or len(said) > 160 or '://' in said or re.match(r'(?:buyer|client)\s*:', said, re.I):
         return None
-    for one, two, words, nxt in _ANSWERS:
+    for one, two, words, nxt in (*LIFE, *_ANSWERS):
         if one.search(said) and (two is None or two.search(said)):
             return f'{words}\nNext: {nxt}'
     return None

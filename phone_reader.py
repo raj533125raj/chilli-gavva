@@ -159,6 +159,7 @@ ASKS = tuple((command, frozenset(need.split()), frozenset(never.split())) for co
 ))
 # meanings that alone do not say what a sentence is about
 WEAK = {'WHAT', 'HOWMANY', 'WHO', 'I', 'THAT', 'NOW', 'DO', 'EE', 'DID', 'LEFT', 'NEW', 'ALL', 'DAY', 'TODAY', 'OKAY', 'NO', 'ON', 'START', 'AGAIN', 'TODO', 'THEN', 'MESSAGE', 'TIME', 'READ', 'ABOUT', 'AYINDA', 'FREE', 'OLD', 'CHANGE'}
+SHOP_DOWN = re.compile(r'\b(?:shop|store|gumroad)\b.*\b(?:open|pani|work|load)\s+(?:avv?a|chey+a|kaa)\w*(?:ledu|le|ledhu)\b|\b(?:shop|store|gumroad)\s+down\b', re.I)
 SAID = {'nuvvu evaru': '/help', 'nijama': '/sales', 'nijamga': '/sales', 'anni sariga unnaya': '/health'}          # whole sentences no rule can know
 _EXACT, _SOUND, _NUMBERS = {}, {}, {}
 
@@ -352,6 +353,8 @@ def read(text):
     raw = ' '.join(str(text or '').split())
     if not raw or raw.startswith('/') or len(raw) > 120 or NOT_MINE.search(raw) or OFFICE.search(raw):
         return None
+    if SHOP_DOWN.search(raw):
+        return 'ask', '/doctor'                           # what is wrong now, not the list of products
     _tables()
     whole = ' '.join(tokens(raw))
     if whole in SAID:

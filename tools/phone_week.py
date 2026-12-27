@@ -42,6 +42,9 @@ class Phone(pa.Phone):
             self.stack.enter_context(patched)
         import today_card
         self.stack.enter_context(patch.object(today_card, '_sender', lambda db: lambda text, keyboard=None: show('', '', text)))
+        import away_mode
+        seen = away_mode.seen
+        self.stack.enter_context(patch.object(away_mode, 'seen', lambda db=None, now=None: seen(db, now or self.now)))      # his messages carry the played clock too
         self.fresh()
         return self
 
@@ -117,6 +120,33 @@ def sale(home):
         return phone.talk
 
 
+FESTIVAL = {0: ['▶️ Start'], 1: ['naku jwaram ga undi', 'ee roju nenu pani cheyalenu'], 2: ['shop open avvatledu', 'em problem undi'], 3: ['ee roju pandaga', 'happy sankranti'],
+            4: ['ninna em ayindi', 'nenu em cheyali'], 5: ['repu messages vaddu'], 6: []}
+
+
+def festival(home):
+    """Endless list 7: the week of Sankranti 2027 (Monday 11 January) with a sick Tuesday and the shop away on Wednesday and Thursday."""
+    import gumroad_autolist as auto
+    import message_diet
+    import today_card
+    with Phone('normal', home) as phone:
+        today_card.set_on(True, phone.db)
+        for day in range(7):
+            phone.day, start = day, dt.datetime(2027, 1, 11, tzinfo=dt.timezone.utc) + dt.timedelta(days=day)
+            if day == 2:
+                auto.put('probe', {'ok': False, 'reason': 'API timeout leda network ledu'}, phone.db)
+            phone.morning(start + dt.timedelta(hours=3, minutes=30))
+            if day == 2:
+                phone.event(message_diet.INCIDENT_TEXT, start + dt.timedelta(hours=6))
+            for words in FESTIVAL[day]:
+                phone.says(words)
+            if day == 3:
+                auto.put('probe', {'ok': True}, phone.db)
+                phone.event(message_diet.FIXED_TEXT, start + dt.timedelta(hours=9))
+            phone.evening(start + dt.timedelta(hours=14, minutes=30))
+        return phone.talk
+
+
 def sheet(name, title, talk, columns):
     """Every day is one narrow phone; several stand beside each other."""
     from PIL import Image
@@ -143,14 +173,25 @@ def sheet(name, title, talk, columns):
     return OUT / name
 
 
+def show(name, talk):
+    robot = [t for _d, who, t in talk if who == 'robot']
+    own = [sum(1 for d, who, _t in talk if d == day and who == 'robot') - sum(1 for d, who, _t in talk if d == day and who == 'him') for day in range(7)]
+    print(f'{name}: {len(robot)} messages of the robot, without being asked per day {own}')
+    for d, who, text in talk:
+        print(f'  {d} {who}: ' + text.replace('\n', ' / ')[:330])
+
+
 def main(argv):
     home = Path(os.environ['HOME']) / 'phone-worlds'
     if not (home / 'ready.txt').is_file():
         pa.build(home)
-    for what, call, name, title, columns in (('week', week, 'week.png', '', 4), ('bad', bad, 'bad-day.png', 'A bad day', 1), ('sale', sale, 'first-sale.png', 'The day of the first sale', 1)):
+    for what, call, name, title, columns in (('festival', festival, '', '', 4), ('week', week, 'week.png', '', 4), ('bad', bad, 'bad-day.png', 'A bad day', 1), ('sale', sale, 'first-sale.png', 'The day of the first sale', 1)):
         if argv and what not in argv:
             continue
         talk = call(home)
+        if not name:                                      # only words, no picture
+            show(what, talk)
+            continue
         path = sheet(name, title, talk, columns)
         robot = [t for _d, who, t in talk if who == 'robot']
         print(f'{path.name}: {path.stat().st_size // 1024} KB, {len(robot)} messages of the robot, {sum(len(t.split()) for t in robot)} words')
