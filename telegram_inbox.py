@@ -2547,10 +2547,28 @@ def claim_owner_edit(message, db_path=None):
 def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updates=None, _worker_update=None):
     """Handle new commands and button presses; every answer leaves as one short card (phone_edge)."""
     import phone_edge
+    back = _RETURN_CARD.set([])
     try:
         return _process_updates(token, owner_chat_id, db_path, stats, worker_updates, _worker_update)
     finally:
         phone_edge.end()
+        for text in _RETURN_CARD.get()[:1]:       # he is back after silent days: first his answer, then the one card
+            send_text(token, owner_chat_id, text)
+        _RETURN_CARD.reset(back)
+
+
+_RETURN_CARD = contextvars.ContextVar("return_card", default=None)
+
+
+def _he_is_here(db_path=None):
+    """A message or a button of the owner: the sign that he is there (away_mode)."""
+    try:
+        import away_mode
+        text = away_mode.seen(db_path)
+        if text and _RETURN_CARD.get() is not None:
+            _RETURN_CARD.get().append(text)
+    except Exception as exc:
+        print(f"[telegram_inbox] away sign skipped: {type(exc).__name__}")
 
 
 def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updates=None, _worker_update=None):
@@ -2673,6 +2691,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
                     stats["first_button_age_min"] = max(0, int((time.time() - sent_at) // 60))
                 stats["_first_button_seen"] = True
             log_button(db_path)
+            _he_is_here(db_path)
             import promise_check
             promise_check.button_received(update_id, db_path)
             # Always answer the press (stops the spinning clock on the owner's button). Telegram refuses
@@ -2737,6 +2756,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
         if chat_id != str(owner_chat_id):
             stats["skipped"]["not owner chat"] += 1
             continue  # ignore everyone except the owner
+        _he_is_here(db_path)
 
         if "edited_message" in upd and not claim_owner_edit(msg, db_path):
             stats["skipped"]["duplicate edit"] = stats["skipped"].get("duplicate edit", 0) + 1

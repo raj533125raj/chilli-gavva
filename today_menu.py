@@ -22,7 +22,7 @@ SAY = {
     '/more': ('roju', 'Card lo pattanivi anni ikkada untayi'), '/next': ('roju', 'Tarvata edi cheste manchido 3 ideas istanu'),
     '/accounts': ('roju', 'Amazon, YouTube lanti accounts ela teravalo chepta'), '/golive': ('roju', 'Ready ga unnavi anni okka OK tho ON avtayi'),
     '/setup': ('roju', 'Okkasari cheyalsina setup lo migilindi chupista'), '/menu': ('roju', 'Anni commands perlu okka chota chupista'),
-    '/help': ('roju', 'Edi enduku pani chestundo chepta'), '/find': ('roju', 'Oka maata isthe commands, products, mee panulu vethukuta'), '/talk': ('roju', 'Commands lekunda mamuluga matladochu'),
+    '/help': ('roju', 'Edi enduku pani chestundo chepta'), '/away': ('roju', 'Konni rojulu bayata unte anni nene chusukunta'), '/find': ('roju', 'Oka maata isthe commands, products, mee panulu vethukuta'), '/talk': ('roju', 'Commands lekunda mamuluga matladochu'),
     '/voice': ('roju', 'Mee voice tho kuda adagochu, ON / OFF'), '/undo': ('roju', 'Chivari ga chesindi 10 nimishala lo venakki teesukovachu'),
     '/forget': ('roju', 'Mana paatha maatalu anni marchipota'),
     # ammakam

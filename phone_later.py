@@ -35,7 +35,15 @@ def _selfcheck(db_path, products, now):
     telegram_selfcheck.run(db_path, now, force=True)
 
 
-STEPS = {'selfcheck': _selfcheck, 'samples': _samples, 'copies': _copies, 'buyers': _buyers, 'site': _site, 'posts': _posts}
+def _month(db_path, products, now):
+    import os
+    if os.environ.get('CHILLI_TEST') == '1':              # second lock: a rehearsal inside a rehearsal would never end
+        return
+    import phone_month
+    phone_month.measure(db_path, now)
+
+
+STEPS = {'selfcheck': _selfcheck, 'month': _month, 'samples': _samples, 'copies': _copies, 'buyers': _buyers, 'site': _site, 'posts': _posts}
 SELLTEST = ('samples', 'copies', 'buyers', 'site', 'posts')
 
 

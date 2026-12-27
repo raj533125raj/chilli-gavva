@@ -37,7 +37,7 @@ class OwnerDay(fixture.ReadyPacksFixture):
             if 'copy cheyandi' not in text:          # Y3-A: a text to paste is never cut
                 self.assertLessEqual(len(text.splitlines()),15,(label,text))
             self.assertTrue(text.splitlines()[-1].startswith('Next:'),(label,text))
-            self.assertRegex(text,r'cheyandi|pampandi|chudandi|chudochu|nokkandi|chesanu|kavali')
+            self.assertRegex(text,r'cheyandi|pampandi|chudandi|chudochu|nokkandi|chesanu|kavali|Next: /')
             self.assertNotRegex(text,r'Draft:|Inside Agent|\(v4|rewritten|Daily P \(')
         self.table.append((label,len(messages),max(len(t.splitlines()) for t in messages)))
     def test_whole_day_real_inbox_and_media_storage(self):

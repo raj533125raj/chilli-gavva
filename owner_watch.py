@@ -77,6 +77,21 @@ def waiting_time(db_path=None, now=None):
 MEASURES = {'O1': answers, 'O2': messages, 'O3': waiting_time}
 
 
+def month(db_path=None, now=None):
+    """O4 is played by phone_month in a child process, once a week; here it is only asked for (phone_later does one long step per run)."""
+    import os
+    import phone_later
+    if os.environ.get('CHILLI_TEST') == '1':              # tests and rehearsals run this same code: they must never start a rehearsal
+        return
+    row = _load(db_path).get('O4') or {}
+    try:
+        young = _utc(now) - _utc(dt.datetime.fromisoformat(row['at'])) < dt.timedelta(days=6)
+    except (KeyError, ValueError):
+        young = False
+    if not young:
+        phone_later.ask(['month'], db_path)
+
+
 def _fresh(gate, row, now):
     try:
         age = _utc(now) - _utc(dt.datetime.fromisoformat(row['at']))
@@ -93,10 +108,28 @@ def gates(db_path=None, now=None):
 
 def _helpers(db_path, now):
     """Work of every run, so that his questions are answered from what is already known."""
+    import away_mode
+    import notify
     import phone_card
     import phone_later
     import phone_ready
-    for name, job in (('phone_later', lambda: phone_later.run(db_path, now)), ('phone_ready', lambda: phone_ready.refresh(db_path)), ('phone_card', lambda: phone_card.publish(db_path, now))):
+    def silent():
+        # the notice goes out before the silence begins; five days without him are no reason to send it at night
+        import message_diet
+        import notification_hours
+        if notification_hours.quiet(now):
+            return
+        said = away_mode.watch(db_path, now)
+        if said:
+            row = away_mode.state(db_path)
+            away_mode.stop(db_path)
+            token = message_diet.RETURNING.set(True)
+            try:
+                message_diet.dispatch(said, lambda value: notify._post(*notify._telegram_configured()[1:], value) if notify._telegram_configured()[0] else False, db_path, now, 'urgent')
+            finally:
+                message_diet.RETURNING.reset(token)
+                away_mode._save(away_mode.KEY, row, db_path)
+    for name, job in (('away_mode', silent), ('away ideas', lambda: away_mode.settle(db_path, now)), ('month', lambda: month(db_path, now)), ('phone_later', lambda: phone_later.run(db_path, now)), ('phone_ready', lambda: phone_ready.refresh(db_path)), ('phone_card', lambda: phone_card.publish(db_path, now))):
         try:
             job()
         except Exception as exc:

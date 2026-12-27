@@ -14,6 +14,9 @@ DATABASE = contextvars.ContextVar('notification_database', default=None)
 EVENING_ONLY = 'Agent board: owner choice kavali'
 
 
+RETURNING = contextvars.ContextVar('returning_card', default=False)
+
+
 def short_notice(text):
     """Bound automatic owner output; detailed events remain available in /more."""
     pieces = re.split(r'(https?://\S+)', str(text))
@@ -184,6 +187,14 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
     """Reserve before delivery; an uncertain Telegram response never repeats."""
     if kind not in ('morning', 'evening') and routine_threshold_note(text):
         return False
+    try:   # Y3-F-1: he is away; only a sale, a full stop of the robot or a waiting buyer is told now
+        import away_mode
+        if not DELIVERING.get() and not RETURNING.get() and away_mode.holds(text, kind, db_path, now):
+            if kind not in ('morning', 'evening'):
+                enqueue(text, db_path, now)
+            return False
+    except ImportError:   # last_green keeps THIS file while older code has no away_mode
+        pass
     import cycle_safety
     if (kind or ('urgent' if immediate(text) else 'queued')) != 'urgent' and cycle_safety.paused(db_path or DATABASE.get()):
         enqueue(text, db_path, now)
@@ -572,6 +583,22 @@ def scheduled(send, db_path=None, now=None):
     if notification_hours.quiet(now) or minute < 510 or minute >= 1320:
         return False
     kind = 'morning' if minute < 1170 else 'evening'
+    try:   # Y3-F-1: nothing while he is away; ONE card on the first morning after the days he announced
+        import away_mode
+        back = away_mode.morning(db_path, now)
+        if back is not None:
+            if not back:
+                return False
+            token = RETURNING.set(True)
+            try:
+                sent = dispatch(back, send, db_path, now, kind)
+            finally:
+                RETURNING.reset(token)
+            if sent:
+                away_mode.stop(db_path)
+            return sent
+    except ImportError:
+        pass
     if kind == 'morning':
         try:   # V5-B: the owner's card of the day (default OFF) takes the place of the old morning card; it asks for that yes once
             import today_card
