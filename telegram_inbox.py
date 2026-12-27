@@ -851,6 +851,43 @@ def _office_just_changed(db_path=None, minutes=30):
     return datetime.datetime.now(datetime.timezone.utc) - then < datetime.timedelta(minutes=minutes)
 
 
+def _sense(text, db_path=None):
+    """What his own words mean: phone_ask.refer ("adi", "second di", "avunu"), then phone_reader."""
+    import phone_ask
+    import phone_reader
+    try:
+        found = phone_ask.refer(text, db_path)
+        if found and found[0] == "do":
+            return "ask", found[1]                    # the yes to a question that was already asked
+        return found or (None if phone_reader.theirs(text, db_path) else phone_reader.read(text))
+    except Exception as exc:                          # a reader that breaks never costs him the answer of the older ones
+        print(f"[telegram_inbox] phone reader skipped: {type(exc).__name__}")
+        return None
+
+
+def _answer_each(questions, token, chat_id, db_path=None):
+    """One short line for each question; the commands are asked like he would ask them, their long answers stay away."""
+    import phone_ask
+    import phone_edge
+    outer, lines = phone_edge.current(), []
+    for number, (_words, command) in enumerate(questions, 1):
+        kept = []
+        phone_edge.begin(command, lambda text, buttons, keyboard: kept.append(text) or True, db_path)
+        try:
+            cmd, ids = parse_command(command)
+            if cmd and cmd not in ("rules", "cubes", "buttontest"):
+                kept.append(handle_command(cmd, ids, db_path))
+            else:
+                found, reply = call_plugins(command, token, chat_id, db_path=db_path)
+                if found and isinstance(reply, dict) and reply.get("text"):
+                    kept.append(reply["text"])
+        finally:
+            phone_edge.end()
+            phone_edge._NOW.set(outer)
+        lines.append(f"{number}. {phone_ask.short_line(kept)}")
+    return "\n".join(lines + ["Next: " + questions[0][1]])
+
+
 def _open_answer(words, token, chat_id, db_path=None):
     """The answer to the message before is complete; collect the next one."""
     import phone_edge
@@ -2036,7 +2073,10 @@ def handle_command(cmd, ids, db_path=None):
         page = ids[0] if ids else 1
         return ready_packs_text(page=page)
     if cmd == "pack":
-        return pack_detail_text(ids[0], db_path) if ids else "Send /pack <number> to view pack details."
+        if not ids:
+            return "Send /pack <number> to view pack details."
+        import tg_listed
+        return f"Pack #{ids[0]}: " + ("shop lo undi ✅" if tg_listed.get_listed(ids[0], db_path) else "inka shop lo ledu") + "\n" + pack_detail_text(ids[0], db_path)
     if cmd == "marketing":
         return marketing_text(ids[0] if ids else None)
     if cmd == "aftersale":
@@ -2128,6 +2168,20 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
         text, buttons = phone_edge.more(db_path) or ('Migilindi emi ledu; motham chupinchanu.\nNext: /today', None)
         send_text(token, owner_chat_id, text, buttons)
         return text
+    if str(data or '').startswith('yes:'):    # phone_ask: his yes or no to a question that would change something
+        import phone_ask
+        if data == phone_ask.NO:
+            phone_ask.forget_yes(db_path)
+            text = 'Sari, emi marchaledu.\nNext: /today'
+            send_text(token, owner_chat_id, text)
+            return text
+        wanted = phone_ask.take(data, db_path)
+        if not wanted:
+            text = 'Ee button time ayipoyindi; emi marchaledu. Malli adagandi.\nNext: /today'
+            send_text(token, owner_chat_id, text)
+            return text
+        _process_updates(token, owner_chat_id, db_path, None, None, {'update_id': 0, 'message': {'chat': {'id': owner_chat_id}, 'text': wanted}})
+        return wanted
     if str(data or '').startswith('go:'):     # phone_family: a relative of the command he just read, like typing it
         import phone_family
         wanted = phone_family.pressed(data)
@@ -2718,12 +2772,20 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
 
         message_text = msg.get("text", "")
         import phone_words
-        meant = phone_words.route(message_text)      # a word from the help brings its own command, before any guess
+        import phone_ask
+        office = False
+        owed = phone_ask.owed(message_text, db_path)
+        if owed and owed[0] == "no":
+            _reply(token, owner_chat_id, owed[1])
+            handled += 1
+            continue
+        meant = owed[1] if owed else phone_words.route(message_text)      # a word from the help brings its own command, before any guess
         if isinstance(meant, str):
             message_text = meant
             phone_edge.current().words = meant
         elif isinstance(meant, dict) and meant["text"].endswith("/undo") and _office_just_changed(db_path):
             meant = None                             # "undo" right after an Office change means that change
+            office = True
         m_key = (("edit", msg.get("message_id"), msg.get("edit_date"))
                  if "edited_message" in upd else _message_key(message_text))
         is_duplicate = m_key in seen_message_keys
@@ -2736,6 +2798,28 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             handled += 1
             continue
 
+        if meant is None and not office and message_text == msg.get("text", ""):          # not a command and not a declared word: how he really writes
+            import phone_ask
+            questions = phone_ask.several(message_text)
+            if questions:
+                _reply(token, owner_chat_id, _plugin_burst(_answer_each(questions, token, owner_chat_id, db_path), burst_note))
+                handled += 1
+                continue
+            sense = _sense(message_text, db_path)
+            if sense and sense[0] == "no":
+                _reply(token, owner_chat_id, _plugin_burst(sense[1], burst_note))
+                handled += 1
+                continue
+            if sense and sense[0] == "do":            # it would change something: said back to him with a yes button
+                asked = phone_ask.confirm(sense[1], db_path)
+                if asked:
+                    _send_text_kw(token, owner_chat_id, _plugin_burst(asked[0], burst_note), asked[1])
+                    handled += 1
+                    continue
+            if sense:
+                message_text = phone_edge.current().words = sense[1]
+        import phone_ask
+        phone_ask.forget_yes(db_path)                # a yes belongs to the question right before it
         if isinstance(meant, dict):                  # it would change something: he presses the command himself
             _send_text_kw(token, owner_chat_id, _plugin_burst(meant["text"], burst_note))
             handled += 1

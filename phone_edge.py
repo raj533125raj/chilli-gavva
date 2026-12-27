@@ -25,13 +25,15 @@ _NOW = contextvars.ContextVar('phone_answer', default=None)
 class Answer:
     def __init__(self, words, send, db_path=None, products_dir=None):
         self.words, self.send, self.db, self.products = str(words or ''), send, db_path, products_dir
-        self.part, self.texts, self.copies, self.kept = '', [], 0, []
+        self.part, self.texts, self.copies, self.kept, self.shown = '', [], 0, [], []
 
     def copied(self):
         return self.part in COPY or self.part in WITH_NUMBER and bool(re.search(r'\d', self.words))
 
     def text(self, value, buttons=None, keyboard=None):
         """Take one outgoing text. True = accepted (it goes out when the answer is complete)."""
+        if len(self.shown) < 20:
+            self.shown.append(str(value)[:1500])
         if buttons:                                       # a card with its own buttons is a message of its own
             self.finish()
             if short(value):
@@ -241,4 +243,12 @@ def whole():
 
 def end():
     answer, _ = _NOW.get(), _NOW.set(None)
-    return answer.close() if answer is not None else None
+    if answer is None:
+        return None
+    try:
+        import phone_ask
+        import phone_next
+        phone_ask.remember(answer.words if answer.words.startswith('/') else phone_next.command(answer.words), answer.shown, answer.db)
+    except Exception as exc:                              # the memory is a comfort; the answer goes out without it
+        print(f'phone memory skipped: {type(exc).__name__}', flush=True)
+    return answer.close()

@@ -96,7 +96,7 @@ class TodayCommandTests(Base):
         self.assertIn("Post plan ledu.", text)
         self.assertIn("Product path (last 24h):", text)
         self.assertIn("Product drafts waiting: 4", text)
-        self.assertIn("Proposals waiting: 3", text)
+        self.assertIn("Robot adugutunna vishayalu: 3", text)
         self.assertIn("Built today: 0", text)
         self.assertIn("Needs fix today: 0", text)
 

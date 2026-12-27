@@ -785,7 +785,7 @@ class EndToEndTests(TalkBase):
     def test_pending_drafts_entha(self):
         self.add_draft()
         _handled, texts = self.say("pending drafts entha")
-        self.assertEqual(texts[0], telegram_inbox.handle_command("list", [], self.db))
+        self.assertEqual(texts[0].split("\nNext:")[0].split("\nReply")[0], telegram_inbox.handle_command("list", [], self.db).split("\nReply")[0])
         self.assertIn("Families Monthly Budget And Bills Spreadsheet", "\n".join(texts))
 
     def test_robot_ela_undi(self):

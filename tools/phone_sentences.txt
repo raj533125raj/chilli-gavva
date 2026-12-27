@@ -1,0 +1,419 @@
+# Y3-D-1: how he really writes. "command | sentence". A command with ! changes something: the answer may only name it and wait for his press.
+# "-" = nobody can know: a calm "I did not understand" is right. Written before the reader was changed; do not edit a line to make it pass.
+/sales | enni sales ayyayi
+/sales | enni ammudayyayi ivala
+/sales | sale emaina vachinda
+/sales | evaraina konnara
+/sales | sales entha
+/sales | ivala okkati ayina ammudu poyinda
+/sales | ee vaaram enni konnaru
+/sales | sls entha ippativaraku
+/sales | motham enni sales
+/sales | ninna sale ayyinda
+/sales | enta mandi konnaru cheppu
+/sales | modati sale vachinda leda
+/sales | inka okka sale kuda raleda
+/sales | konnavallu unnara
+/sales | sales chupinchu
+/sales | sale vachindha
+/money | dabbu entha vachindi
+/money | entha sampadincham
+/money | income entha ippudu
+/money | dabulu vachaya
+/money | entha dabbu vachindi ee nela
+/money | money entha
+/money | enta mandi chusaru mana products
+/money | visitors entha mandi
+/money | evaraina chustunnara mana shop
+/money | views entha
+/money | labham entha
+/status | robot ela undi
+/status | robot pani chestunda
+/status | rbt pani chstnda
+/status | em chestunnav
+/status | ippudu em chestunnav
+/status | robot baagunda
+/status | anni baaga nadustunnaya
+/status | adi run ayinda
+/status | robot nadustunda leda aagipoyinda
+/status | system ela undi ippudu
+/status | robot bagane unda
+/status | status cheppu
+/status | antha ok na
+/status | anta ok na robot
+/status | enduku silent ga unnav
+/health | emaina problem unda
+/health | problem emaina vachinda
+/health | edaina tappu jarigindha
+/health | error emaina unda
+/health | emaina paadayyinda
+/health | robot ki emaina ayinda
+/health | anni sariga unnaya
+/more | ivala em chesav
+/more | ee roju em jarigindi
+/more | ee roju em chesindi robot
+/more | ninna em jarigindi
+/more | today em chesav
+/more | ivala emi pani ayyindi
+/more | roju report cheppu
+/more | ee roju report
+/week | ee vaaram em jarigindi
+/week | ee week ela undi
+/week | vaaram report
+/week | ee vaaram enni chesav
+/week | week summary cheppu
+/week | ee vaaram lo em chesaru
+/week | last 7 days em jarigindi
+/today | ivala nenu em cheyali
+/today | naa pani enti
+/today | em cheyali ippudu
+/today | nenu em cheyyali
+/today | ivala pani emiti
+/today | tarvata em cheyali
+/today | naku em pani undi
+/today | ippudu em cheyyali cheppu
+/today | nenu cheyalsindi emaina unda
+/today | roju pani chupinchu
+/today | next em cheyyali
+/today | ee roju naa pani
+/todo | naa kosam emaina waiting unda
+/todo | nenu em decide cheyali
+/todo | naa ok kosam emi unnayi
+/todo | nenu ok cheppalsinavi
+/todo | naa answer kosam em aagayi
+/todo | decision emaina kavala
+/todo | na valla emaina aagipoyinda
+/list | drafts enni unnayi
+/list | pending drafts entha
+/list | kotha drafts vachaya
+/list | drafts chupinchu
+/list | waiting drafts unnaya
+/list | approve cheyalsinavi chupinchu
+/list | drft lu chupinchu
+/list | approval kosam enni unnayi
+/list | draft emaina vachinda
+/list | inka enni drafts
+/listed | shop lo enni products unnayi
+/listed | store lo em unnayi
+/listed | gumroad lo enni pettav
+/listed | enni products live lo unnayi
+/listed | shop lo unnavi chupinchu
+/listed | mana products ekkada unnayi
+/listed | product links ivvu
+/listed | store link ivvu
+/listed | listed products enni
+/listed | motham enni products shop lo
+/listed | naa products list
+/listed | gumrod lo em unnay
+/ready | ready packs enni
+/ready | enni packs ready ga unnayi
+/ready | em ready ga undi
+/ready | ammadaniki em ready
+/ready | shop lo pettadaniki enni ready
+/ready | redy packs chupinchu
+/ready | inka pettani packs enni
+/ready | packs ready aa
+/autolist | robot listing chestunda
+/autolist | ivala enni products pettav
+/autolist | ee roju kotha product pettava
+/autolist | listing on lo unda
+/autolist | autolist on lo unda
+/autolist | roju enni pedatav
+/autolist | enduku kotha product pettaledu
+/autolist | ivala listing ayyinda
+/autolist | robot shop lo pettadam aagipoyinda
+/orders | client order emaina unda
+/orders | orders unnaya
+/orders | custom order vachinda
+/orders | client emaina adigada
+/orders | orders chupinchu
+/orders | contra lo emaina order vachinda
+/setup | setup lo em migilindi
+/setup | inka em setup cheyali
+/setup | setup ayipoyinda
+/setup | setup entha varaku ayyindi
+/setup | migilina setup cheppu
+/accounts | account ela teravali
+/accounts | amazon account ela open cheyali
+/accounts | youtube account kavala
+/accounts | inka ye accounts kavali
+/accounts | accounts chupinchu
+/accounts | kdp account ela
+/site | website online unda
+/site | mana website pani chestunda
+/site | site link ivvu
+/site | website ela undi
+/site | mana site open avvatledu
+/site | website live aa
+/pinterest | pinterest ela connect cheyali
+/pinterest | pinterest setup
+/pinterest | pinterest pani chestunda
+/pinterest | pins ela post avtayi
+/pinterest | pintrest lo em cheyali
+/pinterest | pinterest em ayyindi
+/channel | telegram channel ela undi
+/channel | mana channel lo em post chesav
+/channel | channel connect ayyinda
+/channel | channel posts vellaya
+/channel | chanel lo post ayyinda
+/youtube | youtube lo video vellinda
+/youtube | youtube ela connect
+/youtube | youtube upload ayyinda
+/youtube | yt video pettava
+/shorts | ivala video unda
+/shorts | video pampu
+/shorts | chinna video ivvu
+/shorts | roju video vastunda
+/shorts | kotha video ekkada
+/instagram | instagram lo post ayyinda
+/instagram | insta ela undi
+/instagram | instagram connect ayyinda
+/instagram | insta lo pettava
+/system | system entha complete ayindi
+/system | robot entha varaku tayaru
+/system | inka entha migilindi system
+/system | eppudu purthi avtundi robot
+/system | finish line entha dooram
+/next | tarvata ye product chestav
+/next | kotha ideas emiti
+/next | next product enti
+/next | kotha products em chestunnav
+/next | repu em product vastundi
+/ideas | ideas chupinchu
+/ideas | product ideas unnaya
+/ideas | kotha idea emaina dorikinda
+/trends | janam em vethukutunnaru
+/trends | trending lo em undi
+/trends | trends chupinchu
+/trends | ippudu em trend nadustundi
+/prices | prices entha
+/prices | product rate entha
+/prices | prices chupinchu
+/prices | dharalu chupinchu
+/prices | enta ki ammutunnam
+/prices | rates marchala
+/reviews | reviews vachaya
+/reviews | evaraina star icchara
+/reviews | rating entha
+/reviews | buyers em antunnaru
+/reviews | review emaina unda
+/samples | free samples unnaya
+/samples | free sample ela istunnam
+/samples | sample enni unnayi
+/refund | refund evaraina adigara
+/refund | refund rule enti
+/refund | dabbu venakki ivvala
+/books | amazon books enni
+/books | books upload ela
+/books | paper books ready aa
+/books | amazon lo books pettala
+/books | kdp books chupinchu
+/golive | anni on cheyala
+/golive | golive ela
+/golive | ready panulu on cheyali
+/partners | evariki message pampali
+/partners | partners ki em cheppali
+/partners | mana gurinchi evaru cheptaru
+/team | marketing em chestunnav
+/team | marketing ela undi
+/team | janam ki ela chupistunnav
+/team | promotion chestunnava
+/teams | teams em chesayi
+/teams | andaru robots em chesaru
+/cubes | cubes ela unnayi
+/cubes | robots enni unnayi
+/cubes | robot lo evaru evaru unnaru
+/doctor | doctor em cheppadu
+/doctor | robot ni evaru baagu chestunnaru
+/logs | chivari sari eppudu nadichindi
+/logs | chivari run eppudu
+/logs | last run eppudu ayyindi
+/pictures | product photos chupinchu
+/pictures | photos ela unnayi
+/pics | kotha photos unnaya
+/pics | kotha designs chupinchu
+/fixes | shop lo em baagu cheyali
+/fixes | product lo tappulu unnaya
+/hidden | product kanipinchatledu shop lo
+/hidden | shop lo products kanipistunnaya
+/google | google lo mana website vastunda
+/google | google ki ela cheppali
+/google | google search lo kanipistunnama
+/traffic | janam ekkadinunchi vastunnaru
+/traffic | visitors ela penchali
+/traffic | traffic ela undi
+/newyear | new year offer unda
+/newyear | new year discount pettala
+/newyear | kotha samvatsaram offer
+/files 204 | pack 204 files pampu
+/files 204 | 204 files ivvu
+/files 204 | 204 pack files kavali
+/pack 204 | pack 204 gurinchi cheppu
+/pack 204 | 204 pack details
+/pack 204 | pack 204 chupinchu
+/pack 204 | 204 ela undi
+/covers 204 | 204 cover chupinchu
+/covers 204 | pack 204 cover photos pampu
+/view 209 | draft 209 chupinchu
+/view 209 | 209 draft motham chudali
+/view 209 | draft 209 chaduvu
+/instant | reply enduku late ga vastundi
+/instant | answer late enduku
+/instant | ventane reply raavala
+/shelves | itch lo pettava
+/shelves | vere shops lo enni unnayi
+/shelves | google play books lo pettama
+/voice | voice lo cheppocha
+/voice | voice note pampocha
+/help | help kavali
+/help | em em adagochu
+/help | commands chupinchu
+/help | nuvvu em cheyagalav
+/help | ela vadali ninnu
+/settings | raatri messages vaddu ela
+/settings | settings chupinchu
+/settings | time marchali
+/reportpdf | pdf report pampu
+/reportpdf | vaaram pdf kavali
+/approve! | anni approve chey
+/approve! | anni ok chey
+/approve! | drafts anni ok
+/approve! | 209 approve chey
+/approve! | 209 ok
+/approve! | draft 209 ki ok cheppu
+/approve! | 209 ok cheye
+/approve! | aa draft ok
+/approve! | modati draft ok chey
+/reject! | 209 vaddu
+/reject! | draft 209 teesey
+/reject! | 210 reject chey
+/reject! | 210 nachaledu
+/pause! | robot ni aapu
+/pause! | robot aapey
+/pause! | anni aapey
+/pause! | konchem sepu aagu
+/pause! | pani aapu ippudu
+/pause! | rbt aapu
+/pause! | robot off chey
+/resume! | robot malli start chey
+/resume! | malli modalu pettu
+/resume! | robot on chey
+/resume! | robot start cheye
+/unlist! | 204 shop nunchi teesey
+/unlist! | pack 204 unlist chey
+/unlist! | 204 ni gumroad nunchi teeseyi
+/unlist! | product 203 delete chey
+/relist! | 204 malli shop lo pettu
+/relist! | 204 relist chey
+/autolist! | listing aapu
+/autolist! | autolist off chey
+/autolist! | kotha products pettaku
+/autolist! | listing on chey
+/undo! | chesindi venakki teesuko
+/undo! | adi cancel chey
+/undo! | undo chey
+/prices! | prices anni marchu
+/prices! | rate tagginchu
+/prices! | price penchu
+/prices! | dhara tagginchu 204
+/channel! | channel off chey
+/channel! | channel lo post cheye
+/shorts! | roju video vaddu
+/shorts! | video on chey roju
+/refund! | refund 14 rojulu pettu
+/newyear! | new year offer on chey
+/newyear! | new year 20 percent pettu
+/samples! | samples on chey
+/site! | website on chey
+/site! | site auto on chey
+/youtube! | youtube off chey
+/youtube! | youtube on cheye
+/instagram! | instagram on chey
+/pinterest! | pinterest off chey
+/sales | ammakalu ela unnayi
+/sales | sale count
+/sales | evaru konnaru
+/money | profit vachinda
+/status | robot ok na
+/status | unnava
+/status | bathike unnava
+/today | cheppu em cheyali
+/today | pani cheppu
+/today | nenu em chesthe manchidi
+/list | kotha draft unda
+/listed | mana shop chupinchu
+/listed | shop link
+/listed | products anni chupinchu
+/ready | inka enni packs unnayi pettadaniki
+/autolist | repu enni pedatav
+/more | report ivvu
+/more | nuvvu em chesav ivala
+/week | gata vaaram ela undi
+/health | robot enduku aagindi
+/health | enduku fail ayyindi
+/health | red vachindi enduku
+/setup | nenu inka em connect cheyali
+/orders | client message vachindi
+/orders | fiverr lanti order unda
+/hidden | gumroad lo product kanapadatle
+/books | book upload cheyala
+/pictures | cover ela undi chupinchu
+/trends | bayata em demand undi
+/next | next em tayaru chestav
+/system | inka entha pani undi robot ki
+/teams | prathi team em chesindi
+/logs | robot eppudu run ayyindi
+/reviews | manchi rating vachinda
+/traffic | janam raavatledu enduku
+/google | google lo raavatledu
+/instant | nuvvu enduku late
+/help | naku ardam kaaledu ela vadali
+/help | nuvvu evaru
+- | sare
+- | hmm
+- | ok
+- | baagundi
+- | thanks
+- | good
+- | mm
+- | naku nidra vastundi
+- | biryani tinnava
+- | ivala varsham padutunda
+- | cricket score entha
+- | asdfgh
+- | nuvvu chala manchi vadivi
+- | intiki velthunna
+- | amma phone chesindi
+/sales | 5 sales ayyaya
+/sales | rendu sales ayyaya leda okkate na
+/sales | okkate sale aa
+/listed | padi products ayyaya shop lo
+/listed | vanda products eppudu avtayi
+/ready | rendu packs ready aa
+/pack 204 | rendu vandala nalugu pack chupinchu
+/files 204 | rendu vandala nalugu files pampu
+/sales | seyls entha
+/sales | salse enni
+/status | robt ela vundi
+/status | robo ela vundhi
+/today | em cheyyaly ippudu
+/today | yem cheyali
+/today | nen em cheyali
+/listed | shop lo enni vunnayi
+/listed | gumrod lo enni vunnay
+/list | drafts yenni
+/list | drafs enni unnayi
+/week | ee varam yela undi
+/more | iyala em chesav
+/more | ivaala yem jarigindhi
+/health | problm unda
+/site | websit open avtunda
+/pinterest | pintrst ela
+/money | dabu entha
+/money | dabbulu entha vachayi
+/orders | ordr vachinda
+/autolist | listng avtunda
+/setup | setp em undi
+/prices | prce entha
+/ideas | idea emaina unda
+/youtube | utube lo pettava

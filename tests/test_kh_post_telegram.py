@@ -382,7 +382,7 @@ class KhPostTelegramTests(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         help_text = self.sent[0][1]
         self.assertIn("/today", help_text)
-        self.assertIn("/help" if hasattr(ti, "_help_page") else "/posted", help_text)
+        self.assertIn("/find", help_text)
 
     # 26. Full _run integration executes morning message when in morning window
     def test_26_full_run_integration_morning_post_plan(self):

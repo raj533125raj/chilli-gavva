@@ -60,6 +60,8 @@ class PhoneDay(unittest.TestCase):
                         handled, reply = inbox.call_plugins(command,'unused',chat,db_path=db,now=now)
                         self.assertTrue(handled,command)
                         if reply.get('text'): texts.append(str(reply['text']))
+                        import phone_later       # Y3-A: samples, copies and posts are made by the robot runs after the answer
+                        while phone_later.waiting(db): phone_later.run(db,now,products)
                         self.assertTrue(texts,command)
                         for text in texts+captions:
                             self.assertLessEqual(len(text.splitlines()),15,text)
