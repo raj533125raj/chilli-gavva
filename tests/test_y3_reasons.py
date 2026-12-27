@@ -56,7 +56,8 @@ class Spoken(unittest.TestCase):
         sys.path.insert(0, str(ROOT / 'tools'))
         from owner_reading_list import CODE, OFFICE
         squeeze = lambda t: re.sub(r"[\s'\"\\]+|\bf(?=['\"])", '', t)  # noqa: E731
-        code = '\n'.join(p.read_text(encoding='utf-8') for p in ROOT.glob('*.py') if not p.name.startswith(('today_words', 'phone_')))
+        code = '\n'.join(p.read_text(encoding='utf-8') for p in ROOT.glob('*.py') if not p.name.startswith(('today_words', 'phone_'))
+                         or p.name in ('phone_base.py', 'phone_drafts.py', 'phone_status.py', 'phone_packs.py'))   # cut out of telegram_inbox
         code = squeeze(re.sub(r"['\"]\s*\n\s*f?['\"]", '', code))
         for old, new in phone_easy.LINES:
             with self.subTest(old=old):

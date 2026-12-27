@@ -22,7 +22,7 @@ class Phrases(unittest.TestCase):
             self.assertEqual(voice_command.voice_to_command(said), command, said)
         from pathlib import Path
         root = Path(voice_command.__file__).resolve().parent
-        sources = "\n".join(path.read_text() for path in [root / "telegram_inbox.py", *root.glob("tg_*.py")])
+        sources = "\n".join(path.read_text() for path in [root / "telegram_inbox.py", *root.glob("phone_*.py"), *root.glob("tg_*.py")])
         for command, _phrases in voice_command.VOICE_COMMANDS:
             self.assertRegex(sources, r"""['"]""" + command + r"""['" ]""", command)   # an EXISTING command
 

@@ -73,7 +73,7 @@ def written():
     """[(file:line, text)] reply sentences in the code."""
     import owner_lines_check
     out = []
-    for path in sorted(glob.glob(str(ROOT / 'tg_*.py')) + [str(ROOT / n) for n in ('telegram_inbox.py', 'owner_setup.py', 'owner_todo.py', 'golive.py', 'owner_talk.py')]):
+    for path in sorted(glob.glob(str(ROOT / 'tg_*.py')) + [str(ROOT / n) for n in ('telegram_inbox.py', 'phone_base.py', 'phone_office.py', 'phone_crash.py', 'phone_drafts.py', 'phone_status.py', 'phone_packs.py', 'owner_setup.py', 'owner_todo.py', 'golive.py', 'owner_talk.py')]):
         try:
             tree = ast.parse(Path(path).read_text(encoding='utf-8'))
         except SyntaxError:

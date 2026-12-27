@@ -44,7 +44,8 @@ def owner_templates(path):
 class OwnerWords(unittest.TestCase):
     def test_every_owner_template_has_spoken_words(self):
         paths = list(ROOT.glob('tg_*.py'))+[ROOT/name for name in (
-            'telegram_inbox.py','daily_report.py','message_diet.py','notify.py','owner_talk.py',
+            'telegram_inbox.py','phone_base.py','phone_office.py','phone_crash.py','phone_drafts.py','phone_status.py','phone_packs.py',
+            'daily_report.py','message_diet.py','notify.py','owner_talk.py',
             'listing_lint.py','pin_ready.py','carousel_maker.py','selltest_site.py','builder_eventplanner.py')]
         checked = 0
         failures = []
