@@ -24,7 +24,7 @@ class ManagerTest(unittest.TestCase):
         self.db = os.path.join(self.tmp.name, 'a.db')
         self.enterContext(mock.patch.object(guardrails, 'daily_cap', return_value=20))
         self.enterContext(mock.patch.object(guardrails, 'calls_today', return_value=0))
-        self.enterContext(mock.patch.object(supply, 'short', return_value=True))
+        self.enterContext(mock.patch.object(supply, 'shelf', return_value=0))
 
     def kinds(self):
         with workforce.connect(self.db) as conn:
@@ -65,6 +65,20 @@ class ManagerTest(unittest.TestCase):
                 other, _, _ = draft_writer.spare_draft(self.db, None, NOW)
             self.assertTrue(other)
             self.assertNotEqual(other, topic)
+
+    def test_a_pack_that_is_held_back_is_no_stock(self):
+        import gumroad_autolist
+        full = supply.daily_limit(self.db) + 4
+        with mock.patch.object(supply, 'shelf', return_value=full):
+            self.assertFalse(manager.shelf_short(self.db))
+            for number in range(3):
+                aid = guardrails.request_approval('public_draft', f'Draft: pack {number}', 'text', db_path=self.db)
+                with guardrails.connect(self.db) as conn:
+                    conn.execute("UPDATE approvals SET status='approved' WHERE id=?", (aid,))
+                gumroad_autolist.put(f'truth_hold_{aid}', {'hash': 'x', 'reasons': ['claim: no proof']} if number else None, self.db)
+            self.assertTrue(manager.shelf_short(self.db))
+        with mock.patch.object(supply, 'shelf', return_value=full + 2):
+            self.assertFalse(manager.shelf_short(self.db), 'two are held, the freed one counts')
 
     def test_an_idea_that_needs_an_ai_does_not_block_the_day(self):
         topic = '[ADHD Planners Agent] Valentine celebration planner for adults with gift ideas, sold on Gumroad to global buyers'

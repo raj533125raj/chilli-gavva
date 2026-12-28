@@ -105,6 +105,12 @@ class ReaderTest(unittest.TestCase):
         row = reader.gate(self.db, NOW)
         self.assertTrue(row['ok'], row)
 
+    def test_no_line_of_our_own_recipes_is_stopped(self):
+        import draft_writer
+        lines = {part for spec in draft_writer.PROVEN for angle in spec['angles'] for line in reader.split(draft_writer.compose(spec, angle)) for part in line}
+        self.assertGreater(len(lines), 2000)
+        self.assertEqual([line for line in lines if reader.promise(line)], [])
+
 
 if __name__ == '__main__':
     unittest.main()

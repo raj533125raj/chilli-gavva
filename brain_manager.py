@@ -27,6 +27,23 @@ def queue(db_path=None):
     return [(number, kind) for number, kind, payload in rows if '"not_before"' not in (payload or '') or supply.due(json.loads(payload))]
 
 
+def shelf_short(db_path=None):
+    """Like supply.short, but a pack that the shop check holds back is no stock: six of them made the shelf look full, and nothing new started."""
+    import guardrails
+    import ready_buffer
+    import supply
+    try:
+        with guardrails.connect(db_path) as conn:
+            held = conn.execute("SELECT COUNT(*) FROM gumroad_settings WHERE key LIKE 'truth_hold_%' AND value LIKE '{%reasons%' AND CAST(substr(key,12) AS INTEGER) "
+                                "IN (SELECT id FROM approvals WHERE kind='public_draft' AND status='approved')").fetchone()[0]
+    except Exception:
+        held = 0                    # no shop table yet
+    try:
+        return supply.shelf(db_path) - held < ready_buffer.TARGET + supply.daily_limit(db_path)
+    except Exception:
+        return False
+
+
 def spare_idea(db_path=None, now=None):
     """Nobody has work and no AI finds a new idea: start one proven recipe that nobody used yet, while today still has room.
     Only with the ready-made way ON (/cube ready on). It takes the normal road: research, Draft, council, checker, 24 hours."""
@@ -36,7 +53,7 @@ def spare_idea(db_path=None, now=None):
     import guardrails
     import supply
     import workforce
-    if not (brain_gate.is_on(db_path) and supply.room_today(db_path, now) and supply.short(db_path)
+    if not (brain_gate.is_on(db_path) and supply.room_today(db_path, now) and shelf_short(db_path)
             and workforce.active_draft_backlog(db_path) < workforce.MAX_PENDING_APPROVALS and brain_rights.may('manager', 'queue_work', None, db_path)):
         return ''
     topic, _, _ = draft_writer.spare_draft(db_path, None, now)
