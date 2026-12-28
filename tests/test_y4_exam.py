@@ -26,8 +26,8 @@ class ExamTest(unittest.TestCase):
         for n, task in enumerate(tasks[:right + wrong]):
             exam.write(company, model, task, rehearsal.right_answer(task) if n < right else 'x', 1, self.db, NOW)
 
-    def test_eighty_tasks_and_their_marks(self):
-        self.assertEqual(len(exam.TASKS), 80)
+    def test_tasks_and_their_marks(self):
+        self.assertEqual((len(exam.TASKS), len({row[2] for row in exam.TASKS.values()})), (160, 160))
         self.assertEqual([t for t in exam.TASKS if not exam.mark(t, rehearsal.right_answer(t))], [])
         self.assertEqual([t for t in exam.TASKS if exam.mark(t, '') or exam.mark(t, 'a ' * 400)], [])
         self.assertEqual(exam.mark('listing1', 'A sheet with 3 tabs, guaranteed to help every freelancer.'), 0)

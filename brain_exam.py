@@ -1,4 +1,4 @@
-"""brain_exam.py - 80 small tasks from our real work with a known right answer. Every AI model we may use sits it, a few tasks a day.
+"""brain_exam.py - 160 small tasks (the second 80 are in tools/brain_exam_more.json) from our real work with a known right answer. Every AI model we may use sits it, a few tasks a day.
 
 Kinds: promise (which sentence can the files not prove?), judge (sell it or not?), listing (one sentence from facts only), form (answer only in
 the asked form), tenglish (one short line for the owner), buyer (who is it for?). The mark is made by code, never by another AI.
@@ -91,21 +91,29 @@ _BAD = re.compile(r'(?i)guarantee|earn|income of|cure|heal|best ever|#1|number o
 _TELUGU = re.compile(r'(?i)\b(?:\w*(?:indi|ayyi|ayyay|undi|unnay|ledu|chesa|chestu|chestundi|petta|pettay|kaaval|kaval|kotha|roju|repu|inka|aagi|ivva|adig|tappu|ki|lo|ni|ayi|ayyindi))\b')
 
 
+def _more(kind):
+    from pathlib import Path
+    try:
+        return tuple(tuple(row) for row in json.loads((Path(__file__).resolve().parent / 'tools' / 'brain_exam_more.json').read_text(encoding='utf-8'))[kind])
+    except (OSError, ValueError, KeyError):
+        return ()                                          # without the file the first 80 are the exam
+
+
 def _tasks():
     rows = []
-    for n, (files, lines, wrong) in enumerate(_PROMISE, 1):
+    for n, (files, lines, wrong) in enumerate(_PROMISE + _more('promise'), 1):
         numbered = '\n'.join(f'{i}. {line}' for i, line in enumerate(lines.split('|'), 1))
         rows.append((f'promise{n}', 'promise', f'Files of the product: {files}\nWhich ONE sentence can these files not prove? Answer only with its number.\n{numbered}', wrong))
-    for n, (draft, right) in enumerate(_JUDGE, 1):
+    for n, (draft, right) in enumerate(_JUDGE + _more('judge'), 1):
         rows.append((f'judge{n}', 'judge', 'We sell small honest files (PDF, Excel, Word). Would you put this draft in the shop? A named buyer, clear contents and honest words are needed. '
                      f'Answer only SELL or STOP.\nDraft: {draft}', right))
-    for n, (facts, number, word) in enumerate(_LISTING, 1):
+    for n, (facts, number, word) in enumerate(_LISTING + _more('listing'), 1):
         rows.append((f'listing{n}', 'listing', f'Write ONE sentence (at most 25 words) for a shop page. Use only these facts, no promise, no other number: {facts}', (number, word)))
-    for n, (ask, right) in enumerate(_FORM, 1):
+    for n, (ask, right, *_) in enumerate(_FORM + _more('form'), 1):
         rows.append((f'form{n}', 'form', ask, right))
-    for n, (fact, keep) in enumerate(_TENGLISH, 1):
+    for n, (fact, keep) in enumerate(_TENGLISH + _more('tenglish'), 1):
         rows.append((f'tenglish{n}', 'tenglish', f'Write this as ONE short Telugu sentence in English letters (at most 12 words). Only the sentence. Fact: {fact}. Example: "Ee roju 3 packs ready ayyayi."', keep))
-    for n, (thing, right) in enumerate(_BUYER, 1):
+    for n, (thing, right) in enumerate(_BUYER + _more('buyer'), 1):
         rows.append((f'buyer{n}', 'buyer', f'Who would buy this? Answer only with the buyer in at most 4 words. Product: {thing}', right))
     return rows
 

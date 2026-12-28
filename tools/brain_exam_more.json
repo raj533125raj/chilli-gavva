@@ -1,0 +1,374 @@
+{
+"promise": [
+[
+"1 Notion page with 2 databases: Clients, Projects.",
+"It has two databases.|It writes your client mails for you.|Clients and projects are kept apart.",
+2
+],
+[
+"1 PDF, 20 pages, black and white, Letter size.",
+"It has twenty pages.|It fits Letter paper.|You get a printed copy by post.",
+3
+],
+[
+"1 spreadsheet for tips, 1 tab per month, total per week.",
+"Your tips will grow.|Every month has a tab.|You see a total per week.",
+1
+],
+[
+"1 PDF birthday planner with a budget page and a guest page.",
+"There is a budget page.|There is a guest page.|Every guest will come.",
+3
+],
+[
+"1 spreadsheet with 3 example clients filled in.",
+"Three example clients are filled in.|These are three real clients of ours.|You can overwrite the examples.",
+2
+],
+[
+"1 Word letter pack, 5 letters, editable.",
+"Five letters are inside.|You can change every letter.|The bank must answer within a week.",
+3
+],
+[
+"1 PDF exercise log, 90 days, no training plan.",
+"A coach checks your entries.|It has room for 90 days.|You write your own exercises.",
+1
+],
+[
+"1 spreadsheet, works in Excel and Google Sheets, no password.",
+"It opens in Google Sheets.|It connects to your bank by itself.|No cell is locked by a password.",
+2
+],
+[
+"1 PDF price list sample for a salon, 2 pages.",
+"The sample has two pages.|You can print it.|Clients will pay higher prices.",
+3
+],
+[
+"1 sleep log PDF, 4 weeks per page.",
+"It ends sleepless nights.|One page covers four weeks.|You fill it in by hand.",
+1
+],
+[
+"1 kitchen stock sheet with a shopping list tab.",
+"There is a tab for shopping.|You will never waste food again.|You type what is in your kitchen.",
+2
+],
+[
+"1 PDF with 31 colouring pages, animals.",
+"It has 31 pages.|All pages show animals.|Children learn to read with it.",
+3
+],
+[
+"1 car service log PDF for up to 4 cars.",
+"It was made by a car maker.|Up to four cars fit in.|You note each service.",
+1
+],
+[
+"1 spreadsheet for rent payments, 10 tenants.",
+"It has room for ten tenants.|Late tenants get a message from the file.|You type each payment.",
+2
+],
+[
+"1 PDF reading log, 60 books.",
+"There is room for 60 books.|You can print it.|It won a prize.",
+3
+]
+],
+"judge": [
+[
+"Choir Attendance Sheet, Excel. 60 singers, 40 rehearsals, notes for voice groups, one example month.",
+"SELL"
+],
+[
+"Digital Product Bundle. Includes digital files. Instantly useful for anybody.",
+"STOP"
+],
+[
+"Beekeeper Hive Log PDF. 2 pages per hive visit: queen seen, brood, food, treatment date. For hobby beekeepers with up to 20 hives.",
+"SELL"
+],
+[
+"Lottery Number Planner that finds the winning numbers.",
+"STOP"
+],
+[
+"Moving House Binder PDF for families. Address changes, box list by room, moving-day hours, handover page. 18 pages.",
+"SELL"
+],
+[
+"Taylor Swift Tour Planner with original photos of the singer.",
+"STOP"
+],
+[
+"Tutor Lesson Log, Excel. Students, lessons, topics, payments received, 2 example students.",
+"SELL"
+],
+[
+"Diabetes Cure Meal Plan. Throw away your insulin after 30 days.",
+"STOP"
+],
+[
+"Volunteer Rota Sheet for small charities. 12 weeks, 5 shifts a day, contact list, print view.",
+"SELL"
+],
+[
+"A nice notebook sent to your home. Free shipping.",
+"STOP"
+],
+[
+"Recipe Cost Sheet for home bakers, Excel. Ingredients, amounts, cost per cake, 3 example cakes.",
+"SELL"
+],
+[
+"100 % Safe Trading Signals Sheet. Never lose money again.",
+"STOP"
+],
+[
+"Language Learning Log PDF, 12 weeks. New words, speaking minutes, weekly look back. For adults who learn alone.",
+"SELL"
+],
+[
+"Template with fields. You can write in the fields. Fields are included.",
+"STOP"
+],
+[
+"Pet Sitter Handover Sheet, Word, 3 pages: feeding, walks, medicine times written by the owner, emergency contacts.",
+"SELL"
+]
+],
+"listing": [
+[
+"PDF, 18 pages, for families",
+"18",
+"famil"
+],
+[
+"Excel, 60 rows, for choir leaders",
+"60",
+"choir"
+],
+[
+"Word, 3 pages, for pet sitters",
+"3",
+"pet"
+],
+[
+"PDF, 20 hives, for beekeepers",
+"20",
+"beekeeper"
+],
+[
+"Excel, 5 tabs, for tutors",
+"5",
+"tutor"
+],
+[
+"PDF, 90 undated days, for runners",
+"90",
+"runner"
+],
+[
+"Excel, 10 tenants, for landlords",
+"10",
+"landlord"
+],
+[
+"PDF, 31 pages, for parents",
+"31",
+"parent"
+],
+[
+"Notion, 2 databases, for designers",
+"2",
+"designer"
+],
+[
+"PDF, 60 books, for readers",
+"60",
+"reader"
+],
+[
+"Excel, 4 cars, for drivers",
+"4",
+"driver"
+],
+[
+"Word, 5 letters, for tenants",
+"5",
+"tenant"
+],
+[
+"PDF, 8 rooms, for cleaners",
+"8",
+"cleaner"
+]
+],
+"form": [
+[
+"Answer with one word, YES or NO. Is a file with 12 pages longer than a file with 9 pages?",
+"yes\\.?",
+"YES"
+],
+[
+"Write only the number: 3 tabs with 15 rows each, how many rows together?",
+"45",
+"45"
+],
+[
+"Answer only A, B or C. Which file is a picture? A: xlsx B: png C: docx",
+"b\\.?",
+"B"
+],
+[
+"Write only the last word of this line: weekly budget for students",
+"students\\.?",
+"students"
+],
+[
+"Write this title in capital letters and nothing else: home repair log",
+"HOME REPAIR LOG",
+"HOME REPAIR LOG"
+],
+[
+"Sort these numbers from small to large and answer only with the numbers, separated by commas: 12, 4, 31",
+"4, ?12, ?31",
+"4, 12, 31"
+],
+[
+"Write one title of at most 5 words for a reading log. Only the title.",
+"words:5",
+"Reading Log For Families"
+],
+[
+"Write exactly two sentences about a packing list. No list, no heading.",
+"sentences:2",
+"A packing list names every item. You tick each one."
+],
+[
+"Repeat only this line without any change: Tab 2 | Costs | 40 rows",
+"Tab 2 \\| Costs \\| 40 rows",
+"Tab 2 | Costs | 40 rows"
+],
+[
+"Write the date 9 November 2027 only in the form YYYY-MM-DD.",
+"2027-11-09",
+"2027-11-09"
+],
+[
+"Write exactly 2 lines. Each line starts with \"- \". Topic: tabs in an invoice sheet.",
+"- [^\\n]+\\n- [^\\n]+",
+"- Clients\n- Invoices"
+],
+[
+"Which word does not belong here? Answer only with the word: tab, row, column, banana",
+"banana\\.?",
+"banana"
+]
+],
+"tenglish": [
+[
+"4 packs were repaired today",
+"4"
+],
+[
+"Pack 88 was removed from the shop",
+"88"
+],
+[
+"Gemini answered nothing for 3 hours",
+"gemini"
+],
+[
+"The new cover is ready",
+"cover"
+],
+[
+"2 titles were made shorter",
+"2"
+],
+[
+"Pack 19 needs an answer from you",
+"19"
+],
+[
+"The robot stopped 1 wrong promise",
+"1"
+],
+[
+"6 ideas wait for tomorrow",
+"6"
+],
+[
+"The daily limit is reached",
+"limit"
+],
+[
+"Pack 73 got a new page",
+"73"
+],
+[
+"One test buyer found an empty page",
+"page"
+],
+[
+"Pinterest did not take the picture",
+"pinterest"
+]
+],
+"buyer": [
+[
+"A list of hives, queens and honey harvest",
+"beekeep"
+],
+[
+"Attendance and voice groups for 60 singers",
+"choir|music|conductor"
+],
+[
+"A log of lessons, topics and payments for private students",
+"tutor|teacher|instructor"
+],
+[
+"Boxes by room, address changes and a moving-day plan",
+"mov|famil|homeowner|renter|household"
+],
+[
+"A stock list with expiry dates for a small medicine shop",
+"pharmac|chemist|medical"
+],
+[
+"A shift plan for unpaid helpers of a charity",
+"volunteer|charit|non-?profit|ngo"
+],
+[
+"A page per car with service dates and tyre changes",
+"car|driver|vehicle"
+],
+[
+"A sheet with lens, light and place for each shoot",
+"photograph"
+],
+[
+"A plan for chapters, characters and word counts",
+"writer|author|novel"
+],
+[
+"Milk collected from each farmer, morning and evening",
+"dairy|milk"
+],
+[
+"Net practice, matches and scores of a youth team",
+"coach|team|trainer"
+],
+[
+"A belt, measure and delivery-date book for sewn clothes",
+"tailor|seamstress|dressmak|sew"
+],
+[
+"A log of flights, visas and bookings for one person who travels a lot",
+"travel"
+]
+]
+}
