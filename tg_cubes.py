@@ -1,9 +1,11 @@
-"""Owner-only robot cube controls; no deletion interface."""
+"""/cubes: the AI firm (84 workers, brain_roster.py) and its switches (robot_cubes.py). Owner only; no deletion interface."""
 import os
 import re
+
+import brain_roster
 import robot_cubes
 
-COMMANDS = [{'cmd': '/cubes', 'words': ['cubes'], 'help_en': 'Real robot teams and switches', 'help_te': 'Nijamaina teams on/off'},
+COMMANDS = [{'cmd': '/cubes', 'words': ['cubes'], 'help_en': 'The AI firm: 84 workers, who worked, who sleeps', 'help_te': 'AI firm: 84 workers, evaru pani chesaru'},
             {'cmd': '/cube', 'words': ['cube'], 'help_en': 'Switch a team on/off/undo', 'help_te': 'Team on/off/undo'}]
 
 
@@ -16,15 +18,25 @@ def handle(text, ctx):
     owner = os.environ.get('TELEGRAM_CHAT_ID', '').strip() or notify._telegram_configured()[2]
     if not owner or str(ctx.get('chat_id')) != str(owner):
         return None
-    db = ctx.get('db_path')
-    if match[1].lower() == 'cubes':
-        for page in robot_cubes.pages(db):
-            ctx['send_text'](page)
+    db, now, rest = ctx.get('db_path'), ctx.get('now'), (match[2] or '').strip().lower()
+    show = re.fullmatch(r'([1-5]|problem)(?:\s+(\d{1,2}))?|switch(?:es)?|', rest)
+    if match[1].lower() == 'cubes' or show and value.startswith('/'):
+        if rest in ('switches', 'switch'):
+            for page in robot_cubes.pages(db):
+                ctx['send_text'](page)
+            return {'handled': True}
+        answer, keys = (brain_roster.page(show[1], int(show[2] or 1), db, now) if show and show[1] else brain_roster.overview(db, now))
+        ctx['send_text'](answer, keyboard=keys)
         return {'handled': True}
-    args = (match[2] or '').rsplit(None, 1)
-    if len(args) != 2 or args[1].lower() not in ('on', 'off', 'undo') or not value.startswith('/'):
+    args = rest.rsplit(None, 1)
+    if len(args) != 2 or args[1] not in ('on', 'off', 'undo') or not value.startswith('/'):
         return {'text': 'Cube marchalante owner command pampandi.\nNext: /cube <name> off|on|undo'}
+    name = args[0]
+    if name in brain_roster.BY_ID and name not in {row['id'] for row in robot_cubes.roster(db)}:
+        name = brain_roster.switch_of(name)
+        if not name:
+            return {'text': f'{brain_roster.BY_ID[args[0]][2]} okkadine aapaleru: robot ki eppudu kavali.\nNext: /cubes'}
     try:
-        return {'text': robot_cubes.change(args[0], args[1].lower(), owner, db)}
+        return {'text': robot_cubes.change(name, args[1], owner, db)}
     except ValueError as exc:
         return {'text': str(exc)}

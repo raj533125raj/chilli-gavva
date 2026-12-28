@@ -18,7 +18,7 @@ class RobotCubes(unittest.TestCase):
         self.db = str(Path(tmp) / 'robot.db')
         self.sent = []
         self.enterContext(patch.dict(os.environ, TELEGRAM_CHAT_ID=CHAT))
-        self.ctx = dict(chat_id=CHAT, db_path=self.db, send_text=lambda text: self.sent.append(text))
+        self.ctx = dict(chat_id=CHAT, db_path=self.db, send_text=lambda text, keyboard=None: self.sent.append(text))
         self.enterContext(patch.object(inbox, 'build_plugin_ctx', return_value=self.ctx))
 
     def call(self, text):
@@ -34,7 +34,7 @@ class RobotCubes(unittest.TestCase):
         self.assertTrue(set(runners.RUNNERS).issubset({r['id'] for r in rows}))
         self.assertNotIn('Marketing Manager', members)
         self.assertNotIn('Instagram Captain', members)
-        self.call('/cubes')
+        self.call('/cubes switches')     # Y4: /cubes itself shows the 84 workers (tests/test_y4_roster.py)
         self.assertEqual(self.sent, robot_cubes.pages(self.db))
         self.assertTrue(all(len(s.splitlines()) <= 5 for s in self.sent))
         self.assertNotIn('delete', '\n'.join(self.sent).lower())
@@ -53,7 +53,7 @@ class RobotCubes(unittest.TestCase):
         self.assertIn('undo ready ledu', self.call('/cube research undo')['text'])
 
     def test_normal_update_routes_cubes_to_paged_plugin(self):
-        update = {'update_id': 1, 'message': {'message_id': 1, 'chat': {'id': int(CHAT)}, 'text': '/cubes'}}
+        update = {'update_id': 1, 'message': {'message_id': 1, 'chat': {'id': int(CHAT)}, 'text': '/cube switches'}}
         with patch.object(inbox, 'fetch_updates', return_value=[update]), patch.object(inbox, '_call', return_value={'ok': True}):
             self.assertEqual(inbox.process_updates('unused', CHAT, self.db), 1)
         self.assertEqual(self.sent, robot_cubes.pages(self.db))

@@ -608,7 +608,7 @@ class TestW5COneWeekSimulation(unittest.TestCase):
 
     def test_26_cubes_command_reports_department_status(self):
         """Robot settings: the complete real roster is paged within five-line messages."""
-        self.bot.enqueue_owner_message("/cubes")
+        self.bot.enqueue_owner_message("/cube switches")
         telegram_inbox._run(db_path=self.db_path)
 
         replies = [m["text"] for m in self.bot.sent_messages if "Cubes" in m["text"] or "Department" in m["text"]]

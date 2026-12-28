@@ -10,7 +10,9 @@ import time
 import brain_trace
 
 MAX_SECONDS = 5
-JOBS = (('brain_trace', 'tidy', 1),)
+JOBS = (('brain_duty', 'beat', 0), ('brain_duty', 'run', 1), ('brain_trace', 'tidy', 1), ('brain_roster', 'measure', 1))
+
+GATES = ('brain_roster', 'brain_models', 'brain_reader', 'brain_judges')      # B1, B2, B3, B4
 
 
 def run(db_path=None, now=None):
@@ -24,7 +26,8 @@ def run(db_path=None, now=None):
             continue
         try:
             getattr(importlib.import_module(module), function)(db_path, now=now)
-            brain_trace.save(key, 'ok', db_path, now)
+            if days:
+                brain_trace.save(key, 'ok', db_path, now)
             done.append(module + '.' + function)
         except Exception as exc:                       # one broken job never stops the others
             print(f'brain job {key} skipped: {type(exc).__name__}', flush=True)
@@ -32,7 +35,14 @@ def run(db_path=None, now=None):
 
 
 def gates(db_path=None, now=None):
-    return []
+    found = []
+    for module in GATES:
+        try:
+            if importlib.util.find_spec(module) is not None:
+                found.append(importlib.import_module(module).gate(db_path, now))
+        except Exception as exc:
+            print(f'brain gate {module} skipped: {type(exc).__name__}', flush=True)
+    return [row for row in found if row]
 
 
 def evening_line(db_path=None, now=None):
