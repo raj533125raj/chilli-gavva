@@ -135,9 +135,17 @@ def add_variant(name, text, db_path=None):
     return vid
 
 
+def _one_loop(db_path=None):
+    """Y4: when brain_better is ON it tries the MUTATIONS itself, on half of the drafts; two loops would spoil each other's numbers."""
+    import brain_better
+    return brain_better.is_on(db_path)
+
+
 def pick_for_trial(name, rng=random, db_path=None):
     """A/B choice: usually the champion, sometimes an under-tested challenger."""
     champion = get_active(name, db_path)
+    if _one_loop(db_path):
+        return champion
     conn = connect(db_path)
     challengers = conn.execute("SELECT id, text FROM prompt_versions WHERE name = ? AND active = 0 "
                                "AND retired = 0 AND trials < ? ORDER BY id", (name, MIN_TRIALS)).fetchall()
@@ -183,6 +191,8 @@ def _stats(conn, version_id):
 
 def promote_if_better(name, db_path=None):
     """Promote the best well-tested challenger if it clearly beats the champion."""
+    if _one_loop(db_path):
+        return None
     champion = get_active(name, db_path)
     conn = connect(db_path)
     champ_q = quality(_stats(conn, champion[0]))
@@ -241,6 +251,8 @@ def evolve(name, db_path=None, llm=None):
     tweak from MUTATIONS. Returns the new version id, or None if nothing was added.
     """
     champion = get_active(name, db_path)
+    if _one_loop(db_path):
+        return None
     conn = connect(db_path)
     waiting = conn.execute("SELECT COUNT(*) FROM prompt_versions WHERE name = ? AND active = 0 AND retired = 0 "
                            "AND trials < ?", (name, MIN_TRIALS)).fetchone()[0]

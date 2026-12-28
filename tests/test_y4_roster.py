@@ -18,7 +18,6 @@ import guardrails
 
 NOW = dt.datetime(2026, 12, 28, 6, tzinfo=dt.timezone.utc)
 ROOT = Path(__file__).resolve().parents[1]
-COMING = {'feedback', 'prompts', 'buyer_parent', 'buyer_books', 'buyer_phone', 'compliance', 'last_gate', 'manager', 'board'}   # built in Y4-C to Y4-H
 
 
 class RosterTest(unittest.TestCase):
@@ -39,8 +38,6 @@ class RosterTest(unittest.TestCase):
                 self.assertTrue(row[7] and not row[7][0][0], row[0] + ' has no code and no decision')
                 continue
             module, name = row[3].rsplit('.', 1)
-            if row[0] in COMING and not (ROOT / (module + '.py')).exists():
-                continue
             self.assertTrue(callable(getattr(importlib.import_module(module), name)), row[3])
             self.assertIn(row[4], roster.BY_ID, row[0])
             self.assertNotEqual(row[4], row[0], 'nobody checks himself')
@@ -49,7 +46,7 @@ class RosterTest(unittest.TestCase):
         needed = {m for r in roster.ROLES for sql in r[6] for m in re.findall(r"FROM brain_trace WHERE role='(\w+)'", sql)}
         text = '\n'.join(Path(f).read_text(encoding='utf-8') for f in glob.glob(str(ROOT / '*.py')) if not f.endswith('brain_roster.py'))
         duties = {name for name, _f in duty.DUTIES}
-        for name in needed - duties - COMING:
+        for name in needed - duties - {'buyer_parent', 'buyer_books', 'buyer_phone'}:
             self.assertTrue(re.search(r"(?:note|step|role)\(\s*(?:f?['\"])" + name, text), name)
 
     def test_empty_robot_is_honest(self):

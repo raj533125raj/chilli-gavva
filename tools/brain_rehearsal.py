@@ -38,7 +38,7 @@ def right_answer(task):
     _id, kind, _ask, right = brain_exam.TASKS[task]
     number = int(re.search(r'\d+', task)[0])
     if kind == 'form':
-        return _RIGHT['form'][number - 1]
+        return (list(_RIGHT['form']) + [row[2] for row in brain_exam._more('form')])[number - 1]
     if kind == 'listing':
         return f'A simple file with {right[0]} parts for {right[1]}s.'
     if kind == 'tenglish':

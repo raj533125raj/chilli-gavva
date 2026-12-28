@@ -17,6 +17,7 @@ import json
 import re
 from typing import Dict, List, Any, Optional, Tuple
 
+import brain_judges
 import cubes
 import draft_quality
 import council_learning
@@ -66,7 +67,9 @@ def log_debate(approval_id: Optional[int], round_num: int, stage: str, verdict: 
         import brain_board
         if name == 'writer':
             if verdict == 'REWRITTEN':
-                brain_board.say('writer', 'critic', approval_id, 'answer', 'Rewritten: ' + str(reasons or 'the weak parts'), db_path)
+                asked = brain_board.open_for('writer', approval_id, db_path) or [('critic', str(reasons or 'the weak parts'))]
+                for who, text in asked:          # everybody who said no gets his answer
+                    brain_board.say('writer', who, approval_id, 'answer', 'Rewritten: ' + text, db_path)
         else:
             brain_board.checked(name, 'writer', approval_id, ok, reasons, db_path)
 
@@ -260,9 +263,10 @@ Buyer Answer: {buyer_answer}
 Current Draft:
 {draft}
 
-Decide PASS (ready for human review) or RETRY (needs another round of fixes).
+{six}
+Decide PASS (none of the six, ready for human review) or RETRY (needs another round of fixes).
 Reply with ONLY this JSON object:
-{{"verdict": "PASS" | "RETRY", "reasons": ["short reason 1"], "top_fix": "short description of top fix made"}}"""
+{{"verdict": "PASS" | "RETRY", "weakness": "none" | one of the six names, "proof": "exact words from the Draft that show it", "reasons": ["short reason 1"], "top_fix": "short description of top fix made"}}"""
 
 
 def judge_fallback(draft_text: str, topic: str, qa_score: int, conviction: int,
@@ -295,7 +299,7 @@ def run_judge(draft_text: str, topic: str, qa_score: int, conviction: int,
     weak_str = "; ".join(weaknesses[:3]) if weaknesses else "None"
     prompt = JUDGE_PROMPT.format(score=qa_score, conviction=conviction, learned_rules=learned_rules,
                                   topic=topic or "Digital Product", weaknesses=weak_str,
-                                  buyer_answer=buyer_answer or "N/A", draft=(draft_text or "")[:5000])
+                                  buyer_answer=buyer_answer or "N/A", draft=(draft_text or "")[:5000], six=brain_judges.SIX)
     prompt += council_learning.prompt(topic, draft_text, db_path, 'last_gate')
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
@@ -306,6 +310,9 @@ def run_judge(draft_text: str, topic: str, qa_score: int, conviction: int,
             if not isinstance(reasons, list):
                 reasons = [str(reasons)]
             top_fix = str(parsed.get("top_fix", "")).strip()[:100] or "Updated product details"
+            named = brain_judges.answer(raw, draft_text) if parsed.get("weakness") else None
+            if named and named[0]:                       # Y4: a weakness with its proof in the Draft is a no, whatever the verdict says
+                verdict, reasons = "RETRY", [f"{named[0]}: {named[1]}"[:150], *reasons]
             return {"verdict": verdict, "reasons": [str(r).strip()[:150] for r in reasons if str(r).strip()][:3],
                     "top_fix": top_fix, "fallback": False}, 1
 
@@ -365,6 +372,7 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
     last_conviction = 5
     last_top_fix = "Initial draft review"
     last_reasons = []
+    refused_text = None                 # the text the last gate said no to
 
     for r in range(1, max_rounds + 1):
         final_round = r
@@ -374,7 +382,9 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
             critic_res, c_calls = run_critic(current_draft, topic, ctx=ctx, db_path=db_path,
                                              allow_ai=(ai_calls < max_ai_calls))
         ai_calls += c_calls
-        weaknesses = critic_res.get("weaknesses") or []
+        weaknesses = list(critic_res.get("weaknesses") or [])
+        if refused_text is not None:    # Y4: the fixer hears what the last gate said no to, also when the critic finds nothing
+            weaknesses = [w for w in last_reasons if w not in weaknesses][:3] + weaknesses
         log_debate(approval_id, r, "critic", critic_res.get("verdict", "OK"),
                    "; ".join(weaknesses[:3]), db_path=db_path)
 
@@ -430,6 +440,8 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
         # 4. Judge
         qa_res = qa_checklist.score(current_draft)
         qa_score = qa_res.get("score", 70)
+        if may_rewrite and refused_text is not None and refused_text.strip() == current_draft.strip():
+            break                       # Y4: the same text is not asked again until somebody says yes
 
         with brain_trace.role('last_gate', approval_id):
             judge_res, j_calls = run_judge(current_draft, topic, qa_score, last_conviction,
@@ -443,6 +455,9 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
                     "reasons": ["AI answer unavailable or invalid"], "ai_calls": ai_calls}
 
         copy_issues = draft_quality.validate(current_draft)
+        if judge_res.get("verdict") == "PASS" and not copy_issues:      # Y4: what the rules can prove (format, copy, empty contents, price)
+            copy_issues = [f"{kind}: {proof}"[:150] for kind, proof in
+                           brain_judges.rules(current_draft, topic)[:2]]
         if copy_issues:
             judge_res = dict(judge_res, verdict="RETRY", reasons=copy_issues)
         j_verdict = judge_res.get("verdict", "RETRY").upper()
@@ -453,6 +468,7 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
         log_debate(approval_id, r, "judge", j_verdict, "; ".join(last_reasons[:3]),
                    conviction=last_conviction, top_fix=last_top_fix, db_path=db_path)
 
+        refused_text = current_draft if j_verdict != "PASS" else None
         if j_verdict != "PASS":
             council_learning.remember(topic, current_draft, last_reasons, db_path)
         if j_verdict == "PASS":

@@ -38,6 +38,19 @@ def handle(text, ctx):
         rows = brain_board.talk(talk[1], db)[-3:]
         lines = [f'{a} → {b}: {text[:90]}' for _, a, b, _, _, text in rows] or ['Ee pack gurinchi matalu levu.']
         return {'text': '\n'.join([f'#{talk[1]} gurinchi:', *lines, f'Next: /cube why {talk[1]}'])}
+    if rest in ('ready', 'ready on', 'ready off'):
+        import brain_gate
+        if rest != 'ready':
+            brain_gate.switch(rest.endswith('on'), db)
+        on = brain_gate.is_on(db)
+        return {'text': f"AI lenappudu ready-made Drafts {'ON' if on else 'OFF'}.\nProof anni unte matrame pass; meeru /list lo aapavachu.\nNext: " + ('/list' if on else '/cube ready on')}
+    if rest in ('better', 'better on', 'better off'):
+        import brain_better
+        if rest != 'better':
+            brain_better.switch(rest.endswith('on'), db)
+        count, on = brain_better.status(db), brain_better.is_on(db)
+        return {'text': '\n'.join([f"Team nerchukovadam {'ON' if on else 'OFF'}.", f"Try lo: {count.get('trying', 0)}, unchinavi: {count.get('kept', 0)}, teesesinavi: {count.get('dropped', 0)}.",
+                                   'Next: ' + ('/cubes' if on else '/cube better on')])}
     if rest in ('exam', 'exam on', 'exam off'):
         import brain_exam
         if rest != 'exam':

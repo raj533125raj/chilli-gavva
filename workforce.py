@@ -544,6 +544,8 @@ def step_draft(task, ctx):
     draft_prompt += draft_writer.prompt_block(fid, taken)
     if rules_block:
         draft_prompt += "\n" + rules_block
+    import brain_better
+    draft_prompt += brain_better.block("writer", topic, ctx.get("db_path"))
     if mem_block:
         draft_prompt = mem_block + "\n\n" + draft_prompt
     import draft_uniqueness
@@ -577,10 +579,14 @@ def step_draft(task, ctx):
                 raise failed
             if task["payload"].get("ai_down"):
                 import niche_topics   # S1-A-2: nothing was written, so the idea waits in its pool for a day with an AI
-                if niche_topics.release(topic, ctx["db_path"], later=True):
-                    return {"summary": f"idea back to the pool: {why}", "released": True, "next": []}
-                return {"summary": f"skipped: {why}", "next": []}
-            raise AIUnavailable("draft: no answer from any AI model")
+                import brain_gate
+                freed = niche_topics.release(topic, ctx["db_path"], later=True)
+                spare = draft_writer.spare_draft(ctx["db_path"], ctx.get("products_dir")) if brain_gate.is_on(ctx["db_path"]) else (None, None, "")
+                if not spare[1]:
+                    return {"summary": f"idea back to the pool: {why}", "released": True, "next": []} if freed else {"summary": f"skipped: {why}", "next": []}
+                topic, text, why = spare   # Y4 (OFF until /cube ready on): a proven recipe that nobody used yet
+            else:
+                raise AIUnavailable("draft: no answer from any AI model")
         mode = "rules"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
@@ -646,6 +652,20 @@ def step_review(task, ctx):
     if council_res and council_res.get("draft_text"):
         draft_text = council_res["draft_text"]
 
+    # Y4: no false word leaves the house. What an AI wrote for buyers is read by another AI company, or cut to what the contents list proves.
+    if approval and approval.get("status", "pending") == "pending" and ", llm)" in str(approval.get("title")) and not (ctx["custom_llm"] if "custom_llm" in ctx else True):
+        try:
+            import brain_reader
+            read_text, gone = brain_reader.clean_draft(draft_text, approval_id, ctx["db_path"])
+            if gone:
+                with guardrails.connect(ctx["db_path"]) as conn:
+                    if conn.execute("UPDATE approvals SET payload=? WHERE id=? AND status='pending'", (read_text, approval_id)).rowcount:
+                        draft_text = read_text
+                import claim_check
+                claim_check.record(ctx["db_path"], f"draft-{approval_id}", [(s, "no file can prove it") for s in gone])
+        except Exception as exc:
+            print(f"second reader skipped: {type(exc).__name__}", flush=True)
+
     qa_res = qa_checklist.score(draft_text)
     qa_score = qa_res["score"]
     _, notes = review_text(draft_text)
@@ -660,7 +680,11 @@ def step_review(task, ctx):
         verdict = "revise"
         score = min(score, 40)
 
-    if fallback:
+    import brain_gate
+    ready = brain_gate.ready_made(approval, check, draft_text, clean_topic(topic), ctx["db_path"]) if fallback and verdict == "pass" else ""
+    if ready:
+        review = f"score {qa_score}/100 (checklist v2) | Checker: {score}/100 | {ready}"
+    elif fallback:
         review = f"score {qa_score}/100 (checklist v2) | Checker: {score}/100 | CHECKER: unavailable (checklist only)"
     else:
         review = f"score {qa_score}/100 (checklist v2) | Checker: {score}/100 | CHECKER: {verdict.upper()} (AI {check.get('raw_llm_score', score)})"
@@ -689,12 +713,17 @@ def step_review(task, ctx):
     guardrails.set_review(approval_id, review, ctx["db_path"])
     import brain_board
     brain_board.checked("checker", "writer", approval_id, verdict == "pass", "; ".join(reasons[:2]), ctx["db_path"])
-    if fallback:   # CSA-2: the AI re-check waits RECHECK_GAP_HOURS from this review
+    if fallback and not ready:   # CSA-2: the AI re-check waits RECHECK_GAP_HOURS from this review
         _mark_recheck(approval_id, ctx["db_path"])
 
     version_id = payload.get("version_id")
     if version_id and retries == 0:
         improver.record_result(version_id, score, ctx["db_path"])
+        import brain_better
+        if fallback or ", llm)" not in str((approval or {}).get("title")):
+            brain_better.drop(topic, ctx["db_path"])       # no AI wrote it or no AI judged it: says nothing about a line
+        else:
+            brain_better.result(topic, verdict == "pass", ctx["db_path"])
 
     if score >= 70:
         try:
@@ -1043,6 +1072,11 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
         pass
     ran = failed = silent = 0
     unanswered = set()
+    try:                       # Y4: the manager's plan of this run, for the owner's page; it holds nothing back
+        import brain_manager
+        brain_manager.plan(db_path)
+    except Exception as exc:
+        print(f"run plan skipped: {type(exc).__name__}", flush=True)
     ai_down = False
     for _ in range(max_tasks):
         if guardrails.is_killed():
@@ -1067,7 +1101,8 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
                     diary["skip"] = str(result.get("summary") or "").lower().startswith(("skipped", "waiting"))   # did not look: no result
                     if result.get("mode") in ("fallback", "rejected"):
                         diary.update(ok=False, reason="no answer" if result["mode"] == "fallback" else "missing part")
-            for follow in result.pop("next", []):
+            import brain_rights
+            for follow in brain_rights.follow_ups(task["kind"], result.pop("next", []), db_path, f"task:{task['id']}"):
                 enqueue(follow["kind"], follow["payload"], priority=FOLLOW_PRIORITY.get(follow["kind"], 5), db_path=db_path)
             complete(task["id"], result, db_path)
             ran += 1
@@ -1106,7 +1141,11 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
             import brain_models
             if brain_exam.is_on(db_path):
                 brain_models.look_for_new(db_path)
-                brain_exam.sit(db_path)
+                if not brain_exam.sit(db_path):
+                    import brain_judges
+                    import brain_reader
+                    if not (brain_reader.sit(db_path) if guardrails.calls_today(db_path) % 2 else brain_judges.sit(db_path)):
+                        brain_reader.sit(db_path)
         except Exception as exc:
             print(f"AI exam skipped: {type(exc).__name__}", flush=True)
     out = {"status": "ok", "ran": ran, "failed": failed}

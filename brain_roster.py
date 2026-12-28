@@ -56,7 +56,7 @@ def OFF(cube):
 
 # id | team | name | module.function | checker | cube switch | proof | reasons | DOES | NEVER
 ROLES = (
-    ('manager', 'control', 'Pipeline manager', 'workforce.ensure_daily_plan', 'gates', 'executive', (S('manager'), TASK('plan')), (),
+    ('manager', 'control', 'Pipeline manager', 'brain_manager.plan', 'gates', 'executive', (S('manager'), TASK('plan')), (),
      'ee run lo mundu em cheyalo plan chestadu', 'sonta ga product cheyadu'),
     ('board', 'control', 'Message board', 'agent_board.run', 'manager', '', (T('agent_board_posts', 'ts'), S('board')),
      (("SELECT COUNT(*) FROM council_debates WHERE stage='council_summary' AND verdict<>'PASS'", 'adagalsina prasna ledu'),),

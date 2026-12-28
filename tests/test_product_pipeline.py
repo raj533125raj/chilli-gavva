@@ -23,7 +23,7 @@ from tests.test_launch_pack import fake_spec
 
 
 DRAFT = ("PRODUCT NAME: Approved Fixture\nBUYER: adults\n"
-         "WHAT'S INSIDE: Printable writing sections with notes.\n"
+         "WHAT'S INSIDE: Printable writing sections with notes: goal, next step, due date, contact person, phone, email, result, follow-up date, notes.\n"
          "HOW TO USE: Print the PDF and write in the sections.\n"
          "LISTING DESCRIPTION: A simple structured printable for personal use.\n"
          "SEARCH TAGS: planner, printable, notes, personal, template\n")

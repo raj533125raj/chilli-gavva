@@ -1,0 +1,68 @@
+import datetime as dt
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+import brain_gate
+import brain_manager as manager
+import brain_trace
+import draft_writer
+import guardrails
+import niche_topics
+import supply
+import workforce
+
+NOW = dt.datetime(2026, 12, 28, 9, tzinfo=dt.timezone.utc)
+
+
+class ManagerTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.db = os.path.join(self.tmp.name, 'a.db')
+        self.enterContext(mock.patch.object(guardrails, 'daily_cap', return_value=20))
+        self.enterContext(mock.patch.object(guardrails, 'calls_today', return_value=0))
+        self.enterContext(mock.patch.object(supply, 'short', return_value=True))
+
+    def kinds(self):
+        with workforce.connect(self.db) as conn:
+            return [r[0] for r in conn.execute("SELECT kind FROM tasks WHERE status='queued'")]
+
+    def test_work_near_its_end_comes_first(self):
+        for kind in ('research', 'draft', 'review', 'research'):
+            workforce.enqueue(kind, {'topic': 'x'}, priority={'review': 2, 'draft': 3}.get(kind, 5), db_path=self.db)
+        got = manager.plan(self.db, NOW)
+        self.assertEqual((got['first'], got['calls'], got['later']), ('review', 20, 1))      # 20 calls: one review (4) and two ideas (8 each)
+        self.assertEqual(manager.queue(self.db)[0][1], 'review')
+        self.assertEqual(len(self.kinds()), 4, 'the plan holds nothing back and adds nothing')
+
+    def test_cost_is_learned_from_the_diary(self):
+        self.assertEqual(manager.cost(self.db, NOW), manager.COST)
+        for item in range(6):
+            for _ in range(5):
+                brain_trace.note('writer', True, item, company='Gemini', db_path=self.db, now=NOW)
+        self.assertEqual(manager.cost(self.db, NOW), 5)
+
+    def test_nobody_has_an_idea(self):
+        self.assertEqual(manager.plan(self.db, NOW)['first'], 'nothing')
+        self.assertEqual(self.kinds(), [], 'OFF: nothing starts')
+        brain_gate.switch(True, self.db)
+        got = manager.plan(self.db, NOW)
+        self.assertTrue(niche_topics.split_topic(got['spare']))
+        self.assertEqual(self.kinds(), ['research'])
+        manager.plan(self.db, NOW)
+        self.assertEqual(self.kinds(), ['research'], 'one at a time')
+
+    def test_spare_recipes_are_different_and_complete(self):
+        seen = set()
+        for number in range(6):
+            topic, text, why = draft_writer.spare_draft(self.db, self.tmp.name, NOW)
+            self.assertTrue(text, why)
+            self.assertEqual(brain_gate.decide(text, topic, None, self.db)['verdict'], 'PASS')
+            seen.add(guardrails.request_approval('public_draft', f'Draft: {topic[:60]} (v1, rules)', text, db_path=self.db) and text.splitlines()[0])
+        self.assertEqual(len(seen), 6)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -505,3 +505,34 @@ def write_rules_draft(topic, db_path=None, products_dir=None, now=None):
                 continue
             return text, f"rules writer: {spec['job']} for {angle[0]}"
     return None, "every proven angle for this topic is already used"
+
+
+def spare_draft(db_path=None, products_dir=None, now=None):
+    """(topic, text, why) from any proven recipe nobody used yet, or (None, None, why). For days without an AI, when the waiting ideas have no
+    free recipe of their own. The file kind that was written least in the last Drafts comes first, so the shop does not get ten planners in a row."""
+    import brain_judges
+    import draft_quality
+    import guardrails
+    import product_builder
+    agents = {row["kind"]: name for name, row in product_builder.NICHES.items()}
+    with guardrails.connect(db_path) as conn:
+        recent = " ".join(r[0] or "" for r in conn.execute("SELECT title FROM approvals WHERE kind='public_draft' ORDER BY id DESC LIMIT 12"))
+    taken = taken_titles(db_path, products_dir)
+    specs = sorted((s for s in PROVEN if s["kind"] in agents), key=lambda s: recent.count(agents[s["kind"]]))   # stable: best recipes stay first
+    import season
+    this = season.planner_year(now)
+    for spec in specs:
+        if any(int(year) < this for year in re.findall(r"\b20\d\d\b", spec["job"] + ' ' + ' '.join(a[0] for a in spec["angles"]))):
+            continue                    # a planner of a year that is nearly over
+        for angle in spec["angles"]:
+            topic = f"[{agents[spec['kind']]}] {spec['job']} for {angle[1] if len(angle) > 1 else angle[0]}"
+            if spec not in candidates(topic, plan_format(topic)):
+                topic = f"[{agents[spec['kind']]}] {spec['job']} {spec['word']} {' '.join(sorted(spec['keys'])[:3])} for {angle[0]}"
+            topic += ", sold on Gumroad to global buyers"
+            text = compose(spec, angle)
+            if (UNBUILDABLE.search(topic) or completeness_reasons(text, topic, taken) or draft_quality.validate(text) or draft_titles.validate(text)
+                    or draft_uniqueness.validate(text, db_path, products_dir) or too_similar(text, db_path, now)
+                    or brain_judges.rules(text, topic)):
+                continue
+            return topic, text, f"spare recipe: {spec['job']} for {angle[0]}"
+    return None, None, "every proven recipe is used"
