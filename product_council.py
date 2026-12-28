@@ -20,6 +20,7 @@ from typing import Dict, List, Any, Optional, Tuple
 import cubes
 import draft_quality
 import council_learning
+import brain_trace
 import guardrails
 import improver_loop
 import llm_router
@@ -58,6 +59,16 @@ def log_debate(approval_id: Optional[int], round_num: int, stage: str, verdict: 
     )
     conn.commit()
     conn.close()
+    name = {'critic': 'critic', 'buyer_voice': 'why_us', 'fixer': 'writer', 'judge': 'last_gate'}.get(stage)
+    if name:       # Y4 diary: did the piece of work pass this pair of eyes?
+        ok = (conviction or 0) >= 6 if stage == 'buyer_voice' else verdict in ('OK', 'PASS', 'REWRITTEN', 'SKIPPED')
+        brain_trace.note(name, ok, approval_id, reasons or 'score below', tries=round_num, db_path=db_path)
+        import brain_board
+        if name == 'writer':
+            if verdict == 'REWRITTEN':
+                brain_board.say('writer', 'critic', approval_id, 'answer', 'Rewritten: ' + str(reasons or 'the weak parts'), db_path)
+        else:
+            brain_board.checked(name, 'writer', approval_id, ok, reasons, db_path)
 
 
 def _ask_stage(prompt: str, ctx=None, db_path=None) -> Optional[str]:
@@ -131,7 +142,7 @@ def run_critic(draft_text: str, topic: str = "", ctx=None, db_path=None, allow_a
         return critic_fallback(draft_text, topic), 0
 
     prompt = draft_quality.RULES + "\n" + CRITIC_PROMPT.format(topic=topic or "Digital Product", draft=(draft_text or "")[:5000])
-    prompt += council_learning.prompt(topic, draft_text, db_path)
+    prompt += council_learning.prompt(topic, draft_text, db_path, 'critic')
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
     if parsed and "weaknesses" in parsed:
@@ -181,7 +192,7 @@ def run_buyer(draft_text: str, topic: str = "", ctx=None, db_path=None, allow_ai
         return buyer_fallback(draft_text, topic), 0
 
     prompt = BUYER_PROMPT.format(topic=topic or "Digital Product", draft=(draft_text or "")[:5000])
-    prompt += council_learning.prompt(topic, draft_text, db_path)
+    prompt += council_learning.prompt(topic, draft_text, db_path, 'why_us')
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
     if parsed and "conviction" in parsed:
@@ -226,7 +237,7 @@ def run_fixer(draft_text: str, topic: str, weaknesses: List[str], buyer_feedback
     weak_str = "\n".join(f"- {w}" for w in weaknesses) if weaknesses else "- Improve clarity and completeness"
     prompt = draft_quality.RULES + "\n" + FIXER_PROMPT.format(topic=topic or "Digital Product", weaknesses=weak_str,
                                   buyer_feedback=buyer_feedback or "N/A", draft=(draft_text or "")[:5000])
-    prompt += council_learning.prompt(topic, draft_text, db_path)
+    prompt += council_learning.prompt(topic, draft_text, db_path, 'writer')
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     if raw and len(raw.strip()) >= 200:
         cleaned = draft_quality.clean(raw)
@@ -285,7 +296,7 @@ def run_judge(draft_text: str, topic: str, qa_score: int, conviction: int,
     prompt = JUDGE_PROMPT.format(score=qa_score, conviction=conviction, learned_rules=learned_rules,
                                   topic=topic or "Digital Product", weaknesses=weak_str,
                                   buyer_answer=buyer_answer or "N/A", draft=(draft_text or "")[:5000])
-    prompt += council_learning.prompt(topic, draft_text, db_path)
+    prompt += council_learning.prompt(topic, draft_text, db_path, 'last_gate')
     raw = _ask_stage(prompt, ctx=ctx, db_path=db_path)
     parsed = _parse_json(raw)
     if parsed and "verdict" in parsed:
@@ -359,8 +370,9 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
         final_round = r
 
         # 1. Critic
-        critic_res, c_calls = run_critic(current_draft, topic, ctx=ctx, db_path=db_path,
-                                         allow_ai=(ai_calls < max_ai_calls))
+        with brain_trace.role('critic', approval_id):
+            critic_res, c_calls = run_critic(current_draft, topic, ctx=ctx, db_path=db_path,
+                                             allow_ai=(ai_calls < max_ai_calls))
         ai_calls += c_calls
         weaknesses = critic_res.get("weaknesses") or []
         log_debate(approval_id, r, "critic", critic_res.get("verdict", "OK"),
@@ -368,8 +380,9 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
 
         # 2. Buyer's Voice
         allow_buyer = ai_calls < max_ai_calls and mode != "critical_only"
-        buyer_res, b_calls = run_buyer(current_draft, topic, ctx=ctx, db_path=db_path,
-                                       allow_ai=allow_buyer)
+        with brain_trace.role('why_us', approval_id):
+            buyer_res, b_calls = run_buyer(current_draft, topic, ctx=ctx, db_path=db_path,
+                                           allow_ai=allow_buyer)
         ai_calls += b_calls
         last_conviction = buyer_res.get("conviction", 5)
         buyer_answer = buyer_res.get("answer", "")
@@ -379,8 +392,9 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
         # 3. Fixer
         needs_fix = (critic_res.get("verdict") == "FLAGGED" or last_conviction < 7 or len(weaknesses) > 0)
         if needs_fix and may_rewrite:
-            fixed_draft, f_calls = run_fixer(current_draft, topic, weaknesses, buyer_answer,
-                                             ctx=ctx, db_path=db_path, allow_ai=(ai_calls < max_ai_calls))
+            with brain_trace.role('writer', approval_id):
+                fixed_draft, f_calls = run_fixer(current_draft, topic, weaknesses, buyer_answer,
+                                                 ctx=ctx, db_path=db_path, allow_ai=(ai_calls < max_ai_calls))
             ai_calls += f_calls
             if fixed_draft and fixed_draft.strip() != current_draft.strip():
                 issues=save_issues(fixed_draft,approval_id,ctx,db_path)
@@ -417,9 +431,10 @@ def run_council(approval_id: Optional[int], draft_text: str, topic: str = "",
         qa_res = qa_checklist.score(current_draft)
         qa_score = qa_res.get("score", 70)
 
-        judge_res, j_calls = run_judge(current_draft, topic, qa_score, last_conviction,
-                                       weaknesses, buyer_answer, ctx=ctx, db_path=db_path,
-                                       allow_ai=(ai_calls < max_ai_calls))
+        with brain_trace.role('last_gate', approval_id):
+            judge_res, j_calls = run_judge(current_draft, topic, qa_score, last_conviction,
+                                           weaknesses, buyer_answer, ctx=ctx, db_path=db_path,
+                                           allow_ai=(ai_calls < max_ai_calls))
         ai_calls += j_calls
 
         if require_ai and any(result.get("fallback") for result in (critic_res, buyer_res, judge_res)):

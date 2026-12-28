@@ -28,6 +28,23 @@ def handle(text, ctx):
         answer, keys = (brain_roster.page(show[1], int(show[2] or 1), db, now) if show and show[1] else brain_roster.overview(db, now))
         ctx['send_text'](answer, keyboard=keys)
         return {'handled': True}
+    why = re.fullmatch(r'why\s+#?(\d{1,6})', rest)
+    if why:
+        import brain_trace
+        return {'text': brain_trace.story(why[1], db)}
+    talk = re.fullmatch(r'talk\s+#?(\d{1,6})', rest)
+    if talk:
+        import brain_board
+        rows = brain_board.talk(talk[1], db)[-3:]
+        lines = [f'{a} → {b}: {text[:90]}' for _, a, b, _, _, text in rows] or ['Ee pack gurinchi matalu levu.']
+        return {'text': '\n'.join([f'#{talk[1]} gurinchi:', *lines, f'Next: /cube why {talk[1]}'])}
+    if rest in ('exam', 'exam on', 'exam off'):
+        import brain_exam
+        if rest != 'exam':
+            brain_exam.switch(rest.endswith('on'), db)
+        best = sorted(((k['all'][0], f'{m}: {round(k["all"][0] * 100)} / 100 ({k["all"][1]} prashnalu)') for (_, m), k in brain_exam.marks(db).items()), reverse=True)
+        return {'text': '\n'.join([f"AI exam {'ON' if brain_exam.is_on(db) else 'OFF'}.", *([line for _, line in best[:3]] or ['Inka marks levu.']),
+                                   'Next: ' + ('/cubes' if brain_exam.is_on(db) else '/cube exam on')])}
     args = rest.rsplit(None, 1)
     if len(args) != 2 or args[1] not in ('on', 'off', 'undo') or not value.startswith('/'):
         return {'text': 'Cube marchalante owner command pampandi.\nNext: /cube <name> off|on|undo'}

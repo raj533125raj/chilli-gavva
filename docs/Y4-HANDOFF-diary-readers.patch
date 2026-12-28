@@ -1,0 +1,35 @@
+diff --git a/doctor.py b/doctor.py
+index 7c1d4b6d..9f530449 100644
+--- a/doctor.py
++++ b/doctor.py
+@@ -1094,6 +1094,13 @@ def record_weekly_summary_if_sunday(db_path=None, now_dt=None) -> dict | None:
+         )
+         if stuck_items:
+             summary_text += "• Stuck details: " + ", ".join(scrub_text(k) for k in stuck_items[:5])
++        try:
++            import brain_trace   # Y4: which worker of the AI team fails most (diary of 7 days)
++            worst = brain_trace.failing(db_path, now_dt)[:1]
++            if worst:
++                summary_text += "\n• Fails most: {} ({} of {}, {})".format(*worst[0])
++        except Exception:
++            pass
+ 
+         facts = {
+             "agent": "Doctor",
+diff --git a/tg_truth.py b/tg_truth.py
+index de5dac7a..acc87f5a 100644
+--- a/tg_truth.py
++++ b/tg_truth.py
+@@ -74,6 +74,12 @@ def why_text(aid, db_path=None):
+     import gumroad_autolist as auto
+     held = auto.get(f'truth_hold_{aid}', None, db_path)
+     if not held:
++        try:
++            import brain_trace   # Y4: no listing hold; the diary of the AI team knows where the pack stopped
++            if brain_trace.journey(aid, db_path):
++                return brain_trace.story(aid, db_path)
++        except Exception:
++            pass
+         return f'Pack #{aid}: listing truth hold ledu.\nNext: /ready {aid}'
+     lines = [f"Pack #{aid} listing aagindi ({held.get('day', '')}): text files tho match kaaledu."]
+     import listing_truth   # B11-I-1: reasons in spoken Tenglish

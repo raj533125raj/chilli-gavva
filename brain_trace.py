@@ -103,10 +103,11 @@ def step(name, item=None, db_path=None):
         with role(name, item):
             yield row
     except Exception as exc:
-        row.update(ok=False, reason=type(exc).__name__ + ' error')
+        row.update(ok=False, reason='no answer' if type(exc).__name__ == 'AIUnavailable' else type(exc).__name__ + ' error')
         raise
     finally:
-        note(name, row['ok'], item, row['reason'], seconds=time.monotonic() - start, db_path=db_path)
+        if not row.get('skip'):
+            note(name, row['ok'], row.get('item', item), row['reason'], seconds=time.monotonic() - start, db_path=db_path)
 
 
 def tidy(db_path=None, now=None):
@@ -129,6 +130,10 @@ def _ask(sql, args, db_path):
     conn = connect(db_path)
     try:
         return conn.execute(sql, args).fetchall()
+    except sqlite3.OperationalError as exc:
+        if 'no such table' not in str(exc):
+            raise
+        return []                      # that part of the robot has not worked yet
     finally:
         conn.close()
 
@@ -174,6 +179,17 @@ def why(item, db_path=None):
         return ''
     ts, who, _ok, reason, company, _s = rows[-1]
     return f"{who}: {reason}{' (' + company + ')' if company else ''}, {ts[:10]}"
+
+
+def story(item, db_path=None):
+    """The journey of one product for the owner: at most five lines."""
+    rows = [r for r in journey(item, db_path) if not r[4]] or journey(item, db_path)
+    if not rows:
+        return f'#{item} gurinchi diary lo inka em ledu.\nNext: /cubes'
+    fails, steps = [r for r in rows if not r[2]], ' → '.join(f"{r[1]} {'✅' if r[2] else '❌'}" for r in rows[-8:])
+    seconds = sum(r[5] or 0 for r in journey(item, db_path))
+    return '\n'.join([f'#{item}: {len(rows)} steps, {len(fails)} sarlu aagindi, AI time {round(seconds)} s.', steps,
+                      f'Last ga aagindi: {fails[-1][1]} ({fails[-1][3]}), {fails[-1][0][:10]}.' if fails else 'Ekkada aagaledu.', f'Next: /view {item}'])
 
 
 def save(key, value, db_path=None, now=None):

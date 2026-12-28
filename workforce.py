@@ -18,6 +18,7 @@ import socket
 import sqlite3
 import sys
 
+import brain_trace
 import guardrails
 import draft_quality
 import council_learning
@@ -59,6 +60,8 @@ AGENTS = [
     {"name": "Coder Worker", "level": "entry", "role": "Proposes code patches (never applies them)",
      "kinds": ["code_proposal"]},
 ]
+# Y4: the role of brain_roster that does this kind of task
+DIARY = {"plan": "manager", "research": "rivals", "draft": "writer", "rewrite": "writer", "review": "checker", "code_proposal": "builder"}
 KIND_TO_AGENT = {k: a["name"] for a in AGENTS for k in a["kinds"]}
 
 BANNED = ["guaranteed", "get rich", "risk-free", "risk free", "passive income", "per day", "100%", "earn $"]
@@ -451,6 +454,10 @@ def step_research(task, ctx):
     blocked = off_limits(topic)
     if blocked:  # old food / fishery recipes and topic pools: never sent to the model
         return {"summary": f"skipped: off-limits topic ({blocked})", "next": []}
+    import brain_memory   # Y4: the owner already refused nearly this idea twice; no AI call for a third time
+    refused = brain_memory.known_mistake("ranker", clean_topic(topic), ctx["db_path"])
+    if refused:
+        return {"summary": f"skipped: owner refused this idea {refused['seen']} times ({refused['lesson'][:80]})", "next": []}
     _, template = improver.get_active("research", ctx["db_path"])
 
     # Inject remembered facts so the agent learns from past runs
@@ -587,6 +594,9 @@ def step_draft(task, ctx):
     conn.execute("INSERT OR REPLACE INTO draft_meta (approval_id, version_id) VALUES (?, ?)", (approval_id, version_id))
     conn.commit()
     conn.close()
+    if mode == "llm":
+        import brain_memory
+        brain_memory.used(approval_id, brain_memory.recall("writer", product, ctx.get("db_path")), ctx.get("db_path"))
     return {"approval_id": approval_id, "version_id": version_id, "mode": mode,
             "next": [{"kind": "review", "payload": {"approval_id": approval_id, "version_id": version_id,
                                                     "topic": topic,
@@ -677,6 +687,8 @@ def step_review(task, ctx):
             }})
 
     guardrails.set_review(approval_id, review, ctx["db_path"])
+    import brain_board
+    brain_board.checked("checker", "writer", approval_id, verdict == "pass", "; ".join(reasons[:2]), ctx["db_path"])
     if fallback:   # CSA-2: the AI re-check waits RECHECK_GAP_HOURS from this review
         _mark_recheck(approval_id, ctx["db_path"])
 
@@ -707,10 +719,13 @@ def step_rewrite(task, ctx):
     import improver_loop
     rules_block = improver_loop.get_active_rules_block("writer", ctx.get("db_path"))
 
-    issues = "\n".join(f"- {i}" for i in payload.get("issues", [])) or "- make it clearer and more complete"
+    import brain_board   # Y4: what the critic, the last gate and the others still say about this Draft
+    said = list(payload.get("issues", []))
+    said += [text for _who, text in brain_board.open_for("writer", approval_id, ctx.get("db_path")) if text not in said]
+    issues = "\n".join(f"- {i}" for i in said[:8]) or "- make it clearer and more complete"
     prompt = REWRITE_PROMPT.format(topic=clean_topic(payload.get("topic", "")), issues=issues,
                                    research=payload.get("research", ""), draft=approval["payload"][:6000]) + "\n" + draft_quality.RULES
-    prompt += council_learning.prompt(clean_topic(payload.get("topic", "")), approval["payload"], ctx.get("db_path"))
+    prompt += council_learning.prompt(clean_topic(payload.get("topic", "")), approval["payload"], ctx.get("db_path"), item=approval_id)
     if rules_block:
         prompt += "\n" + rules_block
     text = _ask(ctx, prompt, size="large")
@@ -737,6 +752,7 @@ def step_rewrite(task, ctx):
                  (text, f"{approval['title']} {REWRITTEN_TAG}", approval_id))
     conn.commit()
     conn.close()
+    brain_board.say("writer", "checker", approval_id, "answer", "Rewritten: " + "; ".join(said[:2]), ctx.get("db_path"))
     return {"mode": "llm", "approval_id": approval_id,
             "next": [{"kind": "review", "payload": {"approval_id": approval_id, "retries": retries,
                                                     "version_id": payload.get("version_id"),
@@ -1044,7 +1060,13 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
         ctx["agent"] = task["agent"]
         try:
             step_fn = STEPS.get(task["kind"], step_pack_task)
-            result = step_fn(task, ctx)
+            with brain_trace.step(DIARY.get(task["kind"], "pack_task"), task["payload"].get("approval_id") or f"task:{task['id']}", db_path) as diary:
+                result = step_fn(task, ctx)
+                if isinstance(result, dict):
+                    diary["item"] = result.get("approval_id") or task["payload"].get("approval_id") or f"task:{task['id']}"
+                    diary["skip"] = str(result.get("summary") or "").lower().startswith(("skipped", "waiting"))   # did not look: no result
+                    if result.get("mode") in ("fallback", "rejected"):
+                        diary.update(ok=False, reason="no answer" if result["mode"] == "fallback" else "missing part")
             for follow in result.pop("next", []):
                 enqueue(follow["kind"], follow["payload"], priority=FOLLOW_PRIORITY.get(follow["kind"], 5), db_path=db_path)
             complete(task["id"], result, db_path)
@@ -1078,6 +1100,15 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
     if silent and not ai_down:   # the queue ended on a task without an answer: nothing shows that the AI works
         ai_down = True
         _alert_ai_down(db_path)
+    if not ai_down and not ctx["custom_llm"] and time.time() - start_time < max_time_seconds / 2:
+        try:                       # Y4: the models sit their exam in the quiet half of a run (OFF until /cube exam on)
+            import brain_exam
+            import brain_models
+            if brain_exam.is_on(db_path):
+                brain_models.look_for_new(db_path)
+                brain_exam.sit(db_path)
+        except Exception as exc:
+            print(f"AI exam skipped: {type(exc).__name__}", flush=True)
     out = {"status": "ok", "ran": ran, "failed": failed}
     if ai_down:
         out["ai_down"] = True

@@ -10,7 +10,7 @@ import time
 import brain_trace
 
 MAX_SECONDS = 5
-JOBS = (('brain_duty', 'beat', 0), ('brain_duty', 'run', 1), ('brain_trace', 'tidy', 1), ('brain_roster', 'measure', 1))
+JOBS = (('brain_duty', 'beat', 0), ('brain_duty', 'run', 1), ('brain_trace', 'tidy', 1), ('brain_memory', 'harvest', 1), ('brain_board', 'tidy', 1), ('brain_roster', 'measure', 1))
 
 GATES = ('brain_roster', 'brain_models', 'brain_reader', 'brain_judges')      # B1, B2, B3, B4
 
@@ -46,7 +46,8 @@ def gates(db_path=None, now=None):
 
 
 def evening_line(db_path=None, now=None):
-    return ''
+    import brain_models
+    return brain_models.line(db_path, now)
 
 
 def mark_reported(db_path=None):

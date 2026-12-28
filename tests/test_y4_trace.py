@@ -52,6 +52,27 @@ class TraceTest(unittest.TestCase):
     def test_a_broken_diary_never_stops_the_work(self):
         self.assertFalse(trace.note('critic', db_path=os.path.join(self.tmp.name, 'no', 'folder', 'a.db')))
 
+    def test_router_stage_gate_and_council_write_their_rows(self):
+        from unittest import mock
+        import llm_router
+        import product_council
+        import stage_gate
+        with mock.patch.object(llm_router, '_state_path', return_value=self.db), mock.patch.object(llm_router, '_diary', wraps=llm_router._diary) as diary:
+            with trace.role('title', 7):
+                llm_router._diary('Groq', 'openai/gpt-oss-20b', time.monotonic(), False, 'quota')
+        self.assertTrue(diary.called)
+        stage_gate.record(7, 'truth', False, 'listing promises a chart', self.db)
+        product_council.log_debate(7, 1, 'critic', 'FLAGGED', 'thin', db_path=self.db)
+        self.assertEqual([(r[1], r[2]) for r in trace.journey(7, self.db)], [('title', 0), ('truth', 0), ('critic', 0)])
+        text = trace.story(7, self.db)
+        self.assertLessEqual(len(text.split('\n')), 5)
+        self.assertEqual(text.count('Next:'), 1)
+
+    def test_a_skipped_task_is_no_result(self):
+        with trace.step('writer', 1, self.db) as row:
+            row['skip'] = True
+        self.assertEqual(trace.journey(1, self.db), [])
+
     def test_one_hundred_steps_cost_under_one_percent_of_a_run(self):
         start = time.perf_counter()
         for n in range(100):
