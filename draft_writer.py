@@ -511,13 +511,15 @@ def spare_draft(db_path=None, products_dir=None, now=None):
     """(topic, text, why) from any proven recipe nobody used yet, or (None, None, why). For days without an AI, when the waiting ideas have no
     free recipe of their own. The file kind that was written least in the last Drafts comes first, so the shop does not get ten planners in a row."""
     import brain_judges
+    import checker
     import draft_quality
     import guardrails
     import product_builder
+    import workforce
     agents = {row["kind"]: name for name, row in product_builder.NICHES.items()}
     with guardrails.connect(db_path) as conn:
         recent = " ".join(r[0] or "" for r in conn.execute("SELECT title FROM approvals WHERE kind='public_draft' ORDER BY id DESC LIMIT 12"))
-    taken = taken_titles(db_path, products_dir)
+    taken, before = taken_titles(db_path, products_dir), checker._get_recent_drafts(db_path)
     specs = sorted((s for s in PROVEN if s["kind"] in agents), key=lambda s: recent.count(agents[s["kind"]]))   # stable: best recipes stay first
     import season
     this = season.planner_year(now)
@@ -530,9 +532,13 @@ def spare_draft(db_path=None, products_dir=None, now=None):
                 topic = f"[{agents[spec['kind']]}] {spec['job']} {spec['word']} {' '.join(sorted(spec['keys'])[:3])} for {angle[0]}"
             topic += ", sold on Gumroad to global buyers"
             text = compose(spec, angle)
+            if workforce.off_limits(topic):
+                continue                    # the research step would skip it on every run
             if (UNBUILDABLE.search(topic) or completeness_reasons(text, topic, taken) or draft_quality.validate(text) or draft_titles.validate(text)
                     or draft_uniqueness.validate(text, db_path, products_dir) or too_similar(text, db_path, now)
                     or brain_judges.rules(text, topic)):
                 continue
+            if not checker.rule_based_fallback(text, topic, recent_drafts=before)["passed"]:
+                continue                    # nobody can rewrite it while the AI is silent: it would go round four times
             return topic, text, f"spare recipe: {spec['job']} for {angle[0]}"
     return None, None, "every proven recipe is used"

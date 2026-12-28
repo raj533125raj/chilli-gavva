@@ -7,6 +7,7 @@ from unittest import mock
 import brain_gate
 import brain_manager as manager
 import brain_trace
+import checker
 import draft_writer
 import guardrails
 import niche_topics
@@ -53,6 +54,17 @@ class ManagerTest(unittest.TestCase):
         self.assertEqual(self.kinds(), ['research'])
         manager.plan(self.db, NOW)
         self.assertEqual(self.kinds(), ['research'], 'one at a time')
+
+    def test_a_spare_recipe_is_never_one_that_goes_round_in_circles(self):
+        topic, text, _ = draft_writer.spare_draft(self.db, None, NOW)
+        self.assertFalse(workforce.off_limits(topic))
+        food = mock.patch.object(workforce, 'off_limits', lambda t: 'food' if t == topic else '')      # a topic the robot would skip on every run
+        weak = mock.patch.object(checker, 'rule_based_fallback', lambda t, *a, **k: {'passed': t != text})     # a text nobody can rewrite now
+        for wall in (food, weak):
+            with wall:
+                other, _, _ = draft_writer.spare_draft(self.db, None, NOW)
+            self.assertTrue(other)
+            self.assertNotEqual(other, topic)
 
     def test_spare_recipes_are_different_and_complete(self):
         seen = set()

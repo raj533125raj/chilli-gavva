@@ -2,7 +2,7 @@
 import re
 
 RULES = (
-    (r'(?=.*\b(?:musicians?|guitar|instruments?|recording studio|band)\b)(?=.*\b(?:gear|budget)\b)', 'Musicians', 'independent musicians',
+    (r'(?m)^(?=.*\b(?:musicians?|guitar|instruments?|recording studio|band)\b)(?=.*\b(?:gear|budget)\b)', 'Musicians', 'independent musicians',
      'Gear Budget Spreadsheet'),
     (r'\b(?:mrr|recurring revenue)\b', 'SaaS Founders', 'SaaS founders',
      'Monthly Revenue Tracker Spreadsheet'),
