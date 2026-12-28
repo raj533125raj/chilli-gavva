@@ -5,13 +5,15 @@ same thing itself once a day; the owner sees it with /cubes. A file is no worker
 reason that is checked again every day (for example "no sale yet" ends with the first sale).
 
 - Before this work: 35 work, 29 sleep for a true reason, 20 have neither.
-- Now: 43 work, 29 sleep for a true reason, 12 have neither.
+- Now: 48 work, 28 sleep for a true reason, 8 have neither.
 - Doubles that are one job in the code: layout designer and PDF builder; search words and store search words; pin writer and pins.
 
-## Works: a result in the last 14 days (43)
+## Works: a result in the last 14 days (48)
 
 | Team | Worker | Code | Checked by | Last | Reason |
 |---|---|---|---|---|---|
+| control | Pipeline manager | `brain_manager.plan` | gates | 2026-11-16 | - |
+| control | Message board | `agent_board.run` | manager | 2026-11-16 | - |
 | control | Gate & retry | `stage_gate.record` | doctor | 2026-11-16 | - |
 | control | Scheduler | `brain_duty.clock` | doctor | 2026-11-16 | - |
 | control | AI router | `llm_router.chat` | limits | 2026-11-16 | - |
@@ -25,6 +27,7 @@ reason that is checked again every day (for example "no sale yet" ends with the 
 | improve | Idea ranker | `scout.score_candidate` | critic | 2026-11-15 | - |
 | improve | Proposal writer | `improver_loop.generate_proposals` | approvals | 2026-11-15 | - |
 | improve | Approval desk | `guardrails.decide` | desk | 2026-11-15 | - |
+| improve | Feedback reader | `brain_memory.harvest` | prompts | 2026-11-16 | - |
 | improve | Doctor | `doctor.detect_all_stuck_items` | approvals | 2026-11-16 | - |
 | product | Season watcher | `season.active` | ranker | 2026-11-16 | - |
 | product | Niche strategist | `niche_topics.fresh_tasks` | ranker | 2026-11-15 | - |
@@ -42,6 +45,8 @@ reason that is checked again every day (for example "no sale yet" ends with the 
 | product | Spelling | `brain_duty.spelling` | description | 2026-11-16 | - |
 | product | Layout check | `design_check.check_folder` | gates | 2026-11-16 | - |
 | product | Truth checker | `truth_check.check` | last_gate | 2026-11-16 | - |
+| product | Test buyer: hurry lo unna parent | `brain_buyers.ask` | critic | 2026-11-15 | - |
+| product | Test buyer: jagratha accountant | `brain_buyers.ask` | critic | 2026-11-15 | - |
 | product | Description | `listing_description.make` | compliance | 2026-11-15 | - |
 | product | Search words | `keyword_bank.build_keyword_bank` | compliance | 2026-11-15 | - |
 | product | FAQ | `faq_builder.build_faq` | compliance | 2026-11-15 | - |
@@ -56,11 +61,10 @@ reason that is checked again every day (for example "no sale yet" ends with the 
 | marketing | Pin writer | `pin_words.entries` | compliance | 2026-11-15 | - |
 | marketing | Captions writer | `marketing_auto.pack_marketing_dir` | compliance | 2026-11-15 | - |
 
-## Sleeps for a reason that is true today (29)
+## Sleeps for a reason that is true today (28)
 
 | Team | Worker | Code | Checked by | Last | Reason |
 |---|---|---|---|---|---|
-| control | Message board | `agent_board.run` | manager | never | adagalsina prasna ledu |
 | improve | Reverse engineer | no code, on purpose | - | never | vere valla files teravadam copy avutundi; manam teravamu |
 | improve | Feature builder | `coder.propose` | approvals | never | mee yes unna code pani ledu |
 | product | Review miner | `review_miner.mine` | updater | never | inka sale ledu |
@@ -90,19 +94,15 @@ reason that is checked again every day (for example "no sale yet" ends with the 
 | after | Bundles | `bundle_builder.suggest_bundles` | truth | never | bundle ki rendu packs kavali |
 | after | Ledger | `sales_ledger.record_sale` | refunds | never | inka sale ledu |
 
-## Problem: no result and no reason (12)
+## Problem: no result and no reason (8)
 
 | Team | Worker | Code | Checked by | Last | Reason |
 |---|---|---|---|---|---|
-| control | Pipeline manager | `workforce.ensure_daily_plan` | gates | never | inka result ledu |
 | control | Security scanner | `security_watch.run_weekly` | secrets | never | inka result ledu |
 | improve | Tool scout | `rd_scout.scout` | proposals | never | inka result ledu |
 | improve | Source keeper | `brain_duty.sources` | tool_scout | never | inka result ledu |
 | improve | Licence checker | `security_watch.check_asset_licences` | scanner | never | inka result ledu |
-| improve | Feedback reader | `brain_memory.harvest` | prompts | never | inka result ledu |
 | improve | Prompt improver | `brain_better.review` | critic | never | inka result ledu |
 | product | Trend scout | `trend.run_trend` | ranker | never | inka result ledu |
-| product | Test buyer: hurry lo unna parent | `brain_buyers.ask` | critic | never | inka result ledu |
-| product | Test buyer: jagratha accountant | `brain_buyers.ask` | critic | never | inka result ledu |
 | product | Test buyer: phone unna student | `brain_buyers.ask` | critic | never | inka result ledu |
 | product | Compliance | `brain_reader.read` | last_gate | never | inka result ledu |
