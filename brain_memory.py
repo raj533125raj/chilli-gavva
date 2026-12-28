@@ -90,6 +90,24 @@ def _weight(row, today):
     return 0.5 ** (age / HALF_LIFE) * (1 + math.log(row['seen'])) * (1 + row['helped']) / (1 + 2 * row['hurt'])
 
 
+_MORE = re.compile(r'(?i)\b(?:too (?:few|short|thin|little|simple|small|cheap|empty)|not enough|missing|lacks?|needs? (?:more|an?|some)|no|add|more|longer|bigger|without)\b')
+_LESS = re.compile(r'(?i)\b(?:too (?:many|long|much|complex|big|crowded|full|expensive|detailed)|remove|drop|cut|fewer|less|shorter|smaller|crowded)\b')
+_THING = set('draft product buyer buyers page pages title description list text more less make adds needs too few many long short much'.split())
+
+
+def against(one, other):
+    """True when one lesson asks for more and the other for less of the same thing ("too few examples" - "too many examples")."""
+    ways = [(bool(_MORE.search(t)), bool(_LESS.search(t))) for t in (one, other)]
+    if ways[0] == ways[1] or not all(a != b for a, b in ways):
+        return False                          # the same direction, or one that says both
+    things = [{re.sub(r'(?:es|s)$', '', w) for w in words(_LESS.sub(' ', _MORE.sub(' ', t))) if w not in _THING} for t in (one, other)]
+    named = [{re.sub(r'(?:es|s)$', '', w) for w in words(t)} & {'title', 'description', 'list', 'page', 'text'} for t in (one, other)]
+    shared = things[0] & things[1]
+    if not things[0] or not things[1]:        # "too long title" - "title too short": only the common thing is left
+        return bool(named[0] & named[1])
+    return things[0] == things[1] or len(shared) >= max(2, 0.5 * max(len(things[0]), len(things[1])))
+
+
 def recall(role, work, db_path=None, now=None, limit=LIMIT):
     """The lessons that fit this work best: [{'id','lesson','date','proof','score','topic'}]"""
     wanted = list(dict.fromkeys(words(work)))[:40]
@@ -116,6 +134,8 @@ def recall(role, work, db_path=None, now=None, limit=LIMIT):
         kind = frozenset(words(rows[number]['lesson']))
         if any(len(kind & other) >= 0.7 * max(1, min(len(kind), len(other))) for other in seen):
             continue                                                             # the same advice in other words
+        if any(against(rows[number]['lesson'], f['lesson']) for f in found):
+            continue                                                             # the opposite of a stronger or newer lesson: never both at once
         seen.add(kind)
         row = rows[number]
         found.append(dict(id=number, lesson=row['lesson'], date=row['last_ts'][:10], proof=row['proof'], topic=row['topic'], score=round(match, 3), seen=row['seen'], role=row['role']))
