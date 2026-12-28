@@ -66,6 +66,17 @@ class ManagerTest(unittest.TestCase):
             self.assertTrue(other)
             self.assertNotEqual(other, topic)
 
+    def test_an_idea_that_needs_an_ai_does_not_block_the_day(self):
+        topic = '[ADHD Planners Agent] Valentine celebration planner for adults with gift ideas, sold on Gumroad to global buyers'
+        task, ctx = {'id': 1, 'payload': {'topic': topic}}, {'db_path': self.db}
+        with mock.patch.object(workforce, '_ask', return_value=None), mock.patch.object(draft_writer, 'candidates', return_value=[]):
+            with self.assertRaises(workforce.AIUnavailable):
+                workforce.step_research(task, ctx)                      # OFF: it waits for the AI as before
+            brain_gate.switch(True, self.db)
+            result = workforce.step_research(task, ctx)
+        self.assertEqual([n['kind'] for n in result['next']], ['draft'])
+        self.assertTrue(result['next'][0]['payload']['ai_down'])
+
     def test_spare_recipes_are_different_and_complete(self):
         seen = set()
         for number in range(6):

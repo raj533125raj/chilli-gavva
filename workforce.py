@@ -479,9 +479,13 @@ def step_research(task, ctx):
     if not text:
         # CSA-1: no research notes are invented. When a proven pack spec can write this topic, the draft step
         # still runs (its rules writer needs no AI); otherwise the task waits for the AI as before.
+        # Y4 (OFF until /cube ready on): a pool idea without a recipe of its own goes on too; the draft step gives it back to the pool for a day
+        # with an AI and writes a spare recipe. Waiting here cost the whole day.
+        import brain_gate
         import draft_writer
+        import niche_topics
         fid = draft_writer.plan_format(topic)
-        if fid and draft_writer.candidates(topic, fid):
+        if fid and draft_writer.candidates(topic, fid) or niche_topics.split_topic(topic) and brain_gate.is_on(ctx["db_path"]):
             return {"text": "", "mode": "rules", "summary": "AI down: research skip; proven spec nunchi Draft",
                     "next": [{"kind": "draft", "payload": {"topic": topic, "research": "", "ai_down": True}}]}
         raise AIUnavailable("research: no answer from any AI model")
