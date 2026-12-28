@@ -68,11 +68,57 @@ def _words(text):
     return {w for w in re.findall(r"[a-z0-9]+", identity.lower()) if len(w) > 2 and w not in _STOP}
 
 
+# Y4: the same thing said in other words. The left word counts as the right one.
+_ALIKE = {word: first for first, words in {
+    "pet": "dog cat puppy", "car": "vehicle auto", "child": "kid children toddler", "staff": "employee worker team crew", "rent": "rental lease tenancy",
+    "contract": "agreement", "trip": "travel vacation holiday journey", "exam": "test", "workout": "exercise gym fitness", "resume": "cv curriculum",
+    "home": "house household", "meal": "dinner food menu", "client": "customer", "cost": "expense spending", "clean": "chore housework",
+    "bak": "bakery baker cake", "money": "cash", "maintain": "maintenance service", "garden": "gardening", "habit": "routine", "pay": "payment payoff paid",
+    "stock": "inventory", "study": "studying revision", "month": "monthly", "week": "weekly", "day": "daily", "year": "yearly annual",
+}.items() for word in words.split()}
+# How the file is called says little about the job it does.
+_FORM = {"track", "tracker", "log", "record", "sheet", "spreadsheet", "workbook", "excel", "google", "notion", "word", "pdf", "template", "form", "sample", "example",
+         "page", "print", "printable", "list", "checklist", "planner", "plan", "book", "gradebook", "organizer", "kit", "pack", "file", "simple", "easy", "digital",
+         "editable", "new", "per", "off", "with", "and", "for", "the", "your", "who", "note", "chart", "register", "small", "schedule", "week"}
+
+
+def _stem(word):
+    if word in ("care", "packing", "news"):     # not car, pack, new
+        return word
+    word = "track" if word == "tracker" else _ALIKE.get(word, word)
+    for tail in ("ings", "ing", "ies", "es", "s"):
+        if word.endswith(tail) and len(word) - len(tail) >= 3 and not word.endswith("ss"):
+            word = word[:-len(tail)] + ("y" if tail == "ies" else "")
+            break
+    word = word[:-1] if len(word) > 3 and (word.endswith("e") or word[-1] == word[-2]) else word
+    return _ALIKE.get(word, word)
+
+
+def _core(text):
+    """(what the idea is about, how its file is called): word stems without order."""
+    parts = split_topic(text)
+    text = (parts[1] if parts else normalize_topic(text)).lower().replace("gradebook", "grade book")
+    text = re.sub(r"\bfreelanc\w+", "freelance", text)
+    stems = {_stem(w) for w in re.findall(r"[a-z0-9]+", text) if len(w) > 1 and w not in ("in", "to", "of", "by", "at", "on", "an", "or")}
+    forms = {_stem(w) for w in _FORM} | _FORM
+    return stems - forms, stems & forms
+
+
 def similar(a, b):
     wa, wb = _words(a), _words(b)
+    years = [{w for w in ws if re.fullmatch(r"20\d\d", w)} for ws in (wa, wb)]
+    if years[0] and years[1] and not years[0] & years[1]:
+        return False                  # the planner of the next year is a new product
     if not wa or not wb:
         return normalize_topic(a).lower() == normalize_topic(b).lower()
-    return len(wa & wb) / len(wa | wb) >= 0.6 or wa <= wb or wb <= wa
+    return len(wa & wb) / len(wa | wb) >= 0.6 or min(len(wa), len(wb)) > 1 and (wa <= wb or wb <= wa) \
+        or _same_job(a, b)
+
+
+def _same_job(a, b):
+    """The same words about the job, whatever the file is called; one single word is enough only when the kind of file agrees too."""
+    (ca, fa), (cb, fb) = _core(a), _core(b)
+    return bool(ca) and ca == cb and (len(ca) > 1 or bool((fa & fb) - {"print", "printabl", "sheet", "templat", "pag", "excel", "spreadsheet"}))
 
 
 def _history(conn, agent):
@@ -171,7 +217,7 @@ def fresh_tasks(recipe, db_path=None, llm=None, now=None, pick=PICK):
                      "'recipe', ?)", (niche, idea, stamp))
     import season    # COC-1: in-season ideas (fixed calendar) go first while the season's window is open
     buying = season.buying_ideas(niche, now)
-    for idea in season.ideas_for(niche, now) + list(PRIORITY_SEEDS.get(niche, ())):
+    for idea in season.ideas_for(niche, now) + [season.with_year(seed, now) for seed in PRIORITY_SEEDS.get(niche, ())]:
         conn.execute("INSERT OR IGNORE INTO niche_topics (niche, idea, status, source, ts) VALUES (?, ?, 'new', "
                      "?, ?)", (niche, idea, 'season2027' if idea in buying else 'priority', PRIORITY_TS))
     conn.commit()
