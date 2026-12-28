@@ -110,6 +110,36 @@ def _evidence(facts):
     return file_facts.evidence_text(facts) + " " + extra
 
 
+# Y4: words of one trade. A sentence with two of them in a pack that has none of them tells about another product.
+OTHER_TOPICS = tuple((name, frozenset(words.split())) for name, words in (
+    ("wedding", "wedding bride groom bridal bridesmaid honeymoon vendor venue"),
+    ("pets", "pet dog cat puppy kitten vet grooming kennel"),
+    ("food", "meal recipe grocery cooking dinner lunch breakfast ingredient"),
+    ("sport", "workout gym exercise fitness rep cardio lifting"),
+    ("social media", "instagram tiktok hashtag follower reel influencer pinterest"),
+    ("garden", "garden seed harvest plant watering sow greenhouse"),
+    ("baby", "baby newborn feeding nappy diaper nursery pregnancy"),
+    ("rental", "tenant landlord lease eviction letting"),
+    ("school", "classroom pupil homework semester lesson exam"),
+    ("car", "car mileage tyre odometer garage vehicle"),
+))
+
+
+def other_topic(sentence, facts):
+    """Name of the trade this sentence is about when the whole pack never speaks of it, else ''. One word alone never counts."""
+    said = {_stem(w) for w in re.findall(r"[a-z]+", sentence.lower())}
+    ours = None
+    for name, words in OTHER_TOPICS:
+        words = {_stem(w) for w in words}
+        if len(said & words) < 2:
+            continue
+        if ours is None:
+            ours = {_stem(w) for w in re.findall(r"[a-z]+", f"{_evidence(facts)} {facts.get('buyer') or ''}".lower())}
+        if not ours & (words | {_stem(w) for w in name.split()}):
+            return name
+    return ""
+
+
 def _without_tab_names(low, facts):
     """"... tabs, including Bookings, Refunds and Group Tours": a tab of the buyer's workbook is no promise of our shop. Only the exact name
     in a list goes (same length stays, so positions fit)."""
@@ -224,6 +254,13 @@ def claims(sentence, facts, policy):
         m = next((m for m in rx.finditer(sentence) if not negated(m.start())), None)
         if m:
             reasons.append(f"promise without proof ({kind}): {m.group(0)}")
+    topic = other_topic(sentence, facts)
+    if topic and not re.search(r"\b(?:no|not|without|never|nor|isn't|aren't|doesn't|don't)\b", low):
+        reasons.append(f"another topic than the files: {topic}")
+    if not reasons:      # Y4: said in an unusual way ("Interview calls will follow."): the build of the sentence tells it
+        import brain_reader
+        if brain_reader.promise(sentence, facts):
+            reasons.append("promise without proof (no file can show it)")
     return reasons
 
 

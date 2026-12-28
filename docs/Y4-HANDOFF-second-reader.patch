@@ -1,0 +1,16 @@
+diff --git a/product_pipeline.py b/product_pipeline.py
+index 2ef6a4eb..e5a97f0b 100644
+--- a/product_pipeline.py
++++ b/product_pipeline.py
+@@ -605,6 +605,11 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
+                 rules_checked = bool(check.get("fallback") and summary.get("rules_only") and check.get("passed")
+                                      and check.get("verdict") == "pass" and check.get("score", 0) >= 70)
+                 if rules_checked:   # honest label: the launch pack gate reads 'CHECKER: PASS'; '(rules; AI down)' says how
++                    import brain_reader   # Y4: nobody else can read it now, so only sentences built from the contents list stay
++                    payload, gone = brain_reader.clean_draft(payload, aid, db_path, ask=lambda *_: (None, 0, "no_answer"))
++                    if gone:
++                        with guardrails.connect(db_path) as conn:
++                            conn.execute("UPDATE approvals SET payload=? WHERE id=?", (payload, aid))
+                     review = rules_checker_review(check)
+                     guardrails.set_review(aid, review, db_path)
+             if (not (checker.review_passes(review) or rules_checked)
