@@ -67,7 +67,7 @@ def _high_guard_reasons(text):
     try:
         findings = injection_guard.scan_text(text)
     except Exception:
-        return []
+        return ["guard_not_working"]      # Y4: a guard that could not look never says "clean"
     reasons = []
     for finding in findings:
         if finding.severity == "high" and finding.pattern not in reasons:

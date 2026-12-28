@@ -505,6 +505,11 @@ def image_facts(folder):
 def image_texts(folder):
     """The words the listing images show (drawn again in memory, nothing is written). Needs the free image
     tools (Pillow + poppler); without them there is nothing to check."""
+    return _drawn_texts(folder) or []
+
+
+def _drawn_texts(folder):
+    """The same words, or None when the drawing broke: then nobody has looked at the pictures (Y4)."""
     import mockups
     if not mockups.available():
         return []
@@ -517,7 +522,7 @@ def image_texts(folder):
             mockups.make_images(folder)
         texts = list(mockups.DRAWN)
     except Exception:
-        return []
+        return None
     finally:
         mockups.DRAWN = None
     if key is not None:
@@ -595,7 +600,10 @@ def check(folder, with_images=True):
             continue
         ok, why = _proven(claim, f)
         (met if ok else unmet).append((claim, where, why))
-    quality = file_quality(f, image_texts(folder) if with_images else [])
+    shown = _drawn_texts(folder) if with_images else []
+    quality = file_quality(f, shown or [])
+    if shown is None:
+        quality.append("the listing pictures could not be drawn, so nobody has looked at them")
     score = max(0, 100 - 12 * len({c for c, _, _ in unmet}) - 8 * len(quality))
     problems = [f"Promises '{c.replace('named part: ', '')}' ({w}): {why}" for c, w, why in unmet]
     problems += [q[0].upper() + q[1:] for q in quality]
