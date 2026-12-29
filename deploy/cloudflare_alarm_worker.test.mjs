@@ -1,7 +1,7 @@
 // Offline tests for cloudflare_alarm_worker.js. Run: node --test deploy/cloudflare_alarm_worker.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tick, handle, alarmAllowed, settings, telegramTokenOk, instantText, answerFromCard, validateCard, newestOwnerUpdate, answerNicheCards } from "./cloudflare_alarm_worker.js";
+import { tick, handle, alarmAllowed, settings, telegramTokenOk, instantText, answerFromCard, validateCard, newestOwnerUpdate, answerNicheCards, safeTick } from "./cloudflare_alarm_worker.js";
 
 const MIN = 60 * 1000;
 const T0 = Date.UTC(2026, 9, 15, 12, 0); // 15 Oct 2026, about half the month gone
@@ -330,8 +330,8 @@ test("a dead GitHub key is told once a week without GitHub, and a new key ends i
   await tick(e, T0 + 8 * 1440 * MIN, dead);
   assert.equal(dead.told().length, 2);
   const fresh = githubKey(204, "2028-01-01 00:00:00 UTC");
-  assert.equal((await tick(e, T0 + 8 * 1440 * MIN + MIN, fresh)).action, "alarm");
-  assert.equal((await ask(e, T0 + 8 * 1440 * MIN + MIN)).github_key_ok, true);
+  assert.equal((await tick(e, T0 + 8 * 1440 * MIN + 10 * MIN, fresh)).action, "alarm");
+  assert.equal((await ask(e, T0 + 8 * 1440 * MIN + 10 * MIN)).github_key_ok, true);
   assert.deepEqual(fresh.told(), []);
 });
 
@@ -347,4 +347,31 @@ test("a key note that can not be stored never makes a started run look failed", 
   e.STATE.put = async (k, v) => { if (k === "github-key") throw new Error("limit"); return put(k, v); };
   assert.equal((await tick(e, T0, f)).action, "alarm");
   assert.equal((await tick(e, T0 + MIN, f)).action, "idle");
+});
+
+test("a full or dead memory rings twice an hour, never every minute", async () => {
+  for (const [broken, extra] of [["put", {}], ["put", { TELEGRAM_BOT_TOKEN: "t", TELEGRAM_CHAT_ID: "42" }], ["get", {}]]) {
+    const e = env(extra), f = fakeFetch([msg(7, 42)]);
+    e.STATE[broken] = async () => { throw new Error("KV limit exceeded for the day"); };
+    for (let i = 0; i < 180; i++) await safeTick(e, T0 + i * MIN, f);
+    assert.equal(f.dispatches().length, 6, broken);
+  }
+});
+
+test("GitHub refuses for three hours: a try every ten minutes, few notes, and it goes on by itself", async () => {
+  const e = env(), f = fakeFetch(); let up = false;
+  const g = async (url, init) => { const r = await f(url, init); return String(url).includes("/dispatches") && !up ? new Response(null, { status: 503 }) : r; };
+  for (let i = 0; i < 180; i++) await safeTick(e, T0 + i * MIN, g);
+  assert.ok(f.dispatches().length <= 19, String(f.dispatches().length));
+  assert.ok(e.STATE.log.puts <= 40, String(e.STATE.log.puts));
+  up = true; let good = 0;
+  for (let i = 180; i < 191; i++) if ((await safeTick(e, T0 + i * MIN, g)).action === "alarm") good++;
+  assert.equal(good, 1);
+});
+
+test("two ticks in the same minute start at most two runs, which GitHub puts in one line", async () => {
+  const e = env(), f = fakeFetch();
+  await Promise.all([safeTick(e, T0, f), safeTick(e, T0, f)]);
+  assert.ok(f.dispatches().length <= 2);
+  assert.equal((await safeTick(e, T0 + MIN, f)).action, "idle");
 });

@@ -10,4 +10,4 @@ class Worker(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         result=subprocess.run(['node','--test','deploy/cloudflare_alarm_worker.test.mjs','deploy/telegram_webhook.test.mjs'],cwd=root,capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-        self.assertIn('pass 29',result.stdout)
+        self.assertIn('pass 32',result.stdout)

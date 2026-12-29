@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "babeaa7d4d0b";
+const CODE_HASH = "7c163ffed509";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -345,6 +345,25 @@ export function lastGood(runs) {
   return Number(runs.runEnded) || 0; // compatible with the previous Worker record
 }
 
+// The memory (KV) has a daily write limit. First the note, then the bell: a note that failed after the bell let it ring every minute.
+// Without a memory the clock rings only at the full and the half hour. A refused start is tried again after ten minutes.
+export async function ring(env, s, clock, change, reason, fetchFn, now) {
+  const minutes = s.alarmMinutes, noted = await env.STATE.put("clock", JSON.stringify({ ...clock, ...change, lastDispatch: now })).then(() => true, () => false);
+  if (!noted && Math.floor(now / MINUTE) % minutes) return "memory-full";
+  if (await dispatch(env, s, reason, fetchFn, now)) return reason;
+  if (noted) await env.STATE.put("clock", JSON.stringify({ ...clock, ...change, lastDispatch: now - Math.max(0, minutes - 10) * MINUTE })).catch(() => {});
+  return reason + "-failed";
+}
+
+// A memory that can not even be read: the bell at the full and the half hour is all that is left.
+export async function safeTick(env, now, fetchFn = fetch) {
+  try { return await tick(env, now, fetchFn); } catch {
+    const s = settings(env);
+    if (Math.floor(now / MINUTE) % s.alarmMinutes) return { action: "memory-full" };
+    return { action: (await dispatch(env, s, "alarm", fetchFn, now)) ? "alarm" : "alarm-failed" };
+  }
+}
+
 // ---- the every-minute tick ---------------------------------------------------------------
 export async function tick(env, now, fetchFn = fetch) {
   const s = settings(env);
@@ -374,9 +393,7 @@ export async function tick(env, now, fetchFn = fetch) {
     }
     const newest = webhook ? null : await newestOwnerUpdate(env, fetchFn, now).catch(() => null);
     if (newest !== null && newest > (clock.lastUpdateId ?? -1)) {
-      if (!(await dispatch(env, s, "doorbell", fetchFn, now))) return { action: "doorbell-failed" };
-      await env.STATE.put("clock", JSON.stringify({ ...clock, lastUpdateId: newest, lastDispatch: now }));
-      return { action: "doorbell" };
+      return { action: await ring(env, s, clock, { lastUpdateId: newest }, "doorbell", fetchFn, now) };
     }
   }
 
@@ -397,9 +414,7 @@ export async function tick(env, now, fetchFn = fetch) {
     && now - (clock.lastDispatch || 0) >= 60 * MINUTE;
   if (!alarmAllowed(used, now, s) && !(stale && used < s.hardCap)) return { action: "budget-wait", used };
   if (runInProgress(runs, now, s)) return { action: "run-in-progress" };
-  if (!(await dispatch(env, s, "alarm", fetchFn, now))) return { action: "alarm-failed" };
-  await env.STATE.put("clock", JSON.stringify({ ...clock, lastDispatch: now }));
-  return { action: "alarm" };
+  return { action: await ring(env, s, clock, {}, "alarm", fetchFn, now) };
 }
 
 // ---- opt-in Telegram webhook: individual keys prevent concurrent queue overwrites --------
@@ -594,7 +609,7 @@ export async function handle(request, env, now, fetchFn = fetch, ctx = null) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(tick(env, Date.now())
+    ctx.waitUntil(safeTick(env, Date.now())
       .then((r) => console.log(JSON.stringify(r)))
       .catch(() => console.log("Clock tick could not finish; next tick will retry.")));
   },

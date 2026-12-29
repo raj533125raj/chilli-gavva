@@ -79,15 +79,20 @@ def gates(db_path=None, now=None):
 
 def run(db_path=None, now=None):
     """Once per robot run. The rehearsals have their own weekly step; nothing slow may live here."""
+    import safety_clock
     import safety_keys
+    safety_clock.note(db_path, now)
     return safety_keys.shop(db_path, now)
 
 
 def evening_line(db_path=None, now=None):
+    import safety_clock
     import safety_keys
-    return safety_keys.evening_line(db_path, now)
+    return safety_clock.evening_line(db_path, now) or safety_keys.evening_line(db_path, now)
 
 
 def mark_reported(db_path=None):
+    import safety_clock
     import safety_keys
-    safety_keys.mark_reported(db_path)
+    # One line an evening: only the one that was shown is ticked off.
+    (safety_clock if safety_clock.evening_line(db_path) else safety_keys).mark_reported(db_path)
