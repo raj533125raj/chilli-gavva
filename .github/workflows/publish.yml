@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   check-setup:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       ready: ${{ steps.setup.outputs.ready }}
     steps:
@@ -41,7 +41,7 @@ jobs:
   build-and-deploy:
     needs: check-setup
     if: needs.check-setup.outputs.ready == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
