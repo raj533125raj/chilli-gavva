@@ -32,6 +32,8 @@ def record(state_path, step, output, summary):
         facts = document['operational_health'] = {}
     diagnosis = classify(step, output)
     diagnosis['summary_hash'] = hashlib.sha256(summary.encode()).hexdigest()
+    import safety_book
+    diagnosis['code'] = safety_book.code_of(diagnosis['step'], str(output) + '\n' + summary)
     facts['red_diagnosis'] = diagnosis
     run_failure.write_state(state_path, document)
     return diagnosis

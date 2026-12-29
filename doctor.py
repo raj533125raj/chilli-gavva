@@ -64,6 +64,7 @@ PLAYBOOK = {
         "telegram_api": "Telegram API error",
         "github_api": "GitHub API error",
         "code_error": "Code-related error",
+    "unknown": "New kind of problem",
         "doctor_heal": "Doctor Heal Stuck Work",
         "weekly_summary": "Weekly Doctor Summary",
         "selltest_missing": "Selltest missing link/data",
@@ -213,13 +214,20 @@ def match_playbook(facts: dict) -> tuple[str, str]:
     if err_cls == "ApiError" or "github" in err_msg or "autofix" in err_msg or "workflow dispatch" in err_msg:
         return "github_api", "GitHub API or workflow dispatch failed."
 
-    # 10. Code errors
+    # 10. A service that does not answer is no mistake in the code (URLError and ConnectionError are OSErrors)
+    if err_cls in ("URLError", "ConnectionError", "ConnectionResetError", "ConnectionRefusedError", "ConnectionAbortedError", "RemoteDisconnected", "SSLError") \
+            or any(t in err_msg for t in ("connection reset", "connection refused", "name resolution", "network is unreachable", "no route to host", "bad gateway", "service unavailable")):
+        return "timeout", "A service on the internet did not answer."
+
+    # 11. Code errors
     code_err_classes = ("SyntaxError", "NameError", "AttributeError", "TypeError", "IndexError", "KeyError",
                         "AssertionError", "ImportError", "UnboundLocalError", "IndentationError")
     if err_cls in code_err_classes or "code_proposal" in step or "traceback" in err_msg or "exception" in err_msg:
         return "code_error", f"Code error detected ({err_cls})."
 
-    return ("code_error" if err_cls.endswith("Error") else ("unknown", f"Error: {err_cls}"))
+    # 12. Any other error class of Python (RuntimeError, OSError ...). Until Y5 this line gave one word instead of
+    # a pair, so the Doctor itself crashed on them.
+    return ("code_error" if err_cls.endswith("Error") else "unknown"), f"Error: {err_cls}"
 
 
 def get_actions_today(agent: str, step: str, db_path=None) -> int:
@@ -466,8 +474,45 @@ def record_case(facts: dict, category: str, diagnosis: str, remedy: str, status:
     return case_id
 
 
+# The causes of safety_book.py in the owner's words. What is not here is told as a new kind of failure.
+OWNER_CAUSES = {
+    "key_missing": "database key ledu", "key_wrong": "database key tho open avvaledu", "save_guard": "save lo key laantidi kanipinchindi, save aapanu",
+    "save_pack": "listing pani madhyalo aagindi, save aapanu", "save_moved": "rendu saves okesari vachayi", "save_push": "GitHub save teesukoledu",
+    "save_backup": "kotha save check lo open avvaledu", "save_compare": "paatha, kotha save compare avvaledu", "pack_missing": "Pack files download avvaledu",
+    "disk_full": "machine lo place aipoyindi", "test_limit": "kotha code tests time lo avvaledu", "test_red": "kotha code lo oka test fail ayyindi",
+    "selfcheck": "oka command ki sariga answer raaledu", "telegram_other_reader": "vere program kuda ee bot ni chaduvutondi", "telegram_key": "Telegram bot key panicheyatledu",
+    "telegram_down": "Telegram answer ivvaledu", "module_missing": "kotha code lo oka bhagam ledu", "file_missing": "oka file dorakaledu", "machine_setup": "GitHub machine ready avvaledu",
+    "db_locked": "database busy ga undi", "db_problem": "database pani avvaledu", "service_limit": "free service inka chaalu annadi", "service_down": "oka website answer ivvaledu",
+    "answer_strange": "oka website chadavaleni answer ichindi", "time_limit": "time aipoyindi", "code_error": "code lo tappu undi", "code_load": "GitHub code ivvaledu",
+    "old_code_switch": "paatha code ki maaradam avvaledu"}
+
+
+def last_failed_run(db_path=None) -> str:
+    """'Chivari fail: save - GitHub save teesukoledu; ...' or '' when no failed run is known."""
+    try:
+        import run_failure
+        import runtime_health
+        import safety_book
+        import safety_codes
+        path = runtime_health.state_path(db_path)
+        step, code = safety_codes.last_failure(path)
+        if step == "none":
+            return ""
+        wait = safety_book.facts(code)["wait"]
+        over = run_failure.read_count(path) == 0
+        then = "tarvata run baagane nadichindi" if over else f"inko {wait} run chustanu, tarvata lead ki chepta" if wait else "mee help kavali"
+        return f"Chivari fail: {step} step lo {OWNER_CAUSES.get(code, 'kotha rakam problem')}; {then}. (code {code})"
+    except Exception:
+        return ""
+
+
 def format_last_cases(limit: int = 10, db_path=None) -> str:
-    """Format last N cases from doctor_cases table for Telegram /doctor command."""
+    """The answer of /doctor: the last failed run in one line, then the last N cases."""
+    first = last_failed_run(db_path)
+    return (first + "\n\n" if first else "") + _last_cases(limit, db_path)
+
+
+def _last_cases(limit: int = 10, db_path=None) -> str:
     try:
         conn = connect(db_path)
         rows = conn.execute(
