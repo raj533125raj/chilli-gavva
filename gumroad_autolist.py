@@ -63,9 +63,29 @@ def get(key, default=None, db_path=None):
         conn.close()
 
 
+CARE_SECONDS, _care_until = 120, [None]
+
+
+@contextmanager
+def care(seconds=CARE_SECONDS):
+    """Y6: the workflow cuts the whole money step after 300 seconds. When every second answer of the shop took 20 seconds, each run was cut while it still
+    read old pages: no new listing and no word about a sale for weeks. Old pages get this part of the time; nothing that is being written is stopped."""
+    before, _care_until[0] = _care_until[0], time.monotonic() + seconds
+    try:
+        yield
+    finally:
+        _care_until[0] = before
+
+
+def care_over():
+    return _care_until[0] is not None and time.monotonic() > _care_until[0]
+
+
 def read_page(client, pid):
     """One product page for a look at the whole shop. The real client gives a page this program read in the last ten minutes again
     (Client.page, Y6-I-1: four looks read every page, 1,800 questions a run with 600 products). Never used to confirm a write."""
+    if care_over():
+        raise APIError('Shop slow ga undi; paata pages next run lo chustanu')
     page = getattr(type(client), 'page', None)
     return page(client, pid) if page else client.get_product(pid)
 
@@ -170,10 +190,21 @@ def choices(db_path=None, products_dir=None, now=None, selection=None):
                 if selection is not None:why[pack['id']]='buyer'
                 continue
             ready.append(listing_builder.build(products/'upload'/pack['folder'], db_path, products))
-        except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, zipfile.BadZipFile):
-            if selection is not None:why[pack['id']]='text'
+            _text_hold(pack['id'],'',db_path)
+        except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, zipfile.BadZipFile) as exc:
+            if selection is not None:
+                why[pack['id']]='text'
+                if isinstance(exc,ValueError):_text_hold(pack['id'],str(exc)[:120],db_path)
             continue
     return ready
+
+
+def _text_hold(aid,reason,db_path=None):
+    """Y6: a pack whose listing text is refused is not stock: listing_days.ways and /ready show it with its reason until the text is good."""
+    key=f'text_hold_{aid}'
+    old=get(key,None,db_path)
+    if (old or {}).get('reasons')!=([reason] if reason else None):
+        put(key,{'reasons':[reason]} if reason else None,db_path)
 
 
 def _ensure_profiles(products_dir=None, db_path=None):
@@ -231,7 +262,7 @@ def probe(db_path=None, products_dir=None, now=None, client=None, send=None):
                 client.delete(product_id)
                 put('probe_cleanup', None, db_path)
             except APIError:
-                reason = 'Probe draft cleanup kaaledu; Store drafts chusi probe malli run cheyandi'
+                reason = 'Test Draft delete kaaledu; Store drafts chudandi'
                 ok = False
     stamp = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
     put('probe', {'ok': ok, 'reason': reason, 'at': stamp, 'product_keys': keys}, db_path)
@@ -541,31 +572,34 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
     if only_id is None:
         def daily(names):
             for name in names:
+                if care_over():
+                    print(f'Plug-in {name}: skipped (no time left)');continue
                 try:
                     plug = _plug(name)
                     if plug:plug.run(db_path,products_dir,now,client)
                 except (APIError,OSError,ValueError,KeyError,TypeError,ImportError,sqlite3.Error) as exc:
                     print(f'Plug-in {name}: skipped ({type(exc).__name__})')   # never stops today's listings
-        daily(DAILY_FIRST)
-        import gumroad_retitle
-        gumroad_retitle.run(db_path,products_dir,now,client)
-        import listing_repairs
-        listing_repairs.run(db_path,products_dir,now,client)
-        try:   # CTG-1: read-only, once a day: API live list vs the public profile page
-            __import__('public_store').run(db_path,client,now)
-            __import__('hidden_repair').run(db_path, products_dir, now, client, send)
-        except (APIError,OSError,ValueError,sqlite3.Error):
-            pass
-        import selltest_auto
-        try:
-            selltest_auto.run(db_path,products_dir,now,client)   # CUD-1: day 7 / day 14 Keep, Change, Drop
-        except (APIError,OSError,ValueError,sqlite3.Error):
-            pass
-        try:   # CVD-1: owner-approved covers / previews only (max 3 a day, same product link)
-            __import__('design_review').apply_approved(db_path,client,now)
-        except (APIError,OSError,ValueError,sqlite3.Error):
-            pass
-        daily(n for n in DAILY_PLUGS if n not in DAILY_FIRST)
+        with care():
+            daily(DAILY_FIRST)
+            import gumroad_retitle
+            gumroad_retitle.run(db_path,products_dir,now,client)
+            import listing_repairs
+            listing_repairs.run(db_path,products_dir,now,client)
+            try:   # CTG-1: read-only, once a day: API live list vs the public profile page
+                __import__('public_store').run(db_path,client,now)
+                __import__('hidden_repair').run(db_path, products_dir, now, client, send)
+            except (APIError,OSError,ValueError,sqlite3.Error):
+                pass
+            import selltest_auto
+            try:
+                selltest_auto.run(db_path,products_dir,now,client)   # CUD-1: day 7 / day 14 Keep, Change, Drop
+            except (APIError,OSError,ValueError,sqlite3.Error):
+                pass
+            try:   # CVD-1: owner-approved covers / previews only (max 3 a day, same product link)
+                __import__('design_review').apply_approved(db_path,client,now)
+            except (APIError,OSError,ValueError,sqlite3.Error):
+                pass
+            daily(n for n in DAILY_PLUGS if n not in DAILY_FIRST)
     day = local_day(now)
     results, niches, blocks, skipped, queue, live = [], set(), {}, 0, [], None
     stop, began = '', time.monotonic()

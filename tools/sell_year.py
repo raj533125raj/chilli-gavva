@@ -79,7 +79,27 @@ def name_of(n):
     return f"{THINGS[n % len(THINGS)]} {sell_peak.TOPICS[n // len(THINGS) % len(sell_peak.TOPICS)]} Log {n // (len(THINGS) * len(sell_peak.TOPICS)) + 1} Sheet".replace(' 1 Sheet', ' Sheet')
 
 
-def play(days=365, products=26, sales=0.0, grow=2, most=240, seed=5, profile=False, ask=False, log=lambda text: None):
+@contextlib.contextmanager
+def world(products):
+    """(world, shop): a stand-in shop with this many products, nothing leaves this computer (used by sell_slow_shop.py)."""
+    import file_upgrade
+    import gumroad_autolist as auto
+    import store_write
+    packs = {n: name_of(n) for n in range(1, products + 1)}
+    with tempfile.TemporaryDirectory(prefix='sell-slow-') as folder, contextlib.ExitStack() as stack:
+        for patched in (mock.patch.multiple(base, PACKS=packs, SAMPLE=100000, BUNDLES={}, START=START), mock.patch.dict(os.environ, {'TELEGRAM_CHAT_ID': CHAT}),
+                        mock.patch('socket.socket.connect', side_effect=OSError('no network in the rehearsal')), mock.patch('time.sleep', lambda _s: None),
+                        mock.patch.object(file_upgrade, 'problems', lambda *a, **k: [])):
+            stack.enter_context(patched)
+        w = base.World(folder, Shop())
+        w.prepare()
+        stack.enter_context(mock.patch.object(store_write, 'client_for', lambda db_path=None: w.shop))
+        stack.enter_context(mock.patch.dict(os.environ, {'CHILLI_PRODUCTS_DIR': str(w.products)}))
+        auto.put(file_upgrade.SWITCH, True, w.db)
+        yield w, w.shop
+
+
+def play(days=365, products=26, sales=0.0, grow=2, most=240, seed=5, profile=False, ask=False, views=1.0, log=lambda text: None):
     import cowork_channel
     import file_upgrade
     import gumroad_autolist as auto
@@ -161,7 +181,7 @@ def play(days=365, products=26, sales=0.0, grow=2, most=240, seed=5, profile=Fal
             live = [int(pid[1:]) for pid, item in shop.items.items() if item['published'] and pid[1:].isdigit() and int(pid[1:]) < 100000]
             # people
             season = SEASON[morning.month]
-            looked = collections.Counter(luck.choices(live, k=int(len(live) * .15 * season * luck.uniform(.5, 1.5) + luck.random()))) if live else {}
+            looked = collections.Counter(luck.choices(live, k=int(len(live) * .15 * views * season * luck.uniform(.5, 1.5) + luck.random()))) if live else {}
             for aid, count in looked.items():
                 visits[aid] = visits.get(aid, 0) + count
             many = int(sales * season * luck.uniform(.7, 1.3)) if sales else sum(luck.random() < .01 for _ in range(sum(looked.values())))
@@ -294,10 +314,11 @@ def main(argv=None):
     parser.add_argument('--most', type=int, default=240)
     parser.add_argument('--grow', type=int, default=2)
     parser.add_argument('--sales', type=float, default=0, help='sales a day (0 = as the visits give)')
+    parser.add_argument('--views', type=float, default=1.0, help='0.5 = half as many people open the pages')
     parser.add_argument('--profile', action='store_true')
     parser.add_argument('--ask', action='store_true', help='at the end open every owner page of the money part once')
     args = parser.parse_args(argv)
-    out = play(args.days, args.products, args.sales, args.grow, args.most, profile=args.profile, ask=args.ask, log=lambda text: print(text, flush=True))
+    out = play(args.days, args.products, args.sales, args.grow, args.most, views=args.views, profile=args.profile, ask=args.ask, log=lambda text: print(text, flush=True))
     for name, value in out.items():
         print(f'{name}: {value}')
     return 1 if out['problems'] else 0
