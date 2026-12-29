@@ -1,0 +1,35 @@
+diff --git a/.github/workflows/agent.yml b/.github/workflows/agent.yml
+index 6447ecac..596b8b44 100644
+--- a/.github/workflows/agent.yml
++++ b/.github/workflows/agent.yml
+@@ -206,6 +206,7 @@ jobs:
+       - name: Restore last full test pass
+         if: steps.gate.outputs.run == 'true'
+         continue-on-error: true
++        timeout-minutes: 1
+         uses: actions/cache/restore@v5
+         with:
+           path: ${{ runner.temp }}/robot-full-sha.txt
+@@ -229,6 +230,7 @@ jobs:
+       - name: Restore the test map of the last night
+         if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.suite == 'full'
+         continue-on-error: true
++        timeout-minutes: 1
+         uses: actions/cache/restore@v5
+         with:
+           path: ${{ runner.temp }}/robot-night
+@@ -286,12 +288,14 @@ jobs:
+       - name: Remember complete full test pass
+         id: full_pass
+         if: steps.tests.outcome == 'success' && steps.test_plan.outputs.run == 'true'
++        timeout-minutes: 1
+         env:
+           TESTED_SHA: ${{ steps.test_plan.outputs.head }}
+         run: printf '%s\n' "$TESTED_SHA" > "$RUNNER_TEMP/robot-full-sha.txt"
+ 
+       - name: Save full test baseline
+         if: steps.full_pass.outcome == 'success'
++        timeout-minutes: 1
+         uses: actions/cache/save@v5
+         with:
+           path: ${{ runner.temp }}/robot-full-sha.txt
