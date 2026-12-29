@@ -139,6 +139,25 @@ class Days(v6.PlanB):
         self.desk.back()
         self.assertFalse(self.clock.mac)
 
+    def test_github_is_gone_and_the_robot_moves(self):
+        self.run_once()
+        self.github.rename(self.base / 'closed.git')
+        new = self.base / 'new_place.git'
+        self.git(self.base, 'init', '-q', '--bare', '-b', 'main', str(new))
+        plan_b.move(self.desk.robot, new.as_uri())
+        with self.assertRaisesRegex(plan_b.Stop, 'not empty'):
+            plan_b.move(self.desk.robot, new.as_uri())
+        # a machine of the new place: an empty folder, the same keys
+        there = plan_b.Desk(self.base / 'machine', new.as_uri(), lambda name: self.keys.get(name, ''), self.clock, self.lines.append)
+        there.guards, there.missing = lambda: None, lambda: []
+        self.assertEqual(set(there.run(wanted=STEPS).values()), {'success'})
+        self.github = new
+        self.assertEqual(self.github_state(), ['one', 'two'])
+
+    def test_move_refuses_a_folder_without_the_robot(self):
+        with self.assertRaisesRegex(plan_b.Stop, 'no copy of the robot'):
+            plan_b.move(self.base, 'nowhere')
+
 
 if __name__ == '__main__':
     unittest.main()

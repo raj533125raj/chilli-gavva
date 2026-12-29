@@ -421,6 +421,31 @@ class Desk:
             raise Stop('everything is saved, but the alarm clock does not answer. It takes over by itself after 12 minutes')
 
 
+def move(source, target):
+    """The robot moves to a new, empty repository when GitHub closed the account (Y5-F-3). `source`: a folder with the newest saved state.
+
+    The new place gets one first commit with everything that is saved in git today. The old history stays behind: plan B's folder has only
+    a part of it, and a push of a part is refused. Nothing in the source folder changes."""
+    source = Path(source).expanduser()
+    if git(source, 'rev-parse', '--show-toplevel', check=False) is None:
+        raise Stop('there is no copy of the robot in ' + str(source))
+    there = git(source, 'ls-remote', target, check=False)
+    if there is None:
+        raise Stop('the new place does not answer')
+    if there:
+        raise Stop('the new place is not empty. Nothing was changed')
+    wanted = [name for name in STATE[:3] if git(source, 'ls-tree', 'HEAD', '--', name)]
+    if STATE[0] not in wanted:
+        raise Stop('the copy has no saved database')
+    tree = git(source, 'rev-parse', 'HEAD^{tree}')
+    who = ('-c', 'user.name=chilli-gavva-bot', '-c', 'user.email=chilli-gavva-bot@users.noreply.github.com')
+    first = git(source, *who, 'commit-tree', tree, '-m', 'The robot moves in')
+    git(source, 'push', '-q', target, first + ':refs/heads/main')
+    if git(source, 'ls-remote', target, 'refs/heads/main').split()[0] != first:
+        raise Stop('the new place did not keep the state')
+    return first
+
+
 def keep_going(desk, every, sure=False, wait=time.sleep, rounds=None):
     """A run every so many minutes. What goes away by itself never ends the program; what a person must see does."""
     made = 0
@@ -438,10 +463,18 @@ def main(argv=None):
     parser.add_argument('--home', default='~/ChilliPlanB')
     parser.add_argument('--github-is-off', action='store_true', help='only when you switched the workflow off on GitHub yourself')
     parser.add_argument('--every', type=int, help='minutes between two runs')
-    parser.add_argument('what', choices=('check', 'run', 'back'))
+    parser.add_argument('what', choices=('check', 'run', 'back', 'move'))
+    parser.add_argument('--repository', default=REPOSITORY, help='where the robot is saved; another address after a move')
+    parser.add_argument('--from', dest='source', help='move: a folder with the newest saved state (default: the folder of plan B)')
     args = parser.parse_args(argv)
-    desk = Desk(args.home)
+    desk = Desk(args.home, args.repository)
     try:
+        if args.what == 'move':
+            if args.repository == REPOSITORY:
+                raise Stop('say where to: --repository ADDRESS')
+            move(args.source or desk.robot, args.repository)
+            print('Moved. From now on add --repository to every call of plan B.')
+            return 0
         if args.what == 'check':
             lost, state = desk.missing(), desk.ask_clock('status')
             print('Plan B: ' + ('ready' if not lost else 'missing: ' + ', '.join(lost)))
