@@ -82,17 +82,26 @@ def run(db_path=None, now=None):
     import safety_clock
     import safety_keys
     safety_clock.note(db_path, now)
-    return safety_keys.shop(db_path, now)
+    asked = safety_keys.shop(db_path, now)
+    if not asked:                              # one question a run: this function has five seconds
+        import safety_shapes
+        safety_shapes.daily(db_path, now, most=1, only=('gumroad', 'pinterest'))
+    return asked
+
+
+def _speakers():
+    import safety_clock
+    import safety_keys
+    import safety_shapes
+    return safety_clock, safety_shapes, safety_keys
 
 
 def evening_line(db_path=None, now=None):
-    import safety_clock
-    import safety_keys
-    return safety_clock.evening_line(db_path, now) or safety_keys.evening_line(db_path, now)
+    return next((line for line in (part.evening_line(db_path, now) for part in _speakers()) if line), '')
 
 
 def mark_reported(db_path=None):
-    import safety_clock
-    import safety_keys
     # One line an evening: only the one that was shown is ticked off.
-    (safety_clock if safety_clock.evening_line(db_path) else safety_keys).mark_reported(db_path)
+    part = next((part for part in _speakers() if part.evening_line(db_path)), None)
+    if part:
+        part.mark_reported(db_path)

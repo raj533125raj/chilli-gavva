@@ -308,6 +308,9 @@ def shop(db_path=None, now=None, env=None, **stand_ins):
 
 def main(argv=None):
     found = check(only=[key for key in KEYS if key not in SHOP])
+    import safety_shapes
+    odd = [words for words in safety_shapes.daily().values() if words]      # the same services, one more harmless question a day
+    print('Answers in a new form: ' + '; '.join(odd) if odd else 'Answers have the known form.')
     print('Keys checked: ' + (', '.join(f'{state} {sum(value == state for value in found.values())}' for state in ('ok', 'refused', 'unknown')) if found else 'none are set'))
     return 0
 
