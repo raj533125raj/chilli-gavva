@@ -106,6 +106,15 @@ def evening_line(db_path=None, now=None):
     return next((line for line in (part.evening_line(db_path, now) for part in _speakers()) if line), '').replace(';', ',')
 
 
+def urgent(db_path=None, now=None):
+    """Tonight's line when it can not wait behind a full card: a silent alarm clock or a dead key. Else ''."""
+    import safety_clock
+    import safety_keys
+    part = next((part for part in _speakers() if part.evening_line(db_path, now)), None)
+    now_or_never = part is safety_clock or part is safety_keys and safety_keys._news(db_path, now)[1] == 'dead said'
+    return evening_line(db_path, now) if now_or_never else ''
+
+
 def _squeezed_out(line, db_path=None, now=None):
     """True when tonight's card was full and the line only waits behind "+N /more": then nobody has read it."""
     try:

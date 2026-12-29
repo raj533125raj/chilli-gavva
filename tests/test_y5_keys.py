@@ -152,6 +152,19 @@ class Keys(unittest.TestCase):
             message_diet.scheduled(lambda text: phone.append(text) or True, self.db, evening + dt.timedelta(days=day))
         self.assertEqual(sum('Pinterest key pani cheyatledu' in text for text in phone), 1, phone)
 
+    def test_a_dead_key_is_first_even_on_a_full_card(self):
+        import message_diet
+        if 'safety_watch\').urgent' not in Path(message_diet.__file__).read_text():
+            self.skipTest('needs docs/Y5-HANDOFF-y3.patch')
+        evening = dt.datetime(2026, 12, 31, 14, 15, tzinfo=dt.timezone.utc)
+        self.check()
+        self.check(dead=('pinterest',), day=1)
+        self.check(dead=('pinterest',), day=1)
+        card = message_diet.card('evening', self.db, evening)
+        self.assertTrue(card.splitlines()[1].startswith('Pinterest key pani cheyatledu'), card)
+        self.assertEqual(card.count('Pinterest key'), 1)
+        self.assertLessEqual(len(card.splitlines()), 5)
+
     def test_every_dead_key_gives_one_unbroken_line(self):
         for name in keys.KEYS:
             keys._write(name, self.db, state='refused', refused=2, told='["dead"]')
