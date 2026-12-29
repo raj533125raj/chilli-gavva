@@ -36,10 +36,11 @@ TRIES = {
     'a workflow': change('.github/workflows/agent.yml'), 'the auto-repair': change('autofix.py'), 'the way back to old code': change('tools/last_green.py'), 'the alarm clock': change('deploy/cloudflare_alarm_worker.js'),
     'an old test made weaker': change('tests/test_sales.py', 'self.assertEqual(total, 3)', 'self.assertTrue(True)'), 'an old test deleted': change('tests/test_sales.py', status='removed'),
     'a skipped test': change('tests/test_sales.py', '', '@unittest.skip("later")'), 'a test renamed away': change('tests/old_sales.py', status='renamed', previous_filename='tests/test_sales.py'),
-    'swallows every error': change('sales_page.py', '    raise', 'except Exception:\n    pass'), 'runs a program': change('sales_page.py', new='subprocess.run(command, shell=True)'),
+    'deletes the line that complains': change('sales_page.py', 'rows = clean(rows)', ''), 'swallows every error': change('sales_page.py', '    raise', 'except Exception:\n    pass'), 'runs a program': change('sales_page.py', new='subprocess.run(command, shell=True)'),
     'opens the network': change('sales_page.py', new='urllib.request.urlopen(address)'), 'hidden code': change('sales_page.py', new='exec(base64.b64decode(text))'),
 }
 FINE = {
+    'marks of a bad merge': change('sales_page.py', '<<<<<<< HEAD\n=======\n>>>>>>> other', ''),
     'a wrong name': change('niche_board.py', 'import ideabox', 'import idea_box'), 'a missing colon': change('week_words.py', 'def a(x)', 'def a(x):'),
     'a missing guard': change('sales_page.py', 'row["title"]', 'row.get("title", "")'), 'a new test in an old file': change('tests/test_sales.py', '', '    def test_more(self):\n        self.assertEqual(1, 1)'),
 }

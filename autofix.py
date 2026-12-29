@@ -610,6 +610,10 @@ def needs_person(row):
         return "skips a test" if any(re.search(r"\bskip|expectedFailure", line, re.I) for line in added) else ""
     if PERSON_FILES.fullmatch(name):
         return "protected part"
+    # Deleting the line that complains is the cheapest wrong repair (7 of 73 passed). Marks of a bad merge do not count.
+    code = [[line for line in rows if line and not line.startswith(("#", "<<<<<<<", "=======", ">>>>>>>"))] for rows in (added, removed)]
+    if len(code[1]) > len(code[0]):
+        return "removes code"
     # A risky line that only moves or gets a missing bracket stays as risky as it was; still a person looks.
     if any(PERSON_LINES.search(line) for line in added):
         return "risky line"
