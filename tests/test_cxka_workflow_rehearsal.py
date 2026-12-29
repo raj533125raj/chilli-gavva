@@ -44,7 +44,8 @@ class WorkflowRehearsal(unittest.TestCase):
                     for line in step['run'].splitlines():
                         if line: self.assertIn('          ' + line, text)
         self.assertGreater(len(jobs['cycle']['steps']), 35)
-        self.assertIn('push_state.sh', jobs['recovery_inbox']['steps'][-1]['run'])
+        saving = [step for step in jobs['recovery_inbox']['steps'] if 'push_state.sh' in step.get('run', '')]
+        self.assertEqual([step['name'] for step in saving], ['Handle owner buttons even while the main tests are failing'])
 
     def test_actions_condition_defaults_and_values(self):
         ctx = {'steps': {'x': {'outcome': 'failure', 'outputs': {'yes': 'true'}}}, '_failed': True}

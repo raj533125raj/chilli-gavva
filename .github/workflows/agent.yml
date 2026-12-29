@@ -764,6 +764,15 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      # Presses that this job can not save are kept in the same record as in the main job.
+      - name: Restore kept presses
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/robot-failure-state.json
+          key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}-recovery
+          restore-keys: robot-failure-v1-
       - name: Handle owner buttons even while the main tests are failing
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
@@ -791,6 +800,14 @@ jobs:
             bash scripts/push_state.sh agent_data.db.enc products.version
           fi
           ROBOT_RECOVERY
+      - name: Save kept presses
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-failure-state.json
+          key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}-recovery
 
   autofix_result:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Robot auto-fix' && github.event.workflow_run.conclusion != 'cancelled'

@@ -1,0 +1,49 @@
+diff --git a/telegram_inbox.py b/telegram_inbox.py
+index ad376003..9e782573 100644
+--- a/telegram_inbox.py
++++ b/telegram_inbox.py
+@@ -342,8 +342,14 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
+             params["reply_markup"] = keyboard
+ 
+     try:
+-        result = _call(token, "sendMessage", params)
++        import safety_presses                 # Y5-A-2: the second try of a press says nothing twice
++        if safety_presses.already_said(text):
++            result = {"ok": True}
++        else:
++            result = _call(token, "sendMessage", params)
+         ok = isinstance(result, dict) and result.get("ok") is True
++        if ok:
++            safety_presses.note_said(text)
+         receipt = _BUTTON_RECEIPT.get()
+         if ok and receipt:
+             import promise_check
+@@ -2454,6 +2460,11 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
+     stats["received"] = len(updates)
+     if LAST_FETCH_ERROR:
+         raise RuntimeError("Telegram updates could not be read; inbox stopped before replies.")
++    if _worker_update is None:   # Y5-A-2: presses of a run that could not save are handled again
++        import safety_presses
++        updates, given_up = safety_presses.before(updates, token, offset)
++        if given_up:
++            send_text(token, owner_chat_id, safety_presses.lost_text(given_up))
+     handled = 0
+     valid = [upd for upd in updates if type(upd.get("update_id")) is int]
+     next_offset = int(offset) if offset else None
+@@ -2512,6 +2523,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
+         if _worker_update is None:
+             acknowledge_update(token, update_id)
+             set_state("update_offset", update_id + 1, db_path)
++            safety_presses.handling(update_id, token)
+         next_offset = update_id + 1
+         if 'my_chat_member' in upd:
+             import channel_connect
+@@ -2845,6 +2857,8 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
+                     stats["buttontest_sent"] = True
+         handled += 1
+     stats["handled"] = handled
++    if _worker_update is None:
++        safety_presses.handling(None)
+     return handled
+ 
+ 
