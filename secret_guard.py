@@ -138,15 +138,21 @@ def scan_text(text, env_secrets=None):
     """Return [(kind, line_no)] for one text. No values."""
     found = []
     env_secrets = _env_secrets() if env_secrets is None else env_secrets
+    # Whatever is found in one line is also found in the whole text, so most files need no look at each line.
+    patterns = [(kind, rx) for kind, rx in PATTERNS if rx.search(text)]
+    env_secrets = [(kind, value) for kind, value in env_secrets if value in text]
+    email = "@" in text
+    if not (patterns or env_secrets or email):
+        return found
     for no, line in enumerate(text.splitlines(), 1):
-        for kind, rx in PATTERNS:
+        for kind, rx in patterns:
             matches = list(rx.finditer(line))
             if kind == "password or secret setting":
                 matches = [match for match in matches
                            if not re.fullmatch(r"\{env:[A-Z][A-Z0-9_]*\}", match.group(1))]
             if matches:
                 found.append((kind, no))
-        for m in EMAIL.finditer(line):
+        for m in EMAIL.finditer(line) if email and "@" in line else ():
             if not SAFE_EMAIL.search(m.group(0)):
                 found.append(("personal email", no))
                 break
