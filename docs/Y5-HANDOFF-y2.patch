@@ -1,24 +1,24 @@
 diff --git a/.github/workflows/agent.yml b/.github/workflows/agent.yml
-index 6447ecac..596b8b44 100644
+index e92b112a..62660485 100644
 --- a/.github/workflows/agent.yml
 +++ b/.github/workflows/agent.yml
-@@ -206,6 +206,7 @@ jobs:
+@@ -212,6 +212,7 @@ jobs:
        - name: Restore last full test pass
          if: steps.gate.outputs.run == 'true'
          continue-on-error: true
 +        timeout-minutes: 1
-         uses: actions/cache/restore@v5
+         # actions/cache/restore v5.1.0
+         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
          with:
-           path: ${{ runner.temp }}/robot-full-sha.txt
-@@ -229,6 +230,7 @@ jobs:
+@@ -236,6 +237,7 @@ jobs:
        - name: Restore the test map of the last night
          if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.suite == 'full'
          continue-on-error: true
 +        timeout-minutes: 1
-         uses: actions/cache/restore@v5
+         # actions/cache/restore v5.1.0
+         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
          with:
-           path: ${{ runner.temp }}/robot-night
-@@ -286,12 +288,14 @@ jobs:
+@@ -294,12 +296,14 @@ jobs:
        - name: Remember complete full test pass
          id: full_pass
          if: steps.tests.outcome == 'success' && steps.test_plan.outputs.run == 'true'
@@ -30,6 +30,120 @@ index 6447ecac..596b8b44 100644
        - name: Save full test baseline
          if: steps.full_pass.outcome == 'success'
 +        timeout-minutes: 1
-         uses: actions/cache/save@v5
+         # actions/cache/save v5.1.0
+         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+         with:
+@@ -331,7 +335,7 @@ jobs:
+           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+         run: |
+           PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" select --work "$RUNNER_TEMP/robot-code" \
+-            --outcome "${{ steps.tests.outcome }}" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
++            --outcome "${{ steps.shadow.outputs.verdict == 'keep_old' && 'failure' || steps.tests.outcome }}" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
+ 
+       - name: Unpack private products
+         if: steps.gate.outputs.run == 'true'
+diff --git a/.github/workflows/nightly-tests.yml b/.github/workflows/nightly-tests.yml
+index 22e57003..8368bb5b 100644
+--- a/.github/workflows/nightly-tests.yml
++++ b/.github/workflows/nightly-tests.yml
+@@ -14,12 +14,14 @@ jobs:
+     # Lead 22 Dec: 11,500+ tests + four clocks hit 80 min (#16).
+     timeout-minutes: 140
+     steps:
+-      - uses: actions/checkout@v5
++      # actions/checkout v5.1.0
++      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+         with:
+           ref: main
+           fetch-depth: 50
+           filter: blob:none
+-      - uses: actions/setup-python@v6
++      # actions/setup-python v6.3.0
++      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+         with:
+           python-version: '3.11'
+       - name: Install image tools
+@@ -31,7 +33,8 @@ jobs:
+           git rev-parse HEAD > "$RUNNER_TEMP/robot-full-sha.txt"
+           scripts/ci_parity.sh --workspace "$RUNNER_TEMP/ci-parity"
+       - name: Save full test baseline
+-        uses: actions/cache/save@v5
++        # actions/cache/save v5.1.0
++        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
          with:
            path: ${{ runner.temp }}/robot-full-sha.txt
+           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+@@ -45,11 +48,13 @@ jobs:
+             || echo '{"red": true}' > "$RUNNER_TEMP/robot-night/test-map.json"
+       - name: Save the test map
+         if: ${{ !cancelled() }}
+-        uses: actions/cache/save@v5
++        # actions/cache/save v5.1.0
++        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+         with:
+           path: ${{ runner.temp }}/robot-night
+           key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+-      - uses: actions/upload-artifact@v4
++      # actions/upload-artifact v4.6.2
++      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+         if: always()
+         with:
+           name: nightly-test-evidence
+@@ -61,12 +66,14 @@ jobs:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 45
+     steps:
+-      - uses: actions/checkout@v5
++      # actions/checkout v5.1.0
++      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+         with:
+           ref: main
+           fetch-depth: 1
+           filter: blob:none
+-      - uses: actions/setup-python@v6
++      # actions/setup-python v6.3.0
++      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+         with:
+           python-version: '3.11'
+       - name: Install the office program
+@@ -81,7 +88,8 @@ jobs:
+         run: |
+           python3 -m pip install --quiet Pillow==11.3.0
+           python3 tools/office_check.py --minutes 20 --json "$RUNNER_TEMP/office.json"
+-      - uses: actions/upload-artifact@v4
++      # actions/upload-artifact v4.6.2
++      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+         if: always()
+         with:
+           name: office-check
+diff --git a/.github/workflows/preflight.yml b/.github/workflows/preflight.yml
+index fcbc9235..370c9782 100644
+--- a/.github/workflows/preflight.yml
++++ b/.github/workflows/preflight.yml
+@@ -16,12 +16,14 @@ jobs:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 180
+     steps:
+-      - uses: actions/checkout@v5
++      # actions/checkout v5.1.0
++      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+         with:
+           ref: ${{ github.sha }}
+           fetch-depth: 0
+           persist-credentials: false
+-      - uses: actions/setup-python@v6
++      # actions/setup-python v6.3.0
++      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+         with:
+           python-version: '3.11'
+       - name: Install test tools
+@@ -49,7 +51,8 @@ jobs:
+     permissions:
+       contents: write
+     steps:
+-      - uses: actions/checkout@v5
++      # actions/checkout v5.1.0
++      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+         with:
+           ref: ${{ github.sha }}
+           persist-credentials: false
