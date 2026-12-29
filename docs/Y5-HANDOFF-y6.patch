@@ -29,10 +29,25 @@ index c9bef98f..d95c1bda 100644
              except error.HTTPError as exc:
                  status = exc.code
 diff --git a/gumroad_autolist.py b/gumroad_autolist.py
-index 9a935065..28f5078b 100644
+index 9a935065..9e69a120 100644
 --- a/gumroad_autolist.py
 +++ b/gumroad_autolist.py
-@@ -566,6 +566,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
+@@ -517,9 +517,12 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
+     _ensure_profiles(products_dir, db_path)
+     if only_id is None:
+         import gumroad_retitle
+-        gumroad_retitle.run(db_path,products_dir,now,client)
+         import listing_repairs
+-        listing_repairs.run(db_path,products_dir,now,client)
++        for part in (gumroad_retitle,listing_repairs):
++            try:
++                part.run(db_path,products_dir,now,client)
++            except zipfile.BadZipFile:   # Y5: one damaged pack file stopped the whole shop step, every run
++                print(f'{part.__name__}: skipped, a pack file is damaged')
+         try:   # CTG-1: read-only, once a day: API live list vs the public profile page
+             __import__('public_store').run(db_path,client,now)
+             __import__('hidden_repair').run(db_path, products_dir, now, client, send)
+@@ -566,6 +569,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
              held = truth_hold(pack,live,db_path,now)
          except APIError:
              stop='api';break
@@ -41,6 +56,21 @@ index 9a935065..28f5078b 100644
          if held:
              skipped += 1
              blocks[pack.aid] = 'title' if held[0]=='same title as another listing' else 'truth'
+@@ -790,6 +795,14 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
+         refresh_pages(db_path, products_dir, send)
+         return f'Pack #{aid} Gumroad lo malli pettanu ✅\n{row["url"]}\nUndo: /unlist {aid}\nNext: /autolist status'
+     except (APIError,OSError,ValueError,sqlite3.Error) as exc:
++        if isinstance(exc,APIError) and exc.status==404:
++            # Y5: this one product is gone in the shop. That says nothing about the key, so the listing work of the robot stays on.
++            tg_listed.remove_listed(aid,db_path)
++            __import__("gumroad_samples").remove_link(aid,db_path)
++            __import__("gumroad_bundles").remove_link(aid,db_path)
++            with connect(db_path) as conn:
++                conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
++            return f'Pack #{aid} shop lo ledu (delete ayindi). Robot list nundi teesesanu.\nNext: /gone'
+         if relist and (not repair_hidden or mutated):
+             try:
+                 client.disable(row['product_id'])
 diff --git a/gumroad_sales.py b/gumroad_sales.py
 index 1483a5cd..1c1db125 100644
 --- a/gumroad_sales.py

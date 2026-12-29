@@ -85,15 +85,20 @@ def run(db_path=None, now=None):
     asked = safety_keys.shop(db_path, now)
     if not asked:                              # one question a run: this function has five seconds
         import safety_shapes
-        safety_shapes.daily(db_path, now, most=1, only=('gumroad', 'pinterest'))
+        asked = safety_shapes.daily(db_path, now, most=1, only=('gumroad', 'pinterest'))
+        if not asked:
+            import safety_gone
+            safety_gone.daily(db_path, now)
+            asked = {}
     return asked
 
 
 def _speakers():
     import safety_clock
+    import safety_gone
     import safety_keys
     import safety_shapes
-    return safety_clock, safety_shapes, safety_keys
+    return safety_clock, safety_gone, safety_shapes, safety_keys
 
 
 def evening_line(db_path=None, now=None):
