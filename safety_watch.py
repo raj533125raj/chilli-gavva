@@ -72,18 +72,22 @@ def quiet_week(now=None, ledger=None):
 
 
 def gates(db_path=None, now=None):
-    found = {'S1': result('S1', db_path, now), 'S2': quiet_week(now), 'S4': result('S4', db_path, now)}
+    import safety_keys
+    found = {'S1': result('S1', db_path, now), 'S2': quiet_week(now), 'S3': safety_keys.gate(db_path, now), 'S4': result('S4', db_path, now)}
     return [{'id': key, 'now': value[0], 'ok': value[1]} for key, value in found.items() if value]
 
 
 def run(db_path=None, now=None):
     """Once per robot run. The rehearsals have their own weekly step; nothing slow may live here."""
-    return {}
+    import safety_keys
+    return safety_keys.shop(db_path, now)
 
 
 def evening_line(db_path=None, now=None):
-    return ''
+    import safety_keys
+    return safety_keys.evening_line(db_path, now)
 
 
 def mark_reported(db_path=None):
-    return None
+    import safety_keys
+    safety_keys.mark_reported(db_path)

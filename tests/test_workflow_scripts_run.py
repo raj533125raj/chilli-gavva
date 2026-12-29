@@ -61,6 +61,7 @@ class WorkflowScriptTests(unittest.TestCase):
             'cycle_safety.py': [(['--outcome', 'success', '--mode', 'current'], 0)],
             'sanitize_state.py': [([], 0)],
             'safety_codes.py': [([], 0)],
+            'safety_keys.py': [(['check'], 0)],
             'save_check.py': [([], 0)],
             'deploy_worker.py': [([], 0)],
             'listed_site.py': [([], 0)],
