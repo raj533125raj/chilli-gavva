@@ -15,14 +15,20 @@ PRIORITY = 5
 def handle(text, ctx):
     import golive
     words = ' '.join(str(text or '').split())
+    rest = re.fullmatch(r'/golive(?:@\w+)?\s+rest(?:\s+(on|off))?', words, re.I)      # Y6-C-3: its own yes, never part of the one yes for all
     button = words == golive.BUTTON or words.lower() in ('anni on cheyyi', 'anni on')
     match = TEXT.fullmatch(words)
-    if not match and not button:
+    if not match and not button and not rest:
         return None
     import notify
     owner = os.environ.get('TELEGRAM_CHAT_ID', '').strip() or notify._telegram_configured()[2]
     if not owner or str(ctx.get('chat_id')) != str(owner):
         return None
+    if rest:
+        import shelf_rest
+        if rest[1]:
+            shelf_rest.switch(rest[1].lower() == 'on', ctx.get('db_path'))
+        return {'text': shelf_rest.card(ctx.get('db_path'), ctx.get('now'))}
     answer = 'yes' if button else (match[1] or '').lower()
     numbers = tuple(int(n) for n in re.findall(r'\d+', match[2] or '')) if match else ()
     if any(not 1 <= n <= len(golive.PARTS) for n in numbers):

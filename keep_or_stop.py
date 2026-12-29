@@ -15,8 +15,8 @@ import gumroad_autolist as auto
 
 NEED, CHECKOUTS, DAYS = 100, 5, 90
 LADDER = ('picture', 'line', 'price', 'bundle', 'off')
-PARTS = (('price_writer', 'run'), ('second_pack', 'run'), ('shelf', 'run'), ('shop_extras', 'run'))
-NEWS = ('price_writer', 'shelf', 'second_pack', 'shop_extras')
+PARTS = (('price_writer', 'run'), ('second_pack', 'run'), ('shelf', 'run'), ('shop_extras', 'run'), ('shelf_rest', 'run'))
+NEWS = ('price_writer', 'shelf', 'second_pack', 'shop_extras', 'shelf_rest')
 BUNDLE_FIRST = 'keep_bundle_first'
 
 
