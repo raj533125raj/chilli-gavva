@@ -224,10 +224,39 @@ def review_tasks(reviews, db_path=None, now=None):
 def list_drafts(db_path=None, limit=20):
     with _connect(db_path) as conn:
         rows = conn.execute(
-            "SELECT id,title,status,ts FROM approvals WHERE kind=? ORDER BY id DESC LIMIT ?",
+            "SELECT id,title,status,ts FROM approvals WHERE kind=? AND status<>'archived' ORDER BY id DESC LIMIT ?",
             (KIND, int(limit)),
         ).fetchall()
     return [dict(zip(["id", "title", "status", "ts"], r)) for r in rows]
+
+
+TOLD = "aftersale_review_told"
+
+
+def _open_reviews(db_path=None):
+    with _connect(db_path) as conn:
+        rows = conn.execute("SELECT id,payload FROM approvals WHERE kind=? AND status='pending' ORDER BY id", (KIND,)).fetchall()
+    found = []
+    for draft, payload in rows:
+        try:
+            meta = json.loads(payload)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(meta, dict) and meta.get("type") == "review_request":
+            found.append((draft, meta.get("approval_id")))
+    return found
+
+
+def evening_line(db_path=None, now=None):
+    """Y6-A-3: a week after a sale the review question is ready; the owner hears it once (money_watch shows the line)."""
+    import gumroad_autolist as auto
+    new = [aid for draft, aid in _open_reviews(db_path) if draft > int(auto.get(TOLD, 0, db_path) or 0)]
+    return f"Review adagataniki matalu ready: {len(new)} (/aftersale)" if new else ""
+
+
+def mark_reported(db_path=None):
+    import gumroad_autolist as auto
+    auto.put(TOLD, max([draft for draft, _aid in _open_reviews(db_path)], default=0), db_path)
 
 
 def weekly_summary(db_path=None, now=None):

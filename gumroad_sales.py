@@ -205,7 +205,7 @@ def many_notice(rows, copies=0):
 def first_sale_notice(title, source, like=()):
     title = ' '.join(str(title).split())[:90]
     return (f'Sale vachindi 🎉 Modati real sale — {title}; source: {source}\n'
-            '1. Thank-you draft ready: /list lo undi.\n'
+            '1. Thank-you matalu ready: /aftersale lo unnayi.\n'
             + ('2. Ilantivi mundu chupistanu: ' + ', '.join(f'#{n}' for n in like) + '.\n' if like else '2. Ide niche ki posts penchandi.\n')
             + '3. Reviews lo honest rating adagandi; rewards vaddu.\n'
             + 'Next: /money')

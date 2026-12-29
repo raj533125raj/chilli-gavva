@@ -319,6 +319,9 @@ class World:
         back = [r for r in known if not self.shop.real(r)] + 2 * [r for r in known if any(n == 'won' for n, _w in r['events'])]
         if more.get('back', len(back)) != len(said):
             self.fault(f'{len(back)} sales went back, told {len(said)}')
+        asked = sum(int(n) for n in re.findall(r'Review adagataniki matalu ready: (\d+)', ' '.join(t for _w, t in self.phone) + ' '.join(self.moved())))
+        if not any(r['events'] for r in ours) and asked != len(asks):
+            self.fault(f'{len(asks)} review questions, told {asked}')
         # nothing private in words that can leave this computer
         import export_status
         public = json.dumps(export_status.build_status(self.db)) + ' '.join(t for _w, t in self.phone) + ' '.join(d['body'] for d in thanks + asks)
@@ -644,6 +647,28 @@ def rehearse(number, cases=CASES, small=False):
         return name, w.problems
 
 
+def picture(target):
+    """The week after the first sale as the owner sees it on the phone: every message about it, the rest of a card left out."""
+    from tools import phone_pictures
+    kept = []
+
+    def week(w):
+        w.shop.buy(1, at(1, 12), url_params={'utm_source': 'pins'}, _source='pins')
+        w.check = lambda: kept.extend(w.phone)
+        return 10
+    rehearse(1, (('week', week),))
+    talk, said = [], False
+    for when, text in kept:
+        lines = text.split('\n')
+        about = [part for line in lines for part in line.split('; ') if re.search(r'Sales [1-9]|Discover: [1-9]|Review adag', part)]
+        if text.startswith('Sale') or about:
+            words = text if text.startswith('Sale') else lines[0] + '\n' + '\n'.join(about)
+            talk.append(('robot', f"{when.strftime('%A %H:%M')} (day {(when - at(1, 0)).days + 1})\n{words}"))
+    target = Path(target)
+    with mock.patch.object(phone_pictures, 'OUT', target.parent):
+        return phone_pictures.screen(target.name, 'The week after the first sale (rehearsal)', talk)
+
+
 def numbers(text, top):
     first, _, last = text.partition('-')
     return range(max(1, int(first)), min(top, int(last or first)) + 1)
@@ -654,6 +679,7 @@ def main(argv=None):
     parser.add_argument('--cases', default=f'1-{len(CASES)}')
     parser.add_argument('--more', action='store_true', help='the extra cases')
     parser.add_argument('--table')
+    parser.add_argument('--picture', help='draw the week after the first sale to this file')
     parser.add_argument('--small', action='store_true', help='only the days on which something can change (the weekly check of the robot)')
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--seconds', type=float, help='start no new case after this time (one at a time)')
@@ -661,6 +687,9 @@ def main(argv=None):
     parser.add_argument('--jobs', type=int, default=4, help='cases played at the same time')
     args = parser.parse_args(argv)
     cases = EXTRA if args.more else CASES
+    if args.picture:
+        print(picture(args.picture))
+        return 0
     todo = [int(n) for n in args.order.split(',')] if args.order else list(numbers(args.cases, len(cases)))
     if args.seconds:
         start, results = time.monotonic(), []

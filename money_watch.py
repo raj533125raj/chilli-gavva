@@ -94,11 +94,12 @@ def run(db_path=None, now=None):
 
 
 def evening_line(db_path=None, now=None):
-    """Money that went back, else a gate that was good before and is not good any more. Both are told once."""
+    """Money that went back, else a review question that is ready, else a gate that is not good any more. Each is told once."""
+    import aftersale_drafts
     import gumroad_sales
-    back = gumroad_sales.returns_line(db_path)
-    if back:
-        return back
+    line = gumroad_sales.returns_line(db_path) or aftersale_drafts.evening_line(db_path, now)
+    if line:
+        return line
     told = auto.get(KEY + 'told', {}, db_path)
     fallen = [row for row in gates(db_path, now) if row['ok'] is False and told.get(row['id']) == 'good']
     if not fallen:
@@ -110,6 +111,10 @@ def mark_reported(db_path=None, now=None):
     import gumroad_sales
     if gumroad_sales.returns_line(db_path):
         auto.put(gumroad_sales.RETURNS, [], db_path)
+        return
+    import aftersale_drafts
+    if aftersale_drafts.evening_line(db_path, now):
+        aftersale_drafts.mark_reported(db_path)
         return
     told = auto.get(KEY + 'told', {}, db_path)
     new = dict(told, **{row['id']: 'good' if row['ok'] else 'bad' for row in gates(db_path, now)})
