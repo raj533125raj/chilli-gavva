@@ -29,7 +29,8 @@ The long run was planned for 60 days and stopped by me on day 41, because its ma
 
 Three of 82 approved Drafts had a name the shop step refuses every time ("sale" and "cost" are money words, "prescription" is a medical word).
 Two of them were built, refused every day and counted as good stock. Now:
-- the name is asked before the build, with the same rules. None of the 54 listed Drafts that have a name line would have been stopped by this;
+- the name is asked before the build, with the same rules. None of the 54 listed Drafts that have a name line would have been stopped by this.
+  An approved Draft with such a name is set to rejected, with the reason in plain words;
 - a pack whose listing text is refused shows its reason and is no longer counted as stock.
 
 ## Why the packs of docs/V6-MONTH.md never reached the shop
