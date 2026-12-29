@@ -1,0 +1,29 @@
+diff --git a/tg_shopday.py b/tg_shopday.py
+index 18b59d84..a6bd3814 100644
+--- a/tg_shopday.py
++++ b/tg_shopday.py
+@@ -5,7 +5,11 @@ import re
+ import shop_day
+ from tg_menu import owner_reply
+ 
+-COMMANDS = []      # the menu line waits in docs/Y6-HANDOFF-today_menu.patch (today_menu.py belongs to another chat); the evening line names /shopday
++COMMANDS = [
++    {'cmd': '/shopday', 'words': ['shopday'], 'category': 'Sell',
++     'help_en': 'What changed in the shop by hand, and what the robot still repairs',
++     'help_te': 'Shop lo em marindi, robot emi sari chestundi.'},
++]
+ TEXT = re.compile(r'/?shopday(?:@\w+)?(?:\s+(back|nijam)(?:\s+#?(\d+))?)?', re.I)
+ 
+ 
+diff --git a/today_menu.py b/today_menu.py
+index 1c241653..bfab2059 100644
+--- a/today_menu.py
++++ b/today_menu.py
+@@ -48,6 +48,7 @@ SAY = {
+     '/ready': ('packs', 'Edi ammadaniki ready ga undo, edi ledo chepta'), '/preflight': ('packs', 'Store lo pettemundu okka pack ni check chesta'),
+     '/upload': ('packs', 'Mee chetho store lo pettadaniki files pampista'), '/sell': ('packs', 'Okka pack ki kavalsina anni okesari pampista'),
+     '/listnext': ('packs', 'Tarvata pack maatalu okkokkati copy cheyochu'), '/files': ('packs', 'Okka pack files ee chat ki pampista'),
++    '/shopday': ('packs', 'Shop lo em marindi, robot emi sari chestundo chepta'),
+     '/autofiles': ('packs', 'Manchi files ni store lo robot marchadam ON / OFF'), '/covers': ('packs', 'Okka pack cover photos anni pampista'),
+     '/pictures': ('packs', 'Okka pack photos ee chat ki pampista'), '/pics': ('packs', 'Kotha photo, paatha photo chusi avunu cheppochu'),
+     '/kit': ('packs', 'Store lo pettalsina maatalu okka file lo ista'), '/storekit': ('packs', 'Store page maatalu, photos tayaru chesi ista'),

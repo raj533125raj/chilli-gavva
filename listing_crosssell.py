@@ -165,7 +165,7 @@ def run(client, live, db_path=None, products_dir=None, now=None):
                 if pid not in used and len(used) >= 3:
                     break
                 conn.execute('INSERT OR REPLACE INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
-                             (f'crosssell:{pid}:{day}', pid, day, 'reserved', 'crosssell'))
+                             (f'crosssell:{pid}:{day}', pid, day, 'reserved', listing_repairs.expect(product, {'description': description})))
             if not listing_repairs.allowed(db_path):
                 break
             before = listing_repairs.invariant(product)

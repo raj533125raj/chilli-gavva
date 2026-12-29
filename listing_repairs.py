@@ -100,7 +100,7 @@ def repair_plan(product, pack, db_path, client=None, catalog=None):
     return fields, images, thumb
 
 
-def extra_plan(product, folder, role, db_path=None, products_dir=None, live=()):
+def extra_plan(product, folder, role, db_path=None, products_dir=None, live=(), catalog=None):
     """S1-B-2: what a live free sample or bundle page misses and its own real files can give: pictures, and a sample
     name that was cut in the middle of a word. Of its text only a bundle's item names change (to the current live
     titles). Same return as repair_plan."""
@@ -125,11 +125,65 @@ def extra_plan(product, folder, role, db_path=None, products_dir=None, live=()):
             fields['description'] = items
         if any(key in audit.SECTIONS for key in row['missing']):
             gumroad_bundles.queue_text(aid, db_path)     # its text is rewritten by the guarded bundle repair
+    if catalog and not product.get('taxonomy_id'):
+        fields.update(extra_category(product, folder, role, catalog))
+    if 'tags' in row['missing']:                 # Y6-B: nobody repaired the search words of a bundle or a free sample
+        tags = extra_tags(product, folder, role)
+        if tags:
+            fields['tags'] = tags
     if ('previews' in row['missing'] or 'cover' in row['missing']) and all(_real_image(p) for p in found):
         images = found[count:4]
     if 'thumbnail' in row['missing'] and _real_image(found[0]):
         thumb = found[0]
     return fields, images, thumb
+
+
+def extra_tags(product, folder, role):
+    """Search words for a bundle (from its files) or a free sample (from the full pack it previews); [] when nothing honest is found."""
+    import file_facts
+    import listing_truth
+    import zipfile
+    try:
+        facts = listing_truth._paid_pack_facts(folder) if role == 'sample' else file_facts.read(folder)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        facts = None
+    good = audit.clean_tags(product.get('tags'))
+    tags = audit.clean_tags(file_facts.honest_tags(facts, good)) if facts else good
+    return tags if tags and tags != product.get('tags') else []
+
+
+def extra_category(product, folder, role, catalog):
+    """The official category of a bundle, or of the full pack a free sample previews; {} when none fits."""
+    from types import SimpleNamespace
+    import listing_discovery
+    folder = Path(folder)
+    if role == 'sample':
+        found = sorted((folder.parent.parent / 'upload').glob(f"{folder.name.split('-', 1)[0]}-*"))
+        if len(found) != 1:
+            return {}
+        folder = found[0]
+    try:
+        profile = json.loads((folder / auto.listing_builder.PROFILE).read_text())
+    except (OSError, ValueError):
+        profile = {}
+    subject = SimpleNamespace(pack=folder, taxonomy_id=profile.get('taxonomy_id', '') if isinstance(profile, dict) else '')
+    try:
+        return listing_discovery.category_fields(product, subject, catalog)
+    except (APIError, AttributeError, TypeError, ValueError, KeyError, OSError):
+        return {}
+
+
+def promised_pictures(product, folder, db_path=None):
+    """Y6-B: the pack's own cover and previews again, only while its ZIP is still the very file they were made for (the digest kept at the upload)."""
+    import file_upgrade
+    archive, count = Path(folder) / file_upgrade.FILE_NAME, len(audit.image_urls(product))
+    aid = _aid(folder)
+    if aid is None or count >= 4 or not archive.is_file() or auto.get(f'upload_digest_{aid}', '', db_path) != file_upgrade.digest(archive):
+        return []
+    try:
+        return image_paths(folder)[count:4]
+    except (OSError, ValueError, SyntaxError):
+        return []
 
 
 def sample_name(folder):
@@ -205,7 +259,7 @@ def files_polish(product, folder, db_path=None, catalog=None):
         if found == {} and (not product.get('category') or wrong):   # no official category fits: the owner picks it, once
             owner_store_item(product, folder, 'category', 'Gumroad → Products → ' + str(product.get('name') or '')[:50]
                              + ' → Edit → Product → Category lo saripoye okati select cheyandi → Save', db_path)
-    return fields, [], thumb
+    return fields, promised_pictures(product, folder, db_path), thumb
 
 
 STORE_TODO_KEY = 'store_todo'
@@ -746,7 +800,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     if str(product['id']) not in used and len(used) >= 3:
                         continue
                     fields, images, thumb = extra_plan(product, folder, role, db_path,
-                                                       auto.selltest.products_root(products_dir), details)
+                                                       auto.selltest.products_root(products_dir), details, catalog)
                     if not fields and not images and thumb is None:
                         continue
                     actual = _guarded_write(client, product, fields, images, thumb, db_path, now)
@@ -756,7 +810,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                         continue
                     if fields:   # before/after text stays in the private DB
                         save_fix(product, fields, ['name cut in the middle of a word' if fields.get('name') else
-                                                   'bundle item is not a live title'], db_path, now)
+                                                   'bundle item is not a live title' if fields.get('description') else 'search words or category missing'], db_path, now)
                     product.update(actual)
                     if fields.get('name'):
                         with auto.connect(db_path) as conn:
@@ -907,6 +961,21 @@ def _matches(actual, expected):
             and len(audit.image_urls(actual)) >= expected['covers'] and (not expected['thumbnail'] or actual.get('thumbnail_url')))
 
 
+def expected_of(value):
+    """What a ledger row says was sent. Y6-B: two writers kept a plain word here; one lost answer of theirs then stopped every page
+    repair for ever, because the word could not be read. Such a row is only unknown: it waits its two days and goes to the owner."""
+    try:
+        row = json.loads(value)
+    except (ValueError, TypeError):
+        row = None
+    return row if isinstance(row, dict) else {}
+
+
+def expect(product, fields):
+    """The ledger text for a write of these fields: a later read of the shop can confirm it."""
+    return json.dumps({'before': invariant(product), 'fields': fields, 'covers': len(audit.image_urls(product)), 'thumbnail': False})
+
+
 def reconcile(details, db_path=None, now=None):
     """GET read-back of every unconfirmed write. Confirmed -> done. Still unknown after STUCK_DAYS days -> 'owner'
     (shown with the product and the exact Gumroad click; never retried by itself). Returns True while a younger
@@ -915,7 +984,7 @@ def reconcile(details, db_path=None, now=None):
     with connect(db_path) as conn:
         pending = conn.execute("SELECT key,product_id,expected,day FROM listing_repairs WHERE state='reserved'").fetchall()
         for key, pid, value, day in pending:
-            expected = json.loads(value)
+            expected = expected_of(value)
             actual = next((p for p in details if str(p.get('id')) == pid), {})
             if actual and _matches(actual, expected):
                 conn.execute("UPDATE listing_repairs SET state='done' WHERE key=?", (key,))
@@ -945,10 +1014,7 @@ def stuck(db_path=None, now=None):
     for key, pid, value, day, state in rows:
         if state == 'reserved' and _age(day, now) < STUCK_DAYS:
             continue
-        try:
-            expected = json.loads(value)
-        except ValueError:
-            expected = {}
+        expected = expected_of(value)
         name, aid = _gumroad_name(pid, expected, db_path)
         what = [{'name': 'title', 'description': 'description', 'tags': 'tags'}.get(k, k)
                 for k in expected.get('fields', {})]
