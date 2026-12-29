@@ -451,6 +451,19 @@ async function wakeQueued(env, now, fetchFn) {
   }
 }
 
+// Every press costs five writes and KV allows 1,000 a day. The very same button for the third time within ten minutes is a stuck finger:
+// Telegram gets its answer, nothing is stored. Only in this worker's own memory, so a restart merely counts anew.
+const pressed = new Map();
+export function stuckFinger(query, now) {
+  if (!query || typeof query.data !== "string" || !query.message) return false;
+  if (pressed.size > 500) pressed.clear();
+  const key = `${query.message.chat?.id}:${query.message.message_id}:${query.data}`;
+  const old = pressed.get(key);
+  const row = old && now - old.at < 10 * MINUTE ? { at: old.at, count: old.count + 1 } : { at: now, count: 1 };
+  pressed.set(key, row);
+  return row.count > 2;
+}
+
 async function receiveWebhook(request,env,now,fetchFn,ctx) {
   if ((await env.STATE.get("telegram-webhook-enabled")) !== "true") return json({error:"webhook off"},503);
   const want = await webhookSecret(env), got = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
@@ -465,6 +478,7 @@ async function receiveWebhook(request,env,now,fetchFn,ctx) {
   if(!update || typeof update!=="object" || Array.isArray(update) || !Number.isSafeInteger(update.update_id) || update.update_id<0) return json({error:"invalid update"},400);
   if(updateChat(update)!==String(env.TELEGRAM_CHAT_ID)) return json({ok:true});
   if(await env.STATE.get(ackKey(update.update_id))) return json({ok:true});
+  if(stuckFinger(update.callback_query,now)) return json({ok:true});
   try {
     // No expiry: accepted commands survive delayed runs and budget pauses until acknowledged.
     await env.STATE.put(queueKey(update.update_id),JSON.stringify({update}));

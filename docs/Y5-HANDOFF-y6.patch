@@ -28,6 +28,39 @@ index c9bef98f..d95c1bda 100644
                  return result
              except error.HTTPError as exc:
                  status = exc.code
+diff --git a/gumroad_sales.py b/gumroad_sales.py
+index 1483a5cd..1c1db125 100644
+--- a/gumroad_sales.py
++++ b/gumroad_sales.py
+@@ -216,6 +216,12 @@ def deliver(db_path,rows,send,now=None):
+     sample_ids={r["aid"] for r in __import__("gumroad_samples").rows(db_path)}
+     delivered=0
+     maybe=auto.get('sales_maybe_told',{},db_path)
++    # Y5-I-1: on a very good day the phone rings five times, then one message counts the rest (200 sales were 200 messages in a minute).
++    pending.sort(key=lambda row:row[1] in sample_ids)
++    crowd=[]
++    if len(pending)>6:
++        crowd=[row for row in pending[5:] if row[1] in rows and row[0] not in maybe]
++        pending=pending[:5]+[row for row in pending[5:] if row[0] in maybe]
+     for sid,aid in pending:
+         row=rows.get(aid)
+         if not row:continue
+@@ -244,4 +250,15 @@ def deliver(db_path,rows,send,now=None):
+             if first:
+                 conn.execute("UPDATE first_sale_moment SET state='delivered' WHERE sale_id=?", (sid,))
+         delivered+=1
++    if crowd:
++        try:
++            free=sum(aid in sample_ids for _sid,aid in crowd)
++            what=f'{len(crowd)-free} sales'+(f', {free} free downloads' if free else '')
++            sent,_unsure=_asked(send,f'Inka {what} vachayi 🎉 Anni okkokkati cheppakunda ikkada kalipanu.\nNext: /money')
++        except Exception:
++            sent=False
++        if sent is not False:      # also when Telegram did not say: a count is never sent twice
++            with auto.connect(db_path) as conn:
++                conn.executemany('UPDATE gumroad_sales SET notified=1 WHERE sale_id=?',[(sid,) for sid,_aid in crowd])
++            delivered+=len(crowd)
+     return delivered
 diff --git a/pinterest_api.py b/pinterest_api.py
 index 8f92d3ac..efc67857 100644
 --- a/pinterest_api.py

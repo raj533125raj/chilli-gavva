@@ -89,3 +89,15 @@ test('failed queue write refuses delivery so Telegram retries; webhook cron neve
  await tick(e,NOW+2*60000,f);
  assert.equal(f.calls.some(c=>c.url.includes('getUpdates')),false);
 });
+
+test('a stuck finger: 2,000 presses of four buttons stay far below the daily 1,000 writes, other buttons still count',async()=>{
+ const e=env(),f=fetcher();await e.STATE.put('telegram-webhook-enabled','true');
+ let writes=0;const put=e.STATE.put;e.STATE.put=async(...a)=>{writes++;if(writes>1000)throw new Error('KV put() limit exceeded for the day.');return put(...a);};
+ const press=(id,data,message=70)=>({update_id:id,callback_query:{id:'q'+id,data,message:{message_id:message,chat:{id:Number(owner)}}}});
+ for(let n=0;n<2000;n++) assert.equal((await post(e,press(5000+n,'cmd:/x'+n%4),f)).status,200);
+ assert.ok(writes<60,String(writes));
+ assert.equal((await post(e,press(8000,'a:9'),f)).status,200);
+ assert.equal((await post(e,press(8001,'cmd:/x1',71),f)).status,200);
+ const queued=await queuedUpdates(e);assert.equal(queued.length,10);
+ assert.ok(queued.some(r=>r.update.update_id===8000)&&queued.some(r=>r.update.update_id===8001));
+});
