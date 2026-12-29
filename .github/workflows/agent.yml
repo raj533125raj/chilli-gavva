@@ -306,6 +306,21 @@ jobs:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # Switch safety_shadow, default OFF: then this step ends at once. New code plays a run next to the last good code on a copy.
+      - name: Try new code next to the last good code
+        id: shadow
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' && steps.tests.outcome != 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          DB_KEY: ${{ secrets.DB_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -f safety_shadow.py ]; then
+            PYTHONPATH="$GITHUB_WORKSPACE" python3 safety_shadow.py judge --work "$RUNNER_TEMP/robot-code" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
+          fi
+
       - name: Select current or last green code
         id: fallback
         if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
@@ -436,6 +451,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: if [ -f safety_keys.py ]; then python3 safety_keys.py check; fi
+
+      # Gates S1 and S4: once a week at night the robot rehearses its own accidents in a temporary folder. Usually it ends at once.
+      - name: Weekly rehearsal of accidents
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 13
+        run: if [ -f tools/safety_weekly.py ]; then python3 tools/safety_weekly.py; fi
 
       - name: Check for approved product builds
         id: image_work

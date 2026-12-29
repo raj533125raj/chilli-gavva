@@ -427,7 +427,7 @@ def move(source, target):
     The new place gets one first commit with everything that is saved in git today. The old history stays behind: plan B's folder has only
     a part of it, and a push of a part is refused. Nothing in the source folder changes."""
     source = Path(source).expanduser()
-    if git(source, 'rev-parse', '--show-toplevel', check=False) is None:
+    if not (source / '.git').exists() and not (source / 'HEAD').is_file():
         raise Stop('there is no copy of the robot in ' + str(source))
     there = git(source, 'ls-remote', target, check=False)
     if there is None:
