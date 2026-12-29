@@ -7,11 +7,11 @@ import datetime as dt
 
 import gumroad_autolist as auto
 
-KEY = 'money_gate_'
+KEY, CASES = 'money_gate_', 'money_first_sale_cases'
 FRESH = {'G1': 7, 'G2': 2, 'G3': 1, 'G4': 7}            # days a result stays true
 NEEDS = {'G1': 40, 'G2': None, 'G3': 14, 'G4': 9}       # how many cases a full result has (G2: every product the shop shows)
 # One daily step per gate: (module, function). A module that is not there yet is left out, its gate stays 'not measured'.
-STEPS = (('shop_day', 'run'), ('listing_days', 'run'), ('switch_board', 'run'))
+STEPS = (('money_watch', 'first_sale'), ('shop_day', 'run'), ('listing_days', 'run'), ('switch_board', 'run'))
 
 
 def save(gate, good, total, db_path=None, now=None):
@@ -29,6 +29,38 @@ def _fresh(gate, db_path=None, now=None):
     except (TypeError, KeyError, ValueError):
         return None
     return (good, total) if 0 <= age < FRESH[gate] and total > 0 else None
+
+
+def first_sale(db_path=None, now=None, play=None):
+    """G1: a few of the 40 first-sale cases in every robot run, the oldest results first; all 40 again within a week.
+
+    They are played by tools/sell_first_sale.py in a process of its own: a database of its own, no key, no network."""
+    today = dt.date.fromisoformat(auto.local_day(now))
+    kept = {int(n): row for n, row in (auto.get(CASES, {}, db_path) or {}).items()}
+    age = lambda n: (today - dt.date.fromisoformat(kept[n][0])).days if n in kept else 99
+    todo = sorted((n for n in range(1, NEEDS['G1'] + 1) if age(n) >= 3 or age(n) < 0 or not kept[n][1]), key=lambda n: (-age(n), n))
+    if todo:
+        for n, faults in (play or _play)(todo).items():
+            kept[int(n)] = [today.isoformat(), not faults]
+        auto.put(CASES, kept, db_path)
+    fresh = [row for n, row in kept.items() if 0 <= age(n) < FRESH['G1']]
+    if len(fresh) == NEEDS['G1'] or any(not good for _day, good in fresh):
+        save('G1', sum(good for _day, good in fresh), len(fresh), db_path, now)
+    return len(fresh)
+
+
+def _play(todo):
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    root = Path(__file__).resolve().parent
+    clean = {k: os.environ[k] for k in ('PATH', 'HOME', 'SYSTEMROOT') if k in os.environ}
+    clean.update(TZ='UTC', LANG='C.UTF-8', CHILLI_TEST='1', PYTHONPATH=str(root))
+    done = subprocess.run([sys.executable, str(root / 'tools' / 'sell_first_sale.py'), '--small', '--json', '--seconds', '2.5',
+                           '--order', ','.join(map(str, todo[:12]))], cwd=root, env=clean, capture_output=True, text=True, timeout=5)
+    return json.loads(done.stdout.strip().splitlines()[-1])
 
 
 def gates(db_path=None, now=None):
@@ -62,7 +94,11 @@ def run(db_path=None, now=None):
 
 
 def evening_line(db_path=None, now=None):
-    """'' until a gate that was good before is not good any more; that is told once."""
+    """Money that went back, else a gate that was good before and is not good any more. Both are told once."""
+    import gumroad_sales
+    back = gumroad_sales.returns_line(db_path)
+    if back:
+        return back
     told = auto.get(KEY + 'told', {}, db_path)
     fallen = [row for row in gates(db_path, now) if row['ok'] is False and told.get(row['id']) == 'good']
     if not fallen:
@@ -71,6 +107,10 @@ def evening_line(db_path=None, now=None):
 
 
 def mark_reported(db_path=None, now=None):
+    import gumroad_sales
+    if gumroad_sales.returns_line(db_path):
+        auto.put(gumroad_sales.RETURNS, [], db_path)
+        return
     told = auto.get(KEY + 'told', {}, db_path)
     new = dict(told, **{row['id']: 'good' if row['ok'] else 'bad' for row in gates(db_path, now)})
     if new != told:

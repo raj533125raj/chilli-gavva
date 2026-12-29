@@ -49,7 +49,8 @@ def sales(since, until, db_path=None):
     for row in gumroad_sales.counts(db_path):
         if since <= row['day'] <= until and row['sales']:
             packs[row['id']] = packs.get(row['id'], 0) + int(row['sales'])
-    return {'count': sum(packs.values()), 'best': max(packs.items(), key=lambda p: (p[1], -p[0])) if packs else None}
+    ours = {aid: n for aid, n in packs.items() if aid != gumroad_sales.OTHER}
+    return {'count': sum(packs.values()), 'best': max(ours.items(), key=lambda p: (p[1], -p[0])) if ours else None}
 
 
 def second_sales(since, until, db_path=None):

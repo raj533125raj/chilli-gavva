@@ -77,6 +77,21 @@ def _returned(sale_id, db_path=None):
     return bool(row) and not row[0]
 
 
+def on_change(sale_id, active, db_path=None):
+    """Y6-A: the money went back: drafts that still wait are put away. It came again (dispute won): they wait again."""
+    old, new = ('archived', 'pending') if active else ('pending', 'archived')
+    changed = 0
+    with _connect(db_path) as conn:
+        for draft, payload in conn.execute('SELECT id,payload FROM approvals WHERE kind=? AND status=?', (KIND, old)).fetchall():
+            try:
+                same = str(json.loads(payload).get('sale_id')) == str(sale_id)
+            except (ValueError, TypeError, AttributeError):
+                same = False
+            if same:
+                changed += conn.execute('UPDATE approvals SET status=? WHERE id=?', (new, draft)).rowcount
+    return changed
+
+
 def on_sale(sale_id, approval_id, sale_ts, db_path=None, now=None):
     now_dt = _now(now)
     sale_dt = dt.datetime.fromisoformat(str(sale_ts).replace("Z", "+00:00"))
@@ -257,7 +272,7 @@ def buyer_title(approval_id, db_path=None):
     try:
         import gumroad_autolist as auto
         row = auto.records(db_path).get(int(approval_id)) or {}
-        if row.get("state") == "listed" and str(row.get("title") or "").strip():
+        if str(row.get("title") or "").strip():
             return " ".join(str(row["title"]).split())[:120]
     except Exception:
         pass

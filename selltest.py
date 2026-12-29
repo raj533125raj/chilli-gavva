@@ -279,7 +279,7 @@ def refresh_auto_stats(db_path=None, now=None, client=None):
         return {'status': 'no_run', 'updated': 0}
 
     try:
-        gumroad_sales.watch(db_path=db_path, now=now, client=client, send=lambda _msg: False)
+        gumroad_sales.watch(db_path=db_path, now=now, client=client, tell=False)
         api_status = 'ok'
     except Exception as exc:
         api_status = getattr(exc, 'reason', 'api_unavailable')
@@ -365,8 +365,8 @@ def stats(db_path=None, now=None, refresh=True):
     import gumroad_sales
     for sale in gumroad_sales.counts(db_path):
         key = (sale['id'], sale['day'])
-        if key in merged:
-            merged[key]['sales'] = max(int(merged[key].get('sales', 0)), int(sale['sales']))
+        if key in merged:       # Y6-A: the ledger knows about money that went back later; only the owner's own number may be higher
+            merged[key]['sales'] = max(int(merged[key]['sales']), int(sale['sales'])) if merged[key].get('source') == 'manual' else int(sale['sales'])
         elif sale['sales']:
             merged[key] = dict(sale, views=0, views_unknown=True)
     return sorted(merged.values(), key=lambda r: (r['day'], r['id']))
