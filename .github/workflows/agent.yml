@@ -58,6 +58,7 @@ jobs:
       # First step. The database is committed encrypted, so without the DB_KEY secret nothing can run.
       # The job stops here, before any step that reads or writes the database. The key is never printed.
       - name: Check the database key
+        timeout-minutes: 1
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
         run: |
@@ -70,6 +71,7 @@ jobs:
       # Start from the NEWEST main, not the commit that queued this run. Runs wait in line
       # (concurrency group), so the run before this one may already have saved a newer database.
       - uses: actions/checkout@v5
+        id: load_code
         if: ${{ !cancelled() }}
         timeout-minutes: 2
         with:
@@ -80,6 +82,7 @@ jobs:
       - name: Preserve independent rollback control
         id: code_revision
         if: always()
+        timeout-minutes: 1
         run: |
           cp tools/auto_rollback.py "$RUNNER_TEMP/auto_rollback.py"
           python3 "$RUNNER_TEMP/auto_rollback.py" identify
@@ -87,6 +90,7 @@ jobs:
       - name: Restore independent rollback record
         if: always()
         continue-on-error: true
+        timeout-minutes: 1
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/robot-rollback-state.json
@@ -117,6 +121,7 @@ jobs:
       - name: Restore independent cycle safety record
         if: always()
         continue-on-error: true
+        timeout-minutes: 1
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/robot-cycle-safety.json
@@ -130,6 +135,7 @@ jobs:
         run: printf '%s\n' 'Pillow==11.3.0' > .agent-image-requirements.txt
 
       - uses: actions/setup-python@v6
+        id: load_python
         timeout-minutes: 2
         with:
           python-version: "3.11"
@@ -233,6 +239,7 @@ jobs:
       # Usually 20 s. Run #2302 (23 Dec 2026) met the old 4-minute limit on a slow Ubuntu mirror and failed as a whole.
       - name: Install test dependencies
         if: steps.gate.outputs.run == 'true'
+        id: install
         timeout-minutes: 8
         run: |
           python3 tools/ci_install.py || python3 -m pip install --quiet --disable-pip-version-check -r .agent-image-requirements.txt
@@ -517,6 +524,7 @@ jobs:
           exit "$action_rc"
 
       - name: Restore current code before saving today's state
+        id: restore_code
         if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
         timeout-minutes: 2
         run: PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" restore-code --work "$RUNNER_TEMP/robot-code"
@@ -611,6 +619,7 @@ jobs:
 
       - name: Record independent save result
         if: always() && steps.gate.outputs.run == 'true'
+        timeout-minutes: 2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -623,6 +632,7 @@ jobs:
       - name: Save independent cycle safety record
         if: always() && steps.gate.outputs.run == 'true'
         continue-on-error: true
+        timeout-minutes: 1
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/robot-cycle-safety.json
@@ -681,6 +691,7 @@ jobs:
       - name: Save independent rollback record
         if: always()
         continue-on-error: true
+        timeout-minutes: 1
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/robot-rollback-state.json
@@ -727,6 +738,17 @@ jobs:
         with:
           path: ${{ runner.temp }}/robot-green-sha.txt
           key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # One line of closed words (step, reason code, counts) that everybody can read. Never a name, title or amount.
+      - name: Show the reason codes of this run
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          RUN_STATUS: ${{ job.status }}
+          ROBOT_RAN: ${{ steps.gate.outputs.run }}
+          STEP_OUTCOMES: checkout=${{ steps.load_code.outcome }} python=${{ steps.load_python.outcome }} install=${{ steps.install.outcome }} fallback=${{ steps.fallback.outcome }} restore_code=${{ steps.restore_code.outcome }}
+        run: if [ -f safety_codes.py ]; then python3 safety_codes.py; fi
 
   recovery_inbox:
     needs: cycle
