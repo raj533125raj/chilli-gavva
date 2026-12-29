@@ -266,7 +266,8 @@ def weekly_summary(db_path=None, now=None):
         buyers = 0
         questions = 0
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():
-            buyers = conn.execute("SELECT COUNT(*) FROM gumroad_sales WHERE active=1 AND ts>=?", (week_ago,)).fetchone()[0] or 0
+            import money_count                                   # Y6-E: free downloads are no buyers; the same week as /money
+            buyers = money_count.sales(*money_count.window(7, now_dt), db_path) or 0
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='aftersale_reviews'").fetchone():
             questions = conn.execute("SELECT COUNT(*) FROM aftersale_reviews WHERE ts>=? AND rating<=3", (week_ago,)).fetchone()[0] or 0
     return f"Buyers: {buyers}, questions: {questions}"

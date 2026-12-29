@@ -126,6 +126,7 @@ def watch(db_path=None, now=None, client=None, send=None, tell=True):
                 with auto.connect(db_path) as conn:
                     conn.execute('BEGIN IMMEDIATE')
                     old=conn.execute('SELECT ledger_id,active,aid FROM gumroad_sales WHERE sale_id=?',(sid,)).fetchone()
+                    __import__('money_accountant').note(conn,sid,sale,auto.local_day(stamp),today,active)      # Y6-E-3: price, fee, money back
                     if old:
                         if old[2]==OTHER and row['aid']!=OTHER:          # the robot knows this product now
                             conn.execute('UPDATE gumroad_sales SET aid=? WHERE sale_id=?',(row['aid'],sid))
@@ -329,7 +330,8 @@ def deliver(db_path,rows,send,now=None):
             pass
         single=[r for r in single if r not in paid]
     with auto.connect(db_path) as conn:
-        told=conn.execute('SELECT COUNT(*) FROM gumroad_sales WHERE notified=1 AND active=1 AND day=?',(auto.local_day(now),)).fetchone()[0]
+        told=sum(1 for aid,real in conn.execute('SELECT g.aid,COALESCE(a.real,1) FROM gumroad_sales g LEFT JOIN sale_sources a ON a.sale_id=g.sale_id '
+            'WHERE g.notified=1 AND g.active=1 AND g.day=?',(auto.local_day(now),)) if real and aid not in sample_ids)      # Y6-E: only paid sales have a number
     for sid,aid,title,source,real,copies in single:
         text=sale_notice(title+(f' ({copies} copies)' if copies>1 else ''),aid in sample_ids,source,not real)
         if real and aid not in sample_ids and told+delivered:   # two equal messages on one day would be taken for a repeat

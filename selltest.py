@@ -343,6 +343,13 @@ def stats(db_path=None, now=None, refresh=True):
                       "SELECT 1 FROM sqlite_master WHERE name='sell_test_stats'").fetchone() else []
         auto_rows = _auto_stat_rows(db_path)
 
+    # Y6-E: the shop gives a RUNNING total; added up over days it made 60 visits out of 20. A day's visits are what the total grew by.
+    running = {}
+    for row in auto_rows:
+        if row.get('views_known'):
+            total = int(row['views'] or 0)
+            row['views'] = max(0, total - running.get(row['id'], 0))
+            running[row['id']] = total
     merged = {}
     # Auto stats are baseline (official). Manual stats override when owner explicitly entered them.
     for row in auto_rows:
@@ -464,7 +471,7 @@ def review_block(db_path=None, now=None):
     run=active(db_path)
     lines=[f"Sell test day {day_number(run,now)} review (Gumroad sales + owner numbers)"]
     for p in decisions:
-        lines.append(f"#{p['id']} day {day_number(run,now,p)}/14 {p['action']}: {p['views']} Views, {p['sales']} Sales; {p['reason']} Missing days {p['missing_days']}.")
+        lines.append(f"#{p['id']} day {day_number(run,now,p)}/14 {p['action']}: {'?' if p.get('views_unknown') else p['views']} Views, {p['sales']} Sales; {p['reason']} Missing days {p['missing_days']}.")
     lines.append('Next: Meeru decide cheyandi; /selltest list lo Packs chudandi.')
     return '\n'.join(lines)
 

@@ -10,7 +10,7 @@ import gumroad_autolist as auto
 
 SPANS = (1, 7, 30)
 FRONT = 'shelf_front'                                # packs shelf.first() puts at the very front after a sale
-OTHERS = (('Amazon', 'kdp_books'), ('Custom', 'order_desk'))
+OTHERS = (('Amazon', 'kdp_books'), ('Custom', 'order_desk'))      # each offers money_counts(db_path, since, until)
 
 
 def _spans(now=None):
@@ -21,21 +21,15 @@ def _spans(now=None):
 def visitors(since, until, db_path=None):
     """(real visits, checkouts) of the whole shop, None = not counted. Our own page reads are taken away."""
     import keep_or_stop
-    import robot_visits
-    from marketing import pack_numbers
-    before = (dt.date.fromisoformat(since) - dt.timedelta(days=1)).isoformat()
+    import money_count
+    views = money_count.views(since, until, db_path)
+    long = (dt.date.fromisoformat(until) - dt.date.fromisoformat(since)).days >= 29
     with keep_or_stop.connect(db_path) as conn:
-        pack_numbers.schema(conn)
-        seen = {}
-        for aid, views in conn.execute('SELECT aid,views FROM pack_numbers WHERE day>=? AND day<=? AND views IS NOT NULL ORDER BY day', (before, until)):
-            seen.setdefault(aid, []).append(views)
-        long = (dt.date.fromisoformat(until) - dt.date.fromisoformat(since)).days >= 29
         pasted = conn.execute('SELECT views,checkouts FROM keep_counts WHERE aid=0 AND day>=? AND day<=? ORDER BY day DESC LIMIT 1',
                               ((dt.date.fromisoformat(until) - dt.timedelta(days=7)).isoformat(), until)).fetchone() if long else None
-    grown = [max(0, v[-1] - v[0]) for v in seen.values() if len(v) > 1]
-    views = sum(grown) if grown else pasted[0] if pasted else None
-    if views is not None:
-        views = max(0, views - (robot_visits.counts(since, until, db_path) or {'page': 0})['page'])
+    if views is None and pasted:
+        import robot_visits
+        views = max(0, pasted[0] - (robot_visits.counts(since, until, db_path) or {'page': 0})['page'])
     return views, pasted[1] if pasted else None
 
 
