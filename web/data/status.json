@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-29T01:40:13Z",
+ "generated_at": "2026-12-29T02:09:34Z",
  "llm": {
-  "calls_today": 43,
+  "calls_today": 47,
   "cap": 500
  },
  "agents": [
@@ -933,53 +933,45 @@
     "activity": "needs_you"
    }
   ],
-  "meetings": [
-   {
-    "draft_number": 304,
-    "agents": [
-     "Draft Worker",
-     "QA Checker"
-    ]
-   }
-  ],
+  "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-29T01:13:49Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.607; messages today 0",
+ "robot_health": "Save 2026-12-29T01:43:21Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.601; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-29T01:40:13Z"
+   "checked_at": "2026-12-29T02:09:34Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-29T01:40:13Z"
+   "checked_at": "2026-12-29T02:09:34Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-29T01:40:13Z"
+   "checked_at": "2026-12-29T02:09:34Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-29T01:40:13Z"
+   "checked_at": "2026-12-29T02:09:34Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-29T01:40:13Z"
+   "checked_at": "2026-12-29T02:09:34Z"
   }
  ],
  "minutes": {
@@ -987,18 +979,6 @@
   "limit": null
  },
  "products": [
-  {
-   "id": 297,
-   "short_title": "Telugu Family Budget Sheet: Household Expense Tracker for Students",
-   "has_image": false,
-   "listing_status": "draft",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": []
-   },
-   "store_url": null
-  },
   {
    "id": 294,
    "short_title": "Freelance illustration commissio",
@@ -1231,20 +1211,32 @@
     ]
    },
    "store_url": null
+  },
+  {
+   "id": 58,
+   "short_title": "Interview Prep Pro\" - provides a set o",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Product structure incomplete",
-   "count": 435
+   "count": 436
   },
   {
    "reason": "Formatting or rubric issue",
-   "count": 305
+   "count": 306
   },
   {
    "reason": "Target audience unclear",
-   "count": 261
+   "count": 263
   },
   {
    "reason": "Unclear value over free template",
@@ -1258,7 +1250,7 @@
  "report": {
   "drafts_made": 1,
   "drafts_waiting": 99,
-  "drafts_approved": 1,
+  "drafts_approved": 0,
   "products_built": 0,
   "errors": 3
  },
@@ -1368,63 +1360,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 43,
+   "calls_used_today": 47,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -2978,10 +2970,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-29T01:40:13Z",
-  "last_run_end": "2026-12-29T01:40:13Z",
+  "last_run_start": "2026-12-29T02:09:34Z",
+  "last_run_end": "2026-12-29T02:09:34Z",
   "runner": "github-actions",
-  "run_id": "52425713376"
+  "run_id": "52429699779"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
