@@ -28,6 +28,19 @@ index c9bef98f..d95c1bda 100644
                  return result
              except error.HTTPError as exc:
                  status = exc.code
+diff --git a/gumroad_autolist.py b/gumroad_autolist.py
+index 9a935065..28f5078b 100644
+--- a/gumroad_autolist.py
++++ b/gumroad_autolist.py
+@@ -566,6 +566,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
+             held = truth_hold(pack,live,db_path,now)
+         except APIError:
+             stop='api';break
++        if 'same title as another listing' in (held or ()) and __import__('safety_adopt').again(pack,live,db_path,products_dir,now):
++            blocks[pack.aid]='tried';continue   # Y5-J-1: a run that could not save forgot its own product; known again, not listed twice
+         if held:
+             skipped += 1
+             blocks[pack.aid] = 'title' if held[0]=='same title as another listing' else 'truth'
 diff --git a/gumroad_sales.py b/gumroad_sales.py
 index 1483a5cd..1c1db125 100644
 --- a/gumroad_sales.py
