@@ -173,8 +173,10 @@ class World:
             if on and self.case != 'missing':
                 __import__('tg_memes').handle('/memechannel @calm_memes', ctx)
             __import__('tg_memes').handle('/memes ' + ('on' if on else 'off'), ctx)
+        elif self.door == 'pinterest':
+            __import__('tg_golive').handle('/golive door 1 ' + ('on' if on else 'off'), ctx)
         else:
-            __import__({'pinterest': 'tg_pinterest', 'youtube': 'tg_youtube', 'instagram': 'tg_instagram'}[self.door]).handle(f"/{self.door} {'on' if on else 'off'}", ctx)
+            __import__({'youtube': 'tg_youtube', 'instagram': 'tg_instagram'}[self.door]).handle(f"/{self.door} {'on' if on else 'off'}", ctx)
 
     def robot(self):
         import switch_board

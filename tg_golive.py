@@ -12,7 +12,7 @@ PRIORITY = 5
 
 
 def handle(text, ctx):
-    door = re.fullmatch(r'/golive(?:@\w+)?\s+doors?(?:\s+([1-9]))?', ' '.join(str(text or '').split()), re.I)
+    door = re.fullmatch(r'/golive(?:@\w+)?\s+doors?(?:\s+([1-9])(?:\s+(on|off))?)?', ' '.join(str(text or '').split()), re.I)
     if not door:
         return _golive(text, ctx)
     import notify                                                                # Y6-D: nine doors on ONE page, so not cut into five-line pages
@@ -20,6 +20,8 @@ def handle(text, ctx):
     if not owner or str(ctx.get('chat_id')) != str(owner):
         return None
     import switch_board
+    if door[2]:
+        (switch_board.open_door if door[2].lower() == 'on' else switch_board.close)(list(switch_board.DOORS)[int(door[1]) - 1], ctx.get('db_path'))
     return {'text': switch_board.door_text(int(door[1]), ctx.get('db_path'), ctx.get('now')) if door[1] else switch_board.card(ctx.get('db_path'), ctx.get('now'))}
 
 

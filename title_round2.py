@@ -129,7 +129,7 @@ def _write(client, product, title, db_path, now, aid, reason):
         if pid not in used and len(used) >= 3:
             return None
         conn.execute('INSERT OR REPLACE INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
-                     (f'round2:{pid}:{day}', pid, day, 'reserved', listing_repairs.expect(product, {'name': title})))
+                     (f'round2:{pid}:{day}', pid, day, 'reserved', title))
     if not listing_repairs.allowed(db_path):
         return None
     before = listing_repairs.invariant(product)

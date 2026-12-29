@@ -11,7 +11,6 @@ import gumroad_autolist as auto
 import money_watch
 import switch_board
 import tg_golive
-import tg_pinterest
 from tools import sell_doors
 
 NOW = dt.datetime(2027, 2, 3, 7, tzinfo=dt.timezone.utc)
@@ -47,8 +46,13 @@ class Board(unittest.TestCase):
         self.run_board(env=env)
         self.assertNotIn('very-secret', json.dumps(switch_board.saved(self.db)))
         self.assertTrue(switch_board.is_on('pinterest', self.db))
-        self.assertIn('OFF', tg_pinterest.handle('/pinterest off', self.ctx)['text'])
+        self.assertIn('/golive door 1 on', tg_golive.handle('/golive door 1 off', self.ctx)['text'])
         self.assertFalse(switch_board.is_on('pinterest', self.db))
+        self.assertIn('✅', tg_golive.handle('/golive door 1 on', self.ctx)['text'])
+        self.assertTrue(switch_board.is_on('pinterest', self.db))
+        for n in range(2, 10):                                               # nothing is ready: a yes opens nothing
+            tg_golive.handle(f'/golive door {n} on', self.ctx)
+        self.assertEqual([d for d in switch_board.DOORS if switch_board.is_on(d, self.db)], ['pinterest'])
 
     def test_three_bad_days_close_a_door_and_a_yes_opens_it(self):
         import meme_channel

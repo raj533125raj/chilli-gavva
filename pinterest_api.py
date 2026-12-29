@@ -119,7 +119,7 @@ class Client:
 
 
 def is_on(db_path=None):
-    """Y6-D: the token is the owner's first yes; /pinterest off (or three failures one after another) closes the door again."""
+    """Y6-D: the token is the owner's first yes; /golive door 1 off (or three failures one after another) closes the door again."""
     return auto.get('pinterest_off',False,db_path) is not True
 
 

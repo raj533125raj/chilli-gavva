@@ -15,7 +15,7 @@ import gumroad_autolist as auto
 KEY, FAILS = 'switch_board', 3
 # key: (name, posts by itself, a day, how to open, how to close, where the last thing can be taken back)
 DOORS = {
-    'pinterest': ('Pinterest', True, 5, '/pinterest on', '/pinterest off', 'Pinterest lo aa pin → Edit → Delete'),
+    'pinterest': ('Pinterest', True, 5, '/golive door 1 on', '/golive door 1 off', 'Pinterest lo aa pin → Edit → Delete'),
     'channel': ('Buyer channel', True, 3, '/channel on', '/channel off', 'Channel lo aa post → Delete'),
     'youtube': ('YouTube', True, 1, '/youtube on', '/youtube off', 'YouTube Studio → video → Delete forever'),
     'instagram': ('Instagram', True, 1, '/instagram on', '/instagram off', 'Instagram lo aa post → Delete'),
@@ -89,6 +89,28 @@ def is_on(door, db_path=None):
         import meme_channel
         return meme_channel.is_on(db_path) and bool(meme_channel.channel(db_path))
     return False
+
+
+def open_door(door, db_path=None):
+    """'/golive door N on': the door's own switch, only where everything it needs is there. Returns True when it is ON now."""
+    if missing(door, db_path) or not DOORS[door][1]:
+        return False
+    if door == 'pinterest':
+        import pinterest_api
+        pinterest_api.set_on(True, db_path)
+    elif door == 'channel':
+        auto.put('public_channel', auto.get('connected_public_channel', '', db_path) or auto.get('public_channel', '', db_path), db_path)
+    elif door == 'youtube':
+        import youtube_upload
+        if youtube_upload.test_state(db_path).get('state') in ('locked', 'wait'):
+            return False                                      # its own test video decides first
+        youtube_upload.set_on(True, db_path)
+    elif door == 'instagram':
+        auto.put('instagram_enabled', True, db_path)
+    elif door == 'memes':
+        import meme_channel
+        meme_channel.put('on', True, db_path)
+    return is_on(door, db_path)
 
 
 def close(door, db_path=None):
