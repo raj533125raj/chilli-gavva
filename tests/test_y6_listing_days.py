@@ -1,0 +1,104 @@
+"""Y6-C: the way of a pack as one map, how long it may stand, and the gate 'two listings when a good pack waits'."""
+import datetime as dt
+from pathlib import Path
+import tempfile
+import unittest
+
+import gumroad_autolist as auto
+import listing_days
+import money_watch
+import product_pipeline
+
+NOW = dt.datetime(2027, 2, 1, 15, tzinfo=dt.timezone.utc)
+DAY = dt.timedelta(days=1)
+
+
+class Way(unittest.TestCase):
+    def setUp(self):
+        self.db = str(Path(self.enterContext(tempfile.TemporaryDirectory())) / 'robot.db')
+        auto.put('enabled', True, self.db)
+        auto.put('probe', {'ok': True}, self.db)
+        product_pipeline.connect(self.db).close()
+        with auto.connect(self.db) as conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS product_builds (approval_id INTEGER PRIMARY KEY, status TEXT, note TEXT)')
+
+    def pack(self, status='approved', build='', sent='', attempt=None, why=''):
+        aid = auto.guardrails.request_approval('public_draft', 'Calm Budget Spreadsheet for Students', '[Budget Sheets Agent] A budget spreadsheet, sold on Gumroad as a digital download', db_path=self.db)
+        with auto.connect(self.db) as conn:
+            conn.execute('UPDATE approvals SET status=? WHERE id=?', (status, aid))
+            if build:
+                conn.execute('INSERT INTO product_builds(approval_id,status,note) VALUES(?,?,?)', (aid, build, why))
+            if sent:
+                columns = {r[1]: r[2] for r in conn.execute('PRAGMA table_info(product_deliveries)')}
+                values = {name: 0 if kind == 'INTEGER' else '' for name, kind in columns.items()}
+                values.update(approval_id=aid, status=sent, reason=why)
+                conn.execute(f"INSERT INTO product_deliveries({','.join(values)}) VALUES({','.join('?' * len(values))})", tuple(values.values()))
+            if attempt:
+                conn.execute("INSERT INTO gumroad_attempts VALUES(?,?,'2027-01-31',?,NULL,NULL,'x','x')", (aid, attempt[1], attempt[0]))
+        return aid
+
+    def state(self, *args, **more):
+        aid = self.pack(*args, **more)
+        return listing_days.ways(self.db)[aid][0]
+
+    def test_every_state_is_found_and_has_words(self):
+        found = {self.state('pending'), self.state('rejected'), self.state(), self.state(build='needs_fix', why='x'), self.state(sent='retry'),
+                 self.state(sent='parked'), self.state(sent='waiting_ai'), self.state(build='ready', sent='ready'),
+                 self.state(sent='ready', attempt=('failed', 1)), self.state(sent='ready', attempt=('failed', 2)),
+                 self.state(sent='ready', attempt=('uncertain', 1)), self.state(sent='ready', attempt=('listed', 1)), self.state(sent='ready', attempt=('disabled', 1))}
+        aid = self.pack(sent='ready')
+        auto.put(f'retitle_needed_{aid}', True, self.db)
+        found.add(listing_days.ways(self.db)[aid][0])
+        auto.put(f'retitle_needed_{aid}', False, self.db)
+        auto.put(f'truth_hold_{aid}', {'reasons': ['buyer word not in the pack: Adults']}, self.db)
+        found.add(listing_days.ways(self.db)[aid][0])
+        self.assertEqual(found, set(listing_days.MAP) - {'approval'})
+        import owner_lines_check
+        self.assertEqual([p for _d, _w, say in listing_days.MAP.values() for p in owner_lines_check.problems(say)], [])
+        self.assertTrue(all(set(after) <= set(listing_days.MAP) for after in listing_days.STEPS.values()))
+
+    def test_standing_still_is_counted_from_the_first_day(self):
+        aid = self.pack(sent='retry', why='files broken')
+        for day in range(6):
+            still = listing_days.run(self.db, NOW + day * DAY)
+            self.assertEqual(bool(still), day > 3)
+        self.assertEqual(still, [(aid, 'repair', 5, 'files broken')])
+
+    def test_the_gate_counts_only_days_it_knows(self):
+        aid = self.pack(sent='ready')
+        for day in range(16):
+            now = NOW + day * DAY
+            if day == 7:
+                continue                                                     # the robot did not run: this day and the next are not known
+            with auto.connect(self.db) as conn:
+                for n in range(2 if day < 10 else 1):
+                    conn.execute('INSERT INTO gumroad_success VALUES(?,?)', (auto.local_day(now), 1000 + day * 10 + n))
+            listing_days.run(self.db, now)
+        good, total = listing_days.measured(self.db, NOW + 15 * DAY)
+        self.assertEqual((good, total), (7, 12))                             # days 1-6, 9: two listed; 10-14: one, while a pack waited; 7, 8 not known
+        gate = next(g for g in money_watch.gates(self.db, NOW + 15 * DAY) if g['id'] == 'G3')
+        self.assertFalse(gate['ok'])
+        with auto.connect(self.db) as conn:
+            conn.execute("UPDATE listing_day_book SET ready='[]'")
+        self.assertEqual(listing_days.measured(self.db, NOW + 15 * DAY), (12, 12))   # nothing waited: a quiet day is no fault
+        self.assertEqual(listing_days.stock(self.db), 1)
+        self.assertTrue(aid)
+
+    def test_a_pack_with_pictures_of_another_size_costs_no_listing_day(self):
+        from PIL import Image
+        import shop_pictures
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / 'pack'
+            pack.mkdir()
+            for n, name in enumerate(('cover.png', 'preview_1.png', 'preview_2.png', 'preview_3.png')):
+                Image.new('RGB', (1600, 1200), (40 + 50 * n, 90, 120)).save(pack / name)
+            made = shop_pictures.picture_set(pack, 'Undated Week Planner', Path(tmp) / 'out', self.db, tmp, 1)
+            self.assertEqual({Image.open(p).size for p in made['covers']}, {shop_pictures.COVER})
+            self.assertEqual(len(made['covers']), 4)
+            (pack / 'preview_3.png').unlink()                                  # three pictures are not enough: nothing is invented
+            with self.assertRaises(ValueError):
+                shop_pictures.picture_set(pack, 'Undated Week Planner', Path(tmp) / 'two', self.db, tmp, 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
