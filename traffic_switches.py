@@ -84,7 +84,7 @@ def delivered(sent, db_path=None):
 
 
 # ---- B11-H-1: /traffic — one honest card, 4 switches ✅/❌, the exact one step for each ❌ ----------------------
-CHANNEL_STEP = ('Telegram lo public channel create cheyandi → bot ni Admin ga add cheyandi → '
+CHANNEL_STEP = ('Telegram lo public channel create cheyandi → bot ni Admin cheyandi → '
                 '/channel @mee_channel pampandi (docs/CHANNEL-TENGLISH.md)')
 PINTEREST_STEP = ('GitHub → chilli-gavva → Settings → Secrets and variables → Actions: Secret PINTEREST_ACCESS_TOKEN + '
                   'Variable PINTEREST_BOARD_ID (docs/PINTEREST-SETUP-TENGLISH.md)')

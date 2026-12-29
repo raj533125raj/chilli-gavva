@@ -19,9 +19,9 @@ import sale_sources
 import selltest
 import selltest_site
 
-NO_DATA = ('Numbers inka teliyaledu: Gumroad sales/views ledu, owner numbers kuda ledu. '
+NO_DATA = ('Numbers inka teliyaledu: Gumroad sales/views ledu. '
            'Next: /selltest numbers pampandi.')
-VIEWS_UNKNOWN = ('Sales ledu; Gumroad API lo views count ledu, so traffic cheppalem ledu. '
+VIEWS_UNKNOWN = ('Sales ledu; views count ledu, traffic cheppalemu. '
                  'Next: /selltest numbers lo views pampandi.')
 
 

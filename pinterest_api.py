@@ -59,7 +59,7 @@ class Client:
             conn.execute('BEGIN IMMEDIATE')
             old=conn.execute('SELECT state FROM pinterest_board_setup WHERE scope=?',(scope,)).fetchone()
             if old and old[0] in ('working','uncertain'):
-                raise APIError('Pinterest Board result confirm kaaledu; mee boards check chesi /pinterest guide chudandi')
+                raise APIError('Pinterest Board result confirm kaaledu; /pinterest guide chudandi')
             conn.execute("INSERT OR REPLACE INTO pinterest_board_setup VALUES(?,'working')",(scope,))
         try:
             result=self._request('POST','boards',{'name':name,'privacy':'PUBLIC','description':'Digital templates and printable packs for personal use.'})

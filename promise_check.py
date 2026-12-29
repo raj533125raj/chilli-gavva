@@ -94,20 +94,20 @@ def check(db_path=None, products_dir=None, now=None):
         for aid,folder in rows(conn,"SELECT approval_id,folder FROM product_builds WHERE status='built'"):
             if not folder or Path(folder).name != folder or not selltest_doctor.kit_ok(products/'upload'/folder): missing.append(aid)
         if missing:
-            problems.append(('kit',f'Promise kit: {len(missing)} built Packs ki complete Upload kit ledu. Fix: /upload {missing[0]}; /doctor selltest'))
+            problems.append(('kit',f'Promise kit: {len(missing)} Packs ki Upload kit ledu. Fix: /upload {missing[0]}; /doctor selltest'))
         waiting=[]
         for aid,stamp in rows(conn,"SELECT id,ts FROM approvals WHERE status='pending' AND kind='public_draft'"):
             try: old=(now-utc(stamp)).total_seconds()>86400 if stamp else True
             except ValueError: old=True
             if old: waiting.append(aid)
         if waiting:
-            problems.append(('decision',f'Promise decision: {len(waiting)} Drafts 24h daatina waiting lo unnayi; owner/checker decision ledu. Fix: /autoapprove status; /view {waiting[0]}'))
+            problems.append(('decision',f'Promise decision: {len(waiting)} Drafts 24h nunchi waiting. Fix: /autoapprove status; /view {waiting[0]}'))
         columns = {row[1] for row in conn.execute('PRAGMA table_info(button_receipts)')}
         unanswered=(rows(conn,'SELECT update_id,received_ts FROM button_receipts WHERE answered_ts IS NULL AND failed_ts IS NOT NULL')
                     if 'failed_ts' in columns else [])
         if unanswered:
             stamp = utc(unanswered[-1][1]).astimezone(dt.timezone(dt.timedelta(hours=5,minutes=30))).strftime('%d %b %H:%M IST')
-            problems.append(('button',f'Promise button: {len(unanswered)} real press replies pampadam fail ayyindi; press {stamp}. /buttontest tho malli check cheyochu.'))
+            problems.append(('button',f'Promise button: {len(unanswered)} button replies raaledu ({stamp}). Check: /buttontest'))
         run=selltest.active(db_path)
         if selltest.running(run,now):
             today=post_planner.owner_today(now).isoformat()
@@ -117,7 +117,7 @@ def check(db_path=None, products_dir=None, now=None):
             unknown=[r['id'] for r in stats if r['day']==today and r.get('views_unknown')]
             if missing or unknown:
                 ids = missing or unknown
-                problems.append(('stats',f'Promise stats: ee Sell test day lo {len(ids)} Packs Gumroad numbers inka ready kaaledu (API down/unknown). Robot API sync malli try chestondi; /selltest list lo saved counts chudochu.'))
+                problems.append(('stats',f'Promise stats: {len(ids)} Packs numbers raaledu (API down/unknown); robot malli try chestundi. Patavi: /selltest list'))
     finally:
         conn.close()
     return problems

@@ -262,7 +262,7 @@ def _week_line(db_path=None):
     if act:
         return f"Vaaram decision: #{act[0]['aid']} {step(act[0])[0]} (/keep)"
     known = [r['opened'] for r in found if r['opened'] is not None]
-    return (f"Vaaram decision: inka too early; product ki {NEED} visits kavali, ippudu max {max(known)}" if known
+    return (f"Vaaram decision: too early; {NEED} visits kavali, max {max(known)}" if known
             else 'Vaaram decision: inka too early; visitor numbers levu') + ' (/keep)'
 
 

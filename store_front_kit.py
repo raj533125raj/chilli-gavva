@@ -59,10 +59,10 @@ def copy(db_path=None, products_dir=None, now=None):
     lines += ['', 'Gumroad settings lo ekkada em pettali:',
               '1. Name ideas lo okati meere enchukondi; availability meere check cheyandi.',
               '2. Settings > Username lo handle pettandi; Profile settings lo Name, Bio, profile.png pettandi.',
-              '3. Profile page kosam About copy, store-cover.png artwork, paina product order vaadandi. Current Profile customization help kinda undi; cover upload option lekapothe page artwork ga vaadandi.',
-              '4. Products lo prathi /upload N kit nunchi files, real Preview images, Description pettandi; order paina unnattu review cheyandi.',
-              '5. Settings lo Refund policy meere enchukondi; ee Refund draft ni actual policy tho match chesi FAQ paste cheyandi.',
-              '6. Update Settings click chesi Profile preview chudandi. Owner review ayyaka meere publish cheyandi.',
+              '3. Profile page: About copy, store-cover.png, paina product order vaadandi. Help kinda undi.',
+              '4. Products: /upload N kit nunchi files, real Preview images, Description pettandi.',
+              '5. Settings: Refund policy meere enchukondi; Refund draft, FAQ daaniki match cheyandi.',
+              '6. Update Settings → Profile preview chudandi; Owner review ayyaka meere publish cheyandi.',
               'Robot online Settings marchaledu. Next: /selltest list pampandi.',
               '', 'Official setup references (checked 2026-11-24):',*SOURCES]
     return '\n'.join(lines)

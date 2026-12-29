@@ -346,8 +346,8 @@ def run(db_path=None, products_dir=None, now=None, client=None):
 LINES = {
     "live": "Shop kotha home page live ayyindi",
     "back": "Shop paata home page malli vachindi",
-    "scope": "Shop page: Gumroad → Settings → Advanced → Applications lo edit_profile access tho kotha token chesi, GitHub → "
-             "Settings → Secrets → GUMROAD_ACCESS_TOKEN lo pettandi",
+    "scope": "Shop page ki kotha token kavali: Gumroad → Settings → Advanced → Applications (edit_profile tick) → "
+             "GitHub → Settings → Secrets → GUMROAD_ACCESS_TOKEN lo pettandi",
     "owner_page": "Shop page meeru marcharu; robot danni muttaledu",
     "not_clean": "Shop page Gumroad check pass kaaledu; paata page alage undi",
     "failed": "Shop page ippudu pettaleka poyam; repu malli try",

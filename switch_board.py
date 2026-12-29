@@ -244,7 +244,7 @@ def run(db_path=None, now=None, env=None):
             close(door, db_path)
             _put(door, db_path, stopped=day, why='3 rojulu varusaga kudaraledu')
             closed.append(door)
-            _say(f'{name}: 3 rojulu varusaga post avvaledu, nene OFF chesanu. Malli malli try cheyanu.\nNext: /golive door {number(door)}', db_path, now)
+            _say(f'{name}: 3 rojulu post avvaledu; nene OFF chesanu.\nNext: /golive door {number(door)}', db_path, now)
             continue
         lack = missing(door, db_path) if door in SECRETS else ''
         if open_now and lack.startswith('GitHub') and row.get('told') != 'keys':

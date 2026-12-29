@@ -153,7 +153,7 @@ def start_listed(aid, db_path=None, products_dir=None, now=None):
         conn.execute('INSERT INTO sell_test_listing_starts VALUES(?,?)', (aid, day))
     # CNF-1: no Gumroad stats sync here. start_listed runs INSIDE the autolist loop; a sales-API hiccup there
     # (gumroad_sales.watch on 401) switched autolist OFF after the first listing. Stats sync in their own step.
-    return 'Ee Pack sell test Day 1 start chesanu; Gumroad numbers auto sync chestanu. /selltest list lo results chudochu.'
+    return 'Sell test Day 1 start chesanu; Gumroad numbers nene testanu. Results: /selltest list'
 
 
 def swap(old_id, new_id, db_path=None, products_dir=None, now=None):
@@ -422,7 +422,7 @@ def report_block(db_path=None, now=None, products_dir=None):
             conversion = 100 * row['sales'] / row['views'] if row['views'] else 0
             numbers = f"Views {row['views']} | Sales {row['sales']} | Conversion {conversion:.1f}%"
         lines.append(f"#{pack['id']}: day {day_number(run,now,pack)}/14 | {numbers} | Pins posted {pins}")
-    lines.append('Next: /selltest list chudandi; kavali ante /selltest stats N views 120 sales 1 (override) pampandi.')
+    lines.append('Next: /selltest list (override: /selltest stats N views 120 sales 1)')
     return '\n'.join(lines)
 
 
@@ -511,7 +511,7 @@ SELL_TEST_STEPS = (
     '/upload N sample; free listing meere chesi /selltest sample N <link> pampandi.',
     'Day 1-14: /post today; Pin images, captions, links tho meere post cheyandi.',
     'Post chesaka /posted N pampandi; ikkada N ee roju Post number.',
-    'Views/Sales robot Gumroad API nunchi auto sync chestundi; kavali ante /selltest stats N views 120 sales 1 override.',
+    'Views/Sales robot testundi; mee numbers: /selltest stats N views 120 sales 1',
     'Day 7: /selltest swap-title N; /upload N lo Title B ni Store Name lo meere save cheyandi.',
     'Day 14: /selltest list lo Keep, Change, Drop reasons chudandi.',
     'Upload, listed, stats lo N Pack number; Price, Publish, next rotation meere decide cheyandi.',

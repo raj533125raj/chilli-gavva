@@ -46,5 +46,5 @@ def checklist(db_path=None, products_dir=None, now=None):
         else:
             tasks.append('/selltest list lo API sync ayina results chudochu; teliyani counts ni robot malli check chestondi')
         lines.append(f"Pack #{aid}: day {selltest.day_number(run,now,pack)}/14 | " + ' → '.join(tasks or ['Ee roju pani poorthi.']))
-    lines.append('Next: /post today pampandi; ready Posts techukondi; missing upload/link steps paina chudandi.')
+    lines.append('Next: /post today pampandi; missing upload/link steps paina unnayi.')
     return '\n'.join(lines)

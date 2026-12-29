@@ -93,5 +93,5 @@ def card_text(db_path=None):
     done = sum(1 for r in have if r['answer'])
     found = '; '.join(f'#{aid} {theme} ({n})' for aid, theme, n in repairs(db_path)[:3])
     return (f'First ratings: {len(have)}/{GOAL} free copies meeru ichincharu, {done} answers vachayi.\n'
-            'Gumroad → Checkout → Discounts → New discount: okka product, 100, Limit quantity 10. Aa link copy cheyandi.\n'
+            'Gumroad → Checkout → Discounts → New discount: okka product, 100, Limit quantity 10; link copy.\n'
             + RULES + (f'\nMarchalsinavi: {found}' if found else '') + '\nNext: /reviews start <Pack number> <free link>')

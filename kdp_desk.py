@@ -192,7 +192,7 @@ def evening_line(db_path=None, now=None):
     todo = book_calendar(db_path, now)
     if not todo:
         return ""
-    return f"Amazon books: {len(todo)} ready ga unnayi. Modata /books {todo[0]['n']} ({todo[0]['title']}). Account inka ledu ante: /books later"
+    return f"Amazon books: {len(todo)} ready. Modata /books {todo[0]['n']} ({todo[0]['title']}); account ledu ante /books later"
 
 
 def mark_reported(db_path=None, now=None):

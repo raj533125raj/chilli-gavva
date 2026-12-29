@@ -251,7 +251,7 @@ def evening_line(db_path=None, now=None):
     """Y6-A-3: a week after a sale the review question is ready; the owner hears it once (money_watch shows the line)."""
     import gumroad_autolist as auto
     new = [aid for draft, aid in _open_reviews(db_path) if draft > int(auto.get(TOLD, 0, db_path) or 0)]
-    return f"Review adagataniki matalu ready: {len(new)} (/aftersale)" if new else ""
+    return f"Review matalu ready: {len(new)} (/aftersale)" if new else ""
 
 
 def mark_reported(db_path=None):
@@ -277,8 +277,8 @@ def weekly_summary(db_path=None, now=None):
 # Support messages: the Gumroad API v2 the robot uses has no endpoint for buyer messages / emails, so the
 # robot cannot read them (BLOCKED, see SUPPORT_BLOCKED). The owner forwards a buyer question with
 # /support N <buyer words> and gets a reply DRAFT. Nothing is ever emailed or sent to a buyer.
-SUPPORT_BLOCKED = ("Gumroad API lo buyer messages read cheyadaniki endpoint ledu (BLOCKED); "
-                   "buyer question ni /support N <words> tho forward cheyandi.")
+SUPPORT_BLOCKED = ("Buyer messages robot chadavaledu (BLOCKED); "
+                   "/support N <words> pampandi.")
 SUPPORT_REPLIES = {
     "printing": "For printing, please choose the A4 or US Letter file that matches your paper and set the scale to "
                 "100% (Actual size) in the print window.",
