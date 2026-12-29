@@ -25,7 +25,7 @@ class Keys(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.db, self.said, self.asked = str(Path(folder.name) / 'x.db'), [], []
+        self.db, self.asked = str(Path(folder.name) / 'x.db'), []
 
     def check(self, dead=(), day=0, silent=(), env=ALL, clock='2027-10-15'):
         def ask(url, headers, data=None):
@@ -34,7 +34,7 @@ class Keys(unittest.TestCase):
             return (0, {}) if name in silent else BAD.get(name, (401, {})) if name in dead else GOOD.get(name, (200, {}))
         def bell():
             return None if 'clock' in silent else {'github_key_ok': 'clock' not in dead, 'github_key_ends': clock}
-        return keys.check(self.db, NOW + dt.timedelta(days=day), env, ask, bell, self.said.append)
+        return keys.check(self.db, NOW + dt.timedelta(days=day), env, ask, bell)
 
     def tell(self, *names, day=40, year=2027):
         for name in names:
@@ -85,24 +85,29 @@ class Keys(unittest.TestCase):
             with self.subTest(name):
                 self.setUp()
                 self.check()
+                said = []
                 for run in range(6):
                     found = self.check(dead=(name,), day=1 + run // 3)
                     self.assertEqual({state for key, state in found.items() if not key.startswith(name)}, {'ok'})
+                    line = keys.evening_line(self.db, NOW + dt.timedelta(days=1 + run // 3))
+                    if 'pani cheyatledu' in line:
+                        said.append(line)
+                    keys.mark_reported(self.db, NOW + dt.timedelta(days=1 + run // 3))
                 told = 0 if name == 'telegram' else 2 if name == 'gemini' else 1      # both Gemini keys are asked at the same address
-                self.assertEqual(len(self.said), told)
+                self.assertEqual(len(said), told)
                 self.assertFalse(safety_watch.gates(self.db, NOW + dt.timedelta(days=2))[0]['ok'])
                 self.check(day=3)
                 self.assertEqual(keys.rows(self.db)[name]['refused'], 0)
                 self.assertIn('malli pani chestondi', keys.evening_line(self.db, NOW + dt.timedelta(days=3)))
                 keys.mark_reported(self.db, NOW + dt.timedelta(days=3))
-                self.assertEqual(len(self.said), told)
+                self.assertNotIn('pani cheyatledu', keys.evening_line(self.db, NOW + dt.timedelta(days=3)))
 
     def test_one_refusal_or_a_silent_service_is_no_dead_key(self):
         self.check()
         self.check(dead=('gumroad',), day=1)
         self.check(silent=tuple(HOSTS) + ('clock',), day=2)
         self.check(day=3)
-        self.assertEqual(self.said, [])
+        self.assertNotIn('pani cheyatledu', keys.evening_line(self.db, NOW + dt.timedelta(days=3)))
 
     def test_asked_once_a_day_and_only_keys_that_are_there(self):
         self.check()
@@ -133,6 +138,27 @@ class Keys(unittest.TestCase):
             self.assertIsNone(tg_keys.handle('/keys', {'chat_id': 43, 'db_path': self.db}))
             self.assertIsNone(tg_keys.handle('/keyword', {'chat_id': 42, 'db_path': self.db}))
             self.assertIn('Next:', tg_keys.handle('/keys', {'chat_id': 42, 'db_path': self.db, 'now': NOW})['text'])
+
+
+    def test_the_owner_really_reads_it_on_the_evening_card(self):
+        """Through the robot's own message filter: the first version was sent, but the phone only showed "Post updates 1"."""
+        import message_diet
+        evening = dt.datetime(2027, 1, 5, 14, 15, tzinfo=dt.timezone.utc)
+        self.check()
+        self.check(dead=('pinterest',), day=1)
+        self.check(dead=('pinterest',), day=1)
+        phone = []
+        for day in range(3):
+            message_diet.scheduled(lambda text: phone.append(text) or True, self.db, evening + dt.timedelta(days=day))
+        self.assertEqual(sum('Pinterest key pani cheyatledu' in text for text in phone), 1, phone)
+
+    def test_every_dead_key_gives_one_unbroken_line(self):
+        for name in keys.KEYS:
+            keys._write(name, self.db, state='refused', refused=2, told='["dead"]')
+            line = safety_watch.evening_line(self.db, NOW)
+            self.assertEqual((';' in line, '\n' in line), (False, False), line)
+            self.assertEqual(name == 'telegram' or f'/keys {name}' in line, True, line)
+            keys._write(name, self.db, state='absent', told='[]')
 
 
 if __name__ == '__main__':

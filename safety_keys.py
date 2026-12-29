@@ -164,7 +164,7 @@ def probe(key, env, ask=_ask, clock=None):
     return ('ok' if status == 200 else 'refused' if dead else 'unknown'), ''
 
 
-def check(db_path=None, now=None, env=None, ask=_ask, clock=None, send=None, only=None):
+def check(db_path=None, now=None, env=None, ask=_ask, clock=None, only=None):
     """Ask every key that is there (or those named in only), once a day. Returns {id: state}."""
     env = os.environ if env is None else env
     now, found = _utc(now), {}
@@ -185,19 +185,13 @@ def check(db_path=None, now=None, env=None, ask=_ask, clock=None, send=None, onl
         refused = old.get('refused', 0) + 1 if state == 'refused' else 0 if state == 'ok' else old.get('refused', 0)
         told = json.loads(old.get('told') or '[]')
         if state == 'ok' and 'dead' in told:
-            told = [mark for mark in told if mark != 'dead'] + ['back']
+            told = [mark for mark in told if mark not in ('dead', 'dead said')] + ['back']
         _write(key, db_path, state=state, refused=refused, checked=now.date().isoformat(), told=json.dumps(told))
         if ends or kind == 'auto':
             set_end(key, ends or NEVER, 'service' if ends else 'design', db_path)
         if refused >= 2 and 'dead' not in told:
-            # First the note, then the message: an unclear answer never makes a second one.
+            # Said in the evening card (_news). A message of its own would only be counted there ("Robot updates 1"): the words never came.
             _write(key, db_path, told=json.dumps(told + ['dead']))
-            if key != 'telegram':
-                try:
-                    import notify
-                    (send or notify.send)(dead_text(key))
-                except Exception as exc:
-                    print(f'Key message not sent ({type(exc).__name__}).')
     return found
 
 
@@ -234,6 +228,8 @@ def _news(db_path=None, now=None):
     seen, found = live(db_path), []
     for key, row in seen.items():
         told, left = json.loads(row['told'] or '[]'), days_left(row, now)
+        if 'dead' in told and 'dead said' not in told and key != 'telegram':
+            found.append((-1, key, 'dead said', f'{KEYS[key][1]} pani cheyatledu, aagindi: {KEYS[key][2]}. Kotha key: /keys {key}'))
         if 'back' in told:
             found.append((50, key, 'back', f'{KEYS[key][1]} malli pani chestondi.'))
         step = next((limit for limit in reversed(WARN) if left is not None and left <= limit), None)

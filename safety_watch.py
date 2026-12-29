@@ -97,11 +97,21 @@ def _speakers():
 
 
 def evening_line(db_path=None, now=None):
-    return next((line for line in (part.evening_line(db_path, now) for part in _speakers()) if line), '')
+    # The card cuts its lines at every ';' : a line with one would lose its second half.
+    return next((line for line in (part.evening_line(db_path, now) for part in _speakers()) if line), '').replace(';', ',')
 
 
-def mark_reported(db_path=None):
-    # One line an evening: only the one that was shown is ticked off.
-    part = next((part for part in _speakers() if part.evening_line(db_path)), None)
-    if part:
-        part.mark_reported(db_path)
+def _squeezed_out(line, db_path=None, now=None):
+    """True when tonight's card was full and the line only waits behind "+N /more": then nobody has read it."""
+    try:
+        import message_diet
+        return any(line in text or text in line for text in message_diet.overflow_lines(db_path, now))
+    except Exception:
+        return False
+
+
+def mark_reported(db_path=None, now=None):
+    # One line an evening: only the one that was shown is ticked off. A line that did not fit comes again tomorrow.
+    part = next((part for part in _speakers() if part.evening_line(db_path, now)), None)
+    if part and not _squeezed_out(evening_line(db_path, now), db_path, now):
+        part.mark_reported(db_path, now)
