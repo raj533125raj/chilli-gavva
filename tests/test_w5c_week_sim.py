@@ -596,7 +596,7 @@ class TestW5COneWeekSimulation(unittest.TestCase):
     def test_24_doctor_command_returns_health_log(self):
         """Health: /doctor returns diagnostic summary."""
         reply = telegram_inbox.handle_command("doctor", [], db_path=self.db_path)
-        self.assertIn("Doctor Log", reply)
+        self.assertIn("problems emi levu", reply)
 
     def test_25_pipeline_command_reports_stage_counts(self):
         """Health: /pipeline reports stage progress."""
@@ -896,7 +896,7 @@ class TestW5COneWeekSimulation(unittest.TestCase):
     def test_59_doctor_reports_healthy_state(self):
         """Health: Doctor checks return clean report for new database."""
         report = doctor.format_last_cases(db_path=self.db_path)
-        self.assertIn("Doctor Log", report)
+        self.assertIn("problems emi levu", report)
 
     def test_60_export_status_contains_no_secrets(self):
         """Status: export_status writes valid status without exposing secrets or money."""

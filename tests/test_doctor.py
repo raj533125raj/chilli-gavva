@@ -185,9 +185,10 @@ class DoctorTests(unittest.TestCase):
         )
 
         output = doctor.format_last_cases(limit=10, db_path=self.db_path)
-        self.assertIn("Doctor Cases", output)
+        self.assertIn("chivari problems", output)
         self.assertIn("Test Agent", output)
-        self.assertIn("Rate limit", output)
+        self.assertIn("AI konchem sepu aagamani", output)
+        self.assertLessEqual(len(output.splitlines()), 5)
 
     def test_handle_callback_retry_skip_autofix(self):
         conn = doctor.connect(self.db_path)
@@ -205,7 +206,7 @@ class DoctorTests(unittest.TestCase):
         # Retry callback
         with mock.patch("telegram_inbox.send_text"):
             reply = doctor.handle_callback("tok", "chat", f"doc:retry:{case_id}", db_path=self.db_path)
-            self.assertIn("re-queued for immediate retry", reply)
+            self.assertIn("tarvata run lo malli chestanu", reply)
 
         conn = doctor.connect(self.db_path)
         task = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
@@ -215,7 +216,7 @@ class DoctorTests(unittest.TestCase):
         # Skip callback
         with mock.patch("telegram_inbox.send_text"):
             reply = doctor.handle_callback("tok", "chat", f"doc:skip:{case_id}", db_path=self.db_path)
-            self.assertIn("skipped for 24 hours", reply)
+            self.assertIn("24 gantala tarvata malli chestanu", reply)
 
         conn = doctor.connect(self.db_path)
         task = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
@@ -226,7 +227,7 @@ class DoctorTests(unittest.TestCase):
         with mock.patch("autofix.dispatch_fix", return_value=True), \
              mock.patch("telegram_inbox.send_text"):
             reply = doctor.handle_callback("tok", "chat", f"doc:autofix:{case_id}", db_path=self.db_path)
-            self.assertIn("Auto-fix workflow dispatched", reply)
+            self.assertIn("robot code sari cheyyadam modalu pettindi", reply)
 
 
 if __name__ == "__main__":

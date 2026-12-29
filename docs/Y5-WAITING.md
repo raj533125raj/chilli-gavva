@@ -13,8 +13,8 @@ Read in the code on 30 December 2026.
 | Every AI in the router | then the next AI | rests 2 min after silence; after "too many" as long as the AI says; when used up until its midnight | | one call each | yes |
 | `engine.py`, old Groq path | 2 | as Groq says, at most 20 s | too many requests | 60 s | yes |
 | Database busy (`db_maintenance.py`) | 5 | 0.05 s, doubled each time | only "locked" | under a second, plus 5 s of SQLite's own patience a try | yes |
-| Saving to GitHub (`push_state.sh`) | 2 | none | only when `main` moved and nobody saved a newer state | seconds | yes; after that the presses are kept (patch for Y3) |
-| Tools of the run (`ci_install.py`) | 3 | 1, 2 s | any error | its step ends at 8 min | yes |
+| Saving to GitHub (`scripts/push_state.sh`) | 2 | none | only when `main` moved and nobody saved a newer state | seconds | yes; after that the presses are kept (patch for Y3) |
+| Tools of the run (`tools/ci_install.py`) | 3 | 1, 2 s | any error | its step ends at 8 min | yes |
 | Auto-repair, AI | 2 a model | 20 s and longer | busy | 180 s a try | yes |
 | Auto-repair, whole | 3 | 30 min | busy | about 1 h | yes |
 | Alarm clock after a refused start | without end | 10 min when the key is refused, else 3 h | GitHub says no | - | yes, measured in Y5-F-4 |
