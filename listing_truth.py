@@ -370,6 +370,8 @@ def title_shape(title):
             reasons.append(f"title says the buyer twice: {front.group(1)}")
         elif front.group(2).lower() in FRONT_ADJECTIVES:
             reasons.append(f"title starts with the buyer word: {front.group(1)} {front.group(2)}")
+    if re.match(r"(?i)(?:and|or|of|with|by|to(?![\s-]*do\b)|the and)\b", title):      # live on 30 Dec: "and Small Online Shop Owners Pack ..."
+        reasons.append("title starts in the middle of a sentence")
     if title and not PRODUCT_NOUNS.search(title) and not SHEET_THINGS.search(title):
         reasons.append("title does not say what the product is (tracker, planner, budget ...)")
     return list(dict.fromkeys(reasons + _human_shape(title)))

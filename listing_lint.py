@@ -315,6 +315,9 @@ GARBLE_PATTERNS = (
     ("'an' before a consonant", re.compile(r"\ban\s+(?!(?:hour|honest|honou?r|heir|html|xlsx|xml|svg|rsvp|sms|mp3|nda)\w*)[bcdfghjklmnpqrstvwxyz][a-z]{2,}")),
     ("space before comma", re.compile(r"\s,(?=\s|\w)")),
     ("leading comma", re.compile(r"(?:^|[.:]\s+),", re.M)),
+    # Y6 (live pages, 30 Dec): "An and small online shop owners pack", "expense and receipt t spreadsheet".
+    ("article before a joining word", re.compile(r"\b(?:[Aa]n|a|[Tt]he)\s+(?:and|or|of|with)\s+[a-z]|(?:^|[.!?]\s+)A\s+(?:and|or|of)\s+[a-z]", re.M)),
+    ("lost word end", re.compile(r"(?<=[a-z]{3} )[b-hj-z]\s+(?:spreadsheet|tracker|planner|template|workbook|checklist|log|kit|pack|set)s?\b")),
 )
 _REPEAT_OK = {"that", "had", "very", "bye", "no", "ha", "is"}
 # "log in and", "and so on.", "fill in or": a preposition that belongs to the verb before it is not a gap.
