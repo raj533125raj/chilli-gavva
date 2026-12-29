@@ -18,7 +18,7 @@ class ShopDay(unittest.TestCase):
         cls.start = desk.settled(temp.name)
 
     def play(self, *names):
-        titles = [title for title, _f, _e in desk.CASES]
+        titles = [title for title, _f, _e in desk.CASES + desk.MORE]
         for name in names:
             with self.subTest(name):
                 self.assertEqual(desk.rehearse(titles.index(name) + 1, self.start), [])
@@ -27,7 +27,7 @@ class ShopDay(unittest.TestCase):
         self.play('a product deleted by hand', 'switched off, and the owner wants it back', 'a new address by hand', 'the launch code deleted by hand')
 
     def test_a_persons_change_stays_and_the_old_one_comes_back_only_on_his_word(self):
-        self.play('a true new name by hand stays', 'a price by hand, and the owner wants the old one')
+        self.play('a true new name by hand stays', 'a price by hand, and the owner wants the old one', 'a code by hand that never ends, and the owner ends it')
 
     def test_what_the_files_do_not_hold_goes_and_the_owner_hears_it(self):
         self.play('a page that says something the file does not hold')
@@ -40,6 +40,21 @@ class ShopDay(unittest.TestCase):
 
     def test_too_much_missing_at_once_is_not_believed(self):
         self.play('six products missing at once: nothing is believed')
+
+    def test_two_changes_on_one_day(self):
+        self.assertEqual((len(desk.CASES), len(desk.MORE), len({t for t, _f, _e in desk.CASES + desk.MORE})), (62, 60, 122))
+        self.play('the price and the words, one product', 'the name and no search words, one product')
+
+    def test_the_same_repair_comes_again_after_a_week_and_never_sooner(self):
+        w = self.world()
+        tagged = []
+        for _ in range(16):                                            # somebody empties the search words every evening
+            desk.item(w, 3)['tags'] = []
+            w.run()
+            tagged.append(bool(desk.item(w, 3)['tags']))
+        days = [n for n, yes in enumerate(tagged) if yes]
+        self.assertGreaterEqual(len(days), 2)
+        self.assertTrue(all(b - a >= 7 for a, b in zip(days, days[1:])), days)
 
     def world(self):
         import copy
@@ -82,6 +97,20 @@ class ShopDay(unittest.TestCase):
         reads = w.shop.reads
         shop_day.run(w.db, now, w.shop, w.products)
         self.assertEqual(w.shop.reads, reads)                       # once a day
+
+    def test_in_a_very_slow_shop_every_product_gets_its_turn(self):
+        import itertools
+        from types import SimpleNamespace
+        from unittest import mock
+        w = self.world()
+        auto.put(shop_day.KEY, {}, w.db)
+        looked = []
+        for n in range(1, 4):                                       # time for three of the eight products a day
+            clock = itertools.count()
+            with mock.patch.object(shop_day, 'time', SimpleNamespace(monotonic=lambda: next(clock))):
+                self.assertIsNone(shop_day.run(w.db, w.shop.now + dt.timedelta(days=n), w.shop, w.products, seconds=3))
+            looked.append(set(auto.get(shop_day.KEY, {}, w.db)['seen']))
+        self.assertEqual(([len(day) for day in looked], len(set.union(*looked))), ([3, 3, 3], 8))
 
     def test_only_the_owner(self):
         import tg_shopday

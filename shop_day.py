@@ -334,7 +334,8 @@ def run(db_path=None, now=None, client=None, products_dir=None, seconds=SECONDS)
     if state.get('day') == day and state.get('complete'):
         return state.get('open')
     if state.get('day') != day:
-        state = {'day': day, 'seen': [], 'open': {}, 'total': 0, 'complete': False}
+        last = {**(state.get('last') or {}), **dict.fromkeys(state.get('seen') or [], state.get('day') or '')}      # Y6: a slow shop: the product not looked at for the longest time comes first
+        state = {'day': day, 'last': last, 'seen': [], 'open': {}, 'total': 0, 'complete': False}
     until = time.monotonic() + seconds
     try:
         products = client.list_products()
@@ -351,7 +352,8 @@ def run(db_path=None, now=None, client=None, products_dir=None, seconds=SECONDS)
         return None
     records, today, kept = auto.records(db_path), _today(products, day, db_path), book(db_path)
     by_pid = {str(r['product_id']): (aid, r) for aid, r in records.items() if r['product_id']}
-    live = [p for p in products if _on(p)]
+    live = sorted((p for p in products if _on(p)), key=lambda p: (state.get('last') or {}).get(str(p['id']), ''))
+    state['last'] = {pid: when for pid, when in (state.get('last') or {}).items() if pid in shown}
     for item in live:
         pid = str(item['id'])
         if pid in state['seen']:
@@ -482,6 +484,8 @@ def _wishes(client, db_path, products_dir, now):
             product = client.get_product(wish['pid'])
             if wish['what'] == 'files':
                 done = _files_back(client, product, wish['aid'], db_path, products_dir, now)
+            elif wish['what'] == 'codes':
+                done = _codes_away(client, wish['pid'], wish['names'], db_path, now)
             else:
                 field = {'words': 'description'}.get(wish['what'], wish['what'])
                 same = (lambda p, f=field, v=old: _tags(p.get(f)) == _tags(v)) if field == 'tags' else (lambda p, f=field, v=old: p.get(f) == v)
@@ -499,6 +503,42 @@ def _wishes(client, db_path, products_dir, now):
             break
     auto.put(WISHES, left, db_path)
     return changed
+
+
+def endless(db_path=None):
+    """{number: [code names]} of the codes that never end, as the last look saw them."""
+    with _connect(db_path) as conn:
+        rows = conn.execute('SELECT product_id,seen FROM shop_book').fetchall()
+    by_pid = {str(r['product_id']): aid for aid, r in auto.records(db_path).items() if r['state'] == 'listed'}
+    found = {by_pid[pid]: [name for name, end in json.loads(seen).get('codes') or [] if not end] for pid, seen in rows if pid in by_pid}
+    return {aid: names for aid, names in sorted(found.items()) if names}
+
+
+def end_codes(aid, db_path=None, now=None):
+    """The owner said it twice (look, then end): these names go with the next run. Returns the names."""
+    names, rows = endless(db_path).get(aid, []), auto.get(WISHES, [], db_path) or []
+    pid = str((auto.records(db_path).get(aid) or {}).get('product_id'))
+    if names and not any(r['pid'] == pid and r['what'] == 'codes' for r in rows):
+        auto.put(WISHES, rows + [{'aid': aid, 'pid': pid, 'what': 'codes', 'names': names, 'day': auto.local_day(now), 'tries': 0}], db_path)
+    return names
+
+
+def _codes_away(client, pid, names, db_path, now):
+    """Only a code the owner was shown, and only while it still has no last day."""
+    def there():
+        return [c for c in client.list_offer_codes(pid) if isinstance(c, dict) and str(c.get('name') or c.get('code') or '').upper() in names and not _end(c)]
+    codes, day = there(), auto.local_day(now)
+    if not codes:
+        return 'same'
+    with repairs.connect(db_path) as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        used = repairs.used_products(conn, day)
+        if pid not in used and len(used) >= 3:
+            return 'full'
+        conn.execute("INSERT OR IGNORE INTO listing_repairs(key,product_id,day,state,expected,reported) VALUES(?,?,?,'done','{}',1)", (f'codeend:{pid}:{day}', pid, day))
+    for code in codes:
+        client.delete_offer_code(pid, code['id'])
+    return 'unclear' if there() else 'done'
 
 
 def _files_back(client, product, aid, db_path, products_dir, now):
@@ -608,5 +648,8 @@ def card(db_path=None, now=None):
         lines.append('Mee chetha marinavi: ' + _names(recent[-5:]) + '. Alage unchutanu.')
         lines.append(f"Next: /shopday back {recent[-1]['aid']} (robot paatadi malli pettali ante)")
     else:
-        lines.append('Next: /listed')
+        never = endless(db_path)
+        if never:
+            lines.append('End date leni code: ' + ', '.join(f'#{aid}' for aid in list(never)[:5]) + '.')
+        lines.append(f'Next: /shopday code {next(iter(never))}' if never else 'Next: /listed')
     return '\n'.join(lines)

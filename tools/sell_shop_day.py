@@ -742,6 +742,16 @@ def code_forever(w):
     w.heard('#2 offer code')
 
 
+@case('a code by hand that never ends, and the owner ends it')
+def code_ended(w):
+    w.shop.codes['p2'] = [{'id': 'h', 'name': 'FRIENDS', 'expires_at': None}, {'id': 'k', 'name': 'SHORT', 'expires_at': '2027-06-01T00:00:00+00:00'}]
+    w.run(7)
+    w.ok('not asked first', 'FRIENDS' in answer(w, '/shopday code 2') and '/shopday code 2' in answer(w, '/shopday') and len(w.shop.codes['p2']) == 2)
+    answer(w, '/shopday code 2 end')
+    yield
+    w.ok(f"codes left {w.shop.codes['p2']}", [c['name'] for c in w.shop.codes['p2']] == ['SHORT'])
+
+
 @case('a new address by hand')
 def new_link(w):
     item(w, 1).update(short_url='https://shop.gumroad.com/l/budget', custom_permalink='budget')
@@ -796,6 +806,87 @@ def quiet(w):
     w.ok(f'written without need: {w.shop.writes[w.start:]}', not w.shop.writes[w.start:])
 
 
+# -- sixty more: two things changed by hand on one day (Y6, endless list) ---------------------------------------------------------------------
+def _name(w, aid):
+    rename(w, aid, PACKS[aid].replace('Sheet', 'Excel Workbook'))
+    return lambda: item(w, aid)['name'].endswith('Excel Workbook')
+
+
+def _price(w, aid):
+    item(w, aid)['price'] = PRICE * 2
+    return lambda: item(w, aid)['price'] == PRICE * 2
+
+
+def _words(w, aid):
+    item(w, aid)['description'] += '<p>Thank you for looking.</p>'
+    return lambda: 'Thank you for looking' in item(w, aid)['description']
+
+
+def _tags(w, aid):
+    item(w, aid)['tags'] = []
+    return lambda: 1 <= len(item(w, aid)['tags']) <= 10
+
+
+def _pictures(w, aid):
+    item(w, aid)['covers'] = []
+    return lambda: len(item(w, aid)['covers']) >= 4
+
+
+def _file(w, aid):
+    item(w, aid)['files'] = [dict(id='h', name='mine.zip', size=12345, filetype='zip')]
+    return lambda: item(w, aid)['files'][0]['name'] == 'mine.zip'
+
+
+def _own_code(w, aid):
+    w.shop.codes[f'p{aid}'] = [{'id': 'h', 'name': 'FRIENDS', 'expires_at': None}]
+    return lambda: len(w.shop.codes[f'p{aid}']) == 1
+
+
+def _category(w, aid):
+    item(w, aid).update(category=None, taxonomy_id=None)
+    return lambda: item(w, aid).get('taxonomy_id') == 11
+
+
+def _off(w, aid):
+    item(w, aid)['published'] = False
+    return lambda: item(w, aid)['published'] is False
+
+
+def _gone(w, aid):
+    del w.shop.items[f'p{aid}']
+    return lambda: f'p{aid}' not in w.shop.items
+
+
+# what the owner did: (his hand, the word he must read once or '' when the robot repairs it silently)
+HANDS = {'the name': (_name, 'peru'), 'the price': (_price, 'price'), 'the words': (_words, 'page matalu'), 'no search words': (_tags, ''), 'no pictures': (_pictures, ''),
+         'another file': (_file, 'file'), 'a code without an end': (_own_code, 'offer code'), 'no category': (_category, ''), 'switched off': (_off, 'shop lo OFF'), 'deleted': (_gone, 'shop lo ledu')}
+
+
+def both(one, two, first, second):
+    def play(w):
+        stays = [HANDS[one][0](w, first), HANDS[two][0](w, second)]
+        if 'code' in one + two:
+            w.run(2)                                                   # codes of a product without a code of our own are read once a week
+        yield
+        for hand, aid, right, other in ((one, first, stays[0], two), (two, second, stays[1], one)):
+            word = HANDS[hand][1]
+            if hand == 'the words' and other == 'another file' and first == second:      # the page still speaks of the file that is gone: corrected and told
+                right, word = (lambda: 'mine.zip' in item(w, aid)['description'] or 'product.zip' not in item(w, aid)['description']), 'files tho kalavani'
+            w.ok(f'{hand} of #{aid} is not as it must be', right())
+            days = [d for d, line in w.told if word and re.search(rf'#{aid}\b[^#]*{word}', line)]
+            w.ok(f'{hand} of #{aid} told {len(days)} times: {w.told}', len(days) == bool(word))
+    return play
+
+
+MORE = []
+_same = [name for name in HANDS if name not in ('switched off', 'deleted')]
+for _n, (_a, _b) in enumerate((a, b) for i, a in enumerate(_same) for b in _same[i + 1:]):
+    MORE.append((f'{_a} and {_b}, one product', both(_a, _b, _n % 5 + 1, _n % 5 + 1), {}))
+_pairs = [(a, b) for a in ('switched off', 'deleted') for b in _same] + [(a, a) for a in HANDS] + [(_same[k], _same[(k + 3) % 8]) for k in range(6)]
+for _n, (_a, _b) in enumerate(_pairs):
+    MORE.append((f'{_a}, and on another product {_b}', both(_a, _b, _n % 5 + 1, (_n + 2) % 5 + 1), {}))
+
+
 def settled(folder):
     """A shop that is in order after the robot's own first days; every case starts from a copy of it."""
     w = World(folder)
@@ -808,7 +899,7 @@ def rehearse(number, start=None):
     """The faults of one case; [] = right."""
     import guardrails
     import gumroad_autolist as auto
-    title, function, expect = CASES[number - 1]
+    title, function, expect = (CASES + MORE)[number - 1]
     with tempfile.TemporaryDirectory(prefix='shopday-') as temp:
         first = Path(temp) / 'first'
         if start is None:
@@ -847,20 +938,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--cases')
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--sixty', action='store_true', help='the sixty further cases: two things changed by hand on one day')
     parser.add_argument('--table')
     args = parser.parse_args(argv)
-    numbers = [int(n) for n in args.cases.split(',')] if args.cases else list(range(1, len(CASES) + 1))
+    numbers = [int(n) for n in args.cases.split(',')] if args.cases else [n + len(CASES) for n in range(1, len(MORE) + 1)] if args.sixty else list(range(1, len(CASES) + 1))
     found = {}
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         for part in pool.map(_share, [numbers[n::args.jobs] for n in range(args.jobs) if numbers[n::args.jobs]]):
             found.update(part)
     good = sum(not faults for faults in found.values())
     for n in sorted(found):
-        print(f"{n:2} {'ok ' if not found[n] else 'BAD'} {CASES[n - 1][0]}" + ''.join('\n      - ' + fault for fault in found[n][:6]))
+        print(f"{n:2} {'ok ' if not found[n] else 'BAD'} {(CASES + MORE)[n - 1][0]}" + ''.join('\n      - ' + fault for fault in found[n][:6]))
     print(f'SHOP DAY: {good} of {len(found)} differences right')
     if args.table:
         lines = ['# Shop and robot book: sixty differences', '', f'Played by `python3 tools/sell_shop_day.py` on a stand-in shop: {good} of {len(found)} right.', '',
-                 '| # | Difference | Result |', '|---|---|---|'] + [f"| {n} | {CASES[n - 1][0]} | {'right' if not found[n] else 'WRONG'} |" for n in sorted(found)]
+                 '| # | Difference | Result |', '|---|---|---|'] + [f"| {n} | {(CASES + MORE)[n - 1][0]} | {'right' if not found[n] else 'WRONG'} |" for n in sorted(found)]
         Path(args.table).write_text('\n'.join(lines) + '\n')
     return 0 if good == len(found) else 1
 

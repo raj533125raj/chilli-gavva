@@ -1,5 +1,6 @@
 """Durable, at-most-three-product maintenance through the guarded Gumroad client."""
 import contextvars
+import datetime as dt
 import hashlib
 import html
 import json
@@ -745,6 +746,9 @@ def _guarded_write(client, product, fields, images, thumb, db_path=None, now=Non
         used = used_products(conn, auto.local_day(now))
         if str(product['id']) not in used and len(used) >= 3:
             return None
+        # Y6: a repair that was confirmed and is needed again a week later (the owner emptied the search words by hand) is done again; never more often: no loop.
+        week_ago = (dt.date.fromisoformat(auto.local_day(now)) - dt.timedelta(days=7)).isoformat()
+        conn.execute("UPDATE listing_repairs SET key=key||':'||day WHERE key=? AND state='done' AND day<=?", (key, week_ago))
         if conn.execute('SELECT 1 FROM listing_repairs WHERE key=?', (key,)).fetchone():
             return False
         conn.execute('INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
@@ -1073,7 +1077,7 @@ def owner_seen(n, db_path=None, now=None):
     with connect(db_path) as conn:   # the key is freed, so the next guarded run may read and repair it once more
         conn.execute("UPDATE listing_repairs SET state='owner_ok', key=? WHERE key=?",
                      (item['key'] + ':owner_ok', item['key']))
-    return f'{item["name"]}: sari, close chesanu. Robot next run lo malli read chesi check chestundi.\nNext: /fixes'
+    return f'{item["name"]}: close chesanu; next run lo malli chustanu.\nNext: /fixes'
 
 
 def skip_reason(db_path=None, now=None):

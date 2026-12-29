@@ -1,4 +1,5 @@
-"""Y6-B: /shopday - what the daily look at the shop found; 'back N' puts the robot's earlier version of one product back (guarded queue)."""
+"""Y6-B: /shopday - what the daily look at the shop found; 'back N' puts the robot's earlier version of one product back,
+'code N' shows the codes of a product that never end, 'code N end' ends them (all through the guarded queue)."""
 import os
 import re
 
@@ -6,7 +7,7 @@ import shop_day
 from tg_menu import owner_reply
 
 COMMANDS = []      # the menu line waits in docs/Y6-HANDOFF-today_menu.patch (today_menu.py belongs to another chat); the evening line names /shopday
-TEXT = re.compile(r'/?shopday(?:@\w+)?(?:\s+(back|nijam)(?:\s+#?(\d+))?)?', re.I)
+TEXT = re.compile(r'/?shopday(?:@\w+)?(?:\s+(back|nijam|code)(?:\s+#?(\d+)(\s+end)?)?)?', re.I)
 
 
 @owner_reply
@@ -24,9 +25,18 @@ def handle(text, ctx):
     if word == 'nijam':
         shop_day.believe(db, now)
         return {'text': 'Sari. Aa products shop lo levu ani nenu kuda raasukuntanu; links teesestanu.\nNext: /shopday'}
+    if word in ('back', 'code') and not found[2]:
+        return {'text': 'Ye product? Number kuda ivvandi.\nNext: /shopday'}
+    if word == 'code':
+        aid = int(found[2])
+        names = (shop_day.end_codes(aid, db, now) if found[3] else shop_day.endless(db).get(aid, []))
+        if not names:
+            return {'text': f'#{aid} lo end date leni code ledu.\nNext: /shopday'}
+        shown = ', '.join(re.sub(r'[^A-Za-z0-9_-]', '', name)[:30] for name in names[:5])
+        if found[3]:
+            return {'text': f'Sari, #{aid} code aaputanu: {shown}. Next robot run lo avutundi.\nNext: /shopday'}
+        return {'text': f'#{aid} lo end date leni code: {shown}.\nAapithe evaru vaadaleru; ade code malli raadu. Unchalante emi cheyyakandi.\nNext: /shopday code {aid} end'}
     if word == 'back':
-        if not found[2]:
-            return {'text': 'Ye product? Number kuda ivvandi.\nNext: /shopday'}
         aid = int(found[2])
         done = shop_day.back(aid, db, now)
         if not done:

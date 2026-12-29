@@ -77,3 +77,13 @@ First round on 30 December 2026: 52 of 61 right. Repaired since then:
 
 Not checked: the real shop. How it shows a deleted product, a product without a file or a changed address is taken from its public code and
 from the robot's own client.
+
+## Sixty more: two things changed by hand on one day
+
+`python3 tools/sell_shop_day.py --sixty`. First round: 42 of 60 right, now 60 of 60. Two robot faults, both repaired:
+
+- A true sentence that a person added to a page with a short text was taken away again, because the robot thought "details are missing" although all its own lines stood there.
+- A repair that had worked once was never done a second time. When somebody emptied the search words again, they stayed empty for ever. Now the same repair may come
+  back after seven days, never sooner, so nothing can go round in a loop.
+
+The other reds were mistakes of the rehearsal (names that the files do not back, codes that are read only once a week).

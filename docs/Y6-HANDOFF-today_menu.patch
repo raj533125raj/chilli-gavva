@@ -2,7 +2,7 @@ diff --git a/tg_shopday.py b/tg_shopday.py
 index 18b59d84..a6bd3814 100644
 --- a/tg_shopday.py
 +++ b/tg_shopday.py
-@@ -5,7 +5,11 @@ import re
+@@ -6,7 +6,11 @@ import re
  import shop_day
  from tg_menu import owner_reply
  
@@ -12,7 +12,7 @@ index 18b59d84..a6bd3814 100644
 +     'help_en': 'What changed in the shop by hand, and what the robot still repairs',
 +     'help_te': 'Shop lo em marindi, robot emi sari chestundi.'},
 +]
- TEXT = re.compile(r'/?shopday(?:@\w+)?(?:\s+(back|nijam)(?:\s+#?(\d+))?)?', re.I)
+ TEXT = re.compile(r'/?shopday(?:@\w+)?(?:\s+(back|nijam|code)(?:\s+#?(\d+)(\s+end)?)?)?', re.I)
  
  
 diff --git a/today_menu.py b/today_menu.py
