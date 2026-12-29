@@ -9,6 +9,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import time
 
 import checker
@@ -272,8 +273,8 @@ def pack_text(aid, db_path=None):
     return f"Pack #{aid} — files ready to upload:\n" + "\n".join(names)
 
 
-DAMAGED_TEXT = ("Pack #{aid} lo file paadayyindi ({name}). Ee pack ippudu upload cheyakandi; robot files malli "
-                "build chestundi, ready ayyaka 'Product ready' message vastundi.")
+DAMAGED_TEXT = ("Pack #{aid} lo file paadayyindi ({name}); upload cheyakandi. "
+                "Robot malli build chesi cheptundi.")
 
 
 def damaged_file(path):
@@ -416,6 +417,20 @@ def buildable(title, payload):
     return bool(fmt and format_registry.can_build({"kind": fmt}))
 
 
+def unsellable_name(payload):
+    """Y6: the listing step refuses a money or medical word in a title. Such packs were built all the same, refused every day for ever and counted as stock.
+    The same rules, asked before the build. '' = fine; cleaning may take a brand or hype word out, but without its medical word a name says nothing."""
+    import keyword_bank
+    import title_safety
+    found = re.match(r"\s*PRODUCT NAME:\s*(.+)", str(payload or ""))
+    if not found:
+        return ""
+    clean, issues = title_safety.sanitize_title(found[1].strip())
+    if any("medical" in issue for issue in issues) or title_safety.title_issues(clean):
+        return "Title lo medical leda brand maata undi; store lo pettalemu"
+    return "Title lo dabbu maata undi (sale, cost lantivi); store lo pettalemu" if keyword_bank.contains_brand_or_money(clean) else ""
+
+
 
 def prepare_upload(folder, out_dir):
     """Rebuild an upload pack atomically so retries and revised listings cannot leave stale files."""
@@ -514,8 +529,9 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                 raise
             results.append(_stuck(aid, "feasibility", f"Stage failed ({type(error).__name__})", db_path))
             continue
-        if not can_make:
-            tenglish_reason = format_registry.get_tenglish_unbuildable_reason(payload)
+        refused = unsellable_name(payload) if can_make else ""
+        if not can_make or refused:
+            tenglish_reason = refused or format_registry.get_tenglish_unbuildable_reason(payload)
             with guardrails.connect(db_path) as conn:
                 conn.execute("UPDATE approvals SET status='rejected', reason=? WHERE id=?",
                              (tenglish_reason, aid))

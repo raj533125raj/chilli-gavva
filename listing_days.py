@@ -60,7 +60,7 @@ def ways(db_path=None):
         sent = {r[0]: (r[1], r[2]) for r in conn.execute('SELECT approval_id,status,reason FROM product_deliveries')}
         tries = {r[0]: (r[1], r[2]) for r in conn.execute('SELECT aid,state,tries FROM gumroad_attempts')}
         held = {}
-        for key, value in conn.execute("SELECT key,value FROM gumroad_settings WHERE key LIKE 'truth_hold_%' OR key LIKE 'retitle_needed_%'"):
+        for key, value in conn.execute("SELECT key,value FROM gumroad_settings WHERE key LIKE 'truth_hold_%' OR key LIKE 'text_hold_%' OR key LIKE 'retitle_needed_%'"):
             aid = key.rsplit('_', 1)[-1]
             row = json.loads(value) if value else None
             if aid.isdigit() and row:

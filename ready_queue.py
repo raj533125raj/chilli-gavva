@@ -49,7 +49,7 @@ def empty_reasons(db_path=None):
         held = {r[0] for r in conn.execute("SELECT approval_id FROM product_builds WHERE status='needs_fix'")} \
             if conn.execute("SELECT 1 FROM sqlite_master WHERE name='product_builds'").fetchone() else set()
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_settings'").fetchone():
-            for key, value in conn.execute("SELECT key, value FROM gumroad_settings WHERE key LIKE 'truth_hold_%'"):
+            for key, value in conn.execute("SELECT key, value FROM gumroad_settings WHERE key LIKE 'truth_hold_%' OR key LIKE 'text_hold_%'"):
                 if value not in ("null", "", "{}"):
                     try:
                         held.add(int(key.rsplit("_", 1)[1]))
@@ -118,7 +118,7 @@ def why_not_listed(db_path=None, now=None):
     last = auto.get("autolist_run", {}, db_path) or {}
     if last.get("day") != day:
         return ("list step madhyalo aagindi; next run malli chestundi" if auto.get("autolist_started", "", db_path) == day
-                else "ee roju list step inka run avvaledu")
+                else "list step inka run avvaledu")
     if last.get("stop") == "api":
         return "Gumroad list chadavaledu; next run malli chestundi"
     if last.get("stop") == "slots":

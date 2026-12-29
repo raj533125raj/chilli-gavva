@@ -100,5 +100,41 @@ class Way(unittest.TestCase):
                 shop_pictures.picture_set(pack, 'Undated Week Planner', Path(tmp) / 'two', self.db, tmp, 1)
 
 
+class LivePages(unittest.TestCase):
+    def test_words_a_buyer_saw_on_30_december_are_caught(self):
+        import listing_lint
+        import listing_truth
+        self.assertIn('title starts in the middle of a sentence', listing_truth.title_shape('and Small Online Shop Owners Pack Spreadsheet for Freelancers'))
+        for title in ('To Do List Planner Spreadsheet', 'To-Do List Tracker Workbook'):
+            self.assertNotIn('title starts in the middle of a sentence', listing_truth.title_shape(title))
+        for text in ('An and small online shop owners pack spreadsheet with 2 tabs.', 'A freelancers yearly expense and receipt t spreadsheet with 5 tabs.'):
+            self.assertTrue(listing_lint.garble_issues(text), text)
+        for text in ('Sort the columns A to J by date.', 'Type an A and a B in column C.', 'Helpers see the To do tab.', 'Plan B planner for trips.'):
+            self.assertEqual(listing_lint.garble_issues(text), [], text)
+
+
+
+class Names(unittest.TestCase):
+    def test_a_name_the_shop_step_refuses_is_known_before_the_build(self):
+        import owner_lines_check
+        for name in ('Seniors Prescription And Clinic Receipt Log Spreadsheet', 'Small Business Owners 2027 Holiday Sale Launch Planner'):
+            why = product_pipeline.unsellable_name(f'PRODUCT NAME: {name}\nBUYER: someone')
+            self.assertTrue(why, name)
+            self.assertEqual(owner_lines_check.problems(why), [])
+        for text in ('PRODUCT NAME: Students Homework Focus Planner\nBUYER: students', 'a draft without a name line, on sale', '', None):
+            self.assertEqual(product_pipeline.unsellable_name(text), '')
+
+    def test_a_refused_listing_text_is_shown_and_is_not_stock(self):
+        way = Way()
+        self.addCleanup(way.doCleanups)
+        way.setUp()
+        aid = way.pack(build='ready', sent='ready')
+        self.assertEqual(listing_days.stock(way.db), 1)
+        auto._text_hold(aid, 'Title safety fail: x', way.db)
+        self.assertEqual((listing_days.stock(way.db), listing_days.ways(way.db)[aid]), (0, ('words', 'Title safety fail: x')))
+        auto._text_hold(aid, '', way.db)
+        self.assertEqual(listing_days.stock(way.db), 1)
+
+
 if __name__ == '__main__':
     unittest.main()
