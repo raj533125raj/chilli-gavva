@@ -52,14 +52,16 @@ jobs:
           if [ -n "$GROQ_API_KEY" ]; then
             echo "groq=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         timeout-minutes: 1
         if: steps.key.outputs.enabled == 'true'
         with:
           ref: main
           fetch-depth: 50
           filter: blob:none
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         timeout-minutes: 1
         if: steps.key.outputs.enabled == 'true'
         with:
@@ -171,7 +173,8 @@ jobs:
       pull-requests: read
       actions: write
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           persist-credentials: false
@@ -187,7 +190,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           persist-credentials: false
@@ -199,7 +203,8 @@ jobs:
           AUTOFIX_PROPOSAL: ${{ needs.fix.outputs.proposal == 'true' && needs.prepare.result == 'success' }}
           AUTOFIX_BUSY: ${{ needs.fix.outputs.proposal != 'true' && needs.fix.outputs.busy == 'true' }}
         run: python3 autofix_retry.py record
-      - uses: actions/upload-artifact@v4
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: robot-autofix-result
           path: ${{ runner.temp }}/autofix-result.json

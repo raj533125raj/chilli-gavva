@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -142,7 +143,9 @@ class OfficeExportTests(unittest.TestCase):
         for path in workflows.glob("*.yml"):
             versions.extend(re.findall(r"uses:\s+actions/cache/(?:restore|save)@([^\s]+)", path.read_text()))
         self.assertTrue(versions)
-        self.assertEqual(set(versions), {"v5"})
+        sys.path.insert(0, str(workflows.parents[1] / "tools"))
+        import safety_pins                       # Y5-H-2: v5 by its exact fingerprint
+        self.assertLessEqual(set(versions), {"v5", safety_pins.PINS["cache", "v5"][0]})
 
     def test_budget_history_keeps_quiet_agents_and_latest_name_or_id_observation(self):
         with sqlite3.connect(self.db) as conn:

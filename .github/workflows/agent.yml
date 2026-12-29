@@ -70,7 +70,8 @@ jobs:
 
       # Start from the NEWEST main, not the commit that queued this run. Runs wait in line
       # (concurrency group), so the run before this one may already have saved a newer database.
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         id: load_code
         if: ${{ !cancelled() }}
         timeout-minutes: 2
@@ -91,7 +92,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-rollback-state.json
           key: robot-rollback-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -101,7 +103,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-green-sha.txt
           key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
@@ -112,7 +115,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -122,7 +126,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-cycle-safety.json
           key: robot-cycle-safety-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -134,7 +139,8 @@ jobs:
         timeout-minutes: 1
         run: printf '%s\n' 'Pillow==11.3.0' > .agent-image-requirements.txt
 
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         id: load_python
         timeout-minutes: 2
         with:
@@ -206,7 +212,8 @@ jobs:
       - name: Restore last full test pass
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
@@ -229,7 +236,8 @@ jobs:
       - name: Restore the test map of the last night
         if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.suite == 'full'
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-night
           key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -292,7 +300,8 @@ jobs:
 
       - name: Save full test baseline
         if: steps.full_pass.outcome == 'success'
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
@@ -652,7 +661,8 @@ jobs:
         if: always() && steps.gate.outputs.run == 'true'
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-cycle-safety.json
           key: robot-cycle-safety-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -711,7 +721,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-rollback-state.json
           key: robot-rollback-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -733,7 +744,8 @@ jobs:
         if: always() && steps.failure_result.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -753,7 +765,8 @@ jobs:
         if: success() && steps.green_revision.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-green-sha.txt
           key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
@@ -775,19 +788,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           fetch-depth: 50
           filter: blob:none
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
       # Presses that this job can not save are kept in the same record as in the main job.
       - name: Restore kept presses
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}-recovery
@@ -823,7 +839,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}-recovery
@@ -836,16 +853,19 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           fetch-depth: 50
           filter: blob:none
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
-      - uses: actions/cache/restore@v5
+      # actions/cache/restore v5.1.0
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -856,7 +876,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 autofix_retry.py receive
-      - uses: actions/cache/save@v5
+      # actions/cache/save v5.1.0
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}

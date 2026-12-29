@@ -26,8 +26,10 @@ jobs:
     outputs:
       ready: ${{ steps.setup.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v6
+      # actions/checkout v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.11"
       - name: Check owner publication setup
@@ -46,8 +48,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v6
+      # actions/checkout v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.11"
       - name: Restore verified products snapshot
@@ -68,11 +72,14 @@ jobs:
       - name: Check robot pages (titles, alt text, links, no prices)
         if: github.actor == 'github-actions[bot]'
         run: python3 site_seo.py check --site site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # actions/configure-pages v5.0.0
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+      # actions/upload-pages-artifact v3.0.1
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: site
-      - uses: actions/deploy-pages@v4
+      # actions/deploy-pages v4.0.5
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
         id: deployment
       - name: Tell search engines (IndexNow, free, no login)
         if: github.actor == 'github-actions[bot]'
