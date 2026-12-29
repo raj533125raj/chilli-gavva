@@ -124,6 +124,21 @@ class Names(unittest.TestCase):
         for text in ('PRODUCT NAME: Students Homework Focus Planner\nBUYER: students', 'a draft without a name line, on sale', '', None):
             self.assertEqual(product_pipeline.unsellable_name(text), '')
 
+    def test_an_approved_draft_with_a_refused_name_is_never_built(self):
+        way = Way()
+        self.addCleanup(way.doCleanups)
+        way.setUp()
+        aid = way.pack()
+        with auto.connect(way.db) as conn:
+            conn.execute('DROP TABLE product_builds')                   # the robot makes the full one itself
+            conn.execute("UPDATE approvals SET payload='PRODUCT NAME: Small Business Owners 2027 Holiday Sale Launch Planner\nBUYER: shop owners\nA printable PDF planner' WHERE id=?", (aid,))
+        with tempfile.TemporaryDirectory() as out:
+            product_pipeline.run_pending(way.db, out_dir=out, day='2027-02-01', llm=lambda *a, **k: None)
+            self.assertEqual([p for p in Path(out).rglob('*') if p.is_file()], [])
+        with auto.connect(way.db) as conn:
+            status, reason = conn.execute('SELECT status,reason FROM approvals WHERE id=?', (aid,)).fetchone()
+        self.assertEqual((status, reason), ('rejected', product_pipeline.unsellable_name('PRODUCT NAME: Holiday Sale Planner')))
+
     def test_a_refused_listing_text_is_shown_and_is_not_stock(self):
         way = Way()
         self.addCleanup(way.doCleanups)
