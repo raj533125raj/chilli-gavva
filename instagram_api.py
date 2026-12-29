@@ -82,7 +82,11 @@ def publish(aid, urls, caption, db_path=None, now=None, client=None, products_di
         container=str(client.parent(children,caption))
         with connect(db_path) as conn:conn.execute("UPDATE instagram_posts SET state='pending',container=? WHERE aid=?",(container,int(aid)))
     else:container=row[1]
-    if client.status(container)!='FINISHED' or not allowed():return False
+    ready=client.status(container)
+    if ready in ('EXPIRED','ERROR'):      # Y6-D: a container lives 24 hours (Instagram help, read 30 Dec 2026); a dead one blocked every later post
+        with connect(db_path) as conn:conn.execute("UPDATE instagram_posts SET state='creating' WHERE aid=? AND state='pending'",(int(aid),))
+        raise ValueError('container '+ready)
+    if ready!='FINISHED' or not allowed():return False
     with connect(db_path) as conn:
         conn.execute('BEGIN IMMEDIATE')
         if conn.execute('SELECT 1 FROM instagram_daily WHERE day=?',(day,)).fetchone():return False
@@ -98,7 +102,9 @@ def publish(aid, urls, caption, db_path=None, now=None, client=None, products_di
 
 def run(db_path=None,products_dir=None,now=None):
     if not enabled(db_path):return []
-    import instagram_drafts,design_review,selltest_site
+    import instagram_drafts,design_review,selltest_site,switch_board
+    if not switch_board.keys('instagram',os.environ,db_path):return []      # said once by the board, not swallowed
+    if switch_board.tried_today('instagram',db_path,now):return []          # one try a day, a good or a bad one
     posted=[]
     with connect(db_path) as conn:
         if conn.execute('SELECT 1 FROM instagram_daily WHERE day=?',(auto.local_day(now),)).fetchone():return []
@@ -111,6 +117,13 @@ def run(db_path=None,products_dir=None,now=None):
         try:
             if publish(aid,[base+f'slide{i}.jpg' for i in range(1,6)],(folder/'caption.txt').read_text(),db_path,now,
                        products_dir=products_dir):posted.append(aid)
-        except (OSError,ValueError,KeyError):pass
+        except (OSError,ValueError,KeyError) as exc:
+            why=str(getattr(exc,'code','') or type(exc).__name__)
+        else:why='' if aid in posted else 'not ready'
+        with connect(db_path) as conn:
+            row=conn.execute('SELECT state,media FROM instagram_posts WHERE aid=?',(aid,)).fetchone()
+            # Nothing is public before media_publish: a half-made container is thrown away and made again another day.
+            if row and row[0]=='creating':conn.execute('DELETE FROM instagram_posts WHERE aid=?',(aid,))
+        if row and row[0]!='pending' or why not in ('','not ready'):switch_board.note('instagram',aid,'ok' if aid in posted else 'fail',str(row[1]) if aid in posted else why,db_path,now)
         break  # one bounded posting attempt per run; unresolved writes are never repeated
     return posted

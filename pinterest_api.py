@@ -118,11 +118,24 @@ class Client:
         return result['id']
 
 
+def is_on(db_path=None):
+    """Y6-D: the token is the owner's first yes; /pinterest off (or three failures one after another) closes the door again."""
+    return auto.get('pinterest_off',False,db_path) is not True
+
+
+def set_on(on,db_path=None):
+    auto.put('pinterest_off',not on,db_path)
+    try:
+        from marketing import team
+        team.set_on('pinterest',bool(on),db_path)      # the Captain's Pinterest cube posts with the same token
+    except (ImportError,ValueError):pass
+
+
 def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
     env=os.environ if env is None else env
     token,board=env.get('PINTEREST_ACCESS_TOKEN','').strip(),env.get('PINTEREST_BOARD_ID','').strip()
     auto.put('optional:pinterest',bool(token and board),db_path)
-    if not token or not board or not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):return []
+    if not token or not board or not is_on(db_path) or not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):return []
     try:
         from marketing import captain,team
         if team.is_on('pinterest',db_path) and team.jobs(captain.today(now),db_path,cube='captain'):
@@ -143,7 +156,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
     with auto.connect(db_path) as conn:
         conn.execute('CREATE TABLE IF NOT EXISTS pinterest_posts (asset_key TEXT PRIMARY KEY, day TEXT, state TEXT, pin_id TEXT)')
         conn.execute('CREATE TABLE IF NOT EXISTS pinterest_daily (day TEXT, asset_key TEXT, PRIMARY KEY(day,asset_key))')
-    posted=[]
+    posted=[];room=__import__('switch_board').room('pinterest',5,db_path,now)   # the first day of a new door: one
     for index,row in enumerate(day_rows,1):
         if not auto.enabled(db_path) or not auto.guardrails.automation_allowed(db_path):break
         if row.get('channel')!='pinterest' or row.get('status')!='todo' or row.get('ready') is not True:continue
@@ -176,7 +189,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
                 post_planner.save_plan(plan,plan_path)
                 continue
             if old and (old[1]!='failed' or old[0]>=day):continue
-            if conn.execute('SELECT COUNT(*) FROM pinterest_daily WHERE day=?',(day,)).fetchone()[0]>=5:break
+            if conn.execute('SELECT COUNT(*) FROM pinterest_daily WHERE day=?',(day,)).fetchone()[0]>=room:break
             conn.execute('INSERT INTO pinterest_daily VALUES(?,?)',(day,key))
             conn.execute("INSERT OR REPLACE INTO pinterest_posts VALUES(?,?,'working',NULL)",(key,day))
         try:
@@ -212,7 +225,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
             break
     try:   # CVG-1: the owner-approved A/B/C design Pins, same guards, same tables, same 5-a-day cap
         import pin_designs
-        posted+=pin_designs.post_ready(db_path,client,now)
+        posted+=pin_designs.post_ready(db_path,client,now,limit=room)
         auto.flush_notices(db_path,send)
     except (ImportError,OSError,ValueError):
         pass

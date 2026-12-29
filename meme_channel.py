@@ -168,7 +168,7 @@ def due(db_path=None, now=None):
         return False, "paused"
     if notification_hours.quiet(now):
         return False, "quiet"
-    if posted_on(notification_hours.local_now(now).date().isoformat(), db_path) >= per_day(db_path):
+    if posted_on(notification_hours.local_now(now).date().isoformat(), db_path) >= __import__("switch_board").room("memes", per_day(db_path), db_path, now):
         return False, "limit"
     last = _last_post(db_path)
     if last and now - last < dt.timedelta(minutes=SPACING_MINUTES):
@@ -192,10 +192,15 @@ def run(send_photo, db_path=None, products_dir=None, now=None):
                 conn.execute("UPDATE meme_queue SET state='failed' WHERE sha=?", (sha,))
             continue
         if not send_photo(target, str(path), ""):
-            return "send_failed"        # stays waiting; tried again at the next run
+            # Y6-D: a lost answer may mean that the picture IS in the channel, so it is never sent a second time
+            with connect(db_path) as conn:
+                conn.execute("UPDATE meme_queue SET state='uncertain' WHERE sha=?", (sha,))
+            __import__("switch_board").note("memes", sha, "fail", "send_failed", db_path, now)
+            return "send_failed"
         with connect(db_path) as conn:
             conn.execute("UPDATE meme_queue SET state='posted', posted_ts=?, channel=? WHERE sha=?",
                          (_stamp(now), target, sha))
+        __import__("switch_board").note("memes", sha, "ok", target, db_path, now)
         try:
             path.unlink()                # posted: only the hash is kept
         except OSError:

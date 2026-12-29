@@ -95,6 +95,14 @@ def tag_answer(parsed,db_path=None,now=None):
 
 
 def handle(text,ctx):
+    turn=re.fullmatch(r'/pinterest(?:@\w+)?\s+(on|off)',' '.join(str(text).split()),re.I)
+    if turn:
+        owner=os.environ.get('TELEGRAM_CHAT_ID','').strip()
+        if not owner or str(ctx.get('chat_id'))!=owner:return None
+        import pinterest_api
+        on=turn[1].lower()=='on'
+        pinterest_api.set_on(on,ctx.get('db_path'))
+        return {'text':'Pinterest '+('ON ✅ rojuki 5 pins varaku.' if on else 'OFF; kotha pins vellavu.')+'\nNext: '+('/golive door 1' if on else '/pinterest on')}
     found=re.fullmatch(r'/?pinterest(?:@\w+)?\s+(start|done (?:business|claim|feeds)|feed \d{1,2})',' '.join(str(text).split()),re.I)
     if not found:return _guide(text,ctx)
     owner=os.environ.get('TELEGRAM_CHAT_ID','').strip()

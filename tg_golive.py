@@ -5,17 +5,29 @@ import re
 from tg_menu import owner_reply
 
 COMMANDS = [{'cmd': '/golive', 'category': 'Sell', 'words': ['golive', 'anni on cheyyi'],
-             'help_en': '/golive - pictures and one yes for photos, website, channel, videos; /golive off undoes it',
+             'help_en': '/golive - pictures and one yes for photos, website, channel, videos; /golive off undoes it; /golive doors - every outside channel; /golive rest',
              'help_te': '/golive - ready ga unnavi anni okka OK tho ON; /golive off tho malli OFF'}]
 TEXT = re.compile(r'/?golive(?:@\w+)?(?:\s+(yes|no|off)((?:[\s,]+#?\d{1,2})*))?', re.I)
 PRIORITY = 5
 
 
-@owner_reply
 def handle(text, ctx):
+    door = re.fullmatch(r'/golive(?:@\w+)?\s+doors?(?:\s+([1-9]))?', ' '.join(str(text or '').split()), re.I)
+    if not door:
+        return _golive(text, ctx)
+    import notify                                                                # Y6-D: nine doors on ONE page, so not cut into five-line pages
+    owner = os.environ.get('TELEGRAM_CHAT_ID', '').strip() or notify._telegram_configured()[2]
+    if not owner or str(ctx.get('chat_id')) != str(owner):
+        return None
+    import switch_board
+    return {'text': switch_board.door_text(int(door[1]), ctx.get('db_path'), ctx.get('now')) if door[1] else switch_board.card(ctx.get('db_path'), ctx.get('now'))}
+
+
+@owner_reply
+def _golive(text, ctx):
     import golive
     words = ' '.join(str(text or '').split())
-    rest = re.fullmatch(r'/golive(?:@\w+)?\s+rest(?:\s+(on|off))?', words, re.I)      # Y6-C-3: its own yes, never part of the one yes for all
+    rest = re.fullmatch(r'/golive(?:@\w+)?\s+rest(?:\s+(on|off))?', words, re.I)      # Y6-C-3: its own yes, never part of the one yes for all: its own yes, never part of the one yes for all
     button = words == golive.BUTTON or words.lower() in ('anni on cheyyi', 'anni on')
     match = TEXT.fullmatch(words)
     if not match and not button and not rest:
