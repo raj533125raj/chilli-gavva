@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "aa25cd5cc571";
+const CODE_HASH = "babeaa7d4d0b";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -236,7 +236,7 @@ export async function telegramTokenOk(env, fetchFn) {
 }
 
 export async function dispatch(env, s, reason, fetchFn, now = Date.now(), workflow = WORKFLOW) {
-  let status = 0;
+  let status = 0, ends = null;
   try {
     const r = await fetchFn(`https://api.github.com/repos/${s.repo}/actions/workflows/${workflow}/dispatches`, {
       method: "POST",
@@ -245,9 +245,42 @@ export async function dispatch(env, s, reason, fetchFn, now = Date.now(), workfl
       body: JSON.stringify({ ref: "main", inputs: workflow === WORKFLOW ? { reason } : {} }),
     });
     status = r.status;
-    if (status === 204) return true;
+    ends = r.headers?.get("github-authentication-token-expiration");
   } catch { /* The fixed reason below never includes request URLs or credentials. */ }
-  return false;
+  // A note that can not be written (KV limit) never makes a started run look failed.
+  await noteGithubKey(env, status, ends, now).catch(() => {});
+  return status === 204;
+}
+
+// ---- the GitHub key of this clock ----------------------------------------------------------
+// GitHub names the end date of a key in an answer header. Written only when something changed (KV has a daily limit).
+export async function noteGithubKey(env, status, header, now) {
+  if (status !== 204 && ![401, 403, 404].includes(status)) return;   // an outage of GitHub says nothing about the key
+  const old = await getJson(env, "github-key");
+  const day = /^\d{4}-\d\d-\d\d/.exec(header || "");
+  const ends = day ? day[0] : status === 204 ? null : old.ends || null;
+  const refused = status === 204 ? null : old.refused || now;
+  if (old.status === status && (old.ends || null) === ends && (old.refused || null) === refused) return;
+  await env.STATE.put("github-key", JSON.stringify({ status, ends, refused, told: refused ? old.told || null : null }));
+}
+
+export const KEY_TEXT = "Alarm clock GitHub key pani cheyatledu; robot runs start avvatledu.\n"
+  + "1. GitHub: Settings > Developer settings > Fine-grained tokens > kotha key (ee okka repo, Actions: Read and write).\n"
+  + "2. Cloudflare: chilli-gavva-clock > Settings > GITHUB_TOKEN lo kotha key pettandi.\n"
+  + "Next: kotha key pettaka robot tanantata tane start avutundi.";
+
+// The normal outage message is reserved on GitHub with this same key. So a dead key must be told without GitHub: once, then weekly.
+export async function keyNotice(env, now, fetchFn) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+  const key = await getJson(env, "github-key");
+  if (!key.refused || now - key.refused < (key.status === 401 ? 10 : 180) * MINUTE) return false;
+  if (key.told && now - key.told < 7 * 1440 * MINUTE) return false;
+  await env.STATE.put("github-key", JSON.stringify({ ...key, told: now }));   // first the note: never twice after an unclear answer
+  try {
+    const response = await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: KEY_TEXT }) });
+    return response.ok;
+  } catch { return false; }
 }
 
 // The alarm shares the Python sender's independent text/day and four urgent slots.
@@ -319,6 +352,7 @@ export async function tick(env, now, fetchFn = fetch) {
   const clock = await getJson(env, "clock");
   const runs = await getJson(env, "runs");
   const used = monthMinutes(runs, now);
+  await keyNotice(env, now, fetchFn).catch(() => false);
   await outageNotice(env, s, runs, now, fetchFn);
 
   // A separate read-only full rehearsal, once per IST night, from 02:00.
@@ -536,8 +570,11 @@ export async function handle(request, env, now, fetchFn = fetch, ctx = null) {
     const mac = await env.STATE.get("mac");
     const clock = await getJson(env, "clock");
     const runs = await getJson(env, "runs");
+    const key = await getJson(env, "github-key");
     return json({
       code_hash: CODE_HASH,
+      github_key_ok: key.status ? key.status === 204 : null,
+      github_key_ends: key.ends || null,
       mac_alive: macAlive(mac, now, s),
       mac_last_seen_minutes: mac ? Math.round((now - Number(mac)) / MINUTE) : null,
       run_in_progress: runInProgress(runs, now, s),

@@ -293,3 +293,58 @@ test("owner message edits ring the door bell; outsider edits stay silent", async
   assert.equal((await tick(e,T0,fakeFetch([edit(21,99)]))).action,"idle");
   assert.equal((await tick(e,T0+MIN,fakeFetch([edit(22,42)]))).action,"doorbell");
 });
+
+// ---- the GitHub key of the clock (Y5-E) ----------------------------------------------------
+function githubKey(status, ends) {
+  const calls = [];
+  const fn = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("api.telegram.org")) return new Response(JSON.stringify({ ok: true, result: [] }), { status: 200 });
+    return new Response(status === 204 ? null : "{}", { status, headers: ends ? { "github-authentication-token-expiration": ends } : {} });
+  };
+  fn.told = () => calls.filter((c) => c.url.includes("/sendMessage")).map((c) => JSON.parse(c.init.body).text);
+  return fn;
+}
+const owner = { TELEGRAM_BOT_TOKEN: "bot", TELEGRAM_CHAT_ID: "42" };
+const ask = (e, now) => handle(new Request("https://clock/status", { headers: { Authorization: "Bearer s3cret" } }), e, now, fakeFetch()).then((r) => r.json());
+
+test("the end date of the GitHub key is known and written once", async () => {
+  const e = env(), f = githubKey(204, "2027-10-15 12:00:00 UTC");
+  assert.equal((await ask(e, T0)).github_key_ok, null);
+  await tick(e, T0, f);
+  const answer = await ask(e, T0);
+  assert.equal(answer.github_key_ok, true);
+  assert.equal(answer.github_key_ends, "2027-10-15");
+  const puts = e.STATE.log.puts;
+  await tick(e, T0 + 30 * MIN, f);
+  assert.equal(e.STATE.log.puts, puts + 1); // only the time of the last start
+});
+
+test("a dead GitHub key is told once a week without GitHub, and a new key ends it", async () => {
+  const e = env(owner), dead = githubKey(401);
+  for (let i = 0; i < 300; i++) await tick(e, T0 + i * MIN, dead);
+  assert.equal(dead.told().length, 1);
+  assert.match(dead.told()[0], /GITHUB_TOKEN/);
+  assert.ok(dead.told()[0].split("\n").length <= 5);
+  assert.equal((await ask(e, T0 + 300 * MIN)).github_key_ok, false);
+  await tick(e, T0 + 8 * 1440 * MIN, dead);
+  assert.equal(dead.told().length, 2);
+  const fresh = githubKey(204, "2028-01-01 00:00:00 UTC");
+  assert.equal((await tick(e, T0 + 8 * 1440 * MIN + MIN, fresh)).action, "alarm");
+  assert.equal((await ask(e, T0 + 8 * 1440 * MIN + MIN)).github_key_ok, true);
+  assert.deepEqual(fresh.told(), []);
+});
+
+test("an outage of GitHub says nothing about the key", async () => {
+  const e = env(owner), f = githubKey(503);
+  for (let i = 0; i < 60; i++) await tick(e, T0 + i * MIN, f);
+  assert.deepEqual(f.told(), []);
+  assert.equal((await ask(e, T0)).github_key_ok, null);
+});
+
+test("a key note that can not be stored never makes a started run look failed", async () => {
+  const e = env(), f = githubKey(204, "2027-10-15 12:00:00 UTC"), put = e.STATE.put;
+  e.STATE.put = async (k, v) => { if (k === "github-key") throw new Error("limit"); return put(k, v); };
+  assert.equal((await tick(e, T0, f)).action, "alarm");
+  assert.equal((await tick(e, T0 + MIN, f)).action, "idle");
+});
