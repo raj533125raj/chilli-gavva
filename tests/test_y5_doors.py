@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import sys
 import unittest
+import unittest.mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -40,6 +41,24 @@ class Doors(unittest.TestCase):
             text = path.read_text()
             self.assertRegex(text, r'(?m)^permissions:\n  \w', path.name)
             self.assertNotIn('write-all', text)
+
+    def test_small_jobs_have_small_rights(self):
+        agent = (ROOT / '.github/workflows/agent.yml').read_text()
+        job = agent[agent.index('  recovery_inbox:'):]
+        rights = job[job.index('    permissions:\n'):job.index('    if: ')]
+        self.assertIn('contents: write', rights)
+        self.assertNotIn('models', rights)
+        text = (ROOT / '.github/workflows/publish.yml').read_text()
+        self.assertNotIn('write', text[:text.index('build-and-deploy:')])
+
+    def test_a_strangers_copy_of_an_auto_repair_is_refused(self):
+        import autofix
+        real = {'title': 'fix: small repair', 'state': 'open', 'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'main'}, 'body': 'x\nRobot auto-fix run: 12',
+                'head': {'ref': 'opencode/x', 'sha': 'a' * 40, 'repo': {'full_name': 'owner/robot'}}}
+        with unittest.mock.patch.object(autofix, 'safe_title', return_value='x'):
+            self.assertTrue(autofix.eligible(real, 'owner/robot'))
+            for change in ({'user': {'login': 'stranger'}}, {'head': dict(real['head'], repo={'full_name': 'stranger/robot'})}, {'head': dict(real['head'], repo=None)}, {'body': 'Robot auto-fix run: x'}, {'state': 'closed'}):
+                self.assertFalse(autofix.eligible(dict(real, **change), 'owner/robot'), change)
 
 
 if __name__ == '__main__':

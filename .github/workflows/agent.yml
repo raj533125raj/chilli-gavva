@@ -806,6 +806,13 @@ jobs:
 
   recovery_inbox:
     needs: cycle
+    # The buttons of the owner may start or merge a repair; the AI models are not used here.
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: write
+      checks: read
+      statuses: read
     if: always() && needs.cycle.outputs.inbox_started != 'true' && (needs.cycle.result == 'failure' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Robot auto-fix checks'))
     runs-on: ubuntu-24.04
     timeout-minutes: 6
