@@ -47,6 +47,13 @@ class Stop(Exception):
     """A reason not to run, in words for a person."""
 
 
+class Later(Stop):
+    """A reason that goes away by itself (no internet, GitHub busy, the Mac slept): with --every the next try comes by itself."""
+
+
+QUIET = 600        # seconds without a heartbeat after which GitHub may be about to take over (the clock forgets the Mac after 12 minutes)
+
+
 # ---- the workflow file ---------------------------------------------------------------------------------------
 def steps_of(text):
     """[{'name', 'id', 'if', 'env', 'run', 'minutes', 'may_fail'}] of the cycle job (the few forms that agent.yml uses)."""
@@ -183,7 +190,7 @@ class Desk:
         if clock is None:
             sys.path.insert(0, str(ROOT))
             import always_on as clock
-        self.clock = clock
+        self.clock, self.now, self.last_beat = clock, time.time, time.time()
 
     def ask_clock(self, call, *args, **more):
         address, secret = self.key('ALWAYS_ON_URL'), self.key('ALWAYS_ON_SECRET')
@@ -209,10 +216,10 @@ class Desk:
         if self.ask_clock('heartbeat') is None:
             if sure:
                 return
-            raise Stop('the alarm clock does not answer, so GitHub runs cannot be told to wait. Switch the workflow off on GitHub, then add --github-is-off')
+            raise Later('the alarm clock does not answer, so GitHub runs cannot be told to wait. Switch the workflow off on GitHub, then add --github-is-off')
         state = self.ask_clock('status') or {}
         if state.get('run_in_progress') is not False and not sure:
-            raise Stop('a GitHub run may be going on; try again in a few minutes')
+            raise Later('a GitHub run may be going on; try again in a few minutes')
 
     def newest_state(self):
         """Bring the clone to the newest saved state. Unsaved work of this Mac is saved first or stops everything."""
@@ -225,7 +232,7 @@ class Desk:
         if git(self.robot, 'fetch', '-q', '--depth=50', 'origin', '+refs/heads/main:refs/remotes/origin/main', check=False) is None:
             # Only the maker of the newest state may go on without GitHub: this Mac, when nobody else ran since.
             if not self.mine().get('saved') or self.mine()['saved'] != git(self.robot, 'rev-parse', 'HEAD'):
-                raise Stop('GitHub cannot be reached and the state here may be old. An old state would sell or post twice')
+                raise Later('GitHub cannot be reached and the state here may be old. An old state would sell or post twice')
             return
         if self.unsaved():
             self.save_waiting()
@@ -242,6 +249,48 @@ class Desk:
         git(self.robot, 'push', '-q', 'origin', 'HEAD:main')
         git(self.robot, 'fetch', '-q', '--depth=50', 'origin', '+refs/heads/main:refs/remotes/origin/main')
 
+    # ---- sleep and power cut
+    def beat_once(self):
+        if self.ask_clock('heartbeat') is not None:
+            self.last_beat = self.now()
+
+    def still_mine(self):
+        """After a sleep or a long time without internet: Later when GitHub took the work over meanwhile. Asked before every step."""
+        if self.now() - self.last_beat < QUIET or not self.key('ALWAYS_ON_URL'):
+            return
+        self.beat_once()
+        state = self.ask_clock('status') or {}
+        seen = git(self.robot, 'ls-remote', 'origin', 'refs/heads/main', check=False)
+        moved = seen and seen.split()[0] != git(self.robot, 'rev-parse', 'origin/main')
+        if state.get('run_in_progress') or moved:
+            # Like a GitHub run that died: the newer state counts, the robot's own checks find what was half done.
+            self.remember(open=False, steps={}, given_up=dt.datetime.now(dt.timezone.utc).isoformat())
+            raise Later('the Mac was away for a while and GitHub took over. This run ends here, nothing is saved over the newer state')
+
+    def cut_run(self):
+        """The journal of a run that a power cut ended, when its work on this disk is still the newest and whole; otherwise {}."""
+        note = self.mine()
+        if not note.get('open') or not note.get('base') or not (self.robot / '.git').is_dir():
+            return {}
+        git(self.robot, 'fetch', '-q', '--depth=50', 'origin', '+refs/heads/main:refs/remotes/origin/main', check=False)
+        if git(self.robot, 'rev-parse', 'origin/main') != note.get('remote'):
+            return {}
+        (self.robot / '.git/index.lock').unlink(missing_ok=True)      # left by the cut; the lock of plan B says nobody else is here
+        database = self.robot / 'agent_data.db'
+        if database.is_file():
+            import sqlite3
+            try:
+                conn = sqlite3.connect(database)
+                try:
+                    whole = conn.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+                finally:
+                    conn.close()
+            except sqlite3.Error:
+                whole = False
+            if not whole:
+                return {}
+        return note.get('steps') or {}
+
     # ---- one run
     def guards(self):
         done = subprocess.run([sys.executable, '-m', 'unittest', *GUARDS], cwd=self.robot, capture_output=True, text=True, timeout=300,
@@ -249,7 +298,7 @@ class Desk:
         if done.returncode:
             raise Stop('a safety test of the saved code is red, so this code does not run')
 
-    def play(self, wanted=STEPS):
+    def play(self, wanted=STEPS, done=None):
         """{step name: 'success' | 'failure' | 'skipped'}: the workflow's own steps, one after the other."""
         steps = {step['name']: step for step in steps_of((self.robot / WORKFLOW).read_text())}
         lost = [name for name in wanted if name not in steps]
@@ -278,9 +327,16 @@ class Desk:
                     return {'always()': True, 'cancelled()': False, 'failure()': broken, 'success()': not broken}[path]
                 raise Stop(f'plan B does not know "{path}" in the workflow')
             results_by_id = {}
+            for name, (result, values) in (done or {}).items():        # a run that was cut goes on where it stopped
+                if name in wanted:
+                    results[name], results_by_id[steps[name]['id']], outputs[steps[name]['id']] = result, result, values
+                    broken = broken or (result == 'failure' and not steps[name]['may_fail'])
             extra = temp / 'env'
             extra.touch()
             for name in wanted:
+                if name in results:
+                    continue
+                self.still_mine()
                 step = steps[name]
                 rule = re.sub(r'^\$\{\{\s*|\s*\}\}$', '', step['if']) or 'success()'
                 on = value_of(rule, known) and (not broken or re.search(r'(?:always|cancelled|failure)\(\)', rule))
@@ -304,6 +360,7 @@ class Desk:
                 results_by_id[step['id']] = results[name]
                 outputs[step['id']] = dict(line.split('=', 1) for line in out.read_text().splitlines() if '=' in line)
                 broken = broken or (code != 0 and not step['may_fail'])
+                self.remember(steps=dict(self.mine().get('steps') or {}, **{name: [results[name], outputs[step['id']]]}))
                 self.say(f"{dt.datetime.now():%H:%M} {results[name]:8} {name}")
         return results
 
@@ -320,21 +377,32 @@ class Desk:
             self.github_is_quiet(sure)
             done = threading.Event()
 
+            self.last_beat = self.now()
+
             def beat():        # the clock forgets the Mac after 12 minutes
                 while not done.wait(240):
-                    self.ask_clock('heartbeat')
+                    # After a sleep still_mine() must see the gap first.
+                    if self.now() - self.last_beat < QUIET:
+                        self.beat_once()
             thread = threading.Thread(target=beat, daemon=True)
             thread.start()
             try:
-                self.newest_state()
+                cut = self.cut_run()
+                if cut:
+                    self.say('the last run was cut; it goes on where it stopped')
+                    before = self.mine()['base']
+                else:
+                    self.newest_state()
                 self.guards()
-                before = git(self.robot, 'rev-parse', 'HEAD')
-                self.remember(open=True)                      # from here on something may have been sold or posted
-                results = self.play(wanted)
+                if not cut:
+                    before = git(self.robot, 'rev-parse', 'HEAD')
+                    # from here on something may have been sold or posted
+                    self.remember(open=True, steps={}, base=before, remote=git(self.robot, 'rev-parse', 'origin/main'))
+                results = self.play(wanted, cut) if cut else self.play(wanted)
                 saved = results.get('Save state') == 'success' or git(self.robot, 'rev-parse', 'HEAD') != before
                 if not saved:
                     raise Stop('the run could not be saved. Do not start another run; Claude must look at the folder ' + str(self.robot))
-                self.remember(open=False, saved=git(self.robot, 'rev-parse', 'HEAD'), when=dt.datetime.now(dt.timezone.utc).isoformat())
+                self.remember(open=False, steps={}, saved=git(self.robot, 'rev-parse', 'HEAD'), when=dt.datetime.now(dt.timezone.utc).isoformat())
                 return results
             finally:
                 done.set()
@@ -351,6 +419,18 @@ class Desk:
                 self.save_waiting()
         if self.key('ALWAYS_ON_URL') and self.ask_clock('heartbeat', stopping=True) is None:
             raise Stop('everything is saved, but the alarm clock does not answer. It takes over by itself after 12 minutes')
+
+
+def keep_going(desk, every, sure=False, wait=time.sleep, rounds=None):
+    """A run every so many minutes. What goes away by itself never ends the program; what a person must see does."""
+    made = 0
+    while rounds is None or made < rounds:
+        made += 1
+        try:
+            desk.run(sure)
+        except Later as why:
+            desk.say(f'{dt.datetime.now():%H:%M} waits: {why}')
+        wait(max(5, every) * 60)
 
 
 def main(argv=None):
@@ -372,12 +452,11 @@ def main(argv=None):
             print('GitHub works again. Close this window.')
             return 0
         try:
-            while True:
-                desk.run(args.github_is_off)
-                if not args.every:
-                    print('One run is done and saved. GitHub still waits; to give the work back use: back')
-                    return 0
-                time.sleep(max(5, args.every) * 60)
+            if args.every:
+                keep_going(desk, args.every, args.github_is_off)
+            desk.run(args.github_is_off)
+            print('One run is done and saved. GitHub still waits; to give the work back use: back')
+            return 0
         except KeyboardInterrupt:
             desk.back()
             print('Stopped. GitHub works again.')
