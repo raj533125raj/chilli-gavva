@@ -4,7 +4,7 @@
   back    its season begins, or it was made better while it rested; only on a day when no new pack needs the place
   leave   it rested twice, or half a year without a reason to come back: it stays off and is not looked at again. Nothing is ever deleted.
 
-Never rests: a product sold in the last 180 days, a pack inside a live bundle, a bundle, a product younger than 60 days, one whose numbers are
+Never rests: a product sold in the last 180 days, a pack inside a live bundle, the full version of a live free sample (the link stands inside the sample's PDF), a bundle, a product younger than 60 days, one whose numbers are
 not known, and never the last twelve products. One product a day, inside the shared three changes a day; coming back uses one of the two listings.
 """
 import datetime as dt
@@ -58,14 +58,16 @@ def _file(aid, products_dir=None):
 
 
 def _live(db_path=None, now=None):
-    """[(aid, title, listed day)] of single paid packs, and the packs that stand in a live bundle."""
+    """[(aid, title, listed day)] of single paid packs, and the packs that a live bundle or a live free sample leads to."""
     import gumroad_bundles
+    import gumroad_samples
     import selltest_auto
     import store_write
     import tg_listed
     records = auto.records(db_path)
     bundles = gumroad_bundles.rows(db_path)
     inside = {m for b in bundles if (records.get(b['aid']) or {}).get('state') == 'listed' for m in b['members']}
+    inside |= {s['parent'] for s in gumroad_samples.rows(db_path) if (records.get(s['aid']) or {}).get('state') == 'listed'}
     since = {r['id']: selltest_auto.listed_day(r['listed_ts']) for r in tg_listed.all_listed(db_path)}
     single = [(aid, title, since[aid]) for aid, _pid, title in store_write.targets(db_path, now) if aid in since and aid not in {b['aid'] for b in bundles}]
     return sorted(single), inside

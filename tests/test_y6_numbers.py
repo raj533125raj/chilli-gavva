@@ -99,6 +99,8 @@ class Numbers(unittest.TestCase):
         self.assertEqual(sell_words(words), [])
         self.assertEqual([len(rows) for _p, rows in got], [5, 4])
         self.assertFalse([p for p, _r in got if os.path.exists(p)])                       # nothing stays on the disk
+        self.assertEqual(got[1][1][0][-1], 'Product number')
+        self.assertEqual({row[-1] for row in got[1][1][1:]}, {'1'})
         text = str(got)
         self.assertIn('not known', text)
         self.assertNotIn('invalid', text)                                                 # no buyer

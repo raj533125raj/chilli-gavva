@@ -38,7 +38,7 @@ def _rows(db_path=None):
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='sale_sources'").fetchone():
             return []
         samples = conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_samples'").fetchone()
-        return conn.execute('SELECT m.day,m.product,m.currency,m.price,m.fee,m.back,m.back_day FROM sale_money m JOIN sale_sources a ON a.sale_id=m.sale_id '
+        return conn.execute('SELECT m.day,m.product,m.currency,m.price,m.fee,m.back,m.back_day,g.aid FROM sale_money m JOIN sale_sources a ON a.sale_id=m.sale_id '
                             'JOIN gumroad_sales g ON g.sale_id=m.sale_id WHERE a.real=1 AND COALESCE(m.price,1)>0 '
                             + ('AND g.aid NOT IN (SELECT aid FROM gumroad_samples) ' if samples else '') + 'ORDER BY m.day,m.sale_id').fetchall()
 
@@ -56,7 +56,7 @@ def months(db_path=None):
 
     def plus(row, name, value):
         row[name] = None if value is None or row[name] is None else row[name] + value
-    for day, _name, currency, price, fee, back, back_day in _rows(db_path):
+    for day, _name, currency, price, fee, back, back_day, _aid in _rows(db_path):
         row = cell(day, currency)
         row['sales'] += 1
         plus(row, 'amount', price)
@@ -82,8 +82,8 @@ def write(folder, db_path=None):
                             _money(r['back_amount'], r['currency'])])
     with open(each, 'w', newline='', encoding='utf-8-sig') as stream:
         table = csv.writer(stream)
-        table.writerow(['Day (India)', 'Product', 'Currency', 'Amount', 'Shop fee', 'Refund', 'Refund seen on'])
-        for day, name, currency, price, fee, back, back_day in rows:
+        table.writerow(['Day (India)', 'Product', 'Currency', 'Amount', 'Shop fee', 'Refund', 'Refund seen on', 'Product number'])
+        for day, name, currency, price, fee, back, back_day, aid in rows:
             name = "'" + name if name[:1] in '=+-@' else name                # a name can never start a formula
-            table.writerow([day, name, currency or '?', _money(price, currency), _money(fee, currency), {'all': 'full', 'part': 'part'}.get(back, ''), back_day])
+            table.writerow([day, name, currency or '?', _money(price, currency), _money(fee, currency), {'all': 'full', 'part': 'part'}.get(back, ''), back_day, aid or ''])      # two products can have one name
     return [by_month, each]

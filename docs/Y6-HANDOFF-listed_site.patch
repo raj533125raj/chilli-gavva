@@ -1,0 +1,42 @@
+diff --git a/listed_site.py b/listed_site.py
+index 5fe402c5..d9c2eac5 100644
+--- a/listed_site.py
++++ b/listed_site.py
+@@ -314,6 +314,7 @@ def build(db_path=None, site_dir=None, products_dir=None, release=False):
+     extra_urls.extend(url for url in extras if url not in extra_urls)
+     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
+     _extras('after_render',site,models,base,db_path,products)         # T4: their links on the finished home page
++    __import__('shelf_links').build(site, models, base, db_path)      # Y6: old pin links of a product that rests lead to a small true page
+     import instagram_drafts
+     instagram_drafts.host(site, models, products)
+     try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand
+diff --git a/site_seo.py b/site_seo.py
+index aecb5152..e7f10707 100644
+--- a/site_seo.py
++++ b/site_seo.py
+@@ -647,6 +647,8 @@ def product_page_problems(site, base):
+             continue
+         rel = path.relative_to(site).as_posix()
+         text = path.read_text(encoding='utf-8')
++        if 'name="robots" content="noindex' in text:      # Y6: the small page of a product that rests sells nothing
++            continue
+         parser = _Page()
+         parser.feed(text)
+         types = {}
+diff --git a/site_sharing.py b/site_sharing.py
+index d383f28f..620d7ad1 100644
+--- a/site_sharing.py
++++ b/site_sharing.py
+@@ -77,8 +77,11 @@ def local_problems(site, base):
+         page = folder/'index.html'
+         if not page.is_file():
+             continue
++        text = page.read_text()
++        if 'name="robots" content="noindex' in text:      # Y6: the small page of a product that rests stands in no sitemap
++            continue
+         url = base+'/'+folder.name+'/'
+         if url not in locs:
+             problems.append(url+': product missing from sitemap')
+-        problems += page_problems(url, page.read_text())
++        problems += page_problems(url, text)
+     return problems
