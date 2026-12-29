@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 from gumroad_api import APIError
+import shop_plug
 
 MAX_BYTES = 150 * 1024
 KEY = "shop_page"             # {"rows", "wish", "live" (digest), "before" (the page that was there), "problem", "told"}
@@ -154,17 +155,32 @@ def _shelf(anchor, title, line, items, color, word="See the pages", cls=""):
 
 
 def page(items, limit=MAX_BYTES):
-    """The whole shop page as one HTML text. items = rows()."""
+    """The whole shop page as one HTML text. items = rows(). A shop with hundreds of products does not fit any more (Y6-I-1: from about 400 the
+    page was never renewed): then every shelf shows its newest ones and says how many more there are."""
+    for most in (None, 60, 40, 25, 15, 8):
+        try:
+            return _page(items, limit, most)
+        except ValueError as problem:
+            if "too large" not in str(problem) or most == 8:
+                raise
+
+
+def _page(items, limit, most):
     import cover_shop
     if not items:
         raise ValueError("no live products for the page")
     colors = {name: _hex(look[0]) for name, look in cover_shop.SHELVES.items()}
     samples = [r for r in items if r["kind"] == "sample"]
     bundles = [r for r in items if r["kind"] == "bundle"]
-    parts, menu = [], []
+    parts, menu, shown = [], [], []
 
     def add(anchor, title, line, chosen, color, short, **kw):
         if chosen:
+            if most and len(chosen) > most:
+                line = f"{line} {len(chosen) - most} more are in the shop."
+                newest = {id(r) for r in sorted(chosen, key=lambda r: -(r.get("aid") or 0))[:most]}
+                chosen = [r for r in chosen if id(r) in newest]
+            shown.extend(chosen)
             parts.append(_shelf(anchor, title, line, chosen, color, **kw))
             menu.append(f'<a href="#{anchor}" style="background:{color}">{_e(short)}</a>')
     add("free", "Try one for free", "Real sample pages. No payment.", samples, "#785400", "Free samples", word="Free sample", cls="strip")
@@ -185,7 +201,7 @@ def page(items, limit=MAX_BYTES):
 <form data-gumroad-follow><input type="email" name="email" required autocomplete="email" aria-label="Your email" placeholder="Your email"><button type="submit">Follow</button></form><p data-gumroad-follow-message role="status"></p></section></main>
 <footer></footer></div>
 <script>{_JS}</script>"""
-    problems = check(text, items, limit)
+    problems = check(text, shown if most else items, limit)
     if problems:
         raise ValueError("; ".join(problems))
     return text
@@ -243,14 +259,14 @@ def digest(text):
 
 def preview(client, text, path="/user/preview_custom_html"):
     """Gumroad's own check without saving: True only when nothing would be removed or cut."""
-    answer = client._request("POST", path, {"custom_html": text})
+    answer = shop_plug.do(client, "check_shop_page", text, path)
     report = answer.get("sanitization_report") or {}
     return isinstance(answer.get("sanitization_report"), dict) and not report.get("total_removed") and not report.get("truncated") \
         and not report.get("removed_tags") and not report.get("removed_attributes")
 
 
 def _current(client):
-    return client._request("GET", "/user/custom_html").get("custom_html") or None
+    return shop_plug.do(client, "shop_page")
 
 
 def publish(client, text, db_path=None, now=None):
@@ -266,7 +282,7 @@ def publish(client, text, db_path=None, now=None):
         return "not_clean"
     if not ours:
         _save(db_path, before=there)          # kept BEFORE the change, for /shoppage off
-    client._request("PUT", "/user/custom_html", {"custom_html": text})
+    shop_plug.do(client, "set_shop_page", text)
     seen = _current(client)
     if not seen:
         raise APIError("Shop page Store lo confirm kaaledu")
@@ -282,7 +298,7 @@ def bring_back(client, db_path=None):
     if there and digest(there) != info["live"]:
         _save(db_path, live="", sent="")                       # the owner already changed it: nothing to bring back
         return True
-    client._request("PUT", "/user/custom_html", {"custom_html": info.get("before")})
+    shop_plug.do(client, "set_shop_page", info.get("before"))
     if digest(_current(client)) != digest(info.get("before")):
         return False
     _save(db_path, live="", sent="", before=None)
@@ -300,7 +316,7 @@ def run(db_path=None, products_dir=None, now=None, client=None):
     if not listing_repairs.allowed(db_path):
         return "off"
     client = client or _auto().Client(_auto().configured_token())
-    details = [client.get_product(str(p["id"])) for p in gumroad_retitle.live_products(client)]
+    details = [_auto().read_page(client, str(p["id"])) for p in gumroad_retitle.live_products(client)]
     items = rows(details, db_path)
     _save(db_path, rows=items, total=len(details))
     info = saved(db_path)

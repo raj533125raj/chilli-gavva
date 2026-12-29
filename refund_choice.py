@@ -5,6 +5,7 @@ each paid product through store_write (3 products a day). Everything is read bac
 """
 import gumroad_autolist as auto
 import store_write
+import shop_plug
 
 KEY = 'refund_choice'
 CHOICES = {'none': 'Refund ledu', '14': '14 rojulu', '30': '30 rojulu'}
@@ -53,11 +54,11 @@ def run(db_path=None, now=None, client=None):
     if client is None:
         return 'none'
     try:
-        policy = client._request('GET', '/refund_policy').get('refund_policy')
+        policy = shop_plug.do(client, 'refund_policy')
         if isinstance(policy, dict) and policy.get('in_effect') is True:
             if str(policy.get('refund_period')) != want:
-                client._request('PUT', '/refund_policy', {'refund_period': want})
-                policy = client._request('GET', '/refund_policy').get('refund_policy') or {}
+                shop_plug.do(client, 'set_refund_policy', want)
+                policy = shop_plug.do(client, 'refund_policy') or {}
             good = str(policy.get('refund_period')) == want
             return _save(row, good, 'shop', 0, db_path, now)
         left = 0

@@ -188,6 +188,7 @@ class PublishAdapter:
     token_env = None
     required_env = ()
     endpoint = ""
+    sends = True
 
     def __init__(self, env=None):
         self.env = env if env is not None else os.environ
@@ -208,6 +209,8 @@ class PublishAdapter:
             self.dry_run_log.append({"type": self.publish_type, "item_id": job["item_id"],
                                      "payload_path": job["payload_path"]})
             return "done", None, 0
+        if http_request is None and not self.sends:
+            return "skipped", "this door is closed", 0
         request = http_request or _http_request
         method, url, headers, body = self.request_data(job)
         for attempt in (1, 2):
@@ -228,6 +231,7 @@ class GumroadAdapter(PublishAdapter):
     token_env = "GUMROAD_TOKEN"
     required_env = ("GUMROAD_TOKEN",)
     endpoint = "https://api.gumroad.com/v2/products"
+    sends = False              # Y6-F: products reach the shop only through gumroad_autolist (two a day, file and picture checks, drafts first)
 
 
 class PinterestAdapter(PublishAdapter):

@@ -1,5 +1,6 @@
 """Read-only buyer readiness audit of the official, detailed Gumroad catalog."""
 import argparse
+import contextlib
 import html
 from html.parser import HTMLParser
 import json
@@ -154,16 +155,39 @@ def read_catalog(client, resolve_pack=lambda product: None):
     return rows
 
 
-def local_pack(product, db_path, products_dir):
+def local_pack(product, db_path, products_dir, aid=0):
     import gumroad_retitle
-    aid = gumroad_retitle.matching_aid(product, db_path)
+    aid = aid or gumroad_retitle.matching_aid(product, db_path)
     if aid is None:
         return None
     paths = list((Path(products_dir) / 'upload').glob(f'{aid}-*'))
     return paths[0] if len(paths) == 1 and not paths[0].is_symlink() else None
 
 
+_LOOK = None      # {page: its folder} while ONE look at the whole shop is running (Y6-H-1)
+
+
+@contextlib.contextmanager
+def one_look():
+    """Inside it the folder of a page is looked up once, not five times. Folders and numbers do not change during one look."""
+    global _LOOK
+    before, _LOOK = _LOOK, {}
+    try:
+        yield
+    finally:
+        _LOOK = before
+
+
 def live_folder(product, db_path, products_dir):
+    if _LOOK is None:
+        return _live_folder(product, db_path, products_dir)
+    key = (str(product.get('id')), str(product.get('short_url') or product.get('url')), str(db_path), str(products_dir))
+    if key not in _LOOK:
+        _LOOK[key] = _live_folder(product, db_path, products_dir)
+    return _LOOK[key]
+
+
+def _live_folder(product, db_path, products_dir):
     """S1-B-2: (folder, role, member count) of a live listing. Free samples and bundles are kept in their own
     folders, never in products/upload, so the old check could not find their files at all."""
     import gumroad_bundles
@@ -183,7 +207,7 @@ def live_folder(product, db_path, products_dir):
     bundle = next((r for r in gumroad_bundles.rows(db_path) if r['aid'] == aid), None)
     if bundle is not None:
         return one('bundles', aid) or one('upload', aid), 'bundle', len(bundle['members'])
-    return local_pack(product, db_path, products_dir), 'pack', 0
+    return local_pack(product, db_path, products_dir, aid), 'pack', 0
 
 
 def audit_live(product, db_path, products_dir):

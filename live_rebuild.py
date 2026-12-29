@@ -326,7 +326,9 @@ def run_daily(db_path=None, products_dir=None, now=None, limit=MAX_PER_DAY):
         stale = dict(conn.execute("SELECT aid,year FROM dated_rebuild_queue WHERE state='queued'"))
     results = []
     builds = {b['approval_id']: b for b in pb.builds(db_path)}
-    for aid, _pid, _url in sorted(design_review.live_packs(db_path), key=lambda row: turn(row[0])):
+    import money_count
+    busy = money_count.busiest(db_path, now)                          # Y6-G-1: the pages people open most come first
+    for aid, _pid, _url in sorted(design_review.live_packs(db_path), key=lambda row: (money_count.turn(row[0], busy), turn(row[0]))):
         saved = guardrails.get_approval(aid, db_path)
         row = builds.get(aid)
         if not saved or saved['status'] != 'approved' or pb.is_held(aid, db_path) or not row:

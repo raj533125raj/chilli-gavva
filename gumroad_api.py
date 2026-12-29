@@ -1,4 +1,6 @@
 """Official Gumroad API transport. Credentials and server error bodies never escape."""
+import copy
+import hashlib
 import http.client
 import json
 import math
@@ -61,9 +63,13 @@ def has_file(product, name, size):
     return files[0].get('name') in (name, Path(name).stem) and files[0].get('size') == size
 
 
+_PAGES, PAGE_SECONDS = {}, 600        # {(whose shop, product): (when, page)} of this one program run
+
+
 class Client:
     def __init__(self, token, *, opener=None, sleep=time.sleep, timeout=30):
         self._token = str(token or '').strip()
+        self._pages = _PAGES if opener is None else {}
         self._open = opener or request.build_opener(NoRedirect()).open
         self._sleep, self.timeout = sleep, timeout
 
@@ -80,6 +86,9 @@ class Client:
             headers['Authorization'] = 'Bearer ' + self._token
             headers['Content-Type'] = 'application/json'
             body = json.dumps(data).encode() if data is not None else None
+        if method != 'GET' and not raw:                       # what we send may change this page: the kept copy is forgotten
+            named = re.match(r'/products/([^/?]+)', endpoint)
+            self._forget(parse.unquote(named.group(1)) if named else None)
         for attempt in range(4):
             try:
                 req = request.Request(url, data=body, method=method, headers=headers)
@@ -206,10 +215,27 @@ class Client:
         return self._request(method, '/products/' + parse.quote(product_id, safe='') + suffix)
 
     def get_product(self, product_id):
+        """Always asked from the shop. Every check after a write uses this one."""
+        self._pages.pop((self._whose(), product_id), None)
         result = self._product('GET', product_id).get('product')
         if not isinstance(result, dict) or str(result.get('id', '')) != product_id:
             raise APIError('Product read-back sari ledu')
+        self._pages[(self._whose(), product_id)] = (time.monotonic(), copy.deepcopy(result))
         return result
+
+    def page(self, product_id):
+        """For a look at the whole shop: a page read less than ten minutes ago, when nothing was sent for it since."""
+        kept = self._pages.get((self._whose(), product_id))
+        if kept and time.monotonic() - kept[0] < PAGE_SECONDS:
+            return copy.deepcopy(kept[1])
+        return self.get_product(product_id)
+
+    def _whose(self):
+        return hashlib.sha256(self._token.encode()).hexdigest()
+
+    def _forget(self, product_id=None):
+        for key in [k for k in self._pages if k[0] == self._whose() and product_id in (None, k[1])]:
+            self._pages.pop(key, None)
 
     def update_product(self, product_id, *, name, description):
         """Update copy only: never replace files, URL, price or published state."""
@@ -354,3 +380,45 @@ class Client:
         if not isinstance(result.get('sales'), list):
             raise APIError('Sales field ledu')
         return result
+
+    # ---- Y6-F: the small calls that other files used to make by hand (shop_plug.LIST) ----
+    def set_fields(self, product_id, fields):
+        if any('price' in str(key) or str(key) == 'currency' for key in fields):
+            raise APIError('Price ee darilo maaradu')            # Y6-J: a price has one door only: set_price, after the owner's yes
+        return self._request('PUT', '/products/' + parse.quote(product_id, safe=''), dict(fields))
+
+    def set_price(self, product_id, cents):
+        if type(cents) is not int or cents < 0:
+            raise APIError('Price sari ledu')
+        return self._request('PUT', '/products/' + parse.quote(product_id, safe=''), {'price': cents}, retry=False)
+
+    def order_pictures(self, product_id, ids):
+        return self._request('PUT', f'/products/{product_id}', {'cover_ids': list(ids)})
+
+    def remove_picture(self, product_id, picture_id):
+        return self._request('DELETE', f'/products/{product_id}/covers/{picture_id}')
+
+    def remove_square(self, product_id):
+        return self._request('DELETE', f'/products/{product_id}/thumbnail')
+
+    def make_code(self, product_id, fields):
+        """Sent once; the caller reads the codes to see whether it is there."""
+        return self._request('POST', '/products/' + parse.quote(product_id, safe='') + '/offer_codes', dict(fields), retry=False)
+
+    def change_code(self, offer_id, fields):
+        return self._request('PUT', '/offer_codes/' + parse.quote(str(offer_id), safe=''), dict(fields), retry=False)
+
+    def refund_policy(self):
+        return self._request('GET', '/refund_policy').get('refund_policy')
+
+    def set_refund_policy(self, period):
+        return self._request('PUT', '/refund_policy', {'refund_period': period})
+
+    def shop_page(self):
+        return self._request('GET', '/user/custom_html').get('custom_html') or None
+
+    def check_shop_page(self, text, path='/user/preview_custom_html'):
+        return self._request('POST', path, {'custom_html': text})
+
+    def set_shop_page(self, text):
+        return self._request('PUT', '/user/custom_html', {'custom_html': text})

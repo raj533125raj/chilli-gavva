@@ -63,6 +63,28 @@ def get(key, default=None, db_path=None):
         conn.close()
 
 
+def read_page(client, pid):
+    """One product page for a look at the whole shop. The real client gives a page this program read in the last ten minutes again
+    (Client.page, Y6-I-1: four looks read every page, 1,800 questions a run with 600 products). Never used to confirm a write."""
+    page = getattr(type(client), 'page', None)
+    return page(client, pid) if page else client.get_product(pid)
+
+
+def one(sql, args=(), db_path=None):
+    """Y6-H-1: one row, only read. Without the seven 'make this table if it is missing' lines of connect(): with 150 products a robot run
+    opened the database 7,000 times. None when there is no row, no table or no file."""
+    path = Path(db_path or guardrails.DB_PATH)
+    if not path.is_file():return None
+    conn = sqlite3.connect(str(path))
+    try:
+        return conn.execute(sql, args).fetchone()
+    except sqlite3.OperationalError as exc:
+        if 'no such' in str(exc):return None
+        raise
+    finally:
+        conn.close()
+
+
 def put(key, value, db_path=None):
     with connect(db_path) as conn:
         conn.execute('INSERT OR REPLACE INTO gumroad_settings VALUES(?,?)', (key, json.dumps(value)))
@@ -487,6 +509,7 @@ def _record_live(row, url, db_path, products_dir, now):
 
 
 DAILY_PLUGS = ('file_upgrade', 'shop_pictures', 'shop_page')   # jobs T1 / T3: each has its own switch and daily limit
+DAILY_FIRST = ('file_upgrade',)   # Y6-G-1: the new file comes before name and text, so the page tells about the new file on the same day
 
 
 def _plug(name):
@@ -516,6 +539,14 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
     client = client or Client(configured_token())
     _ensure_profiles(products_dir, db_path)
     if only_id is None:
+        def daily(names):
+            for name in names:
+                try:
+                    plug = _plug(name)
+                    if plug:plug.run(db_path,products_dir,now,client)
+                except (APIError,OSError,ValueError,KeyError,TypeError,ImportError,sqlite3.Error) as exc:
+                    print(f'Plug-in {name}: skipped ({type(exc).__name__})')   # never stops today's listings
+        daily(DAILY_FIRST)
         import gumroad_retitle
         gumroad_retitle.run(db_path,products_dir,now,client)
         import listing_repairs
@@ -534,12 +565,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             __import__('design_review').apply_approved(db_path,client,now)
         except (APIError,OSError,ValueError,sqlite3.Error):
             pass
-        for name in DAILY_PLUGS:
-            try:
-                plug = _plug(name)
-                if plug:plug.run(db_path,products_dir,now,client)
-            except (APIError,OSError,ValueError,KeyError,TypeError,ImportError,sqlite3.Error) as exc:
-                print(f'Plug-in {name}: skipped ({type(exc).__name__})')   # never stops today's listings
+        daily(n for n in DAILY_PLUGS if n not in DAILY_FIRST)
     day = local_day(now)
     results, niches, blocks, skipped, queue, live = [], set(), {}, 0, [], None
     stop, began = '', time.monotonic()

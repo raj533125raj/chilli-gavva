@@ -6,10 +6,10 @@ auto   the New Year code the owner already said yes to is taken off the price by
        No new discount, no new percent: it only works while newyear_offer has its own live code.
 Read at https://gumroad.com/api on 24 December 2026 (PUT /products/:id additional_details; PUT /offer_codes/:id auto_apply).
 """
-from urllib.parse import quote
 
 import gumroad_autolist as auto
 import store_write
+import shop_plug
 
 FACTS, AUTO, LABEL = 'extras_facts', 'extras_auto', 'New Year'
 NAMES = ('Format', 'Tabs', 'Pages', 'Paper')
@@ -98,8 +98,7 @@ def write_auto(db_path=None, now=None, client=None):
         return 'unclear'                                      # one try a day
     auto.put('extras_auto_day', day + wish, db_path)
     auto.put('extras_auto_state', 'unclear', db_path)
-    client._request('PUT', '/offer_codes/' + quote(str(row['offer_id']), safe=''),
-                    {'auto_apply': 'true', 'sale_label': LABEL} if wish == 'on' else {'auto_apply': 'false'}, retry=False)
+    shop_plug.do(client, 'change_code', row['offer_id'], {'auto_apply': 'true', 'sale_label': LABEL} if wish == 'on' else {'auto_apply': 'false'})
     mine = next((c for c in client.list_offer_codes(row['product_id']) if isinstance(c, dict) and c.get('id') == row['offer_id']), {})
     state = wish if is_on(mine) == (wish == 'on') else 'unclear'
     auto.put('extras_auto_state', state, db_path)
