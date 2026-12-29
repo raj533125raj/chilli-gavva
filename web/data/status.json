@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T00:08:20Z",
+ "generated_at": "2026-12-29T00:35:47Z",
  "llm": {
   "calls_today": 13,
   "cap": 500
@@ -93,9 +93,18 @@
   "done": 414,
   "failed": 60,
   "needs_owner": 2,
-  "queued": 5
+  "queued": 6
  },
  "recent_tasks": [
+  {
+   "id": 482,
+   "kind": "rewrite",
+   "status": "queued",
+   "agent": null,
+   "attempts": 0,
+   "ts": "2026-12-29T00:09:05.905835",
+   "finished_ts": null
+  },
   {
    "id": 481,
    "kind": "review",
@@ -194,15 +203,6 @@
    "attempts": 1,
    "ts": "2026-12-28T20:36:10.581274",
    "finished_ts": "2026-12-28T20:36:33.736220"
-  },
-  {
-   "id": 470,
-   "kind": "research",
-   "status": "done",
-   "agent": "Research Worker",
-   "attempts": 1,
-   "ts": "2026-12-28T20:36:10.578328",
-   "finished_ts": "2026-12-28T20:36:32.387358"
   }
  ],
  "pending_approvals": [
@@ -759,18 +759,6 @@
    "title": "Draft #293"
   },
   {
-   "id": 296,
-   "ts": "2026-12-28T00:16:26.615557",
-   "kind": "public_draft",
-   "title": "Draft #296"
-  },
-  {
-   "id": 297,
-   "ts": "2026-12-28T00:16:26.620910",
-   "kind": "public_draft",
-   "title": "Draft #297"
-  },
-  {
    "id": 298,
    "ts": "2026-12-28T19:03:56.959091",
    "kind": "site_article",
@@ -928,7 +916,7 @@
    {
     "name": "QA Checker",
     "team": "Quality Assurance Department",
-    "activity": "idle"
+    "activity": "off_duty"
    },
    {
     "name": "Review Worker",
@@ -957,42 +945,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2026-12-28T23:42:01Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.294; messages today 0",
+ "robot_health": "Save 2026-12-29T00:10:18Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.314; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-29T00:08:20Z"
+   "checked_at": "2026-12-29T00:35:47Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-29T00:08:20Z"
+   "checked_at": "2026-12-29T00:35:47Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-29T00:08:20Z"
+   "checked_at": "2026-12-29T00:35:47Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-29T00:08:20Z"
+   "checked_at": "2026-12-29T00:35:47Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-29T00:08:20Z"
+   "checked_at": "2026-12-29T00:35:47Z"
   }
  ],
  "minutes": {
@@ -1000,6 +988,30 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 297,
+   "short_title": "Telugu Family Budget Sheet: Household Expense Tracker for Students",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
+  {
+   "id": 296,
+   "short_title": "Fitness Planner: Beginner Home Workout Schedule with Progress Tracker for Studen",
+   "has_image": false,
+   "listing_status": "draft",
+   "truth_check": {
+    "verdict": "NEEDS FIX",
+    "status": "NEEDS FIX",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 294,
    "short_title": "Freelance illustration commissio",
@@ -1218,32 +1230,6 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 88,
-   "short_title": "Reference Request Kit\" - enables job s",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "NEEDS FIX",
-    "status": "NEEDS FIX",
-    "reasons": [
-     "Raw ** symbols in the listing images"
-    ]
-   },
-   "store_url": null
-  },
-  {
-   "id": 58,
-   "short_title": "Interview Prep Pro\" - provides a set o",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
@@ -1270,8 +1256,8 @@
  ],
  "report": {
   "drafts_made": 1,
-  "drafts_waiting": 101,
-  "drafts_approved": 0,
+  "drafts_waiting": 99,
+  "drafts_approved": 2,
   "products_built": 0,
   "errors": 0
  },
@@ -1745,6 +1731,12 @@
   }
  ],
  "activity_events": [
+  {
+   "id": "task:482",
+   "agent": "Unknown agent",
+   "label": "Task queued",
+   "at": "2026-12-29T00:09:05.905835Z"
+  },
   {
    "id": "task:476",
    "agent": "Research Worker",
@@ -2938,12 +2930,6 @@
    "agent": "Research Worker",
    "label": "Task completed",
    "at": "2026-12-11T20:06:10.286304Z"
-  },
-  {
-   "id": "task:282",
-   "agent": "Research Worker",
-   "label": "Task completed",
-   "at": "2026-12-11T20:05:48.703967Z"
   }
  ],
  "schedules": [],
@@ -2991,10 +2977,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-29T00:08:20Z",
-  "last_run_end": "2026-12-29T00:08:20Z",
+  "last_run_start": "2026-12-29T00:35:47Z",
+  "last_run_end": "2026-12-29T00:35:47Z",
   "runner": "github-actions",
-  "run_id": "52413209371"
+  "run_id": "52417481580"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -3020,7 +3006,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-29",
-  "summary": "9 tasks completed; 1 approvals reviewed; 1 products built.",
+  "summary": "9 tasks completed; 3 approvals reviewed; 1 products built.",
   "items_done": [
    "Review completed",
    "Draft completed",
