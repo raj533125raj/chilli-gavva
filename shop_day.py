@@ -367,7 +367,7 @@ def run(db_path=None, now=None, client=None, products_dir=None, seconds=SECONDS)
             state['seen'].append(pid)
             continue
         try:
-            product = client.get_product(pid)
+            product = auto.read_page(client, pid)
             before = kept.get(pid)
             codes, wrong = before[1].get('codes') if before else None, []
             if _reads_codes(aid, pid, day, db_path):

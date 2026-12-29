@@ -57,7 +57,11 @@ def opened(aid, since, until, products, db_path=None):
                               (aid, since, until)).fetchone()
     views = max(0, known[-1] - known[0]) if len(known) > 1 else pasted[0] if pasted else None
     if views is not None:
-        own = robot_visits.counts(since, until, db_path) or {'page': 0}
+        first, last = since, until
+        if len(known) < 2:                                    # Y6-E: the pasted number is the shop's own 30 days up to that day
+            import datetime as dt
+            first, last = (dt.date.fromisoformat(pasted[2]) - dt.timedelta(days=29)).isoformat(), pasted[2]
+        own = robot_visits.counts(first, last, db_path) or {'page': 0}
         views = max(0, views - math.ceil(own['page'] / max(1, products)))
     return views, pasted[1] if pasted else None
 

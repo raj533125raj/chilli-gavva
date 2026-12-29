@@ -63,6 +63,40 @@ def returns_line(db_path=None):
     return '; '.join(parts)
 
 
+REST, PAGES, TURNS = 'sales_rest', 100, 40      # a long look back that did not fit into one run
+
+
+def _pages(client, after, db_path):
+    """The shop's sales, newest first, at most PAGES pages; then the part an earlier long look left over (Y6-I-1).
+    At 50 sales a day a look back over 60 days is 300 pages: it used to stop with an error every day, so older refunds were never seen."""
+    def read(after, page, turn):
+        seen = {page} if page else set()
+        for _ in range(PAGES):
+            result = client.list_sales(after=after,page_key=page)
+            yield result
+            page = result.get('next_page_key')
+            if not page:
+                return
+            if not isinstance(page,str) or page in seen:raise APIError('Sales pagination sari ledu')
+            seen.add(page)
+        if turn >= TURNS:raise APIError('Sales pages ekkuva')
+        left.append({'after':after,'page':page,'turn':turn+1})
+    left, rest = [], auto.get(REST, None, db_path)
+    yield from read(after, None, 0)
+    if left:
+        if rest:raise APIError('Sales pages ekkuva; next run lo continue chestanu')
+        auto.put(REST, left[0], db_path)
+    elif rest:
+        try:
+            yield from read(rest['after'], rest['page'], rest['turn'])
+        except APIError as exc:
+            if exc.status in (401,403):raise
+            if exc.status is not None and exc.status < 500 and exc.status != 429 or rest['turn'] >= TURNS:
+                auto.put(REST, None, db_path)             # the place marker is not good any more: tomorrow's look starts again
+            return
+        auto.put(REST, left[0] if left else None, db_path)
+
+
 def watch(db_path=None, now=None, client=None, send=None, tell=True):
     """tell=False: read the numbers only. A silent read never uses up a message (the first sale is celebrated once)."""
     if not tell:
@@ -87,7 +121,7 @@ def watch(db_path=None, now=None, client=None, send=None, tell=True):
     # U6-K-1: 'after' hides older sales, so a refund of last week's sale was never seen once a newer sale came. The first read of
     # a day therefore goes back 60 days. The mark is set first: if that long read fails, the next run does the short one.
     today = auto.local_day(now)
-    if after and auto.get('sales_deep_day', '', db_path) != today:
+    if after and auto.get('sales_deep_day', '', db_path) != today and not auto.get(REST, None, db_path):
         auto.put('sales_deep_day', today, db_path)
         # Y6-A: money can go back later than that (a card dispute): once a week the read goes back 200 days.
         long = (auto.get('sales_long_day', '', db_path) or '') <= (dt.date.fromisoformat(today) - dt.timedelta(days=7)).isoformat()
@@ -95,12 +129,10 @@ def watch(db_path=None, now=None, client=None, send=None, tell=True):
             auto.put('sales_long_day', today, db_path)
         after = min(after, (dt.date.fromisoformat(today) - dt.timedelta(days=200 if long else 60)).isoformat())
     newest = prior
-    page, seen = None, set()
     new_sale_callbacks, changed, names = [], [], auto.get(OTHER_NAMES, {}, db_path) or {}
     with auto.connect(db_path) as conn:schema(conn)
     try:
-        for _ in range(100):
-            result = client.list_sales(after=after,page_key=page)
+        for result in _pages(client, after, db_path):
             for sale in result.get('sales',[]):
                 if not isinstance(sale,dict):continue
                 sid = sale.get('id');pid = sale.get('product_id')
@@ -153,11 +185,6 @@ def watch(db_path=None, now=None, client=None, send=None, tell=True):
                     if analytics is not None:
                         # CXLF-1: which channel brought this buyer (referrer when Gumroad gives one), private.
                         analytics.record_sale(conn,sid,row['aid'],auto.local_day(stamp),sale.get('referrer'),site_base)
-            page=result.get('next_page_key')
-            if not page:break
-            if not isinstance(page,str) or page in seen:raise APIError('Sales pagination sari ledu')
-            seen.add(page)
-        else:raise APIError('Sales pages ekkuva; next run lo continue chestanu')
         if names:auto.put(OTHER_NAMES,names,db_path)
         if newest:auto.put('sales_cursor',newest,db_path)
         auto.put('sales_read_day',auto.local_day(now),db_path)   # S1-J-1: 'sales 0' is true only after a real read
