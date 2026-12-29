@@ -56,3 +56,6 @@ Before the repairs of 29 December 2026 28 of 40 were right. What was wrong, and 
 
 Field names come from the shop's public code (github.com/antiwork/gumroad, sales_controller.rb and purchase.rb, read on 29 December 2026). Not proven there: whether
 the parts of a bundle carry a price, so both ways are played. Not checked: a real sale, real Telegram.
+
+Forty further cases (`--forty`): New Year codes at the turn of the year, a code of last year, buyers from India, a school that buys 20 or gives them back, money back
+while the robot, the shop or the phone is off, a sale every hour. All 40 were right without a change of the robot; two reds were mistakes of the rehearsal itself.

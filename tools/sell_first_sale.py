@@ -326,9 +326,9 @@ class World:
         import export_status
         public = json.dumps(export_status.build_status(self.db)) + ' '.join(t for _w, t in self.phone) + ' '.join(d['body'] for d in thanks + asks)
         for secret in ('buyer@example.com', str(PRICE), '13.37', chr(36)):
-            if secret in public:
-                self.fault('a private fact stands in a message or in the public file')
-        return self.problems
+            found = re.search(r'(?<![\w.])' + re.escape(secret) + r'(?!\w)', public) if secret[0].isdigit() else re.search(re.escape(secret), public)
+            if found:                                                  # not the same digits inside a longer number or a hash
+                self.fault('a private fact stands in a message or in the public file: ' + public[max(0, found.start() - 40):found.end() + 20])
 
 
 # ---- the forty cases -------------------------------------------------------------------------------------
@@ -597,6 +597,84 @@ CASES = (
 EXTRA = (('a sale of a product that was taken off', taken_off), ('three free samples, no sale', sample_only))
 
 
+def told_as(days, *sales, **world):
+    """One of the forty further cases (Y6, endless list): sales as (product, day, hour, minute, {more}), money that goes back as 'events'."""
+    def play(w):
+        for aid, day, hour, minute, more in sales:
+            more = dict(more)
+            events = more.pop('events', ())
+            seen = more.pop('seen', None)
+            w.shop.buy(aid, at(day, hour, minute), seen=at(*seen) if seen else None, **more)['events'].extend((name, at(*when)) for name, when in events)
+        for key, value in world.items():
+            if key == 'down':
+                w.shop.down = tuple((at(*x), at(*y)) for x, y in value)
+            elif key == 'phone':
+                w.phone_state.update({at(day).date(): state for day, state in value.items()})
+            elif key == 'night':
+                extra_run(w, at(*value))
+            elif key in ('off', 'asks_first'):
+                setattr(w, key, value)
+            else:
+                w.expect[key] = value
+        return days
+    return play
+
+
+def _many(count, aid=lambda n: 1, day=lambda n: 1, hour=lambda n: 12, minute=lambda n: n, **more):
+    return tuple((aid(n), day(n), hour(n), minute(n), dict({k: v(n) if callable(v) else v for k, v in more.items()}, email=f'b{n}@example.com')) for n in range(count))
+
+
+def _code(name, off, price):
+    return dict(price=price, offer_code={'code': name, 'name': name, 'displayed_amount_off': off})
+
+
+RUPEES = dict(price=int('99' + '900'), currency='inr')
+BACK, WHOLE = (lambda *when: {'events': [('refund', when)]}), PRICE * 20
+MORE = (
+    ('the New Year code, last minute of the year', told_as(33, (1, 24, 23, 59, _code('NEWYEAR27', '20%', PRICE * 4 // 5)))),
+    ('the New Year code, first minute of the year', told_as(34, (1, 25, 0, 0, _code('NEWYEAR27', '20%', PRICE * 4 // 5)))),
+    ('a code from last year, typed again', told_as(34, (1, 26, 12, 0, _code('NEWYEAR26', '20%', PRICE)))),
+    ('two buyers with the same code', told_as(10, *_many(2, offer_code={'code': 'NEWYEAR27', 'name': 'NEWYEAR27'}, price=PRICE * 4 // 5))),
+    ('a code, then the money back', told_as(12, (1, 1, 12, 0, dict(_code('NEWYEAR27', '20%', PRICE * 4 // 5), **BACK(3, 12))))),
+    ('a whole-price code, then a real sale', told_as(12, (1, 1, 12, 0, _code('REVIEW', '100%', 0)), (1, 3, 12, 0, {}))),
+    ('a code without a name', told_as(10, (1, 1, 12, 0, dict(price=PRICE // 2, offer_code=None)))),
+    ('a code on a bundle', told_as(10, (3, 1, 12, 0, dict(_code('THANKSABCDEF', '15%', PRICE), is_bundle_purchase=True)))),
+    ('a buyer from India pays in rupees', told_as(10, (1, 1, 12, 0, RUPEES))),
+    ('India and dollars on one day', told_as(10, (1, 1, 12, 0, RUPEES), (2, 1, 13, 0, {}))),
+    ('India, then the money back', told_as(12, (1, 1, 12, 0, dict(RUPEES, **BACK(4, 12))))),
+    ('three buyers from India', told_as(10, *_many(3, **RUPEES))),
+    ('a buyer from India just after midnight', told_as(11, (1, 2, 0, 5, RUPEES))),
+    ('a buyer from India just before midnight', told_as(11, (1, 1, 23, 55, RUPEES))),
+    ('India with tax and a card fee', told_as(10, (1, 1, 12, 0, dict(RUPEES, formatted_total_price='with tax', gumroad_fee=100, gst=18)))),
+    ('a currency without small coins', told_as(10, (1, 1, 12, 0, dict(price=1500, currency='jpy')))),
+    ('a currency nobody knows', told_as(10, (1, 1, 12, 0, dict(currency='zzz')))),
+    ('the shop forgets the currency', told_as(10, (1, 1, 12, 0, dict(currency=None)))),
+    ('a school buys 20 and gives all back', told_as(12, (1, 1, 12, 0, dict(price=WHOLE, quantity=20, **BACK(4, 12))))),
+    ('a school buys 20, a part of the money back', told_as(12, (1, 1, 12, 0, dict(price=WHOLE, quantity=20, events=[('part', (4, 12))])))),
+    ('a school buys 20 of two products', told_as(10, (1, 1, 12, 0, dict(price=WHOLE, quantity=20)), (2, 1, 12, 1, dict(price=WHOLE, quantity=20)))),
+    ('a school buys, a teacher buys one more', told_as(12, (1, 1, 12, 0, dict(price=WHOLE, quantity=20)), (1, 3, 12, 0, {}))),
+    ('twenty teachers buy one each', told_as(10, *_many(20, hour=lambda n: 11))),
+    ('a school buys a bundle', told_as(10, (3, 1, 12, 0, dict(price=WHOLE, quantity=20, is_bundle_purchase=True)))),
+    ('a buyer pays more than asked', told_as(10, (1, 1, 12, 0, dict(price=PRICE * 3, tip_cents=PRICE * 2)))),
+    ('the smallest price', told_as(10, (1, 1, 12, 0, dict(price=1)))),
+    ('two refunds on one day', told_as(12, (1, 1, 12, 0, BACK(4, 12)), (2, 2, 12, 0, BACK(4, 13)))),
+    ('all of three sales go back', told_as(14, *((aid, 1, 12, aid, BACK(3 + aid % 3, 12)) for aid in (1, 2, 5)))),
+    ('money back while the robot is off', told_as(14, (1, 1, 12, 0, BACK(4, 12)), off=(4, 5))),
+    ('money back while the shop is down', told_as(14, (1, 1, 12, 0, BACK(4, 12)), down=(((4, 9), (5, 9)),))),
+    ('money back on the day of the review question', told_as(14, (1, 1, 12, 0, BACK(8, 9)))),
+    ('sale and refund on both sides of midnight', told_as(12, (1, 1, 23, 50, dict(BACK(2, 0, 10), _told=False)), night=(2, 0, 15), back=0)),
+    ('a dispute on the last day of the year', told_as(34, (1, 20, 12, 0, {'events': [('dispute', (24, 23, 0))]}))),
+    ('a sale in a run in which the shop is slow by six hours', told_as(11, (1, 1, 12, 0, dict(seen=(1, 18, 0))))),
+    ('three days without the robot, three sales', told_as(14, *_many(3, day=lambda n: 2 + n), off=(2, 3, 4))),
+    ('no phone for three days, two sales', told_as(14, (1, 1, 12, 0, {}), (2, 2, 12, 0, {}), phone={1: 'down', 2: 'down', 3: 'down'})),
+    ('the same product four days in a row', told_as(14, *_many(4, day=lambda n: 1 + n))),
+    ('a sale every hour of a day', told_as(11, *_many(13, hour=lambda n: 8 + n, minute=lambda n: 30, aid=lambda n: (1, 2, 5, 6)[n % 4]))),
+    ('a sample every day, a sale in between', told_as(14, *_many(5, aid=lambda n: SAMPLE, day=lambda n: 1 + n, price=0), (1, 4, 15, 0, {}))),
+    ('a pin and the website on one day', told_as(10, (1, 1, 12, 0, dict(referrer='https://www.pinterest.com/pin/1/', _source='pins')),
+                                                 (2, 1, 13, 0, dict(referrer='https://example.com', url_params={'utm_source': 'site'}, _source='site')))),
+)
+
+
 def extra_run(w, when):
     """One robot run in the night, before the runs of that day."""
     def with_night(days):
@@ -612,7 +690,7 @@ def extra_run(w, when):
 
 def rehearse(number, cases=CASES, small=False):
     """(name, [faults]) of one case, played alone in a folder of its own."""
-    name, setting = cases[number - 1]
+    name, setting = (globals()[cases] if isinstance(cases, str) else cases)[number - 1]
     import daily_receipts
     import guardrails
     import notify
@@ -678,6 +756,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--cases', default=f'1-{len(CASES)}')
     parser.add_argument('--more', action='store_true', help='the extra cases')
+    parser.add_argument('--forty', action='store_true', help='the forty further cases: codes, India, schools, money back, bad days')
     parser.add_argument('--table')
     parser.add_argument('--picture', help='draw the week after the first sale to this file')
     parser.add_argument('--small', action='store_true', help='only the days on which something can change (the weekly check of the robot)')
@@ -686,11 +765,11 @@ def main(argv=None):
     parser.add_argument('--order', help='case numbers in the order to play them, like 7,8,1')
     parser.add_argument('--jobs', type=int, default=4, help='cases played at the same time')
     args = parser.parse_args(argv)
-    cases = EXTRA if args.more else CASES
+    cases = 'MORE' if args.forty else 'EXTRA' if args.more else 'CASES'
     if args.picture:
         print(picture(args.picture))
         return 0
-    todo = [int(n) for n in args.order.split(',')] if args.order else list(numbers(args.cases, len(cases)))
+    todo = [int(n) for n in args.order.split(',')] if args.order else list(numbers(args.cases, len(globals()[cases])))
     if args.seconds:
         start, results = time.monotonic(), []
         for n in todo:

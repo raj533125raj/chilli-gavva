@@ -27,6 +27,13 @@ class FirstSale(unittest.TestCase):
             with self.subTest(case=name):
                 self.assertEqual(sale.rehearse(numbers[name], small=True), (name, []))
 
+    def test_forty_further_cases_and_three_of_them_played(self):
+        names = [name for name, _f in sale.MORE]
+        self.assertEqual((len(names), len(set(names))), (40, 40))
+        for name in ('a code from last year, typed again', 'India, then the money back', 'a school buys 20 and gives all back'):
+            with self.subTest(case=name):
+                self.assertEqual(sale.rehearse(names.index(name) + 1, 'MORE', True), (name, []))
+
     def test_a_product_that_was_taken_off(self):
         self.assertEqual(sale.rehearse(1, sale.EXTRA, True)[1], [])
 
