@@ -81,9 +81,12 @@ class FindTests(Base):
         self.assertIn(("agent_data.db", "table approvals, row 2", "personal email"), found)
         self.assertIn(("p.xlsx", "xl/sheet1.xml line 1", "Groq API key"), found)
 
-    def test_images_are_skipped(self):
-        self.write("cover.png", FAKE["Groq API key"])
-        self.assertEqual(sg.scan(root=self.root, allow=[]), [])
+    def test_the_noise_of_an_image_is_no_alarm_but_a_key_in_it_is(self):   # Y5-H-3: images were skipped before
+        path = os.path.join(self.root, "cover.png")
+        for text, expected in ((b"gsk_\x00\x01AIza\xff", []), (FAKE["Groq API key"].encode(), ["Groq API key"])):
+            with open(path, "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 20 + text + b"\x00")
+            self.assertEqual([kind for _, _, kind in sg.scan(root=self.root, allow=[])], expected)
 
 
 class AllowAndExitTests(Base):
