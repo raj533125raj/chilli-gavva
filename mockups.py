@@ -653,11 +653,28 @@ def product_info(folder, spec=None):
             "description": no_brands(_description(facts, pages))}
 
 
+def best_first(folder, info):
+    """The pages for the pictures of a printable pack that has a filled example: its own first page, the filled example,
+    then the fullest other page. "More pages" and "How to use" are never shown. Any other pack keeps its order."""
+    import example_pages
+    pages = info["pages"]
+    if info["kind"] != "pdf" or info["label"] != LABELS["pdf"]:
+        return pages
+    useful = [p for p in pages if not example_pages._SKIP.match(p["title"])]
+    best = example_pages.example_pages(folder)
+    if not useful or not any(row["example"] for row in best):
+        return pages
+    order = [useful[0]] + [p for row in best for p in useful if p["number"] == row["page"]]
+    first = [p for i, p in enumerate(order) if p["number"] not in {q["number"] for q in order[:i]}]
+    return first + [p for p in useful if p["number"] not in {q["number"] for q in first}]
+
+
 def make_images(folder, spec=None):
     """{file name: PIL image} for one product folder."""
     info = product_info(folder, spec)
     if not info["pages"]:
         raise ValueError("no real pages to show")
+    info["pages"] = best_first(folder, info)
     previews = info["pages"][:3]
     while len(previews) < 3:     # a short product repeats its own pages; never an invented page
         previews.append(previews[len(previews) % len(info["pages"])])
