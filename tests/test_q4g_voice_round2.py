@@ -34,7 +34,7 @@ class Phrases(unittest.TestCase):
 class VoiceRound2(Base):
     def body(self, texts):
         # /status holds the current clock: it can tick between the spoken and the typed call, so leave it out.
-        return [re.sub(r"Last run: [^·\n]*", "Last run: <time> ", t.split("\n", 1)[1]
+        return [re.sub(r"(?:Last run|Chivari pani): [^·\n]*", "Last run: <time> ", t.split("\n", 1)[1]
                        if t.startswith("Nenu vinnadi:") and "\n" in t else t) for t in texts]
 
     def test_spoken_status_runs_the_status_command(self):

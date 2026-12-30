@@ -223,7 +223,7 @@ class BuiltInBehaviourTests(Inbox):
         _handled, texts = self.say("/status")
         # The status holds the current clock ("... · Last run: ... HH:MM:SS · ..."); when the second ticks between
         # the two calls the texts differ only there, so compare without that part (flaky on GitHub before).
-        no_clock = lambda text: re.sub(r"Last run: [^·\n]*", "Last run: <time> ", text)
+        no_clock = lambda text: re.sub(r"(?:Last run|Chivari pani): [^·\n]*", "Last run: <time> ", text)
         # Y3-A: one short card; every line of the real status is on it or waits behind the button.
         import phone_edge
         self.assertEqual(len(texts), 1)
