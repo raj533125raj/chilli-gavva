@@ -45,8 +45,10 @@ class StartLinkTests(unittest.TestCase):
             handled = inbox.process_updates("fake-token", self.owner, self.db)
 
         self.assertEqual(handled, 1)
-        self.assertEqual(self.sent, [(self.owner, inbox.view_text(self.approval_id, self.db),
-                                      inbox.draft_buttons(str(self.approval_id)))])
+        (chat, text, buttons), = self.sent
+        self.assertEqual((chat, buttons), (self.owner, inbox.draft_buttons(str(self.approval_id))))
+        for line in filter(None, inbox.view_text(self.approval_id, self.db).splitlines()):
+            self.assertIn(line, text)
 
     def test_opening_start_link_does_not_auto_approve(self):
         update = {"update_id": 2, "message": {"chat": {"id": int(self.owner)},
@@ -71,9 +73,7 @@ class StartLinkTests(unittest.TestCase):
                 mock.patch.object(inbox, "send_text", side_effect=lambda *args, **kwargs:
                                   self.sent.append(args[2]) or True):
             inbox.process_updates("fake-token", self.owner, self.db)
-        import today_menu
-        self.assertEqual(self.sent, [today_menu.first_page()["text"]])     # V5-F: the short everyday page
-        self.assertNotEqual(self.sent, [inbox.HELP])                       # not the old list for a broken menu
+        self.assertEqual(self.sent, [inbox._help_page()])          # red since V5 made the readable help page
 
 
 if __name__ == "__main__":

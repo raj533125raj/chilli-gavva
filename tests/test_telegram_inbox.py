@@ -171,7 +171,7 @@ class ButtonTests(InboxBase):
         ti.alert_new_drafts("tok", OWNER, self.db)
         self.assertEqual(self.buttons, [])
         self.run_updates([_upd(101, '/list')])
-        self.assertIn(("✅ Approve", f"a:{b}"), [button for rows in self.buttons if rows for row in rows for button in row])
+        self.assertIn((f"✅ #{b}", f"a:{b}"), [button for rows in self.buttons if rows for row in rows for button in row])
 
     def test_approve_button(self):
         a = self.add()
@@ -279,8 +279,8 @@ class FreshButtonTests(InboxBase):
         a, b = self.add(), self.add()
         self.run_updates([_upd(1, "/list")])
         self.assertIn("2 draft(s) waiting", self.sent[0][1])
-        self.assertIsNone(self.buttons[0])
-        self.assertEqual([row[0][1] for row in (self.buttons[1][0], self.buttons[2][0])], [f"a:{a}", f"a:{b}"])
+        self.assertEqual(len(self.sent), 1)          # Y3-A: one list, one row of buttons per Draft
+        self.assertEqual([row[0][1] for row in self.buttons[0]], [f"a:{a}", f"a:{b}"])
         self.assertEqual(guardrails.get_approval(a, self.db)["status"], "pending")
 
     def test_button_test_round_trip_changes_nothing(self):

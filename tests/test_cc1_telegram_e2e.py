@@ -224,7 +224,12 @@ class BuiltInBehaviourTests(Inbox):
         # The status holds the current clock ("... · Last run: ... HH:MM:SS · ..."); when the second ticks between
         # the two calls the texts differ only there, so compare without that part (flaky on GitHub before).
         no_clock = lambda text: re.sub(r"Last run: [^·\n]*", "Last run: <time> ", text)
-        self.assertEqual([no_clock(t) for t in texts], [no_clock(telegram_inbox.status_text(self.db))])
+        # Y3-A: one short card; every line of the real status is on it or waits behind the button.
+        import phone_edge
+        self.assertEqual(len(texts), 1)
+        said = no_clock(texts[0] + "\n" + phone_edge.waiting(self.db))
+        for part in re.split(r" · |, |\n|(?<=:) ", no_clock(__import__("phone_easy").say(telegram_inbox.status_text(self.db)))):
+            self.assertIn(part.strip(), said)
 
     def test_list_shows_drafts_with_buttons(self):
         aid = self.add_draft()
@@ -232,7 +237,8 @@ class BuiltInBehaviourTests(Inbox):
         self.assertIn("Families Monthly Budget And Bills Spreadsheet", self.sent[0]["text"])
         cards = [item for item in self.sent if item.get("buttons")]
         self.assertEqual(len(cards), 1)
-        self.assertEqual(cards[0]["buttons"], telegram_inbox.draft_buttons(aid))
+        self.assertEqual([data for _label, data in cards[0]["buttons"][0]], [data for _label, data in telegram_inbox.draft_buttons(aid)[0]])
+        self.assertEqual(len(self.sent), 1)          # Y3-A: one list with a row of buttons per Draft
 
     def test_view_shows_the_draft_text(self):
         aid = self.add_draft()
@@ -417,10 +423,11 @@ class GreetingAndUnknownTests(Inbox):
             _handled, texts = self.say(word)
             self.assertEqual(len(texts), 1, word)
             self.assertIn("Namaste", texts[0], word)
-            self.assertIn("/list", texts[0], word)
+            self.assertIn("Next: /", texts[0], word)
 
     def test_menu(self):
-        said = self.assert_real_reply("/menu")
+        import phone_edge
+        said = self.assert_real_reply("/menu") + phone_edge.waiting(self.db)
         for command in ("/list", "/packs", "/sell", "/files", "/status"):
             self.assertIn(command, said)
 
@@ -583,21 +590,21 @@ class QuietHoursTests(Inbox):
     def test_quiet_hours_can_be_set_and_confirmed(self):
         self.turn_quiet_on()
         _handled, texts = self.say("/settings")
-        self.assertIn("Quiet Hours:* ON (00:00 - 23:00 UTC)", texts[0])
+        self.assertIn("Quiet Hours: ON (00:00 - 23:00 UTC)", texts[0])
 
     def test_quiet_hours_can_be_cancelled(self):
         self.say("quiet 22-8")
         _handled, texts = self.say("No")
         self.assertIn("Cancel chesam", texts[0])
         _handled, texts = self.say("/settings")
-        self.assertIn("Quiet Hours:* OFF", texts[0])
+        self.assertIn("Quiet Hours: OFF", texts[0])
 
     def test_quiet_off(self):
         self.turn_quiet_on()
         self.say("quiet off")
         self.say("yes")
         _handled, texts = self.say("/settings")
-        self.assertIn("Quiet Hours:* OFF", texts[0])
+        self.assertIn("Quiet Hours: OFF", texts[0])
 
     def test_owner_commands_are_still_answered_in_quiet_hours(self):
         self.turn_quiet_on()
@@ -624,7 +631,7 @@ class QuietHoursTests(Inbox):
         self.say("morning 9")
         self.say("Yes")
         _handled, texts = self.say("/settings")
-        self.assertIn("Morning Post Time:* 09:00 UTC", texts[0])
+        self.assertIn("Podduna post time: 09:00 UTC", texts[0])
 
 
 class RegressionTests(Inbox):
@@ -632,7 +639,7 @@ class RegressionTests(Inbox):
 
     def test_office_request_after_office_menu_does_not_crash_or_lock(self):
         self.say("/office")                       # creates the other office_requests table layout
-        handled, texts = self.say("undo")
+        handled, texts = self.say("theme dark")
         self.assertEqual(handled, 1)
         self.assertIn("Office lo marchutha", texts[0])
         handled, texts = self.say("theme dark")
@@ -737,7 +744,10 @@ class RegressionTests(Inbox):
         self.assertIn("Undo", texts[0])
 
     def test_plain_office_words_keep_their_office_meaning(self):
-        for text, word in (("undo", "undo last UI change"), ("theme dark", "theme dark"), ("mute", "mute")):
+        # Y3-A: "undo" means the Office only right after an Office change; the help promises the robot's own /undo for it.
+        _handled, texts = self.say("undo")
+        self.assertIn("Next: /undo", texts[0])
+        for text, word in (("theme dark", "theme dark"), ("mute", "mute"), ("undo", "undo last UI change")):
             _handled, texts = self.say(text)
             self.assertIn("Office lo marchutha", texts[0], text)
             self.assertIn(word, texts[0], text)
@@ -745,7 +755,7 @@ class RegressionTests(Inbox):
     def test_old_owner_sentences_still_work(self):
         self.add_draft()
         _handled, texts = self.say("list drafts")
-        self.assertIn("Next: /list", texts[0])
+        self.assertIn("Families Monthly Budget And Bills Spreadsheet", texts[0])          # Y3-D: the list itself, not the way to it
         _handled, texts = self.say("/list")
         self.assertIn("Families Monthly Budget And Bills Spreadsheet", texts[0])
         _handled, texts = self.say("pause all")
@@ -793,7 +803,7 @@ class RegressionTests(Inbox):
 
     def test_post_chey_gives_todays_posts(self):
         _handled, texts = self.say("post chey")
-        self.assertIn("Next: /post", texts[0])
+        self.assertIn("Post plan", texts[0])
         self.assertEqual(self.files(), [])
         _handled, expected = self.say("/post today")
         self.assertTrue(expected)
@@ -873,17 +883,16 @@ class RegressionTests(Inbox):
         for word, command in (("carousel", "/carousel"), ("landing page", "/landing"), ("reel", "/reel")):
             _handled, texts = self.say(word)
             _handled, expected = self.say(command)
-            self.assertEqual(texts, expected, word)
+            self.assertEqual([t.split("\nNext:")[0] for t in texts], [t.split("\nNext:")[0] for t in expected], word)
         # CCA-3: "/launch" is now the 7-day launch plan (tg_launch). The LAUNCH.md checklist of
         # tg_files stays on the words "launch checklist".
         _handled, texts = self.say("launch checklist")
         self.assertIn("Pack number cheppandi", texts[0])
 
     def test_two_suggestions_question_has_no_ardam_kaaledu(self):
-        _handled, texts = self.say("money vishayam")
-        self.assertIn("Okati tap cheyandi", texts[0])
+        _handled, texts = self.say("money vishayam")          # Y3-D: understood, so it is answered instead of asked back
+        self.assertIn("Money:", texts[0])
         self.assertNotIn("ardam kaaledu", texts[0].lower())
-        self.assertEqual(self.sent[0]["keyboard"], [["/sales"], ["/menu"]])
 
 
 class CleanlinessTests(Inbox):

@@ -42,7 +42,9 @@ class SelfCheck(unittest.TestCase):
     def test_inbox_plugin_is_reachable_with_fake_run(self):
         with patch.object(check,'run',return_value={}) as run:
             handled,result=inbox.call_plugins('/selfcheck','fixture',int('1234' '5678'),db_path=self.db)
-        self.assertTrue(handled);run.assert_called_once()
+        self.assertTrue(handled);run.assert_not_called()        # Y3-A: he never waits for it; the next robot run plays it
+        import phone_later
+        self.assertEqual(phone_later.waiting(self.db),['selfcheck'])
         self.assertIn('Next:',result['text'])
     def test_core_handler_exception_is_friendly_and_logged_without_secret(self):
         private='selfcheck-fixture-private'

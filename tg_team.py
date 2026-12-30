@@ -64,14 +64,19 @@ def handle(text, ctx):
     return {'text': 'Team commands ivi: /team, /team plan, /team on <cube>, /team off <cube>.\nNext: /team status'}
 
 
+NAMES = {'captain': 'plan', 'site_seo': 'website', 'telegram_channel': 'channel', 'short_video': 'videos', 'free_sample_funnel': 'free samples',
+         'community_drafts': 'answers', 'email_followers': 'emails', 'affiliate': 'partners', 'analytics': 'lekkalu'}
+
+
 def status(db_path=None, now=None):
     """At most 5 lines: ON list, OFF list, today's progress, Next."""
     from marketing import captain, team
     on = [c for c in team.ORDER if team.is_on(c, db_path)]
     off = [c for c in team.ORDER if c not in on]
-    lines = ['Marketing team ON: ' + (', '.join(on) if on else 'none')]
+    say = lambda names: ', '.join(NAMES.get(name, name.replace('_', ' ')) for name in names)
+    lines = ['Marketing lo pani chestunnavi: ' + (say(on) or 'emi levu')]
     if off:
-        lines.append('OFF: ' + ', '.join(off))
+        lines.append('OFF: ' + say(off))
     line = captain.evening_line(db_path, now)
     lines.append(line or 'Ee roju plan inka ledu.')
     lines.append('Next: /team plan leda /team off <cube>')

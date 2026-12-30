@@ -71,7 +71,7 @@ def steps(db_path=None):
         rows.append(dict(key='instagram',done=bool(os.environ.get('INSTAGRAM_ACCESS_TOKEN') and os.environ.get('INSTAGRAM_ACCOUNT_ID')),
             ready=True,text='Instagram → Settings and activity → Account type and tools → Switch to professional account; Edit profile → Links → '+base+'/.\n'
             'Meta → Create app (Business) → Instagram → API setup with Instagram business login → Generate token: https://developers.facebook.com/apps/\n'
-            'GitHub → Settings → Secrets and variables → Actions → New repository secret: INSTAGRAM_ACCOUNT_ID + INSTAGRAM_ACCESS_TOKEN.\n'
+            'GitHub → Settings → Secrets and variables → Actions → New repository secret. Name box lo INSTAGRAM_ACCOUNT_ID, tarvata inkoti INSTAGRAM_ACCESS_TOKEN.\n'
             'Chat lo token pampakandi. Posting OFF; secrets add chesaka /setup.'))
     return rows
 

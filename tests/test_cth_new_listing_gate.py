@@ -109,7 +109,7 @@ class Gate(unittest.TestCase):
                 mock.patch.object(telegram_inbox, "build_plugin_ctx", side_effect=ctx):
             handled, reply = telegram_inbox.call_plugins("/why 31", "t", SAMPLE_CHAT_ID, db_path=self.db, now=NOW)
         self.assertTrue(handled)
-        self.assertIn("Pack #31 listing aagindi", reply["text"])
+        self.assertIn("#31 shop lo pettaledu", reply["text"])
         self.assertIn("Families", reply["text"])
         self.assertLessEqual(len(reply["text"].splitlines()), 5)
 
@@ -118,8 +118,8 @@ class Gate(unittest.TestCase):
         client.upload_file.assert_called_once()
 
     def test_why_without_hold(self):
-        import tg_truth
-        self.assertIn("hold ledu", tg_truth.why_text(31, self.db))
+        import phone_story
+        self.assertIn("dorakaledu", phone_story.product(77, self.db, NOW))
 
 
 if __name__ == "__main__":

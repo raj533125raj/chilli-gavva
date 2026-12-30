@@ -57,7 +57,7 @@ class Replay(unittest.TestCase):
                                                        "CHILLI_PRODUCTS_DIR": str(self.root / "products")}))
         self.packs = []
         self.enterContext(mock.patch.object(selltest, "candidates", side_effect=lambda *a, **k: self.packs))
-        self.enterContext(mock.patch("product_counts.snapshot", return_value={
+        self.enterContext(mock.patch("phone_ready.view", return_value={
             "built": 0, "upload_ready": len(READY), "packs": [(n, title(n), "", evaluation(n)) for n in READY]}))
         self.original = str(self.root / "robot.db")
         self.seed(self.original)
@@ -136,7 +136,9 @@ class Replay(unittest.TestCase):
         self.assertIn("19 products live", sold)
 
         sell = self.say(22, "11:56", "/sell")
-        shown = [int(n) for n in re.findall(r"/sell (\d+) —", sell)]
+        self.assertEqual([int(n) for n in re.findall(r"/sell (\d+) —", sell)], [33, 34, 20, 21])     # the best four on the card (Y3-L-8: short rows)
+        import phone_edge
+        shown = [int(n) for n in re.findall(r"/sell (\d+) —", sell + phone_edge.waiting(self.db))]
         self.assertEqual(shown, [33, 34, 20, 21, 22])
         self.assertFalse(set(shown) & set(LISTED))
         self.assertIn("inka 16 unnayi", sell)

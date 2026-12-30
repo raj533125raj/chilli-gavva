@@ -1,0 +1,104 @@
+# Second exam, written on 27 December 2026 after the reader was finished. First try, unseen: 87 of 102 (85.3 of 100), wrong actions 0.
+# After that try the reader learned from it, so a later number is no exam any more; phone_sentences_3.txt stays unseen.
+/sales | anna emaina ammudu poyaya
+/sales | okkati aina ammava
+/sales | nenna entha business ayyindi
+/sales | total enni pieces sell ayyayi
+/sales | gumroad lo sale kanipistonda
+/sales | ee month ammakalu cheppu
+/sales | konnara evaraina ivala
+/sales | first sale eppudu vachindi
+/money | entha mandi vachi chusaru
+/money | visitors enta mandi
+/money | visitors vastunnara asalu
+/money | dabbulu emaina vachaya
+/money | revenue entha
+/money | entha sampadinchamu ippati daka
+/status | em chestunnav ra
+/status | robot bratike unda
+/status | pani jarugutonda
+/status | anni ok na
+/status | robot status cheppu
+/status | nuvvu online lo unnava
+/doctor | emi tappu jarigindi
+/doctor | errors unnaya
+/doctor | em aagipoyindi
+/doctor | robot ki emaindi
+/doctor | edaina issue undaa
+/doctor | enduku pani cheyatledu
+/did | ivala nuvvu em pani chesav
+/did | ee roju em chesaru
+/did | nee pani list cheppu ivala chesindi
+/did | today em complete chesav
+/week | vaaram antha em jarigindi
+/week | ee week ela undi
+/week | last 7 days report
+/week | weekly summary ivvu
+/today | nenu ippudu em cheyyali
+/today | ee roju naaku pani em undi
+/today | naa work cheppu
+/today | ivala em cheyamantav
+/today | tarvata step enti
+/list | waiting lo em unnayi
+/list | nenu chudalsina drafts chupinchu
+/list | ok cheppalsinavi unnaya
+/list | pending drafts
+/list | approve cheyalsinavi chupinchu
+/listed | shop lo enni items unnayi
+/listed | mana products anni chupinchu
+/listed | live lo unna products
+/listed | store lo unna packs list ivvu
+/listed | gumroad lo em em pettav
+/ready | ready ga unna packs enti
+/ready | ammadaniki em ready unnayi
+/ready | shop lo pettadaniki ready ayinavi
+/pinterest | pinterest pani ela undi
+/pinterest | pinterest connect ayyinda
+/pinterest | pins paduthunnaya
+/channel | telegram channel ela undi
+/channel | channel lo post ayyinda
+/channel | channel lo em pettav
+/youtube | youtube videos veltunnaya
+/youtube | youtube set ayyinda
+/instagram | insta lo em post chesav
+/instagram | instagram ela undi
+/site | website panichestonda
+/site | mana website link ivvu
+/site | site live aa
+/google | google lo kanipistunnama
+/google | google search setup
+/orders | custom orders vachaya
+/orders | client evaraina adigara
+/orders | orders list
+/reviews | ratings ela unnayi
+/reviews | evaraina review raasara
+/ideas | kotha ideas cheppu
+/ideas | em products cheste baguntundi
+/trends | janam em vethukutunnaru
+/trends | trending em undi
+/prices | prices ela unnayi
+/prices | rates chupinchu
+/prices | dhara marchala
+/books | amazon books ela unnayi
+/books | paper books ready aa
+/books | kdp lo books pettama
+/settings | settings chupinchu
+/settings | em em on lo unnayi
+/setup | setup enta migilindi
+/setup | inka em connect cheyali
+/health | robot health bagunda
+/health | arogyam ela undi robot ki
+/help | nuvvu em em cheyagalav
+/help | commands anni chupinchu
+/help | ela vadali ninnu
+/system | system entha poorthi ayindi
+/away | nenu ooru veltunna 4 rojulu
+/find | budget pack ekkada undi
+/fixes | store lo em baagu cheyali
+/shorts | videos ready aa
+/samples | free samples unnaya
+/newyear | new year offer enti
+/team | marketing ela nadustondi
+/memes | memes pedutunnava
+/pause! | robot ni konchem sepu aapu
+/resume! | malli start chey robot

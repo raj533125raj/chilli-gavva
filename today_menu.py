@@ -4,7 +4,7 @@ import re
 
 LIMIT, ROWS = 4000, 11                     # Telegram allows 4096 letters; at most 11 commands on one page
 
-FIRST = ('/today', '/todo', '/sales', '/accounts', '/orders', '/partners', '/golive', '/setup', '/autolist', '/more')
+FIRST = ('/today', '/todo', '/list', '/sales', '/listed', '/orders', '/autolist', '/golive', '/setup', '/accounts', '/status', '/find')     # a dozen, no more
 TOPICS = {                                 # word to type: (title, other words that find it)
     'roju': ('Roju panulu', ('daily', 'pani', 'everyday')),
     'ammakam': ('Store, sales', ('shop', 'store', 'sale', 'gumroad', 'dabbu')),
@@ -22,7 +22,7 @@ SAY = {
     '/more': ('roju', 'Card lo pattanivi anni ikkada untayi'), '/next': ('roju', 'Tarvata edi cheste manchido 3 ideas istanu'),
     '/accounts': ('roju', 'Amazon, YouTube lanti accounts ela teravalo chepta'), '/golive': ('roju', 'Ready ga unnavi anni okka OK tho ON avtayi'),
     '/setup': ('roju', 'Okkasari cheyalsina setup lo migilindi chupista'), '/menu': ('roju', 'Anni commands perlu okka chota chupista'),
-    '/help': ('roju', 'Edi enduku pani chestundo chepta'), '/talk': ('roju', 'Commands lekunda mamuluga matladochu'),
+    '/help': ('roju', 'Edi enduku pani chestundo chepta'), '/away': ('roju', 'Konni rojulu bayata unte anni nene chusukunta'), '/find': ('roju', 'Oka maata isthe commands, products, mee panulu vethukuta'), '/talk': ('roju', 'Commands lekunda mamuluga matladochu'),
     '/voice': ('roju', 'Mee voice tho kuda adagochu, ON / OFF'), '/undo': ('roju', 'Chivari ga chesindi 10 nimishala lo venakki teesukovachu'),
     '/forget': ('roju', 'Mana paatha maatalu anni marchipota'),
     # ammakam
@@ -81,6 +81,7 @@ SAY = {
     '/decide': ('drafts', 'Drafts okkokkati ga buttons tho chudochu'), '/autoapprove': ('drafts', 'Manchi drafts ki robot OK cheppadam ON / OFF'),
     '/restore': ('drafts', 'Time ayipoyina draft ni malli teesukuravochu'), '/rules': ('drafts', 'Robot nerchukunna rules chupista'),
     # reports
+    '/why': ('reports', 'Okka product katha, shop lo ki enduku raaledo chepta'), '/did': ('reports', 'Ee roju, ee vaaram nenu em chesano chepta'),
     '/status': ('reports', 'Robot ippudu emi chestondo chupista'), '/system': ('reports', 'Robot enta varaku tayaru ayindo kolichi chupista'), '/pipeline': ('reports', 'Packs ekkada varaku vachayo chupista'),
     '/week': ('reports', 'Ee vaaram emi jarigindo chepta'), '/reportpdf': ('reports', 'Vaaram report PDF ga pampista'),
     '/ops': ('reports', 'Robot enni sarlu nadichindo, aagindo chupista'), '/dashboard': ('reports', 'Anni lekkalu okka web file lo ista'),
@@ -124,7 +125,7 @@ def _buttons(extra=()):
 def first_page(rows=None):
     found = {r[0]: r for r in _commands(rows)}
     lines = ['Roju kavalsinavi:'] + [_row(found[c]) for c in FIRST if c in found]
-    return {'text': '\n'.join(lines + [f'Migilinavi {len(found)} commands, topic ga: kinda buttons.', 'Next: /today (leda oka maata tho vethakandi: /help pinterest)']),
+    return {'text': '\n'.join(lines + ['Migilinavi topic ga: kinda buttons. Leda oka maata: /find pinterest', 'Next: /today']),
             'keyboard': _buttons()}
 
 

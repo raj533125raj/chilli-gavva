@@ -1,0 +1,13 @@
+diff --git a/listing_truth.py b/listing_truth.py
+index cf0aca5c..d38bb881 100644
+--- a/listing_truth.py
++++ b/listing_truth.py
+@@ -243,7 +243,7 @@ PRODUCT_NOUNS = re.compile(r"(?i)\b(trackers?|planners?|budgets?|logs?|lists?|wo
+                            r"invoices?|receipts?|binders?|notebooks?|diar(?:y|ies)|guides?|toolkits?|routines?|"
+                            r"charts?|monitors?|records?|signatures?|plans?|reports?|books?|workspaces?|"
+                            r"forms?|maps?|boards?|calculators?|savers?|printables?|rewards?|chores?|pages|templates?|sets?|prints?|"
+-                           r"challenges?|bookkeeping|timesheets?|itinerar(?:y|ies)|estimates?|quotes?|timelines?|scorecards?)\b")
++                           r"challenges?|bookkeeping|time ?sheets?|itinerar(?:y|ies)|estimates?|quotes?|timelines?|scorecards?)\b")
+ # "Kirana Shop Stock and Udhaar Spreadsheet": a spreadsheet that names what is written into it says enough.
+ SHEET_THINGS = re.compile(r"(?i)\b(?:stock|udhaar|fees?|orders?|expenses?|rents?|deposits?|appointments?|trips?|fuel|attendance|wages|"
+                           r"collections?|payments?|bookings?|lending|donations?|guests?|vendors?|parts|members?|renewals?|deliver(?:y|ies)|"

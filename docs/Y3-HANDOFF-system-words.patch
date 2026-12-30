@@ -1,0 +1,123 @@
+diff --git a/system_gates.py b/system_gates.py
+index c5662b07..a532eb9d 100644
+--- a/system_gates.py
++++ b/system_gates.py
+@@ -38,6 +38,18 @@ GATES = (
+ )
+ 
+ 
++# The same gates as promises: what the robot does for him. The goal stands in the sentence, so the line only adds what was measured.
++PROMISES = {
++    'M1': 'Roju chinna file ne pampista, GitHub ninda ga avvadu', 'M2': 'Save chesindi roju teravi chusta', 'M3': 'Anni vere chota kuda copy untundi',
++    'M4': 'Antha poyina ara ganta lo malli lestanu', 'C1': 'Naa kotha code check 15 nimishallo avutundi', 'C2': 'Check appudu kuda pani aagadu',
++    'C3': 'Okka round 4 nimishallo ayipotundi', 'C4': 'Naa checks karanam lekunda fail avvavu', 'O1': 'Prathi command ki sari aina answer istanu',
++    'O2': 'Roju 6 messages kanna ekkuva pampanu', 'O3': 'Meeru raste 10 seconds lo answer istanu', 'O4': 'Meeru 30 rojulu lekapoyina pani nadustundi',
++    'B1': 'AI team lo prathi okkaru pani chestunnaru', 'B2': 'Okka AI aagina inkoti pani chestundi', 'B3': 'Abaddham rasthe pattukunta (100 lo 95)',
++    'B4': 'Manchi draft edo, chedu edo telusu (100 lo 90)', 'S1': 'Ekkada virigina nene malli lestanu', 'S2': 'Vaaram antha okka pani kuda fail avvadu',
++    'S3': 'Thaalam time ayye mundu 21 rojula nunche cheptanu', 'S4': 'GitHub aagina Mac lo pani nadustundi', 'G1': 'Modati sale ki anni ready (40 lo 40)',
++    'G2': 'Shop lekka, naa lekka okate ga untayi', 'G3': 'Packs unte roju 2 shop lo pedatanu', 'G4': 'Vere 9 chotla kuda pampagalanu'}
++
++
+ def rows(db_path=None, now=None):
+     """All 24 gates in order: {'id', 'part', 'name', 'goal', 'now', 'ok'}; ok is True, False or None (not measured)."""
+     answers = {}
+@@ -55,22 +67,49 @@ def rows(db_path=None, now=None):
+ 
+ 
+ def _line(row):
++    said = PROMISES[row['id']]
+     if row['ok'] is None:
+-        return f"⬜ {row['name']}: inka kolavaledu (kavalsindi {row['goal']})"
+-    return f"{'✅' if row['ok'] else '🟡'} {row['name']}: {row['now'] or 'ok'} (kavalsindi {row['goal']})"
++        return f'⬜ {said}: inka chudaledu'
++    return f"✅ {said}" + (f" ({row['now']})" if row['now'] else '') if row['ok'] else f"🟡 {said}: inka kaadu, ippudu {row['now'] or 'takkuva'}"
+ 
+ 
+ def text(db_path=None, now=None, part=None):
+-    """The answer of /system: the whole list in five lines, or one part (1-6)."""
++    """The answer of /system: how many promises hold, or the four of one part (1-6)."""
+     found = rows(db_path, now)
+     if part:
+         name = PARTS[part - 1][0]
+         return '\n'.join([_line(r) for r in found if r['part'] == name] + [f'Next: /system {part + 1}' if part < len(PARTS) else 'Next: /system'])
+     done, open_ = sum(r['ok'] is True for r in found), [r for r in found if r['ok'] is False]
+     unknown = sum(r['ok'] is None for r in found)
+-    lines = [f'System finish line: {len(found)} lo {done} ✅ ({round(100 * done / len(found))}%).',
+-             f'Inka sari cheyalsinavi {len(open_)}, inka kolavalsinavi {unknown}.']
++    lines = [f'Nenu meeku iche {len(found)} maatalu: {done} nilabettukunna ✅' + (f', {len(open_)} meeda pani chestunna' if open_ else '') + (f', {unknown} inka chudali' if unknown else '') + '.']
+     if open_:
+-        lines.append('Mundu: ' + _line(open_[0])[2:])
++        lines.append('Mundu idi: ' + _line(open_[0])[2:] + '.')
+     lines += [' · '.join(f'{number} {name.split(" (")[0]}' for number, (_part, name) in enumerate(PARTS, 1)), 'Next: /system 1']
+     return '\n'.join(lines)
++
++
++def picture(path, db_path=None, now=None, found=None):
++    """24 boxes, four in a row for each part: green = holds, yellow = work, white = not measured yet."""
++    from PIL import Image, ImageDraw, ImageFont
++    from pathlib import Path
++    found = found or rows(db_path, now)
++    font = lambda size, name='Regular': ImageFont.truetype(str(Path(__file__).resolve().parent / 'fonts' / f'Inter-{name}.ttf'), size)  # noqa: E731
++    image = Image.new('RGB', (900, 980), '#f4f6f5')
++    draw = ImageDraw.Draw(image)
++    done = sum(r['ok'] is True for r in found)
++    draw.text((40, 34), f'{done} / {len(found)}', '#0a7a3b', font(64, 'Bold'))
++    draw.text((40 + draw.textlength(f'{done} / {len(found)}', font(64, 'Bold')) + 24, 62), 'maatalu nilabettukunna', '#33424b', font(32))
++    for line, (part, name) in enumerate(PARTS):
++        y = 150 + line * 128
++        draw.text((40, y + 34), name.split(' (')[0], '#1c2a33', font(30))
++        for column, row in enumerate(r for r in found if r['part'] == part):
++            x = 440 + column * 108
++            fill = {True: '#2e9e5b', False: '#f2b63c', None: '#ffffff'}[row['ok']]
++            draw.rounded_rectangle((x, y, x + 92, y + 92), 16, fill=fill, outline='#b8c4ca', width=2)
++            draw.text((x + 46, y + 46), {True: 'OK', False: '...', None: '?'}[row['ok']], 'white' if row['ok'] else '#33424b' if row['ok'] is False else '#93a1a9', font(30, 'Bold'), anchor='mm')
++    for n, (colour, words) in enumerate((('#2e9e5b', 'nilabettukunna'), ('#f2b63c', 'pani chestunna'), ('#ffffff', 'inka chudali'))):
++        x = 40 + n * 280
++        draw.rounded_rectangle((x, 926, x + 26, 952), 6, fill=colour, outline='#b8c4ca', width=2)
++        draw.text((x + 38, 922), words, '#33424b', font(26))
++    image.quantize(48).save(path, optimize=True)
++    return path
+diff --git a/tests/test_y0_system_gates.py b/tests/test_y0_system_gates.py
+index aa3de085..5c8777d4 100644
+--- a/tests/test_y0_system_gates.py
++++ b/tests/test_y0_system_gates.py
+@@ -38,8 +38,8 @@ class FinishLine(unittest.TestCase):
+             text = system_gates.text()
+         self.assertEqual(sum(value is True for value in found.values()), 1)          # another part cannot answer for M3
+         self.assertEqual((found['M1'], found['G2'], found['M2'], found['M3']), (True, False, None, None))
+-        self.assertIn('24 lo 1 ✅ (4%)', text)
+-        self.assertIn('Mundu: Shop, robot book madhya theda: 4 (kavalsindi 0)', text)
++        self.assertIn('24 maatalu: 1 nilabettukunna ✅', text)
++        self.assertIn('Mundu idi: Shop lekka, naa lekka okate ga untayi: inka kaadu, ippudu 4', text)
+ 
+     def test_the_answers_are_short_and_end_with_one_next_step(self):
+         for number in (None, 1, 2, 3, 4, 5, 6):
+@@ -47,9 +47,10 @@ class FinishLine(unittest.TestCase):
+             self.assertLessEqual(len(lines), 5)
+             self.assertEqual([line.startswith('Next: ') for line in lines].count(True), 1)
+             self.assertTrue(lines[-1].startswith('Next: /system'))
+-        self.assertIn('GitHub lo roju perige size', tg_system.handle('/system 1', {})['text'])
++        self.assertIn('GitHub ninda ga avvadu', tg_system.handle('/system 1', {})['text'])
++        self.assertEqual(set(system_gates.PROMISES), {row[0] for row in system_gates.GATES})
+         for words in ('/system', '/system@chilligavvabot', 'finish line', 'system entha complete ayindi?'):
+-            self.assertIn('finish line: 24', tg_system.handle(words, {})['text'])
++            self.assertIn('iche 24 maatalu', tg_system.handle(words, {})['text'])
+         for words in ('/system 7', '/systems', 'system status enti', 'hello'):
+             self.assertIsNone(tg_system.handle(words, {}))
+ 
+diff --git a/tg_system.py b/tg_system.py
+index ec4fde44..35b43e3f 100644
+--- a/tg_system.py
++++ b/tg_system.py
+@@ -12,4 +12,11 @@ def handle(text, ctx):
+     if not match:
+         return None
+     import system_gates
++    if not match.group(1) and callable(ctx.get('send_photo')):          # the 24 boxes first; without Pillow only the words
++        import tempfile
++        try:
++            with tempfile.TemporaryDirectory() as folder:
++                ctx['send_photo'](system_gates.picture(folder + '/system.png', ctx.get('db_path'), ctx.get('now')), caption='Pacha = nilabettukunna. Next: /system 1')
++        except (ImportError, OSError):
++            pass
+     return {'text': system_gates.text(ctx.get('db_path'), ctx.get('now'), int(match.group(1)) if match.group(1) else None)}

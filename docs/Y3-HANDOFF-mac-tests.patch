@@ -1,0 +1,39 @@
+diff --git a/tests/test_v1b_files.py b/tests/test_v1b_files.py
+index 6a2740fb..fdb05e41 100644
+--- a/tests/test_v1b_files.py
++++ b/tests/test_v1b_files.py
+@@ -305,7 +305,7 @@ class TestTgFilesPlugin(unittest.TestCase):
+         mktg_dir = self._create_marketing_pack(6)
+         found = tg_files.find_marketing_pack_dir(6, self.ctx)
+         self.assertIsNotNone(found)
+-        self.assertEqual(found, mktg_dir)
++        self.assertEqual(found.resolve(), mktg_dir.resolve())   # /tmp is a link on a Mac
+ 
+     def test_23_find_marketing_pack_dir_not_found(self):
+         """find_marketing_pack_dir returns None for non-existent marketing dir."""
+diff --git a/tests/test_v5a_marketing_all.py b/tests/test_v5a_marketing_all.py
+index a363a73f..2ec84194 100644
+--- a/tests/test_v5a_marketing_all.py
++++ b/tests/test_v5a_marketing_all.py
+@@ -703,7 +703,7 @@ class V5AMarketingAllTests(unittest.TestCase):
+         data = {"key": {"nested": [1, 2, 3], "flag": True}}
+         out_f = self.marketing_dir / "sub" / "test.json"
+         res_p = make_marketing.atomic_write_json(out_f, data)
+-        self.assertEqual(res_p, out_f)
++        self.assertEqual(res_p.resolve(), out_f.resolve())   # /tmp is a link on a Mac
+         loaded = json.loads(out_f.read_text(encoding="utf-8"))
+         self.assertEqual(loaded, data)
+ 
+diff --git a/tests/test_w2c_kits.py b/tests/test_w2c_kits.py
+index 76fca544..38db21a5 100644
+--- a/tests/test_w2c_kits.py
++++ b/tests/test_w2c_kits.py
+@@ -340,7 +340,7 @@ class TestStoreKitsModule(unittest.TestCase):
+         self.assertTrue(kits_dir.is_dir())
+         for store, path in results.items():
+             self.assertTrue(path.is_file())
+-            self.assertEqual(path.parent, kits_dir)
++            self.assertEqual(path.parent.resolve(), kits_dir.resolve())   # /tmp is a link on a Mac
+             self.assertEqual(path.name, f"{store}.txt")
+ 
+     def test_30_gumroad_kit_contents(self):

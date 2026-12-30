@@ -190,7 +190,7 @@ class ThroughTheInboxTests(Base):
         with contextlib.redirect_stderr(io.StringIO()):
             handled = ti.process_updates("123:abc", OWNER, db_path=self.db)
         self.assertEqual(handled, 2)
-        self.assertEqual(self.sent, ["/xyz lo problem vachindi, robot fix chestundi.\nNext: /status", "good answer"])
+        self.assertEqual(self.sent, ["/xyz lo problem vachindi, robot fix chestundi.\nNext: /status", "good answer\nNext: /today"])
         self.assertEqual(len(ti.plugin_crashes(self.db)), 1)
 
     def test_real_plugin_still_answers_next_to_a_crasher(self):

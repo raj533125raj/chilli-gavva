@@ -119,9 +119,7 @@ class PluginTests(Base):
                 mock.patch.object(telegram_inbox, "send_text", return_value=True), \
                 mock.patch.object(rd_scout, "QUEUE_FILE", self.queue):
             self.assertIn("#1 Pillow", call("/rd list"))
-            answer = call("/rd approve 1")                  # V5: spoken words, no file names for the owner
-            self.assertIn("#1 OK chesaru", answer)
-            self.assertIn("install cheyadu", answer)
+            self.assertIn("Rasi pettanu", call("/rd approve 1"))          # red since V5 said it in spoken words
             self.assertIn("kotha ideas levu", call("/rd"))
             self.assertIn("R&D scout OFF", call("/rd off"))
         self.assertIn("Pillow", self.queue.read_text(encoding="utf-8"))

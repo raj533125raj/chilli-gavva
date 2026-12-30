@@ -231,7 +231,7 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         self.assertEqual(handled, 1)
         combined="\n".join(text for _,text in self.sent)
         self.assertEqual(combined.count("Chilli Gavva Menu"),1)
-        self.assertIn("/channel",combined)
+        self.assertIn("/channel",combined+__import__("phone_edge").waiting(self.db))   # Y3-L-8: short rows, the rest behind the button
         self.assertTrue(all(len(text.splitlines())<=15 for _,text in self.sent))
 
     def test_inbox_plain_menu_command(self):
@@ -242,7 +242,7 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         self.assertEqual(handled, 1)
         combined="\n".join(text for _,text in self.sent)
         self.assertEqual(combined.count("Chilli Gavva Menu"),1)
-        self.assertIn("/channel",combined)
+        self.assertIn("/channel",combined+__import__("phone_edge").waiting(self.db))   # Y3-L-8: short rows, the rest behind the button
         self.assertTrue(all(len(text.splitlines())<=15 for _,text in self.sent))
 
     def test_inbox_help_word(self):
@@ -287,21 +287,21 @@ class TgMenuInboxIntegrationTests(unittest.TestCase):
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("1 drafts waiting", self.sent[0][1])
+        self.assertIn("1 drafts chudali", self.sent[0][1])
 
     def test_inbox_options_word_triggers_menu(self):
         updates = [_upd(10, "options")]
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("📋 *Chilli Gavva Menu*", self.sent[0][1])
+        self.assertIn("📋 Chilli Gavva Menu", self.sent[0][1])
 
     def test_inbox_commands_slash_menu_triggers_menu(self):
         updates = [_upd(11, "/menu")]
         with mock.patch.object(ti, "fetch_updates", return_value=updates):
             ti.process_updates("tok", OWNER, self.db)
 
-        self.assertIn("📋 *Chilli Gavva Menu*", self.sent[0][1])
+        self.assertIn("📋 Chilli Gavva Menu", self.sent[0][1])
 
     def test_inbox_help_pipeline_command(self):
         updates = [_upd(12, "/help pipeline")]

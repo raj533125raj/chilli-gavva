@@ -95,13 +95,17 @@ def _pattern(old):
     return out
 
 
-_RULES = [(re.compile(_pattern(old)), new, old.split('{')[0].split()[0] if old.split('{')[0].split() else '') for old, new in EASY + MORE]
+def rules(pairs):
+    return [(re.compile(_pattern(old)), new, old.split('{')[0].split()[0] if old.split('{')[0].split() else '') for old, new in pairs]
 
 
-def easy(text):
+_RULES = rules(EASY + MORE)
+
+
+def easy(text, _pairs=None):
     """The same message in spoken words; text without one of these sentences comes back unchanged."""
     text = str(text)
-    for pattern, new, hint in _RULES:
+    for pattern, new, hint in _pairs or _RULES:
         if hint and hint not in text:
             continue
         text = pattern.sub(lambda m, new=new: new.replace('{n}', m.groupdict().get('n') or '').replace('{m}', m.groupdict().get('m') or ''), text)

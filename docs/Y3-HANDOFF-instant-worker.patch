@@ -1,0 +1,131 @@
+diff --git a/deploy/cloudflare_alarm_worker.js b/deploy/cloudflare_alarm_worker.js
+index 0e50e6e0..c9775d65 100644
+--- a/deploy/cloudflare_alarm_worker.js
++++ b/deploy/cloudflare_alarm_worker.js
+@@ -197,11 +197,66 @@ export function instantText(text, card, now = Date.now()) {
+   return `${command === "/today" ? "Ee roju" : "Status"} ${stamp}\nListed ${card.listed} · Built ${card.built_today} · Ee roju listed ${card.listed_today} · Auto ${card.autolist ? "ON" : "OFF"}\n${card.health} · Agent questions ${card.agent_counts?.open || 0}\nWaiting: ${card.waiting.join(" · ") || "ledu"}\nNext: /packs tho Packs chudandi.`;
+ }
+ 
++// Y3-E-1: finished answers of the robot (phone_card.py). Only a whole known word gets one; buttons turn its pages or open a relative.
++const PHONE_BUTTON = /^go:(\/[a-z_]{2,30})$/, PHONE_PAGE = /^pc:(\/[a-z_]{2,30}):(\d)$/;
++export function validatePhoneCard(card, now = Date.now()) {
++  if (!card || typeof card !== "object" || card.version !== 1 || Object.keys(card).sort().join(",") !== "answers,last_run,version,words") return null;
++  const stamp = Date.parse(card.last_run);
++  if (typeof card.last_run !== "string" || card.last_run.length > 32 || !Number.isFinite(stamp) || stamp > now + MINUTE) return null;
++  const answers = card.answers && typeof card.answers === "object" && !Array.isArray(card.answers) ? Object.entries(card.answers) : [];
++  if (!answers.length || answers.length > 120) return null;
++  for (const [command, a] of answers) {
++    if (!/^\/[a-z_]{2,30}$/.test(command) || !a || !Array.isArray(a.p) || !a.p.length || a.p.length > 6 || a.p.some(t => typeof t !== "string" || !t || t.length > 1600)
++        || !Array.isArray(a.b) || a.b.length > 6 || a.b.some(x => !Array.isArray(x) || typeof x[0] !== "string" || x[0].length > 48 || !PHONE_BUTTON.test(x[1]))) return null;
++  }
++  const words = card.words && typeof card.words === "object" ? Object.entries(card.words) : [];
++  if (words.length > 900 || words.some(([w, c]) => w.length > 60 || !Object.hasOwn(card.answers, c))) return null;
++  return card;
++}
++
++export function phoneAnswer(update, card, now = Date.now()) {
++  const text = (update.message || update.edited_message)?.text, data = update.callback_query?.data;
++  let command = "", page = 0;
++  if (typeof text === "string") {
++    const said = text.trim().toLowerCase().replace(/^\/(\w+)@\w+(?=\s|$)/, "/$1").replace(/\s+/g, " ").replace(/[ ?.!]+$/, "");
++    if (Object.hasOwn(card.words, said)) command = card.words[said];
++  } else if (typeof data === "string") {
++    const open = PHONE_BUTTON.exec(data), turn = PHONE_PAGE.exec(data);
++    if (open) command = open[1];
++    if (turn) [command, page] = [turn[1], Number(turn[2])];
++  }
++  if (!command || !Object.hasOwn(card.answers, command) || !card.answers[command].p[page]) return null;
++  const a = card.answers[command], made = Date.parse(card.last_run), lines = a.p[page].split("\n");
++  const time = new Date(made + 330 * MINUTE).toISOString().slice(11, 16);
++  const stamp = now - made > 1440 * MINUTE ? "(paata lekka, robot kothadi chestondi)" : `(${time} ki chusinadi)`;
++  lines[0] += " " + stamp;
++  const buttons = [];
++  if (a.p[page + 1]) buttons.push([{ text: `➕ Inka chupinchu (${a.p.length - page - 1})`, callback_data: `pc:${command}:${page + 1}` }]);
++  if (page === 0) for (const [label, to] of a.b) buttons.push([{ text: label, callback_data: to }]);
++  return { text: lines.join("\n"), buttons };
++}
++
++// He wrote something the card cannot answer: he hears at once that it arrived; the robot run brings the answer.
++export async function sayGotIt(env, update, fetchFn, now = Date.now()) {
++  const m = update.message;
++  if (!m || !["text", "photo", "voice", "audio", "document"].some(k => k in m) || now - Number(m.date || 0) * 1000 > 10 * MINUTE) return false;
++  const key = `got-it:${update.update_id}`;
++  if (await env.STATE.get(key)) return false;
++  await env.STATE.put(key, "1", { expirationTtl: 604800 });
++  try {
++    const r = await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },
++      signal: AbortSignal.timeout(1800), body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: "Andindi ✅ Robot chustondi, 1-3 nimishallo answer vastundi.\nNext: emi cheyakkarledu." }) });
++    return r.ok;
++  } catch { return false; }
++}
++
+ export async function answerFromCard(env, update, fetchFn, now = Date.now()) {
+   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID
+-      || updateChat(update) !== String(env.TELEGRAM_CHAT_ID) || !Number.isInteger(update.update_id)
+-      || !(update.message || update.edited_message) || typeof (update.message || update.edited_message).text !== "string") return false;
+-  const text = instantText((update.message || update.edited_message).text, await getJson(env, "status-card"), now);
++      || updateChat(update) !== String(env.TELEGRAM_CHAT_ID) || !Number.isInteger(update.update_id)) return false;
++  const phone = validatePhoneCard(await getJson(env, "phone-card"), now);
++  const ready = phone && phoneAnswer(update, phone, now);
++  const typed = (update.message || update.edited_message)?.text;
++  const text = ready ? ready.text : typeof typed === "string" ? instantText(typed, await getJson(env, "status-card"), now) : null;
+   if (!text) return false;
+   const key = `instant-update:${update.update_id}`;
+   const previous = await env.STATE.get(key);
+@@ -212,10 +267,14 @@ export async function answerFromCard(env, update, fetchFn, now = Date.now()) {
+   try {
+     const response = await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+       method: "POST", headers: { "Content-Type": "application/json" },
+-      signal: AbortSignal.timeout(1800), body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
++      signal: AbortSignal.timeout(1800), body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text,
++        ...(ready && ready.buttons.length ? { reply_markup: { inline_keyboard: ready.buttons } } : {}) }),
+     });
+     const sent = response.ok && (await response.json()).ok === true;
+-    if (sent) await env.STATE.put(key, "sent", { expirationTtl: 604800 });
++    if (sent) {
++      await env.STATE.put(key, "sent", { expirationTtl: 604800 });
++      await env.STATE.put(`instant-at:${update.update_id}`, String(Date.now()), { expirationTtl: 604800 });   // for the measured answer time
++    }
+     return sent;
+   } catch { return false; }
+ }
+@@ -387,6 +446,7 @@ export async function queuedUpdates(env) {
+     const id = row.update?.update_id;
+     if (Number.isSafeInteger(id) && !(await env.STATE.get(ackKey(id)))) {
+       row.instant_answered = (await env.STATE.get(`instant-update:${id}`)) === "sent";
++      if (row.instant_answered) row.instant_at = Number(await env.STATE.get(`instant-at:${id}`)) || null;
+       rows.push(row);
+     }
+   }
+@@ -416,11 +476,14 @@ async function receiveWebhook(request,env,now,fetchFn,ctx) {
+   if(!update || typeof update!=="object" || Array.isArray(update) || !Number.isSafeInteger(update.update_id) || update.update_id<0) return json({error:"invalid update"},400);
+   if(updateChat(update)!==String(env.TELEGRAM_CHAT_ID)) return json({ok:true});
+   if(await env.STATE.get(ackKey(update.update_id))) return json({ok:true});
++  if(await env.STATE.get(queueKey(update.update_id))) return json({ok:true});   // Telegram sent it twice: it waits already
+   try {
+     // No expiry: accepted commands survive delayed runs and budget pauses until acknowledged.
+     await env.STATE.put(queueKey(update.update_id),JSON.stringify({update}));
+   } catch {return json({error:"queue unavailable"},503);}
+-  try {await answerFromCard(env,update,fetchFn,now);} catch { /* Python will answer if cache failed. */ }
++  let answered = false;
++  try {answered = await answerFromCard(env,update,fetchFn,now);} catch { /* Python will answer if cache failed. */ }
++  if (!answered) await sayGotIt(env,update,fetchFn,now);
+   if(update.callback_query) await answerPendingButton(env,update.callback_query,fetchFn,now);
+   const wake=wakeQueued(env,now,fetchFn).catch(()=>{});
+   if(ctx) ctx.waitUntil(wake); else await wake;
+@@ -494,6 +557,15 @@ export async function handle(request, env, now, fetchFn = fetch, ctx = null) {
+     return json({ ok: true });
+   }
+ 
++  if (url.pathname === "/phone-card" && request.method === "POST") {
++    const card = validatePhoneCard(body, now);
++    if (!card || JSON.stringify(card).length > 200000) return json({ error: "invalid phone card" }, 400);
++    const previous = await getJson(env, "phone-card");
++    if (Date.parse(previous.last_run) > Date.parse(card.last_run)) return json({ error: "older phone card" }, 409);
++    await env.STATE.put("phone-card", JSON.stringify(card));
++    return json({ ok: true });
++  }
++
+   if (url.pathname === "/button-result" && request.method === "POST") {
+     const id = body.query_id;
+     if (typeof id !== "string" || !id || id.length > 256) return json({ error: "invalid button" }, 400);

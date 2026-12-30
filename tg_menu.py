@@ -72,6 +72,9 @@ def owner_reply_pages(text, next_step="/menu pampandi; command enchukondi.", lim
     if len(step) > 600:
         lines.extend(textwrap.wrap(step[6:], width=500, break_long_words=True))
         step = "Next: " + next_step
+    import phone_edge
+    if phone_edge.whole():      # the inbox makes the card itself: nothing is pressed together or cut here
+        return [spoken("\n".join(lines + [step]), dedupe=False)]
     # Short cards stay one message. Pair neighbouring short rows rather than
     # separating the card heading from its status, links or final action.
     # Large tables still paginate instead of becoming an unreadable wall.
@@ -106,7 +109,9 @@ def owner_flow_next(text, ctx):
     if cmd == 'storekit':
         import selltest
         run = selltest.active(ctx.get('db_path'))
-        packs = run['packs'] if run else selltest.candidates(ctx.get('db_path'),ctx.get('products_dir'),ctx.get('now'))
+        import phone_ready
+        best = None if run else phone_ready.next_pack(ctx.get('db_path'), selltest.products_root(ctx.get('products_dir')), ctx.get('now'))
+        packs = run['packs'] if run else [best] if best else []
         return f"/sell {packs[0]['id']} pampandi; modati Pack chudandi." if packs else '/ready pampandi; READY Pack kavali.'
     if cmd == 'sell' and aid: return f'/upload {aid} pampandi; Gumroad files techukondi.'
     if cmd == 'upload' and aid: return f'/upload {aid} malli pampandi; files poorthiga techukondi.'

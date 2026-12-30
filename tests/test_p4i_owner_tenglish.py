@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 NOW = dt.datetime(2026, 12, 20, 13, 0, tzinfo=dt.timezone.utc)     # Sunday 18:30 IST
 SAMPLE_CHAT_ID = int("1234" "5678")
 NOT_MINE = {"tg_truth.py", "tg_todo.py", "tg_site.py"}
-P4_FILES = ["telegram_inbox.py", "media_brain.py", "message_diet.py", "public_channel.py", "channel_tips.py",
+P4_FILES = ["telegram_inbox.py", "phone_base.py", "phone_office.py", "phone_crash.py", "phone_drafts.py", "phone_status.py",
+            "phone_packs.py", "media_brain.py", "message_diet.py", "public_channel.py", "channel_tips.py",
             "marketing/channels.py", "meme_channel.py", "youtube_upload.py", "aftersale_drafts.py",
             "marketing/captain.py", "voice_command.py", "channel_queue.py", "weekly_score.py", "marketing/hands.py"]
 P4_FILES += [Path(p).name for p in sorted(glob.glob(str(ROOT / "tg_*.py")))

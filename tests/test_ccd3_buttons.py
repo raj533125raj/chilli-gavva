@@ -138,7 +138,7 @@ class LostPressTests(Base):
 
         with mock.patch.object(ti, "handle_callback", side_effect=flaky):
             self.poll([press(1, f"a:{a}"), press(2, f"a:{b}")])
-        self.assertIn(f"Button pani cheyaledu, robot fix chestundi. Ippudu /approve {a} ani type cheyandi.",
+        self.assertIn(f"Button pani cheyaledu, robot fix chestundi. Ippudu /approve {a} ani type cheyandi.\nNext: /approve {a}",
                       self.tg.sent())
         self.assertEqual(guardrails.get_approval(b, self.db)["status"], "approved")
         self.assertEqual(len(self.tg.answered()), 2)

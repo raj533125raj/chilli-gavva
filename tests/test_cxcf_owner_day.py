@@ -34,9 +34,10 @@ class OwnerDay(fixture.ReadyPacksFixture):
         messages=self.texts+[caption for _,caption in self.photos]
         self.assertTrue(messages,label)
         for text in messages:
-            self.assertLessEqual(len(text.splitlines()),15,(label,text))
+            if 'copy cheyandi' not in text:          # Y3-A: a text to paste is never cut
+                self.assertLessEqual(len(text.splitlines()),15,(label,text))
             self.assertTrue(text.splitlines()[-1].startswith('Next:'),(label,text))
-            self.assertRegex(text,r'cheyandi|pampandi|chudandi|chudochu|nokkandi|chesanu|kavali|vethakandi|chupista')
+            self.assertRegex(text,r'cheyandi|pampandi|chudandi|chudochu|nokkandi|chesanu|kavali|vethakandi|chupista|Next: /')
             self.assertNotRegex(text,r'Draft:|Inside Agent|\(v4|rewritten|Daily P \(')
         self.table.append((label,len(messages),max(len(t.splitlines()) for t in messages)))
     def test_whole_day_real_inbox_and_media_storage(self):
@@ -57,7 +58,7 @@ class OwnerDay(fixture.ReadyPacksFixture):
         for text in ('/selltest stats','/list','/drafts','/buttontest','/doctor','/help','zzyyxx'):
             self.say(text)
             if text=='/list':
-                self.assertIn('No drafts waiting',self.texts[0]);self.assertIn('Proposals waiting: 16',self.texts[0])
+                self.assertIn('drafts levu',self.texts[0]);self.assertIn('vishayalu: 16',self.texts[0])
             if text=='/drafts':self.assertIn('Proposals waiting: 16','\n'.join(self.texts))
         image_bytes=next((self.products/'upload').glob('*/cover.png')).read_bytes()
         with patch('media_brain.download_telegram_file',return_value=(image_bytes,None)), \

@@ -24,6 +24,7 @@ def handle(text,ctx):
         return None
     db = ctx.get('db_path'); products = ctx.get('products_dir'); now = ctx.get('now')
     args = [w.lower() for w in words[1:]]
+    fresh = False
     try:
         if args == ['help']:
             return {'text':selltest.help_text()}
@@ -40,6 +41,7 @@ def handle(text,ctx):
             return {'text':selltest.report_block(db,now,products) or (selltest_learning.text(db,products,now) if selltest.active(db) else 'Sell test start cheyandi.\nNext: /selltest pampandi.')}
         elif not args or args == ['start']:
             run = selltest.active(db)
+            fresh = not run
             if not (run and not selltest.running(run,now) and selltest.results(run,db,now)):   # R1-D-2: finished = result only
                 run = selltest.start(db,products,now)
         elif len(words)==4 and args[0]=='sample' and re.fullmatch(r'\d{1,9}',args[1]):
@@ -71,20 +73,10 @@ def handle(text,ctx):
         if finished:
             return {'text':selltest.result_text(run,db,now,listed)}
         sample_note=''
-        if not args or args[0] in ('start','swap'):
-            import free_sample
-            prepared=free_sample.ensure_all(products,db)
-            import selltest_listings
-            copies=selltest_listings.ensure_all(products,db)
-            import buyer_check
-            buyer_results=buyer_check.prepare_all(db,products)
-            import selltest_site
-            selltest_site.prepare(products_dir=products,db_path=db)
-            sample_note=f"Free samples {sum(prepared.values())}/{len(prepared)} ready; /upload N sample pampandi."
-            sample_note+=f" Buyer check {sum('blocked' not in row for row in buyer_results)}/{len(buyer_results)} checked; /buyercheck lo score + top fixes."
-            sample_note+=f" Listing copy {sum(not value.startswith('Blocked:') for value in copies.values())}/{len(copies)} ready."
-            import post_planner
-            post_planner.refresh_ready_plan(selltest.products_root(products),now=now,db_path=db)
+        if fresh or args[:1] in (['start'],['swap']):       # samples, copies, checks and posts: the robot run makes them, one step per run
+            import phone_later
+            phone_later.ask(phone_later.SELLTEST,db)
+            sample_note='Free samples, listing copy, buyer check: robot next rounds lo tayaru chestundi.'
         lines = selltest.plan_text(run,now,listed).splitlines()
         if not args or args == ['start']:
             lines[-1] = 'Next: /today posts pampandi; ee roju posts chudandi.'

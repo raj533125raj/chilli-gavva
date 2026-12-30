@@ -85,14 +85,13 @@ class ApproveFlowTests(unittest.TestCase):
         self.run_updates([_upd(1, "/list")])
         # Summary message plus one message per draft
         draft_messages = [(c, t, b) for c, t, b in self.sent if b is not None]
-        self.assertEqual(len(draft_messages), 2)
+        self.assertEqual(len(draft_messages), 1)     # Y3-A: one list; the full review is behind 👁
         # Check first draft message
         chat, text, btns = draft_messages[0]
         self.assertIn("#" + str(d1), text)
-        self.assertIn("Checker: 85/100", text)
-        self.assertIn("- Good format", text)
-        self.assertIn("- Clear focus", text)
-        self.assertEqual(btns, ti.draft_buttons(d1))
+        self.assertIn("85/100", text)
+        self.assertEqual([[data for _label, data in row] for row in btns],
+                         [[data for _label, data in ti.draft_buttons(d)[0]] for d in (d1, d2)])
 
     def test_one_tap_approve_edits_message_in_place(self):
         d = self.add()

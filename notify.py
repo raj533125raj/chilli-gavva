@@ -82,6 +82,11 @@ def send(message: str, db_path=None, now=None) -> bool:
 
 def _post(token, chat_id, message):
     url = TELEGRAM_API.format(token=token)
+    try:
+        import phone_easy
+        message = phone_easy.say(message)      # Y3-J: cards and alerts speak like the answers
+    except ImportError:
+        pass
     body = json.dumps({"chat_id": chat_id, "text": message, "parse_mode": "HTML"}).encode()
     try:
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})

@@ -1,0 +1,356 @@
+# Y3, endless list 1: harder. Written without looking at the reader and before it was changed again: half words, English mixed in, polite, angry, longer, two ideas.
+/sales | anna ivala emaina ammindi aa
+/sales | inka evaru konaleda mana daggara
+/sales | any sales today
+/sales | how many sold so far
+/sales | sale count cheppu bro
+/sales | okkadu kuda konaledu kada
+/sales | sales update ivvu
+/sales | konna vallu entha mandi
+/sales | last week sales enni vachayi
+/sales | ammakam jarugutunda asalu
+/sales | sold emaina
+/sales | sales em ayyayi intaki
+/sales | modati customer vachada
+/sales | mana product evaraina teesukunnara
+/sales | sls chppu
+/money | dabbulu eppudu vastayi
+/money | entha earn chesam
+/money | naa income entha ayyindi ippativaraku
+/money | revenue cheppu
+/money | dabbu emaina vachinda leda
+/money | entha mandi page chusaru
+/money | views perigaya
+/money | visitors count entha
+/money | shop ki evaraina vachara chudataniki
+/status | em nadustundi akkada
+/status | robo garu ela unnaru
+/status | pani jarugutunda
+/status | nuvvu pani chestunnava leka nidrapoyava
+/status | working aa
+/status | is the robot running
+/status | bot ok na
+/status | robot situation enti
+/status | antha set aa
+/status | live lo unnava
+/status | robot alive aa
+/status | nadustundi kada
+/status | chala sepu nunchi silent unnav enti
+/status | rbt em chstundi
+/doctor | edaina issue unda
+/doctor | robot ki em ayyindi
+/doctor | tappu ekkada jarigindi
+/doctor | robot fail ayyinda malli
+/doctor | errors chupinchu
+/doctor | something wrong aa
+/doctor | paadaindi emaina
+/doctor | enduku aagipoyindi robot
+/did | ivala emem chesav cheppu
+/did | today work em ayyindi
+/did | ee roju pani report
+/did | nuvvu ivala em chesavo cheppu
+/did | roju motham em chesav
+/did | what happened today
+/did | ivvala em panulu ayyayi
+/did | poddunnunchi em chesav
+/week | week lo em jarigindi
+/week | ee vaaram ela gadichindi
+/week | weekly update ivvu
+/week | vaaram antha em chesav
+/week | past week report
+/week | ee vaaram progress enti
+/today | nenu chese pani emaina unda ivala
+/today | naku pani ivvu
+/today | ippudu nenu em cheste baguntundi
+/today | na side nunchi em kavali
+/today | what should i do now
+/today | nenu em help cheyali
+/today | tarvatha step enti
+/today | inka naa pani undha
+/today | cheyalsina panulu cheppu
+/today | nenu free ga unna em cheyanu
+/today | 10 nimishalu unnayi em cheyali
+/todo | nenu decide cheyalsinavi unnaya
+/todo | naa approval kosam em unnayi
+/todo | nannu emaina adugutunnava
+/todo | na answer kosam wait chestunnava
+/todo | yes no cheppalsinavi unnaya
+/list | drafts ivvu chusta
+/list | kotha drafts em vachayi
+/list | drafts pending unnaya inka
+/list | enni drafts aagipoyayi
+/list | approve cheyataniki em unnayi
+/list | draft list pampu
+/list | naku chupinchalsina drafts
+/list | review cheyali drafts chupinchu
+/listed | shop lo motham enni vastuvulu
+/listed | em em ammutunnam manam
+/listed | products links pampu
+/listed | gumroad page lo em unnayi ippudu
+/listed | live products chupinchu
+/listed | mana products anni okasari chupinchu
+/listed | store lo unna list
+/listed | enni pettam shop lo ippativaraku
+/listed | product link kavali naku
+/ready | tayaru ga unna packs
+/ready | next pettadaniki ready unnaya
+/ready | enni packs ready ayyayi
+/ready | ready aina products
+/ready | packs em unnayi ready ga
+/autolist | robot roju shop lo pedutunda
+/autolist | kotha product eppudu pedatav
+/autolist | ivala enduku em pettaledu
+/autolist | listing aagipoyinda
+/autolist | autolist pani chestunda
+/autolist | enduku listing avvatledu
+/autolist | ivala enni pettav shop lo
+/autolist | auto listing status
+/orders | evaraina custom pani adigara
+/orders | client nunchi message unda
+/orders | order vachinda contra lo
+/orders | kotha client emaina
+/orders | custom order status
+/setup | setup lo inka enni steps
+/setup | em em connect cheyali inka
+/setup | setup complete ayyinda
+/setup | setup migilina steps
+/accounts | ye account mundu open cheyali
+/accounts | pinterest account kavala leka youtube aa
+/accounts | amazon lo account ela create cheyali
+/accounts | accounts enni unnayi manaki
+/site | website link pampu
+/site | mana website chupinchu
+/site | website enduku open avvatledu
+/site | site down aa
+/site | website update ayyinda
+/pinterest | pinterest lo em jarugutundi
+/pinterest | pins vesava ivala
+/pinterest | pinterest ki em cheyali nenu
+/pinterest | pin post ayyinda
+/channel | channel ki members enta mandi
+/channel | telegram channel lo post pettava
+/channel | channel link ivvu
+/channel | channel pani chestunda
+/youtube | yt lo videos enni
+/youtube | youtube ki em kavali
+/youtube | youtube lo upload chestunnava
+/shorts | ivala chinna video pampinchava
+/shorts | video ready aa
+/shorts | roju video enduku ravatledu
+/instagram | insta post ayyinda ivala
+/instagram | instagram ela connect cheyali
+/instagram | insta lo em pettav
+/system | robot purthi avvadaniki inka entha
+/system | system antha ready aa
+/system | entha percent complete ayindi
+/system | inka em migilindi robot lo
+/next | tarvata em product vastundi
+/next | next plan enti products lo
+/next | kotha product em chestunnav
+/next | tarvata edi tayaru chestunnav
+/ideas | manchi ideas unnaya
+/ideas | product idea ivvu
+/ideas | ideas list
+/trends | ippudu market lo em nadustundi
+/trends | janam em kontunnaru ippudu
+/trends | trending products enti
+/prices | mana prices ela unnayi
+/prices | rate entha pettav
+/prices | product dhara entha
+/prices | price list
+/prices | takkuva price edi
+/reviews | evaraina review raasara
+/reviews | star rating entha vachindi
+/reviews | customers em antunnaru
+/samples | free ga em istunnam
+/samples | sample products unnaya
+/refund | evaraina dabbu venakki adigara
+/refund | refund policy enti
+/books | amazon lo books pettama
+/books | book upload eppudu cheyali
+/books | kdp lo enni books
+/golive | anni okesari on cheyacha
+/golive | ready ga unnavi on chey ela
+/partners | evariki message pampali ivala
+/partners | partners reply iccharа
+/team | marketing pani jarugutunda
+/team | promotion em chestunnav
+/team | janalaki ela teliyali mana shop
+/teams | prathi team report
+/teams | teams progress
+/cubes | robots list
+/cubes | enni robots pani chestunnayi
+/logs | last time eppudu run ayyav
+/logs | chivari run ela ayyindi
+/pictures | product photos pampu
+/pictures | photo chupinchu product di
+/pics | kotha photo designs vachaya
+/fixes | shop page lo tappulu unnaya
+/fixes | product page em marchali
+/hidden | gumroad lo mana product kanipinchatledu
+/hidden | shop lo kanipinchani products
+/google | google lo mana site ravatledu
+/google | search lo kanipistama
+/traffic | janam ela vastaru mana shop ki
+/traffic | traffic penchali ela
+/newyear | new year ki offer emaina
+/newyear | kotha year discount unda
+/files 204 | 204 di files pampinchu
+/files 204 | naku 204 pack files kavali
+/files 204 | files pampu 204 vi
+/pack 204 | 204 pack gurinchi motham cheppu
+/pack 204 | 204 number pack chupinchu
+/pack 204 | two hundred four pack details
+/covers 204 | 204 di cover ela undi
+/covers 204 | 204 cover photo pampu
+/view 209 | 209 draft chupinchu okasari
+/view 209 | draft 209 lo em undi
+/why 206 | 206 enduku shop lo ledu
+/why 206 | pack 206 enduku pettaledu inka
+/why 206 | 206 em ayyindi enduku raledu
+/instant | answer ivvadaniki enduku late avutundi
+/instant | enduku intha late reply
+/voice | voice message pampithe ardam avutunda
+/voice | matladi cheppocha
+/help | em em cheyagalav nuvvu
+/help | ela matladali neetho
+/help | naku emi teliyadu help chey
+/help | commands em unnayi
+/settings | raatri message pampaku
+/settings | settings ela marchali
+/reportpdf | report pdf lo kavali
+/reportpdf | pdf ga pampu vaaram report
+/shelves | itch io lo pettama
+/shelves | inka ye shops lo pettali
+/shelves | vere websites lo ammutunnama
+/away | nenu oorlo undanu konni rojulu
+/away | holiday ki velthunna
+/approve! | 209 ki ok
+/approve! | 209 draft ki ok cheppesey
+/approve! | 209 bagundi approve cheseyi
+/approve! | anni drafts ki ok
+/approve! | drafts anni approve cheseyi
+/approve! | draft 210 ok pettu
+/approve! | 211 ni approve cheyandi
+/reject! | 209 naku nachaledu
+/reject! | 210 vaddu teesey
+/reject! | draft 211 cancel chey
+/reject! | 209 reject cheseyi
+/reject! | 210 draft vaddu
+/pause! | robot ni konchem aapu
+/pause! | anni panulu aapesey
+/pause! | stop everything
+/pause! | robot stop
+/pause! | pani aapey ventane
+/pause! | robot ni off cheseyi
+/resume! | malli start cheyandi
+/resume! | robot ni malli on chey
+/resume! | pani modalu pettu malli
+/resume! | start robot
+/unlist! | 204 ni shop nunchi teeseyandi
+/unlist! | product 201 remove chey shop lo
+/unlist! | 202 delete cheyi store nunchi
+/unlist! | pack 203 ni teesey gumroad nunchi
+/relist! | 204 ni malli pettu shop lo
+/relist! | 201 malli store lo pettandi
+/autolist! | kotha products shop lo pettadam aapu
+/autolist! | auto listing off
+/autolist! | listing malli start chey
+/autolist! | inka products pettaku
+/undo! | ippudu chesindi cancel cheyi
+/undo! | paatha laaga marchu
+/undo! | chesindi undo cheyandi
+/prices! | dharalu tagginchu konchem
+/prices! | price ekkuva pettu
+/prices! | anni rates marchandi
+/channel! | channel posts aapu
+/channel! | channel ni off cheyandi
+/shorts! | video pampadam aapu
+/shorts! | roju video on chey
+/youtube! | youtube uploads aapu
+/youtube! | youtube start chey
+/instagram! | instagram posts aapey
+/instagram! | insta on cheyandi
+/samples! | free samples aapu
+/samples! | samples start chey
+/site! | website auto update on chey
+/refund! | refund 30 rojulu pettandi
+/newyear! | new year offer 15 percent pettandi
+/newyear! | new year discount start chey
+- | ha
+- | sarle
+- | ayyo
+- | super
+- | thank you so much
+- | good morning
+- | tinnava
+- | em ledu
+- | repu matladadam
+- | ok bye
+- | nenu ippudu busy
+- | manchi cinema cheppu
+- | rain vastunda
+- | qwerty
+- | enti idi
+- | naku artham kaledu
+- | haha
+- | nice
+- | wrong number
+- | ammayi pelli
+/sales | sales gurinchi cheppu konchem
+/sales | dheni valla sales ravatledu
+/listed | mana daggara enni products unnayi motham
+/ready | inka shop lo pettani products
+/status | malli malli adugutunna robot ela undi
+/did | emi chesav cheppu ivala asalu
+/today | sare ippudu nenu em cheyali cheppu
+/list | drafts gurinchi cheppu
+/money | naa dabbu ekkada
+/orders | orders emaina pending aa
+/doctor | robot lo problem emo chudu
+/system | intaki system ready ayyinda
+/week | ee week sales ela unnayi
+/autolist | shop lo kothavi pedutunnava
+/next | tarvata tayaru chesedi enti
+/setup | nenu cheyalsina setup unda inka
+/site | website ki emaindi
+/health | robot health ela undi
+/health | robot health check chey
+/more | inka details unnaya ivaltivi
+/more | full report kavali
+/system | finish line ki entha dooram lo unnam
+/partners | mana product gurinchi evaraina cheptunnara
+/trends | ye products ki demand undi
+/reviews | manchi reviews vachaya
+/google | google lo vethikithe vastama
+/traffic | enduku evaru ravatledu shop ki
+/books | paper books status enti
+/pictures | photos bagunnaya mana products vi
+/youtube | youtube channel ela undi mandi
+/voice | audio pampithe chalu na
+/help | nenu em adagavachu
+/accounts | inka enni accounts teravali
+/shorts | chinna videos ekkada unnayi
+/instagram | insta reels vesava
+/ideas | kotha ideas emaina dorikaya
+/cubes | robot team lo evaru unnaru
+/logs | robot chivaraga eppudu pani chesindi
+/prices | enta rate ki ammutunnam mana packs
+/hidden | product shop lo enduku kanapadatledu
+/fixes | listing lo tappulu sari chesava
+/pinterest | pinterst lo pins kanipistunnaya
+/channel | telegram chanel lo em nadustundi
+/setup | setp purthi ayinda
+/status | rbot nadustonda
+/list | drfts enni unay
+/listed | prodcts enni shop lo
+/sales | sals enni
+/today | nenu em chyali
+/did | iyala emi chesav
+/week | ee vaarm em chesav
+/doctor | prblem emina unda
+/ready | rady packs enni
+/orders | ordrs vachaya
+/money | dabu vachinda
+/autolist | listing avtonda
+/ideas | idias unnaya

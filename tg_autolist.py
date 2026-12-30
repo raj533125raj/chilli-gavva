@@ -14,6 +14,28 @@ COMMANDS=[
 ]
 
 
+def status(db,products,now):
+    """What the listing robot did and what waits, from its own records. Which pack comes next is decided by the full check in the robot run."""
+    import phone_reasons
+    import product_counts
+    import ready_queue
+    import sell_ready
+    from pathlib import Path
+    on,proof=auto.get('enabled',False,db),auto.get('probe',{},db) or {}
+    if not on:
+        nxt='/autolist on' if proof.get('ok') else 'Gumroad setup tarvata probe run cheyandi.'
+    else:nxt='/listed'
+    known=set(auto.records(db))|set(__import__('tg_listed').listed_ids(db))
+    built=product_counts.snapshot(db,products,now=now,include=()) if products else None
+    names=[row for row in sell_ready.find_all_ready_packs(products) if row[0] is not None and row[0] not in known] if built is not None else []
+    why=ready_queue.why_not_listed(db,now)
+    lines=['Robot listing: '+('ON ✅ Rojuki 2 varaku shop lo pedutundi.' if on else 'OFF. Kotha packs shop lo pettadu.'),
+           f"Ee roju pettindi: {auto.listed_today(db,now)}. Shop lo motham: {sum(r['state']=='listed' for r in auto.records(db).values())}."+(' '+phone_reasons.say(why) if why and on else ''),
+           f"Line lo {len(names)} packs unnayi"+(f"; modata chusedi #{names[0][0]} {names[0][1][:50]}." if names else '.')]
+    if proof.get('ok') is not True and not (why and on):lines.append('Shop: '+phone_reasons.say(proof.get('reason') or 'not started'))
+    return '\n'.join(lines+['Next: '+nxt])
+
+
 @owner_reply
 def handle(text,ctx):
     phrase=re.fullmatch(r'pack\s+(\d+)\s+list\s+chey',str(text).strip(),re.I)
@@ -45,7 +67,7 @@ def handle(text,ctx):
             auto.put('enabled',True,db)
             return {'text':'Autolist ON ✅ Probe + SELLABLE + buyer guards tho rojuki max 2 listings.\nNext: /autolist status'}
         if value not in ('','status'):return {'text':'on/off/status lo okati ivvandi.\nNext: /autolist status'}
-        return {'text':auto.status(db,products,now)}
+        return {'text':status(db,products,now)}
     if not value.isdigit() or int(value)<=0:return {'text':'Pack number ivvandi.\nNext: /'+cmd+' N'}
     if not auto.configured_token():return {'text':auto.queue_request(cmd,int(value),db)}
     return {'text':auto.change_listing(int(value),cmd=='relist',db,products,now,send=ctx.get('send_text'))}

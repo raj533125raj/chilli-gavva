@@ -14,6 +14,9 @@ DATABASE = contextvars.ContextVar('notification_database', default=None)
 EVENING_ONLY = 'Agent board: owner choice kavali'
 
 
+RETURNING = contextvars.ContextVar('returning_card', default=False)
+
+
 def short_notice(text):
     """Bound automatic owner output; detailed events remain available in /more."""
     pieces = re.split(r'(https?://\S+)', str(text))
@@ -184,16 +187,22 @@ def dispatch(text, send, db_path=None, now=None, kind=None):
     """Reserve before delivery; an uncertain Telegram response never repeats."""
     if kind not in ('morning', 'evening') and routine_threshold_note(text):
         return False
+    try:   # Y3-F-1: he is away; only a sale, a full stop of the robot or a waiting buyer is told now
+        import away_mode
+        if not DELIVERING.get() and not RETURNING.get() and away_mode.holds(text, kind, db_path, now):
+            if kind not in ('morning', 'evening'):
+                enqueue(text, db_path, now)
+            return False
+    except ImportError:   # last_green keeps THIS file while older code has no away_mode
+        pass
     import cycle_safety
     if (kind or ('urgent' if immediate(text) else 'queued')) != 'urgent' and cycle_safety.paused(db_path or DATABASE.get()):
         enqueue(text, db_path, now)
         return False
     if DELIVERING.get():
         return send(text)
-    import telegram_diagnostics
-    alarm = incident_kind(text) == 'open' or (category(text) != 'optional'
-            and telegram_diagnostics.looks_like_error(text))
-    if notification_hours.quiet(now) and not alarm:
+    # Y3 (owner's list): at night nothing but a sale. An alarm waits for 08:00; if the trouble is over by then, he never needed it.
+    if notification_hours.quiet(now) and not str(text).startswith('Sale vachindi'):
         enqueue(text, db_path, now)
         return False
     if kind is None and not immediate(text):
@@ -574,6 +583,22 @@ def scheduled(send, db_path=None, now=None):
     if notification_hours.quiet(now) or minute < 510 or minute >= 1320:
         return False
     kind = 'morning' if minute < 1170 else 'evening'
+    try:   # Y3-F-1: nothing while he is away; ONE card on the first morning after the days he announced
+        import away_mode
+        back = away_mode.morning(db_path, now)
+        if back is not None:
+            if not back:
+                return False
+            token = RETURNING.set(True)
+            try:
+                sent = dispatch(back, send, db_path, now, kind)
+            finally:
+                RETURNING.reset(token)
+            if sent:
+                away_mode.stop(db_path)
+            return sent
+    except ImportError:
+        pass
     if kind == 'morning':
         try:   # V5-B: the owner's card of the day (default OFF) takes the place of the old morning card; it asks for that yes once
             import today_card
@@ -601,6 +626,15 @@ def scheduled(send, db_path=None, now=None):
     told_parts=list(evening_parts(db_path,now)) if build=='evening' else []
     try:
         text=card(build,db_path,now,limit)
+        if build=='evening':
+            try:   # Y3-J-1: word for word yesterday's card is not sent again (the place of the day is taken, so nobody calls it late)
+                import today_card, today_quiet
+                if today_card.is_on(db_path) and today_quiet.nothing_new(text,db_path,now):
+                    with connect(db_path) as conn:
+                        conn.execute("INSERT OR IGNORE INTO message_sends(day,hash,kind,delivered,ts) VALUES(?,?,?,?,?)",(day(now),'quiet-evening-'+day(now),'evening',0,None))
+                    return False
+            except (ImportError,AttributeError):
+                pass
         sent=traffic_switches.delivered(dispatch(_late(text,bool(card_day)) if late else text, send, db_path, now, kind),db_path)
         if card_day:   # yesterday's evening card is now told (or was tried): never again
             with connect(db_path) as conn:
@@ -611,7 +645,7 @@ def scheduled(send, db_path=None, now=None):
             if build=='evening':
                 try:
                     import today_card, today_quiet
-                    if today_card.is_on(db_path):today_quiet.remember(text,db_path,now)
+                    if today_card.is_on(db_path):today_quiet.remember(text,db_path,now); today_quiet.told(text,db_path,now)
                 except Exception:pass
                 gumroad_retitle.mark_reported(rendered,db_path)
                 listing_repairs.mark_reported(shop_rendered,db_path); __import__('design_review').mark_reported(db_path); __import__('pack_upgrade').mark_reported(db_path); __import__('live_rebuild').mark_reported(db_path); parts_reported(told_parts,db_path,now); __import__('shop_front').mark_shown(db_path) if __import__('post_planner').owner_today(now).weekday()==6 else None  # CVD-1, CVF-1

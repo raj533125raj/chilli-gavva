@@ -59,4 +59,11 @@ def was_answered(row):
     update = row['update']
     message = update.get('message') or update.get('edited_message') or {}
     command = re.sub(r'^/(\w+)@\w+(?=\s|$)',r'/\1',str(message.get('text') or '').strip().lower())
-    return row.get('instant_answered') is True and command in CACHED
+    if row.get('instant_answered') is not True:
+        return False
+    import phone_card
+    data = str((update.get('callback_query') or {}).get('data') or '')
+    if data:                                   # a page or a relative of a finished card: the alarm clock has shown it
+        return phone_card.pressed(data) is not None or data.startswith('go:') and data[3:] in phone_card.READ
+    said = ' '.join(command.split()).rstrip(' ?.!')
+    return command in CACHED or said in phone_card.words()

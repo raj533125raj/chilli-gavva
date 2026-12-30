@@ -132,7 +132,8 @@ class DoctorTests(unittest.TestCase):
 
         with mock.patch("autofix.dispatch_fix", return_value=True) as mock_dispatch, \
              mock.patch("notify._telegram_configured", return_value=(True, "tok", "chat")), \
-             mock.patch("telegram_inbox.send_text", return_value=True) as mock_send:
+             mock.patch("notification_hours.quiet", return_value=False), \
+             mock.patch("telegram_inbox.send_text", return_value=True) as mock_send:   # by day; at night the card waits
             res = doctor.diagnose_and_remedy(
                 "Coder Worker", "code_proposal", TypeError("NoneType has no attribute 'get'"),
                 task_id=task_id, db_path=self.db_path

@@ -47,6 +47,29 @@ def remember(text, db_path=None, now=None):
     auto.put(KEY, rows, db_path)
 
 
+LAST, SILENCE = 'evening_body', 2                      # the body of the last evening card; at most two evenings without one
+
+
+def _body(text):
+    return '\n'.join(line for line in str(text).split('\n')[1:] if not line.startswith('Next:'))
+
+
+def nothing_new(text, db_path=None, now=None):
+    """Y3-J-1: the same card as the last one is no news. After two silent evenings it comes anyway, and always on Sunday: he sees that the robot lives."""
+    import datetime as dt
+    day = dt.date.fromisoformat(auto.local_day(now))
+    last = auto.get(LAST, {}, db_path) or {}
+    try:
+        age = (day - dt.date.fromisoformat(last.get('day', ''))).days
+    except ValueError:
+        return False
+    return day.weekday() != 6 and 0 < age <= SILENCE and last.get('body') == _body(text)
+
+
+def told(text, db_path=None, now=None):
+    auto.put(LAST, {'day': auto.local_day(now), 'body': _body(text)}, db_path)
+
+
 def next_line(db_path=None, now=None):
     """What is still open today, or that he is done."""
     import today_card

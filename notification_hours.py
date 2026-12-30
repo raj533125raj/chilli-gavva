@@ -15,7 +15,7 @@ def local_now(now=None):
 def quiet(now=None):
     local=local_now(now)
     minute=local.hour*60+local.minute
-    return minute<450 or minute>=1320
+    return minute<480 or minute>=1320          # Y3: 22:00 to 08:00; only a sale is told (message_diet.dispatch)
 
 
 def urgent(text):

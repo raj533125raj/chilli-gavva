@@ -603,7 +603,7 @@ class TestW5COneWeekSimulation(unittest.TestCase):
         self.bot.enqueue_owner_message("/pipeline")
         telegram_inbox._run(db_path=self.db_path)
 
-        replies = [m["text"] for m in self.bot.sent_messages if "Pipeline" in m["text"]]
+        replies = [m["text"] for m in self.bot.sent_messages if "Ee roju products pani" in m["text"]]
         self.assertEqual(len(replies), 1)
 
     def test_26_cubes_command_reports_department_status(self):
@@ -614,8 +614,10 @@ class TestW5COneWeekSimulation(unittest.TestCase):
         replies = [m["text"] for m in self.bot.sent_messages if "Cubes" in m["text"] or "Department" in m["text"]]
         import robot_cubes
         rows = robot_cubes.roster(self.db_path)
-        self.assertEqual(len(replies), (len(rows) + 2) // 3)
-        self.assertTrue(all(len(reply.splitlines()) <= 5 for reply in replies))
+        import phone_edge
+        self.assertEqual(len(replies), 1)            # Y3-A: one card; the rest waits behind the button
+        replies += [phone_edge.waiting(self.db_path)]
+        self.assertTrue(len(replies[0].splitlines()) <= 5)
         combined = '\n'.join(replies)
         for row in rows:
             self.assertIn(f"{row['id']} {row['state'].upper()}", combined)
@@ -639,7 +641,7 @@ class TestW5COneWeekSimulation(unittest.TestCase):
 
         # Count only the /week answer itself. On a Sunday the same run also sends the weekly improver
         # proposals (they mention "week" too), which made this test red on CI every Sunday.
-        replies = [m["text"] for m in self.bot.sent_messages if "vaaram summary" in m["text"].lower()]
+        replies = [m["text"] for m in self.bot.sent_messages if "🗓️ Ee vaaram:" in m["text"]]
         self.assertEqual(len(replies), 1)
 
     def test_29_today_posts_command(self):

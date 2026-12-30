@@ -9,6 +9,7 @@ from owner_private import OwnerPrivateText
 YES, KEEP = '✅ Ee prices pettu', '✋ Prices ilage unchu'
 KEYBOARD = [[YES], [KEEP]]
 SHOWN = 'prices_shown'
+SHOW = 20                          # rows of the picture; the yes is only for the rows he saw
 COMMANDS = [{'cmd': '/prices', 'category': 'Sell', 'words': ['prices', 'dharalu'],
              'help_en': '/prices - today and suggested price of every product; /prices undo; /prices min 5',
              'help_te': 'price table'}]
@@ -104,11 +105,12 @@ def handle(text, ctx):
         return {'text': f'{count} products ki yes ✅ Rojuki max 3 marustanu; kotha file live leni vatiki adi vachaka.\nNext: /prices status'}
     rows = price_advice.table(db, ctx.get('products_dir'))
     floor = price_advice.floor_cents(db)
-    change = {str(r['aid']): [r['today'], r['want']] for r in rows if r['state'] in ('go', 'wait')}
+    going = [r for r in rows if r['state'] in ('go', 'wait')][:SHOW]     # at most three a day: twenty are a week of work
+    change = {str(r['aid']): [r['today'], r['want']] for r in going}
     message = card(rows, floor)
     if change and callable(ctx.get('send_photo')):
         with tempfile.TemporaryDirectory() as folder:
-            shown = [r for r in rows if r['state'] in ('go', 'wait')] + [r for r in rows if r['state'] not in ('go', 'wait')]
+            shown = (going + [r for r in rows if r['state'] not in ('go', 'wait')])[:SHOW]
             if ctx['send_photo'](str(picture(shown, Path(folder) / 'prices.png')), caption='Prices: mee private table') is False:
                 return {'text': 'Table picture vellaledu; emi marchaledu.\nNext: /prices'}
         auto.put(SHOWN, change, db)

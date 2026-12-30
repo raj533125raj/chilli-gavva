@@ -193,14 +193,15 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
         return {"text": card_text}
 
     # If user tapped "All Ready Packs"
-    if "all ready packs" in lower or lower in ("/ready", "ready", "sell ready", "ready packs", "sellable", "ready list"):
-        evaluations = sell_ready.evaluate_all_packs(products_dir, marketing_dir)
-        summary_text = sell_ready.format_ready_summary(evaluations)
-        return {"text": _with_listed_summary(ctx, summary_text, evaluations)}
-
-    # Fallback to evaluating all packs
-    evaluations = sell_ready.evaluate_all_packs(products_dir, marketing_dir)
-    return {"text": _with_listed_summary(ctx, sell_ready.format_ready_summary(evaluations), evaluations)}
+    # ("All Ready Packs", "/ready" and everything else that is about all packs)
+    import phone_ready
+    paths = [path for _aid, _title, path in sell_ready.find_all_ready_packs(products_dir)]
+    found, late = phone_ready.evaluations(paths, marketing_dir, ctx.get("db_path"))
+    evaluations = [row for row in found if row]
+    summary = sell_ready.format_ready_summary(evaluations)
+    if late:
+        summary += "\n" + phone_ready.late_line(late)
+    return {"text": _with_listed_summary(ctx, summary, evaluations)}
 
 
 def _listed_note(ctx: dict, aid: int) -> str:

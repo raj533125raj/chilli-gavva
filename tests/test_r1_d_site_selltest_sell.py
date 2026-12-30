@@ -143,7 +143,7 @@ class Sell(Base):
                  "status": status or sell_ready.STATUS_SELLABLE} for n in range(1, count + 1)]
 
     def show(self, rows, listed=()):
-        with mock.patch("product_counts.snapshot", return_value={
+        with mock.patch("phone_ready.view", return_value={
                 "built": 21, "upload_ready": len(rows), "packs": [(0, "", "", row) for row in rows]}), \
                 mock.patch.object(tg_listed, "listed_ids", return_value=list(listed)):
             return self.ask("/sell")

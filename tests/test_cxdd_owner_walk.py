@@ -35,7 +35,7 @@ class OwnerWalk(ReadyPacksFixture):
             self.assertEqual(set(auto.run(self.db,self.products,self.ctx['now'],client,send)),{1,2},messages)
             self.assertEqual(set(tg_listed.listed_ids(self.db)),{1,2})
             reply=self.call('/autolist status');messages.append(reply.get('text',''))
-            self.assertIn('Robot list chesindi: 2',messages[-1])
+            self.assertIn('Ee roju pettindi: 2',messages[-1])
             first_start=next(p['start_day'] for p in selltest.active(self.db)['packs'] if p['id']==1)
             reply=self.call('/unlist 1');messages.append(reply.get('text',''))
             self.assertFalse(tg_listed.is_listed(1,self.db));client.disable.assert_called_with('pack-1')

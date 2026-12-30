@@ -452,8 +452,15 @@ def handle_post_today(ctx: dict, plan_path: Optional[Union[str, Path]] = None, p
     import selltest
     if selltest.active(ctx.get('db_path')):
         base=products_dir or ctx.get('products_dir') or selltest.products_root()
-        post_planner.refresh_ready_plan(base,plan_path=plan_path,now=now_utc,db_path=ctx.get('db_path'))
+        import phone_edge
+        if phone_edge.current() is None:
+            post_planner.refresh_ready_plan(base,plan_path=plan_path,now=now_utc,db_path=ctx.get('db_path'))
+        else:                                 # he waits for the answer: new pictures are drawn in the robot run
+            import phone_later
+            phone_later.ask(['posts'],ctx.get('db_path'))
     plan = post_planner.load_plan(plan_path, products_dir=products_dir)
+    if not plan and selltest.active(ctx.get('db_path')):
+        return {"text": "Posts robot tayaru chestondi; next round ki ready avtayi.\nNext: /today"}
     if not plan:
         return {"text": "Post plan ledu. Upload packs ready ayyaka robot auto plan chestundi."}
 

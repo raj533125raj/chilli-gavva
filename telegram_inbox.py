@@ -54,7 +54,8 @@ import notify
 import telegram_diagnostics as diagnostics
 
 API = "https://api.telegram.org/bot{token}/{method}"
-MAX_MESSAGE = 3500          # Enforced maximum outgoing message limit
+from phone_base import (   # noqa: F401  the card frame and the last cleaning of every outgoing text
+    MAX_MESSAGE, owner_card, _scrub_outgoing)
 MAX_UPDATES = 50
 _TIMEOUT = 15
 WAITING_DRAFT_AGE_SECONDS = 12 * 60 * 60
@@ -79,18 +80,6 @@ HELP = ("🌶️ Chilli Gavva approvals\n"
 # The exported help value follows the same five-line contract as its transport.
 from owner_words import card as _spoken_card
 HELP = _spoken_card(HELP)
-
-def owner_card(next_step):
-    """Keep core owner cards readable using the same renderer as plugins."""
-    import functools
-    def decorate(function):
-        @functools.wraps(function)
-        def render(*args, **kwargs):
-            from tg_menu import owner_reply_pages
-            from owner_words import card
-            return card("\n\n".join(owner_reply_pages(function(*args, **kwargs), next_step)))
-        return render
-    return decorate
 
 
 REASON_LABELS = {
@@ -203,27 +192,6 @@ def _call(token, method, params, opener=None, sleep_fn=None):
             return None
 
 
-def _scrub_outgoing(text: str) -> str:
-    """Scrub secrets, tokens, API keys, emails, and truncate to <= MAX_MESSAGE chars."""
-    if not text:
-        return ""
-    import public_export
-    from owner_private import OwnerPrivateText
-    if isinstance(text, OwnerPrivateText):
-        import secret_guard
-        scrubbed = secret_guard.scrub_text(text)
-        scrubbed = public_export.SECRET_PATTERN.sub("[redacted]", scrubbed)
-        scrubbed = secret_guard.EMAIL.sub("[redacted]", scrubbed).strip()
-    else:
-        scrubbed = public_export.scrub_text(text)
-    if len(scrubbed) > MAX_MESSAGE:
-        cut_suffix = "\n\n...(cut, message length limit)"
-        scrubbed = scrubbed[:MAX_MESSAGE - len(cut_suffix)] + cut_suffix
-    from owner_words import clean
-    scrubbed = clean(scrubbed, dedupe=False)
-    return scrubbed
-
-
 def _call_multipart(token, method, fields, files, opener=None, sleep_fn=None):
     """Call Telegram multipart upload with bounded retries; never expose the token."""
     import uuid
@@ -323,7 +291,8 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
     import message_diet
     if _AUTOMATIC_OUTPUT.get() and not message_diet.DELIVERING.get():
         return message_diet.dispatch(text, lambda value: send_text(token, chat_id, value, buttons, keyboard))
-    params = {"chat_id": chat_id, "text": text}
+    import phone_easy
+    params = {"chat_id": chat_id, "text": phone_easy.say(text)}
     if buttons:
         params["reply_markup"] = {"inline_keyboard": [[{"text": label, "callback_data": data} for label, data in row]
                                                       for row in buttons]}
@@ -487,9 +456,15 @@ def send_alert(token, chat_id, text, buttons=None, db_path=None, now=None):
     return message_diet.dispatch(text, lambda value: send_text(token, chat_id, value, buttons), db_path, now)
 
 
-
 def draft_buttons(approval_id):
     return [[("✅ Approve", f"a:{approval_id}"), ("❌ Reject", f"r:{approval_id}"), ("\U0001f441 View", f"v:{approval_id}")]]
+
+
+def list_buttons(db_path=None):
+    """One row of buttons for every waiting Draft (up to 10) under ONE list, not one message for each."""
+    import auto_approve
+    return [[(f"✅ #{it['id']}", f"a:{it['id']}"), (f"❌ #{it['id']}", f"r:{it['id']}"), (f"👁 #{it['id']}", f"v:{it['id']}")]
+            for it in auto_approve.split_waiting(db_path)[0][:10]] or None
 
 
 def reason_buttons(approval_id):
@@ -565,215 +540,10 @@ def subscription_note(token):
 
 
 # ---- Office Requests Queue ---------------------------------------------------
-OFFICE_INTENTS = {
-    "rename_agent",
-    "rename_room",
-    "move_room",
-    "resize_room",
-    "theme",
-    "language",
-    "focus_room",
-    "mute",
-    "unmute",
-    "undo_last_ui_change",
-}
-
-SAFE_OWNER_INTENTS = {
-    "list_drafts",
-    "show_status",
-    "daily_report",
-    "list_packs",
-    "show_pack",
-    "help",
-    "what_happened_today",
-    "post_today",
-    "post_done",
-}
-
-RISKY_OWNER_INTENTS = {
-    "approve_draft",
-    "reject_draft",
-    "pause_all",
-    "resume_all",
-    "run_now",
-}
-
-CONFIRM_EXPIRY_SECONDS = 10 * 60  # 10 minutes
-
-
-def _ensure_office_requests_table(conn):
-    cur = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='office_requests'").fetchone()
-    if not cur:
-        conn.execute("""CREATE TABLE IF NOT EXISTS office_requests (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            intent TEXT,
-            args TEXT,
-            ts TEXT
-        )""")
-    else:
-        cols = {row[1] for row in conn.execute("PRAGMA table_info(office_requests)").fetchall()}
-        for col in ("intent", "args", "ts"):
-            if col not in cols:
-                conn.execute(f"ALTER TABLE office_requests ADD COLUMN {col} TEXT")
-
-
-def store_office_request(intent, args, db_path=None):
-    """Store an office UI request in the office_requests queue table.
-
-    Three modules create this table with different columns (this file, office_requests.py and
-    control_inbox.py). The row is therefore built from the columns that really exist, every
-    NOT NULL column gets a value, and the connection is always closed (a failed insert used to
-    crash the whole inbox and leave the database locked).
-    """
-    import uuid
-    conn = guardrails.connect(db_path)
-    try:
-        _ensure_office_requests_table(conn)
-        ts = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        args_json = json.dumps(args or {})
-        columns = {row[1]: row for row in conn.execute("PRAGMA table_info(office_requests)").fetchall()}
-        values = {"intent": intent, "args": args_json, "ts": ts}
-        known = {
-            "nonce": uuid.uuid4().hex,
-            "digest": "local_office_ui",
-            "receipt": json.dumps({"at": ts, "state": "held", "type": intent, "reason": "Office UI request queued"}),
-            "kind": "undo" if intent == "undo_last_ui_change" else str(intent),
-            "status": "queued",
-            "target": str((args or {}).get("room") or (args or {}).get("agent") or (args or {}).get("target") or ""),
-            "value": args_json,
-            "label_te": _format_office_action_desc(intent, args or {}),
-        }
-        for name, row in columns.items():
-            column_type, not_null, default, is_key = str(row[2] or "").upper(), row[3], row[4], row[5]
-            if name in values:
-                continue
-            if name == "id":
-                if "INT" not in column_type:          # text ids need a value; integer ids count by themselves
-                    values["id"] = f"req_{uuid.uuid4().hex[:12]}"
-            elif name in known:
-                values[name] = known[name]
-            elif not_null and default is None and not is_key:
-                values[name] = ""
-        names = list(values)
-        conn.execute(f"INSERT INTO office_requests ({', '.join(names)}) VALUES ({', '.join('?' for _ in names)})",
-                     [values[name] for name in names])
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def _format_office_action_desc(intent, args):
-    args = args or {}
-    if intent == "rename_agent":
-        return f"rename agent {args.get('old', '')} to {args.get('new', '')}".strip()
-    if intent == "rename_room":
-        return f"rename room {args.get('old', '')} to {args.get('new', '')}".strip()
-    if intent == "move_room":
-        return f"move room {args.get('name', '')} near {args.get('near', '')}".strip()
-    if intent == "resize_room":
-        return f"{args.get('name', '')} room {args.get('size', '')}".strip()
-    if intent == "theme":
-        return f"theme {args.get('theme', '')}".strip()
-    if intent == "language":
-        return f"language {args.get('language', '')}".strip()
-    if intent == "focus_room":
-        return f"focus room {args.get('name', '')}".strip()
-    if intent == "mute":
-        return "mute"
-    if intent == "unmute":
-        return "unmute"
-    if intent == "undo_last_ui_change":
-        return "undo last UI change"
-    return intent
-
-
-def _format_risky_action_desc(intent, args):
-    args = args or {}
-    if intent == "approve_draft":
-        n = args.get("n")
-        return f"approve draft #{n}" if n is not None else "approve draft"
-    if intent == "reject_draft":
-        n = args.get("n")
-        reason = args.get("reason")
-        base = f"reject draft #{n}" if n is not None else "reject draft"
-        return f"{base} ({reason})" if reason else base
-    if intent == "pause_all":
-        return "pause all"
-    if intent == "resume_all":
-        return "resume all"
-    if intent == "run_now":
-        return "run now"
-    return intent
-
-
-def create_confirmation_prompt(intent, args, db_path=None):
-    """Create confirmation message and inline Yes/No buttons for a risky intent."""
-    import uuid
-    token = uuid.uuid4().hex[:12]
-    now = time.time()
-    record = {"intent": intent, "args": args, "ts": now}
-    set_state(f"kd_confirm:{token}", json.dumps(record), db_path=db_path)
-    action_desc = _format_risky_action_desc(intent, args)
-    prompt_text = f"Confirm: {action_desc}? Yes/No"
-    buttons = [[("Yes", f"kd:y:{token}"), ("No", f"kd:n:{token}")]]
-    return prompt_text, buttons
-
-
-def execute_confirmed_risky_action(intent, args, db_path=None):
-    """Execute confirmed risky intent using the same code paths existing commands/buttons use."""
-    args = args or {}
-    if intent == "approve_draft":
-        n = args.get("n")
-        if n is None:
-            return missing_number_text("approve", db_path)
-        appr = guardrails.get_approval(n, db_path)
-        if appr and appr.get("status") == "approved":
-            return f"Approved ✓ #{n}"
-        changed = guardrails.decide(n, True, db_path)
-        if changed:
-            return f"Approved ✓ #{n}"
-        return f"Not changed (not found or already decided): #{n}"
-
-    if intent == "reject_draft":
-        n = args.get("n")
-        if n is None:
-            return missing_number_text("reject", db_path)
-        reason = args.get("reason", "")
-        reason_label = REASON_LABELS.get(reason.lower(), reason) if reason else ""
-        appr = guardrails.get_approval(n, db_path)
-        if appr and appr.get("status") == "rejected":
-            r_exist = appr.get("reason")
-            return f"Rejected: {r_exist}" if r_exist else f"Rejected: #{n}"
-        changed = guardrails.decide(n, False, db_path)
-        if changed:
-            if reason_label:
-                guardrails.set_reason(n, reason_label, db_path)
-                return f"Rejected: {reason_label}"
-            return f"Rejected: #{n}"
-        return f"Not changed (not found or already decided): #{n}"
-
-    if intent == "pause_all":
-        guardrails.set_paused(True, db_path)
-        import publisher
-        publisher.set_global_stop(True, db_path)
-        return ("⏸ Paused. From the next run, no AI work and no new drafts. "
-                "I will still answer here. Send /resume to start again.")
-
-    if intent == "resume_all":
-        guardrails.set_paused(False, db_path)
-        import publisher
-        publisher.set_global_stop(False, db_path)
-        return "▶️ Resumed. Work starts again on the next run."
-
-    if intent == "run_now":
-        try:
-            import workforce
-            res = workforce.run_once(max_tasks=3, db_path=db_path)
-            return f"🚀 Engine run triggered!\nResult: {res['status']}, ran {res.get('ran', 0)} task(s)."
-        except Exception as exc:
-            return f"🚀 Engine run failed: {type(exc).__name__}"
-
-    return "Unknown action."
+from phone_office import (   # noqa: F401  wishes in his own words: office requests and what needs a yes first
+    OFFICE_INTENTS, SAFE_OWNER_INTENTS, RISKY_OWNER_INTENTS, CONFIRM_EXPIRY_SECONDS,
+    _ensure_office_requests_table, store_office_request, _format_office_action_desc,
+    _format_risky_action_desc, create_confirmation_prompt, execute_confirmed_risky_action)
 
 
 # ---- Plugin Loader -----------------------------------------------------------
@@ -815,6 +585,97 @@ def discover_plugins(repo_root=None):
     return plugins
 
 
+def _reply(token, chat_id, text, buttons=None, keyboard=None):
+    """An answer to the owner's own message: collected by phone_edge while one is open, sent at once otherwise."""
+    import phone_edge
+    if phone_edge.current() is not None:
+        return phone_edge.current().text(text, buttons, keyboard)
+    return _send_out(token, chat_id, text, buttons, keyboard)
+
+
+def _send_or_keep(token, chat_id, text, buttons=None, keyboard=None, db_path=None):
+    """Send an answer; what Telegram does not take waits for the next run (phone_outbox)."""
+    if keyboard is not None:
+        import phone_ask
+        phone_ask.offer(keyboard, db_path)
+    sent = _send_out(token, chat_id, text, buttons, keyboard)
+    if sent is False:
+        import phone_outbox
+        phone_outbox.keep(text, buttons, db_path)
+    return sent
+
+
+def _send_out(token, chat_id, text, buttons=None, keyboard=None):
+    if buttons:
+        return _send_text_kw(token, chat_id, text, buttons)
+    return _send_text_kw(token, chat_id, text, keyboard=keyboard)
+
+
+def _office_just_changed(db_path=None, minutes=30):
+    import sqlite3
+    try:
+        with guardrails.connect(db_path) as conn:
+            row = conn.execute("SELECT MAX(ts) FROM office_requests").fetchone()
+        then = datetime.datetime.fromisoformat(str(row[0]).replace("Z", "+00:00")) if row and row[0] else None
+    except (sqlite3.Error, ValueError):
+        return False
+    if then is None:
+        return False
+    then = then if then.tzinfo else then.replace(tzinfo=datetime.timezone.utc)
+    return datetime.datetime.now(datetime.timezone.utc) - then < datetime.timedelta(minutes=minutes)
+
+
+def _sense(text, db_path=None):
+    """What his own words mean: phone_ask.refer ("adi", "second di", "avunu"), then phone_reader."""
+    import phone_ask
+    import phone_reader
+    try:
+        found = phone_ask.refer(text, db_path)
+        if found and found[0] == "do":
+            return "ask", found[1]                    # the yes to a question that was already asked
+        import phone_cannot
+        other = None if found else phone_cannot.answer(text)
+        if other:
+            return "no", other                        # not his robot's business: said honestly, with who can
+        return found or (None if phone_reader.theirs(text, db_path) else phone_reader.read(text))
+    except Exception as exc:                          # a reader that breaks never costs him the answer of the older ones
+        print(f"[telegram_inbox] phone reader skipped: {type(exc).__name__}")
+        return None
+
+
+def _answer_each(questions, token, chat_id, db_path=None):
+    """One short line for each question; the commands are asked like he would ask them, their long answers stay away."""
+    import phone_ask
+    import phone_edge
+    outer, lines = phone_edge.current(), []
+    for number, (_words, command) in enumerate(questions, 1):
+        kept = []
+        phone_edge.begin(command, lambda text, buttons, keyboard: kept.append(text) or True, db_path)
+        try:
+            cmd, ids = parse_command(command)
+            if cmd and cmd not in ("rules", "cubes", "buttontest"):
+                kept.append(handle_command(cmd, ids, db_path))
+            else:
+                found, reply = call_plugins(command, token, chat_id, db_path=db_path)
+                if found and isinstance(reply, dict) and reply.get("text"):
+                    kept.append(reply["text"])
+        finally:
+            phone_edge.end()
+            phone_edge._NOW.set(outer)
+        lines.append(f"{number}. {phone_ask.short_line(kept)}")
+    return "\n".join(lines + ["Next: " + questions[0][1]])
+
+
+def _open_answer(words, token, chat_id, db_path=None, asked=None):
+    """The answer to the message before is complete; collect the next one."""
+    import phone_edge
+    phone_edge.end()
+    phone_edge.begin(words, lambda text, buttons, keyboard: _send_or_keep(token, chat_id, text, buttons, keyboard, db_path), db_path)
+    phone_edge.current().asked = asked
+    import phone_outbox
+    phone_outbox.begin(asked[0] if asked else 0, words, db_path)
+
+
 def _send_text_kw(token, chat_id, text, buttons=None, keyboard=None):
     """Helper that passes keyboard only if non-None, avoiding unexpected kwarg in mocked send_text."""
     if keyboard is not None:
@@ -854,7 +715,7 @@ def build_plugin_ctx(token, chat_id, db_path=None, now=None, message=None):
         now_utc = datetime.datetime.fromtimestamp(now, tz=datetime.timezone.utc)
 
     def _ctx_send_text(text, keyboard=None):
-        return _send_text_kw(token, chat_id, text, keyboard=keyboard)
+        return _reply(token, chat_id, text, keyboard=keyboard)
 
     def _ctx_download_file(file_id, dest_path, max_bytes=2 * 1024 * 1024):
         return download_telegram_file_to_path(token, file_id, dest_path, max_bytes=max_bytes)
@@ -896,6 +757,7 @@ def _plugin_burst(text, note):
 
 def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, message=None):
     """Run loaded plugins on text in sorted order. Returns (handled: bool, reply_dict or None)."""
+    import phone_edge
     full_registry = plugins is None
     if plugins is None:
         plugins = discover_plugins()
@@ -913,7 +775,8 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
         import sales_question   # R1-C-1: "epati varaku enni sell chesavu" is a question, never /sell
         if sales_question.asks(text):
             return True, sales_question.reply(db_path, ctx['now'])
-        hint = owner_talk.action_hint(text)
+        import phone_ask
+        hint = None if phone_ask.is_button(text, db_path) else owner_talk.action_hint(text)      # a button of the robot itself is no loose sentence
         if hint is not None:
             return True, hint
     # A "did not understand" suggestion (tg_menu) is only a fallback: a later plugin that really owns
@@ -922,6 +785,7 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
     crash_note = crash_side_note = None
     for plugin in plugins:
         try:
+            phone_edge.by(getattr(plugin, '__name__', ''))
             res = plugin.handle(text, ctx)
         except (Exception, SystemExit) as exc:
             # One broken plugin must never stop the others or the inbox. The owner hears one short line,
@@ -947,6 +811,7 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
             if crash_note:
                 res = _with_crash_note(res, crash_side_note, ctx, token, chat_id, db_path)
             return True, res
+    phone_edge.by('')              # nobody of them answered: what follows is the inbox itself or the AI
     if crash_note:     # the plugin that owned the text crashed: say so instead of a "did not understand" guess
         return True, {"text": crash_note}
     if str(text).strip().startswith('/'):
@@ -968,94 +833,8 @@ def call_plugins(text, token, chat_id, db_path=None, now=None, plugins=None, mes
     return False, None
 
 
-PLUGIN_CRASH_TABLE = "plugin_crashes"
-
-
-def plugin_crash_text(text, plugin):
-    """'/xyz lo problem vachindi, robot fix chestundi' with the owner's command (or the plugin's own command)."""
-    first = str(text or "").strip().split(maxsplit=1)
-    cmd = first[0].split("@")[0].lower() if first and first[0].startswith("/") else ""
-    if not re.fullmatch(r"/[a-z0-9_]{1,32}", cmd):
-        cmd = ""
-        for entry in getattr(plugin, "COMMANDS", None) or []:
-            if isinstance(entry, dict) and re.fullmatch(r"/[a-z0-9_]{1,32}", str(entry.get("cmd", ""))):
-                cmd = entry["cmd"]
-                break
-    if not cmd:
-        name = str(getattr(plugin, "__name__", "plugin")).split(".")[-1]
-        cmd = "/" + (name[3:] if name.startswith("tg_") else name)
-    return f"{cmd} lo problem vachindi, robot fix chestundi.\nNext: /status"
-
-
-def _with_crash_note(res, note, ctx, token, chat_id, db_path):
-    """Another plugin answered after a crash: its reply stays as it is; the crash line goes as its own short
-    message, at most once a day (same-error rule)."""
-    first_copy, _ = diagnostics.error_gate(note, db_path=db_path)
-    if first_copy and ctx["send_text"](note):
-        diagnostics.error_sent(note, db_path=db_path)
-    return res
-
-
-def record_plugin_crash(plugin, text, exc, db_path=None):
-    """Write a plugin crash to the auto-fix log: table plugin_crashes (plugin, command, error type, scrubbed
-    message, file:line) and the doctor log (/doctor -> 'Send to auto-fix'). Never raises."""
-    import traceback
-    name = str(getattr(plugin, "__name__", "unknown")).split(".")[-1][:60]
-    words = str(text or "").strip().split(maxsplit=1)
-    command = words[0][:40] if words and words[0].startswith("/") else "(text)"
-    error_class = type(exc).__name__
-    where = ""
-    try:
-        frames = traceback.extract_tb(exc.__traceback__)
-        inside = [f for f in frames if os.path.basename(f.filename).startswith("tg_")] or frames
-        if inside:
-            where = f"{os.path.basename(inside[-1].filename)}:{inside[-1].lineno}"
-    except Exception:
-        pass
-    try:
-        import public_export
-        import secret_guard
-        message = secret_guard.scrub_text(str(exc))[:300]
-    except Exception:
-        message = "(hidden)"
-    print(f"Plugin error in {name}: {message}", file=sys.stderr)
-    print(f"Telegram plugin crash: {name}.handle ({error_class}) at {where or 'unknown'}", file=sys.stderr)
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    try:
-        conn = guardrails.connect(db_path)
-        conn.execute(f"CREATE TABLE IF NOT EXISTS {PLUGIN_CRASH_TABLE} (id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                     "ts TEXT, plugin TEXT, command TEXT, error_class TEXT, error_message TEXT, location TEXT, "
-                     "status TEXT DEFAULT 'needs_autofix')")
-        conn.execute(f"INSERT INTO {PLUGIN_CRASH_TABLE} (ts, plugin, command, error_class, error_message, location) "
-                     "VALUES (?, ?, ?, ?, ?, ?)", (now, name, command, error_class, message, where))
-        conn.execute(f"DELETE FROM {PLUGIN_CRASH_TABLE} WHERE id NOT IN "
-                     f"(SELECT id FROM {PLUGIN_CRASH_TABLE} ORDER BY id DESC LIMIT 200)")
-        conn.commit()
-        conn.close()
-    except Exception as err:
-        print(f"Plugin crash not saved: {type(err).__name__}", file=sys.stderr)
-    try:
-        import doctor
-        facts = doctor.collect_facts("telegram_plugin", f"{name}.handle {command}", f"{error_class}: {message}",
-                                     last_5_actions=[f"owner sent {command}", f"crash at {where or 'unknown'}"],
-                                     db_path=db_path)
-        doctor.record_case(facts, "plugin_crash", f"{name} crashed on {command} at {where or 'unknown'}",
-                           "send to auto-fix", "needs_autofix", db_path=db_path)
-    except Exception as err:
-        print(f"Plugin crash not in doctor log: {type(err).__name__}", file=sys.stderr)
-
-
-def plugin_crashes(db_path=None, limit=20):
-    """Last plugin crashes, newest first (for tests, /doctor helpers and the auto-fix prompt)."""
-    try:
-        conn = guardrails.connect(db_path)
-        rows = conn.execute(f"SELECT ts, plugin, command, error_class, error_message, location, status "
-                            f"FROM {PLUGIN_CRASH_TABLE} ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
-        conn.close()
-    except Exception:
-        return []
-    keys = ("ts", "plugin", "command", "error_class", "error_message", "location", "status")
-    return [dict(zip(keys, row)) for row in rows]
+from phone_crash import (   # noqa: F401  what happens when a command breaks
+    PLUGIN_CRASH_TABLE, plugin_crash_text, _with_crash_note, record_plugin_crash, plugin_crashes)
 
 
 def plugin_words(plugins=None):
@@ -1180,807 +959,19 @@ def parse_start_payload(text):
     return approval_id
 
 
-@owner_card("/drafts pampandi; waiting Drafts chudandi.")
-def draft_card(item, db_path=None):
-    """Short alert text for one draft: title, Checker score, 3-line Council summary."""
-    import checker
-    import product_council
+from phone_drafts import (   # noqa: F401  the texts about Drafts
+    draft_card, _ensure_checked, _score, list_text, view_text, missing_number_text, decide_text)
 
-    lines = [f"#{item['id']} {owner_title(item)}"]
 
-    # 3-line Product Council summary if available
-    council_lines = product_council.get_council_card_lines(item["id"], db_path=db_path)
-    if council_lines:
-        lines.extend(council_lines)
-    else:
-        review = item.get("review") or ""
-        score, reasons = checker.parse_review(review)
-        if score is not None:
-            lines.append(f"Checker: {score}/100")
-            lines += [f"- {r[:60]}" for r in reasons[:2]]
-        else:
-            m = re.search(r"score (\d+)\s*/\s*100", review)
-            if m:
-                lines.append(f"Checker: {m.group(1)}/100")
-                import qa_checklist
-                reasons = qa_checklist.top_reasons_from_review(review)
-                lines += [f"- {r[:60]}" for r in reasons[:2]]
-            else:
-                lines.append("Checker: not checked yet")
-    return "\n".join(lines)
+from phone_status import (   # noqa: F401  /status and /pipeline
+    pipeline_text, _format_ist_time, status_text)
 
 
-def _ensure_checked(items, db_path=None):
-    import checker
-    for it in items:
-        rev = it.get("review") or ""
-        if not rev:
-            full_item = guardrails.get_approval(it["id"], db_path) or it
-            if full_item.get("kind") == "scout_idea":
-                continue
-            payload = full_item.get("payload") or ""
-            res = checker.check_draft(payload, it.get("title") or "", db_path=db_path)
-            new_rev = checker.format_review(res["score"], res["reasons"], verdict=res.get("verdict", "pass"), fallback=res.get("fallback", False))
-            guardrails.set_review(it["id"], new_rev, db_path)
-            it["review"] = new_rev
-
-
-def _score(review):
-    m = re.search(r"(\d+)\s*/\s*100", review or "")
-    return f" [{m.group(1)}/100]" if m else ""
-
-
-def list_text(db_path=None):
-    import auto_approve
-    drafts, proposals = auto_approve.split_waiting(db_path)
-    if not drafts and not proposals:
-        return "No drafts waiting. ✅"
-    lines = [f"{len(drafts)} draft(s) waiting:" if drafts else "No drafts waiting. ✅"]
-    lines += [f"#{it['id']} {owner_title(it)}{_score(it.get('review'))}" for it in drafts[:15]]
-    if len(drafts)>15: lines.append(f"Inka {len(drafts)-15} drafts: /drafts")
-    if proposals:
-        lines.append(f"Proposals waiting: {len(proposals)} (product drafts kaadu)")
-        lines += [f"Proposal #{it['id']} {owner_title(it)}" for it in proposals[:5]]
-    lines.append("Reply /view ID to read, /approve ID or /reject ID.")
-    return '\n'.join(lines)
-
-
-def view_text(approval_id, db_path=None):
-    item = guardrails.get_approval(approval_id, db_path)
-    if not item:
-        return f"Draft #{approval_id} not found."
-    review = item.get("review") or "no review yet"
-    return (f"#{item['id']} [{item['status']}] {owner_title(item)}\nReview: {review}\n\n"
-            f"{item.get('payload') or ''}")
-
-
-def missing_number_text(cmd, db_path=None):
-    """Shown when a command needs a draft number: list the REAL waiting drafts, not a made-up example."""
-    items = guardrails.pending(db_path)
-    if not items:
-        return "No drafts are waiting right now."
-    ids = [f"#{it['id']}" for it in items[:15]]
-    more = f" and {len(items) - 15} more" if len(items) > 15 else ""
-    return f"Waiting: {', '.join(ids)}{more}. Send /{cmd} {items[0]['id']}"
-
-
-def decide_text(ids, approved, db_path=None):
-    if not ids:
-        return missing_number_text("approve" if approved else "reject", db_path)
-    done, skipped = [], []
-    for i in ids:
-        (done if guardrails.decide(i, approved, db_path) else skipped).append(i)
-    word = "Approved" if approved else "Rejected"
-    out = []
-    if done:
-        out.append(f"{word}: " + ", ".join(f"#{i}" for i in done))
-    if skipped:
-        out.append("Not changed (not found or already decided): " + ", ".join(f"#{i}" for i in skipped))
-    return "\n".join(out)
-
-
-def pipeline_text(db_path=None):
-    """Format today's daily pipeline plan vs done per stage, backlog, and stuck items."""
-    import workforce
-    import doctor
-    import product_builder
-
-    # Run doctor check to detect and hand off any stuck items
-    try:
-        doctor_res = doctor.run_doctor_checks(db_path=db_path)
-    except Exception:
-        doctor_res = {"stuck_found": 0, "handled": 0}
-
-    stuck_items = doctor.detect_stuck_tasks(db_path=db_path)
-
-    plan_info = workforce.get_daily_pipeline_plan(db_path=db_path)
-    total_quotas = plan_info["total_quotas"]
-
-    # Calculate done today per stage
-    today_str = guardrails.today()
-    conn = workforce.connect(db_path)
-    done_rows = conn.execute(
-        "SELECT kind, COUNT(*) FROM tasks WHERE status = 'done' AND finished_ts LIKE ? GROUP BY kind",
-        (today_str + "%",)
-    ).fetchall()
-    done_by_kind = dict(done_rows)
-
-    # Queue backlog counts
-    queued_rows = conn.execute(
-        "SELECT kind, COUNT(*) FROM tasks WHERE status = 'queued' GROUP BY kind"
-    ).fetchall()
-    queued_by_kind = dict(queued_rows)
-    conn.close()
-
-    pending_approvals = len(guardrails.pending(db_path))
-    built_products = len([b for b in product_builder.builds(db_path) if b["status"] == "built"])
-
-    lines = [f"📊 *Product Pipeline Status* ({today_str})\n"]
-    lines.append(f"AI Calls Today: {plan_info['calls_today']} / {plan_info['cap']}")
-    lines.append(f"Health Scaling: {int(plan_info['health_mult'] * 100)}%\n")
-
-    lines.append("*Today's Plan vs Done:*")
-    lines.append(f"• Research: {done_by_kind.get('research', 0)} / {total_quotas.get('research', 0)} planned")
-    lines.append(f"• Drafts: {done_by_kind.get('draft', 0)} / {total_quotas.get('drafts', 0)} planned")
-    lines.append(f"• Reviews: {done_by_kind.get('review', 0)} / {total_quotas.get('review', 0)} planned")
-    lines.append(f"• Builds: {built_products} / {total_quotas.get('product_builds', 0)} planned\n")
-
-    lines.append("*Current Backlog:*")
-    lines.append(f"• Queued Tasks: {sum(queued_by_kind.values())} (Research {queued_by_kind.get('research', 0)}, Drafts {queued_by_kind.get('draft', 0)})")
-    lines.append(f"• Pending Approvals: {pending_approvals}")
-    lines.append(f"• Built Products: {built_products}\n")
-
-    if stuck_items:
-        lines.append(f"⚠️ *Stuck Items:* {len(stuck_items)} (handed to Doctor)")
-        for s in stuck_items[:3]:
-            lines.append(f"  - Task #{s['task_id']} ({s['agent']}, {s['step']})")
-    else:
-        lines.append("✅ *Stuck Items:* 0")
-
-    return "\n".join(lines)
-
-
-def _format_ist_time(ts_str):
-    """Convert ISO timestamp to IST string or return 'unknown'."""
-    if not ts_str:
-        return "unknown"
-    try:
-        ist_zone = ZoneInfo("Asia/Kolkata")
-        clean = ts_str.replace("Z", "+00:00")
-        dt = datetime.datetime.fromisoformat(clean)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=datetime.timezone.utc)
-        ist_dt = dt.astimezone(ist_zone)
-        return ist_dt.strftime("%Y-%m-%d %H:%M:%S IST")
-    except Exception:
-        return "unknown"
-
-
-@owner_card("/today pampandi; ee roju pani chudandi.")
-def status_text(db_path=None):
-    """Compact status: AI providers, GitHub minutes, drafts, products, pipeline, last run IST."""
-    import public_export
-
-    # 1. AI providers ok/failing (names only)
-    ok_providers = []
-    fail_providers = []
-    try:
-        ai_health = public_export.get_public_ai_health(db_path)
-        for item in ai_health:
-            p_name = item.get("provider")
-            state = item.get("state")
-            if state == "up":
-                ok_providers.append(p_name)
-            elif state == "down":
-                fail_providers.append(p_name)
-    except Exception:
-        pass
-
-    ai_parts = []
-    if ok_providers:
-        ai_parts.append(f"ok: {', '.join(ok_providers)}")
-    if fail_providers:
-        ai_parts.append(f"failing: {', '.join(fail_providers)}")
-    ai_line = f"AI providers: {'; '.join(ai_parts)}" if ai_parts else "AI providers: unknown"
-
-    # 2. GitHub minutes used/limit or "unknown"
-    try:
-        minutes_info = public_export.get_public_minutes(db_path)
-        used = minutes_info.get("used_this_month")
-        limit = minutes_info.get("limit")
-        if used is not None and limit is not None:
-            min_str = f"{used}/{limit}"
-        elif used is not None:
-            min_str = str(used)
-        else:
-            min_str = "unknown"
-    except Exception:
-        min_str = "unknown"
-    gh_line = f"GitHub minutes: {min_str}"
-
-    # 3. Today's drafts made/waiting/approved & products built today
-    try:
-        rep = public_export.get_public_report(db_path)
-        d_made = rep.get("drafts_made", 0)
-        d_waiting = rep.get("drafts_waiting", 0)
-        d_approved = rep.get("drafts_approved", 0)
-        built_today = rep.get("products_built", 0)
-    except Exception:
-        d_made, d_waiting, d_approved, built_today = 0, 0, 0, 0
-    drafts_line = f"Drafts today: {d_made} made, {d_waiting} waiting, {d_approved} approved"
-    built_line = f"Products built today: {built_today}"
-
-    # 4. Products READY / NEEDS FIX counts
-    try:
-        products = public_export.get_public_products(db_path)
-        ready_cnt = sum(1 for p in products if (p.get("truth_check") or {}).get("verdict") == "READY")
-        needs_fix_cnt = sum(1 for p in products if (p.get("truth_check") or {}).get("verdict") == "NEEDS FIX")
-    except Exception:
-        ready_cnt, needs_fix_cnt = 0, 0
-    prod_check_line = f"Product quality: {ready_cnt} READY, {needs_fix_cnt} NEEDS FIX"
-
-    # 5. Pipeline plan vs done
-    try:
-        pipeline = public_export.get_public_pipeline(db_path)
-        pipe_items = []
-        for stage, data in pipeline.items():
-            pipe_items.append(f"{stage} {data.get('done', 0)}/{data.get('plan', 0)}")
-        pipe_line = f"Pipeline: {', '.join(pipe_items)}" if pipe_items else "Pipeline: unknown"
-    except Exception:
-        pipe_line = "Pipeline: unknown"
-
-    # 6. Last run time IST
-    last_run_ist = "record ledu (saved run timestamp ledu)"
-    try:
-        hb = public_export.get_public_cloud_heartbeat()
-        end_ts = hb.get("last_run_end") or hb.get("last_run_start")
-        if end_ts:
-            last_run_ist = _format_ist_time(end_ts)
-        else:
-            state_ts = get_state("last_cloud_run_ts", None, db_path)
-            if state_ts:
-                last_run_ist = _format_ist_time(state_ts)
-            else:
-                import workforce
-                conn = workforce.connect(db_path)
-                row = conn.execute("SELECT ts FROM heartbeat WHERE name = 'worker'").fetchone()
-                if not row:
-                    row = conn.execute("SELECT MAX(finished_ts) FROM tasks WHERE status = 'done'").fetchone()
-                conn.close()
-                if row and row[0]:
-                    last_run_ist = _format_ist_time(row[0])
-    except Exception:
-        pass
-    import run_facts
-    measured=run_facts.latest(db_path)
-    if measured:
-        last_run_ist=_format_ist_time(measured[0].isoformat())
-    last_run_line = f"Last run: {last_run_ist}"
-    try:   # B12-D: when the last morning / evening card reached the owner
-        import message_diet
-        last = message_diet.last_card(db_path)
-        last_card_line = f"Last card: {last[0]}, {_format_ist_time(last[1])}" if last else "Last card: inka ledu"
-    except Exception:
-        last_card_line = ""
-
-    # 7. Packs the owner already listed on Gumroad (/listed N <link>); no line when there are none
-    listed_line = ""
-    try:
-        import tg_listed
-        listed_line = tg_listed.status_line(db_path)
-    except Exception:
-        listed_line = ""
-
-    return "\n".join([line for line in [
-        "🤖 Chilli Gavva Status",
-        ai_line,
-        gh_line,
-        drafts_line,
-        built_line,
-        prod_check_line,
-        listed_line,
-        pipe_line,
-        last_run_line,
-        last_card_line,
-    ] if line])
-
-
-def _format_size(size_bytes: int) -> str:
-    """Format file size into human readable string."""
-    if size_bytes < 1024:
-        return f"{size_bytes} B"
-    elif size_bytes < 1024 * 1024:
-        return f"{size_bytes / 1024:.1f} KB"
-    else:
-        return f"{size_bytes / (1024 * 1024):.1f} MB"
-
-
-def _find_ready_packs(products_dir=None):
-    """Return all ready upload packs as sorted list of (num, title, path)."""
-    import pathlib
-    import product_builder
-    base = pathlib.Path(products_dir or product_builder.PRODUCTS_DIR)
-    packs = []
-    if base.is_dir():
-        search_dirs = []
-        if (base / "upload").is_dir():
-            search_dirs.append(base / "upload")
-        search_dirs.append(base)
-        seen = set()
-        for sdir in search_dirs:
-            try:
-                entries = sorted(sdir.iterdir())
-            except OSError:
-                continue
-            for p in entries:
-                try:
-                    if not p.is_dir() or p.name == "upload" or p.resolve() in seen:
-                        continue
-                    if (p / "product.zip").is_file() and (p / "listing.txt").is_file() and (p / "checklist.txt").is_file():
-                        seen.add(p.resolve())
-                        m = re.match(r"^(\d+)", p.name)
-                        num = int(m.group(1)) if m else None
-                        title = "Ready Pack"
-                        try:
-                            txt = (p / "listing.txt").read_text(encoding="utf-8", errors="replace")
-                            m_title = re.search(r"^Title:\s*(.+)$", txt, re.MULTILINE)
-                            if m_title:
-                                title = m_title.group(1).strip()
-                            else:
-                                title = p.name
-                        except Exception:
-                            pass
-                        packs.append((num, owner_title(p), p))
-                except OSError:
-                    continue
-    packs.sort(key=lambda x: (x[0] if x[0] is not None else 999999, str(x[2])))
-    return packs
-
-
-def ready_packs_text(page=1, products_dir=None):
-    """Format ready upload packs, 10 per page, with pagination hints."""
-    import math
-    packs = _find_ready_packs(products_dir=products_dir)
-    if not packs:
-        return "No ready upload packs found."
-
-    total_packs = len(packs)
-    page_size = 10
-    total_pages = max(1, math.ceil(total_packs / page_size))
-
-    try:
-        page_num = int(page) if page is not None else 1
-    except (ValueError, TypeError):
-        page_num = 1
-    if page_num < 1:
-        page_num = 1
-    if page_num > total_pages:
-        page_num = total_pages
-
-    start_idx = (page_num - 1) * page_size
-    page_items = packs[start_idx:start_idx + page_size]
-
-    lines = [f"Ready Upload Packs ({page_num}/{total_pages}):"]
-    for num, title, _ in page_items:
-        prefix = f"#{num}" if num is not None else "-"
-        lines.append(f"{prefix} {title}")
-
-    if page_num < total_pages:
-        lines.append(f"\nSend /packs {page_num + 1} for next page.")
-    return "\n".join(lines)
-
-
-@owner_card("/post today pampandi; ready Posts techukondi.")
-def today_posts_text(plan_path=None, products_dir=None, date=None):
-    """Load or build the post plan and return today's post text <= 1200 chars."""
-    import post_planner
-    plan_file = plan_path or post_planner.PLAN_PATH
-    prod_dir = products_dir or "exported_content/products"
-    # CCH-4: the plan holds ready posts only (checked Pins / carousels); it is refreshed, never rebuilt from
-    # plain pack images
-    post_planner.refresh_ready_plan(prod_dir, plan_path=plan_file)
-    plan = post_planner.load_plan(plan_file)
-    return post_planner.today_text(plan, date=date)
-
-
-@owner_card("/drafts pampandi; waiting Drafts chudandi.")
-def today_product_text(db_path=None, now=None):
-    """CCG-4: the product path under /today (last 24 h): drafts waiting, proposals, approved, built, needs fix."""
-    try:
-        import daily_report
-        return "Product path (last 24h):\n" + "\n".join(daily_report.product_path_lines(db_path, now))
-    except Exception as exc:   # the post plan must still show
-        return f"Product path: chupinchalekapoyanu ({type(exc).__name__})"
-
-
-@owner_card("/today pampandi; migilina Posts chudandi.")
-def mark_post_done_text(n, plan_path=None, products_dir=None, date=None):
-    """Mark post N as done, atomically save plan, and return confirmation + week summary."""
-    import post_planner
-    plan_file = plan_path or post_planner.PLAN_PATH
-    plan = post_planner.load_plan(plan_file)      # CCH-4: never rebuilt here, so marks go to the real plan
-
-    if n is None or n < 1:
-        return "Please specify a valid post number: /posted <number> (e.g. /posted 1)"
-
-    ok = post_planner.mark_posted(plan, date=date, n=n)
-    if not ok:
-        return f"Could not mark post {n} as done. Check /today for available posts."
-
-    post_planner.save_plan(plan, plan_file)
-    summary = post_planner.week_summary(plan, date=date)
-    return f"Sare, post {n} done ✓\n{summary}"
-
-
-def _find_pack_target(aid, products_dir=None):
-    """Find the directory path of ready pack aid, or None."""
-    import pathlib
-    import product_builder
-    base = pathlib.Path(products_dir or product_builder.PRODUCTS_DIR)
-    if not base.is_dir():
-        return None
-    search_dirs = []
-    if (base / "upload").is_dir():
-        search_dirs.append(base / "upload")
-    search_dirs.append(base)
-    for sdir in search_dirs:
-        try:
-            entries = sorted(sdir.iterdir())
-        except OSError:
-            continue
-        for p in entries:
-            try:
-                if not p.is_dir() or p.name == "upload":
-                    continue
-                if re.match(rf"^{aid}(?:-.*)?$", p.name):
-                    if (p / "product.zip").is_file() and (p / "listing.txt").is_file() and (p / "checklist.txt").is_file():
-                        return p
-            except OSError:
-                continue
-    return None
-
-
-def upload_pack_listing_text(aid, db_path=None, products_dir=None):
-    target = _find_pack_target(aid, products_dir=products_dir)
-    if target:
-        try:
-            raw = (target / "listing.txt").read_text(encoding="utf-8", errors="replace")
-        except Exception as exc:
-            return f"Could not read pack #{aid}: {exc}"
-        try:
-            import upload_pack
-            upload_pack._check_money(raw, f"pack #{aid} listing")
-        except ValueError:
-            return f"Pack #{aid} contains a money amount; owner must set price."
-        clean = []
-        for line in raw.splitlines():
-            if ".zip" in line.lower() or "/" in line or os.sep in line:
-                continue
-            clean.append(line)
-        return _scrub_outgoing("\n".join(clean).strip())
-    try:
-        import product_pipeline
-        return product_pipeline.pack_text(aid, db_path)
-    except Exception:
-        return f"No ready upload pack found for #{aid}."
-
-
-def pack_detail_text(aid, db_path=None, products_dir=None, marketing_dir=None):
-    """Return detailed pack information: files with sizes, deep QA verdict, marketing assets, and listing lint."""
-    import pathlib
-    target = _find_pack_target(aid, products_dir=products_dir)
-    if not target:
-        try:
-            import product_pipeline
-            pipe_text = product_pipeline.pack_text(aid, db_path)
-            if "No approved upload pack" not in pipe_text and "not ready yet" not in pipe_text:
-                return _scrub_outgoing(pipe_text)
-        except Exception:
-            pass
-        return f"No ready upload pack found for #{aid}."
-
-    # Validate no money amounts in listing.txt
-    listing_path = target / "listing.txt"
-    listing_raw = ""
-    if listing_path.is_file():
-        try:
-            listing_raw = listing_path.read_text(encoding="utf-8", errors="replace")
-            import upload_pack
-            upload_pack._check_money(listing_raw, f"pack #{aid} listing")
-        except ValueError:
-            return f"Pack #{aid} contains a money amount; owner must set price."
-        except Exception as exc:
-            return f"Could not read pack #{aid}: {exc}"
-
-    # Extract title
-    title = f"Pack #{aid}"
-    m_title = re.search(r"^Title:\s*(.+)$", listing_raw, re.MULTILINE)
-    if m_title:
-        title = m_title.group(1).strip()
-    else:
-        title = target.name
-
-    lines = [f"Pack #{aid}: {owner_title(target)}\n"]
-
-    # 1. Files (names + sizes)
-    lines.append("Files:")
-    file_items = []
-    try:
-        for f in sorted(target.iterdir()):
-            if f.is_file():
-                try:
-                    size_str = _format_size(f.stat().st_size)
-                    file_items.append(f"- {f.stem} ({f.suffix.lstrip('.') or 'file'}, {size_str})")
-                except OSError:
-                    file_items.append(f"- {f.stem} ({f.suffix.lstrip('.') or 'file'})")
-    except OSError:
-        pass
-    if file_items:
-        lines.extend(file_items)
-    else:
-        lines.append("- (no files found)")
-    lines.append("")
-
-    # 2. Deep QA verdict
-    qa_verdict = "unknown"
-    qa_score = None
-    try:
-        import product_qa_deep
-        qa_res = product_qa_deep.check_folder(str(target))
-        if isinstance(qa_res, dict):
-            qa_verdict = qa_res.get("verdict", "unknown")
-            qa_score = qa_res.get("score")
-    except Exception:
-        qa_verdict = "check skipped"
-
-    if qa_score is not None:
-        lines.append(f"Deep QA: {qa_verdict} (score: {qa_score})")
-    else:
-        lines.append(f"Deep QA: {qa_verdict}")
-
-    # 3. Marketing files ready (carousel/pins/reel/blog yes-no)
-    mkt_base = pathlib.Path(marketing_dir or "exported_content/marketing")
-    pack_slug = target.name
-
-    carousel_ready = False
-    pins_ready = False
-    reel_ready = False
-    blog_ready = False
-
-    candidate_mkt_dirs = []
-    if mkt_base.is_dir():
-        p_exact = mkt_base / pack_slug
-        if p_exact.is_dir():
-            candidate_mkt_dirs.append(p_exact)
-        m_id = str(aid)
-        for child in mkt_base.iterdir():
-            if child.is_dir() and (child.name == m_id or child.name.startswith(f"{m_id}-")):
-                if child not in candidate_mkt_dirs:
-                    candidate_mkt_dirs.append(child)
-
-    for cdir in candidate_mkt_dirs:
-        car_dir = cdir / "carousel"
-        if car_dir.is_dir() and any(car_dir.glob("*.png")):
-            carousel_ready = True
-        pins_dir = cdir / "pins"
-        if pins_dir.is_dir() and (any(pins_dir.glob("*.png")) or (pins_dir / "pins.json").is_file()):
-            pins_ready = True
-        reel_dir = cdir / "reel"
-        if reel_dir.is_dir() and (any(reel_dir.glob("*.png")) or (reel_dir / "reel.txt").is_file()):
-            reel_ready = True
-        if (cdir / "blog.md").is_file():
-            blog_ready = True
-
-    lines.append(
-        f"Marketing: carousel={'yes' if carousel_ready else 'no'}, "
-        f"pins={'yes' if pins_ready else 'no'}, "
-        f"reel={'yes' if reel_ready else 'no'}, "
-        f"blog={'yes' if blog_ready else 'no'}"
-    )
-
-    # 4. listing_lint result if listing_lint.py exists (import guarded)
-    try:
-        import listing_lint  # type: ignore
-        lint_fn = getattr(listing_lint, "lint_listing", None)
-        folder_fn = getattr(listing_lint, "lint_folder", None)
-        if callable(lint_fn):
-            lines.append(f"Listing lint: {lint_fn(str(target))}")
-        elif callable(folder_fn):
-            results, ok = folder_fn(str(target))
-            fails = sum(1 for r in results if r[1] == "FAIL")
-            warns = sum(1 for r in results if r[1] == "WARN")
-            lines.append(f"Listing lint: {'pass' if ok else 'fail'} ({fails} fail, {warns} warn)")
-        else:
-            lines.append("Listing lint: available")
-    except ImportError:
-        pass
-    except Exception as exc:
-        lines.append(f"Listing lint: error ({type(exc).__name__})")
-
-    details = "\n".join(lines).strip()
-    # The owner copies the listing from here, so the full listing text always comes first.
-    listing = upload_pack_listing_text(aid, db_path=db_path, products_dir=products_dir)
-    room = 3500 - len(listing) - 2
-    full_text = listing + ("\n\n" + details[:room] if room > 40 else "")
-    return _scrub_outgoing(full_text[:3500])
-
-
-def week_summary_text(db_path=None, plan_path=None, products_dir=None, date=None):
-    """Format this week's counts in Tenglish style: drafts, packs ready, posts done, A/B leaders."""
-    import datetime
-    import post_planner
-    import ab_results
-
-    if date is None:
-        ref_dt = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-    elif isinstance(date, str):
-        ref_dt = datetime.datetime.fromisoformat(date)
-    elif isinstance(date, datetime.date) and not isinstance(date, datetime.datetime):
-        ref_dt = datetime.datetime.combine(date, datetime.time.min)
-    else:
-        ref_dt = date
-
-    start_of_week = (ref_dt - datetime.timedelta(days=ref_dt.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-    since_iso = start_of_week.isoformat()
-
-    conn = guardrails.connect(db_path)
-    try:
-        made = conn.execute("SELECT COUNT(*) FROM approvals WHERE ts >= ?", (since_iso,)).fetchone()[0]
-        approved = conn.execute("SELECT COUNT(*) FROM approvals WHERE status = 'approved' AND decided_ts >= ?", (since_iso,)).fetchone()[0]
-        rejected = conn.execute("SELECT COUNT(*) FROM approvals WHERE status = 'rejected' AND decided_ts >= ?", (since_iso,)).fetchone()[0]
-    finally:
-        conn.close()
-
-    packs = _find_ready_packs(products_dir=products_dir)
-    packs_count = len(packs)
-
-    plan_file = plan_path or post_planner.PLAN_PATH
-    prod_dir = products_dir or "exported_content/products"
-    plan = post_planner.load_plan(plan_file, products_dir=prod_dir)
-    posts_str = post_planner.week_summary(plan, date=(ref_dt.date() if isinstance(ref_dt, datetime.datetime) else ref_dt))
-
-    leaders = ab_results.get_all_ab_leaders(db_path=db_path)
-    if leaders:
-        leader_lines = []
-        for lead in leaders:
-            leader_lines.append(f"  • Pack #{lead['pack']}: #{lead['title_num']} ({lead['title']}) — {lead['clicks']} clicks 👑")
-        ab_section = "A/B Title Leaders:\n" + "\n".join(leader_lines)
-    else:
-        ab_section = "A/B Title Leaders: Inka clicks record avaledu."
-
-    lines = [
-        "🗓️ *Ee Vaaram Summary (This Week)*:\n",
-        f"• *Drafts*: {made} made, {approved} approved, {rejected} rejected",
-        f"• *Upload packs ready*: {packs_count} packs",
-        f"• *Posts*: {posts_str}",
-        f"\n{ab_section}\n",
-        "Next steps kosam /packs or /today choodandi!",
-    ]
-    return _scrub_outgoing("\n".join(lines).strip())
-
-
-# "/marketing 5", "pack 5 marketing" or Tenglish "marketing 5 chupinchu".
-_MARKETING_PHRASE = re.compile(
-    r"^\s*(?:/marketing\s+(\d{1,6})|pack\s+(\d{1,6})\s+marketing|marketing\s+(\d{1,6})\s+chupinchu)\s*[.!]?\s*$",
-    re.IGNORECASE,
-)
-
-
-def parse_marketing_phrase(text):
-    """Return the pack number for a /marketing request, or None if this is not one."""
-    m = _MARKETING_PHRASE.match((text or "").strip())
-    if not m:
-        return None
-    for group in m.groups():
-        if group is not None:
-            return int(group)
-    return None
-
-
-def _find_marketing_pack_dir(n, marketing_dir=None):
-    """Marketing folder for pack n (exact or '<n>-' prefix names), or None."""
-    import pathlib
-    # Default: the shared marketing folder, then the private one marketing_auto fills for READY packs
-    # (exported_content/products/marketing/<pack>/). Before, files made there were never found.
-    bases = [marketing_dir] if marketing_dir else ["exported_content/marketing",
-                                                   "exported_content/products/marketing"]
-    for base in (pathlib.Path(item) for item in bases):
-        if not base.is_dir():
-            continue
-        for child in sorted(base.iterdir()):
-            try:
-                if child.is_dir() and (child.name == str(n) or child.name.startswith(f"{n}-")):
-                    return child
-            except OSError:
-                continue
-    return None
-
-
-def _marketing_pin_titles(pack_dir):
-    """The 5 A/B pin titles: pins.json first, then ab_titles.txt ('#'-lines skipped)."""
-    titles = []
-    pins_json = pack_dir / "pins" / "pins.json"
-    if pins_json.is_file():
-        try:
-            data = json.loads(pins_json.read_text(encoding="utf-8", errors="replace"))
-            if isinstance(data, list):
-                for item in data:
-                    if isinstance(item, dict) and item.get("title"):
-                        t = str(item["title"]).strip()
-                    elif isinstance(item, str) and item.strip():
-                        t = item.strip()
-                    else:
-                        t = ""
-                    if t and t not in titles:
-                        titles.append(t)
-        except (OSError, ValueError):
-            pass
-    if not titles:
-        ab_file = pack_dir / "pins" / "ab_titles.txt"
-        if ab_file.is_file():
-            try:
-                for line in ab_file.read_text(encoding="utf-8", errors="replace").splitlines():
-                    if line.lstrip().startswith("#"):
-                        continue
-                    cleaned = re.sub(r"^\d+[\.\)]\s*", "", line).strip()
-                    if cleaned and cleaned not in titles:
-                        titles.append(cleaned)
-            except OSError:
-                pass
-    return titles[:5]
-
-
-def marketing_text(n=None, marketing_dir=None):
-    """One message on what exists for pack n in exported_content/marketing/<pack>/ (owner only)."""
-    if n is None:
-        return "Send /marketing <pack number> (e.g. /marketing 5)."
-    try:
-        n = int(n)
-    except (TypeError, ValueError):
-        return "Send /marketing <pack number> (e.g. /marketing 5)."
-
-    pack_dir = _find_marketing_pack_dir(n, marketing_dir)
-    if pack_dir is None:
-        return f"Pack #{n} ki marketing files inka ledu. /pack {n} tho pack status chudandi."
-
-    lines = [f"Marketing pack #{n}: {owner_title(pack_dir)}"]
-
-    car_dir = pack_dir / "carousel"
-    slides = list(car_dir.glob("slide-*.png")) if car_dir.is_dir() else []
-    lines.append(f"Carousel: {len(slides)} slides")
-
-    pins_dir = pack_dir / "pins"
-    titles = _marketing_pin_titles(pack_dir)
-    if pins_dir.is_dir() and (titles or list(pins_dir.glob("pin_*.png")) or (pins_dir / "pins.json").is_file()):
-        if titles:
-            count_line = f"Pins: {len(list(pins_dir.glob('pin_*.png'))) or len(titles)} (5 A/B titles):"
-        else:
-            count_line = f"Pins: {len(list(pins_dir.glob('pin_*.png')))}"
-        lines.append(count_line)
-        for i, t in enumerate(titles, 1):
-            lines.append(f"  {i}. {owner_title(t)}")
-    else:
-        lines.append("Pins: 0")
-
-    reel_dir = pack_dir / "reel"
-    frames = list(reel_dir.glob("frame-*.png")) if reel_dir.is_dir() else []
-    lines.append(f"Reel frames: {len(frames)}")
-
-    blog_file = pack_dir / "blog.md"
-    if blog_file.is_file():
-        try:
-            words = len(blog_file.read_text(encoding="utf-8", errors="replace").split())
-        except OSError:
-            words = 0
-        lines.append(f"Blog: {words} words")
-    else:
-        lines.append("Blog: 0 words")
-
-    lines.append(f"LAUNCH.md: {'yes' if (pack_dir / 'LAUNCH.md').is_file() else 'no'}")
-    lines.append(f"seo_meta: {'yes' if (pack_dir / 'seo_meta.json').is_file() else 'no'}")
-    lines.append(f"Mac lo folder: Marketing/{pack_dir.name}")
-
-    return _scrub_outgoing("\n".join(lines))
+from phone_packs import (   # noqa: F401  the texts about Packs, Posts and the week
+    _format_size, _find_ready_packs, ready_packs_text, today_posts_text, today_product_text,
+    mark_post_done_text, _find_pack_target, upload_pack_listing_text, pack_detail_text, week_summary_text,
+    _MARKETING_PHRASE, parse_marketing_phrase, _find_marketing_pack_dir, _marketing_pin_titles,
+    marketing_text)
 
 
 @owner_card("/list pampandi; waiting Drafts chudandi.")
@@ -1991,7 +982,10 @@ def handle_command(cmd, ids, db_path=None):
         page = ids[0] if ids else 1
         return ready_packs_text(page=page)
     if cmd == "pack":
-        return pack_detail_text(ids[0], db_path) if ids else "Send /pack <number> to view pack details."
+        if not ids:
+            return "Send /pack <number> to view pack details."
+        import tg_listed
+        return f"Pack #{ids[0]}: " + ("shop lo undi ✅" if tg_listed.get_listed(ids[0], db_path) else "inka shop lo ledu") + "\n" + pack_detail_text(ids[0], db_path)
     if cmd == "marketing":
         return marketing_text(ids[0] if ids else None)
     if cmd == "aftersale":
@@ -2035,7 +1029,8 @@ def handle_command(cmd, ids, db_path=None):
         return robot_cubes.pages(db_path)[0]
     if cmd == "doctor":
         import doctor
-        return doctor.format_last_cases(db_path=db_path)
+        import phone_trouble
+        return phone_trouble.answer(doctor.format_last_cases(db_path=db_path), db_path)
     if cmd == "autofix_drill":
         import autofix
         res = autofix.run_drill()
@@ -2078,6 +1073,42 @@ def handle_callback(token, owner_chat_id, data, db_path=None, message_id=None):
             send_text(token, owner_chat_id, result['text'], keyboard=result.get('keyboard'))
             return result['text']
         return None
+    if data == 'p:more':                      # phone_edge.PRESS: the rest of a long answer
+        import phone_edge
+        text, buttons = phone_edge.more(db_path) or ('Migilindi emi ledu; motham chupinchanu.\nNext: /today', None)
+        send_text(token, owner_chat_id, text, buttons)
+        return text
+    if str(data or '').startswith('yes:'):    # phone_ask: his yes or no to a question that would change something
+        import phone_ask
+        if data == phone_ask.NO:
+            phone_ask.forget_yes(db_path)
+            text = 'Sari, emi marchaledu.\nNext: /today'
+            send_text(token, owner_chat_id, text)
+            return text
+        wanted = phone_ask.take(data, db_path)
+        if not wanted:
+            text = 'Ee button time ayipoyindi; emi marchaledu. Malli adagandi.\nNext: /today'
+            send_text(token, owner_chat_id, text)
+            return text
+        _process_updates(token, owner_chat_id, db_path, None, None, {'update_id': 0, 'message': {'chat': {'id': owner_chat_id}, 'text': wanted}})
+        return wanted
+    if str(data or '').startswith('pc:'):     # a page of an instant card that the alarm clock did not show itself
+        import phone_card
+        import phone_edge
+        wanted = phone_card.pressed(data)
+        if not wanted:
+            return None
+        found = phone_card._answer(wanted[0], db_path)
+        text = found[0][min(wanted[1], len(found[0]) - 1)] if found else 'Ee card maarindi.\nNext: ' + wanted[0]
+        send_text(token, owner_chat_id, text)
+        return text
+    if str(data or '').startswith('go:'):     # phone_family: a relative of the command he just read, like typing it
+        import phone_family
+        wanted = phone_family.pressed(data)
+        if not wanted:
+            return None
+        _process_updates(token, owner_chat_id, db_path, None, None, {'update_id': 0, 'message': {'chat': {'id': owner_chat_id}, 'text': wanted}})
+        return wanted
     if data == 'cb:diet:more':
         handled, result = call_plugins('/more',token,owner_chat_id,db_path=db_path)
         if isinstance(result,dict) and result.get('text'):
@@ -2399,7 +1430,7 @@ def _send_owner_media(token, chat_id, text, buttons=None):
     pages = owner_reply_pages('Media vachindi; ee details chudandi.\n'+text,
                               '/today pampandi; ee roju pani chudandi.')
     for i,page in enumerate(pages):
-        send_text(token,chat_id,page,buttons if i==len(pages)-1 else None)
+        _reply(token,chat_id,page,buttons if i==len(pages)-1 else None)
 
 
 def claim_owner_edit(message, db_path=None):
@@ -2423,11 +1454,54 @@ def claim_owner_edit(message, db_path=None):
 
 
 def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updates=None, _worker_update=None):
+    """Handle new commands and button presses; every answer leaves as one short card (phone_edge)."""
+    import phone_edge
+    back = _RETURN_CARD.set([])
+    if _worker_update is None:                    # the start of a run: what an earlier run could not finish comes first
+        _finish_earlier(token, owner_chat_id, db_path)
+    try:
+        return _process_updates(token, owner_chat_id, db_path, stats, worker_updates, _worker_update)
+    finally:
+        phone_edge.end()
+        for text in _RETURN_CARD.get()[:1]:       # he is back after silent days: first his answer, then the one card
+            send_text(token, owner_chat_id, text)
+        _RETURN_CARD.reset(back)
+
+
+_RETURN_CARD = contextvars.ContextVar("return_card", default=None)
+
+
+def _finish_earlier(token, owner_chat_id, db_path=None):
+    import phone_outbox
+    try:
+        phone_outbox.flush(lambda text, buttons: _send_out(token, owner_chat_id, text, buttons), db_path)
+        left = phone_outbox.broken(db_path)
+        if left and left[0] == "tell" and not _send_text_kw(token, owner_chat_id, left[1]):
+            phone_outbox.keep(left[1], None, db_path)
+        elif left and left[0] == "ask":
+            _process_updates(token, owner_chat_id, db_path, None, None, {"update_id": 0, "message": {"chat": {"id": owner_chat_id}, "text": left[1]}})
+    except Exception as exc:                      # the messages of now are more important than those of before
+        print(f"[telegram_inbox] earlier answers skipped: {type(exc).__name__}")
+
+
+def _he_is_here(db_path=None):
+    """A message or a button of the owner: the sign that he is there (away_mode)."""
+    try:
+        import away_mode
+        text = away_mode.seen(db_path)
+        if text and _RETURN_CARD.get() is not None:
+            _RETURN_CARD.get().append(text)
+    except Exception as exc:
+        print(f"[telegram_inbox] away sign skipped: {type(exc).__name__}")
+
+
+def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updates=None, _worker_update=None):
     """Handle new commands and button presses from the owner chat. Returns number handled.
 
     stats (optional dict from new_stats()) is filled with counts only: never ids, tokens or text.
     """
     import auto_approve
+    import phone_edge
     if worker_updates is not None:
         import webhook_inbox
         stats = stats if stats is not None else new_stats()
@@ -2439,6 +1513,10 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             if type(uid) is not int or uid in saved:
                 continue
             # Cached replies can suppress only their read-only command, never an action.
+            message = update.get('message') or {}
+            if row.get('instant_answered') is True and type(row.get('instant_at')) in (int, float):
+                import phone_times
+                phone_times.record(uid, message.get('date'), db_path, row['instant_at'] / 1000, True)
             if not webhook_inbox.was_answered(row):
                 handled += process_updates(token,owner_chat_id,db_path,stats,_worker_update=update)
             saved.append(uid)
@@ -2460,6 +1538,10 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
 
     # Pre-count occurrences of each message key for owner messages in this batch
     def _message_key(m_text):
+        import phone_ask
+        import phone_words
+        meant = None if phone_ask.is_button(m_text, db_path) else phone_words.route(m_text)
+        m_text = meant if isinstance(meant, str) else m_text
         app_id = parse_start_payload(m_text)
         if app_id is not None:
             return ("start_payload", app_id)
@@ -2509,6 +1591,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
         update_id = upd["update_id"]
         if next_offset is not None and update_id < next_offset:
             continue
+        phone_edge.end()          # the answer before is out; only then is the next message marked as read (a run may die here)
         if _worker_update is None:
             acknowledge_update(token, update_id)
             set_state("update_offset", update_id + 1, db_path)
@@ -2517,7 +1600,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             import channel_connect
             note = channel_connect.receive(upd, owner_chat_id, db_path)
             if note:
-                send_text(token, owner_chat_id, note)
+                _reply(token, owner_chat_id, note)
                 handled += 1
             continue
         cb = upd.get("callback_query")
@@ -2534,6 +1617,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                     stats["first_button_age_min"] = max(0, int((time.time() - sent_at) // 60))
                 stats["_first_button_seen"] = True
             log_button(db_path)
+            _he_is_here(db_path)
             import promise_check
             promise_check.button_received(update_id, db_path)
             # Always answer the press (stops the spinning clock on the owner's button). Telegram refuses
@@ -2549,12 +1633,14 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             data = cb.get("data") if isinstance(cb.get("data"), str) else ""
             receipt_context = _BUTTON_RECEIPT.set((update_id, db_path, cb.get("id"), data == "t:ping"))
             try:
+                _open_answer(data, token, owner_chat_id, db_path)
                 reply = handle_callback(token, owner_chat_id, data, db_path, message_id=msg_id)
+                phone_edge.end()
             except Exception as exc:
                 # The update is already confirmed on Telegram: a crash here used to stop the whole inbox and
                 # the press was lost without a word. Now the owner hears it and the other updates still run.
                 print(f"Button handling failed: {type(exc).__name__}", file=sys.stderr)
-                send_text(token, owner_chat_id, button_failed_text(data))
+                _reply(token, owner_chat_id, button_failed_text(data))
                 handled += 1
                 continue
             finally:
@@ -2563,7 +1649,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 handled += 1
             else:
                 stats["skipped"]["unknown button"] += 1
-                if send_text(token, owner_chat_id, UNKNOWN_BUTTON_TEXT):
+                if _reply(token, owner_chat_id, UNKNOWN_BUTTON_TEXT):
                     promise_check.button_answered(update_id, db_path)
             continue
         msg = upd.get("edited_message") or upd.get("message")
@@ -2582,7 +1668,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 note = ""
             if note:
                 stats["text"] += 1
-                send_text(token, owner_chat_id, note)
+                _reply(token, owner_chat_id, note)
                 handled += 1
                 continue
 
@@ -2596,10 +1682,19 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
         if chat_id != str(owner_chat_id):
             stats["skipped"]["not owner chat"] += 1
             continue  # ignore everyone except the owner
+        _he_is_here(db_path)
 
         if "edited_message" in upd and not claim_owner_edit(msg, db_path):
             stats["skipped"]["duplicate edit"] = stats["skipped"].get("duplicate edit", 0) + 1
             continue
+
+        _open_answer(msg.get("text", ""), token, owner_chat_id, db_path, (update_id, msg.get("date")) if "message" in upd else None)
+        if "text" in msg and phone_edge.ASK.fullmatch(msg["text"].strip()):
+            waiting = phone_edge.more(db_path)
+            if waiting:                       # the rest of the last long answer
+                send_text(token, owner_chat_id, waiting[0], waiting[1])
+                handled += 1
+                continue
 
         import media_brain
         caption = msg.get("caption", "")
@@ -2608,7 +1703,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             plugin_handled, plugin_res = call_plugins(caption, token, owner_chat_id, db_path=db_path, message=msg)
             if plugin_handled:
                 if isinstance(plugin_res, dict) and plugin_res.get("text"):
-                    _send_text_kw(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
+                    _reply(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
                 handled += 1
                 continue
             reply_text, buttons, _ = media_brain.process_photo(token, msg["photo"], caption=caption, db_path=db_path)
@@ -2628,7 +1723,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             plugin_handled, plugin_res = call_plugins(caption, token, owner_chat_id, db_path=db_path, message=msg)
             if plugin_handled:
                 if isinstance(plugin_res, dict) and plugin_res.get("text"):
-                    _send_text_kw(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
+                    _reply(token, owner_chat_id, plugin_res["text"], keyboard=plugin_res.get("keyboard"))
                 handled += 1
                 continue
             reply_text, buttons, _ = media_brain.process_document(token, msg["document"], db_path=db_path)
@@ -2637,6 +1732,22 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             continue
 
         message_text = msg.get("text", "")
+        import phone_words
+        import phone_ask
+        office = False
+        owed = phone_ask.owed(message_text, db_path)
+        if owed and owed[0] == "no":
+            _reply(token, owner_chat_id, owed[1])
+            handled += 1
+            continue
+        pressed = not owed and phone_ask.is_button(message_text, db_path)
+        meant = owed[1] if owed else None if pressed else phone_words.route(message_text)      # a word from the help brings its own command, before any guess
+        if isinstance(meant, str):
+            message_text = meant
+            phone_edge.current().words = meant
+        elif isinstance(meant, dict) and meant["text"].endswith("/undo") and _office_just_changed(db_path):
+            meant = None                             # "undo" right after an Office change means that change
+            office = True
         m_key = (("edit", msg.get("message_id"), msg.get("edit_date"))
                  if "edited_message" in upd else _message_key(message_text))
         is_duplicate = m_key in seen_message_keys
@@ -2649,16 +1760,43 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             handled += 1
             continue
 
+        if meant is None and not office and not pressed and message_text == msg.get("text", "") and not parse_command(message_text)[0]:          # not a command and not a declared word: how he really writes
+            import phone_ask
+            questions = phone_ask.several(message_text)
+            if questions:
+                _reply(token, owner_chat_id, _plugin_burst(_answer_each(questions, token, owner_chat_id, db_path), burst_note))
+                handled += 1
+                continue
+            sense = _sense(message_text, db_path)
+            if sense and sense[0] == "no":
+                _reply(token, owner_chat_id, _plugin_burst(sense[1], burst_note))
+                handled += 1
+                continue
+            if sense and sense[0] == "do":            # it would change something: said back to him with a yes button
+                asked = phone_ask.confirm(sense[1], db_path)
+                if asked:
+                    _send_or_keep(token, owner_chat_id, _plugin_burst(asked[0], burst_note), asked[1], db_path=db_path)
+                    handled += 1
+                    continue
+            if sense:
+                message_text = phone_edge.current().words = sense[1]
+        import phone_ask
+        phone_ask.forget_yes(db_path)                # a yes belongs to the question right before it
+        if isinstance(meant, dict):                  # it would change something: he presses the command himself
+            _send_or_keep(token, owner_chat_id, _plugin_burst(meant["text"], burst_note), db_path=db_path)
+            handled += 1
+            continue
+
         import owner_talk
         import owner_commands
         # Known Office controls keep their own explicit language. Robot talk
         # actions require a slash command or the existing decision buttons.
-        hint = owner_talk.action_hint(message_text)
+        hint = None if pressed else owner_talk.action_hint(message_text)
         if hint is not None and owner_commands.parse(message_text).get('intent') in OFFICE_INTENTS:
             hint = None
         if hint is not None:
             if not is_duplicate:
-                send_text(token,owner_chat_id,_plugin_burst(hint['text'],burst_note))
+                _reply(token, owner_chat_id, _plugin_burst(hint['text'],burst_note))
             handled += 1
             continue
 
@@ -2666,7 +1804,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
         if approval_id is not None:
             if not is_duplicate:
                 reply = view_text(approval_id, db_path) + burst_note
-                send_text(token, owner_chat_id, reply, draft_buttons(approval_id))
+                _reply(token, owner_chat_id, reply, draft_buttons(approval_id))
             handled += 1
             continue
 
@@ -2689,7 +1827,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             if re.match(r"^\s*(?:ee\s*vaaram|eevaaram|this\s*week)\s*$", message_text or "", re.IGNORECASE):
                 if not is_duplicate:
                     reply = week_summary_text(db_path=db_path) + burst_note
-                    send_text(token, owner_chat_id, reply)
+                    _reply(token, owner_chat_id, reply)
                 handled += 1
                 continue
 
@@ -2698,7 +1836,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             ab_reply = ab_results.parse_and_handle_ab(message_text, db_path=db_path)
             if ab_reply is not None:
                 if not is_duplicate:
-                    send_text(token, owner_chat_id, ab_reply + burst_note)
+                    _reply(token, owner_chat_id, ab_reply + burst_note)
                 handled += 1
                 continue
 
@@ -2707,7 +1845,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             if marketing_n is not None:
                 if not is_duplicate:
                     reply = marketing_text(marketing_n) + burst_note
-                    send_text(token, owner_chat_id, reply)
+                    _reply(token, owner_chat_id, reply)
                 handled += 1
                 continue
 
@@ -2725,7 +1863,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                                     and str(early_res.get("text", "")).startswith(_MENU_FALLBACK))
                 if plugin_handled and not is_menu_fallback:
                     if not is_duplicate and isinstance(early_res, dict) and early_res.get("text"):
-                        _send_text_kw(token, owner_chat_id, _plugin_burst(early_res["text"], burst_note),
+                        _reply(token, owner_chat_id, _plugin_burst(early_res["text"], burst_note),
                                       keyboard=early_res.get("keyboard"))
                     handled += 1
                     continue
@@ -2736,42 +1874,40 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 if not is_duplicate:
                     if c_intent == "list_drafts":
                         reply = handle_command("list", [], db_path) + burst_note
-                        send_text(token, owner_chat_id, reply)
-                        for it in auto_approve.split_waiting(db_path)[0][:10]:
-                            send_text(token, owner_chat_id, draft_card(it, db_path=db_path), draft_buttons(it["id"]))
+                        _reply(token, owner_chat_id, reply, list_buttons(db_path))
                     elif c_intent == "show_status":
                         reply = status_text(db_path) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent in ("daily_report", "what_happened_today"):
                         import daily_report
                         reply = daily_report.report_text(db_path=db_path) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "list_packs":
                         page = c_args.get("page") or c_args.get("n") or 1
                         reply = ready_packs_text(page=page) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "show_pack":
                         n = c_args.get("n")
                         reply = (pack_detail_text(n, db_path=db_path) if n is not None
                                  else "Send /pack <number> to view pack details.") + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "post_today":
                         reply = today_posts_text() + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "post_done":
                         n = c_args.get("n")
                         reply = mark_post_done_text(n) + burst_note
-                        send_text(token, owner_chat_id, reply)
+                        _reply(token, owner_chat_id, reply)
                     elif c_intent == "help":
                         hint_msg = cmd_info.get("hint") or HELP
-                        send_text(token, owner_chat_id, hint_msg + burst_note)
+                        _reply(token, owner_chat_id, hint_msg + burst_note)
                 handled += 1
                 continue
 
             if c_intent in RISKY_OWNER_INTENTS:
                 if not is_duplicate:
                     prompt_text, buttons = create_confirmation_prompt(c_intent, c_args, db_path=db_path)
-                    send_text(token, owner_chat_id, prompt_text + burst_note, buttons)
+                    _reply(token, owner_chat_id, prompt_text + burst_note, buttons)
                 handled += 1
                 continue
 
@@ -2785,7 +1921,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                         print(f"Office request not saved: {type(exc).__name__}", file=sys.stderr)
                         reply = (f"Office request save kaaledu: {action_desc}. Malli try cheyandi leda /doctor chudandi."
                                  + burst_note)
-                    send_text(token, owner_chat_id, reply)
+                    _reply(token, owner_chat_id, reply)
                 handled += 1
                 continue
 
@@ -2796,14 +1932,14 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                 plugin_handled, plugin_res = call_plugins(message_text, token, owner_chat_id, db_path=db_path)
             if plugin_handled:
                 if not is_duplicate and isinstance(plugin_res, dict) and plugin_res.get("text"):
-                    _send_text_kw(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
+                    _reply(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
                 handled += 1
                 continue
 
             # Fallback for unknown text: reply with parser's Tenglish help hint
             if not is_duplicate:
                 hint_text = cmd_info.get("hint") or UNKNOWN_TEXT_HINT
-                send_text(token, owner_chat_id, hint_text + burst_note)
+                _reply(token, owner_chat_id, hint_text + burst_note)
             handled += 1
             continue
 
@@ -2812,7 +1948,7 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
             if cmd == "rules":
                 import improver_loop
                 text, buttons = improver_loop.format_rules_list(db_path)
-                send_text(token, owner_chat_id, text + burst_note, buttons)
+                _reply(token, owner_chat_id, text + burst_note, buttons)
             elif cmd == "cubes":
                 call_plugins('/cubes', token, owner_chat_id, db_path=db_path)
             else:
@@ -2827,16 +1963,15 @@ def process_updates(token, owner_chat_id, db_path=None, stats=None, worker_updat
                     plugin_handled, plugin_res = call_plugins(message_text, token, owner_chat_id, db_path=db_path)
                     if plugin_handled:
                         if isinstance(plugin_res, dict) and plugin_res.get("text"):
-                            _send_text_kw(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
+                            _reply(token, owner_chat_id, _plugin_burst(plugin_res["text"], burst_note), keyboard=plugin_res.get("keyboard"))
 
                 if not plugin_handled and cmd != "buttontest":
-                    reply = (_help_page() if cmd == "help" else handle_command(cmd, ids, db_path)) + burst_note
-                    send_text(token, owner_chat_id, reply)
-            if cmd == "list":       # fresh buttons for every waiting draft (up to 10)
-                for it in auto_approve.split_waiting(db_path)[0][:10]:
-                    send_text(token, owner_chat_id, draft_card(it, db_path=db_path), draft_buttons(it["id"]))
-            elif cmd == "buttontest":
-                if send_text(token, owner_chat_id, "Ee Test button nokkandi. Reply next run lo vastundi (door bell unte 1-2 min).\n"
+                    if cmd == "help":         # the one page that shows all everyday commands at once
+                        send_text(token, owner_chat_id, _help_page() + burst_note)
+                    else:
+                        _reply(token, owner_chat_id, handle_command(cmd, ids, db_path) + burst_note, list_buttons(db_path) if cmd == "list" else None)
+            if cmd == "buttontest":
+                if _reply(token, owner_chat_id, "Ee Test button nokkandi. Reply next run lo vastundi (door bell unte 1-2 min).\n"
                              "Next: Test button nokkandi; reply chudandi." + burst_note, [[("Test button", "t:ping")]]):
                     # The next run reports what really happened (press received, webhook, allowed_updates).
                     set_state(BUTTONTEST_PENDING,
@@ -2873,7 +2008,6 @@ def alert_new_drafts(token, owner_chat_id, db_path=None):
         message_diet.enqueue(f"Draft #{item['id']}: {item['title']}",db_path,group='draft')
     set_state('last_alerted_id',max(item['id'] for item in new),db_path)
     return len(new)
-
 
 
 def _approval_time(value):
