@@ -81,9 +81,10 @@ def pack_folder(aid, products_dir=None):
     pattern = re.compile(rf"^{int(aid)}(?:-.*)?$")
     for parent in (base / "upload", base):
         if parent.is_dir():
-            for folder in sorted(parent.iterdir()):
-                if folder.is_dir() and folder.name != "upload" and pattern.match(folder.name):
-                    return folder
+            # Names first: asking the disk about each of 200 folders for each of 200 packs took seconds.
+            for name in sorted(name for name in os.listdir(parent) if pattern.match(name)):
+                if (parent / name).is_dir():
+                    return parent / name
     return None
 
 
