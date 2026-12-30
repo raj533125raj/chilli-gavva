@@ -326,6 +326,8 @@ def handle(text: str, ctx: dict) -> Optional[dict]:
     if text.strip().startswith("/"):
         return None
     import owner_talk
+    if talk_intents.refuses(text):
+        return {'text': talk_intents.refusal_text(text)}
     detected = talk_intents.detect(text)
     if detected and detected.get('risky'):
         return suggestion_reply(detected, ctx)

@@ -101,6 +101,9 @@ def rule_based_classify(text):
     """
     text_clean = text.lower().strip()
     ids = [int(x) for x in re.findall(r"\d+", text_clean)]
+    import talk_intents
+    if talk_intents.refuses(text):       # "don't approve 12" asks for nothing
+        return "capabilities", {}
 
     # 1. Clear Actions
     if any(k in text_clean for k in ["pause", "aapu", "stop work", "brake", "hold work"]):

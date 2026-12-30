@@ -419,6 +419,25 @@ def detect(text: Any) -> Optional[Dict[str, Any]]:
             "alternatives": alternatives[:3], "tokens": sorted(tokens)}
 
 
+_ACTIONS = r"(?:auto[ -]?)?(?:approve|accept|reject|pause|resume|kill|delete|publish|post|sell|list)"
+_REFUSES = re.compile(
+    rf"\b(?:(?:do\s+not|don'?t|never)\s+(?:you\s+|ever\s+|please\s+|yet\s+|even\s+)?|not\s+){_ACTIONS}\b"
+    rf"|\b{_ACTIONS}\s+(?:(?:\d+|#\d+|it|adi|idi|all|anni)\s+)?(?:che?yy?aku|che?yy?akandi|che?yy?akudadu|che?yy?a?v?oddu|che?yy?avaddu|vaddu|voddu|oddu)\b", re.I)
+
+
+def refuses(text: Any) -> bool:
+    """True for "don't approve 12", "approve cheyaku 12", "pause vaddu": the owner wants this NOT done. "12 vaddu" is a reject."""
+    return isinstance(text, str) and not text.strip().startswith("/") and bool(_REFUSES.search(text.replace("\u2019", "'")))
+
+
+NOTHING_DONE = "Sare. Adi cheyanu; emi marchaledu.\nNext: "
+
+
+def refusal_text(text: Any) -> str:
+    numbers = extract_numbers(text)
+    return NOTHING_DONE + (f"/view {numbers[0]}" if numbers and re.search(r"(?i)approve|accept|reject", str(text)) else "/status")
+
+
 def should_run(found: Optional[Dict[str, Any]]) -> bool:
     """True when the understanding is confident enough (and safe) to run without asking."""
     return bool(found) and not found["risky"] and found["confidence"] >= RUN_CONFIDENCE

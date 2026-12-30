@@ -186,6 +186,8 @@ def action_hint(text):
     if sales_question.asks(text):
         return None  # R1-C-1: a count question; call_plugins answers it
     import talk_intents
+    if talk_intents.refuses(text):
+        return {'text': talk_intents.refusal_text(text)}  # "don't approve 12" must never answer with /approve 12
     found = talk_intents.detect(text)
     if found and found['command'].split()[0] in ('sellcard','/posted'):
         return None  # Read-only card and owner-reported receipts never publish a post.
