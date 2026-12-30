@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T14:51:14Z",
+ "generated_at": "2026-12-30T15:01:17Z",
  "llm": {
   "calls_today": 47,
   "cap": 500
@@ -92,9 +92,19 @@
  "task_counts": {
   "done": 432,
   "failed": 66,
-  "needs_owner": 5
+  "needs_owner": 5,
+  "queued": 1
  },
  "recent_tasks": [
+  {
+   "id": 504,
+   "kind": "review",
+   "status": "queued",
+   "agent": null,
+   "attempts": 0,
+   "ts": "2026-12-30T15:01:16.678691+00:00",
+   "finished_ts": null
+  },
   {
    "id": 503,
    "kind": "review",
@@ -193,15 +203,6 @@
    "attempts": 1,
    "ts": "2026-12-29T21:23:03.562042",
    "finished_ts": "2026-12-29T21:35:38.335305"
-  },
-  {
-   "id": 492,
-   "kind": "research",
-   "status": "needs_owner",
-   "agent": "Research Worker",
-   "attempts": 1,
-   "ts": "2026-12-29T21:23:03.559601",
-   "finished_ts": "2026-12-29T21:24:15.414219"
   }
  ],
  "pending_approvals": [
@@ -834,6 +835,12 @@
    "ts": "2026-12-29T21:24:10.361749",
    "kind": "public_draft",
    "title": "Draft #311"
+  },
+  {
+   "id": 312,
+   "ts": "2026-12-30T15:01:16.678691+00:00",
+   "kind": "public_draft",
+   "title": "Draft #312"
   }
  ],
  "worker": {
@@ -972,42 +979,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-30T14:46:13Z; last failed tests (Failed tests: test_t1_b_deep_sheets (timed out)); fallbacks today 1; test minutes 0.151; messages today 2",
+ "robot_health": "Save 2026-12-30T14:53:32Z; last failed tests (Failed tests: test_t1_b_deep_sheets (timed out)); fallbacks today 1; test minutes 0.245; messages today 2",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-30T14:51:14Z"
+   "checked_at": "2026-12-30T15:01:17Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-30T14:51:14Z"
+   "checked_at": "2026-12-30T15:01:17Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-30T14:51:14Z"
+   "checked_at": "2026-12-30T15:01:17Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-30T14:51:14Z"
+   "checked_at": "2026-12-30T15:01:17Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-30T14:51:14Z"
+   "checked_at": "2026-12-30T15:01:17Z"
   }
  ],
  "minutes": {
@@ -1284,8 +1291,8 @@
   }
  ],
  "report": {
-  "drafts_made": 0,
-  "drafts_waiting": 105,
+  "drafts_made": 1,
+  "drafts_waiting": 106,
   "drafts_approved": 1,
   "products_built": 1,
   "errors": 0
@@ -1760,6 +1767,12 @@
   }
  ],
  "activity_events": [
+  {
+   "id": "task:504",
+   "agent": "Unknown agent",
+   "label": "Task queued",
+   "at": "2026-12-30T15:01:16.678691Z"
+  },
   {
    "id": "task:503",
    "agent": "QA Checker",
@@ -2953,12 +2966,6 @@
    "agent": "Draft Worker",
    "label": "Task completed",
    "at": "2026-12-14T01:14:17.125674Z"
-  },
-  {
-   "id": "task:304",
-   "agent": "QA Checker",
-   "label": "Task completed",
-   "at": "2026-12-14T00:09:00.868424Z"
   }
  ],
  "schedules": [],
@@ -3006,12 +3013,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-30T14:51:14Z",
-  "last_run_end": "2026-12-30T14:51:14Z",
+  "last_run_start": "2026-12-30T15:01:17Z",
+  "last_run_end": "2026-12-30T15:01:17Z",
   "runner": "github-actions",
-  "run_id": "52772703964"
+  "run_id": "52773945290"
  },
  "changelog": [
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
@@ -3030,8 +3038,7 @@
   "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: private alarm rollback state [skip ci]",
-  "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]"
+  "agent: state + content update [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-12-30",
