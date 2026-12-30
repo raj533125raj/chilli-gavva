@@ -18,6 +18,7 @@ This module prepares Pins. pinterest_api posts only with the owner's token and b
 from __future__ import annotations
 
 import datetime
+import functools
 import hashlib
 import json
 import os
@@ -246,6 +247,7 @@ def font(weight: str, size: int):
     return _mv().font(weight, size)
 
 
+@functools.lru_cache(maxsize=8192)      # the same line is measured for every size, again while drawing and again by the checker
 def _line_w(text: str, fnt) -> int:
     box = fnt.getbbox(text)
     return int(box[2] - box[0]) if box else 0
