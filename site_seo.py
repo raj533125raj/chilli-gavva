@@ -647,6 +647,8 @@ def product_page_problems(site, base):
             continue
         rel = path.relative_to(site).as_posix()
         text = path.read_text(encoding='utf-8')
+        if 'name="robots" content="noindex' in text:      # Y6: the small page of a product that rests sells nothing
+            continue
         parser = _Page()
         parser.feed(text)
         types = {}

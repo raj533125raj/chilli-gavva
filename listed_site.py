@@ -314,6 +314,7 @@ def build(db_path=None, site_dir=None, products_dir=None, release=False):
     extra_urls.extend(url for url in extras if url not in extra_urls)
     public_catalog.render(site, models, db_path, extra_urls, articles=articles)
     _extras('after_render',site,models,base,db_path,products)         # T4: their links on the finished home page
+    __import__('shelf_links').build(site, models, base, db_path)      # Y6: old pin links of a product that rests lead to a small true page
     import instagram_drafts
     instagram_drafts.host(site, models, products)
     try:   # CVF-1: Gumroad profile plan (same groups as the site home); the owner sets it by hand

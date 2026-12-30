@@ -77,8 +77,11 @@ def local_problems(site, base):
         page = folder/'index.html'
         if not page.is_file():
             continue
+        text = page.read_text()
+        if 'name="robots" content="noindex' in text:      # Y6: the small page of a product that rests stands in no sitemap
+            continue
         url = base+'/'+folder.name+'/'
         if url not in locs:
             problems.append(url+': product missing from sitemap')
-        problems += page_problems(url, page.read_text())
+        problems += page_problems(url, text)
     return problems
