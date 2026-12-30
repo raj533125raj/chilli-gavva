@@ -13,8 +13,6 @@ on:
 permissions:
   contents: read
   actions: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -22,12 +20,14 @@ concurrency:
 
 jobs:
   check-setup:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       ready: ${{ steps.setup.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v6
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.11"
       - name: Check owner publication setup
@@ -41,13 +41,20 @@ jobs:
   build-and-deploy:
     needs: check-setup
     if: needs.check-setup.outputs.ready == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v6
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.11"
       - name: Restore verified products snapshot
@@ -68,11 +75,14 @@ jobs:
       - name: Check robot pages (titles, alt text, links, no prices)
         if: github.actor == 'github-actions[bot]'
         run: python3 site_seo.py check --site site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # actions/configure-pages v5.0.0
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+      # actions/upload-pages-artifact v3.0.1
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: site
-      - uses: actions/deploy-pages@v4
+      # actions/deploy-pages v4.0.5
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
         id: deployment
       - name: Tell search engines (IndexNow, free, no login)
         if: github.actor == 'github-actions[bot]'

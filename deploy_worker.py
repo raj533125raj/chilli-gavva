@@ -103,7 +103,10 @@ class Cloudflare:
         except (ValueError, KeyError, AttributeError):
             raise APIError() from None
     def settings(self):
-        return self.json('GET','/settings')
+        found=self.json('GET','/settings')
+        if not isinstance(found,dict):       # Y5-G-1: an answer in a new form: leave the alarm clock alone
+            raise APIError()
+        return found
     def source(self, settings):
         raw,kind = self.request('GET')
         try:

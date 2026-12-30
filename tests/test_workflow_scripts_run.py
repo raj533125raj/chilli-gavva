@@ -60,6 +60,10 @@ class WorkflowScriptTests(unittest.TestCase):
             'backup_check.py': [(['drill'], 0), ([], 0), (['--saved-products'], 0)],
             'cycle_safety.py': [(['--outcome', 'success', '--mode', 'current'], 0)],
             'sanitize_state.py': [([], 0)],
+            'safety_codes.py': [([], 0)],
+            'safety_keys.py': [(['check'], 0)],
+            'safety_shadow.py': [(['judge', '--work', 'none', '--baseline-file', 'none'], 0)],
+            'tools/safety_weekly.py': [([], 0)],
             'save_check.py': [([], 0)],
             'memory_chat.py': [([], 0)],               # OFF by default: nothing is sent
             'deploy_worker.py': [([], 0)],

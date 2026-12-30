@@ -58,6 +58,7 @@ jobs:
       # First step. The database is committed encrypted, so without the DB_KEY secret nothing can run.
       # The job stops here, before any step that reads or writes the database. The key is never printed.
       - name: Check the database key
+        timeout-minutes: 1
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
         run: |
@@ -69,7 +70,9 @@ jobs:
 
       # Start from the NEWEST main, not the commit that queued this run. Runs wait in line
       # (concurrency group), so the run before this one may already have saved a newer database.
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        id: load_code
         if: ${{ !cancelled() }}
         timeout-minutes: 2
         with:
@@ -80,6 +83,7 @@ jobs:
       - name: Preserve independent rollback control
         id: code_revision
         if: always()
+        timeout-minutes: 1
         run: |
           cp tools/auto_rollback.py "$RUNNER_TEMP/auto_rollback.py"
           python3 "$RUNNER_TEMP/auto_rollback.py" identify
@@ -87,7 +91,9 @@ jobs:
       - name: Restore independent rollback record
         if: always()
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        timeout-minutes: 1
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-rollback-state.json
           key: robot-rollback-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -97,7 +103,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-green-sha.txt
           key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
@@ -108,7 +115,8 @@ jobs:
         if: always()
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -117,7 +125,9 @@ jobs:
       - name: Restore independent cycle safety record
         if: always()
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        timeout-minutes: 1
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-cycle-safety.json
           key: robot-cycle-safety-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -129,7 +139,9 @@ jobs:
         timeout-minutes: 1
         run: printf '%s\n' 'Pillow==11.3.0' > .agent-image-requirements.txt
 
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        id: load_python
         timeout-minutes: 2
         with:
           python-version: "3.11"
@@ -200,7 +212,8 @@ jobs:
       - name: Restore last full test pass
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
@@ -236,7 +249,8 @@ jobs:
       - name: Restore the test map of the last night
         if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.suite == 'full'
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-night
           key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -335,10 +349,26 @@ jobs:
 
       - name: Save full test baseline
         if: steps.full_pass.outcome == 'success'
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Switch safety_shadow, default OFF: then this step ends at once. New code plays a run next to the last good code on a copy.
+      - name: Try new code next to the last good code
+        id: shadow
+        if: ${{ !cancelled() && steps.gate.outputs.run == 'true' && steps.tests.outcome != 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          DB_KEY: ${{ secrets.DB_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -f safety_shadow.py ]; then
+            PYTHONPATH="$GITHUB_WORKSPACE" python3 safety_shadow.py judge --work "$RUNNER_TEMP/robot-code" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
+          fi
 
       - name: Select current or last green code
         id: fallback
@@ -452,6 +482,32 @@ jobs:
 
       # Recheck after Telegram: approvals made in this very run must get their images.
       # The builder still runs even if there is no image work, retaining its bookkeeping.
+      # Harmless questions, once a day: does each key still work, and when does it end? Names only, never a value.
+      - name: Check the keys and their end dates
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ALWAYS_ON_URL: ${{ secrets.ALWAYS_ON_URL }}
+          ALWAYS_ON_SECRET: ${{ secrets.ALWAYS_ON_SECRET }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          DB_KEY: ${{ secrets.DB_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: if [ -f safety_keys.py ]; then python3 safety_keys.py check; fi
+
+      # Gates S1 and S4: once a week at night the robot rehearses its own accidents in a temporary folder. Usually it ends at once.
+      - name: Weekly rehearsal of accidents
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 13
+        run: if [ -f tools/safety_weekly.py ]; then python3 tools/safety_weekly.py; fi
+
       - name: Check for approved product builds
         id: image_work
         if: steps.gate.outputs.run == 'true'
@@ -567,6 +623,7 @@ jobs:
           exit "$action_rc"
 
       - name: Restore current code before saving today's state
+        id: restore_code
         if: ${{ !cancelled() && steps.gate.outputs.run == 'true' }}
         timeout-minutes: 2
         run: PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" restore-code --work "$RUNNER_TEMP/robot-code"
@@ -667,6 +724,7 @@ jobs:
 
       - name: Record independent save result
         if: always() && steps.gate.outputs.run == 'true'
+        timeout-minutes: 2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -679,7 +737,9 @@ jobs:
       - name: Save independent cycle safety record
         if: always() && steps.gate.outputs.run == 'true'
         continue-on-error: true
-        uses: actions/cache/save@v5
+        timeout-minutes: 1
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-cycle-safety.json
           key: robot-cycle-safety-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -737,7 +797,9 @@ jobs:
       - name: Save independent rollback record
         if: always()
         continue-on-error: true
-        uses: actions/cache/save@v5
+        timeout-minutes: 1
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-rollback-state.json
           key: robot-rollback-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -759,7 +821,8 @@ jobs:
         if: always() && steps.failure_result.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -779,25 +842,56 @@ jobs:
         if: success() && steps.green_revision.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-green-sha.txt
           key: robot-green-code-v2-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # One line of closed words (step, reason code, counts) that everybody can read. Never a name, title or amount.
+      - name: Show the reason codes of this run
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          RUN_STATUS: ${{ job.status }}
+          ROBOT_RAN: ${{ steps.gate.outputs.run }}
+          STEP_OUTCOMES: checkout=${{ steps.load_code.outcome }} python=${{ steps.load_python.outcome }} install=${{ steps.image_tools.outcome }} fallback=${{ steps.fallback.outcome }} restore_code=${{ steps.restore_code.outcome }}
+        run: if [ -f safety_codes.py ]; then python3 safety_codes.py; fi
+
   recovery_inbox:
     needs: cycle
+    # The buttons of the owner may start or merge a repair; the AI models are not used here.
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: write
+      checks: read
+      statuses: read
     if: always() && needs.cycle.outputs.inbox_started != 'true' && (needs.cycle.result == 'failure' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Robot auto-fix checks'))
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           fetch-depth: 50
           filter: blob:none
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
+      # Presses that this job can not save are kept in the same record as in the main job.
+      - name: Restore kept presses
+        continue-on-error: true
+        timeout-minutes: 1
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/robot-failure-state.json
+          key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}-recovery
+          restore-keys: robot-failure-v1-
       - name: Handle owner buttons even while the main tests are failing
         env:
           DB_KEY: ${{ secrets.DB_KEY }}
@@ -825,6 +919,15 @@ jobs:
             bash scripts/push_state.sh agent_data.db.enc products.version
           fi
           ROBOT_RECOVERY
+      - name: Save kept presses
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/robot-failure-state.json
+          key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}-recovery
 
   autofix_result:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Robot auto-fix' && github.event.workflow_run.conclusion != 'cancelled'
@@ -834,16 +937,19 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           fetch-depth: 50
           filter: blob:none
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
-      - uses: actions/cache/restore@v5
+      # actions/cache/restore v5.1.0
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -854,7 +960,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 autofix_retry.py receive
-      - uses: actions/cache/save@v5
+      # actions/cache/save v5.1.0
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-failure-state.json
           key: robot-failure-v1-${{ github.run_id }}-${{ github.run_attempt }}

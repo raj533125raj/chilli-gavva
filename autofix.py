@@ -582,6 +582,46 @@ PARITY_CLOCKS = ["19:45", "01:15", "07:00"]
 LEAD_CHECK = "Auto-fix ki lead check kavali. Robot manchi code tho nadusthondi. Next: /status"
 
 
+# Y5-C-2: a repair of these parts may be right, but a person looks at it first. Before, 43 of 48 wrong repairs passed with green tests.
+PERSON_FILES = re.compile(
+    r"(?:secret_guard|sanitize_state|guardrails|scheduler|rest_window|run_failure|red_run_doctor|message_diet|notify|notification_hours|telegram_inbox|webhook_inbox|control_inbox"
+    r"|auto_approve|approvals?_\w+|stage_gate|product_council|council_\w+|golive|selltest\w*|tg_golive|tg_admin|always_on|cloud_runner|worker_daemon|deploy_worker|cycle_safety|security_watch"
+    r"|autofix\w*|doctor\w*|state_\w+|atomic_state|save_check|db_\w+|backup_\w+|receipts|refund_\w+|money_\w+|price_\w+|sales?_ledger|gumroad_\w+|pinterest_\w+|instagram_\w+|youtube_\w+"
+    r"|listing_truth|truth_\w+|claim_check|injection_guard|prompt_guard|publisher|safety_\w+|system_gates)\.py"
+    r"|(?:scripts|tools|\.github)/.*|(?!tests/)[^/]*\.(?:sh|toml|cfg|ini|ya?ml|lock)|\..*|requirements[^/]*", re.I)
+PERSON_LINES = re.compile(
+    r"os\.environ|getenv|subprocess|os\.(?:system|popen|exec\w*|remove|unlink|rmdir)|rmtree|\.unlink\(|\beval\(|\bexec\(|__import__|importlib|b64decode|\bpickle\b"
+    r"|urlopen|urllib|http\.client|\bsocket\b|\brequests\b|DROP TABLE|DELETE FROM|TRUNCATE|[$\u20ac\u20b9\u00a3] ?\d"
+    r"|skip(?:If|Unless|Test)?\b|expectedFailure|except(?: (?:Base)?Exception)?(?: as \w+)?:\s*(?:pass)?$|, True\)|= True\b", re.I)
+LIMIT = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b(?: *=|.*[*+/-])")
+
+
+def needs_person(row):
+    """Why this file of a repair is not merged by the robot alone ('' = it may be)."""
+    name, old = str(row.get("filename", "")), str(row.get("previous_filename") or "")
+    lines = [line for line in str(row.get("patch") or "").splitlines() if line[:1] in "+-" and line[:3] not in ("+++", "---")]
+    added, removed = [line[1:].strip() for line in lines if line[0] == "+"], [line[1:].strip() for line in lines if line[0] == "-"]
+    if row.get("status") not in ("added", "modified") or old:
+        return "removed or renamed file"
+    if name.startswith("tests/"):
+        # The tests judge the repair: they may grow, never change.
+        if row.get("deletions") or removed:
+            return "changes an old test"
+        return "skips a test" if any(re.search(r"\bskip|expectedFailure", line, re.I) for line in added) else ""
+    if PERSON_FILES.fullmatch(name):
+        return "protected part"
+    # Deleting the line that complains is the cheapest wrong repair (7 of 73 passed). Marks of a bad merge do not count.
+    code = [[line for line in rows if line and not line.startswith(("#", "<<<<<<<", "=======", ">>>>>>>"))] for rows in (added, removed)]
+    if len(code[1]) > len(code[0]):
+        return "removes code"
+    # A risky line that only moves or gets a missing bracket stays as risky as it was; still a person looks.
+    if any(PERSON_LINES.search(line) for line in added):
+        return "risky line"
+    if any(LIMIT.search(line) for line in added + removed):
+        return "limit"
+    return ""
+
+
 def small_patch(api, number):
     files = api.items(f"/pulls/{number}/files")
     if not files or len(files) > 5 or not scope_allowed(api, number):
@@ -594,7 +634,7 @@ def small_patch(api, number):
                 return False
             changes += value
         # Binary or truncated/absent patch cannot establish a secret-free change.
-        if not isinstance(row.get("patch"), str) or not row["patch"]:
+        if not isinstance(row.get("patch"), str) or not row["patch"] or needs_person(row):
             return False
     return changes <= 200
 

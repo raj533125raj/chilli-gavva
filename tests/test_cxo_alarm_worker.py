@@ -61,7 +61,7 @@ assert.equal(values.get('answered-button:owner-press'),'1');
     def test_dispatch_failure_retries_without_answering_twice(self):
         self.run_case(r"""
 dispatchOK=false; assert.equal((await worker.tick(env,now,fetchFn)).action,'doorbell-failed');
-assert.equal(values.has('clock'),false);
+assert.equal(JSON.parse(values.get('clock')).lastUpdateId,undefined);
 dispatchOK=true; assert.equal((await worker.tick(env,now+60000,fetchFn)).action,'doorbell');
 assert.equal(ackCalls().length,1); assert.equal(dispatchCalls().length,2);
 """)

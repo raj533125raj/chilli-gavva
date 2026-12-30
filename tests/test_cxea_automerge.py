@@ -11,8 +11,8 @@ from tests.test_autofix import FakeGitHub, SHA, OTHER_SHA
 class API(FakeGitHub):
     def __init__(self):
         super().__init__()
-        self.files=[{'filename':'robot.py','additions':10,'deletions':2,'patch':'+safe'},
-                    {'filename':'tests/test_robot.py','additions':20,'deletions':0,'patch':'+safe'}]
+        self.files=[{'filename':'robot.py','status':'modified','additions':10,'deletions':2,'patch':'+safe'},
+                    {'filename':'tests/test_robot.py','status':'added','additions':20,'deletions':0,'patch':'+safe'}]
         self.runs[0].update(app={'slug':'github-actions'},details_url='https://github.com/example/robot/actions/runs/12/job/34')
         self.run={'path':'.github/workflows/autofix-check.yml','head_sha':SHA,'event':'workflow_dispatch',
                   'status':'completed','conclusion':'success','head_repository':{'full_name':self.repository}}

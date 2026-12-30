@@ -90,7 +90,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('products.version',save)
         self.assertIn('state_store.py needs-parts',save)
         self.assertNotIn('git add products.tar.gz.enc\n',save)
-        recovery=jobs['recovery_inbox']['steps'][-1]['run']
+        recovery=next(s['run'] for s in jobs['recovery_inbox']['steps'] if 'push_state.sh' in s.get('run',''))
         self.assertLess(recovery.index('state_store.py restore'),recovery.index('db_crypt.py decrypt'))
         self.assertIn('git add products.version',recovery)
         for script in (save,recovery):

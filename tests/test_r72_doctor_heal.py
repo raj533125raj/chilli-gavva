@@ -292,7 +292,7 @@ class TestDoctorHeal(unittest.TestCase):
             db_path=self.db_path
         )
 
-        output = doctor.format_last_cases(limit=10, db_path=self.db_path)
+        output = doctor.details(limit=10, db_path=self.db_path)
         self.assertIn("Doctor Heal Stuck Work", output)
         self.assertIn("Reset stale lease for product #401", output)
         self.assertIn("[lease_reset]", output)

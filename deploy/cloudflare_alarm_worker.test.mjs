@@ -1,7 +1,7 @@
 // Offline tests for cloudflare_alarm_worker.js. Run: node --test deploy/cloudflare_alarm_worker.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tick, handle, alarmAllowed, settings, telegramTokenOk, instantText, answerFromCard, validateCard, newestOwnerUpdate, answerNicheCards } from "./cloudflare_alarm_worker.js";
+import { tick, handle, alarmAllowed, settings, telegramTokenOk, instantText, answerFromCard, validateCard, newestOwnerUpdate, answerNicheCards, safeTick } from "./cloudflare_alarm_worker.js";
 
 const MIN = 60 * 1000;
 const T0 = Date.UTC(2026, 9, 15, 12, 0); // 15 Oct 2026, about half the month gone
@@ -292,4 +292,97 @@ test("owner message edits ring the door bell; outsider edits stay silent", async
   const edit = (id, chat) => ({ update_id:id, edited_message:{message_id:7,edit_date:100,chat:{id:chat},text:"Promises enti"} });
   assert.equal((await tick(e,T0,fakeFetch([edit(21,99)]))).action,"idle");
   assert.equal((await tick(e,T0+MIN,fakeFetch([edit(22,42)]))).action,"doorbell");
+});
+
+// ---- the GitHub key of the clock (Y5-E) ----------------------------------------------------
+function githubKey(status, ends) {
+  const calls = [];
+  const fn = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("api.telegram.org")) return new Response(JSON.stringify({ ok: true, result: [] }), { status: 200 });
+    return new Response(status === 204 ? null : "{}", { status, headers: ends ? { "github-authentication-token-expiration": ends } : {} });
+  };
+  fn.told = () => calls.filter((c) => c.url.includes("/sendMessage")).map((c) => JSON.parse(c.init.body).text);
+  return fn;
+}
+const owner = { TELEGRAM_BOT_TOKEN: "bot", TELEGRAM_CHAT_ID: "42" };
+const ask = (e, now) => handle(new Request("https://clock/status", { headers: { Authorization: "Bearer s3cret" } }), e, now, fakeFetch()).then((r) => r.json());
+
+test("the end date of the GitHub key is known and written once", async () => {
+  const e = env(), f = githubKey(204, "2027-10-15 12:00:00 UTC");
+  assert.equal((await ask(e, T0)).github_key_ok, null);
+  await tick(e, T0, f);
+  const answer = await ask(e, T0);
+  assert.equal(answer.github_key_ok, true);
+  assert.equal(answer.github_key_ends, "2027-10-15");
+  const puts = e.STATE.log.puts;
+  await tick(e, T0 + 30 * MIN, f);
+  assert.equal(e.STATE.log.puts, puts + 1); // only the time of the last start
+});
+
+test("a dead GitHub key is told once a week without GitHub, and a new key ends it", async () => {
+  const e = env(owner), dead = githubKey(401);
+  for (let i = 0; i < 300; i++) await tick(e, T0 + i * MIN, dead);
+  assert.equal(dead.told().length, 1);
+  assert.match(dead.told()[0], /GITHUB_TOKEN/);
+  assert.ok(dead.told()[0].split("\n").length <= 5);
+  assert.equal((await ask(e, T0 + 300 * MIN)).github_key_ok, false);
+  await tick(e, T0 + 8 * 1440 * MIN, dead);
+  assert.equal(dead.told().length, 2);
+  const fresh = githubKey(204, "2028-01-01 00:00:00 UTC");
+  assert.equal((await tick(e, T0 + 8 * 1440 * MIN + 10 * MIN, fresh)).action, "alarm");
+  assert.equal((await ask(e, T0 + 8 * 1440 * MIN + 10 * MIN)).github_key_ok, true);
+  assert.deepEqual(fresh.told(), []);
+});
+
+test("an outage of GitHub says nothing about the key", async () => {
+  const e = env(owner), f = githubKey(503);
+  for (let i = 0; i < 60; i++) await tick(e, T0 + i * MIN, f);
+  assert.deepEqual(f.told(), []);
+  assert.equal((await ask(e, T0)).github_key_ok, null);
+});
+
+test("a key note that can not be stored never makes a started run look failed", async () => {
+  const e = env(), f = githubKey(204, "2027-10-15 12:00:00 UTC"), put = e.STATE.put;
+  e.STATE.put = async (k, v) => { if (k === "github-key") throw new Error("limit"); return put(k, v); };
+  assert.equal((await tick(e, T0, f)).action, "alarm");
+  assert.equal((await tick(e, T0 + MIN, f)).action, "idle");
+});
+
+test("a full or dead memory rings twice an hour, never every minute", async () => {
+  for (const [broken, extra] of [["put", {}], ["put", { TELEGRAM_BOT_TOKEN: "t", TELEGRAM_CHAT_ID: "42" }], ["get", {}]]) {
+    const e = env(extra), f = fakeFetch([msg(7, 42)]);
+    e.STATE[broken] = async () => { throw new Error("KV limit exceeded for the day"); };
+    for (let i = 0; i < 180; i++) await safeTick(e, T0 + i * MIN, f);
+    assert.equal(f.dispatches().length, 6, broken);
+  }
+});
+
+test("GitHub refuses for three hours: a try every ten minutes, few notes, and it goes on by itself", async () => {
+  const e = env(), f = fakeFetch(); let up = false;
+  const g = async (url, init) => { const r = await f(url, init); return String(url).includes("/dispatches") && !up ? new Response(null, { status: 503 }) : r; };
+  for (let i = 0; i < 180; i++) await safeTick(e, T0 + i * MIN, g);
+  assert.ok(f.dispatches().length <= 19, String(f.dispatches().length));
+  assert.ok(e.STATE.log.puts <= 40, String(e.STATE.log.puts));
+  up = true; let good = 0;
+  for (let i = 180; i < 191; i++) if ((await safeTick(e, T0 + i * MIN, g)).action === "alarm") good++;
+  assert.equal(good, 1);
+});
+
+test("two ticks in the same minute start at most two runs, which GitHub puts in one line", async () => {
+  const e = env(), f = fakeFetch();
+  await Promise.all([safeTick(e, T0, f), safeTick(e, T0, f)]);
+  assert.ok(f.dispatches().length <= 2);
+  assert.equal((await safeTick(e, T0 + MIN, f)).action, "idle");
+});
+
+test("a press that could not start a run: one quick second try, then every ten minutes (Y5)", async () => {
+  const e = env({ TELEGRAM_CHAT_ID: "42" }), rings = [];
+  const f = async (url) => {
+    if (String(url).includes("/getUpdates")) return Response.json({ ok: true, result: [{ update_id: 5, message: { chat: { id: 42 }, text: "hello" } }] });
+    if (String(url).includes("/dispatches")) { rings.push(url); return new Response(null, { status: 503 }); }
+    return Response.json({ ok: true, result: true });
+  };
+  for (let m = 0; m < 60; m++) await tick(e, T0 + m * MIN, f);
+  assert.ok(rings.length >= 6 && rings.length <= 8, String(rings.length));
 });

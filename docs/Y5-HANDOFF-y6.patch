@@ -1,0 +1,200 @@
+diff --git a/gumroad_api.py b/gumroad_api.py
+index c9bef98f..d95c1bda 100644
+--- a/gumroad_api.py
++++ b/gumroad_api.py
+@@ -73,6 +73,12 @@ class Client:
+         url = endpoint if raw else BASE + endpoint
+         if not https_url(url):
+             raise APIError('API URL sari ledu')
++        # Y5-G-1: while the shop answers in a form this code does not know, nothing new is written. Taking something down always works.
++        if not raw and method in ('POST', 'PUT') and not endpoint.endswith(('/disable', '/files/abort')):
++            import safety_shapes
++            words = safety_shapes.held('gumroad')
++            if words:
++                raise APIError(words, refused=True)
+         headers = {'Accept': 'application/json'}
+         if raw:
+             body = data
+@@ -92,6 +98,12 @@ class Client:
+                     result = json.loads(response.read())
+                 if not isinstance(result, dict) or (not unwrapped and result.get('success') is not True):
+                     raise APIError('API success confirm kaaledu', refused=isinstance(result, dict) and result.get('success') is False)
++                if method == 'GET' and not unwrapped:
++                    import safety_shapes
++                    part, first = safety_shapes.gumroad_part(endpoint)
++                    words = part and safety_shapes.guard(part, result, first=first)
++                    if words:
++                        raise APIError(words)
+                 return result
+             except error.HTTPError as exc:
+                 status = exc.code
+diff --git a/gumroad_autolist.py b/gumroad_autolist.py
+index 9a935065..45db0181 100644
+--- a/gumroad_autolist.py
++++ b/gumroad_autolist.py
+@@ -517,9 +517,12 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
+     _ensure_profiles(products_dir, db_path)
+     if only_id is None:
+         import gumroad_retitle
+-        gumroad_retitle.run(db_path,products_dir,now,client)
+         import listing_repairs
+-        listing_repairs.run(db_path,products_dir,now,client)
++        for part in (gumroad_retitle,listing_repairs):
++            try:
++                part.run(db_path,products_dir,now,client)
++            except zipfile.BadZipFile:   # Y5: one damaged pack file stopped the whole shop step, every run
++                print(f'{part.__name__}: skipped, a pack file is damaged')
+         try:   # CTG-1: read-only, once a day: API live list vs the public profile page
+             __import__('public_store').run(db_path,client,now)
+             __import__('hidden_repair').run(db_path, products_dir, now, client, send)
+@@ -566,6 +569,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
+             held = truth_hold(pack,live,db_path,now)
+         except APIError:
+             stop='api';break
++        if 'same title as another listing' in (held or ()) and __import__('safety_adopt').again(pack,live,db_path,products_dir,now):
++            blocks[pack.aid]='tried';continue   # Y5-J-1: a run that could not save forgot its own product; known again, not listed twice
+         if held:
+             skipped += 1
+             blocks[pack.aid] = 'title' if held[0]=='same title as another listing' else 'truth'
+@@ -603,6 +608,11 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
+                 if get(f'upload_digest_{pack.aid}',None,db_path) != digest.hex():
+                     raise APIError('Uploaded Pack maarindi; Store draft owner chudandi')
+                 product = client.get_product(product_id)
++            elif (own := __import__('safety_adopt').draft(client,pack,db_path)):   # Y5: a dead run left its draft; go on with it, no second one
++                product, product_id = own, own['id']
++                put(f'upload_digest_{pack.aid}',digest.hex(),db_path)
++                with connect(db_path) as conn:
++                    conn.execute('UPDATE gumroad_attempts SET product_id=? WHERE aid=?',(product_id,pack.aid))
+             else:
+                 file_url = client.upload_file(pack.zip_path)
+                 put(f'upload_digest_{pack.aid}',digest.hex(),db_path)
+@@ -790,6 +800,14 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
+         refresh_pages(db_path, products_dir, send)
+         return f'Pack #{aid} Gumroad lo malli pettanu ✅\n{row["url"]}\nUndo: /unlist {aid}\nNext: /autolist status'
+     except (APIError,OSError,ValueError,sqlite3.Error) as exc:
++        if isinstance(exc,APIError) and exc.status==404:
++            # Y5: this one product is gone in the shop. That says nothing about the key, so the listing work of the robot stays on.
++            tg_listed.remove_listed(aid,db_path)
++            __import__("gumroad_samples").remove_link(aid,db_path)
++            __import__("gumroad_bundles").remove_link(aid,db_path)
++            with connect(db_path) as conn:
++                conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
++            return f'Pack #{aid} shop lo ledu (delete ayindi). Robot list nundi teesesanu.\nNext: /gone'
+         if relist and (not repair_hidden or mutated):
+             try:
+                 client.disable(row['product_id'])
+diff --git a/gumroad_sales.py b/gumroad_sales.py
+index 1483a5cd..1c1db125 100644
+--- a/gumroad_sales.py
++++ b/gumroad_sales.py
+@@ -216,6 +216,12 @@ def deliver(db_path,rows,send,now=None):
+     sample_ids={r["aid"] for r in __import__("gumroad_samples").rows(db_path)}
+     delivered=0
+     maybe=auto.get('sales_maybe_told',{},db_path)
++    # Y5-I-1: on a very good day the phone rings five times, then one message counts the rest (200 sales were 200 messages in a minute).
++    pending.sort(key=lambda row:row[1] in sample_ids)
++    crowd=[]
++    if len(pending)>6:
++        crowd=[row for row in pending[5:] if row[1] in rows and row[0] not in maybe]
++        pending=pending[:5]+[row for row in pending[5:] if row[0] in maybe]
+     for sid,aid in pending:
+         row=rows.get(aid)
+         if not row:continue
+@@ -244,4 +250,15 @@ def deliver(db_path,rows,send,now=None):
+             if first:
+                 conn.execute("UPDATE first_sale_moment SET state='delivered' WHERE sale_id=?", (sid,))
+         delivered+=1
++    if crowd:
++        try:
++            free=sum(aid in sample_ids for _sid,aid in crowd)
++            what=f'{len(crowd)-free} sales'+(f', {free} free downloads' if free else '')
++            sent,_unsure=_asked(send,f'Inka {what} vachayi 🎉 Anni okkokkati cheppakunda ikkada kalipanu.\nNext: /money')
++        except Exception:
++            sent=False
++        if sent is not False:      # also when Telegram did not say: a count is never sent twice
++            with auto.connect(db_path) as conn:
++                conn.executemany('UPDATE gumroad_sales SET notified=1 WHERE sale_id=?',[(sid,) for sid,_aid in crowd])
++            delivered+=len(crowd)
+     return delivered
+diff --git a/pinterest_api.py b/pinterest_api.py
+index 8f92d3ac..49b01490 100644
+--- a/pinterest_api.py
++++ b/pinterest_api.py
+@@ -17,7 +17,7 @@ import gumroad_autolist as auto
+ class Client:
+     def __init__(self,token,board_id,opener=None):
+         self._token,self.board_id=str(token or '').strip(),str(board_id or '').strip()
+-        self.site_base=''
++        self.site_base='';self.look_first=opener is None;self._seen={};self.now=None
+         self._open=opener or urllib.request.build_opener(NoRedirect()).open
+ 
+     def _request(self,method,path,payload=None):
+@@ -33,6 +33,10 @@ class Client:
+         except (OSError,ValueError,urllib.error.URLError):
+             raise APIError('Pinterest board result confirm kaaledu; next run board list check chestundi') from None
+         if not isinstance(result,dict):raise APIError('Pinterest board response sari ledu')
++        if method=='GET' and path.split('?')[0]=='boards':   # Y5-G-1: an answer in an unknown form never makes a second board
++            import safety_shapes
++            words=safety_shapes.guard('pinterest boards',result,first='bookmark=' not in path)
++            if words:raise APIError(words)
+         return result
+ 
+     def ensure_board(self,niche,db_path=None):
+@@ -73,6 +77,26 @@ class Client:
+         with auto.connect(db_path) as conn:conn.execute("UPDATE pinterest_board_setup SET state='ready' WHERE scope=?",(scope,))
+         return board
+ 
++    def _made_today(self,title,description,link):
++        """Y5: a run posted this Pin and died before it could save. Its id, or '' (also when the board can not tell)."""
++        if self.board_id not in self._seen:
++            self._seen[self.board_id]=[]
++            try:
++                items=self._request('GET','boards/'+self.board_id+'/pins?page_size=100').get('items')
++                self._seen[self.board_id]=[row for row in items if isinstance(row,dict)] if isinstance(items,list) else []
++            except APIError:pass
++        now=self.now or dt.datetime.now(dt.timezone.utc)
++        now=now if now.tzinfo else now.replace(tzinfo=dt.timezone.utc)
++        for row in self._seen[self.board_id]:
++            try:made=dt.datetime.fromisoformat(str(row.get('created_at')).replace('Z','+00:00'))
++            except ValueError:continue
++            made=made if made.tzinfo else made.replace(tzinfo=dt.timezone.utc)
++            fresh=abs(now-made)<dt.timedelta(hours=26)
++            if fresh and (row.get('title'),row.get('description'),row.get('link'))==(title,description,link) and isinstance(row.get('id'),str) and row['id']:
++                self._seen[self.board_id].remove(row)
++                return row['id']
++        return ''
++
+     def create_pin(self,title,description,link,image_path):
+         if not self._token or not self.board_id:raise APIError('Pinterest token/board ID ledu; OFF lo undi')
+         import tg_listed
+@@ -100,6 +124,9 @@ class Client:
+             from PIL import Image
+             with Image.open(path) as image:image.verify()
+         except (ImportError,OSError,ValueError):raise APIError('Pin image verify kaaledu') from None
++        if self.look_first:
++            made=self._made_today(title[:100],description[:800],link)
++            if made:return made
+         payload={'board_id':self.board_id,'title':title[:100],'description':description[:800],'link':link,
+                  'media_source':{'source_type':'image_base64','content_type':'image/png','data':base64.b64encode(data).decode('ascii')}}
+         request=urllib.request.Request('https://api.pinterest.com/v5/pins',data=json.dumps(payload).encode(),method='POST',headers={
+@@ -134,7 +161,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
+     import selltest
+     client=client or Client(token,board)
+     import selltest_site
+-    if isinstance(client,Client):client.site_base=selltest_site.base_url(db_path)
++    if isinstance(client,Client):client.site_base=selltest_site.base_url(db_path);client.look_first,client.now=True,now
+     day=auto.local_day(now);products=selltest.products_root(products_dir)
+     post_planner.refresh_ready_plan(products,now=now,db_path=db_path)
+     plan_path=post_planner.plan_path_for(products);plan=post_planner.load_plan(plan_path)
+diff --git a/tools/sell_rehearsal.py b/tools/sell_rehearsal.py
+index 5dc676e8..2dc6aa90 100644
+--- a/tools/sell_rehearsal.py
++++ b/tools/sell_rehearsal.py
+@@ -91,6 +91,7 @@ class OfflineAPI:
+         elif url.hostname=='api.pinterest.com':
+             if path=='/v5/boards' and method=='GET':result={'items':[]}
+             elif path=='/v5/boards' and method=='POST':result={'id':'board-fixture'}
++            elif path.startswith('/v5/boards/') and path.endswith('/pins') and method=='GET':result={'items':self.pins}
+             elif path=='/v5/pins' and method=='POST':
+                 require(payload['media_source']['source_type']=='image_base64','Pin image missing')
+                 self.pins.append(payload);result={'id':'pin-'+str(len(self.pins))}

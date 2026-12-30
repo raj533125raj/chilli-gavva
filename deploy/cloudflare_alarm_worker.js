@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "aa25cd5cc571";
+const CODE_HASH = "bdad89fd6e62";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -236,7 +236,7 @@ export async function telegramTokenOk(env, fetchFn) {
 }
 
 export async function dispatch(env, s, reason, fetchFn, now = Date.now(), workflow = WORKFLOW) {
-  let status = 0;
+  let status = 0, ends = null;
   try {
     const r = await fetchFn(`https://api.github.com/repos/${s.repo}/actions/workflows/${workflow}/dispatches`, {
       method: "POST",
@@ -245,9 +245,42 @@ export async function dispatch(env, s, reason, fetchFn, now = Date.now(), workfl
       body: JSON.stringify({ ref: "main", inputs: workflow === WORKFLOW ? { reason } : {} }),
     });
     status = r.status;
-    if (status === 204) return true;
+    ends = r.headers?.get("github-authentication-token-expiration");
   } catch { /* The fixed reason below never includes request URLs or credentials. */ }
-  return false;
+  // A note that can not be written (KV limit) never makes a started run look failed.
+  await noteGithubKey(env, status, ends, now).catch(() => {});
+  return status === 204;
+}
+
+// ---- the GitHub key of this clock ----------------------------------------------------------
+// GitHub names the end date of a key in an answer header. Written only when something changed (KV has a daily limit).
+export async function noteGithubKey(env, status, header, now) {
+  if (status !== 204 && ![401, 403, 404].includes(status)) return;   // an outage of GitHub says nothing about the key
+  const old = await getJson(env, "github-key");
+  const day = /^\d{4}-\d\d-\d\d/.exec(header || "");
+  const ends = day ? day[0] : status === 204 ? null : old.ends || null;
+  const refused = status === 204 ? null : old.refused || now;
+  if (old.status === status && (old.ends || null) === ends && (old.refused || null) === refused) return;
+  await env.STATE.put("github-key", JSON.stringify({ status, ends, refused, told: refused ? old.told || null : null }));
+}
+
+export const KEY_TEXT = "Alarm clock GitHub key pani cheyatledu; robot runs start avvatledu.\n"
+  + "1. GitHub: Settings > Developer settings > Fine-grained tokens > kotha key (ee okka repo, Actions: Read and write).\n"
+  + "2. Cloudflare: chilli-gavva-clock > Settings > GITHUB_TOKEN lo kotha key pettandi.\n"
+  + "Next: kotha key pettaka robot tanantata tane start avutundi.";
+
+// The normal outage message is reserved on GitHub with this same key. So a dead key must be told without GitHub: once, then weekly.
+export async function keyNotice(env, now, fetchFn) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+  const key = await getJson(env, "github-key");
+  if (!key.refused || now - key.refused < (key.status === 401 ? 10 : 180) * MINUTE) return false;
+  if (key.told && now - key.told < 7 * 1440 * MINUTE) return false;
+  await env.STATE.put("github-key", JSON.stringify({ ...key, told: now }));   // first the note: never twice after an unclear answer
+  try {
+    const response = await fetchFn(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: KEY_TEXT }) });
+    return response.ok;
+  } catch { return false; }
 }
 
 // The alarm shares the Python sender's independent text/day and four urgent slots.
@@ -312,6 +345,28 @@ export function lastGood(runs) {
   return Number(runs.runEnded) || 0; // compatible with the previous Worker record
 }
 
+// The memory (KV) has a daily write limit. First the note, then the bell: a note that failed after the bell let it ring every minute.
+// Without a memory the clock rings only at the full and the half hour. A refused start is tried again after ten minutes.
+export async function ring(env, s, clock, change, reason, fetchFn, now) {
+  const minutes = s.alarmMinutes, noted = await env.STATE.put("clock", JSON.stringify({ ...clock, ...change, lastDispatch: now })).then(() => true, () => false);
+  if (!noted && Math.floor(now / MINUTE) % minutes) return "memory-full";
+  if (await dispatch(env, s, reason, fetchFn, now)) return reason;
+  // A press of the owner gets one quick second try in the next minute; after that it waits ten minutes like the alarm.
+  const press = change.lastUpdateId, quick = press !== undefined && clock.failedPress !== press;
+  if (noted) await env.STATE.put("clock", JSON.stringify(quick ? { ...clock, failedPress: press }
+    : { ...clock, ...change, lastDispatch: now - Math.max(0, minutes - 10) * MINUTE })).catch(() => {});
+  return reason + "-failed";
+}
+
+// A memory that can not even be read: the bell at the full and the half hour is all that is left.
+export async function safeTick(env, now, fetchFn = fetch) {
+  try { return await tick(env, now, fetchFn); } catch {
+    const s = settings(env);
+    if (Math.floor(now / MINUTE) % s.alarmMinutes) return { action: "memory-full" };
+    return { action: (await dispatch(env, s, "alarm", fetchFn, now)) ? "alarm" : "alarm-failed" };
+  }
+}
+
 // ---- the every-minute tick ---------------------------------------------------------------
 export async function tick(env, now, fetchFn = fetch) {
   const s = settings(env);
@@ -319,6 +374,7 @@ export async function tick(env, now, fetchFn = fetch) {
   const clock = await getJson(env, "clock");
   const runs = await getJson(env, "runs");
   const used = monthMinutes(runs, now);
+  await keyNotice(env, now, fetchFn).catch(() => false);
   await outageNotice(env, s, runs, now, fetchFn);
 
   // A separate read-only full rehearsal, once per IST night, from 02:00.
@@ -340,9 +396,7 @@ export async function tick(env, now, fetchFn = fetch) {
     }
     const newest = webhook ? null : await newestOwnerUpdate(env, fetchFn, now).catch(() => null);
     if (newest !== null && newest > (clock.lastUpdateId ?? -1)) {
-      if (!(await dispatch(env, s, "doorbell", fetchFn, now))) return { action: "doorbell-failed" };
-      await env.STATE.put("clock", JSON.stringify({ ...clock, lastUpdateId: newest, lastDispatch: now }));
-      return { action: "doorbell" };
+      return { action: await ring(env, s, clock, { lastUpdateId: newest }, "doorbell", fetchFn, now) };
     }
   }
 
@@ -363,9 +417,7 @@ export async function tick(env, now, fetchFn = fetch) {
     && now - (clock.lastDispatch || 0) >= 60 * MINUTE;
   if (!alarmAllowed(used, now, s) && !(stale && used < s.hardCap)) return { action: "budget-wait", used };
   if (runInProgress(runs, now, s)) return { action: "run-in-progress" };
-  if (!(await dispatch(env, s, "alarm", fetchFn, now))) return { action: "alarm-failed" };
-  await env.STATE.put("clock", JSON.stringify({ ...clock, lastDispatch: now }));
-  return { action: "alarm" };
+  return { action: await ring(env, s, clock, {}, "alarm", fetchFn, now) };
 }
 
 // ---- opt-in Telegram webhook: individual keys prevent concurrent queue overwrites --------
@@ -402,6 +454,19 @@ async function wakeQueued(env, now, fetchFn) {
   }
 }
 
+// Every press costs five writes and KV allows 1,000 a day. The very same button for the third time within ten minutes is a stuck finger:
+// Telegram gets its answer, nothing is stored. Only in this worker's own memory, so a restart merely counts anew.
+const pressed = new Map();
+export function stuckFinger(query, now) {
+  if (!query || typeof query.data !== "string" || !query.message) return false;
+  if (pressed.size > 500) pressed.clear();
+  const key = `${query.message.chat?.id}:${query.message.message_id}:${query.data}`;
+  const old = pressed.get(key);
+  const row = old && now - old.at < 10 * MINUTE ? { at: old.at, count: old.count + 1 } : { at: now, count: 1 };
+  pressed.set(key, row);
+  return row.count > 2;
+}
+
 async function receiveWebhook(request,env,now,fetchFn,ctx) {
   if ((await env.STATE.get("telegram-webhook-enabled")) !== "true") return json({error:"webhook off"},503);
   const want = await webhookSecret(env), got = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
@@ -416,6 +481,7 @@ async function receiveWebhook(request,env,now,fetchFn,ctx) {
   if(!update || typeof update!=="object" || Array.isArray(update) || !Number.isSafeInteger(update.update_id) || update.update_id<0) return json({error:"invalid update"},400);
   if(updateChat(update)!==String(env.TELEGRAM_CHAT_ID)) return json({ok:true});
   if(await env.STATE.get(ackKey(update.update_id))) return json({ok:true});
+  if(stuckFinger(update.callback_query,now)) return json({ok:true});
   try {
     // No expiry: accepted commands survive delayed runs and budget pauses until acknowledged.
     await env.STATE.put(queueKey(update.update_id),JSON.stringify({update}));
@@ -536,8 +602,11 @@ export async function handle(request, env, now, fetchFn = fetch, ctx = null) {
     const mac = await env.STATE.get("mac");
     const clock = await getJson(env, "clock");
     const runs = await getJson(env, "runs");
+    const key = await getJson(env, "github-key");
     return json({
       code_hash: CODE_HASH,
+      github_key_ok: key.status ? key.status === 204 : null,
+      github_key_ends: key.ends || null,
       mac_alive: macAlive(mac, now, s),
       mac_last_seen_minutes: mac ? Math.round((now - Number(mac)) / MINUTE) : null,
       run_in_progress: runInProgress(runs, now, s),
@@ -557,7 +626,7 @@ export async function handle(request, env, now, fetchFn = fetch, ctx = null) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(tick(env, Date.now())
+    ctx.waitUntil(safeTick(env, Date.now())
       .then((r) => console.log(JSON.stringify(r)))
       .catch(() => console.log("Clock tick could not finish; next tick will retry.")));
   },

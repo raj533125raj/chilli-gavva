@@ -112,8 +112,8 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(guardrails.get_approval(aid, self.db)["status"], "approved")
         self.assertEqual(self.sent, [])
         self.assertEqual(product_builder.builds(self.db)[0]["status"], "awaiting_encryption")
-        self.assertIn("Private encryption failed", doctor.format_last_cases(db_path=self.db))
-        self.assertNotIn("private detail", doctor.format_last_cases(db_path=self.db))
+        self.assertIn("Private encryption failed", doctor.details(db_path=self.db))
+        self.assertNotIn("private detail", doctor.details(db_path=self.db))
         with mock.patch.object(launch_pack, "build_launch_pack", side_effect=AssertionError("no rebuild")):
             self.run_pipeline()
         self.assertEqual(self.state(aid)[0], "ready")
@@ -147,7 +147,7 @@ class DeliveryTests(unittest.TestCase):
              mock.patch.object(db_crypt, "pack_products", side_effect=db_crypt.CryptError("Fixture encryption failure")):
             self.assertEqual(db_crypt.main(["db_crypt.py", "pack-products"]), 1)
         self.assertEqual(self.state(aid)[0], "prepared")
-        self.assertIn("Private encryption failed", doctor.format_last_cases(db_path=self.db))
+        self.assertIn("Private encryption failed", doctor.details(db_path=self.db))
         self.assertEqual(self.sent, [])
         self.run_pipeline()
         self.assertEqual(self.state(aid)[0], "ready")
@@ -198,7 +198,7 @@ class DeliveryTests(unittest.TestCase):
         db_crypt.pack_products(self.out, archive)
         pipeline.mark_encrypted(self.db, self.out, archive)
         self.assertEqual(self.state(aid)[0], "retry")
-        self.assertIn("files changed", doctor.format_last_cases(db_path=self.db))
+        self.assertIn("files changed", doctor.details(db_path=self.db))
         self.assertEqual(self.sent, [])
 
     def test_owner_approvals_are_not_limited_by_automatic_daily_slots(self):
@@ -216,8 +216,8 @@ class DeliveryTests(unittest.TestCase):
             self.run_pipeline()
         self.assertEqual(guardrails.get_approval(aid, self.db)["status"], "approved")
         self.assertEqual(self.state(aid)[0], "retry")
-        self.assertIn("build: Stage failed (RuntimeError)", doctor.format_last_cases(db_path=self.db))
-        self.assertNotIn("private draft", doctor.format_last_cases(db_path=self.db))
+        self.assertIn("build: Stage failed (RuntimeError)", doctor.details(db_path=self.db))
+        self.assertNotIn("private draft", doctor.details(db_path=self.db))
 
     def test_gates_stop_automatic_work(self):
         aid = self.approved()
