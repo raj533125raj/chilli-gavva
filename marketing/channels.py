@@ -91,7 +91,7 @@ def post_pin(job, ctx, image, env=None):
             return 'done', 'posted ' + str(old[1])
         if old and old[0] in ('working', 'uncertain'):
             return 'skipped', 'mundu Pin result confirm kaaledu; repeat cheyanu'
-        if conn.execute('SELECT COUNT(*) FROM pinterest_daily WHERE day=?', (day,)).fetchone()[0] >= PIN_DAILY:
+        if conn.execute('SELECT COUNT(*) FROM pinterest_daily WHERE day=?', (day,)).fetchone()[0] >= __import__('switch_board').room('pinterest', PIN_DAILY, db, now):
             return 'skipped', 'ee roju 5 Pins ayyayi'
         conn.execute('INSERT OR IGNORE INTO pinterest_daily VALUES(?,?)', (day, key))
         conn.execute("INSERT OR REPLACE INTO pinterest_posts VALUES(?,?,'working',NULL)", (key, day))
