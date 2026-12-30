@@ -223,10 +223,12 @@ class Robot(Folder):
         import depth_gate
         import product_pipeline
         import sell_ready
+        import store_kits
         import truth_check
         candidate = self.root / 'made' / '5-pack'
         self.patches((truth_check, 'check', lambda *a, **k: {'verdict': 'ready'}), (product_pipeline, 'prepare_upload', lambda *a: self.root),
-                     (sell_ready, 'evaluate_pack', lambda pack: {'status': sell_ready.STATUS_SELLABLE}))
+                     (sell_ready, 'evaluate_pack', lambda pack: {'status': sell_ready.STATUS_SELLABLE}),
+                     (store_kits, 'parse_listing_file', lambda path: {}), (store_kits, 'gumroad_product_type', lambda *a: 'sheets'))
         for deep, lost, right in ((False, [], 'blocked'), (True, ['Budget tab'], 'listing_handoff'), (True, [], 'ready')):
             candidate.mkdir(parents=True, exist_ok=True)
             with mock.patch.object(depth_gate, 'check', return_value=(deep, [] if deep else ['three tabs'])), \

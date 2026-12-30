@@ -156,7 +156,19 @@ def save_follower_draft(parent_aid, parent_name, sample_url, paid_url, db_path=N
 def follower_drafts(db_path=None):
     import gumroad_autolist as auto
     items=auto.get(FOLLOWER_KEY,[],db_path) or []
-    return items if isinstance(items,list) else []
+    if not isinstance(items,list):return []
+    try:   # lead 30 Dec: the draft of pack 285 named the first idea ("yes monthly family budget ... Digital"), not the name in the shop
+        import gumroad_bundles
+        names=gumroad_bundles.live_titles(db_path)
+    except Exception:
+        names={}
+    out=[]
+    for item in items:
+        name=names.get(int(item.get('parent') or 0))
+        if name and item.get('name') and str(item.get('text','')).startswith('New: a free sample of '):
+            item=dict(item,name=name[:60],text='\n'.join(['New: a free sample of '+name]+str(item['text']).split('\n')[1:]))
+        out.append(item)
+    return out
 
 
 def check(folder, paid_url):

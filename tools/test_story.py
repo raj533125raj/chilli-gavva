@@ -26,11 +26,13 @@ CHAPTERS = (
         'Preserve today state and trusted fallback control': 'It puts a copy of today aside, in case the new code is bad.',
         'Run tests first': 'It tries itself out before it touches anything.',
         'Remember complete full test pass': 'All tests passed; it writes that down.',
+        'Try new code next to the last good code': 'New code does one round beside the old one, on a copy.',
         'Select current or last green code': 'It decides: work with the new code, or with the last good one.',
         'Unpack private products': 'It opens the parcels.'}),
     ('The work', {
         'Run scheduled recipe (if slot matches now)': 'It looks at the clock: is there a job for this hour?',
         'Run one agent cycle': 'The AI team works for one round.',
+        'Check the keys and their end dates': 'It looks whether one of its keys ends soon.',
         'Get the free video tool when a short video is due': 'It fetches the video tool, but only when a video is due.',
         'Telegram inbox (buttons, commands, new draft alerts, daily report)': "It reads the owner's messages and answers.",
         'Export approved content': 'It lays out the texts the owner said yes to.',
@@ -46,6 +48,8 @@ CHAPTERS = (
         'Update the alarm Worker after saved state': 'It tells the alarm clock when to ring next.',
         'Publish listed product pages after saved state': 'It puts the product pages on the website.'}),
     ('Good night', {
+        'Weekly rehearsal of accidents': 'Once a week it plays twelve accidents and looks whether it gets up again.',
+        'Show the reason codes of this run': 'It says in short codes what went wrong, for anybody who may read this page.',
         'Report minutes to the alarm clock': 'It reports how long it took.',
         'Roll back repeatedly failing new code': 'It asks: did new code fail again and again? Then it would go back.',
         'Update failure counter and alert on a repeated failure': 'It counts failures; a second one in a row would ring the owner.',

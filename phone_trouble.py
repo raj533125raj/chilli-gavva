@@ -57,5 +57,5 @@ def answer(old, db_path=None):
     if not found:
         return old
     head = f'Avunu, ippudu {len(found)} undi:' if len(found) == 1 else f'Avunu, ippudu {len(found)} unnayi:'
-    rest = [] if 'No cases recorded' in old or 'Tappulu emi levu' in old else ['', old]
+    rest = [] if 'No cases recorded' in old or 'Tappulu emi levu' in old or 'problems emi levu' in old else ['', old]
     return '\n'.join([head] + [f'• {line}' for line in found[:4]] + rest + ['Next: ' + ('/resume' if 'Robot pani aapi' in found[0] else 'emi cheyakkarledu; nene chusukuntunna')])

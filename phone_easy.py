@@ -72,7 +72,6 @@ LINES = [
     ('Public posting kosam approved production access + OAuth token kavali; Trial Pins creator ki maatrame kanipinchavachu.',
      'Andariki kanipinchali ante Pinterest OK cheppali; appati varaku pins meeku matrame kanipistayi.'),
     ('Read-only test token posting ki saripodu.', 'Chadive thaalam tho post cheyaleru.'),
-    ('Telegram lo public channel create cheyandi → bot ni Admin ga add cheyandi →', 'Telegram lo channel cheyandi → bot ni Admin cheyandi →'),
     ('(docs/CHANNEL-TENGLISH.md)', ''), ('(docs/PINTEREST-SETUP-TENGLISH.md)', ''), ('(docs/GOOGLE-SEARCH-TENGLISH.md)', ''),
     ('inka run avvaledu', 'inka jaragaledu'),
     # the two daily cards

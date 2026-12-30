@@ -8,6 +8,8 @@ import re
 SOON, TOMORROW, HIM, NEVER = 'Tarvata round lo malli chustanu.', 'Repu malli chestanu.', '', 'Idi vadilesi vere pack teesukuntanu.'
 GROUPS = (                                         # (what the code says, what happened, what comes now)
     (r'token ledu|HTTP 401|HTTP 403|permission|access was refused', 'Shop thaalam pani cheyatledu.', 'Idi meere: /gumroad nokkandi.'),
+    (r'Price (?:ee darilo maaradu|sari ledu)', 'Price ila maarchakudadu.', 'Meere cheppali: /prices nokkandi.'),
+    (r'Shop slow ga undi', 'Shop ippudu slow ga undi.', SOON),
     (r'HTTP 429|rate limit', 'Shop "konchem aagu" ani cheppindi.', SOON),
     (r'timeout|network|HTTP 5\d\d|timed out|connection could not', 'Shop daari dorakaledu.', SOON),
     (r'slots vadesam|daily limit|Daily AI call cap', 'Ee roju lekka ayipoyindi.', TOMORROW),
