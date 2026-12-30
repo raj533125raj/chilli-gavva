@@ -395,10 +395,11 @@ def pending(db_path=None, out_dir=None, include_parked=False):
         from pathlib import Path
         import selltest_doctor
         products=Path(out_dir or product_builder.PRODUCTS_DIR)
+        recorded=frozenset(built)   # ready already: opening and checking the whole kit again would change nothing
         # Legacy built rows predate product_deliveries. Once their actual kit
         # is complete, do not spend another council/spec/build cycle on them.
         built.update(aid for aid,folder in conn.execute("SELECT approval_id,folder FROM product_builds WHERE status='built'")
-                     if folder and Path(folder).name==folder and selltest_doctor.kit_ok(products/'upload'/folder))
+                     if aid not in recorded and folder and Path(folder).name==folder and selltest_doctor.kit_ok(products/'upload'/folder))
     delivered = [(title,payload) for aid,title,payload in conn.execute(
         "SELECT id,title,payload FROM approvals WHERE status='approved' AND kind='public_draft'") if aid in built]
     conn.close()
