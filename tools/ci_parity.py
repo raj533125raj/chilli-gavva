@@ -165,13 +165,17 @@ def run_checked(cmd, env, cwd, log):
 
 
 # Rehearsals after the tests: name, log file, lines shown, command. The first two and the last work inside the checkout itself.
+WORKFLOW = ('tools/workflow_rehearsal.py', '--repo', '{repo}', '--products', '{products}')
 REHEARSALS = (
     ('cycles', 'after-save-cycles.log', 8, ('tools/after_save_rehearsal.py', '--repo', '{repo}', '--cycles-only')),
     # S1-M-1: older code with today's INFRA files (what the fallback runs) must still make the cards, save and restore.
     ('mix', 'fallback-mix.log', 12, ('tools/fallback_mix_check.py',)),
     ('sell', 'sell-rehearsal.log', 8, ('tools/sell_rehearsal.py',)),
     ('big16', 'big16-sell-day.log', 10, ('tools/big16_rehearsal.py',)),
-    ('workflow', 'workflow-rehearsal.log', 10, ('tools/workflow_rehearsal.py', '--repo', '{repo}', '--products', '{products}')),
+    # Real robot runs, in three parts: together they kept one of the twelve machines busy for twenty minutes.
+    ('workflow', 'workflow-rehearsal.log', 10, WORKFLOW + ('--variant', 'days')),
+    ('workflow_timeout', 'workflow-timeout.log', 10, WORKFLOW + ('--variant', 'timeout')),
+    ('workflow_machines', 'workflow-machines.log', 12, WORKFLOW + ('--variant', 'machines')),
 )
 
 

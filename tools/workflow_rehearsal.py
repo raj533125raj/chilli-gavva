@@ -283,7 +283,8 @@ def machines(job, repo, bare, env, ctx, logs):
 
 def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines')):
     from tools.after_save_rehearsal import disposable, prepare, git
-    if variants[0] in ('timeout', 'machines'): variants = ('normal',) + tuple(variants)
+    # These two need a saved green run before them; alone, one is enough.
+    if variants[0] in ('timeout', 'machines'): variants = ('once',) + tuple(variants)
     repo = disposable(repo)
     work = repo.parent
     jobs = workflow_jobs(repo / '.github/workflows/agent.yml')
@@ -307,6 +308,11 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines'
         # Share immutable local objects instead of packing the entire historical
         # database for each seed. Subsequent Save blocks still push normally.
         (bare / 'objects/info/alternates').write_text(str(repo / '.git/objects') + '\n')
+        # A test machine has only the newest commit. The practice GitHub must know that too: after a merge it looked for the
+        # older parents when a save met a push, and the save failed (first run on GitHub, 31 Dec 2026).
+        edge = repo / '.git/shallow'
+        if edge.exists(): shutil.copy2(edge, bare / 'shallow')
+        else: (bare / 'shallow').unlink(missing_ok=True)
         subprocess.run(['git', '--git-dir', str(bare), 'update-ref', 'refs/heads/main',
                         git(repo, 'rev-parse', 'HEAD')], check=True)
         for variant in variants:
@@ -319,7 +325,7 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines'
             if variant == 'machines':
                 reports += machines(jobs['cycle'], repo, bare, env, ctx, logs)
                 continue
-            for cycle in range(CYCLES):
+            for cycle in range(1 if variant == 'once' else CYCLES):
                 # Each hosted run has fresh temporary files. Only records
                 # restored by actions/cache may survive into the next cycle.
                 cached = {'robot-green-sha.txt', 'robot-full-sha.txt',
@@ -361,9 +367,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', required=True)
     parser.add_argument('--products')
-    parser.add_argument('--variant', choices=('all', 'normal', 'timeout', 'sunday', 'machines'), default='all')
+    parser.add_argument('--variant', choices=('all', 'days', 'normal', 'timeout', 'sunday', 'machines'), default='all')
     args = parser.parse_args(argv)
-    variants = ('normal', 'timeout', 'sunday', 'machines') if args.variant == 'all' else (args.variant,)
+    variants = {'all': ('normal', 'timeout', 'sunday', 'machines'), 'days': ('normal', 'sunday')}.get(args.variant, (args.variant,))
     rehearse(Path(args.repo), Path(args.products or Path(args.repo).parent / 'real-products'), variants)
     return 0
 

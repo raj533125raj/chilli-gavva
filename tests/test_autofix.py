@@ -708,6 +708,8 @@ def drill_unittest_paths():
     def run_for_drill(cmd, **kwargs):
         if len(cmd) >= 4 and cmd[1:3] == ["-m", "unittest"] and Path(cmd[3]).name == DRILL_PROOF_PREDICATE + ".py":
             cmd = [cmd[0], cmd[1], cmd[2], "tests." + DRILL_PROOF_PREDICATE, *cmd[4:]]
+            # A test machine names the robot's own folders in PYTHONPATH: its tests package would hide the drill's.
+            kwargs["env"] = {key: value for key, value in (kwargs.get("env") or os.environ).items() if key != "PYTHONPATH"}
         return real_run(cmd, **kwargs)
 
     with mock.patch.object(subprocess, "run", run_for_drill):

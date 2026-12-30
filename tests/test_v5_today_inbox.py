@@ -1,4 +1,5 @@
 """V5: /today, buttons and a bare link through the real message handler (the bare forms need docs/V5-HANDOFF-telegram-inbox.patch)."""
+import os
 import unittest
 from unittest import mock
 
@@ -10,6 +11,10 @@ PATCHED = hasattr(inbox, '_daily_card')
 
 
 class Handler(Chat):
+    def setUp(self):
+        super().setUp()             # the packs of this computer (a saved robot has twelve) are not part of the question
+        self.enterContext(mock.patch.dict(os.environ, CHILLI_PRODUCTS_DIR=self.home))
+
     def through(self, *texts):
         out = []
         updates = [{'update_id': i + 1, 'message': {'message_id': i + 1, 'chat': {'id': int(CHAT)}, 'from': {'id': int(CHAT)}, 'text': t, 'date': 1}}
@@ -36,7 +41,7 @@ class Handler(Chat):
         self.shop()
         for _f, questions in today_answers.QUESTIONS:
             for text in questions:
-                want = today_answers.answer(text, self.db).split('\n')[0][:22]
+                want = today_answers.answer(text, self.db, products_dir=self.home).split('\n')[0][:22]
                 self.assertIn(want, self.through(text)[-1], text)
 
     @unittest.skipUnless(PATCHED, 'needs the handoff patch')

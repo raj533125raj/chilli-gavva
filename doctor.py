@@ -39,6 +39,7 @@ import time
 
 import autofix
 import cubes
+import doctor_waits
 import guardrails
 import llm_router
 import notify
@@ -260,16 +261,6 @@ def detect_repeat_loop(agent: str, step: str, error_msg: str = "", db_path=None)
         return False
 
 
-# A task that failed a moment ago and is back in the queue waits for its next try; it is not stuck. Healing it set its tries
-# to 0, so a hopeless task could go round for days (lead 30 Dec: hidden before, because the Doctor stopped at the first error).
-WAITS_ITS_TURN = " AND NOT (status = 'queued' AND finished_ts IS NOT NULL AND julianday(finished_ts) > julianday(?))"
-
-
-def _three_hours_ago():
-    """Python's clock, not the database's own: every other time in the tasks table is written with it."""
-    return ((datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3)).isoformat(),)
-
-
 def detect_stuck_tasks(db_path=None) -> list[dict]:
     """Return tasks that have made no progress for 2+ cycles (attempts >= 2 and running/queued)."""
     stuck = []
@@ -277,7 +268,7 @@ def detect_stuck_tasks(db_path=None) -> list[dict]:
         conn = connect(db_path)
         rows = conn.execute(
             "SELECT id, agent, kind, attempts, status, ts, started_ts FROM tasks "
-            "WHERE status IN ('running', 'queued') AND attempts >= 2" + WAITS_ITS_TURN, _three_hours_ago()
+            "WHERE status IN ('running', 'queued') AND attempts >= 2" + doctor_waits.ITS_TURN, doctor_waits.since()
         ).fetchall()
         conn.close()
         for r in rows:
@@ -819,7 +810,7 @@ def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
                         })
 
         if "tasks" in tables:
-            rows = conn.execute("SELECT id, agent, kind, attempts, status, error FROM tasks WHERE status IN ('running', 'queued') AND attempts >= 2" + WAITS_ITS_TURN, _three_hours_ago()).fetchall()
+            rows = conn.execute("SELECT id, agent, kind, attempts, status, error FROM tasks WHERE status IN ('running', 'queued') AND attempts >= 2" + doctor_waits.ITS_TURN, doctor_waits.since()).fetchall()
             for r in rows:
                 tid = r["id"]
                 item_key = f"task:{tid}"
