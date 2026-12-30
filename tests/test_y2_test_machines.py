@@ -35,6 +35,14 @@ class Split(unittest.TestCase):
         work = [sum(weight[part] for part in one) for one in found]
         self.assertLess(max(work) - min(work), max(60, max(weight.values())))
 
+    def test_the_long_rehearsal_is_cut_but_complete(self):
+        """One machine needed 28 minutes for it, the others 6 to 18 (first run on GitHub, 31 Dec 2026)."""
+        played = [row[3][-1] for row in ci_parity.REHEARSALS if row[3][0] == 'tools/workflow_rehearsal.py']
+        self.assertEqual(sorted(played), ['days', 'machines', 'timeout'])
+        times = shares.measured()
+        for row in ci_parity.REHEARSALS:
+            self.assertIn('rehearsal:' + row[0], times)     # an unmeasured one counts as a minute and overloads its machine
+
     def test_weights(self):
         weight = shares.weigh(['test:tests.test_a', 'test:tests.test_b.One', 'test:tests.test_new', 'clock:m|tests.test_b',
                                'rehearsal:sell'], self.TIMES)
