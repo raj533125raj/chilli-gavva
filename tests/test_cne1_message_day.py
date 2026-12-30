@@ -35,10 +35,10 @@ class LiveShapedDay(unittest.TestCase):
             self.assertFalse(text.startswith(("Pack #", "AI providers", "Product repair", "Draft #", "Promise")), text)
 
     def test_non_urgent_doctor_case_waits_for_the_card(self):
-        doctor_cards = [t for t in self.result["automatic"] if t.startswith("🩺 Doctor Diagnosis")]
+        doctor_cards = [t for t in self.result["automatic"] if t.startswith("🩺 Doctor:")]          # Y5: plain words
         self.assertEqual(len(doctor_cards), 1)                       # the code-error card only
-        self.assertIn("Code-related error", doctor_cards[0])     # short_notice keeps it short
-        self.assertIn("Spec could not be read", self.result["card_waiting"])
+        self.assertIn("code lo tappu undi", doctor_cards[0])     # short_notice keeps it short
+        self.assertIn("kotha rakam problem", self.result["card_waiting"])
 
     def test_held_items_are_in_more_details(self):
         waiting = self.result["card_waiting"]

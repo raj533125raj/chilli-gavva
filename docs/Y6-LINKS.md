@@ -20,7 +20,7 @@ All robot files were searched on 30 December 2026 for comparisons with a product
 | "Goes well with" on another product | moves to a product that is for sale | the same |
 | List in a bundle | the pack does not rest while its bundle is live | the same |
 | "Full version" in a free sample (it stands inside the PDF and cannot be changed later) | the full version could rest: a dead link for everyone who has the sample | the full version never rests while its sample is live (`shelf_rest.py`) |
-| Pins and posts to our own page `/listed-<number>/` | the page was taken away: "Page unavailable" | with the patch a small true page: not for sale right now, and the three nearest packs |
+| Pins and posts to our own page `listed-<number>/` | the page was taken away: "Page unavailable" | with the patch a small true page: not for sale right now, and the three nearest packs |
 | Links that go straight to the shop page | the shop's own "not found" | cannot be changed by the robot |
 
 The small page is `shelf_links.py`. The site builder belongs to another chat, so its one line waits in `docs/Y6-HANDOFF-listed_site.patch`

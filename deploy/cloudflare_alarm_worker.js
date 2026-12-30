@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "bdad89fd6e62";
+const CODE_HASH = "f51aecc6ab35";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;

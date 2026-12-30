@@ -25,7 +25,7 @@ Read: the notes GitHub shows without a login, for 36 jobs in about 30 runs betwe
 
 | Warning | Harmless? | Done |
 |---|---|---|
-| "Node.js 20 is deprecated" for older actions | yes today: GitHub runs them on Node 24 by itself | newer pinned versions in all my workflows; the last ones (`nightly-tests.yml`, `preflight.yml`) are in `docs/Y5-HANDOFF-y2.patch` |
+| "Node.js 20 is deprecated" for older actions | yes today: GitHub runs them on Node 24 by itself | newer pinned versions in all my workflows; the last one (`nightly-tests.yml`) is in `docs/Y5-HANDOFF-y2.patch` |
 | "ubuntu-latest will migrate to Ubuntu 26 beginning October 19, 2026" | no: the machine changes without a change of ours | `publish.yml` was the last one with `ubuntu-latest`; now `ubuntu-24.04` like all others |
 
 ## An AI model that is gone
