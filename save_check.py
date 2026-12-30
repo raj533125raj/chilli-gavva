@@ -10,6 +10,7 @@ This compares real content instead:
 Exit code 0 = something real changed (save it), 3 = nothing real changed (skip the save).
 Any problem while checking counts as "changed", so state is never lost.
 """
+import hashlib
 import json
 import os
 import sqlite3
@@ -44,6 +45,15 @@ def db_rows(path):
 def _head_db_bytes(cwd):
     """The committed database, decrypted with DB_KEY. None when nothing is committed yet."""
     encrypted = _head_bytes(DB_ENCRYPTED, cwd)
+    if encrypted is None:
+        # The database lives in the release: this run fetched exactly that file, and the pointer proves it is the one.
+        import state_store
+        named = json.loads(_head_bytes("products.version", cwd) or b"{}").get("database")
+        if named:
+            with open(os.path.join(cwd, DB_ENCRYPTED), "rb") as f:
+                encrypted = f.read()
+            if hashlib.sha256(encrypted).hexdigest() != state_store.validate_database(named)["sha256"]:
+                raise ValueError("the encrypted database here is not the committed one")
     if encrypted is None:
         return _head_bytes(DB, cwd)   # before the encrypted copy exists: compare the plaintext copy, if any
     import importlib.util

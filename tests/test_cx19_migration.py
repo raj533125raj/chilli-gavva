@@ -49,11 +49,15 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(store.restore_archive(self.root, self.client), 'release')
         self.assertEqual(self.archive.read_bytes(), b'encrypted products 8')
 
-    def test_release_outage_restores_last_parts_with_its_exact_database(self):
+    def test_release_outage_waits_and_only_a_lost_file_brings_last_parts_with_its_exact_database(self):
         for n in range(1, 9):
             self.save(n)
         self.api.outage = True
         self.archive.unlink()
+        with self.assertRaises(store.StoreAway):            # no answer: never go back two saves in time
+            store.restore_archive(self.root, self.client)
+        self.assertEqual(self.database.read_bytes(), b'paired database 8')
+        self.api.outage, self.api.rows = False, []          # GitHub answers: the files are really gone
         self.assertEqual(store.restore_archive(self.root, self.client, previous=[]), 'last parts paired snapshot')
         self.assertEqual(self.archive.read_bytes(), b'encrypted products 6')
         self.assertEqual(self.database.read_bytes(), b'paired database 6')

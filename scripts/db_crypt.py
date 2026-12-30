@@ -100,9 +100,22 @@ def _openssl(mode, src, dst, key, plaintext_type="database"):
             os.remove(tmp)
 
 
+def _squeeze(environ):
+    """DB_SQUEEZE=1, or the database goes to the release (state_store.DATABASE_MODE); every reader opens both forms."""
+    if environ.get("DB_SQUEEZE") == "1":
+        return True
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if not os.path.isfile(os.path.join(root, "state_store.py")):      # this script alone, copied by a migration helper
+        return False
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import state_store
+    return state_store.database_mode(environ) != "git"
+
+
 def encrypt(src=PLAIN, dst=ENCRYPTED, environ=None):
     key = require_key(environ)
-    if (os.environ if environ is None else environ).get("DB_SQUEEZE") != "1" or not os.path.exists(src):
+    if not _squeeze(os.environ if environ is None else environ) or not os.path.exists(src):
         _openssl("encrypt", src, dst, key)
         return
     # Every save stays in the git history for ever, so a smaller file counts about a hundred times a day.
@@ -191,6 +204,42 @@ def unpack_products(src=PRODUCTS_ENCRYPTED, destination="exported_content/produc
             os.remove(archive)
 
 
+def compare_products(src=PRODUCTS_ENCRYPTED, live=None, environ=None):
+    """Open the encrypted archive once, from the first to the last byte, and compare every file with the folder `live`.
+
+    The same questions as unpack_products + compare_product_trees (key, damage, unsafe names, every file and no other),
+    without writing 300 MB to the disk and without unpacking three times. live=None: only open and check the archive."""
+    key = require_key(environ)
+    if not os.path.exists(src):
+        raise CryptError(f"{os.path.basename(src)} not found. Nothing was written.")
+    if shutil.which("openssl") is None:
+        raise CryptError("openssl is not installed.")
+    command = ["openssl", "enc", "-d", *OPENSSL_ARGS, "-pass", "env:DB_CRYPT_PASS", "-in", src]
+    found = {}
+    process = subprocess.Popen(command, env=dict(os.environ, DB_CRYPT_PASS=key), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        with process.stdout, gzip.open(process.stdout, "rb") as plain:
+            with tarfile.open(fileobj=plain, mode="r|") as archive:
+                for member in archive:
+                    name = os.path.normpath(member.name)
+                    if not member.name or not member.isfile() or os.path.isabs(name) or name.split(os.sep)[0] == "..":
+                        raise CryptError("Product bundle contains an unsafe entry. Nothing was extracted.")
+                    digest = hashlib.sha256()
+                    content = archive.extractfile(member)
+                    for chunk in iter(lambda: content.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                    found[name] = digest.hexdigest()
+            while plain.read(1024 * 1024):                  # to the end: only the last bytes prove that nothing is cut
+                pass
+    except (OSError, EOFError, ValueError, tarfile.TarError, zlib.error):
+        raise CryptError("decrypt failed: the DB_KEY is wrong or the file is damaged.") from None
+    finally:
+        failed = process.wait() != 0
+    if failed:
+        raise CryptError("decrypt failed: the DB_KEY is wrong or the file is damaged.")
+    return live is None or found == _tree(live)
+
+
 def _file_digest(path):
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -201,17 +250,20 @@ def _file_digest(path):
 
 def compare_product_trees(left, right):
     """Compare relative file lists and content checksums without revealing file names."""
-    def contents(root):
-        result = {}
-        for base, dirs, files in os.walk(root, followlinks=False):
-            dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
-            for name in files:
-                path = os.path.join(base, name)
-                if os.path.islink(path):
-                    raise CryptError("Product tree contains an unsupported file.")
-                result[os.path.relpath(path, root)] = _file_digest(path)
-        return result
-    return contents(left) == contents(right)
+    return _tree(left) == _tree(right)
+
+
+def _tree(root):
+    """{relative name: check sum} of a product folder."""
+    result = {}
+    for base, dirs, files in os.walk(root, followlinks=False):
+        dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
+        for name in files:
+            path = os.path.join(base, name)
+            if os.path.islink(path):
+                raise CryptError("Product tree contains an unsupported file.")
+            result[os.path.relpath(path, root)] = _file_digest(path)
+    return result
 
 
 def _delivery_receipt(encrypted):

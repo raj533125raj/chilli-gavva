@@ -5,7 +5,7 @@
 
 Checked for each save: the database file is there, has the form of an encrypted file and is not cut off; the products are
 there in one piece, in all their parts with the right check sum, or named as a file of a GitHub release (that file is not in
-git and is not opened here). NOT checked: whether the key opens it, and what is inside. Only reads git; changes nothing.
+git and is not opened here). The newer database lives in the release too, then the save names it in products.version. NOT checked: whether the key opens it, and what is inside. Only reads git; changes nothing.
 """
 import argparse
 import datetime as dt
@@ -26,7 +26,7 @@ def git(*args, root=ROOT):
 def saves(ref='HEAD', each='month', root=ROOT):
     """[(period, day, commit)]: the last save of the database in each month or week, oldest first."""
     last = {}
-    for line in git('log', '--format=%H %cs', ref, '--', DATABASE, root=root).decode().splitlines():
+    for line in git('log', '--format=%H %cs', ref, '--', DATABASE, VERSION, root=root).decode().splitlines():
         commit, day = line.split()
         date = dt.date.fromisoformat(day)
         period = day[:7] if each == 'month' else '{}-W{:02}'.format(*date.isocalendar()[:2])
@@ -73,14 +73,17 @@ def joined(files, root=ROOT):
 def look(commit, root=ROOT):
     """{'database': (good, words), 'products': (True | False | None, words)}; None = cannot be seen from here."""
     files = tree(commit, root)
-    if DATABASE not in files:
-        return {'database': (False, 'missing'), 'products': (False, 'not looked at')}
-    problem = form(*files[DATABASE], root=root)
-    answer = {'database': (not problem, problem or f'whole, {files[DATABASE][1] / 1e6:.1f} MB')}
     try:
         paper = json.loads(git('cat-file', 'blob', files[VERSION][0], root=root)) if VERSION in files else {}
     except ValueError:
         paper = {}
+    if DATABASE in files:
+        problem = form(*files[DATABASE], root=root)
+        answer = {'database': (not problem, problem or f'whole, {files[DATABASE][1] / 1e6:.1f} MB')}
+    elif (paper.get('database') or {}).get('asset'):
+        answer = {'database': (None, f"only in a GitHub release: {paper['database']['asset']}")}
+    else:
+        return {'database': (False, 'missing'), 'products': (False, 'not looked at')}
     has_parts = any(path.startswith(PRODUCTS + '.parts/part-') for path in files)
     if PRODUCTS in files:
         problem = form(*files[PRODUCTS], root=root)

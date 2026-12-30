@@ -557,6 +557,8 @@ jobs:
             echo "Private pack or secret check failed; refusing unsafe state save."
             exit 1
           fi
+          # A weekly encrypted copy in the owner's chat (OFF until /dbcare chat on); it never stops the save.
+          timeout 240 python3 memory_chat.py || true
           # Monthly drill uses fake data/key only, and saves its month before encryption.
           python3 backup_check.py drill
           # Secret guard: never save a token, key, password, chat id or personal email (blocks the save).
@@ -585,6 +587,8 @@ jobs:
           python3 scripts/db_crypt.py encrypt
           # Refuse to save an unreadable, empty, incomplete or stale encrypted backup.
           python3 backup_check.py
+          # The second half of the pair: release copy of the database (state_store.DATABASE_MODE; "git" = nothing changes).
+          python3 state_store.py save-database
           # Add each path on its own: one missing folder must not stop everything else being saved
           # The single archive file is no longer committed (over 100 MB); its parts are.
           if git ls-files --error-unmatch products.tar.gz.enc >/dev/null 2>&1; then git rm -q --cached products.tar.gz.enc; fi
@@ -593,6 +597,8 @@ jobs:
               if python3 state_store.py needs-parts; then
                 git add -f -- "$p"
               fi # Release-only saves retain the last committed parts for paired rollback.
+            elif [ "$p" = "agent_data.db.enc" ] && ! python3 state_store.py needs-database; then
+              git rm -q --cached --ignore-unmatch -- "$p" # The pointer names the copy in the release.
             elif [ -e "$p" ]; then git add "$p"; fi
           done
           if git diff --cached --quiet; then
