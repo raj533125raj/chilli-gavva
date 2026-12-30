@@ -14,12 +14,14 @@ jobs:
     # Lead 22 Dec: 11,500+ tests + four clocks hit 80 min (#16).
     timeout-minutes: 140
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           fetch-depth: 50
           filter: blob:none
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
       - name: Restore the diary of the nights before
@@ -38,7 +40,8 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/robot-full-sha.txt"
           scripts/ci_parity.sh --workspace "$RUNNER_TEMP/ci-parity"
       - name: Save full test baseline
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
@@ -54,11 +57,13 @@ jobs:
             --report "$RUNNER_TEMP/ci-parity/chunk-times.json" --sha "$(git rev-parse HEAD)" || echo "The diary was not written."
       - name: Save the test map
         if: ${{ !cancelled() }}
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-night
           key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-artifact@v4
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: nightly-test-evidence
@@ -70,12 +75,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           fetch-depth: 1
           filter: blob:none
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
       - name: Install the office program
@@ -90,7 +97,8 @@ jobs:
         run: |
           python3 -m pip install --quiet Pillow==11.3.0
           python3 tools/office_check.py --minutes 20 --json "$RUNNER_TEMP/office.json"
-      - uses: actions/upload-artifact@v4
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: office-check
