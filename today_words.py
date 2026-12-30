@@ -12,7 +12,6 @@ EASY = [                                                                   # (as
     ('E pack kosam lint check kavali? Send /lint <pack_number> (e.g. /lint 1).', 'E pack kosam lint check kavali? /lint <pack_number>, ante /lint 1 laaga.'),
     ('E pack kosam SEO score kavali? Send /seo <pack_number> (e.g. /seo 1).', 'E pack kosam SEO score kavali? /seo <pack_number>, ante /seo 1 laaga.'),
     ('E pack kosam versions chudali? Send /versions <pack_number> (e.g. /versions 1).', 'E pack kosam versions chudali? /versions <pack_number>, ante /versions 1 laaga.'),
-            ('No cases recorded yet. All robot agents healthy!', 'Tappulu emi levu. Robot baagundi.'),
     ('No recent run summary file found. (Clean state).', 'Inka emi rasi ledu.'),
     ('/health tho system check chudandi leda /undo tho chivari action revert cheyandi.', '/health (robot baagunda chudandi)'),
     ('Report PDF pampadaniki send_document ledu; owner setup check cheyali.', 'PDF ippudu pampalekapoya. Konchem tarvata malli adagandi.'),
