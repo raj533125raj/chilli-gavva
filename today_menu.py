@@ -84,7 +84,7 @@ SAY = {
     '/restore': ('drafts', 'Time ayipoyina draft ni malli teesukuravochu'), '/rules': ('drafts', 'Robot nerchukunna rules chupista'),
     # reports
     '/why': ('reports', 'Okka product katha, shop lo ki enduku raaledo chepta'), '/did': ('reports', 'Ee roju, ee vaaram nenu em chesano chepta'),
-    '/keys': ('reports', 'Robot keys eppudu end avutayo chepta'), '/gone': ('reports', 'Shop lo delete ayina products chupista, malli pettachu'),
+    '/keys': ('reports', 'Robot keys enni rojulu pani chestayo chupista'), '/gone': ('reports', 'Shop lo delete ayina products chupista, malli pettachu'),
     '/status': ('reports', 'Robot ippudu emi chestondo chupista'), '/system': ('reports', 'Robot enta varaku tayaru ayindo kolichi chupista'), '/pipeline': ('reports', 'Packs ekkada varaku vachayo chupista'),
     '/week': ('reports', 'Ee vaaram emi jarigindo chepta'), '/reportpdf': ('reports', 'Vaaram report PDF ga pampista'),
     '/ops': ('reports', 'Robot enni sarlu nadichindo, aagindo chupista'), '/dashboard': ('reports', 'Anni lekkalu okka web file lo ista'),
