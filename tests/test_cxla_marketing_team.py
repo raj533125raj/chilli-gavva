@@ -147,6 +147,17 @@ class CaptainPlan(unittest.TestCase):
         self.assertLessEqual(len(card.splitlines()), 5)
         self.assertTrue(card.splitlines()[-1].startswith('Next:'))
 
+    def test_new_pins_never_push_the_week_off_the_sunday_card(self):
+        """Nightly tests, 26-30 December: the daily pins line came first and the week went to /more."""
+        import message_diet, pin_factory
+        db = listed_db(self.temp, 2, now=SUNDAY)
+        with patch.object(captain, 'card_line', return_value='Marketing week: 6 pins'), \
+             patch.object(pin_factory, 'evening_line', return_value='Pinterest feeds: 10 kotha pins ready; inka 210 line lo unnayi.'):
+            card = message_diet.card('evening', db, SUNDAY)
+            told = card + '\n'.join(message_diet.overflow_lines(db, SUNDAY))
+        self.assertIn('Marketing week: 6 pins', card)
+        self.assertIn('Pinterest feeds: 10 kotha pins ready', told)
+
     def test_autolist_hook_never_raises(self):
         import gumroad_autolist
         import message_diet

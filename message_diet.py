@@ -466,7 +466,8 @@ def card(kind, db_path=None, now=None, event_limit=None):
         if retitled:lines[2]+='; '+retitled
         import listing_repairs
         import card_quiet   # B11-A-3: an unchanged shop line for 3 days moves to /more
-        shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now),__import__('live_rebuild').evening_line(db_path),*evening_parts(db_path,now).values()) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page; T3-T5 parts
+        news=evening_parts(db_path,now); pins=news.pop('pin_factory','')   # lead 30 Dec: told after the marketing line, which it pushed off the Sunday card
+        shop='; '.join(x for x in (card_quiet.show('shop_check',listing_repairs.evening_line(db_path,now),db_path,now),listing_repairs.truth_evening_line(db_path,now),__import__('public_store').evening_line(db_path,now),__import__('site_health').evening_line(db_path,now),__import__('gumroad_samples').evening_line(db_path,now),__import__('selltest_auto').evening_line(db_path,now),__import__('design_check').evening_line(db_path,now),__import__('design_review').evening_line(db_path,now),__import__('pack_upgrade').evening_line(db_path,now),__import__('live_rebuild').evening_line(db_path),*news.values()) if x)  # CUD-1 day 7/14; CVA-1 design score; CVD-1 /pics; CVE-1 page; T3-T5 parts
         if shop:lines[2]+='; '+shop
         try:
             from marketing import captain
@@ -474,6 +475,7 @@ def card(kind, db_path=None, now=None, event_limit=None):
         except ImportError:
             marketing=''
         if marketing:lines[2]+='; '+marketing
+        if pins:lines[2]+='; '+pins
         import traffic_switches   # B11-H-1: 'Traffic 1/4 ON — /traffic' (weekly, or when the count changes)
         traffic=traffic_switches.count_line(db_path)
         if traffic:lines[2]+='; '+traffic
