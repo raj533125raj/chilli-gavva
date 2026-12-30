@@ -74,14 +74,14 @@ class SixPacks(ReadyPacksFixture):
         old = selltest_listings.make(pack, 'sheets')          # old callers do not see the logged titles
         self.assertNotEqual(old['B'], copy['B'])
         self.assertEqual(copy['description'], old['description'])
-        # Y2: one logged title with a word the files do not back, A or B, and none of the two is used.
+        # Y2: one logged title with a word the files do not back, A or B, and it is not used.
         import listing_truth
         real = listing_truth.wrong_words
         for bad in (logged['A'], logged['B']):
             with mock.patch.object(listing_truth, 'wrong_words', side_effect=lambda title, facts: ['x'] if title == bad else real(title, facts)):
                 safe = selltest_listings.make(pack, 'sheets', db_path=self.db)
-            self.assertFalse(safe['A'].startswith(logged['A'] + ' - '), bad)
-            self.assertFalse(safe['B'].startswith(logged['B'] + ' - '), bad)
+            self.assertFalse(safe['A'].startswith(bad + ' - '), bad)      # the pack's own name may come back, the wrong title never
+            self.assertFalse(safe['B'].startswith(bad + ' - '), bad)
 
     def test_get_is_read_only(self):
         missing = Path(self.db).with_name('none.db')

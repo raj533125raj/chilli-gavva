@@ -39,6 +39,8 @@ def _month(db_path, products, now):
     import os
     if os.environ.get('CHILLI_TEST') == '1':              # second lock: a rehearsal inside a rehearsal would never end
         return
+    if os.environ.get('GITHUB_ACTIONS') != 'true':        # up to four minutes: only on the robot's own machine, never in a quick local run
+        return
     import phone_month
     phone_month.measure(db_path, now)
 
