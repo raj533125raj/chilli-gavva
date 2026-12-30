@@ -79,6 +79,12 @@ class Client:
         url = endpoint if raw else BASE + endpoint
         if not https_url(url):
             raise APIError('API URL sari ledu')
+        # Y5-G-1: while the shop answers in a form this code does not know, nothing new is written. Taking something down always works.
+        if not raw and method in ('POST', 'PUT') and not endpoint.endswith(('/disable', '/files/abort')):
+            import safety_shapes
+            words = safety_shapes.held('gumroad')
+            if words:
+                raise APIError(words, refused=True)
         headers = {'Accept': 'application/json'}
         if raw:
             body = data
@@ -101,6 +107,12 @@ class Client:
                     result = json.loads(response.read())
                 if not isinstance(result, dict) or (not unwrapped and result.get('success') is not True):
                     raise APIError('API success confirm kaaledu', refused=isinstance(result, dict) and result.get('success') is False)
+                if method == 'GET' and not unwrapped:
+                    import safety_shapes
+                    part, first = safety_shapes.gumroad_part(endpoint)
+                    words = part and safety_shapes.guard(part, result, first=first)
+                    if words:
+                        raise APIError(words)
                 return result
             except error.HTTPError as exc:
                 status = exc.code

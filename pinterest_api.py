@@ -17,7 +17,7 @@ import gumroad_autolist as auto
 class Client:
     def __init__(self,token,board_id,opener=None):
         self._token,self.board_id=str(token or '').strip(),str(board_id or '').strip()
-        self.site_base=''
+        self.site_base='';self.look_first=opener is None;self._seen={};self.now=None
         self._open=opener or urllib.request.build_opener(NoRedirect()).open
 
     def _request(self,method,path,payload=None):
@@ -33,6 +33,10 @@ class Client:
         except (OSError,ValueError,urllib.error.URLError):
             raise APIError('Pinterest board result confirm kaaledu; next run board list check chestundi') from None
         if not isinstance(result,dict):raise APIError('Pinterest board response sari ledu')
+        if method=='GET' and path.split('?')[0]=='boards':   # Y5-G-1: an answer in an unknown form never makes a second board
+            import safety_shapes
+            words=safety_shapes.guard('pinterest boards',result,first='bookmark=' not in path)
+            if words:raise APIError(words)
         return result
 
     def ensure_board(self,niche,db_path=None):
@@ -73,6 +77,26 @@ class Client:
         with auto.connect(db_path) as conn:conn.execute("UPDATE pinterest_board_setup SET state='ready' WHERE scope=?",(scope,))
         return board
 
+    def _made_today(self,title,description,link):
+        """Y5: a run posted this Pin and died before it could save. Its id, or '' (also when the board can not tell)."""
+        if self.board_id not in self._seen:
+            self._seen[self.board_id]=[]
+            try:
+                items=self._request('GET','boards/'+self.board_id+'/pins?page_size=100').get('items')
+                self._seen[self.board_id]=[row for row in items if isinstance(row,dict)] if isinstance(items,list) else []
+            except APIError:pass
+        now=self.now or dt.datetime.now(dt.timezone.utc)
+        now=now if now.tzinfo else now.replace(tzinfo=dt.timezone.utc)
+        for row in self._seen[self.board_id]:
+            try:made=dt.datetime.fromisoformat(str(row.get('created_at')).replace('Z','+00:00'))
+            except ValueError:continue
+            made=made if made.tzinfo else made.replace(tzinfo=dt.timezone.utc)
+            fresh=abs(now-made)<dt.timedelta(hours=26)
+            if fresh and (row.get('title'),row.get('description'),row.get('link'))==(title,description,link) and isinstance(row.get('id'),str) and row['id']:
+                self._seen[self.board_id].remove(row)
+                return row['id']
+        return ''
+
     def create_pin(self,title,description,link,image_path):
         if not self._token or not self.board_id:raise APIError('Pinterest token/board ID ledu; OFF lo undi')
         import tg_listed
@@ -100,6 +124,9 @@ class Client:
             from PIL import Image
             with Image.open(path) as image:image.verify()
         except (ImportError,OSError,ValueError):raise APIError('Pin image verify kaaledu') from None
+        if self.look_first:
+            made=self._made_today(title[:100],description[:800],link)
+            if made:return made
         payload={'board_id':self.board_id,'title':title[:100],'description':description[:800],'link':link,
                  'media_source':{'source_type':'image_base64','content_type':'image/png','data':base64.b64encode(data).decode('ascii')}}
         request=urllib.request.Request('https://api.pinterest.com/v5/pins',data=json.dumps(payload).encode(),method='POST',headers={
@@ -147,7 +174,7 @@ def run(db_path=None,products_dir=None,now=None,env=None,client=None,send=None):
     import selltest
     client=client or Client(token,board)
     import selltest_site
-    if isinstance(client,Client):client.site_base=selltest_site.base_url(db_path)
+    if isinstance(client,Client):client.site_base=selltest_site.base_url(db_path);client.look_first,client.now=True,now
     day=auto.local_day(now);products=selltest.products_root(products_dir)
     post_planner.refresh_ready_plan(products,now=now,db_path=db_path)
     plan_path=post_planner.plan_path_for(products);plan=post_planner.load_plan(plan_path)

@@ -586,9 +586,12 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
         with care():
             daily(DAILY_FIRST)
             import gumroad_retitle
-            gumroad_retitle.run(db_path,products_dir,now,client)
             import listing_repairs
-            listing_repairs.run(db_path,products_dir,now,client)
+            for part in (gumroad_retitle,listing_repairs):
+                try:
+                    part.run(db_path,products_dir,now,client)
+                except zipfile.BadZipFile:   # Y5: one damaged pack file stopped the whole shop step, every run
+                    print(f'{part.__name__}: skipped, a pack file is damaged')
             try:   # CTG-1: read-only, once a day: API live list vs the public profile page
                 __import__('public_store').run(db_path,client,now)
                 __import__('hidden_repair').run(db_path, products_dir, now, client, send)
@@ -630,6 +633,8 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
             held = truth_hold(pack,live,db_path,now)
         except APIError:
             stop='api';break
+        if 'same title as another listing' in (held or ()) and __import__('safety_adopt').again(pack,live,db_path,products_dir,now):
+            blocks[pack.aid]='tried';continue   # Y5-J-1: a run that could not save forgot its own product; known again, not listed twice
         if held:
             skipped += 1
             blocks[pack.aid] = 'title' if held[0]=='same title as another listing' else 'truth'
@@ -667,6 +672,11 @@ def run(db_path=None, products_dir=None, now=None, client=None, send=None, only_
                 if get(f'upload_digest_{pack.aid}',None,db_path) != digest.hex():
                     raise APIError('Uploaded Pack maarindi; Store draft owner chudandi')
                 product = client.get_product(product_id)
+            elif (own := __import__('safety_adopt').draft(client,pack,db_path)):   # Y5: a dead run left its draft; go on with it, no second one
+                product, product_id = own, own['id']
+                put(f'upload_digest_{pack.aid}',digest.hex(),db_path)
+                with connect(db_path) as conn:
+                    conn.execute('UPDATE gumroad_attempts SET product_id=? WHERE aid=?',(product_id,pack.aid))
             else:
                 file_url = client.upload_file(pack.zip_path)
                 put(f'upload_digest_{pack.aid}',digest.hex(),db_path)
@@ -854,6 +864,14 @@ def change_listing(aid, relist=False, db_path=None, products_dir=None, now=None,
         refresh_pages(db_path, products_dir, send)
         return f'Pack #{aid} Gumroad lo malli pettanu ✅\n{row["url"]}\nUndo: /unlist {aid}\nNext: /autolist status'
     except (APIError,OSError,ValueError,sqlite3.Error) as exc:
+        if isinstance(exc,APIError) and exc.status==404:
+            # Y5: this one product is gone in the shop. That says nothing about the key, so the listing work of the robot stays on.
+            tg_listed.remove_listed(aid,db_path)
+            __import__("gumroad_samples").remove_link(aid,db_path)
+            __import__("gumroad_bundles").remove_link(aid,db_path)
+            with connect(db_path) as conn:
+                conn.execute("UPDATE gumroad_attempts SET state='disabled' WHERE aid=?",(aid,))
+            return f'Pack #{aid} shop lo ledu (delete ayindi). Robot list nundi teesesanu.\nNext: /gone'
         if relist and (not repair_hidden or mutated):
             try:
                 client.disable(row['product_id'])

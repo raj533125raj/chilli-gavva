@@ -91,6 +91,7 @@ class OfflineAPI:
         elif url.hostname=='api.pinterest.com':
             if path=='/v5/boards' and method=='GET':result={'items':[]}
             elif path=='/v5/boards' and method=='POST':result={'id':'board-fixture'}
+            elif path.startswith('/v5/boards/') and path.endswith('/pins') and method=='GET':result={'items':self.pins}
             elif path=='/v5/pins' and method=='POST':
                 require(payload['media_source']['source_type']=='image_base64','Pin image missing')
                 self.pins.append(payload);result={'id':'pin-'+str(len(self.pins))}
