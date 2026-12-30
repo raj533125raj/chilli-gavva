@@ -1170,6 +1170,13 @@ def record_weekly_summary_if_sunday(db_path=None, now_dt=None) -> dict | None:
         )
         if stuck_items:
             summary_text += "• Stuck details: " + ", ".join(scrub_text(k) for k in stuck_items[:5])
+        try:
+            import brain_trace   # Y4: which worker of the AI team fails most (diary of 7 days)
+            worst = brain_trace.failing(db_path, now_dt)[:1]
+            if worst:
+                summary_text += "\n• Fails most: {} ({} of {}, {})".format(*worst[0])
+        except Exception:
+            pass
 
         facts = {
             "agent": "Doctor",
