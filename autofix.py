@@ -125,6 +125,7 @@ GEMINI_ATTEMPT_SECONDS = 180
 GEMINI_RESULT_SECONDS = 10
 PROVIDER_TERM_SECONDS = 5
 PROVIDER_KILL_SECONDS = 1
+AT_ONCE_SECONDS = 3
 
 
 def classify_provider_output(output):
@@ -166,6 +167,7 @@ def provider_attempt(model=None, timeout=PROVIDER_ATTEMPT_SECONDS):
     reason, busy = NO_CHANGE, False
     timed_out = False
     options = {"env": dict(os.environ, MODEL=model)} if model else {}
+    began = time.time()
     process = subprocess.Popen(["opencode", "github", "run"], stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True,
                                **options)
@@ -196,6 +198,9 @@ def provider_attempt(model=None, timeout=PROVIDER_ATTEMPT_SECONDS):
     # Only the remote result check can confirm the absence of a proposal.
     if reason != NO_CHANGE:
         print("Auto-fix provider: " + reason + ".")
+    elif process.returncode and time.time() - began < AT_ONCE_SECONDS:
+        # Not an answer of an AI: the program itself did not start its work. Two failed runs looked like "no change made".
+        print(f"Auto-fix program stopped at once (exit code {process.returncode}): is it the tested version?")
     return (0 if not timed_out and process.returncode == 0 else 1), reason, busy
 
 

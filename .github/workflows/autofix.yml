@@ -86,8 +86,10 @@ jobs:
         if: steps.key.outputs.enabled == 'true'
         timeout-minutes: 2
         run: |
-          curl -fsSL https://opencode.ai/install | bash
-          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          # A fixed version: the installer began to give 2.x, where `opencode github run` ended at once (runs #27 and #28).
+          npm install --prefix "$HOME/opencode" --no-fund --no-audit --loglevel=error opencode-ai@1.19.6
+          "$HOME/opencode/node_modules/.bin/opencode" --version
+          echo "$HOME/opencode/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Find the cause and propose a fix with Gemini
         id: gemini
         if: steps.key.outputs.enabled == 'true'

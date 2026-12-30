@@ -468,7 +468,7 @@ class ConfigurationTests(unittest.TestCase):
                          {"baseURL": "https://integrate.api.nvidia.com/v1", "apiKey": "{env:NVIDIA_API_KEY}",
                           "timeout": 90000, "headerTimeout": 90000, "chunkTimeout": 90000})
         workflow = (autofix.run_failure.ROOT / ".github/workflows/autofix.yml").read_text()
-        for text in ("https://opencode.ai/install", "USE_GITHUB_TOKEN: 'true'", "SHARE: 'false'",
+        for text in ("opencode-ai@1.19.6", "USE_GITHUB_TOKEN: 'true'", "SHARE: 'false'",
                      "contents: write", "pull-requests: write", "summary:"):
             self.assertIn(text, workflow)
 

@@ -14,6 +14,8 @@ import run_failure
 import secret_guard
 
 
+AT_ONCE = "Auto-fix program stopped at once (exit code 1): is it the tested version?\n"
+
 class DedicatedKeyTests(unittest.TestCase):
     def test_gate_and_provider_use_the_same_dedicated_first_expression(self):
         workflow = (run_failure.ROOT / ".github/workflows/autofix.yml").read_text()
@@ -94,6 +96,17 @@ class DiagnosticTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 self.assertEqual(autofix.classify_provider_output(raw), ("no change made", False))
 
+    def test_the_program_is_the_version_that_was_tried(self):
+        """31 Dec 2026: the installer gave 2.7.0; three models "answered" within one second and nobody saw why."""
+        workflow = (autofix.run_failure.ROOT / ".github/workflows/autofix.yml").read_text()
+        self.assertRegex(workflow, r"opencode-ai@\d+\.\d+\.\d+\n")
+        self.assertNotIn("opencode.ai/install", workflow)
+        done = mock.Mock(returncode=0)
+        done.communicate.return_value = ("", None)
+        with mock.patch.object(autofix.subprocess, "Popen", return_value=done), contextlib.redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(autofix.provider_attempt(), (0, "no change made", False))
+        self.assertEqual(log.getvalue(), "")
+
     def test_logs_and_outputs_never_echo_keys_identifiers_urls_or_raw_errors(self):
         private = "fixture-dedicated-" + "private-value"
         identifier, url = "private-project-981235", "https://example.invalid/private"
@@ -107,7 +120,7 @@ class DiagnosticTests(unittest.TestCase):
                         mock.patch.object(autofix.subprocess, "Popen", return_value=process), \
                         contextlib.redirect_stdout(io.StringIO()) as log:
                     self.assertEqual(autofix.provider_run(), 1)
-                expected = "" if reason == "no change made" else "Auto-fix provider: " + reason + ".\n"
+                expected = AT_ONCE if reason == "no change made" else "Auto-fix provider: " + reason + ".\n"
                 self.assertEqual(log.getvalue(), expected)
                 self.assertEqual(output.read_text(), f"busy={'true' if busy else 'false'}\nreason={reason}\n")
                 for value in (private, identifier, url):
