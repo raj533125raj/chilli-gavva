@@ -8,7 +8,7 @@ COMMANDS = [
      'help_en': 'Two private table files of the sales for your accountant',
      'help_te': 'Accountant kosam sales files rendu istundi.'},
 ]
-TEXT = re.compile(r'/salesfile(?:@\w+)?', re.I)
+TEXT = re.compile(r'/?salesfile(?:@\w+)?', re.I)
 
 
 def handle(text, ctx):

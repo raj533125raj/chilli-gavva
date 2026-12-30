@@ -1,8 +1,8 @@
 """What the printable packs share when they draw their pictures."""
-from PIL import ImageFont
 
 
 def _font(size: int, bold: bool = False):
+    from PIL import ImageFont      # here, not above: the website is built on a machine without the picture tool
     try:
         import mockups
         face = mockups.font("bold" if bold else "regular", size)
