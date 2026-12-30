@@ -37,7 +37,9 @@ def real_sales(db_path=None):
     try:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='sales'").fetchone():
             return 0
-        return int(conn.execute("SELECT COALESCE(SUM(count),0) FROM sales").fetchone()[0])
+        import money_count
+        twice = money_count.notes(db_path)                       # Y6-E: a typed Gumroad sale that the shop's list has too counts once
+        return sum(int(count or 0) for number, count in conn.execute("SELECT id,count FROM sales") if number not in twice)
     finally:
         conn.close()
 

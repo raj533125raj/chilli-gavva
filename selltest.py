@@ -153,7 +153,7 @@ def start_listed(aid, db_path=None, products_dir=None, now=None):
         conn.execute('INSERT INTO sell_test_listing_starts VALUES(?,?)', (aid, day))
     # CNF-1: no Gumroad stats sync here. start_listed runs INSIDE the autolist loop; a sales-API hiccup there
     # (gumroad_sales.watch on 401) switched autolist OFF after the first listing. Stats sync in their own step.
-    return 'Ee Pack sell test Day 1 start chesanu; Gumroad numbers auto sync chestanu. /selltest list lo results chudochu.'
+    return 'Sell test Day 1 start chesanu; Gumroad numbers nene testanu. Results: /selltest list'
 
 
 def swap(old_id, new_id, db_path=None, products_dir=None, now=None):
@@ -279,7 +279,7 @@ def refresh_auto_stats(db_path=None, now=None, client=None):
         return {'status': 'no_run', 'updated': 0}
 
     try:
-        gumroad_sales.watch(db_path=db_path, now=now, client=client, send=lambda _msg: False)
+        gumroad_sales.watch(db_path=db_path, now=now, client=client, tell=False)
         api_status = 'ok'
     except Exception as exc:
         api_status = getattr(exc, 'reason', 'api_unavailable')
@@ -343,6 +343,13 @@ def stats(db_path=None, now=None, refresh=True):
                       "SELECT 1 FROM sqlite_master WHERE name='sell_test_stats'").fetchone() else []
         auto_rows = _auto_stat_rows(db_path)
 
+    # Y6-E: the shop gives a RUNNING total; added up over days it made 60 visits out of 20. A day's visits are what the total grew by.
+    running = {}
+    for row in auto_rows:
+        if row.get('views_known'):
+            total = int(row['views'] or 0)
+            row['views'] = max(0, total - running.get(row['id'], 0))
+            running[row['id']] = total
     merged = {}
     # Auto stats are baseline (official). Manual stats override when owner explicitly entered them.
     for row in auto_rows:
@@ -365,8 +372,8 @@ def stats(db_path=None, now=None, refresh=True):
     import gumroad_sales
     for sale in gumroad_sales.counts(db_path):
         key = (sale['id'], sale['day'])
-        if key in merged:
-            merged[key]['sales'] = max(int(merged[key].get('sales', 0)), int(sale['sales']))
+        if key in merged:       # Y6-A: the ledger knows about money that went back later; only the owner's own number may be higher
+            merged[key]['sales'] = max(int(merged[key]['sales']), int(sale['sales'])) if merged[key].get('source') == 'manual' else int(sale['sales'])
         elif sale['sales']:
             merged[key] = dict(sale, views=0, views_unknown=True)
     return sorted(merged.values(), key=lambda r: (r['day'], r['id']))
@@ -415,7 +422,7 @@ def report_block(db_path=None, now=None, products_dir=None):
             conversion = 100 * row['sales'] / row['views'] if row['views'] else 0
             numbers = f"Views {row['views']} | Sales {row['sales']} | Conversion {conversion:.1f}%"
         lines.append(f"#{pack['id']}: day {day_number(run,now,pack)}/14 | {numbers} | Pins posted {pins}")
-    lines.append('Next: /selltest list chudandi; kavali ante /selltest stats N views 120 sales 1 (override) pampandi.')
+    lines.append('Next: /selltest list (override: /selltest stats N views 120 sales 1)')
     return '\n'.join(lines)
 
 
@@ -464,7 +471,7 @@ def review_block(db_path=None, now=None):
     run=active(db_path)
     lines=[f"Sell test day {day_number(run,now)} review (Gumroad sales + owner numbers)"]
     for p in decisions:
-        lines.append(f"#{p['id']} day {day_number(run,now,p)}/14 {p['action']}: {p['views']} Views, {p['sales']} Sales; {p['reason']} Missing days {p['missing_days']}.")
+        lines.append(f"#{p['id']} day {day_number(run,now,p)}/14 {p['action']}: {'?' if p.get('views_unknown') else p['views']} Views, {p['sales']} Sales; {p['reason']} Missing days {p['missing_days']}.")
     lines.append('Next: Meeru decide cheyandi; /selltest list lo Packs chudandi.')
     return '\n'.join(lines)
 
@@ -504,7 +511,7 @@ SELL_TEST_STEPS = (
     '/upload N sample; free listing meere chesi /selltest sample N <link> pampandi.',
     'Day 1-14: /post today; Pin images, captions, links tho meere post cheyandi.',
     'Post chesaka /posted N pampandi; ikkada N ee roju Post number.',
-    'Views/Sales robot Gumroad API nunchi auto sync chestundi; kavali ante /selltest stats N views 120 sales 1 override.',
+    'Views/Sales robot testundi; mee numbers: /selltest stats N views 120 sales 1',
     'Day 7: /selltest swap-title N; /upload N lo Title B ni Store Name lo meere save cheyandi.',
     'Day 14: /selltest list lo Keep, Change, Drop reasons chudandi.',
     'Upload, listed, stats lo N Pack number; Price, Publish, next rotation meere decide cheyandi.',

@@ -77,6 +77,21 @@ def _returned(sale_id, db_path=None):
     return bool(row) and not row[0]
 
 
+def on_change(sale_id, active, db_path=None):
+    """Y6-A: the money went back: drafts that still wait are put away. It came again (dispute won): they wait again."""
+    old, new = ('archived', 'pending') if active else ('pending', 'archived')
+    changed = 0
+    with _connect(db_path) as conn:
+        for draft, payload in conn.execute('SELECT id,payload FROM approvals WHERE kind=? AND status=?', (KIND, old)).fetchall():
+            try:
+                same = str(json.loads(payload).get('sale_id')) == str(sale_id)
+            except (ValueError, TypeError, AttributeError):
+                same = False
+            if same:
+                changed += conn.execute('UPDATE approvals SET status=? WHERE id=?', (new, draft)).rowcount
+    return changed
+
+
 def on_sale(sale_id, approval_id, sale_ts, db_path=None, now=None):
     now_dt = _now(now)
     sale_dt = dt.datetime.fromisoformat(str(sale_ts).replace("Z", "+00:00"))
@@ -209,10 +224,39 @@ def review_tasks(reviews, db_path=None, now=None):
 def list_drafts(db_path=None, limit=20):
     with _connect(db_path) as conn:
         rows = conn.execute(
-            "SELECT id,title,status,ts FROM approvals WHERE kind=? ORDER BY id DESC LIMIT ?",
+            "SELECT id,title,status,ts FROM approvals WHERE kind=? AND status<>'archived' ORDER BY id DESC LIMIT ?",
             (KIND, int(limit)),
         ).fetchall()
     return [dict(zip(["id", "title", "status", "ts"], r)) for r in rows]
+
+
+TOLD = "aftersale_review_told"
+
+
+def _open_reviews(db_path=None):
+    with _connect(db_path) as conn:
+        rows = conn.execute("SELECT id,payload FROM approvals WHERE kind=? AND status='pending' ORDER BY id", (KIND,)).fetchall()
+    found = []
+    for draft, payload in rows:
+        try:
+            meta = json.loads(payload)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(meta, dict) and meta.get("type") == "review_request":
+            found.append((draft, meta.get("approval_id")))
+    return found
+
+
+def evening_line(db_path=None, now=None):
+    """Y6-A-3: a week after a sale the review question is ready; the owner hears it once (money_watch shows the line)."""
+    import gumroad_autolist as auto
+    new = [aid for draft, aid in _open_reviews(db_path) if draft > int(auto.get(TOLD, 0, db_path) or 0)]
+    return f"Review matalu ready: {len(new)} (/aftersale)" if new else ""
+
+
+def mark_reported(db_path=None):
+    import gumroad_autolist as auto
+    auto.put(TOLD, max([draft for draft, _aid in _open_reviews(db_path)], default=0), db_path)
 
 
 def weekly_summary(db_path=None, now=None):
@@ -222,7 +266,8 @@ def weekly_summary(db_path=None, now=None):
         buyers = 0
         questions = 0
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():
-            buyers = conn.execute("SELECT COUNT(*) FROM gumroad_sales WHERE active=1 AND ts>=?", (week_ago,)).fetchone()[0] or 0
+            import money_count                                   # Y6-E: free downloads are no buyers; the same week as /money
+            buyers = money_count.sales(*money_count.window(7, now_dt), db_path) or 0
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='aftersale_reviews'").fetchone():
             questions = conn.execute("SELECT COUNT(*) FROM aftersale_reviews WHERE ts>=? AND rating<=3", (week_ago,)).fetchone()[0] or 0
     return f"Buyers: {buyers}, questions: {questions}"
@@ -232,8 +277,8 @@ def weekly_summary(db_path=None, now=None):
 # Support messages: the Gumroad API v2 the robot uses has no endpoint for buyer messages / emails, so the
 # robot cannot read them (BLOCKED, see SUPPORT_BLOCKED). The owner forwards a buyer question with
 # /support N <buyer words> and gets a reply DRAFT. Nothing is ever emailed or sent to a buyer.
-SUPPORT_BLOCKED = ("Gumroad API lo buyer messages read cheyadaniki endpoint ledu (BLOCKED); "
-                   "buyer question ni /support N <words> tho forward cheyandi.")
+SUPPORT_BLOCKED = ("Buyer messages robot chadavaledu (BLOCKED); "
+                   "/support N <words> pampandi.")
 SUPPORT_REPLIES = {
     "printing": "For printing, please choose the A4 or US Letter file that matches your paper and set the scale to "
                 "100% (Actual size) in the print window.",
@@ -257,7 +302,7 @@ def buyer_title(approval_id, db_path=None):
     try:
         import gumroad_autolist as auto
         row = auto.records(db_path).get(int(approval_id)) or {}
-        if row.get("state") == "listed" and str(row.get("title") or "").strip():
+        if str(row.get("title") or "").strip():
             return " ".join(str(row["title"]).split())[:120]
     except Exception:
         pass

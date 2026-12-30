@@ -24,6 +24,7 @@ from pathlib import Path
 
 import guardrails
 from gumroad_api import APIError
+import shop_plug
 
 COVER = (1280, 720)
 SQUARE = 1200
@@ -201,11 +202,36 @@ def save(image, target):
     return small
 
 
+def fitted(folder, out):
+    """Y6-C-1: some packs draw their own finished pictures in another size (1600x1200, preview_1.png). Such a pack lost a listing day with
+    'only 0 own pictures'. The whole picture is set into the shop's size on its own paper colour: nothing is cut, nothing is invented."""
+    from PIL import Image
+    folder, made = Path(folder), []
+    for path in [folder / "cover.png"] + sorted(folder.glob("preview[-_]*.png")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        try:
+            with Image.open(path) as image:
+                image = image.convert("RGB")
+        except (OSError, ValueError, SyntaxError):
+            continue
+        if min(image.size) < 600:                      # too small to be a finished shop picture
+            continue
+        canvas = Image.new("RGB", COVER, image.getpixel((6, 6)))
+        image.thumbnail(COVER, Image.LANCZOS)
+        canvas.paste(image, ((COVER[0] - image.width) // 2, (COVER[1] - image.height) // 2))
+        made.append(save(canvas, Path(out) / f"own-{len(made)}.png"))
+    return _unique(made)
+
+
 def own_set(folder, name, out, members=()):
     """{'style': 'own', 'covers': [paths], 'thumb': path} from the pack's own approved pictures."""
     covers = own_covers(folder, members)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    if len(covers) < MIN_COVERS:
+        other = fitted(folder, out)
+        covers = other[:MAX_COVERS] if len(other) >= MIN_COVERS else covers
     if covers and len(covers) < MIN_COVERS:
         covers = _unique(covers + more_real_pages(folder, out, MIN_COVERS - len(covers), out))
     if len(covers) < MIN_COVERS:
@@ -343,7 +369,7 @@ def _all_ids(client, product_id):
 
 
 def _take_away(client, product_id, cover_id):
-    client._request("DELETE", f"/products/{product_id}/covers/{cover_id}")
+    shop_plug.do(client, "remove_picture", product_id, cover_id)
 
 
 def make_room(client, product_id, old):
@@ -365,7 +391,7 @@ def new_first(client, product_id, old, check=lambda: None):
     order = new + [k for k in ids if k not in new]
     if ids[:len(new)] != new:
         check()
-        client._request("PUT", f"/products/{product_id}", {"cover_ids": order})
+        shop_plug.do(client, "order_pictures", product_id, order)
         if _all_ids(client, product_id)[:len(new)] != new:
             raise APIError("Kotha cover mundu raaledu; paata photos alage unchanu")
     for cover_id in [k for k in ids if k in old]:
@@ -402,7 +428,7 @@ def replace(client, product_id, files, db_path=None, now=None, check=lambda: Non
 def _in_order(client, product_id, ids):
     now = _all_ids(client, product_id)
     if now[:len(ids)] != ids:
-        client._request("PUT", f"/products/{product_id}", {"cover_ids": ids + [k for k in now if k not in ids]})
+        shop_plug.do(client, "order_pictures", product_id, ids + [k for k in now if k not in ids])
         if _all_ids(client, product_id)[:len(ids)] != ids:
             raise APIError("Kotha cover mundu raaledu; paata photos alage unchanu")
 
@@ -424,14 +450,22 @@ def upload(client, product_id, files, db_path=None, now=None, check=lambda: None
     return ids, _put_square(client, product_id, files["thumb"], db_path, day)
 
 
-def square_is_ours(product, db_path=None):
+def our_squares(db_path=None):
+    """{(product id, link)} of every square this module made: asked once for a whole look at the shop (Y6-H-1)."""
+    with connect(db_path) as conn:
+        return set(conn.execute("SELECT product_id,cover_id FROM shop_picture_files WHERE slot='square' AND state='done'"))
+
+
+def square_is_ours(product, db_path=None, squares=None):
     """True when the square picture on the store is one this module made (whole name, nothing cut)."""
     link = str((product or {}).get("thumbnail_url") or "")
     if not link:
         return False
-    with connect(db_path) as conn:
-        return bool(conn.execute("SELECT 1 FROM shop_picture_files WHERE product_id=? AND slot='square' AND state='done' "
-                                 "AND cover_id=?", (str(product.get("id")), link)).fetchone())
+    if squares is not None:
+        return (str(product.get("id")), link) in squares
+    import gumroad_autolist as auto
+    return bool(auto.one("SELECT 1 FROM shop_picture_files WHERE product_id=? AND slot='square' AND state='done' "
+                         "AND cover_id=?", (str(product.get("id")), link), db_path))
 
 
 # ------------------------------------------------------------------ path A: before a Draft goes live
@@ -505,7 +539,7 @@ def home(aid, db_path=None, products_dir=None):
     return one(root / "upload", aid), ()
 
 
-def gap(product, db_path=None):
+def gap(product, db_path=None, squares=None):
     """0 no picture at all, 1 no square one, 2 too few pictures, 3 the square was cut from the wide cover, 4 the look
     the owner approved is not on it yet, 9 fine."""
     count = len(covers_of(product))
@@ -515,7 +549,7 @@ def gap(product, db_path=None):
         return 1
     if count < MIN_COVERS:
         return 2
-    if not square_is_ours(product, db_path):
+    if not square_is_ours(product, db_path, squares):
         return 3
     import design_review
     return 4 if design_review.style_state(db_path) == "approved" and not _wearing(product.get("id"), db_path) else 9
@@ -638,9 +672,9 @@ def undo(client, product_id, db_path=None, now=None, products_dir=None):
         left = {k for k, _ in covers_of(client.get_product(str(product_id)))}
         return set(ids) <= left and not left & set(new.get("covers", []))
     for cover_id in new.get("covers", []):
-        client._request("DELETE", f"/products/{product_id}/covers/{cover_id}")
+        shop_plug.do(client, "remove_picture", product_id, cover_id)
     if new.get("square") and not old.get("square"):
-        client._request("DELETE", f"/products/{product_id}/thumbnail")
+        shop_plug.do(client, "remove_square", product_id)
     with connect(db_path) as conn:
         conn.execute("DELETE FROM shop_picture_files WHERE product_id=?", (str(product_id),))
         conn.execute("UPDATE shop_picture_sets SET state='undone', reported=0 WHERE product_id=?", (str(product_id),))
@@ -659,11 +693,11 @@ def todo(details, db_path=None, now=None, products_dir=None):
         undone = {r[0] for r in conn.execute("SELECT product_id FROM shop_picture_sets WHERE state='undone'")}
         marks = {r[0]: json.loads(r[1] or "{}").get("files") for r in conn.execute(
             "SELECT product_id,old FROM shop_picture_sets WHERE state='done' AND style!='own'")}
-    rows = []
+    rows, squares = [], our_squares(db_path)
     for product in details:
         if product.get("published") not in (True, "true") or product.get("deleted") or _is_owner_product(product):
             continue
-        why = gap(product, db_path)
+        why = gap(product, db_path, squares)
         mark = marks.get(str(product["id"]))
         if (why == 9 and not mark) or str(product["id"]) in undone:
             continue
@@ -673,7 +707,9 @@ def todo(details, db_path=None, now=None, products_dir=None):
             why = 5 if folder and source_mark(folder) not in ("", mark) else 9
         if aid is not None and why != 9:
             rows.append((why, product, aid))
-    return sorted(rows, key=lambda r: (str(r[1]["id"]) not in used, r[0], r[2]))
+    import money_count
+    busy = money_count.busiest(db_path, now)                # Y6-G-1: a page without a picture first, then the pages people open most
+    return sorted(rows, key=lambda r: (str(r[1]["id"]) not in used, r[0], money_count.turn(r[2], busy), r[2]))
 
 
 def run(db_path=None, products_dir=None, now=None, client=None, fetch=None):
@@ -685,7 +721,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, fetch=None):
     if not mockups.available() or not listing_repairs.allowed(db_path):
         return []
     client = client or auto.Client(auto.configured_token())
-    details = [client.get_product(str(p["id"])) for p in gumroad_retitle.live_products(client)]
+    details = [auto.read_page(client, str(p["id"])) for p in gumroad_retitle.live_products(client)]
     done, missing, waiting = [], [], []
     _remember(details, db_path, now)
     for why, product, aid in todo(details, db_path, now, products_dir):
@@ -714,7 +750,7 @@ def run(db_path=None, products_dir=None, now=None, client=None, fetch=None):
             done.append(aid)
         elif not listing_repairs.allowed(db_path):
             break
-    after = [client.get_product(str(p["id"])) if done else p for p in details]
+    after = [auto.read_page(client, str(p["id"])) if done else p for p in details]
     _remember(after, db_path, now, missing, waiting)
     import llm_provider_state
     if fetch or not llm_provider_state.running_tests():      # tests never reach the real shop
@@ -727,15 +763,15 @@ def _remember(details, db_path, now, missing=(), waiting=()):
     import gumroad_autolist as auto
     import gumroad_retitle
     live = [p for p in details if p.get("published") in (True, "true") and not p.get("deleted")]
-    rows = []
+    rows, squares = [], our_squares(db_path)
     for p in live:
         aid = None if _is_owner_product(p) else gumroad_retitle.matching_aid(p, db_path)
         if aid is not None:
             rows.append({"aid": aid, "name": str(p.get("name") or ""), "covers": len(covers_of(p)),
-                         "square": bool(p.get("thumbnail_url")), "ours": square_is_ours(p, db_path)})
+                         "square": bool(p.get("thumbnail_url")), "ours": square_is_ours(p, db_path, squares)})
     told = (auto.get("shop_pictures", {}, db_path) or {}).get("older_told")
-    auto.put("shop_pictures", {"day": _day(now), "older_told": told, "total": len(live), "none": sum(gap(p, db_path) == 0 for p in live),
-                               "square": sum(square_is_ours(p, db_path) for p in live), "missing": list(missing), "older_file": list(waiting),
+    auto.put("shop_pictures", {"day": _day(now), "older_told": told, "total": len(live), "none": sum(gap(p, db_path, squares) == 0 for p in live),
+                               "square": sum(square_is_ours(p, db_path, squares) for p in live), "missing": list(missing), "older_file": list(waiting),
                                "live": sorted(rows, key=lambda r: r["aid"])}, db_path)
 
 

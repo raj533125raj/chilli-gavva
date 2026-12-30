@@ -265,7 +265,7 @@ def compare_packs(
     tenglish_suggestions: List[str] = []
     if max_sim >= 0.8:
         tenglish_suggestions.append(
-            f"Ee packs {pack1['pack_name']} mariyu {pack2['pack_name']} madhya content chaala ekkuva duplicate undi ({round(max_sim*100)}%). Description leda copy rewrite cheyandi."
+            f"Ee packs {pack1['pack_name']} mariyu {pack2['pack_name']} chaala ekkuva duplicate ({round(max_sim*100)}%). Description rewrite cheyandi."
         )
     elif max_sim >= 0.5:
         tenglish_suggestions.append(
@@ -279,7 +279,7 @@ def compare_packs(
 
     if identical_tags:
         tenglish_suggestions.append(
-            "Rendu packs lo identical tags unnayi. Audience search kosam niche tags differentiate cheyandi."
+            "Rendu packs lo identical tags unnayi. Tags marchandi."
         )
     elif tag_sim >= 0.8:
         tenglish_suggestions.append(
@@ -336,16 +336,16 @@ def analyze_packs(
     if severe_pairs:
         summary_tenglish = (
             f"Mee packs lo severe duplicate content undi: {len(severe_pairs)} pair(s) similarity > 80%. "
-            f"Listing text rewrite chesi differentiate cheyandi."
+            f"Listing text rewrite cheyandi."
         )
     elif high_sim_pairs:
         summary_tenglish = (
             f"Mee packs lo konchem duplicate content undi: {len(high_sim_pairs)} pair(s) similarity > 50%. "
-            f"Variations add chesthe search lo manchidi."
+            f"Konchem marchandi."
         )
     elif repeated_openings or identical_tag_pairs:
         summary_tenglish = (
-            "Content similarity safe ga undi, kani repeated title openings leda identical tags unnayi. Review cheyandi."
+            "Content sari; title openings leda tags same unnayi. Review cheyandi."
         )
     else:
         summary_tenglish = "Duplicate content ledu, ready packs antha clean ga distinct ga unnayi ✓."

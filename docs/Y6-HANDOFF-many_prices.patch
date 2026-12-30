@@ -1,0 +1,30 @@
+diff --git a/tg_prices.py b/tg_prices.py
+index a019ee04..5cd8f906 100644
+--- a/tg_prices.py
++++ b/tg_prices.py
+@@ -9,6 +9,7 @@ from owner_private import OwnerPrivateText
+ YES, KEEP = '✅ Ee prices pettu', '✋ Prices ilage unchu'
+ KEYBOARD = [[YES], [KEEP]]
+ SHOWN = 'prices_shown'
++MOST = 60              # rows in one picture: Telegram takes at most 10,000 points wide plus high
+ COMMANDS = [{'cmd': '/prices', 'category': 'Sell', 'words': ['prices', 'dharalu'],
+              'help_en': '/prices - today and suggested price of every product; /prices undo; /prices min 5',
+              'help_te': 'price table'}]
+@@ -104,12 +105,13 @@ def handle(text, ctx):
+         return {'text': f'{count} products ki yes ✅ Rojuki max 3 marustanu; kotha file live leni vatiki adi vachaka.\nNext: /prices status'}
+     rows = price_advice.table(db, ctx.get('products_dir'))
+     floor = price_advice.floor_cents(db)
+-    change = {str(r['aid']): [r['today'], r['want']] for r in rows if r['state'] in ('go', 'wait')}
+-    message = card(rows, floor)
++    # Only the rows that are really in the picture can get his yes; the next ones come with the next /prices.
++    seen = ([r for r in rows if r['state'] in ('go', 'wait')] + [r for r in rows if r['state'] not in ('go', 'wait')])[:MOST]
++    change = {str(r['aid']): [r['today'], r['want']] for r in seen if r['state'] in ('go', 'wait')}
++    message = card(seen, floor)
+     if change and callable(ctx.get('send_photo')):
+         with tempfile.TemporaryDirectory() as folder:
+-            shown = [r for r in rows if r['state'] in ('go', 'wait')] + [r for r in rows if r['state'] not in ('go', 'wait')]
+-            if ctx['send_photo'](str(picture(shown, Path(folder) / 'prices.png')), caption='Prices: mee private table') is False:
++            if ctx['send_photo'](str(picture(seen, Path(folder) / 'prices.png')), caption='Prices: mee private table') is False:
+                 return {'text': 'Table picture vellaledu; emi marchaledu.\nNext: /prices'}
+         auto.put(SHOWN, change, db)
+         ctx['send_text'](message, keyboard=KEYBOARD)

@@ -103,7 +103,7 @@ def weekly_check(db_path=None, now=None, client=None):
         catalog = categories(client)
         valid = {str(r['id']):r['path'] for r in catalog}
         from gumroad_retitle import live_products
-        live = [client.get_product(str(p['id'])) for p in live_products(client)]
+        live = [auto.read_page(client, str(p['id'])) for p in live_products(client)]
         live = [p for p in live if p.get('published') in (True,'true') and not p.get('deleted')]
         missing = [str(p['id']) for p in live if valid.get(str(p.get('taxonomy_id'))) != p.get('category')
                    or not audit.audit_product(p)['checks']['tags']]

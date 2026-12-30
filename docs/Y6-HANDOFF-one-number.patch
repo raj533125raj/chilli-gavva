@@ -1,0 +1,79 @@
+diff --git a/marketing/analytics.py b/marketing/analytics.py
+index 6e3623d1..1d80118a 100644
+--- a/marketing/analytics.py
++++ b/marketing/analytics.py
+@@ -111,8 +111,13 @@ def table(db_path=None, since=None, until=None):
+                                             'GROUP BY channel', args):
+             result.setdefault(channel, {'visits': None, 'sales': 0})['visits'] = int(visits or 0)
+         has_sales = conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone()
++        have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
++        # Y6-E: free samples, free downloads, tests and gifts are no sales; the same sales as gumroad_sales.counts and /money
+         query = ('SELECT c.channel,COUNT(*) FROM sale_channels c JOIN gumroad_sales s ON s.sale_id=c.sale_id '
+-                 'WHERE s.active=1 AND c.day>=? AND c.day<=? GROUP BY c.channel') if has_sales else None
++                 + ('JOIN sale_sources a ON a.sale_id=c.sale_id AND a.real=1 ' if 'sale_sources' in have else '')
++                 + 'WHERE s.active=1 AND c.day>=? AND c.day<=? '
++                 + ('AND s.aid NOT IN (SELECT aid FROM gumroad_samples) ' if 'gumroad_samples' in have else '')
++                 + 'GROUP BY c.channel') if has_sales else None
+         for channel, sales in (conn.execute(query, args) if query else []):
+             result.setdefault(channel, {'visits': None, 'sales': 0})['sales'] = int(sales)
+     return result
+diff --git a/marketing/pack_numbers.py b/marketing/pack_numbers.py
+index d7a7b574..eb68eb52 100644
+--- a/marketing/pack_numbers.py
++++ b/marketing/pack_numbers.py
+@@ -79,12 +79,16 @@ def totals(aid, db_path=None, now=None, days=14):
+         channels = dict(conn.execute('SELECT channel, COUNT(*) FROM sale_channels WHERE aid=? AND day>=? AND day<=? '
+                                      'GROUP BY channel', (aid, since, day.isoformat())).fetchall())
+     import gumroad_sales
+-    per_day = {d: int(s or 0) for d, _, s in rows}
++    per_day = {}
+     for row in gumroad_sales.counts(db_path):     # the sales ledger is the truth; a missed refresh day loses nothing
+         if row['id'] == aid and since <= row['day'] <= day.isoformat():
+-            per_day[row['day']] = max(per_day.get(row['day'], 0), int(row['sales'] or 0))
++            per_day[row['day']] = int(row['sales'] or 0)      # Y6-E: money that went back later is no sale any more
++    if not gumroad_sales.counts(db_path):                     # the shop's list was never read: the saved days are all we have
++        per_day = {d: int(s or 0) for d, _, s in rows}
+     known = [v for _, v, _ in rows if v is not None]
+-    return {'views': known[-1] if known else None, 'sales': sum(per_day.values()), 'channels': channels}
++    import money_count                                        # the visits of these days, not of the product's whole life
++    grown = money_count.views(since, day.isoformat(), db_path, aid)
++    return {'views': grown if grown is not None else known[-1] if known else None, 'sales': sum(per_day.values()), 'channels': channels}
+ 
+ 
+ def advice(aid, listed_ts, db_path=None, now=None):
+diff --git a/marketing/traffic_report.py b/marketing/traffic_report.py
+index a1ed7dbb..68b9db34 100644
+--- a/marketing/traffic_report.py
++++ b/marketing/traffic_report.py
+@@ -31,19 +31,8 @@ def _window(now=None):
+ 
+ def store_views(db_path=None, now=None):
+     """Views of all listed packs this week (int), or None when fewer than two readings exist for every pack."""
+-    from marketing import pack_numbers
+-    since, until = _window(now)
+-    total, known = 0, False
+-    with auto.connect(db_path) as conn:
+-        pack_numbers.schema(conn)
+-        aids = [a for (a,) in conn.execute('SELECT DISTINCT aid FROM pack_numbers WHERE day>=? AND day<=?', (since, until))]
+-        for aid in aids:
+-            values = [v for (v,) in conn.execute('SELECT views FROM pack_numbers WHERE aid=? AND day>=? AND day<=? '
+-                                                 'AND views IS NOT NULL ORDER BY day', (aid, since, until))]
+-            if len(values) >= 2:
+-                total += max(0, int(values[-1]) - int(values[0]))
+-                known = True
+-    return total if known else None
++    import money_count                                        # Y6-E: one place counts; sunday_line shows our own reads next to it
++    return money_count.views(*_window(now), db_path, own=False)
+ 
+ 
+ def weekly(db_path=None, now=None):
+@@ -63,7 +52,8 @@ def visitors(db_path=None, now=None):
+     since, until = _window(now)
+     data = weekly(db_path, now)
+     missing = {}
+-    views = data['store_views']
++    import money_count
++    views = money_count.views(data['since'], data['until'], db_path)      # Y6-E: without our own reads, as in /money
+     if views is None:
+         from marketing import pack_numbers
+         with auto.connect(db_path) as conn:

@@ -257,12 +257,17 @@ def metrics(db_path, since=None):
             totals.setdefault(row['kind'],{'free_downloads':0,'paid_sales':0})
     with sqlite3.connect(db_path or guardrails.DB_PATH) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone():return totals
-        sql='SELECT aid,SUM(active) FROM gumroad_sales'+(' WHERE julianday(ts)>=julianday(?)' if since else '')+' GROUP BY aid'
-        for aid,count in conn.execute(sql,(since,) if since else ()):
+        has=conn.execute("SELECT 1 FROM sqlite_master WHERE name='sale_sources'").fetchone()
+        sql=('SELECT g.aid,SUM(g.active)'+(',SUM(g.active*COALESCE(a.real,1))' if has else ',SUM(g.active)')+' FROM gumroad_sales g'
+             +(' LEFT JOIN sale_sources a ON a.sale_id=g.sale_id' if has else '')+(' WHERE g.day>?' if since else '')+' GROUP BY g.aid')
+        # Y6-E: 'since' is a moment seven days ago; the week is the owner's seven days, today included, as on every other page
+        first=auto.local_day(dt.datetime.fromisoformat(str(since).replace('Z','+00:00'))) if since else ''
+        for aid,count,paid in conn.execute(sql,(first,) if since else ()):
             row=attempts.get(aid)
             if not row:continue
             niche=row['kind'];totals.setdefault(niche,{'free_downloads':0,'paid_sales':0})
-            totals[niche]['free_downloads' if aid in samples else 'paid_sales']+=int(count or 0)
+            totals[niche]['free_downloads']+=int(count or 0)-(0 if aid in samples else int(paid or 0))
+            totals[niche]['paid_sales']+=0 if aid in samples else int(paid or 0)
     return totals
 
 

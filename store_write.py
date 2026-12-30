@@ -6,12 +6,12 @@ a day, a product already changed today first), reserve before sending, never rep
 import hashlib
 import json
 import sqlite3
-from urllib.parse import quote
 
 import gumroad_autolist as auto
 import listing_repairs as repairs
 from gumroad_api import APIError
 from listing_audit import image_urls
+import shop_plug
 
 DAILY = 3
 
@@ -31,7 +31,9 @@ def targets(db_path=None, now=None):
         used = repairs.used_products(conn, auto.local_day(now))
     rows = [(aid, str(r['product_id']), str(r.get('title') or '')) for aid, r in sorted(auto.records(db_path).items())
             if r.get('state') == 'listed' and r.get('product_id') and aid not in samples]
-    return sorted(rows, key=lambda r: r[1] not in used)
+    import money_count
+    busy = money_count.busiest(db_path, now)                 # Y6-G-1: then the pages people open most
+    return sorted(rows, key=lambda r: (r[1] not in used, money_count.turn(r[0], busy)))
 
 
 def waiting(db_path=None):
@@ -62,7 +64,7 @@ def change(client, product, send, same, seen=None, db_path=None, now=None):
         conn.execute('INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
                      (key, pid, day, 'reserved', json.dumps(expected)))
     try:
-        client._request('PUT', '/products/' + quote(pid, safe=''), dict(send))
+        shop_plug.do(client, 'set_fields', pid, dict(send))
         actual = client.get_product(pid)
     except APIError:
         return 'unclear'

@@ -15,8 +15,8 @@ import gumroad_autolist as auto
 
 NEED, CHECKOUTS, DAYS = 100, 5, 90
 LADDER = ('picture', 'line', 'price', 'bundle', 'off')
-PARTS = (('price_writer', 'run'), ('second_pack', 'run'), ('shelf', 'run'), ('shop_extras', 'run'))
-NEWS = ('price_writer', 'shelf', 'second_pack', 'shop_extras')
+PARTS = (('price_writer', 'run'), ('second_pack', 'run'), ('shelf', 'run'), ('shop_extras', 'run'), ('shelf_rest', 'run'))
+NEWS = ('price_writer', 'shelf', 'second_pack', 'shop_extras', 'shelf_rest')
 BUNDLE_FIRST = 'keep_bundle_first'
 
 
@@ -57,7 +57,11 @@ def opened(aid, since, until, products, db_path=None):
                               (aid, since, until)).fetchone()
     views = max(0, known[-1] - known[0]) if len(known) > 1 else pasted[0] if pasted else None
     if views is not None:
-        own = robot_visits.counts(since, until, db_path) or {'page': 0}
+        first, last = since, until
+        if len(known) < 2:                                    # Y6-E: the pasted number is the shop's own 30 days up to that day
+            import datetime as dt
+            first, last = (dt.date.fromisoformat(pasted[2]) - dt.timedelta(days=29)).isoformat(), pasted[2]
+        own = robot_visits.counts(first, last, db_path) or {'page': 0}
         views = max(0, views - math.ceil(own['page'] / max(1, products)))
     return views, pasted[1] if pasted else None
 
@@ -258,7 +262,7 @@ def _week_line(db_path=None):
     if act:
         return f"Vaaram decision: #{act[0]['aid']} {step(act[0])[0]} (/keep)"
     known = [r['opened'] for r in found if r['opened'] is not None]
-    return (f"Vaaram decision: inka too early; product ki {NEED} visits kavali, ippudu max {max(known)}" if known
+    return (f"Vaaram decision: too early; {NEED} visits kavali, max {max(known)}" if known
             else 'Vaaram decision: inka too early; visitor numbers levu') + ' (/keep)'
 
 

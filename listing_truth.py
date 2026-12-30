@@ -73,7 +73,11 @@ def _plain_text(value):
 
 
 def first_sentence(description):
-    text = _plain(description)
+    return _first_of(_plain(description))
+
+
+@functools.lru_cache(maxsize=4096)      # Y6-H-1: every page is compared with every other one: 150 pages asked for the same sentence 22,000 times
+def _first_of(text):
     match = re.match(r"(.+?[.!?])(?:\s|$)", text)
     return (match.group(1) if match else text[:160]).strip().casefold()
 
@@ -200,12 +204,14 @@ def fix_acronyms(title):
     return re.sub(r"[A-Za-z]+", lambda m: ACRONYMS.get(m.group(0).lower(), m.group(0)), str(title))
 
 
+@functools.lru_cache(maxsize=4096)
+def _strict_words(title):
+    return frozenset(re.findall(r"[a-z0-9]+", re.sub(r"(?i)organizing daily records|organizing job applications", "", title).casefold()))
+
+
 def strict_overlap(left, right):
     """The store-write uniqueness test (gumroad_retitle.require_unique): small words count too."""
-    a = set(re.findall(r"[a-z0-9]+", re.sub(r"(?i)organizing daily records|organizing job applications", "",
-                                             str(left)).casefold()))
-    b = set(re.findall(r"[a-z0-9]+", re.sub(r"(?i)organizing daily records|organizing job applications", "",
-                                             str(right)).casefold()))
+    a, b = _strict_words(str(left)), _strict_words(str(right))
     return len(a & b) / max(len(a), len(b)) if a and b else 0
 
 
@@ -317,7 +323,11 @@ def _recipe_groups():
 
 def front_group(name):
     """("Used Car Buyers", "Vehicle Binder Planner") when a name starts with who it is for, else ("", name)."""
-    name = " ".join(str(name or "").split())
+    return _front_group(" ".join(str(name or "").split()))
+
+
+@functools.lru_cache(maxsize=4096)
+def _front_group(name):
     for group in _recipe_groups():
         if name.lower().startswith(group.lower() + " "):
             return name[:len(group)], name[len(group):].strip()
@@ -372,6 +382,8 @@ def title_shape(title):
             reasons.append(f"title says the buyer twice: {front.group(1)}")
         elif front.group(2).lower() in FRONT_ADJECTIVES:
             reasons.append(f"title starts with the buyer word: {front.group(1)} {front.group(2)}")
+    if re.match(r"(?i)(?:and|or|of|with|by|to(?![\s-]*do\b)|the and)\b", title):      # live on 30 Dec: "and Small Online Shop Owners Pack ..."
+        reasons.append("title starts in the middle of a sentence")
     if title and not PRODUCT_NOUNS.search(title) and not SHEET_THINGS.search(title):
         reasons.append("title does not say what the product is (tracker, planner, budget ...)")
     return list(dict.fromkeys(reasons + _human_shape(title)))
@@ -550,12 +562,22 @@ def check(title, description, facts, others=(), delivery=None, title_facts=None)
 def near_copy(left, right, common=frozenset(), limit=0.93):
     """Near-copy products: their DISTINCTIVE words (template words shared by most listings removed) overlap
     >= 93% (four different resume kits of one shape reach 0.89), at least 8 distinctive words each."""
-    a, b = _tokens(left) - common, _tokens(right) - common
+    a, b = _own_words(str(left), common), _own_words(str(right), common)
     return min(len(a), len(b)) >= 8 and len(a & b) / max(len(a), len(b)) >= limit
+
+
+@functools.lru_cache(maxsize=2048)
+def _own_words(text, common):
+    return _tokens(text) - common
 
 
 def template_words(texts):
     """Words found in at least half of the shop's listings (shared section headings, FAQ, license lines)."""
+    return _template_words(tuple(sorted(str(t) for t in texts if t)))      # the same shop gives the same words, whoever asks
+
+
+@functools.lru_cache(maxsize=16)
+def _template_words(texts):
     sets = [_tokens(t) for t in texts if t]
     if len(sets) < 3:
         return frozenset()

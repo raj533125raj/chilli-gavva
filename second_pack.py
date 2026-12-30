@@ -5,10 +5,10 @@ yes (/second yes 15). The code has random letters, so nobody can guess it. /seco
 """
 import datetime as dt
 import secrets
-from urllib.parse import quote
 
 import gumroad_autolist as auto
 import store_write
+import shop_plug
 
 KEY, PERCENTS, USES, DAYS = 'second_pack', (10, 15, 20), 30, 60
 LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -90,9 +90,9 @@ def run(db_path=None, now=None, client=None):
             return _put(row, db_path, state='unclear')['state']      # sent once, never seen: no second try
         if code is None:
             _put(row, db_path, state='sending', product_id=pid)
-            client._request('POST', '/products/' + quote(pid, safe='') + '/offer_codes', {
+            shop_plug.do(client, 'make_code', pid, {
                 'name': row['name'], 'offer_type': 'percent', 'amount_off': row['percent'], 'universal': 'true',
-                'max_purchase_count': USES, 'valid_at': row['start'], 'expires_at': row['end']}, retry=False)
+                'max_purchase_count': USES, 'valid_at': row['start'], 'expires_at': row['end']})
             code = find()
         if _good(code, row):
             return _put(row, db_path, state='ready', product_id=pid, offer_id=code['id'])['state']

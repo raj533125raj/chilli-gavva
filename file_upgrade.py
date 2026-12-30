@@ -282,7 +282,9 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         used = listing_repairs.used_products(conn, day)
     packs = [p for p in waiting(db_path, products_dir)
              if states.get((p[0], p[4]), {}).get('state') in (None, 'retry')]
-    for pack in sorted(packs, key=lambda p: (p[1] not in used, live_rebuild.turn(p[0]), p[0])):
+    import money_count
+    busy = money_count.busiest(db_path, now)          # Y6-G-1: the pages people open most come first
+    for pack in sorted(packs, key=lambda p: (p[1] not in used, money_count.turn(p[0], busy), live_rebuild.turn(p[0]), p[0])):
         aid, product_id, url, folder, new_hash = pack
         if not enabled(db_path) or not listing_repairs.allowed(db_path):
             break

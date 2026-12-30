@@ -24,6 +24,10 @@ def plan(product, folder, live=()):
         return {}
     facts['delivered'] = file_facts.delivered(product)
     text = file_facts.description(facts)
+    # Y6: every line of our text stands on the page already (a short text has fewer than three questions): nothing is missing. Without this a true
+    # sentence the owner had added by hand was taken away again.
+    if all(listing_truth._plain(line) in plain for line in text.splitlines() if line.strip()):
+        return {}
     import listing_description
     _, dropped = claim_check.check(text, facts)
     peers = [p for p in live if str(p.get('id')) != str(product.get('id'))]

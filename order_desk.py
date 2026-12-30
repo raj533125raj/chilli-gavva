@@ -175,6 +175,15 @@ def forget(number, db_path=None):
     return True
 
 
+def money_counts(db_path=None, since='', until='9999'):
+    """Orders that were paid on these days, for /money (it always asked for this, but nobody answered)."""
+    import gumroad_autolist as auto
+    if not _exists(db_path):
+        return None
+    days = [auto.local_day(dt.datetime.fromisoformat(r['paid'])) for r in every(db_path) if r['state'] == 'paid' and r['paid']]
+    return sum(since <= day <= until for day in days)
+
+
 def clean(db_path=None, now=None):
     """60 days after 'paid' (or after the last word of a stopped or refused order) the client's data goes. Returns the numbers."""
     now, gone = moment(now), []

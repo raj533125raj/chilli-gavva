@@ -89,13 +89,9 @@ def title_mismatch(product, pack):
 
 
 def matching_aid(product, db_path):
-    import tg_listed
-    url=product.get('short_url') or product.get('url')
-    for aid,row in auto.records(db_path).items():
-        if row['state']=='listed' and str(row['product_id'])==str(product.get('id')):
-            return aid
-    with tg_listed._connect(db_path) as conn:
-        row=conn.execute('SELECT approval_id FROM listed_packs WHERE store_url=?',(url,)).fetchone()
+    row=auto.one("SELECT aid FROM gumroad_attempts WHERE state='listed' AND product_id=? ORDER BY aid LIMIT 1",(str(product.get('id')),),db_path)
+    if row is None:
+        row=auto.one('SELECT approval_id FROM listed_packs WHERE store_url=?',(product.get('short_url') or product.get('url'),),db_path)
     return row[0] if row else None
 
 
@@ -124,7 +120,11 @@ def run(db_path=None, products_dir=None, now=None, client=None):
             else:
                 # A previous write may have succeeded. Do not spend another slot or issue it twice.
                 return changed
-    for product in live:
+    import money_count
+    busy=money_count.busiest(db_path,now)   # Y6-G-1: the pages people open most come first
+    with connect(db_path) as conn:
+        today=__import__('listing_repairs').used_products(conn,day)
+    for product in sorted(live,key=lambda p:(str(p.get('id')) not in today,money_count.turn(matching_aid(p,db_path),busy) if busy else 0)):
         aid=matching_aid(product,db_path)
         if aid is None:
             continue  # No checked local buyer files: changing promises would be unsafe.
@@ -134,6 +134,10 @@ def run(db_path=None, products_dir=None, now=None, client=None):
         # CSB-1: also a live title that does not name the pack's real contents (#57 'Applicants Resume Bundle
         # Pack' for social media templates, #32 'Families Budget Spreadsheet Template' for a subscription tracker).
         if not needs_retitle(product,live) and not title_mismatch(product,paths[0]):
+            continue
+        with connect(db_path) as conn:
+            used=__import__('listing_repairs').used_products(conn,day)
+        if len(used)>=3 and str(product['id']) not in used:   # today's places are taken: no title contest for nothing
             continue
         try:
             pack=auto.listing_builder.build(paths[0],db_path,products)
@@ -148,8 +152,9 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                 continue
             with connect(db_path) as conn:
                 conn.execute('BEGIN IMMEDIATE')
-                if len(__import__('listing_repairs').used_products(conn,day))>=3:
-                    break
+                used=__import__('listing_repairs').used_products(conn,day)
+                if len(used)>=3 and str(product['id']) not in used:   # Y6-G-1: name, file and pictures of one product are ONE of the three places
+                    continue
                 if not may_rename(conn,product,day):
                     continue
                 conn.execute('INSERT INTO listing_retitles(product_id,aid,day,old_title,new_title,description,url,state) VALUES(?,?,?,?,?,?,?,?) '

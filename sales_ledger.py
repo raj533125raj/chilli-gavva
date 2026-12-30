@@ -388,7 +388,9 @@ def undo_last_sale(db_path: Optional[Union[str, sqlite3.Connection]] = None) -> 
     """Delete and return the most recently inserted sale row, or None if empty."""
     conn = get_db_connection(db_path)
     row = conn.execute(
-        "SELECT id, pack_id, store, count, ts, note, amount, currency FROM sales ORDER BY id DESC LIMIT 1"
+        "SELECT id, pack_id, store, count, ts, note, amount, currency FROM sales" + (
+        " WHERE id NOT IN (SELECT ledger_id FROM gumroad_sales)" if conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone() else "")
+        + " ORDER BY id DESC LIMIT 1"      # Y6-E: only what the owner typed; a sale from the shop's own list never comes back when it is deleted
     ).fetchone()
     if not row:
         if not isinstance(db_path, sqlite3.Connection):
@@ -425,6 +427,14 @@ def _parse_iso_ts(ts_str: str) -> datetime.datetime:
         return datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
 
 
+def _day_start(now: datetime.datetime, days: int) -> datetime.datetime:
+    """Y6-E: midnight in India of the first of `days` days, today included: the same days as /money and the evening card."""
+    import notification_hours
+    local = notification_hours.local_now(now)
+    start = local.replace(hour=0, minute=0, second=0, microsecond=0) - datetime.timedelta(days=days - 1)
+    return start.astimezone(datetime.timezone.utc)
+
+
 def get_sales(
     period: str = "all",
     now: Optional[datetime.datetime] = None,
@@ -447,18 +457,24 @@ def get_sales(
     cutoff: Optional[datetime.datetime] = None
     period_lower = (period or "all").lower().strip()
     if period_lower == "today":
-        cutoff = ref_now.replace(hour=0, minute=0, second=0, microsecond=0)
+        cutoff = _day_start(ref_now, 1)
     elif period_lower == "week":
-        cutoff = ref_now - datetime.timedelta(days=7)
+        cutoff = _day_start(ref_now, 7)
     elif period_lower == "month":
-        cutoff = ref_now - datetime.timedelta(days=30)
+        cutoff = _day_start(ref_now, 30)
     elif period_lower == "all":
         cutoff = None
     else:
         cutoff = None
 
+    twice = set()
+    if not isinstance(db_path, sqlite3.Connection):
+        import money_count
+        twice = money_count.notes(db_path)
     results = []
     for r in rows:
+        if r[0] in twice:
+            continue
         ts_dt = _parse_iso_ts(r[4])
         if cutoff is not None and ts_dt < cutoff:
             continue

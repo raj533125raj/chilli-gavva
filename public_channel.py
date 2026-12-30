@@ -58,6 +58,11 @@ def enqueue(pack, url, product_id, db_path=None, products_dir=None):
     return True
 
 
+def _noon(day):
+    import datetime
+    return datetime.datetime.fromisoformat(day+'T06:30:00+00:00')
+
+
 def claim(channel, product, day, db_path=None, env=None, api=None):
     """Independent before-send product/day reservations survive a failed DB save."""
     import datetime
@@ -66,13 +71,14 @@ def claim(channel, product, day, db_path=None, env=None, api=None):
     env=os.environ if env is None else env
     target=hashlib.sha256(channel.lower().encode()).hexdigest()[:20]
     base='tags/robot-channel/'+target+'/'
+    room=__import__('switch_board').room('channel',3,db_path,_noon(day))      # Y6-D: one post on the first day of a new door
     try:
         if api is not None or env.get('GITHUB_ACTIONS')=='true' or env.get('GITHUB_TOKEN'):
             if api is None:api=__import__('autofix').GitHub(env)
             head=api.call('GET','/git/ref/heads/main')['object']['sha']
             rows=api.call('GET','/git/matching-refs/'+base+'day/'+day+'/')
             occupied={row['ref'].rsplit('/',1)[-1] for row in rows}
-            if len(occupied)>=3:return 'cap'
+            if len(occupied)>=room:return 'cap'
             def reserve(key):
                 ref='refs/'+base+key
                 try:return api.call('POST','/git/refs',{'ref':ref,'sha':head}).get('ref')==ref
@@ -84,7 +90,7 @@ def claim(channel, product, day, db_path=None, env=None, api=None):
             import guardrails
             root=Path(str(db_path or guardrails.DB_PATH)+'.channel-receipts')/target
             occupied={p.name for p in (root/'day'/day).glob('*')}
-            if len(occupied)>=3:return 'cap'
+            if len(occupied)>=room:return 'cap'
             def reserve(key):
                 path=root/key;path.parent.mkdir(parents=True,exist_ok=True)
                 try:

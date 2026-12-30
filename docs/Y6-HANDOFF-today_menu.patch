@@ -1,0 +1,47 @@
+diff --git a/tg_shopday.py b/tg_shopday.py
+index 18b59d84..a6bd3814 100644
+--- a/tg_shopday.py
++++ b/tg_shopday.py
+@@ -6,7 +6,11 @@ import re
+ import shop_day
+ from tg_menu import owner_reply
+ 
+-COMMANDS = []      # the menu line waits in docs/Y6-HANDOFF-today_menu.patch (today_menu.py belongs to another chat); the evening line names /shopday
++COMMANDS = [
++    {'cmd': '/shopday', 'words': ['shopday'], 'category': 'Sell',
++     'help_en': 'What changed in the shop by hand, and what the robot still repairs',
++     'help_te': 'Shop lo em marindi, robot emi sari chestundi.'},
++]
+ TEXT = re.compile(r'/?shopday(?:@\w+)?(?:\s+(back|nijam|code)(?:\s+#?(\d+)(\s+end)?)?)?', re.I)
+ 
+ 
+diff --git a/today_menu.py b/today_menu.py
+index 1c241653..691fdf4f 100644
+--- a/today_menu.py
++++ b/today_menu.py
+@@ -48,6 +48,8 @@ SAY = {
+     '/ready': ('packs', 'Edi ammadaniki ready ga undo, edi ledo chepta'), '/preflight': ('packs', 'Store lo pettemundu okka pack ni check chesta'),
+     '/upload': ('packs', 'Mee chetho store lo pettadaniki files pampista'), '/sell': ('packs', 'Okka pack ki kavalsina anni okesari pampista'),
+     '/listnext': ('packs', 'Tarvata pack maatalu okkokkati copy cheyochu'), '/files': ('packs', 'Okka pack files ee chat ki pampista'),
++    '/shopday': ('packs', 'Shop lo em marindi, robot emi sari chestundo chepta'),
++    '/salesfile': ('ammakam', 'Accountant kosam sales files rendu pampista'),
+     '/autofiles': ('packs', 'Manchi files ni store lo robot marchadam ON / OFF'), '/covers': ('packs', 'Okka pack cover photos anni pampista'),
+     '/pictures': ('packs', 'Okka pack photos ee chat ki pampista'), '/pics': ('packs', 'Kotha photo, paatha photo chusi avunu cheppochu'),
+     '/kit': ('packs', 'Store lo pettalsina maatalu okka file lo ista'), '/storekit': ('packs', 'Store page maatalu, photos tayaru chesi ista'),
+diff --git a/tg_salesfile.py b/tg_salesfile.py
+index 0a24d36d..db6cf2aa 100644
+--- a/tg_salesfile.py
++++ b/tg_salesfile.py
+@@ -3,7 +3,11 @@ import os
+ import re
+ import tempfile
+ 
+-COMMANDS = []      # the menu line waits in docs/Y6-HANDOFF-today_menu.patch (today_menu.py belongs to another chat)
++COMMANDS = [
++    {'cmd': '/salesfile', 'words': ['salesfile'], 'category': 'Sell',
++     'help_en': 'Two private table files of the sales for your accountant',
++     'help_te': 'Accountant kosam sales files rendu istundi.'},
++]
+ TEXT = re.compile(r'/salesfile(?:@\w+)?', re.I)
+ 
+ 

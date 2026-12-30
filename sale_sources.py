@@ -62,6 +62,12 @@ def record(conn, sale_id, ledger_id, sale, site_base=''):
     params = sale.get('url_params')
     if isinstance(params, dict):
         fields['url_params'] = {k: params[k][:256] for k in UTM_FIELDS if isinstance(params.get(k), str)}
+    if type(sale.get('quantity')) is int and sale['quantity'] > 1:
+        fields['quantity'] = sale['quantity']
+    code = sale.get('offer_code')                                # Y6-A: which code brought this sale (counted, never public)
+    code = (code.get('code') or code.get('name')) if isinstance(code, dict) else code
+    if isinstance(code, str) and code.strip():
+        fields['offer_code'] = code.strip()[:60]
     price = sale.get('price')
     # Lead fix (push132): a sale with NO price field still counts (amount unknown); only an explicit $0 price or a
     # test/unpaid/gift flag makes it not a real sale. Otherwise a missing field would silently hide real sales.
@@ -84,6 +90,24 @@ def record(conn, sale_id, ledger_id, sale, site_base=''):
                  (sale_id, ledger_id, source, json.dumps(fields), real))
     _mark_buyer(conn, sale_id, sale)
     return source, real
+
+
+def copies(evidence):
+    try:
+        return max(1, int(json.loads(evidence).get('quantity') or 1))
+    except (ValueError, TypeError, AttributeError):
+        return 1
+
+
+def code_uses(name, db_path=None):
+    """How many kept sales used this code."""
+    import guardrails
+    try:
+        with guardrails.connect(db_path) as conn:
+            rows = conn.execute('SELECT a.evidence FROM sale_sources a JOIN gumroad_sales g ON g.sale_id=a.sale_id WHERE g.active=1 AND a.real=1').fetchall()
+        return sum(str(json.loads(e).get('offer_code') or '').upper() == str(name).upper() for (e,) in rows)
+    except (sqlite3.Error, ValueError):
+        return 0
 
 
 def counts(db_path=None, now=None, days=7):

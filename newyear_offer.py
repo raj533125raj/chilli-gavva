@@ -4,10 +4,10 @@ The store itself starts and ends the code (its own start and end time), so nothi
 name the code and the last day only: no percent, no earlier price, no "last chance". /newyear stop deletes the code.
 """
 import datetime as dt
-from urllib.parse import quote
 
 import gumroad_autolist as auto
 import store_write
+import shop_plug
 
 KEY = 'newyear_offer'
 PERCENTS = (10, 15, 20, 25)
@@ -94,9 +94,9 @@ def run(db_path=None, now=None, client=None):
             return _put(row, db_path, state='unclear')['state']   # sent once, never seen: the owner looks, no second try
         if code is None:
             _put(row, db_path, state='sending', product_id=pid)
-            client._request('POST', '/products/' + quote(pid, safe='') + '/offer_codes', {
+            shop_plug.do(client, 'make_code', pid, {
                 'name': name, 'offer_type': 'percent', 'amount_off': row['percent'], 'universal': 'true',
-                'valid_at': start.isoformat(), 'expires_at': end.isoformat()}, retry=False)
+                'valid_at': start.isoformat(), 'expires_at': end.isoformat()})
             code = find()
         if _good(code, row, start, end):
             return _put(row, db_path, state='ready', product_id=pid, offer_id=code['id'])['state']

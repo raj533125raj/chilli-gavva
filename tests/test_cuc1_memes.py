@@ -90,15 +90,17 @@ class StoreAndScheduleTests(Base):
         self.assertEqual(len(list((self.products / ".memes").iterdir())), 4)
         self.assertEqual(meme_channel.add(png(0), self.db, self.products, NOON), "duplicate")
 
-    def test_off_switch_and_failed_send_stays_waiting(self):
+    def test_off_switch_and_failed_send_is_never_sent_twice(self):
         meme_channel.add(png(1), self.db, self.products, NOON)
+        meme_channel.add(png(2), self.db, self.products, NOON)
         meme_channel.put("channel", "@my_memes", self.db)
         meme_channel.put("on", False, self.db)
         self.assertEqual(self.run_at(NOON), "off")
         meme_channel.put("on", True, self.db)
         self.assertEqual(meme_channel.run(lambda *a: False, self.db, str(self.products), NOON), "send_failed")
-        self.assertEqual(meme_channel.counts(self.db, NOON)["waiting"], 1)
+        self.assertEqual(meme_channel.counts(self.db, NOON)["waiting"], 1)      # Y6-D: the lost one may be in the channel already
         self.assertEqual(self.run_at(NOON), "posted")
+        self.assertEqual(self.posts[-1][1], png(2))
 
     def test_kill_switch_stops_posting(self):
         meme_channel.add(png(1), self.db, self.products, NOON)

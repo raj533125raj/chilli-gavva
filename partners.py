@@ -329,7 +329,7 @@ def evening_line(db_path=None, now=None):
     if newest and _days(newest, now) < 1 or last and _days(last, now) < 3:
         return ''
     ready = sum(1 for _r, what in today(db_path, now) if what == 'new')
-    return f'Partners: {ready} message ready, copy chesi pampadame. /partners' if ready else ''
+    return f'Partners: {ready} message ready (/partners)' if ready else ''
 
 
 def mark_reported(db_path=None, now=None):

@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from urllib.parse import quote
 
 import gumroad_autolist as auto
 import listing_repairs as repairs
@@ -19,6 +18,7 @@ import price_advice
 import store_write
 from gumroad_api import APIError, has_file
 from listing_audit import image_urls
+import shop_plug
 
 OPEN = ('yes', 'undo', 'sent', 'unsent')
 
@@ -49,7 +49,7 @@ def say_yes(shown, db_path=None, now=None):
     with connect(db_path) as conn:
         for aid, (today, want) in shown.items():
             aid = int(aid)
-            if aid not in products or want < floor or want == today or (old.get(aid) or {}).get('state') in ('sent', 'unsent', 'undo'):
+            if type(want) is not int or aid not in products or want < floor or want == today or (old.get(aid) or {}).get('state') in ('sent', 'unsent', 'undo'):
                 continue
             conn.execute("INSERT OR REPLACE INTO price_changes VALUES(?,?,?,?,'yes',?,0)", (aid, products[aid], today, want, auto.local_day(now)))
             count += 1
@@ -97,7 +97,7 @@ def _send(client, product, cents, db_path, now):
         conn.execute('INSERT INTO listing_repairs(key,product_id,day,state,expected) VALUES(?,?,?,?,?)',
                      (key, pid, day, 'reserved', json.dumps(expected)))
     try:
-        client._request('PUT', '/products/' + quote(pid, safe=''), {'price': cents}, retry=False)
+        shop_plug.do(client, 'set_price', pid, cents)
         actual = client.get_product(pid)
     except APIError:
         return 'unclear'

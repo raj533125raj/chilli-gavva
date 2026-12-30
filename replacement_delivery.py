@@ -90,5 +90,5 @@ def confirm(aid, version, ctx):
         conn.execute("UPDATE live_rebuilds SET reported=1 WHERE aid=? AND state='ready'", (aid,))
     auto.put('replacement_confirmed_'+str(aid), dict(digest=saved['digest'], checked=checked), db)
     live_rebuild.adopt(aid, tg_files._get_base_dirs(ctx)[0])
-    detail = 'API lo file name/size match ayyayi; file bytes check cheyalenu.' if checked else 'API file details ivvaledu; meeru Done annaru ani close chesanu, file verify cheyalenu.'
+    detail = 'File name/size match; file bytes check cheyalenu.' if checked else 'meeru Done annaru, close chesanu; file verify cheyalenu.'
     return {'text': detail+'\nNext: /todo'}

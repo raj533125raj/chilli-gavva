@@ -1,0 +1,14 @@
+diff --git a/marketing/first_week.py b/marketing/first_week.py
+index e2bc482a..98ed30d4 100644
+--- a/marketing/first_week.py
++++ b/marketing/first_week.py
+@@ -97,6 +97,9 @@ def plans(db_path=None, now=None, env=None, ctx=None):
+     today = dt.date.fromisoformat(_local_day(now))
+     out = {}
+     for item in tg_listed.all_listed(db_path):
++        start = _parse(item.get('listed_ts'))
++        if start is None or not 0 <= (today - dt.date.fromisoformat(_local_day(start))).days <= DAYS - 2 + max(row[0] for row in TEMPLATE):
++            continue      # its week is over: the switches are not asked 12 times for every old product
+         rows = plan(item['id'], item.get('listed_ts'), db_path, env, ctx)
+         if rows and dt.date.fromisoformat(rows[0]['date']) <= today <= dt.date.fromisoformat(rows[0]['date']) + dt.timedelta(days=DAYS - 1):
+             out[item['id']] = rows
