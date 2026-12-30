@@ -6,12 +6,14 @@ if [ "$#" = 0 ]; then
   exit 1
 fi
 base=$(git rev-parse HEAD~1)
-for attempt in 1 2; do
+lost=0   # lead 30 Dec: GitHub gave no answer (error 408 on 28 December) and nobody else saved: the same push again, twice
+moved=0
+while :; do
   if git push -q origin HEAD:main; then
     echo "State saved."
     exit 0
   fi
-  if [ "$attempt" = 2 ]; then
+  if [ "$moved" = 1 ]; then
     echo "Could not save state after a retry."
     exit 1
   fi
@@ -19,6 +21,16 @@ for attempt in 1 2; do
   # Use an explicit refspec: FETCH_HEAD alone must not leave origin/main stale.
   git fetch -q --no-tags --filter=blob:none --depth=50 origin +refs/heads/main:refs/remotes/origin/main
   remote=$(git rev-parse origin/main)
+  if [ "$remote" = "$(git rev-parse HEAD)" ]; then
+    echo "State saved (only GitHub's answer was lost)."
+    exit 0
+  fi
+  if [ "$remote" = "$base" ] && [ "$lost" -lt 2 ]; then
+    lost=$((lost + 1))
+    echo "No answer from GitHub; trying again ($lost of 2)."
+    sleep "${PUSH_STATE_WAIT:-15}"
+    continue
+  fi
   if [ "$remote" = "$base" ]; then
     echo "Main did not move; check workflow write permissions or branch rules."
     exit 1
@@ -36,4 +48,5 @@ for attempt in 1 2; do
     echo "Could not replay this run's save on the new main."
     exit 1
   fi
+  moved=1
 done

@@ -139,7 +139,7 @@ with (root / 'calls.jsonl').open('a') as f:
     f.write(json.dumps(args) + '\\n')
 cmd = args[0]
 if cmd == 'rev-parse':
-    print('base' if args[1] == 'HEAD~1' else cfg.get('remote', 'moved'))
+    print({'HEAD~1': 'base', 'HEAD': 'head'}.get(args[1]) or cfg.get('remote', 'moved'))
 elif cmd == 'push':
     count = root / 'pushes'
     n = int(count.read_text()) if count.exists() else 0
@@ -156,7 +156,7 @@ elif cmd == 'rebase' and '--abort' not in args:
 ''')
             fake.chmod(0o755)
             (root / "config.json").write_text(json.dumps(settings))
-            env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"], FAKE_GIT_ROOT=str(root))
+            env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"], FAKE_GIT_ROOT=str(root), PUSH_STATE_WAIT="0")
             result = subprocess.run(["bash", str(ROOT / "scripts/push_state.sh"), "agent_data.db.enc", "web/data/status.json"],
                                     cwd=root, env=env, capture_output=True, text=True)
             calls = [json.loads(line) for line in (root / "calls.jsonl").read_text().splitlines()]
@@ -182,9 +182,23 @@ elif cmd == 'rebase' and '--abort' not in args:
         self.assertFalse(any(c[0] == "rebase" for c in calls))
 
     def test_unmoved_main_reports_branch_rules_or_permissions(self):
-        result, calls = self.run_script(fail_pushes=2, remote="base")
+        result, calls = self.run_script(fail_pushes=9, remote="base")
         self.assertEqual(result.returncode, 1)
         self.assertIn("permissions or branch rules", result.stdout)
+        self.assertEqual(sum(c[0] == "push" for c in calls), 3)
+        self.assertFalse(any(c[0] == "rebase" for c in calls))
+
+    def test_no_answer_from_github_is_tried_again(self):
+        """28 December, run 2560: error 408, nobody else had saved, and the run gave up at once."""
+        result, calls = self.run_script(fail_pushes=1, remote="base")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(sum(c[0] == "push" for c in calls), 2)
+        self.assertFalse(any("--force" in c or c[0] == "rebase" for c in calls))
+
+    def test_a_save_that_arrived_without_an_answer_counts(self):
+        result, calls = self.run_script(fail_pushes=1, remote="head")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("answer was lost", result.stdout)
         self.assertEqual(sum(c[0] == "push" for c in calls), 1)
 
     def test_fetch_history_rebase_and_second_push_failures_stop(self):
