@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T09:39:13Z",
+ "generated_at": "2026-12-30T09:48:10Z",
  "llm": {
   "calls_today": 38,
   "cap": 500
@@ -972,42 +972,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-30T08:08:33Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 61.28; messages today 1",
+ "robot_health": "Save 2026-12-30T09:41:35Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.37; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-30T09:39:13Z"
+   "checked_at": "2026-12-30T09:48:10Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-30T09:39:13Z"
+   "checked_at": "2026-12-30T09:48:10Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-30T09:39:13Z"
+   "checked_at": "2026-12-30T09:48:10Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-30T09:39:13Z"
+   "checked_at": "2026-12-30T09:48:10Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-30T09:39:13Z"
+   "checked_at": "2026-12-30T09:48:10Z"
   }
  ],
  "minutes": {
@@ -1264,19 +1264,19 @@
  "reject_reasons": [
   {
    "reason": "Formatting or rubric issue",
-   "count": 271
+   "count": 267
   },
   {
    "reason": "Target audience unclear",
-   "count": 232
+   "count": 231
   },
   {
    "reason": "Product structure incomplete",
-   "count": 176
+   "count": 172
   },
   {
    "reason": "Unclear value over free template",
-   "count": 103
+   "count": 102
   },
   {
    "reason": "Risky or prohibited claim",
@@ -3006,10 +3006,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-30T09:39:13Z",
-  "last_run_end": "2026-12-30T09:39:13Z",
+  "last_run_start": "2026-12-30T09:48:09Z",
+  "last_run_end": "2026-12-30T09:48:10Z",
   "runner": "github-actions",
-  "run_id": "52712355404"
+  "run_id": "52721724663"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
