@@ -701,7 +701,7 @@ jobs:
           python3 scripts/db_crypt.py encrypt
           # Refuse to save an unreadable, empty, incomplete or stale encrypted backup.
           python3 backup_check.py
-          # The second half of the pair: release copy of the database (state_store.DATABASE_MODE; "git" = nothing changes).
+          # The second half of the pair: release copy of the database (state_store.DATABASE_MODE: "both" = git keeps its own copy).
           python3 state_store.py save-database
           # Add each path on its own: one missing folder must not stop everything else being saved
           # The single archive file is no longer committed (over 100 MB); its parts are.

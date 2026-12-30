@@ -28,7 +28,8 @@ except ImportError:
                 or any(parts[i:i + 2] == ('web', 'data') and parts[i + 2].startswith('status.json')
                        for i in range(len(parts) - 2)))
 
-INFRA = ('state_store.py', 'scripts/product_parts.py', 'cycle_safety.py', 'message_diet.py', 'atomic_state.py')
+# db_crypt: a smaller form of the saved database is on its way (state_store.DATABASE_MODE); older code must be able to open it.
+INFRA = ('state_store.py', 'scripts/db_crypt.py', 'scripts/product_parts.py', 'cycle_safety.py', 'message_diet.py', 'atomic_state.py')
 STATE = ('agent_data.db', 'agent_data.db-wal', 'agent_data.db-shm', 'agent_data.db.enc',
          'products.tar.gz.enc', 'products.tar.gz.enc.parts', 'products.version', 'exported_content', 'web/data/status.json', '.scheduler_locks')
 

@@ -33,7 +33,8 @@ MAX_ASSET_SIZE = 2 * 1024 ** 3
 DATABASE = 'agent_data.db.enc'
 # Where a save writes the database. 'git': the file in git, as always. 'both': git and the release.
 # 'release': only the release, once DUAL_SAVES good saves in a row proved it; one pair a week stays in git.
-DATABASE_MODE = 'git'
+# 31 Dec 2026, lead: step one of three. Back = the word 'git'; 'release' comes after a quiet week of 'both' on the real GitHub.
+DATABASE_MODE = 'both'
 DATABASE_MODES = ('git', 'both', 'release')
 ASSET_NAME = re.compile(r'(?:products-[a-f0-9]{16}\.tar\.gz\.enc|state-[a-f0-9]{16}\.db\.enc)')
 TRIES = 3               # a short network trouble is not a reason to stop, and never a reason to go back in time

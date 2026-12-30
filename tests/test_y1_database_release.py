@@ -215,7 +215,7 @@ class Release(World):
             with self.assertRaises(store.StoreError):
                 store.validate_database(dict(pointer['database'], **bad))
         self.assertEqual(store.database_mode({'DATABASE_MODE': 'everything'}), 'git')
-        self.assertEqual(store.DATABASE_MODE, 'git')                # the lead turns it on, not this round
+        self.assertEqual(store.DATABASE_MODE, 'both')               # git keeps its copy until the release has proved itself
 
     def test_save_check_compares_with_the_copy_of_the_release(self):
         key = {'DB_KEY': 'sample key only for this test'}
