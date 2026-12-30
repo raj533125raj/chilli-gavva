@@ -538,6 +538,17 @@ def closest_commands(text: str, count=2, commands=None):
     commands = collect_all_commands() if commands is None else commands
     phrase = re.sub(r"[^\w\s]", " ", str(text or "").casefold()).split()
     words = [w for w in phrase if len(w) >= 3] or phrase
+    look = difflib.SequenceMatcher(None)
+
+    def likeness(name):
+        """Best ratio of any word with this name. Below 0.75 nobody asks how far away it is, so that is 0 without the long sum."""
+        look.set_seq2(name)
+        best = 0
+        for word in words + [" ".join(phrase)]:
+            look.set_seq1(word)
+            if look.real_quick_ratio() >= 0.75 and look.quick_ratio() >= 0.75:
+                best = max(best, look.ratio())
+        return best if best >= 0.75 else 0
     scored, seen = [], set()
     for order, item in enumerate(commands):
         cmd = item.get("cmd", "")
@@ -545,8 +556,7 @@ def closest_commands(text: str, count=2, commands=None):
             continue
         seen.add(cmd)
         names = {cmd.lstrip("/").casefold()} | {str(w).casefold() for w in item.get("words", [])}
-        tries = words + [" ".join(phrase)]
-        best = max((difflib.SequenceMatcher(None, w, name).ratio() for w in tries for name in names), default=0)
+        best = max(map(likeness, names), default=0)
         scored.append((-best, order, cmd, item.get("help_te") or item.get("help_en") or ""))
     scored.sort()
     near = [row for row in scored if -row[0] >= (0.85 if row[2] in _CHANGES_STATE else 0.75)][:count]
