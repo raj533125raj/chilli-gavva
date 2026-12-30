@@ -100,7 +100,7 @@ def workbook_depth(data, errors=True):
             formula_columns = {c for c, rows in formula_cells.items() if rows - {1}}
             key = head[0][1] if head else 'A'
             prepared = {r for rows in list(formula_cells.values()) + [ready.get(key, set())] for r in rows if r > 1}
-            total = [r for r in prepared if _is_total(xml, r)]
+            total = prepared & _total_rows(xml)
             prepared = {r for r in prepared if not total or r < min(total)}
             for validation in validations:           # a drop-down that reads another tab's first column: that tab is a list
                 source = re.fullmatch(r"'?([^'!]+)'?!\$A\$\d+:\$A\$\d+", validation.findtext(NS + 'formula1') or '')
@@ -121,11 +121,16 @@ def workbook_depth(data, errors=True):
     return out
 
 
-def _is_total(xml, row):
+def _total_rows(xml):
+    """Rows whose first cell starts with "total" (the tab is read once, not once for every row)."""
+    seen, rows = set(), set()
     for cell in xml.iter(NS + 'c'):
-        if cell.get('r') == f'A{row}':
-            return bool(re.match(r'(?i)total', ''.join(t.text or '' for t in cell.iter(NS + 't'))))
-    return False
+        ref = cell.get('r') or ''
+        if ref[:1] == 'A' and ref[1:].isdigit() and ref not in seen:
+            seen.add(ref)
+            if re.match(r'(?i)total', ''.join(t.text or '' for t in cell.iter(NS + 't'))):
+                rows.add(int(ref[1:]))
+    return rows
 
 
 def _filled_rows(xml):

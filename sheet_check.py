@@ -9,8 +9,10 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 import fnmatch
+import functools
 import json
 import math
+import operator
 from pathlib import Path
 import posixpath
 import re
@@ -62,6 +64,10 @@ def vector(fn, *args):
     return [vector(fn, *(a[i] if isinstance(a, list) else a for a in args)) for i in range(size)]
 
 
+COMPARE = {'=': operator.eq, '<>': operator.ne, '<': operator.lt, '>': operator.gt, '<=': operator.le, '>=': operator.ge}
+CONDITION = re.compile(r'^(<=|>=|<>|=|<|>)(.*)$')
+
+
 def compare(a, b, op):
     # Excel treats a reference to an empty cell as zero or an empty string.
     if a is None:
@@ -74,13 +80,12 @@ def compare(a, b, op):
         if op in ('=', '<>'):
             return op == '<>'
         a, b = (1, 0) if isinstance(a, str) else (0, 1)
-    return {'=': lambda: a == b, '<>': lambda: a != b, '<': lambda: a < b,
-            '>': lambda: a > b, '<=': lambda: a <= b, '>=': lambda: a >= b}[op]()
+    return COMPARE[op](a, b)
 
 
 def criterion(value, target):
     if isinstance(target, str):
-        match = re.match(r'^(<=|>=|<>|=|<|>)(.*)$', target)
+        match = CONDITION.match(target)
         if match:
             op, target = match.groups()
             try:
@@ -181,6 +186,12 @@ class Parser:
                 return node
             self.take()
             node = ('binary', op, node, self.expression(priority + (op != '^')))
+
+
+@functools.lru_cache(maxsize=20000)
+def parsed(formula):
+    """The tree of a formula; the same formula in another workbook is not read again (a tree never changes)."""
+    return Parser(formula).parse()
 
 
 def split_ref(ref):
@@ -289,7 +300,7 @@ class Book:
         self.active.add(key)
         try:
             if formula not in self.trees:
-                self.trees[formula] = Parser(formula).parse()
+                self.trees[formula] = parsed(formula)
             result = self.evaluate(self.trees[formula], sheet)
             if isinstance(result, float) and not math.isfinite(result):
                 raise FormulaError('#NUM!')
@@ -311,7 +322,7 @@ class Book:
         if kind == 'name':
             if node[1] not in self.names:
                 raise Unsupported('Unknown name: ' + node[1])
-            return self.evaluate(Parser(self.names[node[1]]).parse(), sheet)
+            return self.evaluate(parsed(self.names[node[1]]), sheet)
         if kind == 'error':
             raise FormulaError(node[1])
         if kind == 'ref':
