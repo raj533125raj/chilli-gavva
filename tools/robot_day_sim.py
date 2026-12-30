@@ -241,7 +241,7 @@ def db_rows(code: Path, sql: str, args: tuple = ()) -> List[tuple]:
 
 def plugin_commands(code: Path) -> List[str]:
     cmds: List[str] = []
-    text = (code / "telegram_inbox.py").read_text(encoding="utf-8")
+    text = "\n".join(p.read_text(encoding="utf-8") for p in (code / "telegram_inbox.py", code / "phone_packs.py") if p.is_file())
     cmds.extend(sorted(set(re.findall(r'"(/[a-z_]+)', text))))
     for path in sorted(glob.glob(str(code / "tg_*.py"))):
         try:
