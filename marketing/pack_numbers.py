@@ -79,12 +79,16 @@ def totals(aid, db_path=None, now=None, days=14):
         channels = dict(conn.execute('SELECT channel, COUNT(*) FROM sale_channels WHERE aid=? AND day>=? AND day<=? '
                                      'GROUP BY channel', (aid, since, day.isoformat())).fetchall())
     import gumroad_sales
-    per_day = {d: int(s or 0) for d, _, s in rows}
+    per_day = {}
     for row in gumroad_sales.counts(db_path):     # the sales ledger is the truth; a missed refresh day loses nothing
         if row['id'] == aid and since <= row['day'] <= day.isoformat():
-            per_day[row['day']] = max(per_day.get(row['day'], 0), int(row['sales'] or 0))
+            per_day[row['day']] = int(row['sales'] or 0)      # Y6-E: money that went back later is no sale any more
+    if not gumroad_sales.counts(db_path):                     # the shop's list was never read: the saved days are all we have
+        per_day = {d: int(s or 0) for d, _, s in rows}
     known = [v for _, v, _ in rows if v is not None]
-    return {'views': known[-1] if known else None, 'sales': sum(per_day.values()), 'channels': channels}
+    import money_count                                        # the visits of these days, not of the product's whole life
+    grown = money_count.views(since, day.isoformat(), db_path, aid)
+    return {'views': grown if grown is not None else known[-1] if known else None, 'sales': sum(per_day.values()), 'channels': channels}
 
 
 def advice(aid, listed_ts, db_path=None, now=None):

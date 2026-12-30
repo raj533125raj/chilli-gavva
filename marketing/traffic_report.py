@@ -31,19 +31,8 @@ def _window(now=None):
 
 def store_views(db_path=None, now=None):
     """Views of all listed packs this week (int), or None when fewer than two readings exist for every pack."""
-    from marketing import pack_numbers
-    since, until = _window(now)
-    total, known = 0, False
-    with auto.connect(db_path) as conn:
-        pack_numbers.schema(conn)
-        aids = [a for (a,) in conn.execute('SELECT DISTINCT aid FROM pack_numbers WHERE day>=? AND day<=?', (since, until))]
-        for aid in aids:
-            values = [v for (v,) in conn.execute('SELECT views FROM pack_numbers WHERE aid=? AND day>=? AND day<=? '
-                                                 'AND views IS NOT NULL ORDER BY day', (aid, since, until))]
-            if len(values) >= 2:
-                total += max(0, int(values[-1]) - int(values[0]))
-                known = True
-    return total if known else None
+    import money_count                                        # Y6-E: one place counts; sunday_line shows our own reads next to it
+    return money_count.views(*_window(now), db_path, own=False)
 
 
 def weekly(db_path=None, now=None):
@@ -63,7 +52,8 @@ def visitors(db_path=None, now=None):
     since, until = _window(now)
     data = weekly(db_path, now)
     missing = {}
-    views = data['store_views']
+    import money_count
+    views = money_count.views(data['since'], data['until'], db_path)      # Y6-E: without our own reads, as in /money
     if views is None:
         from marketing import pack_numbers
         with auto.connect(db_path) as conn:

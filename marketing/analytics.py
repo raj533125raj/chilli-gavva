@@ -111,8 +111,13 @@ def table(db_path=None, since=None, until=None):
                                             'GROUP BY channel', args):
             result.setdefault(channel, {'visits': None, 'sales': 0})['visits'] = int(visits or 0)
         has_sales = conn.execute("SELECT 1 FROM sqlite_master WHERE name='gumroad_sales'").fetchone()
+        have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        # Y6-E: free samples, free downloads, tests and gifts are no sales; the same sales as gumroad_sales.counts and /money
         query = ('SELECT c.channel,COUNT(*) FROM sale_channels c JOIN gumroad_sales s ON s.sale_id=c.sale_id '
-                 'WHERE s.active=1 AND c.day>=? AND c.day<=? GROUP BY c.channel') if has_sales else None
+                 + ('JOIN sale_sources a ON a.sale_id=c.sale_id AND a.real=1 ' if 'sale_sources' in have else '')
+                 + 'WHERE s.active=1 AND c.day>=? AND c.day<=? '
+                 + ('AND s.aid NOT IN (SELECT aid FROM gumroad_samples) ' if 'gumroad_samples' in have else '')
+                 + 'GROUP BY c.channel') if has_sales else None
         for channel, sales in (conn.execute(query, args) if query else []):
             result.setdefault(channel, {'visits': None, 'sales': 0})['sales'] = int(sales)
     return result
