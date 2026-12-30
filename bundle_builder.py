@@ -29,6 +29,7 @@ except ImportError:
     HAS_PILLOW = False
 
 import upload_pack
+from dup_check import jaccard_similarity
 
 # Common words to exclude from audience and keyword comparison
 STOP_WORDS = {
@@ -252,17 +253,6 @@ def _determine_audience(info: Dict[str, Any]) -> str:
     if not scores:
         return "general"
     return max(scores.items(), key=lambda x: x[1])[0]
-
-
-def jaccard_similarity(set_a: Set[str], set_b: Set[str]) -> float:
-    """Calculate Jaccard index between two token sets."""
-    if not set_a or not set_b:
-        return 0.0
-    intersection = len(set_a & set_b)
-    union = len(set_a | set_b)
-    if union == 0:
-        return 0.0
-    return intersection / union
 
 
 def _group_jaccard(packs: List[Dict[str, Any]]) -> float:

@@ -21,6 +21,7 @@ import tempfile
 import shutil
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from cover_variants import contrast_ratio, relative_luminance
 
 try:
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -143,25 +144,6 @@ def fit_text(
     f = get_font(weight, min_size)
     lines = wrap_text(text, f, max_w)
     return lines, f
-
-
-def relative_luminance(rgb: Tuple[int, int, int]) -> float:
-    """Calculate WCAG relative luminance from 0..255 RGB values."""
-    lum = []
-    for c in rgb[:3]:
-        v = c / 255.0
-        v = v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
-        lum.append(v)
-    return 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2]
-
-
-def contrast_ratio(rgb1: Tuple[int, int, int], rgb2: Tuple[int, int, int]) -> float:
-    """Calculate WCAG contrast ratio between two RGB colors (>= 1.0)."""
-    l1 = relative_luminance(rgb1)
-    l2 = relative_luminance(rgb2)
-    lighter = max(l1, l2)
-    darker = min(l1, l2)
-    return (lighter + 0.05) / (darker + 0.05)
 
 
 def clean_text_no_brands_or_money(text: str) -> str:

@@ -23,6 +23,8 @@ import learning_loop
 import public_export
 import rest_window
 import secret_guard
+from learning_loop import detect_audience
+from dup_check import jaccard_similarity
 
 SCOUT_STATE_KEY = "scout_last_run_day"
 CATEGORIES = ("Printables", "Planners", "Templates")
@@ -420,51 +422,6 @@ def _clean_idea_title(text: str) -> str:
     return t.strip()
 
 
-def detect_audience(text: str) -> str | None:
-    """Detect which audience from AUDIENCES (or standard keywords) is targeted in text."""
-    if not text:
-        return None
-    lower = text.lower()
-    for aud in AUDIENCES:
-        if aud.lower() in lower:
-            return aud
-
-    # Secondary keywords mapping to standard audiences
-    aliases = {
-        "teacher": "teachers",
-        "educator": "teachers",
-        "student": "students",
-        "college": "students",
-        "exam": "exam takers",
-        "test": "exam takers",
-        "shop": "small shop owners",
-        "store": "small shop owners",
-        "retail": "small shop owners",
-        "baker": "home bakers",
-        "bakery": "home bakers",
-        "fitness": "fitness beginners",
-        "gym": "fitness beginners",
-        "workout": "fitness beginners",
-        "parent": "new parents",
-        "baby": "new parents",
-        "infant": "new parents",
-        "freelance": "freelancers",
-        "client": "freelancers",
-        "job": "job seekers",
-        "career": "job seekers",
-        "resume": "job seekers",
-        "wedding": "wedding planners",
-        "ceremony": "wedding planners",
-        "telugu": "Telugu-speaking families",
-        "retire": "retirees",
-        "senior": "retirees",
-    }
-    for kw, aud in aliases.items():
-        if re.search(r"\b" + re.escape(kw) + r"\b", lower):
-            return aud
-    return None
-
-
 def get_audience_usage_history(db_path=None, days: int = AUDIENCE_WINDOW_DAYS) -> dict[str, list[str]]:
     """Return map of audience -> list of ISO timestamps when ideas for that audience were proposed/recorded.
 
@@ -569,17 +526,6 @@ def get_word_shingles(words: list[str], k: int = 5) -> set[str]:
     for i in range(len(words) - k + 1):
         shingles.add(" ".join(words[i : i + k]))
     return shingles
-
-
-def jaccard_similarity(set_a: set[str], set_b: set[str]) -> float:
-    """Calculate Jaccard index between two sets."""
-    if not set_a or not set_b:
-        return 0.0
-    intersection = len(set_a & set_b)
-    union = len(set_a | set_b)
-    if union == 0:
-        return 0.0
-    return intersection / union
 
 
 def compute_shingle_similarity(text_a: str, text_b: str, k: int = 5) -> float:

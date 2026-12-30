@@ -26,6 +26,7 @@ import re
 import sys
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
+from carousel_maker import parse_listing_file
 
 # Strict currency / money patterns
 MONEY_PATTERNS = [
@@ -122,61 +123,6 @@ def limit_words(text: str, max_words: int = 6) -> str:
     trimmed = " ".join(words[:max_words])
     trimmed = re.sub(r"[,;:\-–—]+$", "", trimmed).strip()
     return trimmed
-
-
-def parse_listing_file(listing_path: Path) -> Dict[str, Any]:
-    """Extract title, tags, description, and benefits from listing file."""
-    out: Dict[str, Any] = {
-        "title": "",
-        "tags": [],
-        "description": "",
-        "benefits": [],
-    }
-    if not listing_path.is_file():
-        return out
-
-    try:
-        content = listing_path.read_text(encoding="utf-8-sig")
-    except Exception:
-        return out
-
-    lines = content.splitlines()
-    cur_section = ""
-    desc_lines = []
-    what_lines = []
-
-    for line in lines:
-        raw_strip = line.strip()
-        lower = raw_strip.lower()
-        if lower.startswith("title:"):
-            out["title"] = raw_strip.split(":", 1)[1].strip()
-            cur_section = "title"
-            continue
-        elif lower.startswith("tags:"):
-            tags_part = raw_strip.split(":", 1)[1].strip()
-            out["tags"] = [t.strip() for t in tags_part.split(",") if t.strip()]
-            cur_section = "tags"
-            continue
-        elif lower.startswith("description:"):
-            cur_section = "desc"
-            continue
-        elif lower.startswith("what you get:") or lower.startswith("what's included:") or lower.startswith("included files:"):
-            cur_section = "what"
-            continue
-        elif re.match(r"^[A-Z][A-Za-z /-]*:\s*$", raw_strip) and not lower.startswith("what"):
-            cur_section = "other"
-            continue
-
-        if cur_section == "desc":
-            desc_lines.append(line)
-        elif cur_section == "what":
-            cleaned_item = re.sub(r"^[-*•\d.)\s]+", "", raw_strip).strip()
-            if cleaned_item:
-                what_lines.append(cleaned_item)
-
-    out["description"] = "\n".join(desc_lines).strip()
-    out["benefits"] = what_lines
-    return out
 
 
 def clean_hashtags(raw_tags: List[str], count: int = 5) -> List[str]:

@@ -30,6 +30,7 @@ except ImportError:
 
 import pdf_design
 import planner_kinds
+from pack_look import _font
 
 
 # CCC-8: the PDF colours come from the pack's pdf_themes theme (set by build()), and the PDF records the
@@ -229,20 +230,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
         "aisles": aisles,
         "pantry_items": pantry,
     }
-
-
-def _font(size: int, bold: bool = False):
-    try:
-        import mockups
-        face = mockups.font("bold" if bold else "regular", size)
-        if face is not None:
-            return face
-    except Exception:
-        pass
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
 
 
 def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:

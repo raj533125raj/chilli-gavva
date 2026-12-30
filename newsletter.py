@@ -43,6 +43,7 @@ except ImportError:
     pass
 
 import listing_fields
+from launch_checklist import discover_ready_packs
 
 # Disallowed money pattern: comprehensive and robust word-boundary check
 MONEY_PATTERN = re.compile(
@@ -106,22 +107,6 @@ def get_week_identifier(target_date: Optional[date] = None) -> str:
         target_date = date.today()
     iso_year, iso_week, _ = target_date.isocalendar()
     return f"{iso_year}-W{iso_week:02d}"
-
-
-def discover_ready_packs(base_products_dir: Path | str = "exported_content/products") -> List[Path]:
-    """Find all ready upload packs under base_products_dir/upload or base_products_dir."""
-    base = Path(base_products_dir)
-    upload_dir = base / "upload" if (base / "upload").is_dir() else base
-    if not upload_dir.is_dir():
-        return []
-
-    ready: List[Path] = []
-    for item in sorted(upload_dir.iterdir()):
-        if not item.is_dir() or item.name.startswith("."):
-            continue
-        if (item / "listing.txt").is_file():
-            ready.append(item)
-    return ready
 
 
 def extract_section_text(text: str, label: str) -> str:

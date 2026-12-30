@@ -34,6 +34,7 @@ import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
 import listing_fields
+from launch_checklist import discover_ready_packs, check_for_money
 
 # Re-use money patterns from listing_fields
 MONEY_PATTERNS = listing_fields.MONEY_PATTERNS
@@ -62,15 +63,6 @@ _BRAND_PATTERNS: List[Tuple[str, str]] = [
     (r"\bchatgpt\b", "AI"),
     (r"\bopenai\b", "AI"),
 ]
-
-
-def check_for_money(text: str) -> Optional[str]:
-    """Return matching money string if found in text, else None."""
-    for pat in MONEY_PATTERNS:
-        m = pat.search(text)
-        if m:
-            return m.group(0)
-    return None
 
 
 def sanitize_text(text: str) -> str:
@@ -351,22 +343,6 @@ def build_markdown_document(listing_info: Dict[str, Any], templates: List[Dict[s
     ])
 
     return "\n".join(lines).strip() + "\n"
-
-
-def discover_ready_packs(base_products_dir: Path | str = "exported_content/products") -> List[Path]:
-    """Find all ready upload packs under base_products_dir/upload or base_products_dir."""
-    base = Path(base_products_dir)
-    upload_dir = base / "upload" if (base / "upload").is_dir() else base
-    if not upload_dir.is_dir():
-        return []
-
-    ready: List[Path] = []
-    for item in sorted(upload_dir.iterdir()):
-        if not item.is_dir() or item.name.startswith("."):
-            continue
-        if (item / "listing.txt").is_file():
-            ready.append(item)
-    return ready
 
 
 def write_review_request(

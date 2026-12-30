@@ -35,6 +35,7 @@ import re
 import sys
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
+from carousel_maker import parse_listing_file, get_pack_images, sanitize_text
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -191,17 +192,6 @@ def fit_text(
     return kept, f
 
 
-def sanitize_text(text: str) -> str:
-    """Remove money amounts and brand names from text."""
-    if not text:
-        return ""
-    t = _MONEY_PATTERN.sub("", str(text))
-    for pat, repl in _BRAND_PATTERNS:
-        t = re.sub(pat, repl, t, flags=re.IGNORECASE)
-    t = re.sub(r"[ \t]+", " ", t)
-    return t.strip()
-
-
 def srgb_to_linear(c_srgb: float) -> float:
     if c_srgb <= 0.04045:
         return c_srgb / 12.92
@@ -338,60 +328,6 @@ def fit_and_crop_image(img: Any, target_w: int, target_h: int) -> Any:
     left = (new_w - target_w) // 2
     top = (new_h - target_h) // 2
     return resized.crop((left, top, left + target_w, top + target_h))
-
-
-def parse_listing_file(listing_path: Path) -> Dict[str, Any]:
-    out: Dict[str, Any] = {
-        "title": "",
-        "tags": [],
-        "description": "",
-        "benefits": [],
-    }
-    if not listing_path.is_file():
-        return out
-
-    try:
-        content = listing_path.read_text(encoding="utf-8-sig")
-    except Exception:
-        return out
-
-    lines = content.splitlines()
-    cur_section = ""
-    desc_lines = []
-    what_lines = []
-
-    for line in lines:
-        raw_strip = line.strip()
-        lower = raw_strip.lower()
-        if lower.startswith("title:"):
-            out["title"] = raw_strip.split(":", 1)[1].strip()
-            cur_section = "title"
-            continue
-        elif lower.startswith("tags:"):
-            tags_part = raw_strip.split(":", 1)[1].strip()
-            out["tags"] = [t.strip() for t in tags_part.split(",") if t.strip()]
-            cur_section = "tags"
-            continue
-        elif lower.startswith("description:"):
-            cur_section = "desc"
-            continue
-        elif lower.startswith("what you get:") or lower.startswith("what's included:") or lower.startswith("included files:"):
-            cur_section = "what"
-            continue
-        elif re.match(r"^[A-Z][A-Za-z /-]*:\s*$", raw_strip) and not lower.startswith("what"):
-            cur_section = "other"
-            continue
-
-        if cur_section == "desc":
-            desc_lines.append(line)
-        elif cur_section == "what":
-            cleaned_item = re.sub(r"^[-*•\d.)\s]+", "", raw_strip).strip()
-            if cleaned_item:
-                what_lines.append(cleaned_item)
-
-    out["description"] = "\n".join(desc_lines).strip()
-    out["benefits"] = what_lines
-    return out
 
 
 def clean_hashtags(raw_tags: List[str], max_tags: int = 8) -> List[str]:
@@ -707,19 +643,6 @@ ffmpeg -y -framerate 8/15 -i "${SCRIPT_DIR}/frame-%d.png" \\
 echo "Reel created successfully: ${OUTPUT_FILE}"
 """
     return sh_content
-
-
-def get_pack_images(pack_dir: Path) -> Tuple[Optional[Path], List[Path]]:
-    cover_path = pack_dir / "cover.png"
-    if not cover_path.is_file():
-        covs = sorted([p for p in pack_dir.iterdir() if "cover" in p.name.lower() and p.suffix.lower() == ".png"])
-        cover_path = covs[0] if covs else None
-
-    previews = sorted([
-        p for p in pack_dir.iterdir()
-        if p.name.lower().startswith("preview") and p.suffix.lower() == ".png"
-    ])
-    return cover_path, previews
 
 
 def make_pack_reel(

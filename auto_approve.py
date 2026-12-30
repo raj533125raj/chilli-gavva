@@ -25,6 +25,7 @@ import checker
 import guardrails
 import notify
 from owner_titles import owner_title
+from dup_check import jaccard_similarity, get_word_shingles, tokenize_words
 
 AUTO_APPROVE_HOURS = 24
 DEFAULT_SCORE_THRESHOLD = 75
@@ -184,41 +185,6 @@ def get_draft_score(item, db_path=None):
     if m:
         return int(m.group(1))
     return 0
-
-
-def tokenize_words(text: str) -> List[str]:
-    """Tokenize text into lowercase alphanumeric words."""
-    if not text:
-        return []
-    clean = re.sub(r"[^a-zA-Z0-9]+", " ", text).strip().lower()
-    return [w for w in clean.split() if w]
-
-
-def get_word_shingles(words: List[str], k: int = 5) -> Set[str]:
-    """Generate k-shingles (word n-grams) from a sequence of words.
-
-    If words count is less than k and words is non-empty, falls back to a single
-    shingle of all words to allow small texts (e.g. short titles) to be compared.
-    """
-    if not words:
-        return set()
-    if len(words) < k:
-        return {" ".join(words)}
-    shingles: Set[str] = set()
-    for i in range(len(words) - k + 1):
-        shingles.add(" ".join(words[i : i + k]))
-    return shingles
-
-
-def jaccard_similarity(set_a: Set[str], set_b: Set[str]) -> float:
-    """Calculate Jaccard similarity index between two sets."""
-    if not set_a or not set_b:
-        return 0.0
-    intersection = len(set_a & set_b)
-    union = len(set_a | set_b)
-    if union == 0:
-        return 0.0
-    return intersection / union
 
 
 def has_broken_checker_signal(db_path=None, check_window: int = 5) -> bool:

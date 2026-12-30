@@ -19,6 +19,7 @@ import sys
 import unicodedata
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from mockups_v2 import _cover_path, _fit_layer, available
 
 BASE_DIR = Path(__file__).resolve().parent
 FONT_DIR = BASE_DIR / "fonts"
@@ -68,14 +69,6 @@ except Exception:
 def _pil():
     from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
     return Image, ImageDraw, ImageFilter, ImageFont, ImageOps
-
-
-def available() -> bool:
-    try:
-        _pil()
-        return True
-    except Exception:
-        return False
 
 
 def plain_text(text: Any) -> str:
@@ -220,14 +213,6 @@ def _product_meta(pack: Path) -> Dict[str, Any]:
             "description": safe_text(description) or "Real pages from this digital product."}
 
 
-def _cover_path(pack: Path) -> Optional[Path]:
-    for name in ("cover.png", "cover.jpg", "cover.jpeg"):
-        path = pack / name
-        if path.is_file():
-            return path
-    return None
-
-
 def _page_files(pack: Path) -> List[Path]:
     out = []
     for path in sorted(pack.iterdir()):
@@ -336,14 +321,6 @@ def _rounded(size, radius: int, color):
     Image, ImageDraw, _, _, _ = _pil()
     layer = Image.new("RGBA", size, (0, 0, 0, 0))
     ImageDraw.Draw(layer).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=radius, fill=color)
-    return layer
-
-
-def _fit_layer(page, width: int, height: int):
-    Image, _, _, _, ImageOps = _pil()
-    im = ImageOps.contain(page.convert("RGB"), (width, height), Image.Resampling.LANCZOS)
-    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    layer.paste(im.convert("RGBA"), ((width - im.width) // 2, (height - im.height) // 2))
     return layer
 
 

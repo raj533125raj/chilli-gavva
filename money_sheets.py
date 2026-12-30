@@ -31,6 +31,7 @@ except ImportError:  # pragma: no cover - CI installs Pillow
 from product_builder import _col, _write_zip, S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY
 import sheet_polish as look
 from sheet_polish import Workbook
+from pack_look import _font
 
 TEXT, MONEY, DATE, NUMBER = "text", "money", "date", "number"
 MONTH, PCT, WHOLE = "month", "percent", "whole"          # calculated columns only
@@ -243,20 +244,6 @@ def _csv_name(tab_name: str) -> str:
 
 
 # ---- images ----------------------------------------------------------------------------------
-def _font(size: int, bold: bool = False):
-    try:
-        import mockups
-        face = mockups.font("bold" if bold else "regular", size)
-        if face is not None:
-            return face
-    except Exception:
-        pass
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:  # pragma: no cover - old Pillow
-        return ImageFont.load_default()
-
-
 def _fit(draw, text: str, width: int, size: int, bold: bool = False):
     """Largest font (down to 11 px) that fits; a label is never cut."""
     while size > 11:

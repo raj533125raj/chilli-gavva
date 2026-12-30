@@ -44,6 +44,7 @@ import unicodedata
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import listing_fields
+from launch_checklist import check_for_money as check_money
 
 # Money detection patterns reused from listing_fields
 MONEY_PATTERNS = listing_fields.MONEY_PATTERNS
@@ -335,15 +336,6 @@ def trim_to_word_boundary(text: str, max_chars: int) -> str:
 # ---------------------------------------------------------------------------
 # Money Sanitization & Safety
 # ---------------------------------------------------------------------------
-
-def check_money(text: str) -> Optional[str]:
-    """Check text for forbidden currency amounts."""
-    for pat in MONEY_PATTERNS:
-        m = pat.search(text)
-        if m:
-            return m.group(0)
-    return None
-
 
 def sanitize_no_money(text: str) -> str:
     """Remove any currency matches and replace with safe placeholder."""

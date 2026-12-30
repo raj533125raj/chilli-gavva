@@ -18,6 +18,7 @@ except ImportError:
     HAS_PILLOW = False
 
 import pdf_design
+from pack_look import _font
 
 FORMAT = "small_business_log"
 KEYWORDS = [
@@ -42,20 +43,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
     title = " ".join(str(spec.get("title") or DEFAULT_TITLE).split())
     business = " ".join(str(spec.get("business") or "My Home Business").split())
     return {"title": title or DEFAULT_TITLE, "business": business or "My Home Business"}
-
-
-def _font(size: int, bold: bool = False):
-    try:
-        import mockups
-        face = mockups.font("bold" if bold else "regular", size)
-        if face is not None:
-            return face
-    except Exception:
-        pass
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
 
 
 def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:

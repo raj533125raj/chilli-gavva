@@ -30,6 +30,7 @@ except ImportError:
     HAS_PILLOW = False
 
 import pdf_design
+from pack_look import _font
 
 _DEFAULT_COLOURS = {
     'ink': '#1f2933', 'accent': '#b07a5b', 'muted': '#5f6b73',
@@ -97,20 +98,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
         "baby_name": baby_name,
         "caregiver": caregiver,
     }
-
-
-def _font(size: int, bold: bool = False):
-    try:
-        import mockups
-        face = mockups.font("bold" if bold else "regular", size)
-        if face is not None:
-            return face
-    except Exception:
-        pass
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
 
 
 def _draw_mini(draw, x, y, w, h, title, accent, soft, line):
