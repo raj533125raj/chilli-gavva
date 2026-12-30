@@ -311,8 +311,14 @@ def send_text(token, chat_id, text, buttons=None, keyboard=None):
             params["reply_markup"] = keyboard
 
     try:
-        result = _call(token, "sendMessage", params)
+        import safety_presses                 # Y5-A-2: the second try of a press says nothing twice
+        if safety_presses.already_said(text):
+            result = {"ok": True}
+        else:
+            result = _call(token, "sendMessage", params)
         ok = isinstance(result, dict) and result.get("ok") is True
+        if ok:
+            safety_presses.note_said(text)
         receipt = _BUTTON_RECEIPT.get()
         if ok and receipt:
             import promise_check
@@ -1532,6 +1538,11 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
     stats["received"] = len(updates)
     if LAST_FETCH_ERROR:
         raise RuntimeError("Telegram updates could not be read; inbox stopped before replies.")
+    if _worker_update is None:   # Y5-A-2: presses of a run that could not save are handled again
+        import safety_presses
+        updates, given_up = safety_presses.before(updates, token, offset)
+        if given_up:
+            send_text(token, owner_chat_id, safety_presses.lost_text(given_up))
     handled = 0
     valid = [upd for upd in updates if type(upd.get("update_id")) is int]
     next_offset = int(offset) if offset else None
@@ -1595,6 +1606,7 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
         if _worker_update is None:
             acknowledge_update(token, update_id)
             set_state("update_offset", update_id + 1, db_path)
+            safety_presses.handling(update_id, token)
         next_offset = update_id + 1
         if 'my_chat_member' in upd:
             import channel_connect
@@ -1618,6 +1630,13 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
                 stats["_first_button_seen"] = True
             log_button(db_path)
             _he_is_here(db_path)
+            # Y5-I-1: the very same button for the third time in one run is a stuck finger: two answers are enough.
+            again = stats.setdefault("_presses", {})
+            same = (str(cb.get("data")), (cb.get("message") or {}).get("message_id"))
+            again[same] = again.get(same, 0) + 1
+            if again[same] > 2:
+                stats["same_press"] = stats.get("same_press", 0) + 1
+                continue
             import promise_check
             promise_check.button_received(update_id, db_path)
             # Always answer the press (stops the spinning clock on the owner's button). Telegram refuses
@@ -1980,6 +1999,8 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
                     stats["buttontest_sent"] = True
         handled += 1
     stats["handled"] = handled
+    if _worker_update is None:
+        safety_presses.handling(None)
     return handled
 
 
@@ -2204,8 +2225,14 @@ def _run(db_path=None, recovery=False, stats=None):
     queued = webhook_inbox.fetch(db_path,required=worker_webhook)
     commands = process_updates(token,chat_id,db_path,stats,worker_updates=queued) if queued else 0
     if not worker_webhook:
-        commands += process_updates(token, chat_id, db_path, stats)
-        stats['received'] += len(queued)
+        # Y5-I-1: a long line of presses is emptied in one run (up to two minutes), not 50 a run: 2,000 presses waited 40 runs.
+        began, received = time.monotonic(), 0
+        while True:
+            commands += process_updates(token, chat_id, db_path, stats)
+            received += stats['received']
+            if stats['received'] < MAX_UPDATES or time.monotonic() - began > 120:
+                break
+        stats['received'] = received + len(queued)
     stats['handled'] = commands
     try:
         buttontest_report(token, chat_id, info, stats, db_path)

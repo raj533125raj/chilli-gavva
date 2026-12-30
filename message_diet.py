@@ -524,6 +524,14 @@ def card(kind, db_path=None, now=None, event_limit=None):
                 quiet_card=True
         except Exception as exc:
             print(f'quiet evening skipped: {type(exc).__name__}')
+    if kind=='evening':
+        try:   # Y5: a dead key or a silent alarm clock is the first word of the card; at the end it fell behind '+N /more' every day
+            first=__import__('safety_watch').urgent(db_path,now)
+            if first:
+                rest=[line for line in ('; '.join(p for p in line.split('; ') if p!=first) for line in lines[1:]) if line]
+                lines=[lines[0],'; '.join([first]+rest[:1])]+rest[1:]
+        except Exception as exc:
+            print(f'urgent line skipped: {type(exc).__name__}')
     lines=fit(lines,kind,db_path,now)
     if quiet_card:
         return '\n'.join(lines+[today_quiet.next_line(db_path,now)])
