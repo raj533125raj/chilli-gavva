@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import safety_pins
 
 FLOWS = sorted((ROOT / '.github/workflows').glob('*.yml'))
-OTHERS = {'nightly-tests.yml', 'preflight.yml'}      # chat Y2 has the patch docs/Y5-HANDOFF-y2.patch
+OTHERS = set()      # all of them since the patch docs/Y5-HANDOFF-y2.patch is in
 
 
 class Doors(unittest.TestCase):
@@ -34,7 +34,7 @@ class Doors(unittest.TestCase):
             events = set(re.findall(r'(?m)^  (\w+):', start))
             self.assertLessEqual(events, {'workflow_dispatch', 'schedule', 'workflow_run', 'push'}, path.name)
             if 'push' in events:
-                self.assertIn('branches: [candidate]', start)
+                self.assertIn('branches: [main]', start)      # only our own main starts the test machines (Y2)
 
     def test_every_workflow_names_its_rights(self):
         for path in FLOWS:

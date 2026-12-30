@@ -21,6 +21,7 @@ PINS = {
     ('configure-pages', 'v5'): ('983d7736d9b0ae728b81ab479565c72886d7745b', 'v5.0.0'),
     ('deploy-pages', 'v4'): ('d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e', 'v4.0.5'),
     ('upload-artifact', 'v4'): ('ea165f8d65b6e75b540449e92b4886f43607fa02', 'v4.6.2'),
+    ('download-artifact', 'v5'): ('634f93cb2916e3fdff6788551b99b062d0335ce0', 'v5.0.0'),
     ('upload-pages-artifact', 'v3'): ('56afc609e74202658d3ffba0e8f6dda462b719fa', 'v3.0.1'),
 }
 KNOWN = {sha: (name, version) for (name, _tag), (sha, version) in PINS.items()}

@@ -347,15 +347,23 @@ def deliver(db_path,rows,send,now=None):
                 tell([sid],first_sale_notice(title,source,like),True)
             else:
                 single.append((sid,aid,title,source,real,copies))
-        except Exception:
+        except Exception as exc:
+            print(f'Sale message for pack {aid} not sent, next run tries again: {type(exc).__name__}')
             continue
     paid=[r for r in single if r[4] and r[1] not in sample_ids and r[0] not in maybe]
     if len(paid)>2:                                             # one message for all of them
         try:
             tell([r[0] for r in paid],many_notice([(r[2],r[3]) for r in paid]))
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f'Sale message for {len(paid)} packs not sent, next run tries again: {type(exc).__name__}')
         single=[r for r in single if r not in paid]
+    free=[r for r in single if r[1] in sample_ids and r[0] not in maybe]
+    if len(free)>5:                                             # Y5-I-1: 200 free downloads in a day are one message, not 200
+        try:
+            tell([r[0] for r in free],f'Free samples: {len(free)} downloads vachayi 🎁 Okkokkati cheppakunda ikkada kalipanu.\nNext: /money')
+        except Exception as exc:
+            print(f'Message for {len(free)} free downloads not sent, next run tries again: {type(exc).__name__}')
+        single=[r for r in single if r not in free]
     with auto.connect(db_path) as conn:
         told=sum(1 for aid,real in conn.execute('SELECT g.aid,COALESCE(a.real,1) FROM gumroad_sales g LEFT JOIN sale_sources a ON a.sale_id=g.sale_id '
             'WHERE g.notified=1 AND g.active=1 AND g.day=?',(auto.local_day(now),)) if real and aid not in sample_ids)      # Y6-E: only paid sales have a number
@@ -365,6 +373,6 @@ def deliver(db_path,rows,send,now=None):
             text=text.replace('\nNext:',f' (ee roju #{told+delivered+1})\nNext:',1)
         try:
             tell([sid],text.replace('\nNext:',MAYBE+'\nNext:',1) if sid in maybe else text)
-        except Exception:
-            continue
+        except Exception as exc:
+            print(f'Sale message for pack {aid} not sent, next run tries again: {type(exc).__name__}')
     return delivered

@@ -225,7 +225,8 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/code-answer.json
           key: robot-code-answer-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -265,7 +266,8 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         timeout-minutes: 1
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-tools
           key: robot-tools-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -297,7 +299,8 @@ jobs:
         if: steps.gate.outputs.run == 'true' && steps.image_tools.outputs.store == 'new'
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-tools
           key: robot-tools-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}

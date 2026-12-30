@@ -260,6 +260,12 @@ def detect_repeat_loop(agent: str, step: str, error_msg: str = "", db_path=None)
         return False
 
 
+# A task that failed a moment ago and is back in the queue waits for its next try; it is not stuck. Healing it set its tries
+# to 0, so a hopeless task could go round for days (lead 30 Dec: hidden before, because the Doctor stopped at the first error).
+WAITS_ITS_TURN = (" AND NOT (status = 'queued' AND finished_ts IS NOT NULL AND "
+                  "julianday(finished_ts) > julianday('now', '-3 hours'))")
+
+
 def detect_stuck_tasks(db_path=None) -> list[dict]:
     """Return tasks that have made no progress for 2+ cycles (attempts >= 2 and running/queued)."""
     stuck = []
@@ -267,7 +273,7 @@ def detect_stuck_tasks(db_path=None) -> list[dict]:
         conn = connect(db_path)
         rows = conn.execute(
             "SELECT id, agent, kind, attempts, status, ts, started_ts FROM tasks "
-            "WHERE status IN ('running', 'queued') AND attempts >= 2"
+            "WHERE status IN ('running', 'queued') AND attempts >= 2" + WAITS_ITS_TURN
         ).fetchall()
         conn.close()
         for r in rows:
@@ -356,10 +362,22 @@ def apply_remedy(category: str, facts: dict, db_path=None) -> tuple[str, str]:
             _backoff_task(task_id, db_path=db_path)
         return "Backoff and retry task", "resolved"
 
-    # Default / code_error
-    if task_id:
+    # Default / code_error. While tries are left the task keeps them (workforce.MAX_ATTEMPTS): one unlucky error must not
+    # park an idea for ever (lead 30 Dec: since the Doctor also reads RuntimeError it gave every task up at the first one).
+    if task_id and not _tries_left(task_id, db_path):
         _mark_needs_owner(task_id, db_path=db_path)
     return "Marked task 'needs owner'", "needs_owner"
+
+
+def _tries_left(task_id, db_path=None):
+    conn = connect(db_path)
+    try:
+        row = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    except Exception:
+        row = None
+    finally:
+        conn.close()
+    return bool(row and row[0] in ("queued", "failed"))
 
 
 def _backoff_task(task_id: int, db_path=None):
@@ -434,7 +452,7 @@ def diagnose_and_remedy(agent: str, step: str, error: Exception | str,
         case_id = record_case(facts, "loop_limit", "Doctor loop prevention (max 3 actions/day reached)",
                               "Doctor limit reached; task set to needs_owner", "needs_owner",
                               actions_count=actions_today + 1, db_path=db_path)
-        if task_id:
+        if task_id and not _tries_left(task_id, db_path):
             _mark_needs_owner(task_id, db_path=db_path)
         return {"case_id": case_id, "category": "loop_limit", "status": "needs_owner",
                 "diagnosis": "Doctor limit reached", "remedy": "Task marked needs owner"}
@@ -797,7 +815,7 @@ def detect_all_stuck_items(db_path=None, now_ts=None) -> list[dict]:
                         })
 
         if "tasks" in tables:
-            rows = conn.execute("SELECT id, agent, kind, attempts, status, error FROM tasks WHERE status IN ('running', 'queued') AND attempts >= 2").fetchall()
+            rows = conn.execute("SELECT id, agent, kind, attempts, status, error FROM tasks WHERE status IN ('running', 'queued') AND attempts >= 2" + WAITS_ITS_TURN).fetchall()
             for r in rows:
                 tid = r["id"]
                 item_key = f"task:{tid}"

@@ -193,7 +193,7 @@ class Promises(Folder):
         for sales, waiting in ((0, 2), (1, 1)):
             rows = [{'id': 1, 'day': day, 'views_unknown': True, 'sales': sales}]
             with mock.patch.object(selltest, 'stats', return_value=rows):
-                self.assertIn(f'{waiting} Packs Gumroad numbers', str(promise_check.check(self.db, self.root, NOW)))
+                self.assertIn(f'{waiting} Packs numbers raaledu', str(promise_check.check(self.db, self.root, NOW)))
 
 
 class Council(Folder):

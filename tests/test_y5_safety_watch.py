@@ -33,8 +33,8 @@ class Gates(unittest.TestCase):
 
     def test_nothing_is_measured_at_the_start(self):
         self.assertEqual(safety_watch.gates(self.db, NOW), [])
-        self.assertEqual([row['ok'] for row in system_gates.rows(self.db, NOW) if row['part'] == 'safety_watch'], [None] * 4)
         self.assertFalse(Path(self.db).exists())
+        self.assertEqual([row['ok'] for row in system_gates.rows(self.db, NOW) if row['part'] == 'safety_watch'], [None] * 4)
 
     def test_a_rehearsal_counts_only_while_it_is_fresh(self):
         for key, days in safety_watch.LIMITS.items():

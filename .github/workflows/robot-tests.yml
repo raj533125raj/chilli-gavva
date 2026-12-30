@@ -31,13 +31,15 @@ jobs:
       matrix:
         number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
           fetch-depth: 50
           filter: blob:none
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
       - name: Install image tools
@@ -47,7 +49,8 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends poppler-utils fonts-urw-base35
       - name: Play this share
         run: scripts/ci_parity.sh --workspace "$RUNNER_TEMP/ci-parity" --share "${{ matrix.number }}/$SHARES" --answer "$RUNNER_TEMP/answers/share-${{ matrix.number }}.json"
-      - uses: actions/upload-artifact@v4
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
         with:
           name: share-${{ matrix.number }}
@@ -61,16 +64,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
           fetch-depth: 50
           filter: blob:none
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      # actions/setup-python v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
-      - uses: actions/download-artifact@v5
+      # actions/download-artifact v5.0.0
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/answers
@@ -86,7 +92,8 @@ jobs:
       - name: Restore the diary of the nightly tests
         if: ${{ !cancelled() }}
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        # actions/cache/restore v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-night
           key: robot-test-map-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -100,13 +107,15 @@ jobs:
           if [ "$(tail -n 1 "$GITHUB_OUTPUT")" = "result=green" ]; then git rev-parse HEAD > "$RUNNER_TEMP/robot-full-sha.txt"; fi
       - name: Save the answer for the robot
         if: ${{ !cancelled() && (steps.join.outputs.result == 'green' || steps.join.outputs.result == 'red') }}
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/code-answer.json
           key: robot-code-answer-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save full test baseline
         if: ${{ !cancelled() && steps.join.outputs.result == 'green' }}
-        uses: actions/cache/save@v5
+        # actions/cache/save v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/robot-full-sha.txt
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}

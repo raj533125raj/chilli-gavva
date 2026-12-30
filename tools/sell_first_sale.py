@@ -319,7 +319,7 @@ class World:
         back = [r for r in known if not self.shop.real(r)] + 2 * [r for r in known if any(n == 'won' for n, _w in r['events'])]
         if more.get('back', len(back)) != len(said):
             self.fault(f'{len(back)} sales went back, told {len(said)}')
-        asked = sum(int(n) for n in re.findall(r'Review adagataniki matalu ready: (\d+)', ' '.join(t for _w, t in self.phone) + ' '.join(self.moved())))
+        asked = sum(int(n) for n in re.findall(r'Review (?:adagataniki )?matalu ready: (\d+)', ' '.join(t for _w, t in self.phone) + ' '.join(self.moved())))
         if not any(r['events'] for r in ours) and asked != len(asks):
             self.fault(f'{len(asks)} review questions, told {asked}')
         # nothing private in words that can leave this computer
