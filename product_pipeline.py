@@ -418,7 +418,7 @@ def buildable(title, payload):
     return bool(fmt and format_registry.can_build({"kind": fmt}))
 
 
-def unsellable_name(payload):
+def unsellable_name(payload, title=""):
     """Y6: the listing step refuses a money or medical word in a title. Such packs were built all the same, refused every day for ever and counted as stock.
     The same rules, asked before the build. '' = fine; cleaning may take a brand or hype word out, but without its medical word a name says nothing."""
     import keyword_bank
@@ -426,6 +426,11 @@ def unsellable_name(payload):
     found = re.match(r"\s*PRODUCT NAME:\s*(.+)", str(payload or ""))
     if not found:
         return ""
+    import resume_profiles
+    import title_truth
+    if title and product_builder.draft_format(title, payload) == "resume" and not title_truth.JOB_KIT.search(found[1]) \
+            and not resume_profiles.for_spec({"name": found[1].strip()}).get("build"):      # the social-media toolkit has its own files
+        return "Ee peru resume gurinchi kaadu, kani lopala resume kit tayaravutundi; buyer mosapotaru"
     clean, issues = title_safety.sanitize_title(found[1].strip())
     if any("medical" in issue for issue in issues) or title_safety.title_issues(clean):
         return "Title lo medical leda brand maata undi; store lo pettalemu"
@@ -530,7 +535,7 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                 raise
             results.append(_stuck(aid, "feasibility", f"Stage failed ({type(error).__name__})", db_path))
             continue
-        refused = unsellable_name(payload) if can_make else ""
+        refused = unsellable_name(payload, title) if can_make else ""
         if not can_make or refused:
             tenglish_reason = refused or format_registry.get_tenglish_unbuildable_reason(payload)
             with guardrails.connect(db_path) as conn:

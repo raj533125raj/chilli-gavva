@@ -124,6 +124,24 @@ class Names(unittest.TestCase):
         for text in ('PRODUCT NAME: Students Homework Focus Planner\nBUYER: students', 'a draft without a name line, on sale', '', None):
             self.assertEqual(product_pipeline.unsellable_name(text), '')
 
+    def test_a_resume_kit_is_never_sold_under_another_name(self):
+        """Live on 31 December: "Project Proposal Template for Consultants" with four resumes inside (pack 170)."""
+        import listing_truth
+        import owner_lines_check
+        title = 'Draft: [Resume Bundle Agent] {} (v1, llm)'
+        why = product_pipeline.unsellable_name('PRODUCT NAME: Freelance Project Proposal Builder\nBUYER: consultants', title.format('Freelance Project Proposal Builder'))
+        self.assertIn('resume', why)
+        self.assertEqual(owner_lines_check.problems(why), [])
+        for name in ('Entry-Level Internship Bundle', 'ATS-Friendly Application Kit', 'Nurse CV and Cover Letter Set', 'Career Change Pack', 'Social Media Content Planner'):
+            self.assertEqual(product_pipeline.unsellable_name(f'PRODUCT NAME: {name}\nBUYER: someone', title.format(name)), '', name)
+        self.assertEqual(product_pipeline.unsellable_name('PRODUCT NAME: Freelance Project Proposal Tracker\nBUYER: x', 'Draft: [Freelancer Trackers Agent] y'), '')
+        files = ['a-proposal-builder-resume.docx', 'a-proposal-builder-cover-letter.docx', 'a-proposal-builder-job-tracker.xlsx']
+        reason = 'title names something else, the files are a resume kit'
+        self.assertIn(reason, listing_truth.wrong_words('Project Proposal Template for Consultants', {'files': files}))
+        self.assertNotIn(reason, listing_truth.wrong_words('Remote Job Resume and Cover Letter Set', {'files': files}))
+        self.assertNotIn(reason, listing_truth.wrong_words('Project Proposal Template for Consultants', {'files': ['proposal.docx']}))
+        self.assertNotEqual(listing_truth.say(reason), reason)
+
     def test_an_approved_draft_with_a_refused_name_is_never_built(self):
         way = Way()
         self.addCleanup(way.doCleanups)

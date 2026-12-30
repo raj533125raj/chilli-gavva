@@ -47,6 +47,10 @@ PRODUCT_TYPES = {
     "adhd": r"\badhd\b",
     "study": r"\bstudy\b|\bexams?\b|\bsemester\b",
 }
+# Our Word-file builder makes one thing only: a resume, letters and a job tracker. A name without one of these words sells
+# something else (live 31 Dec: pack 170 "Project Proposal Template for Consultants" with four resumes inside).
+JOB_KIT = re.compile(r"(?i)\b(?:resumes?|r[eé]sum[eé]s?|cvs?|cover letters?|jobs?|applicants?|applications?|careers?|interviews?|internships?|hiring)\b")
+JOB_FILES = re.compile(r"(?i)(?:^|[-_ /])(?:resume|cover[-_ ]letter)[^/]*\.docx$")
 _BUYER_PREFERRED = re.compile(r"(?i)\b(parents|families|freelancers|creators|teachers|students|couples|"
                               r"job seekers|adults|owners|sellers|writers|designers|coaches|nurses|travelers|"
                               r"entrepreneurs|managers|artists|tutors|caregivers|beginners|homeowners|renters|seniors|remote workers|"

@@ -46,6 +46,7 @@ FOREIGN_TOPICS = {
     "event": r"\bevents?\b|\bvendors?\b",
     "home maintenance": r"\bmaintenance\b|\brepairs?\b",
     "debt": r"\bdebts?\b|\bpayoff\b",
+    "proposal": r"\bproposals?\b|\bpricing tables?\b",
 }
 
 
@@ -243,6 +244,8 @@ def wrong_words(title, facts):
             continue
         if re.search(rx, title.lower()) and not re.search(rx, core):
             reasons.append(f"title names another product type: {kind}")
+    if any(title_truth.JOB_FILES.search(str(name)) for name in facts.get("files") or ()) and not title_truth.JOB_KIT.search(title):
+        reasons.append("title names something else, the files are a resume kit")
     if len(title) > TITLE_MAX:
         reasons.append(f"title longer than {TITLE_MAX} characters")
     return reasons
@@ -657,6 +660,7 @@ SAY = (
     (r"^page talks about (.+), files are not$", r"Page \1 gurinchi cheptondi, files kaadu"),
     (r"^claim: (.+)$", r"Files lo leni maata: \1"),
     (r"^garbled: (.+)$", r"Text virigindi: \1"),
+    (r"^title names something else, the files are a resume kit$", r"Title vere vastuvu cheptondi, lopala resume kit undi"),
     (r"^title names another product type: (.+)$", r"Title lo vere product type: \1"),
     (r"^condition word as a promise: (.+)$", r"Promise laaga condition word: \1"),
     (r"^title longer than (\d+) characters$", r"Title \1 characters kanna podugu"),

@@ -22,8 +22,9 @@ THIN_REVISION = 'y0-thin-1'          # any other live planner, resume kit or wor
 SHELF_REVISION = 'y0-shelf-1'        # a finished pack that is not in the shop yet and was held because it is thin
 SHELF_PER_DAY = 6                    # the shop takes two new products a day
 MAX_PER_DAY = 3                      # the shop takes three changed products a day (listing_repairs), so three are made
-# Whose page promises most what the old files do not hold comes first: 57 sold a social media toolkit and held a resume.
-FIRST = (57, 89, 90, 56, 58, 30, 22)
+# Whose page promises most what the old files do not hold comes first: 57 sold a social media toolkit and held a resume,
+# 42 is called a time planner and 110 a shop pack (one tab each: Income Log), 35 an event budget (one tab: Vendor List).
+FIRST = (57, 42, 110, 35, 89, 90, 56, 58, 30, 22)
 
 
 def turn(aid):
