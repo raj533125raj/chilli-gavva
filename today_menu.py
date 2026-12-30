@@ -48,6 +48,8 @@ SAY = {
     '/ready': ('packs', 'Edi ammadaniki ready ga undo, edi ledo chepta'), '/preflight': ('packs', 'Store lo pettemundu okka pack ni check chesta'),
     '/upload': ('packs', 'Mee chetho store lo pettadaniki files pampista'), '/sell': ('packs', 'Okka pack ki kavalsina anni okesari pampista'),
     '/listnext': ('packs', 'Tarvata pack maatalu okkokkati copy cheyochu'), '/files': ('packs', 'Okka pack files ee chat ki pampista'),
+    '/shopday': ('packs', 'Shop lo em marindi, robot emi sari chestundo chepta'),
+    '/salesfile': ('ammakam', 'Accountant kosam sales files rendu pampista'),
     '/autofiles': ('packs', 'Manchi files ni store lo robot marchadam ON / OFF'), '/covers': ('packs', 'Okka pack cover photos anni pampista'),
     '/pictures': ('packs', 'Okka pack photos ee chat ki pampista'), '/pics': ('packs', 'Kotha photo, paatha photo chusi avunu cheppochu'),
     '/kit': ('packs', 'Store lo pettalsina maatalu okka file lo ista'), '/storekit': ('packs', 'Store page maatalu, photos tayaru chesi ista'),

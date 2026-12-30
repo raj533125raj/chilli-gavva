@@ -3,7 +3,11 @@ import os
 import re
 import tempfile
 
-COMMANDS = []      # the menu line waits in docs/Y6-HANDOFF-today_menu.patch (today_menu.py belongs to another chat)
+COMMANDS = [
+    {'cmd': '/salesfile', 'words': ['salesfile'], 'category': 'Sell',
+     'help_en': 'Two private table files of the sales for your accountant',
+     'help_te': 'Accountant kosam sales files rendu istundi.'},
+]
 TEXT = re.compile(r'/salesfile(?:@\w+)?', re.I)
 
 

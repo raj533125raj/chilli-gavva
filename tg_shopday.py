@@ -6,7 +6,11 @@ import re
 import shop_day
 from tg_menu import owner_reply
 
-COMMANDS = []      # the menu line waits in docs/Y6-HANDOFF-today_menu.patch (today_menu.py belongs to another chat); the evening line names /shopday
+COMMANDS = [
+    {'cmd': '/shopday', 'words': ['shopday'], 'category': 'Sell',
+     'help_en': 'What changed in the shop by hand, and what the robot still repairs',
+     'help_te': 'Shop lo em marindi, robot emi sari chestundi.'},
+]
 TEXT = re.compile(r'/?shopday(?:@\w+)?(?:\s+(back|nijam|code)(?:\s+#?(\d+)(\s+end)?)?)?', re.I)
 
 
