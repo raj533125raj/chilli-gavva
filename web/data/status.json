@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T07:06:20Z",
+ "generated_at": "2026-12-30T07:38:44Z",
  "llm": {
   "calls_today": 29,
   "cap": 500
@@ -972,42 +972,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-30T06:49:51Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.305; messages today 1",
+ "robot_health": "Save 2026-12-30T07:08:05Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.478; messages today 1",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-30T07:06:20Z"
+   "checked_at": "2026-12-30T07:38:44Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-30T07:06:20Z"
+   "checked_at": "2026-12-30T07:38:44Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-30T07:06:20Z"
+   "checked_at": "2026-12-30T07:38:44Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-30T07:06:20Z"
+   "checked_at": "2026-12-30T07:38:44Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-30T07:06:20Z"
+   "checked_at": "2026-12-30T07:38:44Z"
   }
  ],
  "minutes": {
@@ -1264,19 +1264,19 @@
  "reject_reasons": [
   {
    "reason": "Formatting or rubric issue",
-   "count": 278
-  },
-  {
-   "reason": "Product structure incomplete",
-   "count": 260
+   "count": 277
   },
   {
    "reason": "Target audience unclear",
-   "count": 240
+   "count": 235
+  },
+  {
+   "reason": "Product structure incomplete",
+   "count": 235
   },
   {
    "reason": "Unclear value over free template",
-   "count": 104
+   "count": 102
   },
   {
    "reason": "Risky or prohibited claim",
@@ -3006,10 +3006,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-30T07:06:20Z",
-  "last_run_end": "2026-12-30T07:06:20Z",
+  "last_run_start": "2026-12-30T07:38:44Z",
+  "last_run_end": "2026-12-30T07:38:44Z",
   "runner": "github-actions",
-  "run_id": "52699333562"
+  "run_id": "52703594170"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
