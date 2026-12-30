@@ -22,9 +22,11 @@ class TestFindMarketingDirFallback(unittest.TestCase):
             elsewhere.mkdir()
             old_cwd = os.getcwd()
             os.chdir(elsewhere)
-            self.addCleanup(os.chdir, old_cwd)
-            with mock.patch.object(sell_ready, "__file__", str(repo / "sell_ready.py")):
-                found = sell_ready.find_marketing_dir(root / "products" / "1-focus-planner")
+            try:
+                with mock.patch.object(sell_ready, "__file__", str(repo / "sell_ready.py")):
+                    found = sell_ready.find_marketing_dir(root / "products" / "1-focus-planner")
+            finally:
+                os.chdir(old_cwd)           # before the folder goes: nobody can stand in a folder that is being deleted
             self.assertEqual(Path(found).resolve(), pack.resolve())
 
 
