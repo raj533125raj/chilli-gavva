@@ -1,4 +1,4 @@
-"""V6-J-1: the database can be squeezed before it is encrypted. Off by default; both forms are always readable."""
+"""V6-J-1: the database can be squeezed before it is encrypted. Small since push142 (state_store.DATABASE_MODE); both forms are always readable."""
 from pathlib import Path
 import os
 import sqlite3
@@ -21,9 +21,9 @@ class Squeeze(unittest.TestCase):
             conn.executemany("INSERT INTO notes VALUES(?)", [(f"calm line {number}",) for number in range(5000)])
         conn.close()
 
-    def test_off_by_default_and_the_same_bytes_come_back(self):
+    def test_both_forms_and_the_same_bytes_come_back(self):
         sizes = []
-        for extra in ({}, {"DB_SQUEEZE": "1"}):
+        for extra in ({"DATABASE_MODE": "git"}, {"DB_SQUEEZE": "1"}):
             db_crypt.encrypt(self.plain, self.saved, environ=dict(KEY, **extra))
             sizes.append(os.path.getsize(self.saved))
             db_crypt.decrypt(self.saved, self.back, environ=KEY)          # the reader needs no switch
