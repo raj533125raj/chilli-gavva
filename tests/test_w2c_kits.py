@@ -340,7 +340,7 @@ class TestStoreKitsModule(unittest.TestCase):
         self.assertTrue(kits_dir.is_dir())
         for store, path in results.items():
             self.assertTrue(path.is_file())
-            self.assertEqual(path.parent, kits_dir)
+            self.assertEqual(path.parent.resolve(), kits_dir.resolve())   # /tmp is a link on a Mac
             self.assertEqual(path.name, f"{store}.txt")
 
     def test_30_gumroad_kit_contents(self):

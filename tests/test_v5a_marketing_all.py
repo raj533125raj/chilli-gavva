@@ -703,7 +703,7 @@ class V5AMarketingAllTests(unittest.TestCase):
         data = {"key": {"nested": [1, 2, 3], "flag": True}}
         out_f = self.marketing_dir / "sub" / "test.json"
         res_p = make_marketing.atomic_write_json(out_f, data)
-        self.assertEqual(res_p, out_f)
+        self.assertEqual(res_p.resolve(), out_f.resolve())   # /tmp is a link on a Mac
         loaded = json.loads(out_f.read_text(encoding="utf-8"))
         self.assertEqual(loaded, data)
 

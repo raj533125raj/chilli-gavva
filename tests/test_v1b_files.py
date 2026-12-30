@@ -305,7 +305,7 @@ class TestTgFilesPlugin(unittest.TestCase):
         mktg_dir = self._create_marketing_pack(6)
         found = tg_files.find_marketing_pack_dir(6, self.ctx)
         self.assertIsNotNone(found)
-        self.assertEqual(found, mktg_dir)
+        self.assertEqual(found.resolve(), mktg_dir.resolve())   # /tmp is a link on a Mac
 
     def test_23_find_marketing_pack_dir_not_found(self):
         """find_marketing_pack_dir returns None for non-existent marketing dir."""
