@@ -174,9 +174,28 @@ def _tabs_and_columns(text, planner=False):
         bullet = bool(re.match(r'^(?:[-•*]|\d+[.)])\s*', clause))
         body = re.sub(r'^(?:[-•*]|\d+[.)])\s*', '', clause)
         low = plain(body)
+        # 'tab Orders with date, customer and tab Stock with item, quantity'
+        heads = [] if planner else list(re.finditer(r'(?i)(?:\b(?:and|an?|one|the)\s+)*\b(?:tab|sheet)\s+(?!(?:for|with|called|named|like|are|where|that|to|and|has)\b)["“]?([^\s:,"”]+(?:\s[^\s:,"”]+){0,2}?)["”]?\s+with\s+(?:(?:the\s+)?columns?\s*:?\s+)?', body))
+        ends = [h.start() for h in heads[1:]] + [len(body)]
+        made = [(_tab_name(h[1]), columns(re.sub(r'(?i)[\s,;]+(?:and)?\s*$', '', body[h.end():end]))) for h, end in zip(heads, ends)]
+        if len(made) > 1 and all(name and cols for name, cols in made):
+            for name, cols in made:
+                add(name, cols)
+            continue
+        # 'write down my orders (customer, cake, pickup date, price)': the columns stand in brackets behind the name
+        inside = [] if planner else [m for m in re.finditer(r'([^\s,;:()]+)\s*\(([^()]*,[^()]*,[^()]*)\)', body)
+                                     if len(re.findall(r'(?i)\b(?:date|amount|price|total|quantity|qty|name|phone|e-?mail|customer|client)\b', plain(m[2]))) >= 2]
+        outside = re.sub(r'\([^()]*\)', '', body)
+        if inside and not re.search(r'[:;]', outside) and outside.count(',') < len(inside) and not re.search(rf'(?i)^(?:columns?|fields?|{TAB})$', plain(inside[0][1])):
+            made = [(_tab_name(m[1]), columns(m[2])) for m in inside]
+            if all(name and len(cols) >= 3 for name, cols in made):
+                for name, cols in made:
+                    add(name, cols)
+                continue
         # 'Orders tab: date, customer' | 'Orders: date, customer' (a bullet) | 'Tab 1 Orders: date, customer'
         found = re.match(rf'(?i)^(?:(?:tab|sheet)\s*\d*\s*[:\-]?\s*)?["“]?([^:,"”]{{2,40}}?)["”]?(\s+{TAB})?\s*(?::|\s-\s|\(columns?:?)\s*(.+)$', body)
-        if found and (found[2] or bullet or re.match(r'(?i)^(?:tab|sheet)\s*\d', body)) and not re.match(rf'(?i)^(?:the\s+)?(?:\w+\s+)?(?:columns?|{TAB}|fields?)$', plain(found[1])):
+        named_by = found and not re.search(r'(?i)\b(?:with|has|have|having|includ(?:es?|ing)|these|following|two|three|four|five|six|\d+)$', plain(found[1]))      # 'a planner with sections:' names no page
+        if named_by and (found[2] or bullet or re.match(r'(?i)^(?:tab|sheet)\s*\d', body)) and not re.match(rf'(?i)^(?:the\s+)?(?:\w+\s+)?(?:columns?|{TAB}|fields?)$', plain(found[1])):
             cols = columns(found[3].rstrip(')'))
             if len(cols) >= 2 and _tab_name(found[1]) and not re.search(r'(?i)google\s*$|\bspread\s*$', plain(found[1])):
                 add(_tab_name(found[1]), cols)
@@ -220,6 +239,9 @@ def _tabs_and_columns(text, planner=False):
         # 'columns: date, item, price' | 'with date, item, price' | 'track date, item and price'
         found = re.search(r'(?i)\b(?:columns?|fields?|headings?|sections?|boxes|areas)\s*(?:for|are|should be|like|with|needed|i need|:)?\s*:?\s*(.+)$', body) or \
             re.search(r'(?i)\b(?:with|track(?:s|ing)?|record|enter|write(?: down)?|note(?: down)?|log|list|save|see|store|includ(?:e|es|ing)|contain(?:s|ing)?|showing|like|needs?|for)\b\s*(?:the\s+|my\s+|each\s+|:\s*)*(.+)$', body)
+        inner = re.match(r'(?i)[^,;:]*?\bwith\s+(?:the\s+)?(.+)$', found[1]) if found and re.match(r'(?i)(?:for|list|log)\b', found[0]) else None
+        if inner and len(columns(inner[1])) >= 3:             # 'for lessons with student, date, fee': the columns begin behind 'with'
+            found = inner
         after = body.split(':', 1)[1] if ':' in body else ''
         if after and len(columns(after)) >= max(3, .6 * len(split_list(after))):      # 'Inventory: item, bought for, sold for'
             found = re.search(r'(?s):\s*(.+)$', body)
@@ -245,11 +267,16 @@ def _tabs_and_columns(text, planner=False):
 
 def _topic(text, tabs, loose):
     names = ' '.join(t[1] for t in tabs)
+    outside = re.sub(r'\([^()]*\)', ' ', text)                # 'my expenses (rent, food, fuel)' are expenses, no rent list
+    if outside != text and any(re.search(rf'(?i)\b(?:{words}|expenses?)\b', outside) for words, *_r in W.SHEET_TOPICS.values()):
+        text = outside
     best, score = None, 0
     for key, (words, _title, _tabs) in W.SHEET_TOPICS.items():
         points = 2 * len(re.findall(rf'(?i)\b(?:{words})\b', text)) + 2 * len(re.findall(rf'(?i)\b(?:{words})\b', names))
         if points > score:
             best, score = key, points
+    if best is None and re.search(r'(?i)\bexpenses?\b', text) and 'budget' in W.SHEET_TOPICS:
+        return 'budget'
     return best
 
 
@@ -573,6 +600,15 @@ def read_planner(text, order, today):
     table = has(r'columns?|table|rows?|log ?book|log', english) and not has(r'sections?|boxes|areas', english)
     ignore = {'date', 'a4', 'letter', 'us letter', 'a5', 'logo'}
     loose = [c for c in loose if c[1].lower() not in ignore or (table and c[1].lower() == 'date')]
+    loose = [c for c in loose if not re.fullmatch(r'(?i)\d+ (?:pages|sheets)|(?:no|without|with) dates|undated|dated|month(?:ly)? (?:overview|calendar)|week(?:ly)? overview|(?:called|named|titled) .+', c[1])]      # how many, not a column
+    whole = [c for c in loose if not table and re.match(r'(?i)[^\W\d].* pages?$', c[1])]           # 'with budget page, guest list page and notes pages'
+    listed = has(r'pages\s*:', english) and len(loose) > 1 and not table       # 'these pages: goals, notes, contacts'
+    if listed or whole:
+        for name, en, options in (loose if listed else whole):
+            short = re.sub(r'(?i)\s*\bpages?$', '', name).strip() or name
+            if short.lower() not in ('notes', 'blank') or listed:   # notes pages come below
+                pages.append({'title': short, 'span': _span_of(en), 'sections': [_own_section((short, re.sub(r'(?i)\s*\bpages?$', '', en), options))]})
+        loose = [] if listed else [c for c in loose if c not in whole and not re.match(r'(?i)pages? (?:for|per) ', c[1])]
     if loose:
         if table and not any(o for _n, _e, o in loose) and table:
             extra = [_section(s) for s in template if '|' not in s][:2] if len(loose) < 3 else []
@@ -595,6 +631,8 @@ def read_planner(text, order, today):
     if has(r'undated|without dates|no dates', english):
         start = None
     count = re.search(r'(?i)(\d{1,3})\s+(?:\w+\s+)?(?:pages|sheets|days|copies)', english)
+    if count and listed and int(count[1]) == len(pages):         # '3 pages: goals, meals, notes' says which pages, not how many of each
+        count = None
     weeks, months = re.search(r'(?i)(\d{1,2})\s+weeks', english), re.search(r'(?i)(\d{1,2})\s+months', english)
     if has(r'(?:full|whole|entire|one|a) year|year ?long|12 months|365[ -]days?|52 weeks|all year', english) or start and not (count or weeks or months) and re.search(r'(?i)\bfor (?:the year )?20\d\d|20\d\d planner', english):
         amount = 365
@@ -782,6 +820,8 @@ def read(text, today=None, service=''):
     marked = to_english(raw, lang)
     english = plain(marked)
     found = services(marked)
+    if not found and has(r'logs?|diary', english) and has(r'\d+ pages', english):
+        found = ['planner']                                   # 'Blood pressure log, 60 pages': paper, a spreadsheet has no pages
     order = {'service': service or (found[0] if found else ''), 'also': [], 'title': '', 'wants': [], 'reqs': [], 'questions': [], 'can': 'yes', 'reason': '', 'cannot': [], 'refused': '',
              'days': 0, 'size': 'small', 'flags': {'no_ai': bool(has(W.NO_AI, english)), 'rush': bool(has(W.RUSH, english))}, 'lang': lang, 'spec': {}}
     no = refused(marked)
