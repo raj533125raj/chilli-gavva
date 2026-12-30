@@ -22,10 +22,15 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+import brain_trace
 import guardrails
 
 STAGES = ("idea", "draft", "spec", "build", "truth", "kit", "list")
 MAX_TRIES = 3
+# Y4: whose work the stage checks (role ids of brain_roster; 'factory' = the file builders together)
+DIARY = {"idea": "ranker", "draft": "writer", "spec": "spec", "build": "factory", "truth": "truth", "kit": "packer", "list": "lister"}
+# Y4: who tells whom that this stage failed
+TALK = {"idea": ("ranker", "niches"), "truth": ("truth", "pdf"), "build": ("layout_check", "layout"), "kit": ("pictures_check", "packer"), "list": ("lister", "title")}
 # The pipeline's own stage names -> gate stages
 ALIASES = {"feasibility": "idea", "niche": "idea", "title": "draft", "council": "draft", "checker": "draft",
            "truth_or_build": "truth", "upload": "kit", "listing": "list"}
@@ -62,6 +67,11 @@ def record(aid, stage, ok, reason="", db_path=None, now=None):
         conn.execute("INSERT INTO stage_gate_events(ts,aid,stage,ok,reason) VALUES(?,?,?,?,?)",
                      (ts, aid, stage, int(bool(ok)), reason))
         conn.execute("DELETE FROM stage_gate_events WHERE id NOT IN (SELECT id FROM stage_gate_events ORDER BY id DESC LIMIT 5000)")
+    brain_trace.note(DIARY[stage], ok, aid, reason, db_path=db_path, now=now)
+    if stage in TALK:
+        import brain_board
+        brain_board.checked(*TALK[stage], aid, ok, reason, db_path, now)
+    with connect(db_path) as conn:
         if aid is None:
             return "pass" if ok else "retry"
         row = conn.execute("SELECT fails FROM stage_gate_state WHERE aid=? AND stage=?", (aid, stage)).fetchone()

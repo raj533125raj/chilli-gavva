@@ -378,6 +378,9 @@ def run_trend(db_path=None, llm=None, fetcher=None) -> list[dict]:
         llm = None
 
     raw = fetch_all_raw_trends(fetcher=fetcher)
+    import brain_trace   # Y4: the fixed list is no news; the scout only worked when a real source answered
+    fixed = {item['title'] for item in FALLBACK_TREND_ITEMS}
+    brain_trace.note('trends', any(item.get('title') not in fixed for item in raw), reason='network', db_path=db_path)
     unique = dedupe_items(raw)
     scored = score_items(unique, llm_fn=llm, db_path=db_path)
 

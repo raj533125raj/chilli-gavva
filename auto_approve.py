@@ -34,6 +34,7 @@ MIN_DAILY_LIMIT, MAX_DAILY_LIMIT = 1, 20
 AUTO_REJECT_REASON = "Low score (auto)"
 STATE_SETTINGS_KEY = "auto_approve_settings"
 MAX_SHINGLE_SIMILARITY = 0.45
+NOT_LOOKED = -1.0      # Y4: a comparison that could not be made: the Draft waits for the next run
 CHECKER_SINCE_KEY = "auto_approve_checker_block_since"
 
 # Backwards compatibility constant (legacy tests expect 70 when unconfigured)
@@ -316,11 +317,16 @@ def is_similar_to_recent_draft(
         is_sim = max_sim > threshold
         return is_sim, max_sim, best_match_id
     except Exception:
-        return False, 0.0, None
+        return False, NOT_LOOKED, None      # Y4: could not be read; that is no "not similar"
 
 
 def count_auto_approvals_today(db_path=None, now=None) -> int:
-    """Count how many drafts were auto-approved today (UTC day)."""
+    """Count how many drafts were auto-approved today (UTC day), for the owner's pages."""
+    return _approved_today(db_path, now) or 0
+
+
+def _approved_today(db_path=None, now=None) -> Optional[int]:
+    """The same count, or None when it could not be read (then nothing is approved in this run)."""
     if now is None:
         now_dt = datetime.datetime.now(datetime.timezone.utc)
     elif isinstance(now, (int, float)):
@@ -344,7 +350,7 @@ def count_auto_approvals_today(db_path=None, now=None) -> int:
         conn.close()
         return int(row[0]) if row else 0
     except Exception:
-        return 0
+        return None
 
 
 def morning_digest_line(db_path=None, now=None) -> str:
@@ -481,7 +487,7 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
     now_dt = _as_utc(now)
     stopped = guardrails.is_paused(db_path) or guardrails.is_killed()
     broken_checker = None   # checked once, only when a draft gets that far
-    approved_today = count_auto_approvals_today(db_path, now=now_dt)
+    approved_today = _approved_today(db_path, now=now_dt)
     decided: List[Tuple[int, Set[str]]] = []   # (id, shingles) approved/rejected earlier in this pass
     plan = []
     for item in guardrails.pending(db_path):
@@ -527,7 +533,7 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
                 elif checker_blocks(current.get("review")):
                     entry["why"] = "checker_revise"
                 else:
-                    is_sim, _, matched_id = is_similar_to_recent_draft(
+                    is_sim, seen, matched_id = is_similar_to_recent_draft(
                         text, candidate_id=current["id"], db_path=db_path, now=now_dt, days=30,
                         threshold=MAX_SHINGLE_SIMILARITY)
                     if not is_sim:   # decisions earlier in this same pass count like decided drafts
@@ -537,6 +543,8 @@ def _plan(db_path=None, now=None, settings=None) -> List[Dict]:
                         is_sim = matched_id is not None
                     if is_sim:
                         entry["why"], entry["match"] = "similar", matched_id
+                    elif seen == NOT_LOOKED or approved_today is None:
+                        entry["why"] = "not_looked"
                     elif approved_today >= daily_limit:
                         entry["action"], entry["why"] = "reject", "daily_limit"
                     else:
@@ -654,6 +662,7 @@ WHY_TEXT = {
     "proposal": "proposal: meere decide cheyali (auto-approve cheyadu)",
     "proposal_timeout": "owner time ayipoyindi; next run lo proposal reject avutundi",
     "checker_problem": "quality score nammakanga ledu; 24h tarvata reject chestundi",
+    "not_looked": "check cheyaleka poyam; next run lo malli chustam",
     "checker_wait": "AI checker down undi; AI vachaka malli check chestamu ({left_wait}h varaku)",
 }
 KIND_LABEL = {"scout_idea": "Scout idea", "trend_proposal": "Trend", "code_patch": "Code patch",

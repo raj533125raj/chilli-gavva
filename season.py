@@ -190,6 +190,17 @@ def niche_priority(niche, today=None):
     return any(niche in s["niches"] for s in active(today))
 
 
+def planner_year(today=None):
+    """The year a new dated planner is for: from August buyers look for the next one."""
+    today = _today(today)
+    return today.year + (today.month >= 8)
+
+
+def with_year(text, today=None):
+    """The lists in this robot were written for 2027. In later seasons the same idea names the year that buyers then need."""
+    return re.sub(r"\b2027\b", str(max(2027, planner_year(today))), str(text))
+
+
 def ideas_for(niche, today=None):
     """In-season product ideas for a niche agent (fixed list), most urgent season first."""
     out = buying_ideas(niche, today)
@@ -201,7 +212,7 @@ def ideas_for(niche, today=None):
                 out += [idea for idea in proven_specs_p1.TOPIC_SEEDS.get(niche, []) if idea not in out]
             except ImportError:
                 pass
-    return out
+    return [with_year(idea, today) for idea in out]
 
 
 def in_season(text, today=None):

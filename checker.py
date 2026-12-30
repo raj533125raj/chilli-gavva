@@ -395,7 +395,7 @@ def evaluate_subscores(
     score = max(0, min(100, score))
 
     if not reasons and score >= 70:
-        reasons = ["Clear audience and features", "Explains value over free template"]
+        reasons = list(PRAISE)
 
     flags = {
         "is_unbuildable": is_unbuildable,
@@ -447,6 +447,8 @@ def rule_based_fallback(
         "penalties": eval_res["penalties"],
     }
 
+
+PRAISE = ("Clear audience and features", "Explains value over free template")      # what the rules say when they find nothing
 
 _CHECKER_PROMPT = """You are the QA Checker for a small digital-product team. Check this draft before a human sees it.
 Be strict and honest. Rubric:
@@ -588,6 +590,8 @@ def check_draft(
             verdict = "reject"
         elif ai_verdict == "revise" and verdict == "pass":
             verdict = "revise"
+        if verdict != "pass":      # Y4: a no never carries the rules' praise as its reason (the writer was told to "fix" it)
+            merged_reasons = [r for r in merged_reasons if r not in PRAISE] or ["The checker said no without naming the weak part"]
         return {
             "score": bounded_score,
             "verdict": verdict,

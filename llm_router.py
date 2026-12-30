@@ -51,6 +51,7 @@ from contextlib import nullcontext
 
 import guardrails
 import injection_guard
+import brain_trace
 import secret_guard
 import llm_provider_state as provider_state
 
@@ -66,7 +67,7 @@ def _high_guard_reasons(text):
     try:
         findings = injection_guard.scan_text(text)
     except Exception:
-        return []
+        return ["guard_not_working"]      # Y4: a guard that could not look never says "clean"
     reasons = []
     for finding in findings:
         if finding.severity == "high" and finding.pattern not in reasons:
@@ -246,7 +247,7 @@ def _failure_kind(exc, description=""):
         return "quota"
     if code in ("3040", "4006"):
         return "capacity"
-    if code in ("5007", "3042", "model_not_found", "NOT_FOUND") or getattr(exc, "code", None) == 404:
+    if code in ("5007", "5028", "3042", "model_not_found", "model_decommissioned", "NOT_FOUND") or getattr(exc, "code", None) in (404, 410):
         return "invalid_model"
     if code == "3006" or getattr(exc, "code", None) == 413:
         return "request_too_large"
@@ -300,8 +301,32 @@ def _reset_seconds(headers):
     return COOLDOWN_MINUTES * 60
 
 
+_ONLY = contextvars.ContextVar("llm_router_only", default=None)   # Y4: (company, model) while a model sits its exam
+
+
 def _ordered_models(provider, models):
-    return provider_state.model_order(provider, models, _state_path())
+    if _ONLY.get():
+        return [_ONLY.get()[1]]
+    import brain_models
+    return brain_models.models(provider, provider_state.model_order(provider, models, _state_path()), _TASK.get(), _state_path())
+
+
+def ask_model(company, model, prompt, db_path=None):
+    """One question to exactly this model: (answer or None, seconds, '' or why there was no answer)."""
+    token, start = _ONLY.set((company, model)), time.monotonic()
+    try:
+        text = chat(prompt, db_path=db_path, size=SMALL, use_cache=False)
+    finally:
+        _ONLY.reset(token)
+    return text, time.monotonic() - start, "" if text else "no_answer"
+
+
+def _diary(provider, model, start, ok, reason=''):
+    """Y4: one diary row per real AI call; nothing is written for the in-memory test state."""
+    path = _state_path()
+    if not isinstance(path, sqlite3.Connection):
+        brain_trace.note(brain_trace.current()[0] or _TASK.get(), ok, reason=reason, company=provider, model=_public_model(model),
+                         seconds=time.monotonic() - start, db_path=path)
 
 
 def _request_json(req, provider, model, timeout, parse):
@@ -352,6 +377,7 @@ def _request_json(req, provider, model, timeout, parse):
         timeout = min(timeout, remaining)
     if not provider_state.weekly_probe_allowed(provider, _state_path(), claim=True, recovery=_RECOVERY_FALLBACK.get()):
         return None, None
+    started = time.monotonic()
     try:
         _ATTEMPTS.set(_ATTEMPTS.get() + 1)
         _JOB_CALLS.set((_JOB_CALLS.get() or 0) + 1)
@@ -380,6 +406,7 @@ def _request_json(req, provider, model, timeout, parse):
             # timeout storm, while other providers and non-AI work continue.
             set_cooldown(provider, minutes=2, db_path=_ROUTER_DB.get())
         provider_state.observe(provider, model, False, kind, _TASK.get(), _state_path())
+        _diary(provider, model, started, False, {'request_too_large': 'too_large', 'response_parse': 'bad_answer', 'empty_response': 'bad_answer', 'rate_limit': 'quota'}.get(kind, kind))
         if getattr(exc, "code", None) == 429 and kind in ("rate_limit", "quota"):
             set_cooldown(provider, minutes=_RETRY_AFTER.get() / 60, db_path=_ROUTER_DB.get())
         if provider in ('Cloudflare','Gemini') and kind == "quota":
@@ -391,6 +418,7 @@ def _request_json(req, provider, model, timeout, parse):
         return None, getattr(exc, "code", getattr(exc, "status", None))
     _PROCESS_OUTCOMES["ok"] += 1
     provider_state.observe(provider, model, True, task=_TASK.get(), path=_state_path())
+    _diary(provider, model, started, True)
     return text, 200
 
 
@@ -424,9 +452,9 @@ def _error_detail(exc) -> str:
                 return 'daily_limit_exceeded'
         values = [err.get(k) for k in ("code", "status", "type")] if isinstance(err, dict) else []
         known = {"invalid_api_key", "invalid_request_error", "NOT_FOUND", "UNAVAILABLE", "RESOURCE_EXHAUSTED",
-                 "PERMISSION_DENIED", "UNAUTHENTICATED", "INVALID_ARGUMENT", "model_not_found",
+                 "PERMISSION_DENIED", "UNAUTHENTICATED", "INVALID_ARGUMENT", "model_not_found", "model_decommissioned",
                  "insufficient_quota", "quota_exceeded", "daily_limit_exceeded", "rate_limit_exceeded",
-                 "3006", "3007", "3008", "3036", "3040", "3042", "4006", "5007", "5035"}
+                 "3006", "3007", "3008", "3036", "3040", "3042", "4006", "5007", "5028", "5035"}
         code = next((str(v) for v in values if str(v) in known), "")
     except Exception:
         return ""
@@ -647,7 +675,7 @@ def _gemini(prompt: str, timeout: float = _TIMEOUT) -> str | None:
                 _RATE_LIMITED.discard("Gemini")
                 return text
             statuses.append(status)
-            if status in (400, 404, 429, 500, 503) or status is None:
+            if status in (400, 404, 410, 429, 500, 503) or status is None:
                 continue  # retired, over limit (429), busy or timed out: try next model
             break  # auth problem: try next key if available
         if any(s != 429 for s in statuses):
@@ -700,7 +728,7 @@ def _cf_parse(data):
         code = str(errors[0].get("code", "")) if isinstance(errors, list) and isinstance(errors[0], dict) else ""
         # Workers AI returns errors[].code as an integer, including inside HTTP
         # 200 envelopes. Never retain message: it can echo the request or a key.
-        kinds = {"5007": ("invalid_model", 400), "3042": ("invalid_model", 404),
+        kinds = {"5007": ("invalid_model", 400), "5028": ("invalid_model", 410), "3042": ("invalid_model", 404),
                  "3006": ("request_too_large", 413), "3007": ("timeout", 408),
                  "3008": ("timeout", 408), "3036": ("quota", 429),
                  "3040": ("capacity", 429), "4006": ("capacity", 429),
@@ -839,6 +867,11 @@ def chat(prompt: str, *, db_path=None, size: str | None = None, task_kind: str |
     _mod_globals = globals()
     order = provider_state.order([(name, fn.__name__) for name, fn in _PROVIDERS],
                                  _TASK.get(), _state_path(db_path))
+    if _ONLY.get():
+        order = [item for item in order if item[0] == _ONLY.get()[0]]
+    else:
+        import brain_models
+        order = brain_models.order(order, _TASK.get(), _state_path(db_path))
     try:
         configured = {s["provider"] for s in provider_status() if s["configured"]}
     except Exception:

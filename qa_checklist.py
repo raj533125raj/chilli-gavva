@@ -153,12 +153,19 @@ def score(text):
         else f"Hype word '{hype.group(1)}'" if hype else "")
 
     total = sum(i[1] for i in items)
+    # 10. Y4: the points above only see the form. A weakness the judges' rules can prove costs 30 points and is the first reason.
+    import brain_judges
+    weak = [(name, proof) for name, proof in brain_judges.rules(text, title) if name != "copy"]
+    if weak:
+        total = max(0, total - 30)
     if risky:
         total = min(total, 40)
     losses = sorted((i for i in items if i[1] < i[2]), key=lambda i: (i[1] - i[2], items.index(i)))
     if risky:
         losses = [i for i in losses if i[0] == "no false claims"] + [i for i in losses if i[0] != "no false claims"]
-    return {"score": total, "items": items, "top_reasons": [i[3] for i in losses[:3]]}
+    reasons = [f"{name[0].upper()}{name[1:]}: {proof[:22]}" for name, proof in weak[:1]]
+    reasons = [i[3] for i in losses[:1]] + reasons + [i[3] for i in losses[1:3]] if risky else reasons + [i[3] for i in losses[:3]]
+    return {"score": total, "items": items, "top_reasons": reasons[:3]}
 
 
 def summary(result, checker_note=""):

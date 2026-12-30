@@ -18,6 +18,7 @@ import socket
 import sqlite3
 import sys
 
+import brain_trace
 import guardrails
 import draft_quality
 import council_learning
@@ -59,6 +60,8 @@ AGENTS = [
     {"name": "Coder Worker", "level": "entry", "role": "Proposes code patches (never applies them)",
      "kinds": ["code_proposal"]},
 ]
+# Y4: the role of brain_roster that does this kind of task
+DIARY = {"plan": "manager", "research": "rivals", "draft": "writer", "rewrite": "writer", "review": "checker", "code_proposal": "builder"}
 KIND_TO_AGENT = {k: a["name"] for a in AGENTS for k in a["kinds"]}
 
 BANNED = ["guaranteed", "get rich", "risk-free", "risk free", "passive income", "per day", "100%", "earn $"]
@@ -451,6 +454,10 @@ def step_research(task, ctx):
     blocked = off_limits(topic)
     if blocked:  # old food / fishery recipes and topic pools: never sent to the model
         return {"summary": f"skipped: off-limits topic ({blocked})", "next": []}
+    import brain_memory   # Y4: the owner already refused nearly this idea twice; no AI call for a third time
+    refused = brain_memory.known_mistake("ranker", clean_topic(topic), ctx["db_path"])
+    if refused:
+        return {"summary": f"skipped: owner refused this idea {refused['seen']} times ({refused['lesson'][:80]})", "next": []}
     _, template = improver.get_active("research", ctx["db_path"])
 
     # Inject remembered facts so the agent learns from past runs
@@ -472,9 +479,13 @@ def step_research(task, ctx):
     if not text:
         # CSA-1: no research notes are invented. When a proven pack spec can write this topic, the draft step
         # still runs (its rules writer needs no AI); otherwise the task waits for the AI as before.
+        # Y4 (OFF until /cube ready on): a pool idea without a recipe of its own goes on too; the draft step gives it back to the pool for a day
+        # with an AI and writes a spare recipe. Waiting here cost the whole day.
+        import brain_gate
         import draft_writer
+        import niche_topics
         fid = draft_writer.plan_format(topic)
-        if fid and draft_writer.candidates(topic, fid):
+        if fid and draft_writer.candidates(topic, fid) or niche_topics.split_topic(topic) and brain_gate.is_on(ctx["db_path"]):
             return {"text": "", "mode": "rules", "summary": "AI down: research skip; proven spec nunchi Draft",
                     "next": [{"kind": "draft", "payload": {"topic": topic, "research": "", "ai_down": True}}]}
         raise AIUnavailable("research: no answer from any AI model")
@@ -537,6 +548,8 @@ def step_draft(task, ctx):
     draft_prompt += draft_writer.prompt_block(fid, taken)
     if rules_block:
         draft_prompt += "\n" + rules_block
+    import brain_better
+    draft_prompt += brain_better.block("writer", topic, ctx.get("db_path"))
     if mem_block:
         draft_prompt = mem_block + "\n\n" + draft_prompt
     import draft_uniqueness
@@ -570,10 +583,14 @@ def step_draft(task, ctx):
                 raise failed
             if task["payload"].get("ai_down"):
                 import niche_topics   # S1-A-2: nothing was written, so the idea waits in its pool for a day with an AI
-                if niche_topics.release(topic, ctx["db_path"], later=True):
-                    return {"summary": f"idea back to the pool: {why}", "released": True, "next": []}
-                return {"summary": f"skipped: {why}", "next": []}
-            raise AIUnavailable("draft: no answer from any AI model")
+                import brain_gate
+                freed = niche_topics.release(topic, ctx["db_path"], later=True)
+                spare = draft_writer.spare_draft(ctx["db_path"], ctx.get("products_dir")) if brain_gate.is_on(ctx["db_path"]) else (None, None, "")
+                if not spare[1]:
+                    return {"summary": f"idea back to the pool: {why}", "released": True, "next": []} if freed else {"summary": f"skipped: {why}", "next": []}
+                topic, text, why = spare   # Y4 (OFF until /cube ready on): a proven recipe that nobody used yet
+            else:
+                raise AIUnavailable("draft: no answer from any AI model")
         mode = "rules"
     # CC-BIG-1 CCC-1: every new draft names the registered format the robot will build it as.
     import format_registry
@@ -587,6 +604,9 @@ def step_draft(task, ctx):
     conn.execute("INSERT OR REPLACE INTO draft_meta (approval_id, version_id) VALUES (?, ?)", (approval_id, version_id))
     conn.commit()
     conn.close()
+    if mode == "llm":
+        import brain_memory
+        brain_memory.used(approval_id, brain_memory.recall("writer", product, ctx.get("db_path")), ctx.get("db_path"))
     return {"approval_id": approval_id, "version_id": version_id, "mode": mode,
             "next": [{"kind": "review", "payload": {"approval_id": approval_id, "version_id": version_id,
                                                     "topic": topic,
@@ -636,6 +656,20 @@ def step_review(task, ctx):
     if council_res and council_res.get("draft_text"):
         draft_text = council_res["draft_text"]
 
+    # Y4: no false word leaves the house. What an AI wrote for buyers is read by another AI company, or cut to what the contents list proves.
+    if approval and approval.get("status", "pending") == "pending" and ", llm)" in str(approval.get("title")) and not (ctx["custom_llm"] if "custom_llm" in ctx else True):
+        try:
+            import brain_reader
+            read_text, gone = brain_reader.clean_draft(draft_text, approval_id, ctx["db_path"])
+            if gone:
+                with guardrails.connect(ctx["db_path"]) as conn:
+                    if conn.execute("UPDATE approvals SET payload=? WHERE id=? AND status='pending'", (read_text, approval_id)).rowcount:
+                        draft_text = read_text
+                import claim_check
+                claim_check.record(ctx["db_path"], f"draft-{approval_id}", [(s, "no file can prove it") for s in gone])
+        except Exception as exc:
+            print(f"second reader skipped: {type(exc).__name__}", flush=True)
+
     qa_res = qa_checklist.score(draft_text)
     qa_score = qa_res["score"]
     _, notes = review_text(draft_text)
@@ -650,7 +684,11 @@ def step_review(task, ctx):
         verdict = "revise"
         score = min(score, 40)
 
-    if fallback:
+    import brain_gate
+    ready = brain_gate.ready_made(approval, check, draft_text, clean_topic(topic), ctx["db_path"]) if fallback and verdict == "pass" else ""
+    if ready:
+        review = f"score {qa_score}/100 (checklist v2) | Checker: {score}/100 | {ready}"
+    elif fallback:
         review = f"score {qa_score}/100 (checklist v2) | Checker: {score}/100 | CHECKER: unavailable (checklist only)"
     else:
         review = f"score {qa_score}/100 (checklist v2) | Checker: {score}/100 | CHECKER: {verdict.upper()} (AI {check.get('raw_llm_score', score)})"
@@ -677,12 +715,19 @@ def step_review(task, ctx):
             }})
 
     guardrails.set_review(approval_id, review, ctx["db_path"])
-    if fallback:   # CSA-2: the AI re-check waits RECHECK_GAP_HOURS from this review
+    import brain_board
+    brain_board.checked("checker", "writer", approval_id, verdict == "pass", "; ".join(reasons[:2]), ctx["db_path"])
+    if fallback and not ready:   # CSA-2: the AI re-check waits RECHECK_GAP_HOURS from this review
         _mark_recheck(approval_id, ctx["db_path"])
 
     version_id = payload.get("version_id")
     if version_id and retries == 0:
         improver.record_result(version_id, score, ctx["db_path"])
+        import brain_better
+        if fallback or ", llm)" not in str((approval or {}).get("title")):
+            brain_better.drop(topic, ctx["db_path"])       # no AI wrote it or no AI judged it: says nothing about a line
+        else:
+            brain_better.result(topic, verdict == "pass", ctx["db_path"])
 
     if score >= 70:
         try:
@@ -707,10 +752,13 @@ def step_rewrite(task, ctx):
     import improver_loop
     rules_block = improver_loop.get_active_rules_block("writer", ctx.get("db_path"))
 
-    issues = "\n".join(f"- {i}" for i in payload.get("issues", [])) or "- make it clearer and more complete"
+    import brain_board   # Y4: what the critic, the last gate and the others still say about this Draft
+    said = list(payload.get("issues", []))
+    said += [text for _who, text in brain_board.open_for("writer", approval_id, ctx.get("db_path")) if text not in said]
+    issues = "\n".join(f"- {i}" for i in said[:8]) or "- make it clearer and more complete"
     prompt = REWRITE_PROMPT.format(topic=clean_topic(payload.get("topic", "")), issues=issues,
                                    research=payload.get("research", ""), draft=approval["payload"][:6000]) + "\n" + draft_quality.RULES
-    prompt += council_learning.prompt(clean_topic(payload.get("topic", "")), approval["payload"], ctx.get("db_path"))
+    prompt += council_learning.prompt(clean_topic(payload.get("topic", "")), approval["payload"], ctx.get("db_path"), item=approval_id)
     if rules_block:
         prompt += "\n" + rules_block
     text = _ask(ctx, prompt, size="large")
@@ -737,6 +785,7 @@ def step_rewrite(task, ctx):
                  (text, f"{approval['title']} {REWRITTEN_TAG}", approval_id))
     conn.commit()
     conn.close()
+    brain_board.say("writer", "checker", approval_id, "answer", "Rewritten: " + "; ".join(said[:2]), ctx.get("db_path"))
     return {"mode": "llm", "approval_id": approval_id,
             "next": [{"kind": "review", "payload": {"approval_id": approval_id, "retries": retries,
                                                     "version_id": payload.get("version_id"),
@@ -1027,6 +1076,11 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
         pass
     ran = failed = silent = 0
     unanswered = set()
+    try:                       # Y4: the manager's plan of this run, for the owner's page; it holds nothing back
+        import brain_manager
+        brain_manager.plan(db_path)
+    except Exception as exc:
+        print(f"run plan skipped: {type(exc).__name__}", flush=True)
     ai_down = False
     for _ in range(max_tasks):
         if guardrails.is_killed():
@@ -1044,8 +1098,15 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
         ctx["agent"] = task["agent"]
         try:
             step_fn = STEPS.get(task["kind"], step_pack_task)
-            result = step_fn(task, ctx)
-            for follow in result.pop("next", []):
+            with brain_trace.step(DIARY.get(task["kind"], "pack_task"), task["payload"].get("approval_id") or f"task:{task['id']}", db_path) as diary:
+                result = step_fn(task, ctx)
+                if isinstance(result, dict):
+                    diary["item"] = result.get("approval_id") or task["payload"].get("approval_id") or f"task:{task['id']}"
+                    diary["skip"] = str(result.get("summary") or "").lower().startswith(("skipped", "waiting"))   # did not look: no result
+                    if result.get("mode") in ("fallback", "rejected"):
+                        diary.update(ok=False, reason="no answer" if result["mode"] == "fallback" else "missing part")
+            import brain_rights
+            for follow in brain_rights.follow_ups(task["kind"], result.pop("next", []), db_path, f"task:{task['id']}"):
                 enqueue(follow["kind"], follow["payload"], priority=FOLLOW_PRIORITY.get(follow["kind"], 5), db_path=db_path)
             complete(task["id"], result, db_path)
             ran += 1
@@ -1078,6 +1139,19 @@ def run_once(max_tasks=5, db_path=None, llm=None, rng=None, max_time_seconds=MAX
     if silent and not ai_down:   # the queue ended on a task without an answer: nothing shows that the AI works
         ai_down = True
         _alert_ai_down(db_path)
+    if not ai_down and not ctx["custom_llm"] and time.time() - start_time < max_time_seconds / 2:
+        try:                       # Y4: the models sit their exam in the quiet half of a run (OFF until /cube exam on)
+            import brain_exam
+            import brain_models
+            if brain_exam.is_on(db_path):
+                brain_models.look_for_new(db_path)
+                if not brain_exam.sit(db_path):
+                    import brain_judges
+                    import brain_reader
+                    if not (brain_reader.sit(db_path) if guardrails.calls_today(db_path) % 2 else brain_judges.sit(db_path)):
+                        brain_reader.sit(db_path)
+        except Exception as exc:
+            print(f"AI exam skipped: {type(exc).__name__}", flush=True)
     out = {"status": "ok", "ran": ran, "failed": failed}
     if ai_down:
         out["ai_down"] = True

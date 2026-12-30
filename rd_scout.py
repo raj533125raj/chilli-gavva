@@ -117,7 +117,7 @@ def scout(db_path=None, now=None, fetch=None):
     fetch = fetch or http_json
     week = week_of(now)
     seen = _get("seen_tags", {}, db_path) or {}
-    out, fetches = [], 0
+    out, fetches, looked = [], 0, 0
     for repo, use in WATCHED:
         if len(out) >= MAX_PROPOSALS or fetches + 2 > MAX_FETCHES:
             break
@@ -126,6 +126,7 @@ def scout(db_path=None, now=None, fetch=None):
             releases = fetch(f"{API}/repos/{repo}/releases?per_page=3")
         except Exception:
             continue
+        looked += 1
         stable = [r for r in (releases or []) if isinstance(r, dict) and not r.get("prerelease") and not r.get("draft")
                   and r.get("tag_name")]
         if not stable:
@@ -154,6 +155,8 @@ def scout(db_path=None, now=None, fetch=None):
                 item["id"] = cur.lastrowid
                 out.append(item)
     _put("seen_tags", seen, db_path)
+    import brain_trace
+    brain_trace.note('tool_scout', looked > 0, reason='network', db_path=db_path, now=now)   # nothing could be read = no result
     return out
 
 

@@ -38,7 +38,8 @@ def clean(text):
     lines = [line for line in value.splitlines() if not META.search(line)]
     value = EDIT.sub('', '\n'.join(lines)).strip().strip('`').strip()
     import draft_labels   # P1-B-1: '**WHAT'S INSIDE:**' / '## How To Use' -> the fixed labels; words unchanged
-    return draft_labels.normalize(value)
+    import brain_duty
+    return draft_labels.normalize(brain_duty.fix_spelling(value))
 
 
 def validate(text, metadata=True):

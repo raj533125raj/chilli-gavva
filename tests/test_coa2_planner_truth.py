@@ -152,7 +152,7 @@ class NicheRotationGetsPlanner(unittest.TestCase):
             tasks = niche_topics.fresh_tasks(recipe, db_path=db, llm=None, now=quiet)
             topics = [t["payload"]["topic"] for t in tasks]
             self.assertEqual(len(topics), 3)
-            self.assertIn("hyperlinked 2027 digital planner", topics[0])
+            self.assertIn("hyperlinked 2028 digital planner", topics[0])     # Y4: from August on the next year
             self.assertTrue(topics[0].startswith("[2027 Planners Agent]"))
             self.assertIn("sold on Gumroad", topics[0])
             self.assertEqual(product_builder.draft_format("Draft: " + topics[0][:120], ""), "digital_planner")
