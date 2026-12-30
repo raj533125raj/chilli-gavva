@@ -295,7 +295,7 @@ class Machine:
             rows.append(row)
             if cancelled and 'always()' not in rule or not flow.enabled(rule, context):
                 continue
-            way = broken[1] if broken and broken[0] == name else None
+            way = broken.get(name) if isinstance(broken, dict) else broken[1] if broken and broken[0] == name else None
             limit = step.get('timeout-minutes')
             if way:
                 row['broken'] = True
