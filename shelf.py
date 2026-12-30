@@ -65,10 +65,10 @@ def groups(rows, bundles):
     return [g for g in out if len(g) > 1]
 
 
-def first(db_path=None, products_dir=None, now=None):
+def first(db_path=None, products_dir=None, now=None, rows=None):
     """The 8 rows a stranger should see first: different topics before a second one of the same topic, no doubles."""
     import gumroad_bundles
-    rows = _rows(db_path, products_dir, now)
+    rows = _rows(db_path, products_dir, now) if rows is None else rows
     bundles = {b['aid'] for b in gumroad_bundles.rows(db_path)}
     twins = {r['aid'] for g in groups(rows, bundles) for r in g[1:]}
     ordered, new, more, seen = sorted((r for r in rows if r['aid'] not in twins), key=_best), [], [], set()
@@ -85,10 +85,10 @@ def public_rows(db_path=None, products_dir=None, now=None):
     return [{'pack': r['aid'], 'title': r['title'], 'url': r['url']} for r in first(db_path, products_dir, now)]
 
 
-def doubles(db_path=None, products_dir=None, now=None):
+def doubles(db_path=None, products_dir=None, now=None, rows=None):
     """(kept row, [rows to take off]) for the ONE open question, or None. A pack inside a live bundle is never offered."""
     import gumroad_bundles
-    rows, live = _rows(db_path, products_dir, now), auto.records(db_path)
+    rows, live = _rows(db_path, products_dir, now) if rows is None else rows, auto.records(db_path)
     bundles = gumroad_bundles.rows(db_path)
     inside = {m for b in bundles if (live.get(b['aid']) or {}).get('state') == 'listed' for m in b['members']}
     keep = set((auto.get(KEY, {}, db_path) or {}).get('keep') or [])

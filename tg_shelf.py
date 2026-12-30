@@ -30,14 +30,15 @@ def handle(text, ctx):
         names = ', '.join(f'#{a}' for a in shown)
         return {'text': (f'{names} next robot runs lo teestanu (rojuki max 3) ✅ Tirigi kavali ante /relist N.' if words == OFF
                          else f'Sari, {names} untayi. Malli adaganu.') + '\nNext: /shelf'}
-    rows = shelf.first(db, products, now)
+    everything = shelf._rows(db, products, now)           # read once: both questions below look at the same products
+    rows = shelf.first(db, products, now, everything)
     if not rows:
         return {'text': 'Store lo listed products inka levu.\nNext: /autolist status'}
     lines = [f'Mundu {len(rows)}: ' + ', '.join(f"#{r['aid']} {r['title'][:22].strip()}" for r in rows)]
     grey = sum(r['picture'] is False for r in rows)
     if grey:
         lines.append(f'{grey} ki picture inka ledu; robot rojuki 3 pedutundi.')
-    found = shelf.doubles(db, products, now)
+    found = shelf.doubles(db, products, now, everything)
     if not found:
         return {'text': '\n'.join(lines) + '\nNext: Gumroad profile lo ee order pettandi'}
     keep, off = found
