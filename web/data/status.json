@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-29T23:50:10Z",
+ "generated_at": "2026-12-30T00:15:29Z",
  "llm": {
-  "calls_today": 70,
+  "calls_today": 3,
   "cap": 500
  },
  "agents": [
@@ -794,12 +794,6 @@
    "title": "Draft #303"
   },
   {
-   "id": 304,
-   "ts": "2026-12-29T00:02:59.705883",
-   "kind": "public_draft",
-   "title": "Draft #304"
-  },
-  {
    "id": 305,
    "ts": "2026-12-29T18:39:31.680109",
    "kind": "site_article",
@@ -852,12 +846,6 @@
    "to_agent": "Content Manager",
    "item": "draft #311",
    "at": "2026-12-29T21:24:10Z"
-  },
-  {
-   "from_agent": "Draft Worker",
-   "to_agent": "Content Manager",
-   "item": "draft #304",
-   "at": "2026-12-29T00:02:59Z"
   }
  ],
  "marketing": {
@@ -984,42 +972,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-29T23:41:11Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.611; messages today 0",
+ "robot_health": "Save 2026-12-29T23:52:53Z; last failed save (A command could not complete its work.); fallbacks today 0; test minutes 0.448; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-120b",
+   "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-29T23:50:10Z"
+   "checked_at": "2026-12-30T00:15:29Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-29T23:50:10Z"
+   "checked_at": "2026-12-30T00:15:29Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
-   "state": "down",
-   "reason": "Provider request failed",
-   "checked_at": "2026-12-29T23:50:10Z"
+   "state": "unknown",
+   "reason": "No recent activity recorded",
+   "checked_at": "2026-12-30T00:15:29Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-29T23:50:10Z"
+   "checked_at": "2026-12-30T00:15:29Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-29T23:50:10Z"
+   "checked_at": "2026-12-30T00:15:29Z"
   }
  ],
  "minutes": {
@@ -1027,6 +1015,18 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 304,
+   "short_title": "Google Sheets wedding budget planner f",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 294,
    "short_title": "Freelance illustration commissio",
@@ -1259,18 +1259,6 @@
     ]
    },
    "store_url": null
-  },
-  {
-   "id": 58,
-   "short_title": "Interview Prep Pro\" - provides a set o",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
@@ -1296,11 +1284,11 @@
   }
  ],
  "report": {
-  "drafts_made": 8,
-  "drafts_waiting": 106,
-  "drafts_approved": 0,
-  "products_built": 0,
-  "errors": 6
+  "drafts_made": 0,
+  "drafts_waiting": 105,
+  "drafts_approved": 1,
+  "products_built": 1,
+  "errors": 0
  },
  "workers": [
   {
@@ -1365,19 +1353,19 @@
   },
   "research": {
    "plan": 4,
-   "done": 9
+   "done": 0
   },
   "drafts": {
    "plan": 3,
-   "done": 4
+   "done": 0
   },
   "review": {
    "plan": 3,
-   "done": 3
+   "done": 0
   },
   "product_builds": {
    "plan": 2,
-   "done": 0
+   "done": 1
   },
   "promotion": {
    "plan": 2,
@@ -1408,63 +1396,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 3,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -3018,10 +3006,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-29T23:50:10Z",
-  "last_run_end": "2026-12-29T23:50:10Z",
+  "last_run_start": "2026-12-30T00:15:29Z",
+  "last_run_end": "2026-12-30T00:15:29Z",
   "runner": "github-actions",
-  "run_id": "52638984963"
+  "run_id": "52641833177"
  },
  "changelog": [
   "agent: private alarm rollback state [skip ci]",
@@ -3047,14 +3035,16 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-30",
-  "summary": "6 tasks completed; 0 approvals reviewed; 0 products built.",
+  "summary": "6 tasks completed; 1 approvals reviewed; 1 products built.",
   "items_done": [
    "Research completed",
    "Review completed",
    "Draft completed",
    "Research completed",
    "Research completed",
-   "Research completed"
+   "Research completed",
+   "Approval reviewed",
+   "Product built"
   ]
  },
  "sunday_letter": null,
@@ -3414,7 +3404,7 @@
   "approved": 77
  },
  "trend_items_count": {
-  "total": 540,
+  "total": 550,
   "proposed": 0,
   "approved": 0
  },
