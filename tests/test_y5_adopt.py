@@ -63,6 +63,25 @@ class Again(_Shelf):
         self.assertNotIn(1, auto.records(self.db))
 
 
+    def test_a_forgotten_draft_is_used_and_no_second_one_is_made(self):
+        left = shop(id='left', published=False, price=self.packs[1].price)
+        self.client.list_products.return_value = [left]
+        self.client.replace_files.side_effect = lambda pid, path, name: dict(left, files=[{'name': name}])
+        self.assertIn(1, self.go())
+        self.assertEqual(auto.records(self.db)[1]['product_id'], 'left')
+        self.assertNotIn('pack-1', [call.kwargs['permalink'] for call in self.client.create_product.call_args_list])
+        self.assertEqual([call.args[0] for call in self.client.replace_files.call_args_list], ['left'])
+        self.assertIn('left', [call.args[0] for call in self.client.enable.call_args_list])
+        self.client.delete.assert_not_called()
+
+    def test_a_draft_that_is_not_surely_ours_is_left_alone(self):
+        for other in ({'custom_permalink': 'mine', 'short_url': ''}, {'price': 1}, {'published': True}, {'published': None}, {'name': 'x'}, {'deleted': True}, {'id': None}):
+            self.client.list_products.return_value = [shop(**dict({'id': 'left', 'published': False, 'price': self.packs[1].price}, **other))]
+            pack = SimpleNamespace(aid=1, name=NAMES[0], sample_parent=None, create_args=lambda _url: {'price': self.packs[1].price, 'description': 'x'}, zip_path='x')
+            self.assertIsNone(safety_adopt.draft(self.client, pack, self.db), other)
+        self.client.replace_files.assert_not_called()
+
+
 del _Shelf                                                   # its own tests run in their own file
 
 

@@ -61,3 +61,35 @@ def again(pack, live, db_path=None, products_dir=None, now=None):
         # The next sales check looks back 60 days again: what was sold in between is counted now.
         conn.execute("DELETE FROM gumroad_settings WHERE key='sales_deep_day'")
     return True
+
+
+def draft(client, pack, db_path=None):
+    """The robot's own forgotten draft of this pack with today's file in it, or None (then a new one is made).
+
+    A run made the draft and died before it could save. A second draft would ask for the same address (pack-<number>), and the shop may refuse that.
+    Taken up only when it is surely ours: own link form, exactly this title and price, not published, not known to the robot. Nothing is deleted."""
+    import gumroad_autolist as auto
+    if getattr(pack, 'bundle_members', None):
+        return None
+    known = {str(row['product_id']) for row in auto.records(db_path).values() if row['product_id']}
+    try:
+        rows = client.list_products()
+    except (auto.APIError, AttributeError):
+        return None
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, dict) or row.get('name') != pack.name or row.get('published') not in (False, 'false') or row.get('deleted'):
+            continue
+        number, pid = _number(row), row.get('id')
+        if number is None or not (number == pack.aid or getattr(pack, 'sample_parent', None)) or not isinstance(pid, str) or not pid or pid in known:
+            continue
+        fields = pack.create_args('https://files.example.com/zip')
+        if row.get('price') != fields['price']:
+            continue
+        try:
+            client.update_product(pid, name=pack.name, description=fields['description'])
+            return client.replace_files(pid, pack.zip_path, fields.get('display_name') or 'product.zip')
+        except auto.APIError as exc:
+            if exc.status in (400, 404, 422) or getattr(exc, 'refused', False):    # a clear no: a new draft, as before
+                return None
+            raise
+    return None
