@@ -11,6 +11,7 @@ from tools import sell_second_shop
 
 ROOT = Path(__file__).resolve().parents[1]
 OTHER_NETS = {'gumroad_api.py', 'pinterest_api.py', 'shop_plug.py'}          # the shop's own file, Pinterest's own file, the plug
+OTHER_NETS |= {'safety_shadow.py', 'safety_keys.py', 'safety_shapes.py'}      # Y5: a made-up shop for new code; "is this key alive?" and "does the answer look as always?", both only GET
 
 
 class Plug(unittest.TestCase):

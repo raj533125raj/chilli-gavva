@@ -68,7 +68,8 @@ class Code(unittest.TestCase):
         self.assertEqual([f for f in doors['say_yes'] | doors['choose'] if not f.startswith('tg_')], ['shop_day.py'])
         back = next(n for n in ast.walk(TREES['shop_day.py']) if isinstance(n, ast.FunctionDef) and any(name == 'say_yes' for name, _c in calls(n)))
         self.assertEqual({f for f, tree in TREES.items() for name, node in calls(tree)               # '/shopday back 3': the owner's own words again
-                          if name == back.name and getattr(getattr(node.func, 'value', None), 'id', '') in ('shop_day', '')}, {'tg_shopday.py'})
+                          if name == back.name and getattr(getattr(node.func, 'value', None), 'id', '') in ('shop_day', '')
+                          and not any(isinstance(n, ast.FunctionDef) and n.name == back.name for n in tree.body)}, {'tg_shopday.py'})      # a file's own helper of the same name is another door
         self.assertTrue(doors['say_yes'] and doors['choose'])
 
     def test_no_other_call_carries_a_price(self):
