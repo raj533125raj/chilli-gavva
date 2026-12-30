@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -160,8 +161,57 @@ def _products_archive(source):
         raise
 
 
+def _same_products(source, archive):
+    """True when the archive holds exactly these files (name, rights, every byte). Anything unusual is False: then the
+    normal way compresses, compares and complains as always."""
+    waiting = {}
+    for root, dirs, files in os.walk(source, followlinks=False):
+        dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(root, d))]
+        for name in files:
+            path = os.path.join(root, name)
+            if os.path.islink(path) or not os.path.isfile(path):
+                return False
+            waiting[os.path.relpath(path, source)] = path
+    try:
+        with tarfile.open(archive, "r|gz") as tar:
+            for member in tar:
+                path = waiting.pop(member.name, None)
+                if path is None or not member.isfile():
+                    return False
+                state = os.stat(path)
+                if state.st_size != member.size or stat.S_IMODE(state.st_mode) != member.mode:
+                    return False
+                packed = tar.extractfile(member)
+                with open(path, "rb") as handle:
+                    while True:
+                        left, right = packed.read(1024 * 1024), handle.read(1024 * 1024)
+                        if left != right:
+                            return False
+                        if not left:
+                            break
+    except (tarfile.TarError, OSError, EOFError, zlib.error):
+        return False
+    return not waiting
+
+
+def _nothing_new(source, dst, key):
+    if not os.path.isfile(dst) or not os.path.isdir(source):
+        return False
+    fd, plain = tempfile.mkstemp(prefix=".products-existing-")
+    os.close(fd)
+    try:
+        _openssl("decrypt", dst, plain, key, plaintext_type="archive")
+        return _same_products(source, plain)
+    except CryptError:
+        return False
+    finally:
+        os.remove(plain)
+
+
 def pack_products(source=PRODUCTS, dst=PRODUCTS_ENCRYPTED, environ=None):
     key = require_key(environ)
+    if _nothing_new(source, dst, key):     # most runs: no compressing, the saved archive stays as it is
+        return
     archive = _products_archive(source)
     plain_existing = None
     try:
