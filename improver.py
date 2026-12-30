@@ -292,6 +292,12 @@ def save_proposal(title, diff_text, db_path=None):
     return approval_id, path
 
 
+def only_here(folder):
+    """Environment for `git apply` in this folder. Inside somebody else's repository (a home folder can be one) git
+    skips every file of the change without a word and answers "fits", also for a change that does not fit."""
+    return dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(os.path.realpath(folder)))
+
+
 def verify_proposal(approval_id, db_path=None, source_dir=None, proposal_dir=None):
     """Apply the patch to a throwaway copy and run the tests there. The real tree is never touched."""
     source_dir = source_dir or BASE_DIR
@@ -311,10 +317,10 @@ def verify_proposal(approval_id, db_path=None, source_dir=None, proposal_dir=Non
                         ignore=lambda folder, names: set(shutil.ignore_patterns(
                             ".git", ".jobs", ".aws", ".env", ".venv", "venv", "node_modules", "__pycache__", "*.db", "KILL_SWITCH", "config.json")(folder, names))
                         | {name for name in names if is_private_state(os.path.join(folder, name))})
-        applied = subprocess.run(["git", "apply", "--check", patch_path], cwd=work, capture_output=True, text=True)
+        applied = subprocess.run(["git", "apply", "--check", patch_path], cwd=work, env=only_here(work), capture_output=True, text=True)
         if applied.returncode != 0:
             return {"ok": False, "why": "patch does not apply: " + applied.stderr.strip()[:300]}
-        subprocess.run(["git", "apply", patch_path], cwd=work, check=True, capture_output=True, text=True)
+        subprocess.run(["git", "apply", patch_path], cwd=work, env=only_here(work), check=True, capture_output=True, text=True)
         tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
                                cwd=work, capture_output=True, text=True, timeout=300)
         ok = tests.returncode == 0

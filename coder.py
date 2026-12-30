@@ -125,7 +125,7 @@ def propose(goal, files, llm, db_path=None, source_dir=None):
     ok, why = validate_patch(diff, source_dir)
     if not ok:
         return {"ok": False, "why": "rejected: " + why}
-    check = subprocess.run(["git", "apply", "--check", "-"], input=diff, cwd=source_dir,
+    check = subprocess.run(["git", "apply", "--check", "-"], input=diff, cwd=source_dir, env=improver.only_here(source_dir),
                            capture_output=True, text=True)
     if check.returncode != 0:
         return {"ok": False, "why": "rejected: patch does not apply: " + check.stderr.strip()[:200]}
