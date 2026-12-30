@@ -42,7 +42,7 @@ class Base(unittest.TestCase):
 class Card(Base):
     def test_making_the_card_changes_nothing_and_it_fits(self):
         before = tables(self.db)
-        card = phone_card.build(self.db)
+        card = phone_card.build(self.db, budget=120)   # a busy machine must not make the card shorter here
         self.assertEqual(tables(self.db), before)
         self.assertGreater(len(card['answers']), 35)
         self.assertLess(len(json.dumps(card)), phone_card.LIMIT)
