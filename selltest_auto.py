@@ -243,17 +243,17 @@ def run(db_path=None, products_dir=None, now=None, client=None):
                     try:
                         if _retitle(aid, product, pack_dir, client, db_path, products_dir, now):
                             done.append("title")
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        print(f"Sell test pack {aid}: new title not made ({type(exc).__name__})")
                     try:
                         if _queue_cover(aid, product, pack_dir, db_path, now):
                             done.append("cover review")
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        print(f"Sell test pack {aid}: new cover not queued ({type(exc).__name__})")
                 if _price_note(aid, db_path, products_dir):
                     done.append("price advice")
-        except Exception:
-            done = done or []
+        except Exception as exc:
+            print(f"Sell test pack {aid}: {action} stopped ({type(exc).__name__})")
         state = "done" if done else "retry"
         if state == "retry":
             continue                                # nothing confirmed: decided again at the next run

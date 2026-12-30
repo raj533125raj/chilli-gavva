@@ -549,7 +549,8 @@ def repair_product(approval_id: int, folder_name: str, db_path: Optional[str] = 
                 rounds_after = _repair_rounds_today(log_conn, approval_id, day)
             finally:
                 log_conn.close()
-        except Exception:
+        except Exception as exc:
+            logger.warning(f"Repair round for #{approval_id} not written down: {type(exc).__name__}")
             rounds_after = 1
         action = "+".join(actions) or "none"
         # Backward-compatible primary action names expected by existing tests/callers.
@@ -725,8 +726,8 @@ def run_daily(db_path: Optional[str] = None, out_dir: Optional[str] = None,
             _save_daily_summary(conn, summary.get("day", day), summary)
         finally:
             conn.close()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning(f"Repair summary not saved: {type(exc).__name__}")
     return summary
 
 

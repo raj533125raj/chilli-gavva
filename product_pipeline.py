@@ -600,8 +600,8 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
                     try:
                         (notify_fn or (lambda text: notify.send(html.escape(text))))(
                             f"Pack #{aid}: {reason}\nNext: /doctor lo reason chudandi; /list lo vere Draft enchukondi.")
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        print(f"Pack {aid}: the message about its rejection was not sent ({type(exc).__name__})")
                 product_builder._record(db_path, aid, status, note=reason)
                 results.append({"id": aid, "status": status, "reason": reason})
                 continue

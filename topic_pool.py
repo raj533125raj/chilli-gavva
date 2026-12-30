@@ -112,8 +112,8 @@ def seed_if_idle(db_path=None, force=False):
             workforce.enqueue("research", {"topic": topic}, priority=3, db_path=db_path)
             _mark_queued(topic, db_path)
             queued.append(topic)
-    except Exception as e:
-        pass
+    except Exception as exc:
+        print(f"Research topics: stopped after {len(queued)} of {len(topics)} ({type(exc).__name__})")
     return queued
 
 

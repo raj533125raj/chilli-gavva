@@ -139,7 +139,8 @@ def flush_notices(db_path=None,send=None):
         try:
             # S1-L-1: False also means "queued for the card" or "Telegram gave no answer"; both are told once, never daily.
             if send(text) is False and not message_diet.accepted(text,db_path):continue
-        except Exception:
+        except Exception as exc:
+            print(f'Listing message not sent, next run tries again: {type(exc).__name__}')
             continue
         with connect(db_path) as conn:conn.execute('UPDATE gumroad_notices SET sent=1 WHERE event_key=?',(key,))
         delivered+=1

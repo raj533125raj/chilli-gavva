@@ -240,7 +240,8 @@ def _alert_ai_down(db_path=None):
         conn.commit()
         conn.close()
         return True
-    except Exception:
+    except Exception as exc:
+        print(f"AI-down message not sent or not written down: {type(exc).__name__}")
         return False
 
 

@@ -397,8 +397,10 @@ def execute_action(action, params_str, db_path=None):
         try:
             import publisher
             publisher.set_global_stop(True, db_path)
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"Pause: the publish stop was not saved ({type(exc).__name__})")
+            return ("⏸ AI work, kotha drafts aagayi. ⚠️ Publish stop matram save avvaledu.\n"
+                    "Next: /pause malli pampandi.")
         return "⏸ Action executed: Paused all AI work and new drafts."
 
     if action == "resume":
@@ -406,8 +408,10 @@ def execute_action(action, params_str, db_path=None):
         try:
             import publisher
             publisher.set_global_stop(False, db_path)
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"Resume: the publish stop was not taken away ({type(exc).__name__})")
+            return ("▶️ AI work malli start ayyindi. ⚠️ Publish stop inka undi.\n"
+                    "Next: /resume malli pampandi.")
         return "▶️ Action executed: Resumed work."
 
     if action == "approve":

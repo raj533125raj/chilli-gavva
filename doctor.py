@@ -372,8 +372,8 @@ def _backoff_task(task_id: int, db_path=None):
             conn.execute("UPDATE tasks SET status = 'queued', error = 'Doctor: backoff retry' WHERE id = ?", (task_id,))
             conn.commit()
         conn.close()
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"Doctor: task {task_id} not back to the queue ({type(exc).__name__})")
 
 
 def _defer_task_24h(task_id: int, db_path=None):
@@ -383,8 +383,8 @@ def _defer_task_24h(task_id: int, db_path=None):
                      (datetime.datetime.now(datetime.timezone.utc).isoformat(), task_id))
         conn.commit()
         conn.close()
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"Doctor: task {task_id} not deferred ({type(exc).__name__})")
 
 
 def wake_deferred(db_path=None, now_dt=None, most: int = 5) -> int:
@@ -409,8 +409,8 @@ def _mark_needs_owner(task_id: int, db_path=None):
         conn.execute("UPDATE tasks SET status = 'needs_owner', error = 'Doctor: marked needs owner' WHERE id = ?", (task_id,))
         conn.commit()
         conn.close()
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"Doctor: task {task_id} not marked for the owner ({type(exc).__name__})")
 
 
 def diagnose_and_remedy(agent: str, step: str, error: Exception | str,

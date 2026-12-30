@@ -77,7 +77,9 @@ def confirm_message(day,digest,db_path=None,env=None,api=None):
         with (directory/('sent-'+digest)).open('w',encoding='utf-8') as handle:
             handle.write(day+'\n');handle.flush();os.fsync(handle.fileno())
         return True
-    except Exception:return False
+    except Exception as exc:
+        print(f'Message receipt not saved: {type(exc).__name__}')
+        return False
 
 
 def confirmed_messages(day,db_path=None,env=None,api=None):
