@@ -137,9 +137,10 @@ def rule_based_classify(text):
         return "reject", {"ids": ids} if ids else {}
 
     # Check if numbers only with simple word
-    if ids and ("approve" in text_clean or "ok" in text_clean):
+    # Whole words only: "5 books" holds the letters "ok" and "12 notes" the letters "no".
+    if ids and re.search(r"\b(?:ok|okay)\b", text_clean):
         return "approve", {"ids": ids}
-    if ids and ("reject" in text_clean or "no" in text_clean or "bad" in text_clean):
+    if ids and re.search(r"\b(?:no|bad)\b", text_clean):
         return "reject", {"ids": ids}
 
     return "capabilities", {}
