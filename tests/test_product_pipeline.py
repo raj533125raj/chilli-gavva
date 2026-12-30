@@ -2,6 +2,7 @@
 import test_cache  # a pack another test already built is only copied
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -47,7 +48,8 @@ class DeliveryTests(unittest.TestCase):
 
     def approved(self, review=None, council=False, niche="ADHD Planners Agent"):
         aid = guardrails.request_approval("public_draft", f"Draft: [{niche}] Approved Fixture",
-                                         DRAFT, review, self.db)
+                                         re.sub(r"PRODUCT NAME: .+", "PRODUCT NAME: Job Seeker Resume Kit", DRAFT)
+                                         if niche == "Resume Bundle Agent" else DRAFT, review, self.db)
         self.assertIn(f"#{aid}", telegram_inbox.handle_command("approve", [aid], self.db))
         if council:
             product_council.log_debate(aid, 1, "council_summary", "PASS", "Fixture", db_path=self.db)
