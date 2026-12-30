@@ -86,10 +86,14 @@ def copy_path(source, target):
             if child.is_file():
                 copy_path(child, target / child.relative_to(source))
     elif source.is_file():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        from atomic_state import write_bytes
-        write_bytes(target, source.read_bytes())
-        shutil.copymode(source, target)
+        content = source.read_bytes()
+        # The same bytes are there already (nearly every file, every run): nothing to write. A link is always replaced.
+        if target.is_symlink() or not target.is_file() or target.read_bytes() != content:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            from atomic_state import write_bytes
+            write_bytes(target, content)
+        if target.stat().st_mode != source.stat().st_mode:
+            shutil.copymode(source, target)
 
 
 def remove(path):
@@ -107,31 +111,34 @@ def prepare(repo, work):
     (work / 'manifest.json').write_text(json.dumps({'current': names, 'fallback': []}))
 
 
+def reason_against(repo, baseline, state):
+    """'' when the last good code may run in place of today's, else why not. A new good revision starts with a clean count."""
+    if not ensure_revision(repo, baseline):
+        return 'unavailable'
+    try:
+        newest = int(git(repo, 'show', '-s', '--format=%ct', 'HEAD').strip())
+        older = int(git(repo, 'show', '-s', '--format=%ct', baseline).strip())
+    except (ValueError, subprocess.CalledProcessError):
+        return 'unavailable'
+    if newest - older > 86400:
+        return 'stale'
+    if state.get('fallback_revision') not in (None, '', baseline):
+        state['fallback_failures'] = 0
+    return 'save failures' if int(state.get('fallback_failures', 0)) >= 2 else ''
+
+
 def select(repo, work, outcome, baseline):
+    """'current', 'fallback' (the tests of the new code failed) or 'waiting' (they are still being played: nobody is told)."""
     # Tests can mutate any state even on failure or timeout. Always restore the snapshot first.
     for name in STATE:
         remove(repo / name)
         copy_path(work / 'state' / name, repo / name)
-    if outcome != 'failure':
+    if outcome not in ('failure', 'waiting'):
         return 'current'
     import cycle_safety
     state_path = cycle_safety.path_for()
     state = cycle_safety.read(state_path)
-    reason = ''
-    if not ensure_revision(repo, baseline):
-        reason = 'unavailable'
-    else:
-        try:
-            newest = int(git(repo, 'show', '-s', '--format=%ct', 'HEAD').strip())
-            older = int(git(repo, 'show', '-s', '--format=%ct', baseline).strip())
-            if newest - older > 86400:
-                reason = 'stale'
-        except (ValueError, subprocess.CalledProcessError):
-            reason = 'unavailable'
-    if not reason and state.get('fallback_revision') not in (None, '', baseline):
-        state['fallback_failures'] = 0
-    if int(state.get('fallback_failures', 0)) >= 2:
-        reason = 'save failures'
+    reason = reason_against(repo, baseline, state)
     if reason:
         if not state.get('current_override_notified'):
             # Persist before announcing; a failed state save cannot repeat the notice.
@@ -159,7 +166,7 @@ def select(repo, work, outcome, baseline):
         remove(repo / parent / '__pycache__')
     manifest['fallback'] = names
     (work / 'manifest.json').write_text(json.dumps(manifest))
-    return 'fallback'
+    return 'fallback' if outcome == 'failure' else 'waiting'
 
 
 def restore_code(repo, work):
@@ -193,7 +200,7 @@ def main():
         if os.environ.get('GITHUB_OUTPUT'):
             with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                 output.write('mode=' + mode + '\n')
-                output.write('revision=' + (baseline if mode == 'fallback' else git(args.repo, 'rev-parse', 'HEAD').decode().strip()) + '\n')
+                output.write('revision=' + (baseline if mode in ('fallback', 'waiting') else git(args.repo, 'rev-parse', 'HEAD').decode().strip()) + '\n')
         print('Robot code: ' + mode)
 
 

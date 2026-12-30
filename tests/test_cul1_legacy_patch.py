@@ -1,4 +1,4 @@
-"""CUL-1: docs/BIG-19-LEGACY-TESTS.patch (Codex's review-only proposal) is fully in the four legacy test
+"""CUL-1: docs/old/BIG-19-LEGACY-TESTS.patch (Codex's review-only proposal) is fully in the four legacy test
 files (it was applied with the BIG-20/21 storage work). This guard keeps it that way: every line the
 patch adds is in its file, and no line it removes came back. No git needed."""
 from __future__ import annotations
@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PATCH = ROOT / "docs" / "BIG-19-LEGACY-TESTS.patch"
+PATCH = ROOT / "docs" / "old" / "BIG-19-LEGACY-TESTS.patch"
 
 
 def hunks():

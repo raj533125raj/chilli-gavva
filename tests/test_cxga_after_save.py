@@ -59,7 +59,8 @@ class RehearsalTests(unittest.TestCase):
         source = Path(ci_parity.__file__).read_text()
         self.assertLess(source.index("'--prepare-only'"), source.index("'tools/run_tests_chunked.py'"))
         self.assertIn("'--cycles-only'", source)
-        self.assertIn('ok = saved_ok and ok', source)
+        self.assertEqual(ci_parity.REHEARSALS[0][0], 'cycles')
+        self.assertIn('ok = rehearsal(name, work, repo, hosted, env) and ok', source)
 
     def test_auto_fix_proof_requires_after_save(self):
         api = API()

@@ -3,10 +3,10 @@ import os
 import shutil
 import tempfile
 import unittest
-import zipfile
 from unittest.mock import patch
 
 import pdf_design
+import product_builder
 import product_repair
 import truth_check
 
@@ -26,10 +26,10 @@ class TestKMARepair(unittest.TestCase):
     def _sheet_pack(self, aid, folder, listing, readme=None):
         root = os.path.join(self.out, folder)
         os.makedirs(root, exist_ok=True)
-        with zipfile.ZipFile(os.path.join(root, "pack.xlsx"), "w") as z:
-            z.writestr("xl/workbook.xml",
-                       '<workbook><sheets><sheet name="Budget"/><sheet name="Summary"/></sheets></workbook>')
-            z.writestr("xl/worksheets/sheet1.xml", "<worksheet></worksheet>")
+        book = product_builder.Workbook()     # a real small file: the listing pictures are drawn from it
+        for tab in ("Budget", "Summary"):
+            book.add_sheet(tab)
+        book.save(os.path.join(root, "pack.xlsx"))
         with open(os.path.join(root, "listing.md"), "w", encoding="utf-8") as f:
             f.write(listing)
         with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as f:
@@ -53,7 +53,8 @@ class TestKMARepair(unittest.TestCase):
         self.assertEqual(init["verdict"], "needs fix")
         res = product_repair.repair_product(1, "1-pack", db_path=self.db, out_dir=self.out)
         self.assertEqual(res["verdict"], "ready")
-        text = open(os.path.join(root, "listing.md"), encoding="utf-8").read().lower()
+        with open(os.path.join(root, "listing.md"), encoding="utf-8") as handle:
+            text = handle.read().lower()
         self.assertNotIn("**", text)
         self.assertNotIn("sticker", text)
         self.assertNotIn("mrr tracker", text)

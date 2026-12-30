@@ -8,14 +8,17 @@ import listing_lint
 import product_builder
 import upload_pack
 import store_kits
+from tests.shared_out import part
 from tools import sell_proof
 
 
-class BuilderListingTests(unittest.TestCase):
+class EveryFormatListing(unittest.TestCase):
+    KINDS = part(sell_proof.FORMAT_ORDER, 0, 'cxn_builder_listings')      # the others: tests/test_y2_cxn_builder_listings_2.py and _3.py
+
     def test_every_real_format_has_complete_listing_and_three_previews(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for index, kind in enumerate(sell_proof.FORMAT_ORDER, 100):
+            for index, kind in enumerate(self.KINDS, 100):
                 with self.subTest(kind=kind):
                     name = test_cache.build_product(sell_proof.spec_for(kind), index, out_dir=str(root))
                     source = root / name
@@ -32,6 +35,8 @@ class BuilderListingTests(unittest.TestCase):
                     self.assertIn("How to use:", (pack / "listing.txt").read_text())
                     self.assertIn("License:", (pack / "listing.txt").read_text())
 
+
+class BuilderListingTests(unittest.TestCase):
     def test_missing_buyer_details_still_fail(self):
         problems = [name for name,level,_ in listing_lint.quality_checks("Title: A short title") if level=="FAIL"]
         for required in ("title", "keyword", "description", "what you get", "format", "page count/size", "how to use", "license", "tags"):

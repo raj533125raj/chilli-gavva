@@ -20,7 +20,7 @@
 | Free pages for the website | 0 | 40 |
 | Size of a 14-page PDF | 897 KB | 196 KB |
 
-Pictures: docs/v1-pictures/. Numbers of every planner: docs/V1-PLANNER-NUMBERS.md. Shop texts: docs/V1-PLANNER-SHOP-PAGES.md. Apps: docs/V1-KINDS.md.
+Pictures: docs/old/v1-pictures/. Numbers of every planner: docs/V1-PLANNER-NUMBERS.md. Shop texts: docs/V1-PLANNER-SHOP-PAGES.md. Apps: docs/V1-KINDS.md.
 
 Tests that are red and were red before this work or belong to another chat: test_p1_pack_stops (seven days), test_x25_live_rebuild, test_t1_k_january,
 test_p4i_owner_tenglish, test_b11_i_owner_words, test_v1b_files, test_och_public_docs, test_cca3_launch_plan, test_w2c_kits, test_v4b_wallart (test 54), test_product_builder (resume tracker), test_ccb2_truth_promises (resume tabs).

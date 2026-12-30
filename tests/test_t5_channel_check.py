@@ -156,7 +156,7 @@ class Lists(unittest.TestCase):
 
 class Handoff(Base):
     @unittest.skipUnless('channel_check.forwarded(' in (ROOT / 'telegram_inbox.py').read_text(),
-                         'docs/T5-HANDOFF-telegram-inbox.patch is not applied yet')
+                         'docs/old/T5-HANDOFF-telegram-inbox.patch is not applied yet')
     def test_forwarded_text_and_bare_link_through_the_real_inbox(self):
         found = check.look(NAME, '7:x', Telegram())
         for number, message in enumerate((FORWARD, {'chat': {'id': int(OWNER)}, 'text': 'https://t.me/buyer_packs'}), 1):

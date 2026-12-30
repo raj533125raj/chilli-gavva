@@ -217,5 +217,23 @@ class Through(unittest.TestCase):
             self.assertEqual(built, [test_cache.NUMBER])
 
 
+class PagesReadOnce(unittest.TestCase):
+    def test_every_different_page_is_read_and_a_refused_page_stays_refused(self):
+        import selltest_site
+        real, read = selltest_site.public_check, []
+
+        def check(text):
+            read.append(text)
+            real(text)
+        bad = '<p>Only ' + chr(36) + '9 today</p>'
+        with mock.patch.object(selltest_site, 'public_check', check), test_cache.pages_read_once():
+            for _again in range(3):
+                selltest_site.public_check('<p>Weekly page</p>')
+                selltest_site.public_check('<p>Weekly page.</p>')
+                with self.assertRaises(ValueError):
+                    selltest_site.public_check(bad)
+        self.assertEqual(read, ['<p>Weekly page</p>', '<p>Weekly page.</p>', bad, bad, bad])
+
+
 if __name__ == '__main__':
     unittest.main()

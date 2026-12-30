@@ -9,6 +9,7 @@ from pathlib import Path
 
 import builder_teacher
 import format_registry
+from tests.same_steps import _is_single_color, _is_mostly_one_color
 
 try:
     from PIL import Image
@@ -25,23 +26,6 @@ def _sha256(path):
 def _pdf_pages(path):
     m = re.search(rb"/Count (\d+)", Path(path).read_bytes())
     return int(m.group(1)) if m else None
-
-
-def _is_single_color(path):
-    with Image.open(path) as im:
-        colors = im.convert("RGB").getcolors(maxcolors=1_000_000)
-    return colors is not None and len(colors) <= 1
-
-
-def _is_mostly_one_color(path, threshold=0.92):
-    with Image.open(path) as im:
-        rgb = im.convert("RGB")
-        colors = rgb.getcolors(maxcolors=1_000_000) or []
-    if not colors:
-        return True
-    total = sum(count for count, _ in colors)
-    dominant = max(count for count, _ in colors)
-    return (dominant / max(1, total)) >= threshold
 
 
 @unittest.skipUnless(HAS_PILLOW, "Pillow is required for teacher planner builds")

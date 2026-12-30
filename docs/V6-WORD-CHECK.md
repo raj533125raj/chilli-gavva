@@ -27,7 +27,7 @@
 | the cleaner cuts: medical advice | 1350 |
 | claim: count not in files: one page | 1043 |
 
-## With `docs/V6-HANDOFF-promise-words.patch`
+## With `docs/old/V6-HANDOFF-promise-words.patch`
 
 The same 10,000 texts: honest texts stopped 2,108 → 0, planted faults that went through 2,311 → 311.
 The 311 are single sentences about another topic; that rule needs the topic twice on purpose.

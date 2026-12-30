@@ -23,8 +23,12 @@ class Insta(ReadyPacksFixture):
             conn.execute("INSERT INTO gumroad_attempts VALUES(52,1,'2026-12-20','listed','p','https://gumroad.com/l/pack-52','x','P')")
         sent = []
 
+        def size(path):
+            with Image.open(path) as picture:
+                return picture.size
+
         def album(paths, caption=''):
-            sent.append(([Path(p).name for p in paths], [Image.open(p).size for p in paths], caption))
+            sent.append(([Path(p).name for p in paths], [size(p) for p in paths], caption))
             return True
         ctx = dict(self.ctx, send_media_group=album)
         reply = tg_insta.handle('/insta 52', ctx)['text']

@@ -1,0 +1,77 @@
+Y2-F-1 for the lead (mockups.py belongs to no chat). New printable packs show in their pictures: own first page, the filled example, the fullest
+other page. Before: a wedding planner showed 'More pages' and 'How to use these pages'. Packs that exist already do not change.
+Tested while applied on 26 December 2026: 82 test files, 784 tests, 0 red. Apply with: git apply docs/Y2-HANDOFF-pages.patch
+
+diff --git a/mockups.py b/mockups.py
+index 34a9751a..2f01017a 100644
+--- a/mockups.py
++++ b/mockups.py
+@@ -653,11 +653,28 @@ def product_info(folder, spec=None):
+             "description": no_brands(_description(facts, pages))}
+ 
+ 
++def best_first(folder, info):
++    """The pages for the pictures of a printable pack that has a filled example: its own first page, the filled example,
++    then the fullest other page. "More pages" and "How to use" are never shown. Any other pack keeps its order."""
++    import example_pages
++    pages = info["pages"]
++    if info["kind"] != "pdf" or info["label"] != LABELS["pdf"]:
++        return pages
++    useful = [p for p in pages if not example_pages._SKIP.match(p["title"])]
++    best = example_pages.example_pages(folder)
++    if not useful or not any(row["example"] for row in best):
++        return pages
++    order = [useful[0]] + [p for row in best for p in useful if p["number"] == row["page"]]
++    first = [p for i, p in enumerate(order) if p["number"] not in {q["number"] for q in order[:i]}]
++    return first + [p for p in useful if p["number"] not in {q["number"] for q in first}]
++
++
+ def make_images(folder, spec=None):
+     """{file name: PIL image} for one product folder."""
+     info = product_info(folder, spec)
+     if not info["pages"]:
+         raise ValueError("no real pages to show")
++    info["pages"] = best_first(folder, info)
+     previews = info["pages"][:3]
+     while len(previews) < 3:     # a short product repeats its own pages; never an invented page
+         previews.append(previews[len(previews) % len(info["pages"])])
+diff --git a/tests/test_y2_best_pages.py b/tests/test_y2_best_pages.py
+new file mode 100644
+index 00000000..c497c803
+--- /dev/null
++++ b/tests/test_y2_best_pages.py
+@@ -0,0 +1,34 @@
++"""Y2-F-1: the preview pictures of a new pack show its filled example, never "More pages" or "How to use"."""
++import unittest
++from unittest import mock
++
++import mockups
++
++
++def page(number, title):
++    return {"number": number, "title": title}
++
++
++class BestFirst(unittest.TestCase):
++    def order(self, pages, best, kind="pdf", label=None):
++        info = {"kind": kind, "label": label or mockups.LABELS["pdf"], "pages": pages}
++        with mock.patch("example_pages.example_pages", return_value=[{"page": n, "example": e} for n, e in best]):
++            return [p["number"] for p in mockups.best_first("/nowhere", info)]
++
++    def test_own_first_page_then_the_example_then_the_fullest(self):
++        pages = [page(2, "Recipe Cards"), page(3, "Recipe Cards 3"), page(10, "Week menu, filled example"), page(26, "Shopping")]
++        self.assertEqual(self.order(pages, [(10, True), (26, False), (2, False)]), [2, 10, 26, 3])
++
++    def test_pages_that_sell_nothing_are_not_shown(self):
++        pages = [page(15, "More pages"), page(16, "How to use these pages"), page(17, "EXAMPLE: Rosa and Tim"), page(18, "Our day")]
++        self.assertEqual(self.order(pages, [(17, True), (9, False)]), [17, 18])
++
++    def test_packs_without_an_example_dated_planners_and_workbooks_keep_their_order(self):
++        pages = [page(4, "January"), page(3, "Year"), page(5, "February")]
++        self.assertEqual(self.order(pages, [(3, False)]), [4, 3, 5])
++        self.assertEqual(self.order(pages, [(3, True)], label="PRINTABLE · 2027"), [4, 3, 5])
++        self.assertEqual(self.order(pages, [(3, True)], kind="sheets"), [4, 3, 5])
++
++
++if __name__ == "__main__":
++    unittest.main()

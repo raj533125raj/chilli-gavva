@@ -18,7 +18,7 @@ EVENING = MORNING + dt.timedelta(hours=11)
 
 
 class WholeDay(unittest.TestCase):
-    @unittest.skipUnless(hasattr(social_week, 'by_itself'), 'needs docs/V5-HANDOFF-videos.patch')
+    @unittest.skipUnless(hasattr(social_week, 'by_itself'), 'needs docs/old/V5-HANDOFF-videos.patch')
     def test_six_messages_with_everything_on(self):
         with tempfile.TemporaryDirectory() as temp:
             found = counter.run(temp, everything=True, daily_card=True)['automatic']

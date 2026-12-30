@@ -2,20 +2,8 @@ import tests.test_cxo_alarm_worker as cxo_alarm_worker_tests
 from tests.only_own import only_own_tests
 import daily_report
 import unittest
+from tests.same_steps import _isolated_last_run_line
 
-
-def _isolated_last_run_line(reply):
-    """Lead fix push126: on GitHub RUNNER_TEMP holds the real run state and agent_data.db is the real database, so
-    these honesty checks must not read them (runs #1091-#1102 kept running old code because of that)."""
-    import os, tempfile
-    from unittest import mock
-    import guardrails
-    with tempfile.TemporaryDirectory() as tmp:
-        db = os.path.join(tmp, "empty.db")
-        guardrails.connect(db).close()
-        env = {k: v for k, v in os.environ.items() if k != "RUNNER_TEMP"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            return daily_report.last_run_line(reply, db_path=db, state_path=os.path.join(tmp, "missing.json"))
 
 @only_own_tests
 class StaleRunTests(cxo_alarm_worker_tests.AlarmButtonTests):

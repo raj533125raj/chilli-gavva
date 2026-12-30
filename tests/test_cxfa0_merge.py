@@ -20,7 +20,7 @@ class MergeTests(unittest.TestCase):
         self.assertIn('--outcome',text)
         self.assertIn('products.tar.gz.enc.parts',last_green.STATE)
         self.assertNotIn('git checkout -- web/data/status.json',text)
-        self.assertIn('write_bytes(target, source.read_bytes())',Path(last_green.__file__).read_text())
+        self.assertIn('write_bytes(target, content)',Path(last_green.__file__).read_text())
         self.assertIn('state_store.py verify-local && python3 scripts/db_crypt.py unpack-products', text)
         save = text.split('- name: Save state')[1].split('- name: Update')[0]
         self.assertIn('state_store.py prepare-save', save)

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 from unittest.mock import patch
 
 import gumroad_autolist as auto
@@ -16,6 +17,8 @@ NOW = dt.datetime(2026, 12, 16, 7, tzinfo=dt.timezone.utc)
 
 
 class LiveSite(ReadyPacksFixture):
+    WHOLE_SITE = True         # every page of the site is looked at here
+
     def setUp(self):
         super().setUp()
         import listed_site
@@ -40,7 +43,9 @@ class LiveSite(ReadyPacksFixture):
         return (200, path.read_text()) if path.is_file() else (404, 'Site not found')
 
     def test_real_build_passes_every_launch_check(self):
-        row = lc.run(self.db, self.fetch, self.site, NOW)
+        # The robot itself opens the first MAX_PAGES pages a day; here every page of the site is opened.
+        with mock.patch.object(lc, 'MAX_PAGES', 10 ** 6):
+            row = lc.run(self.db, self.fetch, self.site, NOW)
         self.assertEqual(row['pages_bad'], [])
         self.assertEqual(row['products_broken'], [])
         self.assertEqual(row['mobile'], [], row['mobile'])

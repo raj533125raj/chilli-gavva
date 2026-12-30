@@ -12,6 +12,8 @@ from tests.test_cxcd_listing import ReadyPacksFixture
 
 
 class Catalog(ReadyPacksFixture):
+    WHOLE_SITE = True         # every page of the site is looked at here
+
     def test_home_niches_sitemap_meta_and_unlisting(self):
         site = self.products / 'public'
         tg_listed.set_listed(51, 'https://gumroad.com/l/budget-pack', self.db, self.ctx['now'])
@@ -32,9 +34,13 @@ class Catalog(ReadyPacksFixture):
         self.assertIn(selltest_site.base_url(self.db) + '/listed-51/', urls)
         self.assertFalse(any('-52/' in url for url in urls))   # pack 52 (T4: not the page 52-week-savings-chart)
         self.assertIn('sitemap.xml', (site / 'robots.txt').read_text())
+        free_files = {p.read_bytes() for end in ('xlsx', 'docx')
+                      for p in (Path(__file__).resolve().parents[1] / 'site_assets').rglob('*.' + end)}
         for path in site.rglob('*'):
             if path.is_file():
                 self.assertIn(path.suffix, ('.html', '.xml', '.txt', '.png', '.jpg', '.pdf', '.json', '.zip', '.xlsx', '.docx'))   # T4: free tools and printables
+                if path.suffix in ('.xlsx', '.docx'):     # V2: only the public free files, byte for byte, never a product
+                    self.assertIn(path.read_bytes(), free_files)
                 if path.suffix == '.zip':      # U3: only the free January kit, never a product
                     self.assertEqual(path.parent.name, 'january-kit')
                 self.assertNotIn(path.name, ('product.zip', 'agent_data.db', 'products.version'))

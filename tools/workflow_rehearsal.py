@@ -15,9 +15,15 @@ import signal
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+CYCLES = 3        # runs in a row per variant
+# These steps keep a record in RUNNER_TEMP from one run to the next. With the test flag they would write it to a
+# throw-away folder, so they run without it, as on GitHub. Network and keys stay blocked by offline_environment().
+RECORDS = ('test_plan', 'fallback', 'Record independent save result')
 
 
 def scalar(value):
@@ -125,7 +131,8 @@ def enabled(condition, context):
     return (explicit_status or not context.get('_failed')) and bool(expression(condition, context))
 
 
-def run_job(job, repo, env, context, logs, timeout_tests=False):
+def run_job(job, repo, env, context, logs, timeout_tests=False, before=None):
+    """before: {step name: function} called just before that step, for something that happens in the world meanwhile."""
     context = dict(context, steps={}, _failed=False)
     results = []
     for index, step in enumerate(job['steps']):
@@ -136,9 +143,11 @@ def run_job(job, repo, env, context, logs, timeout_tests=False):
         if not enabled(step.get('if'), context) or 'uses' in step:
             continue
         if 'run' not in step: raise ValueError('Missing run block: ' + name)
+        if before and name in before: before[name]()
         script = expand(step['run'], context)
         # Omit installer commands, retaining the rest of their shell blocks
         # (in particular the real mockup/tool checks after installation).
+        script = re.sub(r'if timeout \d+s python3 tools/ci_install\.py[^\n]*; then', 'if true; then', script)      # everything is ready here
         script = re.sub(r'^.*(?:python3 tools/ci_install\.py|python3 -m pip install|sudo apt-get)[^\n]*$',
                         ': # package installation supplied by the parent CI job', script, flags=re.M)
         script = re.sub(r'^.*python3 tools/run_tests_chunked.py[^\n]*$',
@@ -148,7 +157,9 @@ def run_job(job, repo, env, context, logs, timeout_tests=False):
         output.write_text('')
         step_env = dict(env, GITHUB_OUTPUT=str(output))
         step_env.update({k: expand(v, context) for k, v in step.get('env', {}).items()})
+        if step.get('id') in RECORDS or name in RECORDS: step_env.pop('CHILLI_TEST', None)
         log = logs / (str(len(list(logs.iterdir()))) + '.log')
+        began = time.monotonic()
         with log.open('w') as stream:
             process = subprocess.Popen(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=repo,
                                        env=step_env, stdout=stream, stderr=subprocess.STDOUT,
@@ -159,7 +170,7 @@ def run_job(job, repo, env, context, logs, timeout_tests=False):
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
                 rc = 124
-        record.update(outcome='success' if rc == 0 else 'failure', log=str(log), returncode=rc)
+        record.update(outcome='success' if rc == 0 else 'failure', log=str(log), returncode=rc, seconds=round(time.monotonic() - began, 2))
         for line in output.read_text().splitlines():
             if '=' not in line: raise ValueError('Unsupported step output: ' + line)
             key, value = line.split('=', 1)
@@ -205,9 +216,74 @@ def offline_environment(repo, work, moment):
     return env
 
 
-def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=None):
+def push(bare, text):
+    """A person pushes new code to main from another computer: a real commit on top of whatever is there."""
+    parent = subprocess.check_output(['git', '--git-dir', str(bare), 'rev-parse', 'refs/heads/main'], text=True).strip()
+    index = dict(os.environ, GIT_INDEX_FILE=str(bare / 'push-index'), GIT_DIR=str(bare), GIT_AUTHOR_NAME='push', GIT_COMMITTER_NAME='push',
+                 GIT_AUTHOR_EMAIL='name@example.com', GIT_COMMITTER_EMAIL='name@example.com')
+    def run(*args, data=None):
+        return subprocess.run(['git', *args], env=index, input=data, text=True, capture_output=True, check=True).stdout.strip()
+    run('read-tree', parent)
+    blob = run('hash-object', '-w', '--stdin', data=text + '\n')
+    run('update-index', '--add', '--cacheinfo', f'100644,{blob},rehearsal_new_code.py')
+    commit = run('commit-tree', run('write-tree'), '-p', parent, '-m', 'new code')
+    run('update-ref', 'refs/heads/main', commit)
+    return commit
+
+
+def machines(job, repo, bare, env, ctx, logs):
+    """The four ways of new code (robot-tests.yml plays elsewhere): wait, red, green, nobody answers; pushes in between."""
+    from datetime import datetime
+    from tools.after_save_rehearsal import git
+    from tools.ci_test_plan import PATIENCE
+    runner = Path(env['RUNNER_TEMP'])
+    keep = {'robot-green-sha.txt', 'robot-full-sha.txt', 'robot-cycle-safety.json', 'robot-failure-state.json', 'robot-rollback-state.json',
+            'code-answer.json'}
+    story = []
+    def answer(sha, result, failed=()):
+        (runner / 'code-answer.json').write_text(json.dumps({'form': 1, 'sha': sha, 'result': result, 'failed': list(failed), 'minutes': 12}))
+    def cycle(title, mode, suite, before=None):
+        for path in runner.iterdir():
+            if path.name not in keep:
+                shutil.rmtree(path) if path.is_dir() and not path.is_symlink() else path.unlink()
+        git(repo, 'fetch', '-q', 'origin', 'main')          # what the checkout step does: the newest main
+        git(repo, 'reset', '-q', '--hard', 'FETCH_HEAD')
+        result = run_job(job, repo, env, ctx, logs, before=before)
+        found = {step['name']: step for step in result['steps']}
+        got = (found['Select current or last green code']['outputs'].get('mode'), found['Check whether the full suite is needed']['outputs'].get('suite'))
+        saved = subprocess.check_output(['git', '--git-dir', str(bare), 'log', '-1', '--format=%s', 'refs/heads/main'], text=True).strip()
+        ok = result['result'] == 'success' and got == (mode, suite) and saved.startswith('agent: state')
+        story.append({'title': title, 'mode': got[0], 'suite': got[1], 'saved': saved, 'ok': ok})
+        print(f"MACHINES {'OK' if ok else 'FAIL'}: {title} -> code {got[0]}, tests {got[1]}", flush=True)
+        if not ok:
+            raise AssertionError('New code story failed: ' + title)
+        return found
+    first = push(bare, 'FIRST = 1')
+    cycle('a push, the machines still play', 'waiting', 'waiting')
+    second = push(bare, 'SECOND = 2')
+    answer(first, 'green')
+    cycle('a second push, the answer is about the first', 'waiting', 'waiting')
+    answer(second, 'red', ['FAIL: test_one_run_alone_says_nothing (tests.test_v6_old_code.OldCode)'])
+    cycle('the machines found a failing test', 'fallback', 'red')
+    third = []
+    answer(second, 'green')
+    cycle('green, and somebody pushes in the middle of this run', 'current', 'fast',
+          before={'Save state': lambda: third.append(push(bare, 'THIRD = 3'))})
+    if subprocess.run(['git', '--git-dir', str(bare), 'merge-base', '--is-ancestor', third[0], 'refs/heads/main']).returncode:
+        raise AssertionError('The save lost the code pushed in the middle')
+    cycle('the next run meets that new code', 'waiting', 'waiting')
+    safety = runner / 'robot-cycle-safety.json'
+    state = json.loads(safety.read_text())
+    state['waiting']['since'] = datetime.fromisoformat(env['REHEARSAL_NOW']).timestamp() - PATIENCE - 60
+    safety.write_text(json.dumps(state))
+    cycle('nobody answered for three hours: the robot plays the tests itself', 'current', 'full')
+    cycle('its own pass counts from now on', 'current', 'fast')
+    return story
+
+
+def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines')):
     from tools.after_save_rehearsal import disposable, prepare, git
-    if variants[0] == 'timeout': variants = ('normal',) + tuple(variants)
+    if variants[0] in ('timeout', 'machines'): variants = ('normal',) + tuple(variants)
     repo = disposable(repo)
     work = repo.parent
     jobs = workflow_jobs(repo / '.github/workflows/agent.yml')
@@ -223,13 +299,8 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=
     try:
         runner = work / 'workflow-runner'
         if runner.exists(): shutil.rmtree(runner)
-        if real_key:
-            # Candidate preflight uses the real ciphertext in this isolated
-            # checkout. It never reads or writes live plaintext paths.
-            key = real_key
-        else:
-            prepare(repo, products)
-            key = (work / 'after-save-fixture-key').read_text()
+        prepare(repo, products)
+        key = (work / 'after-save-fixture-key').read_text()
         git(repo, 'remote', 'set-url', 'origin', str(bare))
         # Local transport only; refuse a symlinked or remote destination.
         if bare.is_symlink() or not bare.is_dir(): raise ValueError('Unsafe local origin')
@@ -245,7 +316,10 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=
                    'github': {'event_name': 'workflow_dispatch', 'event': {'inputs': {'force': 'yes'}},
                               'repository': 'rehearsal/robot', 'run_id': '1', 'run_attempt': '1'},
                    'job': {'status': 'success'}}
-            for cycle in range(3):
+            if variant == 'machines':
+                reports += machines(jobs['cycle'], repo, bare, env, ctx, logs)
+                continue
+            for cycle in range(CYCLES):
                 # Each hosted run has fresh temporary files. Only records
                 # restored by actions/cache may survive into the next cycle.
                 cached = {'robot-green-sha.txt', 'robot-full-sha.txt',
@@ -277,7 +351,7 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday'), real_key=
             if recovery['result'] != 'success':
                 raise RuntimeError('Recovery inbox rehearsal failed')
         (work / 'workflow-rehearsal.json').write_text(json.dumps(reports, indent=2))
-        print('WORKFLOW REHEARSAL: PASS (' + ', '.join(variants) + '; 3 cycles each)', flush=True)
+        print('WORKFLOW REHEARSAL: PASS (' + ', '.join(variants) + '; 3 cycles each, machines 7)', flush=True)
         return reports
     finally:
         git(repo, 'remote', 'set-url', 'origin', origin)
@@ -287,12 +361,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', required=True)
     parser.add_argument('--products')
-    parser.add_argument('--variant', choices=('all', 'normal', 'timeout', 'sunday'), default='all')
-    parser.add_argument('--real-state', action='store_true')
+    parser.add_argument('--variant', choices=('all', 'normal', 'timeout', 'sunday', 'machines'), default='all')
     args = parser.parse_args(argv)
-    variants = ('normal', 'timeout', 'sunday') if args.variant == 'all' else (args.variant,)
-    rehearse(Path(args.repo), Path(args.products or Path(args.repo).parent / 'real-products'), variants,
-             real_key=os.environ['DB_KEY'] if args.real_state else None)
+    variants = ('normal', 'timeout', 'sunday', 'machines') if args.variant == 'all' else (args.variant,)
+    rehearse(Path(args.repo), Path(args.products or Path(args.repo).parent / 'real-products'), variants)
     return 0
 
 

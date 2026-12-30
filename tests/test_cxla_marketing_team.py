@@ -11,6 +11,11 @@ import guardrails
 import telegram_inbox as inbox
 import tg_listed
 from marketing import captain, runners, team
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 11, 26, 7, tzinfo=dt.timezone.utc)          # Thursday

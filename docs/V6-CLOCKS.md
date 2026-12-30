@@ -15,7 +15,7 @@
 ## What was wrong and what was done
 
 - cxdb_sales: the sales of the test are from November 2026 but it asked the real calendar. It would have turned red by itself from the end of January 2027. It now has its own day.
-- x25_newyear_planner: a real fault of the robot. A New Year planner spec is always checked against the year 2027, so from 1 December 2027 the "2028 New Year Planner" would be refused. Repair with test: docs/V6-HANDOFF-planner-year.patch.
+- x25_newyear_planner: a real fault of the robot. A New Year planner spec is always checked against the year 2027, so from 1 December 2027 the "2028 New Year Planner" would be refused. Repair with test: docs/old/V6-HANDOFF-planner-year.patch.
 - klb_variants, x25_newyear_planner: they count pages and file names of the 2027 planner, so they now ask for that year.
 - cuj1_doctor_recipes: a new folder got its time from the disk and not from the test. It is set now.
 - v1a_plugins: "told once" was remembered from the test before. It starts clean now.

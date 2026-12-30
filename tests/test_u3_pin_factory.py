@@ -60,7 +60,7 @@ class Pins(unittest.TestCase):
 
     def test_no_two_pins_look_the_same(self):
         try:
-            from PIL import Image
+            from PIL import Image, ImageChops
         except ImportError:
             self.skipTest('Pillow is needed')
         small = []
@@ -68,9 +68,14 @@ class Pins(unittest.TestCase):
             with Image.open(pf.ASSETS / (r['id'] + '.jpg')) as image:
                 self.assertEqual(image.size, (1000, 1500))
                 image.draft('RGB', (250, 375))
-                small.append((r['id'], image.convert('RGB').resize((12, 18)).tobytes()))
-        for (a, x), (b, y) in itertools.combinations(small, 2):
-            self.assertGreater(sum(abs(m - n) for m, n in zip(x[::3], y[::3])) / 216, 1.0, (a, b))
+                small.append((r['id'], image.convert('RGB').resize((12, 18)).getchannel('R').tobytes()))
+        # every Pin against all the ones after it, one Pin per line of a picture: the same sums, counted by Pillow
+        for n, (a, one) in enumerate(small[:-1]):
+            rest = small[n + 1:]
+            lines = Image.frombytes('L', (216, len(rest)), b''.join(dots for _, dots in rest))
+            away = ImageChops.difference(lines, Image.frombytes('L', (216, len(rest)), one * len(rest)))
+            for (b, _), mean in zip(rest, away.convert('F').resize((1, len(rest)), Image.Resampling.BOX).getdata()):
+                self.assertGreater(mean, 1.0, (a, b))
 
 
 class Days(unittest.TestCase):

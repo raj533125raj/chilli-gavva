@@ -41,9 +41,9 @@ import mockups
 import notify
 import product_builder as pb
 import secret_guard
-import sell_proof
 import store_kits
 import telegram_inbox as ti
+from tests.same_steps import _approvals, one_self_check
 
 FAKE_TOKEN = str(int("1234" "5678")) + ":fake_token_och_secret_sweep_0001"
 FAKE_CHAT_ID = str(int("1234" "5678"))
@@ -151,27 +151,15 @@ class Recorder:
         return "\n".join(self.chunks)
 
 
-def _approvals(db):
-    conn = guardrails.connect(db)
-    for index, kind in enumerate(sell_proof.FORMAT_ORDER, 1):
-        conn.execute(
-            "INSERT OR REPLACE INTO approvals "
-            "(id, ts, kind, title, payload, status, review) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (index, "2026-11-15T00:00:00", "public_draft",
-             f"Draft: {kind} real pack", "PRODUCT NAME: real pack", "approved", ""),
-        )
-    conn.commit()
-    conn.close()
-
-
 def _build_real_packs(root: Path):
-    """The twelve real packs, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
+    """Six real packs, one of each family, built once per run and shared (tests/real_pack_cache.py, CCI-3)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import real_pack_cache
     products, marketing, _build_db, _cache_root = real_pack_cache.real_packs()
     return products, marketing
 
 
+PACK_NUMBERS = range(1, 7)     # one of each family (tests/real_pack_cache.py)
 PACK_COMMANDS = {
     "files", "covers", "pins", "carousel", "reel", "blog", "landing", "launch",
     "kit", "seokit", "sell", "ready", "preflight", "upload", "asset",
@@ -204,6 +192,7 @@ class SecretSweepTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def setUp(self):
+        self.enterContext(one_self_check())
         self.rec = Recorder()
         cfg = mock.patch.object(notify, "_cfg", return_value={})
         cfg.start()
@@ -234,7 +223,7 @@ class SecretSweepTests(unittest.TestCase):
             action = command.lstrip("/").lower()
             candidates = [command]
             if action in PACK_COMMANDS:
-                candidates.append(f"{command} 1")
+                candidates += [f"{command} {number}" for number in PACK_NUMBERS]
             for word in entry.get("words") or []:
                 word = str(word).strip()
                 if not word:

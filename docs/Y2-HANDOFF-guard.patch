@@ -1,0 +1,32 @@
+diff --git a/secret_guard.py b/secret_guard.py
+index feec5344..1166c801 100644
+--- a/secret_guard.py
++++ b/secret_guard.py
+@@ -134,10 +134,27 @@ def _env_secrets():
+     return out
+ 
+ 
++# Words without which a pattern can never match: a text that has none of them needs no slow look.
++NEEDLES = {"NVIDIA API key": ("nvapi-",), "Groq API key": ("gsk_",), "Google API key": ("AIza",),
++           "GitHub token": ("ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"), "OpenRouter/OpenAI key": ("sk-",),
++           "Telegram bot token": (":AA",), "private key": ("PRIVATE KEY-----",)}
++
++
++def _may_hold_one(text, env_secrets):
++    """False only when no line of this text can match anything below (whatever is in a line is also in the whole text)."""
++    for kind, rx in PATTERNS:
++        words = NEEDLES.get(kind)
++        if (words is None or any(word in text for word in words)) and rx.search(text):
++            return True
++    return "@" in text and EMAIL.search(text) is not None or any(value in text for _kind, value in env_secrets)
++
++
+ def scan_text(text, env_secrets=None):
+     """Return [(kind, line_no)] for one text. No values."""
+     found = []
+     env_secrets = _env_secrets() if env_secrets is None else env_secrets
++    if not _may_hold_one(text, env_secrets):
++        return found
+     for no, line in enumerate(text.splitlines(), 1):
+         for kind, rx in PATTERNS:
+             matches = list(rx.finditer(line))

@@ -1,0 +1,38 @@
+diff --git a/chat_brain.py b/chat_brain.py
+index 44359eac..33d3cb56 100644
+--- a/chat_brain.py
++++ b/chat_brain.py
+@@ -137,9 +137,10 @@ def rule_based_classify(text):
+         return "reject", {"ids": ids} if ids else {}
+ 
+     # Check if numbers only with simple word
+-    if ids and ("approve" in text_clean or "ok" in text_clean):
++    # Whole words only: "5 books" holds the letters "ok" and "12 notes" the letters "no".
++    if ids and re.search(r"\b(?:ok|okay)\b", text_clean):
+         return "approve", {"ids": ids}
+-    if ids and ("reject" in text_clean or "no" in text_clean or "bad" in text_clean):
++    if ids and re.search(r"\b(?:no|bad)\b", text_clean):
+         return "reject", {"ids": ids}
+ 
+     return "capabilities", {}
+diff --git a/tests/test_y2_loose_words.py b/tests/test_y2_loose_words.py
+new file mode 100644
+index 00000000..80928e72
+--- /dev/null
++++ b/tests/test_y2_loose_words.py
+@@ -0,0 +1,15 @@
++"""Y2: a word that only contains "ok" or "no" is no approval and no rejection (needs docs/Y2-HANDOFF-words.patch)."""
++import unittest
++
++import chat_brain
++
++
++class LooseWords(unittest.TestCase):
++    def test_only_a_whole_word_decides_about_a_draft(self):
++        for text, right in (('5 ok', ('approve', {'ids': [5]})), ('okay 5', ('approve', {'ids': [5]})), ('no 7', ('reject', {'ids': [7]})), ('7 bad', ('reject', {'ids': [7]})),
++                            ('5 books', ('capabilities', {})), ('12 notes', ('capabilities', {})), ('2027 notebook', ('capabilities', {}))):
++            self.assertEqual(chat_brain.rule_based_classify(text), right, text)
++
++
++if __name__ == '__main__':
++    unittest.main()

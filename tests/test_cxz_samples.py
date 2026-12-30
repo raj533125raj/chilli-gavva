@@ -17,16 +17,19 @@ import selltest
 import product_builder as pb
 import guardrails
 from tools import sell_proof
+from tests.shared_out import part
 from tests.test_cxx_selltest import NOW, CHAT
 
 
 @unittest.skipUnless(Image is not None,'Pillow required')
-class SampleTests(unittest.TestCase):
-    def test_all_nineteen_real_formats_have_gated_samples_with_only_sample_buyer_files(self):
+class FormatSamples(unittest.TestCase):
+    KINDS=part(sell_proof.FORMAT_ORDER,0,'cxz_samples')          # the others: tests/test_y2_cxz_samples_2.py to _4.py
+
+    def test_every_real_format_has_a_gated_sample_with_only_sample_buyer_files(self):
         import listing_lint
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);products=root/'products';db=str(root/'test.db');packs=[]
-            for kind in sell_proof.FORMAT_ORDER:
+            for kind in self.KINDS:
                 aid=guardrails.request_approval('public_draft','Draft: '+kind,'Product',db_path=db)
                 guardrails.decide(aid,True,db_path=db)
                 folder=test_cache.build_product(sell_proof.spec_for(kind),aid,str(products))
@@ -57,6 +60,9 @@ class SampleTests(unittest.TestCase):
                         self.assertIsNone(__import__('sell_ready').check_money_text((folder/'listing.txt').read_text()))
                         self.assertEqual(free_sample.build(pack['id'],products,db),folder)
 
+
+@unittest.skipUnless(Image is not None,'Pillow required')
+class SampleTests(unittest.TestCase):
     def test_loader_delivers_sample_and_sample_link_is_separate_from_paid_link(self):
         import tg_upload
         import tg_listed

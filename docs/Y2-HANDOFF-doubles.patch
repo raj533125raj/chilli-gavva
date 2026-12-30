@@ -1,0 +1,884 @@
+Y2-F-2 for the lead: ten groups of functions that stood in 2 to 9 files, word for word with the same meaning, now stand in one. Files of several
+owners (Y4 scout/auto_approve, Y6 gumroad_images/bundle_builder/review_request, nobody: builder_*, reel_frames, pin_variants ...). No behaviour changes.
+Tested while applied on 26 December 2026: 129 test files, 3,054 tests. Apply AFTER docs/Y2-HANDOFF-drill.patch: git apply docs/Y2-HANDOFF-doubles.patch
+
+diff --git a/auto_approve.py b/auto_approve.py
+index 82b9e558..feee60df 100644
+--- a/auto_approve.py
++++ b/auto_approve.py
+@@ -25,6 +25,7 @@ import checker
+ import guardrails
+ import notify
+ from owner_titles import owner_title
++from dup_check import jaccard_similarity, get_word_shingles, tokenize_words
+ 
+ AUTO_APPROVE_HOURS = 24
+ DEFAULT_SCORE_THRESHOLD = 75
+@@ -185,41 +186,6 @@ def get_draft_score(item, db_path=None):
+     return 0
+ 
+ 
+-def tokenize_words(text: str) -> List[str]:
+-    """Tokenize text into lowercase alphanumeric words."""
+-    if not text:
+-        return []
+-    clean = re.sub(r"[^a-zA-Z0-9]+", " ", text).strip().lower()
+-    return [w for w in clean.split() if w]
+-
+-
+-def get_word_shingles(words: List[str], k: int = 5) -> Set[str]:
+-    """Generate k-shingles (word n-grams) from a sequence of words.
+-
+-    If words count is less than k and words is non-empty, falls back to a single
+-    shingle of all words to allow small texts (e.g. short titles) to be compared.
+-    """
+-    if not words:
+-        return set()
+-    if len(words) < k:
+-        return {" ".join(words)}
+-    shingles: Set[str] = set()
+-    for i in range(len(words) - k + 1):
+-        shingles.add(" ".join(words[i : i + k]))
+-    return shingles
+-
+-
+-def jaccard_similarity(set_a: Set[str], set_b: Set[str]) -> float:
+-    """Calculate Jaccard similarity index between two sets."""
+-    if not set_a or not set_b:
+-        return 0.0
+-    intersection = len(set_a & set_b)
+-    union = len(set_a | set_b)
+-    if union == 0:
+-        return 0.0
+-    return intersection / union
+-
+-
+ def has_broken_checker_signal(db_path=None, check_window: int = 5) -> bool:
+     """Check if the last N scored drafts in the database all had the exact same score.
+ 
+diff --git a/builder_baby.py b/builder_baby.py
+index 17d07e52..e201af00 100644
+--- a/builder_baby.py
++++ b/builder_baby.py
+@@ -30,6 +30,7 @@ except ImportError:
+     HAS_PILLOW = False
+ 
+ import pdf_design
++from pack_look import _font
+ 
+ _DEFAULT_COLOURS = {
+     'ink': '#1f2933', 'accent': '#b07a5b', 'muted': '#5f6b73',
+@@ -99,20 +100,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
+     }
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ def _draw_mini(draw, x, y, w, h, title, accent, soft, line):
+     draw.rectangle([x, y, x + w, y + h], fill="#ffffff", outline=line, width=2)
+     draw.rectangle([x, y, x + w, y + 24], fill=accent)
+diff --git a/builder_fitness.py b/builder_fitness.py
+index c4234ee4..d9f86813 100644
+--- a/builder_fitness.py
++++ b/builder_fitness.py
+@@ -30,6 +30,7 @@ except ImportError:
+     HAS_PILLOW = False
+ 
+ import pdf_design
++from pack_look import _font
+ 
+ _DEFAULT_COLOURS = {
+     'ink': '#1f2933', 'accent': '#1f7a5a', 'muted': '#5f6b73',
+@@ -104,20 +105,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
+     }
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ def _draw_mini(draw, x, y, w, h, title, accent, soft, line, ink):
+     draw.rectangle([x, y, x + w, y + h], fill="#ffffff", outline=line, width=2)
+     draw.rectangle([x, y, x + w, y + 24], fill=accent)
+diff --git a/builder_habit.py b/builder_habit.py
+index 72d067bd..99d166f5 100644
+--- a/builder_habit.py
++++ b/builder_habit.py
+@@ -31,6 +31,7 @@ except ImportError:
+ 
+ import pdf_design
+ import planner_kinds
++from pack_look import _font
+ 
+ 
+ # CCC-8: the PDF colours come from the pack's pdf_themes theme (set by build()), and the PDF records the
+@@ -162,20 +163,6 @@ def _safe_filename(text: str, limit: int = 40) -> str:
+     return (slug[:limit].rstrip("-") or "habit-pack")
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:
+     if not HAS_PILLOW:
+         raise RuntimeError("Pillow is required for habit tracker images")
+diff --git a/builder_kids.py b/builder_kids.py
+index f43e1bd5..c11858b2 100644
+--- a/builder_kids.py
++++ b/builder_kids.py
+@@ -18,6 +18,7 @@ except ImportError:
+     HAS_PILLOW = False
+ 
+ import pdf_design
++from pack_look import _font
+ 
+ FORMAT = "kids_chore_reward"
+ KEYWORDS = [
+@@ -44,20 +45,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
+     return {"title": title or DEFAULT_TITLE, "child_name": child_name or "My Child"}
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:
+     if not HAS_PILLOW:
+         raise RuntimeError("Pillow is required for kids chart images")
+diff --git a/builder_recipe.py b/builder_recipe.py
+index baf17d76..aca2011a 100644
+--- a/builder_recipe.py
++++ b/builder_recipe.py
+@@ -30,6 +30,7 @@ except ImportError:
+ 
+ import pdf_design
+ import planner_kinds
++from pack_look import _font
+ 
+ 
+ # CCC-8: the PDF colours come from the pack's pdf_themes theme (set by build()), and the PDF records the
+@@ -231,20 +232,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
+     }
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:
+     if not HAS_PILLOW:
+         raise RuntimeError("Pillow is required for recipe book images")
+diff --git a/builder_smallbiz.py b/builder_smallbiz.py
+index 135d12ae..c5f16263 100644
+--- a/builder_smallbiz.py
++++ b/builder_smallbiz.py
+@@ -18,6 +18,7 @@ except ImportError:
+     HAS_PILLOW = False
+ 
+ import pdf_design
++from pack_look import _font
+ 
+ FORMAT = "small_business_log"
+ KEYWORDS = [
+@@ -44,20 +45,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
+     return {"title": title or DEFAULT_TITLE, "business": business or "My Home Business"}
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:
+     if not HAS_PILLOW:
+         raise RuntimeError("Pillow is required for small business log images")
+diff --git a/builder_study.py b/builder_study.py
+index 58de50ca..b0939eba 100644
+--- a/builder_study.py
++++ b/builder_study.py
+@@ -30,6 +30,7 @@ except ImportError:
+ 
+ import pdf_design
+ import planner_kinds
++from pack_look import _font
+ 
+ 
+ # CCC-8: the PDF colours come from the pack's pdf_themes theme (set by build()), and the PDF records the
+@@ -157,20 +158,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
+     }
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ def _cover_image(path: Path, norm: Dict[str, Any], preview: int = 0) -> None:
+     if not HAS_PILLOW:
+         raise RuntimeError("Pillow is required for study planner images")
+diff --git a/builder_teacher.py b/builder_teacher.py
+index 36ff4a81..51e2bd4d 100644
+--- a/builder_teacher.py
++++ b/builder_teacher.py
+@@ -30,6 +30,7 @@ except ImportError:
+     HAS_PILLOW = False
+ 
+ import pdf_design
++from pack_look import _font
+ 
+ _DEFAULT_COLOURS = {
+     'ink': '#1f2933', 'accent': '#2b6cb0', 'muted': '#5f6b73',
+@@ -133,20 +134,6 @@ def normalize_spec(spec: Any) -> Dict[str, Any]:
+     }
+ 
+ 
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:
+-        return ImageFont.load_default()
+-
+-
+ PREVIEW_SIZE = (1600, 1067)
+ COVER_SIZE = (1600, 1067)
+ 
+diff --git a/bundle_builder.py b/bundle_builder.py
+index 5597d0fb..866d62b4 100644
+--- a/bundle_builder.py
++++ b/bundle_builder.py
+@@ -29,6 +29,7 @@ except ImportError:
+     HAS_PILLOW = False
+ 
+ import upload_pack
++from dup_check import jaccard_similarity
+ 
+ # Common words to exclude from audience and keyword comparison
+ STOP_WORDS = {
+@@ -254,17 +255,6 @@ def _determine_audience(info: Dict[str, Any]) -> str:
+     return max(scores.items(), key=lambda x: x[1])[0]
+ 
+ 
+-def jaccard_similarity(set_a: Set[str], set_b: Set[str]) -> float:
+-    """Calculate Jaccard index between two token sets."""
+-    if not set_a or not set_b:
+-        return 0.0
+-    intersection = len(set_a & set_b)
+-    union = len(set_a | set_b)
+-    if union == 0:
+-        return 0.0
+-    return intersection / union
+-
+-
+ def _group_jaccard(packs: List[Dict[str, Any]]) -> float:
+     """Average pairwise Jaccard similarity across all pairs in the group."""
+     if len(packs) < 2:
+diff --git a/gumroad_images.py b/gumroad_images.py
+index ad37a0a8..34f29ba8 100644
+--- a/gumroad_images.py
++++ b/gumroad_images.py
+@@ -19,6 +19,7 @@ import sys
+ import unicodedata
+ from pathlib import Path
+ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
++from mockups_v2 import _cover_path, _fit_layer, available
+ 
+ BASE_DIR = Path(__file__).resolve().parent
+ FONT_DIR = BASE_DIR / "fonts"
+@@ -70,14 +71,6 @@ def _pil():
+     return Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+ 
+ 
+-def available() -> bool:
+-    try:
+-        _pil()
+-        return True
+-    except Exception:
+-        return False
+-
+-
+ def plain_text(text: Any) -> str:
+     out = "".join(_PLAIN.get(ch, ch) for ch in str(text or ""))
+     return unicodedata.normalize("NFKD", out).encode("ascii", "ignore").decode("ascii")
+@@ -220,14 +213,6 @@ def _product_meta(pack: Path) -> Dict[str, Any]:
+             "description": safe_text(description) or "Real pages from this digital product."}
+ 
+ 
+-def _cover_path(pack: Path) -> Optional[Path]:
+-    for name in ("cover.png", "cover.jpg", "cover.jpeg"):
+-        path = pack / name
+-        if path.is_file():
+-            return path
+-    return None
+-
+-
+ def _page_files(pack: Path) -> List[Path]:
+     out = []
+     for path in sorted(pack.iterdir()):
+@@ -339,14 +324,6 @@ def _rounded(size, radius: int, color):
+     return layer
+ 
+ 
+-def _fit_layer(page, width: int, height: int):
+-    Image, _, _, _, ImageOps = _pil()
+-    im = ImageOps.contain(page.convert("RGB"), (width, height), Image.Resampling.LANCZOS)
+-    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+-    layer.paste(im.convert("RGBA"), ((width - im.width) // 2, (height - im.height) // 2))
+-    return layer
+-
+-
+ def _paper(page, width: int, height: int, theme: Dict[str, Any]):
+     Image, ImageDraw, _, _, _ = _pil()
+     layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+diff --git a/money_sheets.py b/money_sheets.py
+index cc27a43d..15c3033c 100644
+--- a/money_sheets.py
++++ b/money_sheets.py
+@@ -31,6 +31,7 @@ except ImportError:  # pragma: no cover - CI installs Pillow
+ from product_builder import _col, _write_zip, S_HEADER, S_MONEY, S_DATE, S_WRAP, S_TITLE, S_BOLD, S_TOTAL_MONEY
+ import sheet_polish as look
+ from sheet_polish import Workbook
++from pack_look import _font
+ 
+ TEXT, MONEY, DATE, NUMBER = "text", "money", "date", "number"
+ MONTH, PCT, WHOLE = "month", "percent", "whole"          # calculated columns only
+@@ -243,20 +244,6 @@ def _csv_name(tab_name: str) -> str:
+ 
+ 
+ # ---- images ----------------------------------------------------------------------------------
+-def _font(size: int, bold: bool = False):
+-    try:
+-        import mockups
+-        face = mockups.font("bold" if bold else "regular", size)
+-        if face is not None:
+-            return face
+-    except Exception:
+-        pass
+-    try:
+-        return ImageFont.load_default(size=size)
+-    except TypeError:  # pragma: no cover - old Pillow
+-        return ImageFont.load_default()
+-
+-
+ def _fit(draw, text: str, width: int, size: int, bold: bool = False):
+     """Largest font (down to 11 px) that fits; a label is never cut."""
+     while size > 11:
+diff --git a/newsletter.py b/newsletter.py
+index 38fe4efb..5ac9b96d 100644
+--- a/newsletter.py
++++ b/newsletter.py
+@@ -43,6 +43,7 @@ except ImportError:
+     pass
+ 
+ import listing_fields
++from launch_checklist import discover_ready_packs
+ 
+ # Disallowed money pattern: comprehensive and robust word-boundary check
+ MONEY_PATTERN = re.compile(
+@@ -108,22 +109,6 @@ def get_week_identifier(target_date: Optional[date] = None) -> str:
+     return f"{iso_year}-W{iso_week:02d}"
+ 
+ 
+-def discover_ready_packs(base_products_dir: Path | str = "exported_content/products") -> List[Path]:
+-    """Find all ready upload packs under base_products_dir/upload or base_products_dir."""
+-    base = Path(base_products_dir)
+-    upload_dir = base / "upload" if (base / "upload").is_dir() else base
+-    if not upload_dir.is_dir():
+-        return []
+-
+-    ready: List[Path] = []
+-    for item in sorted(upload_dir.iterdir()):
+-        if not item.is_dir() or item.name.startswith("."):
+-            continue
+-        if (item / "listing.txt").is_file():
+-            ready.append(item)
+-    return ready
+-
+-
+ def extract_section_text(text: str, label: str) -> str:
+     """Robust extraction of section value by label from listing text."""
+     pattern = re.compile(rf"^{re.escape(label)}:\s*(.*?)(?=^[A-Za-z][A-Za-z /_-]*:|\Z)", re.MULTILINE | re.DOTALL)
+diff --git a/pack_look.py b/pack_look.py
+new file mode 100644
+index 00000000..f70c1ec3
+--- /dev/null
++++ b/pack_look.py
+@@ -0,0 +1,16 @@
++"""What the printable packs share when they draw their pictures."""
++from PIL import ImageFont
++
++
++def _font(size: int, bold: bool = False):
++    try:
++        import mockups
++        face = mockups.font("bold" if bold else "regular", size)
++        if face is not None:
++            return face
++    except Exception:
++        pass
++    try:
++        return ImageFont.load_default(size=size)
++    except TypeError:
++        return ImageFont.load_default()
+diff --git a/pin_variants.py b/pin_variants.py
+index 9aabe964..f3d2f94d 100644
+--- a/pin_variants.py
++++ b/pin_variants.py
+@@ -21,6 +21,7 @@ import tempfile
+ import shutil
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional, Tuple
++from cover_variants import contrast_ratio, relative_luminance
+ 
+ try:
+     from PIL import Image, ImageDraw, ImageFilter, ImageFont
+@@ -145,25 +146,6 @@ def fit_text(
+     return lines, f
+ 
+ 
+-def relative_luminance(rgb: Tuple[int, int, int]) -> float:
+-    """Calculate WCAG relative luminance from 0..255 RGB values."""
+-    lum = []
+-    for c in rgb[:3]:
+-        v = c / 255.0
+-        v = v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+-        lum.append(v)
+-    return 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2]
+-
+-
+-def contrast_ratio(rgb1: Tuple[int, int, int], rgb2: Tuple[int, int, int]) -> float:
+-    """Calculate WCAG contrast ratio between two RGB colors (>= 1.0)."""
+-    l1 = relative_luminance(rgb1)
+-    l2 = relative_luminance(rgb2)
+-    lighter = max(l1, l2)
+-    darker = min(l1, l2)
+-    return (lighter + 0.05) / (darker + 0.05)
+-
+-
+ def clean_text_no_brands_or_money(text: str) -> str:
+     """Strip brands, money amounts, clickbait, and normalize text."""
+     if not text:
+diff --git a/reel_frames.py b/reel_frames.py
+index 40c146a6..2cba8981 100644
+--- a/reel_frames.py
++++ b/reel_frames.py
+@@ -35,6 +35,7 @@ import re
+ import sys
+ import tempfile
+ from typing import Any, Dict, List, Optional, Tuple
++from carousel_maker import parse_listing_file, get_pack_images, sanitize_text
+ 
+ try:
+     from PIL import Image, ImageDraw, ImageFont
+@@ -191,17 +192,6 @@ def fit_text(
+     return kept, f
+ 
+ 
+-def sanitize_text(text: str) -> str:
+-    """Remove money amounts and brand names from text."""
+-    if not text:
+-        return ""
+-    t = _MONEY_PATTERN.sub("", str(text))
+-    for pat, repl in _BRAND_PATTERNS:
+-        t = re.sub(pat, repl, t, flags=re.IGNORECASE)
+-    t = re.sub(r"[ \t]+", " ", t)
+-    return t.strip()
+-
+-
+ def srgb_to_linear(c_srgb: float) -> float:
+     if c_srgb <= 0.04045:
+         return c_srgb / 12.92
+@@ -340,60 +330,6 @@ def fit_and_crop_image(img: Any, target_w: int, target_h: int) -> Any:
+     return resized.crop((left, top, left + target_w, top + target_h))
+ 
+ 
+-def parse_listing_file(listing_path: Path) -> Dict[str, Any]:
+-    out: Dict[str, Any] = {
+-        "title": "",
+-        "tags": [],
+-        "description": "",
+-        "benefits": [],
+-    }
+-    if not listing_path.is_file():
+-        return out
+-
+-    try:
+-        content = listing_path.read_text(encoding="utf-8-sig")
+-    except Exception:
+-        return out
+-
+-    lines = content.splitlines()
+-    cur_section = ""
+-    desc_lines = []
+-    what_lines = []
+-
+-    for line in lines:
+-        raw_strip = line.strip()
+-        lower = raw_strip.lower()
+-        if lower.startswith("title:"):
+-            out["title"] = raw_strip.split(":", 1)[1].strip()
+-            cur_section = "title"
+-            continue
+-        elif lower.startswith("tags:"):
+-            tags_part = raw_strip.split(":", 1)[1].strip()
+-            out["tags"] = [t.strip() for t in tags_part.split(",") if t.strip()]
+-            cur_section = "tags"
+-            continue
+-        elif lower.startswith("description:"):
+-            cur_section = "desc"
+-            continue
+-        elif lower.startswith("what you get:") or lower.startswith("what's included:") or lower.startswith("included files:"):
+-            cur_section = "what"
+-            continue
+-        elif re.match(r"^[A-Z][A-Za-z /-]*:\s*$", raw_strip) and not lower.startswith("what"):
+-            cur_section = "other"
+-            continue
+-
+-        if cur_section == "desc":
+-            desc_lines.append(line)
+-        elif cur_section == "what":
+-            cleaned_item = re.sub(r"^[-*•\d.)\s]+", "", raw_strip).strip()
+-            if cleaned_item:
+-                what_lines.append(cleaned_item)
+-
+-    out["description"] = "\n".join(desc_lines).strip()
+-    out["benefits"] = what_lines
+-    return out
+-
+-
+ def clean_hashtags(raw_tags: List[str], max_tags: int = 8) -> List[str]:
+     cleaned: List[str] = []
+     seen = set()
+@@ -709,19 +645,6 @@ echo "Reel created successfully: ${OUTPUT_FILE}"
+     return sh_content
+ 
+ 
+-def get_pack_images(pack_dir: Path) -> Tuple[Optional[Path], List[Path]]:
+-    cover_path = pack_dir / "cover.png"
+-    if not cover_path.is_file():
+-        covs = sorted([p for p in pack_dir.iterdir() if "cover" in p.name.lower() and p.suffix.lower() == ".png"])
+-        cover_path = covs[0] if covs else None
+-
+-    previews = sorted([
+-        p for p in pack_dir.iterdir()
+-        if p.name.lower().startswith("preview") and p.suffix.lower() == ".png"
+-    ])
+-    return cover_path, previews
+-
+-
+ def make_pack_reel(
+     pack_dir: Path,
+     marketing_dir: Optional[Path] = None,
+diff --git a/review_request.py b/review_request.py
+index cf127b1c..e6bdccfc 100644
+--- a/review_request.py
++++ b/review_request.py
+@@ -34,6 +34,7 @@ import tempfile
+ from typing import Any, Dict, List, Optional, Tuple
+ 
+ import listing_fields
++from launch_checklist import discover_ready_packs, check_for_money
+ 
+ # Re-use money patterns from listing_fields
+ MONEY_PATTERNS = listing_fields.MONEY_PATTERNS
+@@ -64,15 +65,6 @@ _BRAND_PATTERNS: List[Tuple[str, str]] = [
+ ]
+ 
+ 
+-def check_for_money(text: str) -> Optional[str]:
+-    """Return matching money string if found in text, else None."""
+-    for pat in MONEY_PATTERNS:
+-        m = pat.search(text)
+-        if m:
+-            return m.group(0)
+-    return None
+-
+-
+ def sanitize_text(text: str) -> str:
+     """Remove money mentions and scrub brand names."""
+     for pat in MONEY_PATTERNS:
+@@ -353,22 +345,6 @@ def build_markdown_document(listing_info: Dict[str, Any], templates: List[Dict[s
+     return "\n".join(lines).strip() + "\n"
+ 
+ 
+-def discover_ready_packs(base_products_dir: Path | str = "exported_content/products") -> List[Path]:
+-    """Find all ready upload packs under base_products_dir/upload or base_products_dir."""
+-    base = Path(base_products_dir)
+-    upload_dir = base / "upload" if (base / "upload").is_dir() else base
+-    if not upload_dir.is_dir():
+-        return []
+-
+-    ready: List[Path] = []
+-    for item in sorted(upload_dir.iterdir()):
+-        if not item.is_dir() or item.name.startswith("."):
+-            continue
+-        if (item / "listing.txt").is_file():
+-            ready.append(item)
+-    return ready
+-
+-
+ def write_review_request(
+     pack_dir: Path | str,
+     marketing_base_dir: Path | str = "exported_content/marketing",
+diff --git a/scout.py b/scout.py
+index 5b758f3a..25be7d8c 100644
+--- a/scout.py
++++ b/scout.py
+@@ -23,6 +23,8 @@ import learning_loop
+ import public_export
+ import rest_window
+ import secret_guard
++from learning_loop import detect_audience
++from dup_check import jaccard_similarity
+ 
+ SCOUT_STATE_KEY = "scout_last_run_day"
+ CATEGORIES = ("Printables", "Planners", "Templates")
+@@ -420,51 +422,6 @@ def _clean_idea_title(text: str) -> str:
+     return t.strip()
+ 
+ 
+-def detect_audience(text: str) -> str | None:
+-    """Detect which audience from AUDIENCES (or standard keywords) is targeted in text."""
+-    if not text:
+-        return None
+-    lower = text.lower()
+-    for aud in AUDIENCES:
+-        if aud.lower() in lower:
+-            return aud
+-
+-    # Secondary keywords mapping to standard audiences
+-    aliases = {
+-        "teacher": "teachers",
+-        "educator": "teachers",
+-        "student": "students",
+-        "college": "students",
+-        "exam": "exam takers",
+-        "test": "exam takers",
+-        "shop": "small shop owners",
+-        "store": "small shop owners",
+-        "retail": "small shop owners",
+-        "baker": "home bakers",
+-        "bakery": "home bakers",
+-        "fitness": "fitness beginners",
+-        "gym": "fitness beginners",
+-        "workout": "fitness beginners",
+-        "parent": "new parents",
+-        "baby": "new parents",
+-        "infant": "new parents",
+-        "freelance": "freelancers",
+-        "client": "freelancers",
+-        "job": "job seekers",
+-        "career": "job seekers",
+-        "resume": "job seekers",
+-        "wedding": "wedding planners",
+-        "ceremony": "wedding planners",
+-        "telugu": "Telugu-speaking families",
+-        "retire": "retirees",
+-        "senior": "retirees",
+-    }
+-    for kw, aud in aliases.items():
+-        if re.search(r"\b" + re.escape(kw) + r"\b", lower):
+-            return aud
+-    return None
+-
+-
+ def get_audience_usage_history(db_path=None, days: int = AUDIENCE_WINDOW_DAYS) -> dict[str, list[str]]:
+     """Return map of audience -> list of ISO timestamps when ideas for that audience were proposed/recorded.
+ 
+@@ -571,17 +528,6 @@ def get_word_shingles(words: list[str], k: int = 5) -> set[str]:
+     return shingles
+ 
+ 
+-def jaccard_similarity(set_a: set[str], set_b: set[str]) -> float:
+-    """Calculate Jaccard index between two sets."""
+-    if not set_a or not set_b:
+-        return 0.0
+-    intersection = len(set_a & set_b)
+-    union = len(set_a | set_b)
+-    if union == 0:
+-        return 0.0
+-    return intersection / union
+-
+-
+ def compute_shingle_similarity(text_a: str, text_b: str, k: int = 5) -> float:
+     """Compute word-shingle Jaccard similarity between two texts."""
+     clean_a = _clean_idea_title(text_a)
+diff --git a/shorts_script.py b/shorts_script.py
+index a3062515..7486858a 100644
+--- a/shorts_script.py
++++ b/shorts_script.py
+@@ -26,6 +26,7 @@ import re
+ import sys
+ import tempfile
+ from typing import Any, Dict, List, Optional, Tuple
++from carousel_maker import parse_listing_file
+ 
+ # Strict currency / money patterns
+ MONEY_PATTERNS = [
+@@ -124,61 +125,6 @@ def limit_words(text: str, max_words: int = 6) -> str:
+     return trimmed
+ 
+ 
+-def parse_listing_file(listing_path: Path) -> Dict[str, Any]:
+-    """Extract title, tags, description, and benefits from listing file."""
+-    out: Dict[str, Any] = {
+-        "title": "",
+-        "tags": [],
+-        "description": "",
+-        "benefits": [],
+-    }
+-    if not listing_path.is_file():
+-        return out
+-
+-    try:
+-        content = listing_path.read_text(encoding="utf-8-sig")
+-    except Exception:
+-        return out
+-
+-    lines = content.splitlines()
+-    cur_section = ""
+-    desc_lines = []
+-    what_lines = []
+-
+-    for line in lines:
+-        raw_strip = line.strip()
+-        lower = raw_strip.lower()
+-        if lower.startswith("title:"):
+-            out["title"] = raw_strip.split(":", 1)[1].strip()
+-            cur_section = "title"
+-            continue
+-        elif lower.startswith("tags:"):
+-            tags_part = raw_strip.split(":", 1)[1].strip()
+-            out["tags"] = [t.strip() for t in tags_part.split(",") if t.strip()]
+-            cur_section = "tags"
+-            continue
+-        elif lower.startswith("description:"):
+-            cur_section = "desc"
+-            continue
+-        elif lower.startswith("what you get:") or lower.startswith("what's included:") or lower.startswith("included files:"):
+-            cur_section = "what"
+-            continue
+-        elif re.match(r"^[A-Z][A-Za-z /-]*:\s*$", raw_strip) and not lower.startswith("what"):
+-            cur_section = "other"
+-            continue
+-
+-        if cur_section == "desc":
+-            desc_lines.append(line)
+-        elif cur_section == "what":
+-            cleaned_item = re.sub(r"^[-*•\d.)\s]+", "", raw_strip).strip()
+-            if cleaned_item:
+-                what_lines.append(cleaned_item)
+-
+-    out["description"] = "\n".join(desc_lines).strip()
+-    out["benefits"] = what_lines
+-    return out
+-
+-
+ def clean_hashtags(raw_tags: List[str], count: int = 5) -> List[str]:
+     """Produce exactly `count` clean hashtags (no brands, no money, lowercase, alphanumeric)."""
+     cleaned: List[str] = []
+diff --git a/store_kits.py b/store_kits.py
+index 433e3a23..c8366fd0 100644
+--- a/store_kits.py
++++ b/store_kits.py
+@@ -44,6 +44,7 @@ import unicodedata
+ from typing import Any, Dict, List, Optional, Tuple, Union
+ 
+ import listing_fields
++from launch_checklist import check_for_money as check_money
+ 
+ # Money detection patterns reused from listing_fields
+ MONEY_PATTERNS = listing_fields.MONEY_PATTERNS
+@@ -336,15 +337,6 @@ def trim_to_word_boundary(text: str, max_chars: int) -> str:
+ # Money Sanitization & Safety
+ # ---------------------------------------------------------------------------
+ 
+-def check_money(text: str) -> Optional[str]:
+-    """Check text for forbidden currency amounts."""
+-    for pat in MONEY_PATTERNS:
+-        m = pat.search(text)
+-        if m:
+-            return m.group(0)
+-    return None
+-
+-
+ def sanitize_no_money(text: str) -> str:
+     """Remove any currency matches and replace with safe placeholder."""
+     for pat in MONEY_PATTERNS:

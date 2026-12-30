@@ -206,6 +206,17 @@ jobs:
           key: robot-full-tests-v1-${{ runner.os }}-py311-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: robot-full-tests-v1-${{ runner.os }}-py311-
 
+      # robot-tests.yml plays all tests on its own machines after every push and leaves one answer here.
+      - name: Restore the answer of the test machines
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/code-answer.json
+          key: robot-code-answer-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-code-answer-v1-${{ runner.os }}-
+
       - name: Check whether the full suite is needed
         id: test_plan
         if: steps.gate.outputs.run == 'true'
@@ -216,9 +227,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           REASON: ${{ github.event.inputs.reason || 'manual' }}
           FULL_TESTS: ${{ github.event.inputs.full_tests || 'no' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 tools/ci_test_plan.py --baseline-file "$RUNNER_TEMP/robot-full-sha.txt" \
-            --event "$EVENT" --reason "$REASON" --force "$FULL_TESTS"
+            --event "$EVENT" --reason "$REASON" --force "$FULL_TESTS" \
+            --answer-file "$RUNNER_TEMP/code-answer.json" --green-file "$RUNNER_TEMP/robot-green-sha.txt" --red-file "$RUNNER_TEMP/red-tests.txt"
 
       - name: Restore the test map of the last night
         if: steps.gate.outputs.run == 'true' && steps.test_plan.outputs.suite == 'full'
@@ -231,17 +244,47 @@ jobs:
 
       # Preserve image-test coverage on full test runs, even without a pending build.
       # Usually 20 s. Run #2302 (23 Dec 2026) met the old 4-minute limit on a slow Ubuntu mirror and failed as a whole.
+      # The finished parts of an earlier run are only copied and looked at; else they are fetched as before and kept.
+      - name: Restore the finished image tools
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/robot-tools
+          key: robot-tools-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: robot-tools-v1-${{ runner.os }}-
+
       - name: Install test dependencies
         if: steps.gate.outputs.run == 'true'
+        id: image_tools
         timeout-minutes: 8
+        # A stuck download cost whole runs (#1499, #1543, #1545, #2302). Only the full tests cannot do without these
+        # tools; the short guard tests can, and a build that needs pictures tries again in "Install free image tools".
+        env:
+          TEST_SUITE: ${{ steps.test_plan.outputs.suite || 'full' }}
         run: |
-          python3 tools/ci_install.py || python3 -m pip install --quiet --disable-pip-version-check -r .agent-image-requirements.txt
-          # Product/launch-pack tests need poppler (PDF page pictures) and the URW fonts, same as real builds.
-          if [ "$(dpkg-query -W -f='${Status}' poppler-utils 2>/dev/null)" != "install ok installed" ]; then
+          if timeout 270s python3 tools/ci_install.py --store "$RUNNER_TEMP/robot-tools"; then
+            echo "Ready."
+          elif [ "$TEST_SUITE" != "full" ]; then
+            echo "The image tools could not be fetched. Only short tests are planned: this run goes on without them."
+          else
+            echo "The image tools are not ready yet: fetching them once more."
+            python3 -m pip install --quiet --disable-pip-version-check -r .agent-image-requirements.txt
+            # Product/launch-pack tests need poppler (PDF page pictures) and the URW fonts, same as real builds.
             sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends poppler-utils fonts-urw-base35 > /dev/null
           fi
-          sudo apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends poppler-utils fonts-urw-base35 > /dev/null
           python3 -c "import mockups; print('Image tools ready:', mockups.available())"
+
+      - name: Keep the finished image tools
+        if: steps.gate.outputs.run == 'true' && steps.image_tools.outputs.store == 'new'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/robot-tools
+          key: robot-tools-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Preserve today state and trusted fallback control
         if: steps.gate.outputs.run == 'true'
@@ -265,6 +308,13 @@ jobs:
           FULL_TESTS: ${{ github.event.inputs.full_tests || 'no' }}
         run: |
           python3 run_failure.py run tests -- bash -e -o pipefail <<'ROBOT_STEP'
+          # The test machines already found the failing test: name it here, so the notice and the repair work as always.
+          if [ "$TEST_SUITE" = "red" ]; then
+            cat "$RUNNER_TEMP/red-tests.txt"
+            exit 1
+          fi
+          # Their answer is not there yet: the short guard tests here, then the last good code.
+          if [ "$TEST_SUITE" = "waiting" ]; then TEST_SUITE=fast; fi
           # Changed code plays every test that can notice the change since the last green night. No map, a red night
           # or anything unclear: all tests (tools/test_lanes.py decides, on the safe side).
           lane=()
@@ -300,7 +350,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           PYTHONPATH="$GITHUB_WORKSPACE" python3 "$RUNNER_TEMP/last_green.py" select --work "$RUNNER_TEMP/robot-code" \
-            --outcome "${{ steps.tests.outcome }}" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
+            --outcome "${{ steps.tests.outcome == 'success' && steps.test_plan.outputs.suite == 'waiting' && 'waiting' || steps.tests.outcome }}" --baseline-file "$RUNNER_TEMP/robot-green-sha.txt"
 
       - name: Unpack private products
         if: steps.gate.outputs.run == 'true'

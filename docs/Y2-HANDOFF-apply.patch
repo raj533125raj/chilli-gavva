@@ -1,0 +1,97 @@
+diff --git a/coder.py b/coder.py
+index 2ba1ac6d..411f3cf0 100644
+--- a/coder.py
++++ b/coder.py
+@@ -125,7 +125,7 @@ def propose(goal, files, llm, db_path=None, source_dir=None):
+     ok, why = validate_patch(diff, source_dir)
+     if not ok:
+         return {"ok": False, "why": "rejected: " + why}
+-    check = subprocess.run(["git", "apply", "--check", "-"], input=diff, cwd=source_dir,
++    check = subprocess.run(["git", "apply", "--check", "-"], input=diff, cwd=source_dir, env=improver.only_here(source_dir),
+                            capture_output=True, text=True)
+     if check.returncode != 0:
+         return {"ok": False, "why": "rejected: patch does not apply: " + check.stderr.strip()[:200]}
+diff --git a/improver.py b/improver.py
+index 2f964361..e5b5159f 100644
+--- a/improver.py
++++ b/improver.py
+@@ -280,6 +280,12 @@ def save_proposal(title, diff_text, db_path=None):
+     return approval_id, path
+ 
+ 
++def only_here(folder):
++    """Environment for `git apply` in this folder. Inside somebody else's repository (a home folder can be one) git
++    skips every file of the change without a word and answers "fits", also for a change that does not fit."""
++    return dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(os.path.realpath(folder)))
++
++
+ def verify_proposal(approval_id, db_path=None, source_dir=None, proposal_dir=None):
+     """Apply the patch to a throwaway copy and run the tests there. The real tree is never touched."""
+     source_dir = source_dir or BASE_DIR
+@@ -299,10 +305,10 @@ def verify_proposal(approval_id, db_path=None, source_dir=None, proposal_dir=Non
+                         ignore=lambda folder, names: set(shutil.ignore_patterns(
+                             ".git", ".jobs", ".aws", ".env", ".venv", "venv", "node_modules", "__pycache__", "*.db", "KILL_SWITCH", "config.json")(folder, names))
+                         | {name for name in names if is_private_state(os.path.join(folder, name))})
+-        applied = subprocess.run(["git", "apply", "--check", patch_path], cwd=work, capture_output=True, text=True)
++        applied = subprocess.run(["git", "apply", "--check", patch_path], cwd=work, env=only_here(work), capture_output=True, text=True)
+         if applied.returncode != 0:
+             return {"ok": False, "why": "patch does not apply: " + applied.stderr.strip()[:300]}
+-        subprocess.run(["git", "apply", patch_path], cwd=work, check=True, capture_output=True, text=True)
++        subprocess.run(["git", "apply", patch_path], cwd=work, env=only_here(work), check=True, capture_output=True, text=True)
+         tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+                                cwd=work, capture_output=True, text=True, timeout=300)
+         ok = tests.returncode == 0
+diff --git a/tests/test_y2_patch_in_repo.py b/tests/test_y2_patch_in_repo.py
+new file mode 100644
+index 00000000..878b33ed
+--- /dev/null
++++ b/tests/test_y2_patch_in_repo.py
+@@ -0,0 +1,48 @@
++"""A change that does not fit is refused, also when the work folder lies inside somebody else's git repository."""
++import os
++import subprocess
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++import coder
++import guardrails
++import improver
++
++BAD = ("diff --git a/mod.py b/mod.py\n--- a/mod.py\n+++ b/mod.py\n@@ -1 +1 @@\n"
++       "-def f(): return 999\n+def f(): return 2\n")
++
++
++class InsideAnotherRepository(unittest.TestCase):
++    def setUp(self):
++        folder = tempfile.TemporaryDirectory()
++        self.addCleanup(folder.cleanup)
++        self.home = Path(folder.name).resolve()
++        subprocess.run(['git', 'init', '-q', str(self.home)], check=True, capture_output=True)
++        self.source = self.home / 'work' / 'src'
++        self.source.mkdir(parents=True)
++        (self.source / 'mod.py').write_text('def f(): return 1\n')
++        self.db = str(self.home / 'x.db')
++
++    def test_a_new_idea_that_does_not_fit_is_not_proposed(self):
++        with mock.patch.object(coder, 'validate_patch', return_value=(True, '')):
++            answer = coder.propose('better f', ['mod.py'], lambda prompt: BAD, self.db, str(self.source))
++        self.assertFalse(answer['ok'])
++        self.assertIn('does not apply', answer['why'])
++
++    def test_an_approved_change_that_does_not_fit_is_not_tested_as_if_it_did(self):
++        proposals = self.home / 'proposals'
++        proposals.mkdir()
++        number = guardrails.request_approval('code_patch', 't', BAD, db_path=self.db)
++        (proposals / f'proposal-{number}.diff').write_text(BAD)
++        guardrails.decide(number, True, self.db)
++        with mock.patch.object(improver.tempfile, 'mkdtemp', return_value=str(self.home / 'verify')):
++            os.mkdir(self.home / 'verify')
++            answer = improver.verify_proposal(number, self.db, str(self.source), str(proposals))
++        self.assertFalse(answer['ok'])
++        self.assertIn('does not apply', answer['why'])
++
++
++if __name__ == '__main__':
++    unittest.main()

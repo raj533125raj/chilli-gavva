@@ -52,7 +52,7 @@ class BundleTextLiveTitles(unittest.TestCase):
 
     def test_rebuilt_bundle_text_passes_the_gate(self):
         self.run_days(8)
-        # what the bundle builder uses once docs/P2-HANDOFF-bundle-titles.patch is applied: the listed record,
+        # what the bundle builder uses once docs/old/P2-HANDOFF-bundle-titles.patch is applied: the listed record,
         # then the confirmed retitles on top
         titles = {aid: row["title"] for aid, row in auto.records(self.db).items()}
         titles.update(gumroad_bundles.live_titles(self.db))

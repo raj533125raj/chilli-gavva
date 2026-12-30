@@ -99,7 +99,7 @@ def week_supply():
     """Distinct real-shape Drafts: one per proven spec (first buyer angle), in the robot's own Draft format.
     Two angles of one spec are near-duplicates that the Checker rightly stops. PDF kinds only where poppler
     makes their listing pictures (the robot's cloud run installs it). The resume bundle waits for the truth
-    check's DOCX reading (docs/P1-HANDOFF-truth-docx.patch)."""
+    check's DOCX reading (docs/old/P1-HANDOFF-truth-docx.patch)."""
     import mockups
     kinds = {"sheets", "notion"} | ({"planner", "dated_planner"} if mockups.available() else set())
     drafts = []
@@ -109,27 +109,40 @@ def week_supply():
     return drafts
 
 
-class SevenDays(World):
+class Week(World):
+    """Seven faked days in three parts: each one starts with the Drafts and the buffer that the days before leave behind."""
+    LEFT_A_DAY = 2          # four new packs, two of them listed
+
     def setUp(self):
         super().setUp()
         import proven_specs_p1
         proven_specs_p1.install(draft_writer)
         self.addCleanup(proven_specs_p1.uninstall, draft_writer)
 
-    def test_seven_faked_days_buffer_never_empty(self):
+    def owner_approves(self, supply, first, last):
+        for agent, text in supply[first * 4:last * 4]:
+            title = text.splitlines()[0].split(": ", 1)[1]
+            aid = guardrails.request_approval("public_draft", f"Draft: [{agent}] {title} (v1, rules)", text, db_path=self.db)
+            guardrails.decide(aid, True, self.db, reason="owner")
+            yield aid
+
+    def play(self, days):
         """Each faked day: up to four new owner-approved Drafts, one build run with the AI down, two packs listed.
         Every day with four new Drafts gets 4 packs 'prepared' (ready to list); the unlisted buffer is never empty."""
         start = dt.datetime(2026, 12, 16, 21, 0, tzinfo=dt.timezone.utc)
         supply = week_supply()
         self.assertGreaterEqual(len(supply), 16)
         buffer, listed, per_day = [], 0, []
-        for offset in range(7):
+        if days[0]:             # the packs of the days before: built, not listed yet
+            for aid in list(self.owner_approves(supply, 0, days[0])):
+                with product_pipeline.connect(self.db) as conn:      # the line the robot itself writes for a finished pack
+                    conn.execute("INSERT INTO product_deliveries (approval_id, status, folder, lease_until) VALUES (?, 'prepared', ?, 0)",
+                                 (aid, f"earlier-{aid}"))
+                buffer.append(aid)
+            buffer = buffer[-self.LEFT_A_DAY * days[0]:]
+        for offset in days:
             now = start + dt.timedelta(days=offset)
-            for agent, text in supply[offset * 4:offset * 4 + 4]:
-                title = text.splitlines()[0].split(": ", 1)[1]
-                aid = guardrails.request_approval("public_draft", f"Draft: [{agent}] {title} (v1, rules)", text,
-                                                  db_path=self.db)
-                guardrails.decide(aid, True, self.db, reason="owner")
+            list(self.owner_approves(supply, offset, offset + 1))
             with mock.patch("product_pipeline.datetime") as clock:
                 clock.datetime.now.return_value = now
                 clock.timezone = dt.timezone
@@ -142,10 +155,17 @@ class SevenDays(World):
             buffer = buffer[2:]
             listed += len(listed_today)
             self.assertTrue(buffer, f"day {offset + 1}: buffer empty after listing (ready {per_day})")
-        days_with_supply = min(7, len(supply) // 4)
+        days_with_supply = sum(offset < len(supply) // 4 for offset in days)
         self.assertTrue(all(n >= 4 for n in per_day[:days_with_supply]), per_day)
-        self.assertEqual(sum(per_day), min(28, len(supply)), per_day)      # no approved Draft stopped
-        self.assertEqual(listed, 14)
+        self.assertEqual(sum(per_day), len(supply[days[0] * 4:(days[-1] + 1) * 4]), per_day)      # no approved Draft stopped
+        self.assertEqual(listed, 2 * len(days))
+        self.assertEqual(len(buffer), self.LEFT_A_DAY * (days[0] + days_with_supply) - 2 * (len(days) - days_with_supply))
+
+
+class SevenDays(Week):
+    def test_three_faked_days_buffer_never_empty(self):
+        """The other four days: tests/test_y2_pack_stops_2.py and _3.py."""
+        self.play(range(3))
 
     @unittest.skipUnless(mockups.available(),
                          "needs poppler pdftoppm: without it week_supply leaves the PDF planner kinds out, so the "

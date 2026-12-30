@@ -3,7 +3,7 @@
 Enduku idi modata: free, India nunchi eBooks ammochu, bank ki direct ga dabbu vastundi, book oka roju lo live avutundi.
 Pages chadivina roju: 24 December 2026, support.google.com/books/partner nunchi. Account lopaliki vellaledu. Screen lo peru vere unte **(chudaledu)** ani rasanu.
 
-![Ayidu steps](v3-pictures/1-google-steps-phone.jpg)
+![Ayidu steps](old/v3-pictures/1-google-steps-phone.jpg)
 
 ## A. Mee pakkana undalsinavi
 
@@ -33,7 +33,7 @@ Pages chadivina roju: 24 December 2026, support.google.com/books/partner nunchi.
 9. **Review** chusi **Publish**. Ee button meere nokkali. 24 gantala lopu live avutundi.
 10. Telegram lo `/shelves done` pampandi. Live ayyaka book page address tho: `/shelves done <link>`.
 
-![Copy page phone lo](v3-pictures/2-copy-page-phone.jpg)
+![Copy page phone lo](old/v3-pictures/2-copy-page-phone.jpg)
 
 ## D. Vaddu ani cheppalsinavi
 

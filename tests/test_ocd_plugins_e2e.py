@@ -27,6 +27,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from tests.same_steps import one_self_check
 import guardrails
 import notify
 import secret_guard
@@ -167,6 +168,7 @@ def _make_fixture(products, marketing):
 
 class PluginMixin:
     def setUp(self):
+        self.enterContext(one_self_check())
         self.tmp = tempfile.TemporaryDirectory(prefix="ocd_plugins_")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)

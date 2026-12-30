@@ -47,7 +47,7 @@ class SlowPathTests(unittest.TestCase):
     def test_full_three_buyer_sweep_runs_for_one_kind(self):
         env = dict(os.environ, CHILLI_SLOW_TESTS="1", CHILLI_TEST="1")
         result = subprocess.run(
-            [sys.executable, "-m", "unittest", "tests.test_och_niche_sweep.TestOch1Sheets"],
+            [sys.executable, "-m", "unittest", "tests.test_y2_och_niche_sweep_2.TestOch1Sheets"],
             cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=900)
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output[-2000:])

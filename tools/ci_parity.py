@@ -99,6 +99,21 @@ def clean_env(work, python):
         PYTHONNOUSERSITE='1', PYTHONUNBUFFERED='1', PYTHONHASHSEED='0', CHILLI_TEST_JOBS='4', LANG='en_US.UTF-8')
 
 
+def like_github(work, repo, env):
+    """The environment of the tests (not of the rehearsals): also the names, processors and disk of GitHub's machine."""
+    from tools import test_github
+    return dict(test_github.names(work, repo), **env)
+
+
+def left_alone(work):
+    """No test may write into the files that belong to the real run (GITHUB_OUTPUT, GITHUB_STEP_SUMMARY ...)."""
+    from tools import test_github
+    found = test_github.written(work)
+    if found:
+        print('GITHUB FILES: written by tests: ' + ', '.join(sorted(found)), flush=True)
+    return not found
+
+
 def fingerprint(path):
     import hashlib
     path = Path(path)
@@ -149,6 +164,65 @@ def run_checked(cmd, env, cwd, log):
     return result.returncode == 0
 
 
+# Rehearsals after the tests: name, log file, lines shown, command. The first two and the last work inside the checkout itself.
+REHEARSALS = (
+    ('cycles', 'after-save-cycles.log', 8, ('tools/after_save_rehearsal.py', '--repo', '{repo}', '--cycles-only')),
+    # S1-M-1: older code with today's INFRA files (what the fallback runs) must still make the cards, save and restore.
+    ('mix', 'fallback-mix.log', 12, ('tools/fallback_mix_check.py',)),
+    ('sell', 'sell-rehearsal.log', 8, ('tools/sell_rehearsal.py',)),
+    ('big16', 'big16-sell-day.log', 10, ('tools/big16_rehearsal.py',)),
+    ('workflow', 'workflow-rehearsal.log', 10, ('tools/workflow_rehearsal.py', '--repo', '{repo}', '--products', '{products}')),
+)
+
+
+def rehearsal(name, work, repo, python, env):
+    """Run one of them and show the end of its log. True when it passed."""
+    _name, log, lines, command = next(row for row in REHEARSALS if row[0] == name)
+    places = {'repo': str(repo), 'products': str(Path(work) / 'real-products')}
+    ok = run_checked([str(python), *(part.format(**places) for part in command)], env, repo, Path(work) / log)
+    print('\n'.join((Path(work) / log).read_text().splitlines()[-lines:]), flush=True)
+    return ok
+
+
+def setup(work):
+    """-> (repo, python, env): the clean checkout with Pillow and twelve real packs, as every part of the run needs it."""
+    repo = sync_checkout(work)
+    venv = work / 'venv'
+    python = venv / 'bin/python3'
+    if not python.exists():
+        subprocess.run([sys.executable, '-m', 'venv', str(venv)], check=True)
+    workflow = (ROOT / '.github/workflows/agent.yml').read_text()
+    pillow = re.search(r'Pillow==[0-9.]+', workflow).group()
+    subprocess.run([str(python), '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', pillow], check=True)
+    hosted = work / 'hostedtoolcache/Python/3.11/x64/bin/python3'
+    hosted.parent.mkdir(parents=True, exist_ok=True)
+    if not hosted.is_symlink():
+        hosted.symlink_to(python)
+    shutil.copy2(venv / 'pyvenv.cfg', hosted.parent.parent / 'pyvenv.cfg')
+    library = hosted.parent.parent / 'lib'
+    if not library.exists():
+        library.symlink_to(venv / 'lib', target_is_directory=True)
+    env = clean_env(work, hosted)
+    env["PYTHONPATH"] = os.pathsep.join((str(repo), str(repo / "tests")))
+    subprocess.run([str(hosted), '-c', 'import PIL, mockups, sys; assert mockups.available(); assert "hostedtoolcache" in sys.executable; print(sys.executable, "Pillow", PIL.__version__)'],
+                   cwd=repo, env=env, check=True)
+    subprocess.run([str(hosted), "tools/ci_real_packs.py", str(work / "real-products")],
+                   cwd=repo, env=env, check=True)
+    return repo, hosted, env
+
+
+def check_packs(work, repo, python, env):
+    subprocess.run([str(python), "tools/ci_real_packs.py", "--check", str(Path(work) / "real-products")],
+                   cwd=repo, env=env, check=True)
+
+
+def saved_state(work, repo, python, env):
+    """The checkout as it looks after a real save: encrypted state, no plain files."""
+    subprocess.run([str(python), 'tools/after_save_rehearsal.py', '--repo', str(repo),
+                    '--products', str(Path(work) / 'real-products'), '--prepare-only'],
+                   cwd=repo, env=env, check=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parent = os.environ.get('RUNNER_TEMP') or ('/private/tmp' if sys.platform == 'darwin' else tempfile.gettempdir())
@@ -157,58 +231,47 @@ def main(argv=None):
     parser.add_argument('--github-like', action='store_true',
                         help='Like a GitHub runner: RUNNER_TEMP with a failure-state file and a lived-in agent_data.db '
                              'in the repo root; fails when any test changed them')
+    parser.add_argument('--share', help='Only this part of everything, for example 3/12 (tools/ci_shares.py)')
+    parser.add_argument('--items', type=Path, help='Only the parts named in this file')
+    parser.add_argument('--answer', type=Path, help='Where a share writes its result')
     args = parser.parse_args(argv)
+    if (args.share or args.items) and not args.answer:
+        parser.error('a share needs --answer')
     work = Path(args.workspace).resolve()
     try:
-        repo = sync_checkout(work)
-        venv = work / 'venv'
-        python = venv / 'bin/python3'
-        if not python.exists():
-            subprocess.run([sys.executable, '-m', 'venv', str(venv)], check=True)
-        workflow = (ROOT / '.github/workflows/agent.yml').read_text()
-        pillow = re.search(r'Pillow==[0-9.]+', workflow).group()
-        subprocess.run([str(python), '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', pillow], check=True)
-        hosted = work / 'hostedtoolcache/Python/3.11/x64/bin/python3'
-        hosted.parent.mkdir(parents=True, exist_ok=True)
-        if not hosted.is_symlink():
-            hosted.symlink_to(python)
-        shutil.copy2(venv / 'pyvenv.cfg', hosted.parent.parent / 'pyvenv.cfg')
-        library = hosted.parent.parent / 'lib'
-        if not library.exists():
-            library.symlink_to(venv / 'lib', target_is_directory=True)
-        env = clean_env(work, hosted)
-        env["PYTHONPATH"] = os.pathsep.join((str(repo), str(repo / "tests")))
-        planted = {}
-        subprocess.run([str(hosted), '-c', 'import PIL, mockups, sys; assert mockups.available(); assert "hostedtoolcache" in sys.executable; print(sys.executable, "Pillow", PIL.__version__)'],
-                       cwd=repo, env=env, check=True)
-        subprocess.run([str(hosted), "tools/ci_real_packs.py", str(work / "real-products")],
-                       cwd=repo, env=env, check=True)
+        repo, hosted, env = setup(work)
         if args.modules:
             modules = list(dict.fromkeys(args.modules + ['tests.test_r22_markdown_currency', 'tests.test_secret_guard', 'tests.test_autofix_control_copy']))
             log = work / 'focused.log'
-            ok = run_checked([str(hosted), '-m', 'unittest', *modules], env, repo, log)
-            subprocess.run([str(hosted), "tools/ci_real_packs.py", "--check", str(work / "real-products")],
-                           cwd=repo, env=env, check=True)
+            ok = run_checked([str(hosted), '-m', 'unittest', *modules], like_github(work, repo, env), repo, log)
+            check_packs(work, repo, hosted, env)
             print('\n'.join(log.read_text().splitlines()[-18:]), flush=True)
             print('CI PARITY FOCUSED: ' + ('PASS' if ok else 'FAIL'), flush=True)
             return 0 if ok else 1
-        subprocess.run([str(hosted), 'tools/after_save_rehearsal.py', '--repo', str(repo),
-                        '--products', str(work / 'real-products'), '--prepare-only'],
-                       cwd=repo, env=env, check=True)
+        saved_state(work, repo, hosted, env)
+        if args.share or args.items:
+            from tools import ci_shares
+            parts = json.loads(args.items.read_text()) if args.items else ci_shares.share(args.share, repo)
+            rows = ci_shares.play(parts, work, repo, hosted, env)
+            ci_shares.write(args.answer, {'rows': rows})
+            red = [row['part'] for row in rows if not row['ok']]
+            print(f'SHARE: {len(rows)} parts, {len(red)} red ' + ', '.join(red[:5]), flush=True)
+            return 0
         # Plant the runner state after the prepare step (which builds its own repo state on purpose).
         planted = github_like(work, repo, hosted, env) if args.github_like else {}
         ok = run_checked([str(hosted), 'tools/run_tests_chunked.py', '--jobs', '4', '--report', str(work/'chunk-times.json'),
-                          '--record', str(work/'test-map.json')], env, repo, work / 'full.log')
+                          '--record', str(work/'test-map.json')], like_github(work, repo, env), repo, work / 'full.log')
         print('\n'.join((work / 'full.log').read_text().splitlines()[-18:]), flush=True)
         modules = sensitive_modules(repo)
         for moment in CLOCKS:
             log = work / ('clock-' + moment[11:16].replace(':', '') + '.log')
-            passed = run_checked([str(hosted), 'tools/ci_clock.py', *modules], dict(env, CI_PARITY_NOW=moment), repo, log)
+            passed = run_checked([str(hosted), 'tools/ci_clock.py', *modules], dict(like_github(work, repo, env), CI_PARITY_NOW=moment), repo, log)
             print(f'UTC {moment[11:16]}: {len(modules)} clock-sensitive modules; ' +
                   '\n'.join(log.read_text().splitlines()[-5:]), flush=True)
             if not passed:
                 print('Details: ' + str(log), flush=True)
             ok = passed and ok
+        ok = left_alone(work) and ok
         if planted:
             # The unit-test stages are over: no test may have changed the runner state or the repo database.
             # (The rehearsals below act like real workflow steps and are allowed to write them.)
@@ -216,26 +279,9 @@ def main(argv=None):
             print('GITHUB-LIKE ENV: ' + ('tests left the planted RUNNER_TEMP state and repo agent_data.db unchanged'
                                          if not changed else 'CHANGED by tests: ' + ', '.join(changed)), flush=True)
             ok = ok and not changed
-        subprocess.run([str(hosted), "tools/ci_real_packs.py", "--check", str(work / "real-products")],
-                       cwd=repo, env=env, check=True)
-        saved_ok = run_checked([str(hosted), 'tools/after_save_rehearsal.py', '--repo', str(repo),
-                                '--cycles-only'], env, repo, work / 'after-save-cycles.log')
-        print('\n'.join((work / 'after-save-cycles.log').read_text().splitlines()[-8:]), flush=True)
-        ok = saved_ok and ok
-        # S1-M-1: older code with today's INFRA files (what the fallback runs) must still make the cards, save and restore.
-        mix_ok = run_checked([str(hosted), 'tools/fallback_mix_check.py'], env, repo, work / 'fallback-mix.log')
-        print('\n'.join((work / 'fallback-mix.log').read_text().splitlines()[-12:]), flush=True)
-        ok = mix_ok and ok
-        sell_ok = run_checked([str(hosted), 'tools/sell_rehearsal.py'], env, repo, work / 'sell-rehearsal.log')
-        print('\n'.join((work / 'sell-rehearsal.log').read_text().splitlines()[-8:]), flush=True)
-        ok = sell_ok and ok
-        live_ok = run_checked([str(hosted), 'tools/big16_rehearsal.py'], env, repo, work / 'big16-sell-day.log')
-        print('\n'.join((work / 'big16-sell-day.log').read_text().splitlines()[-10:]), flush=True)
-        ok = live_ok and ok
-        workflow_ok = run_checked([str(hosted), 'tools/workflow_rehearsal.py', '--repo', str(repo),
-                                   '--products', str(work / 'real-products')], env, repo, work / 'workflow-rehearsal.log')
-        print('\n'.join((work / 'workflow-rehearsal.log').read_text().splitlines()[-10:]), flush=True)
-        ok = workflow_ok and ok
+        check_packs(work, repo, hosted, env)
+        for name, *_rest in REHEARSALS:
+            ok = rehearsal(name, work, repo, hosted, env) and ok
         print('CI PARITY: ' + ('PASS' if ok else 'FAIL'), flush=True)
         return 0 if ok else 1
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

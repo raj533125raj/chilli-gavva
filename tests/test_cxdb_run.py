@@ -9,6 +9,7 @@ import gumroad_autolist as auto
 from gumroad_api import APIError
 from listing_builder import Listing, PROFILE
 import selltest
+import test_cache
 import tg_listed
 from tests.test_cxcd_listing import ReadyPacksFixture
 
@@ -26,6 +27,7 @@ class Run(unittest.TestCase):
             self.packs.append(Listing(aid,pack,{1:'Families Budget Spreadsheet',2:'Families Bill Payment Workbook',3:'Applicants Resume Application Template'}[aid],'<p>Checked files</p>',int('1'+'00'),'usd',('budget',),pack/'product.zip',pack/'cover.png',kind,'Real files'))
             with guardrails.connect(self.db) as conn:
                 conn.execute("INSERT INTO approvals(id,kind,title,payload,status) VALUES(?,'public_draft',?,'{}','approved')",(aid,'Pack'))
+        self.enterContext(test_cache.small_site())            # the website is built here, its free pages are not the question
         self.enterContext(patch.object(auto,'choices',side_effect=lambda *a:self.packs))
         self.enterContext(patch.object(auto.listing_builder,'build',side_effect=lambda path,*a:next(p for p in self.packs if p.pack==path)))
         self.final=self.enterContext(patch.object(auto,'final_buyer_check'))

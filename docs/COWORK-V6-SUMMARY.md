@@ -12,4 +12,4 @@
 10. Not checked: LibreOffice, real keys, the real shop, real Telegram, a real run on GitHub, opening the saved states.
 
 Tables: `V6-TIMES.md`, `V6-TIMES-AFTER.md`, `V6-CLOCKS.md`, `V6-LANES.md`, `V6-BIG-SHOP.md`, `V6-BAD-DAYS.md`, `V6-SHOP-ANSWERS.md`, `V6-WORD-CHECK.md`,
-`V6-SAVED-STATES.md`, `V6-ROOM.md`, `V6-UNUSED.md`. Pictures: `v6-pictures/`.
+`V6-SAVED-STATES.md`, `V6-ROOM.md`, `V6-UNUSED.md`. Pictures: `old/v6-pictures/`.

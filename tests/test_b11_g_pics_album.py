@@ -75,11 +75,16 @@ class PicsAlbum(unittest.TestCase):
         auto.put("probe", {"ok": True}, self.db)
         self.sent = {"albums": [], "text": [], "photos": []}
 
+    @staticmethod
+    def size(path):
+        with Image.open(path) as picture:
+            return picture.size
+
     def call(self, text):
         import telegram_inbox
         fake = {"send_text": lambda t, keyboard=None: self.sent["text"].append((t, keyboard)) or True,
                 "send_media_group": lambda paths, caption="": self.sent["albums"].append(
-                    (caption, [Image.open(p).size for p in paths])) or True,
+                    (caption, [self.size(p) for p in paths])) or True,
                 "send_photo": lambda p, caption="": self.sent["photos"].append(caption) or True,
                 "send_document": lambda p, caption="": True}
         real = telegram_inbox.build_plugin_ctx

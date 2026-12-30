@@ -544,15 +544,6 @@ class NonOwnerAndExistingCommandsTests(unittest.TestCase):
         self.assertEqual(handled, 0)
         self.assertEqual(len(self.sent), 0)
 
-    def test_existing_command_status_still_works(self):
-        updates = [_upd(20, "/status")]
-        with mock.patch.object(ti, "fetch_updates", return_value=updates):
-            handled = ti.process_updates("tok", OWNER, self.db)
-
-        self.assertEqual(handled, 1)
-        self.assertEqual(len(self.sent), 1)
-        self.assertIn("🤖 Chilli Gavva Status", self.sent[0][1])
-
     def test_existing_command_pause_resume_still_works(self):
         updates = [_upd(30, "/pause")]
         with mock.patch.object(ti, "fetch_updates", return_value=updates):

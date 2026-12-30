@@ -35,6 +35,8 @@ THEME = "Ocean"
 BUILTIN = {"sheets": "Budget Sheets Agent", "planner": "ADHD Planners Agent", "dated_planner": "2027 Planners Agent",
            "resume": "Resume Bundle Agent", "notion": "Notion Templates Agent"}
 import format_registry
+from tests.shared_out import part  # noqa: E402
+
 ALL_KINDS = tuple(format_registry.list_registered_formats())
 REGISTERED = tuple(kind for kind in ALL_KINDS if kind not in BUILTIN)
 # Copilot builders use the existing Style A PDF; their listing images must follow that PDF.
@@ -110,9 +112,8 @@ def expected(kind):
     return mockups.THEMES["A"] if kind in STYLE_A_PDF else mockups._theme_for(pdf_themes.get_theme(THEME)["slug"])
 
 
-@unittest.skipUnless(READY, "needs Pillow and pdftoppm")
-class EveryProductTypeTests(unittest.TestCase):
-    """Filled below: five checks for each registered product type."""
+class TypeChecks:
+    """Five checks for a product type."""
 
     def check_all_six_images_exist_with_the_right_size(self, kind):
         folder, _spec = built(kind)
@@ -155,16 +156,22 @@ class EveryProductTypeTests(unittest.TestCase):
         self.assertEqual(background(os.path.join(target, "preview-2.png")), before)
 
 
-def _attach():
-    for kind in ALL_KINDS:
-        for check in [name for name in dir(EveryProductTypeTests) if name.startswith("check_")]:
+@unittest.skipUnless(READY, "needs Pillow and pdftoppm")
+class EveryProductTypeTests(TypeChecks, unittest.TestCase):
+    """Filled below: five checks for each type of this part; the others: tests/test_y2_ccb1_theme_images_2.py and _3.py."""
+
+
+def attach(cls, kinds):
+    for kind in kinds:
+        for check in [name for name in dir(cls) if name.startswith("check_")]:
             def test(self, kind=kind, check=check):
                 getattr(self, check)(kind)
             test.__name__ = f"test_{kind}_{check[len('check_'):]}"
-            setattr(EveryProductTypeTests, test.__name__, test)
+            setattr(cls, test.__name__, test)
 
 
-_attach()
+KINDS = part(ALL_KINDS, 0, "ccb1_theme_images")
+attach(EveryProductTypeTests, KINDS)
 
 
 class TypeListTests(unittest.TestCase):

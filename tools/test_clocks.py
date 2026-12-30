@@ -3,9 +3,9 @@
 
   python tools/test_clocks.py --out FILE.json [--files tests.test_a tests.test_b] [--limit 6] [--jobs 1] [--table FILE.md]
 
-Every test file gets one process. In it the file runs first with the real clock; then at eight clock times (the clock is
+Every test file gets one process. In it the file runs first with the real clock; then at 24 clock times (the clock is
 put back to that time before each test and goes on from there, so a longer test crosses midnight in its middle); then
-in three random orders; then with half of the processor speed. A test whose answer differs is written down.
+in five random orders; then with half of the processor speed. A test whose answer differs is written down.
 Goes on where it stopped. A file that needs more than --limit seconds for one round is not a quick one and is left out.
 
 The clock is moved under Python (a small C library loaded before it), so datetime, time, sqlite and child processes all
@@ -26,10 +26,19 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-CLOCKS = {'before midnight in UTC': '2027-01-12T23:59:59', 'before midnight in India': '2027-01-12T18:29:59', 'month end': '2027-04-30T12:00:00',
-          '28 February': '2027-02-28T10:00:00', '29 February': '2028-02-29T10:00:00', '31 December': '2026-12-31T18:29:59',
-          'new year in UTC': '2026-12-31T23:59:59', 'a minute change': '2027-03-10T09:29:59.700'}
-ORDERS = 3
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_net  # noqa: E402
+
+CLOCKS = {'before midnight in UTC': '2027-01-12T23:59:59', 'before midnight in India': '2027-01-12T18:29:59',
+          'just after 05:30 in India': '2027-01-13T00:00:01', '05:30 in UTC': '2027-01-13T05:30:00', 'a minute change': '2027-03-10T09:29:59.700',
+          'end of January': '2027-01-31T23:59:58', '28 February': '2027-02-28T10:00:00', 'first of March': '2027-03-01T00:00:30',
+          'end of March in India': '2027-03-31T18:29:58', 'month end': '2027-04-30T12:00:00', 'end of June': '2027-06-30T23:30:00',
+          'end of September': '2027-09-30T18:45:00', 'end of October': '2027-10-31T00:15:00', 'end of November': '2027-11-30T23:59:58',
+          'Sunday morning': '2027-01-03T02:00:00', 'Sunday evening in India': '2027-08-29T15:00:00', 'Sunday to Monday in UTC': '2027-05-09T23:59:59',
+          'Saturday to Sunday in India': '2027-05-08T18:29:59', '31 December': '2026-12-31T18:29:59', 'new year in UTC': '2026-12-31T23:59:59',
+          'last evening of 2027': '2027-12-31T18:00:00', 'second new year in UTC': '2027-12-31T23:59:59',
+          '29 February': '2028-02-29T10:00:00', 'end of 29 February in India': '2028-02-29T18:29:59'}
+ORDERS = 5
 C_CODE = r'''
 #define _GNU_SOURCE
 #include <time.h>
@@ -168,11 +177,12 @@ def rounds(name, limit):
 
 # ---- outside -----------------------------------------------------------------------------------------------
 def measure(name, clock, limit, wait):
-    env = dict(os.environ, V6_CLOCK_LIBRARY=str(clock), V6_CLOCK_SHIFT='0', CHILLI_TEST='1',
+    env = dict(test_net.without_keys(os.environ), V6_CLOCK_LIBRARY=str(clock), V6_CLOCK_SHIFT='0', CHILLI_TEST='1',
                PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / 'tests'))))
     env['DYLD_INSERT_LIBRARIES' if sys.platform == 'darwin' else 'LD_PRELOAD'] = str(clock)
     with tempfile.TemporaryDirectory(prefix='clock_') as home:
         env.update(HOME=home, TMPDIR=home)
+        env = test_net.install(env, Path(home) / 'watch')      # no internet, as in every test run
         try:
             done = subprocess.run([sys.executable, str(Path(__file__).resolve()), '--inside', name, '--limit', str(limit)], cwd=ROOT, env=env,
                                   capture_output=True, text=True, timeout=wait)
@@ -203,7 +213,7 @@ def main(argv=None):
     parser.add_argument('--out', type=Path)
     parser.add_argument('--table', type=Path)
     parser.add_argument('--limit', type=float, default=6)
-    parser.add_argument('--wait', type=int, default=400)
+    parser.add_argument('--wait', type=int, default=900)
     parser.add_argument('--jobs', type=int, default=1)
     args = parser.parse_args(argv)
     if args.inside:

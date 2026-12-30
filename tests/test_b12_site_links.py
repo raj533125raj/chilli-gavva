@@ -116,6 +116,17 @@ class BrokenLinkRemoved(ReadyPacksFixture if ReadyPacksFixture else unittest.Tes
         auto.put(site_health.BROKEN_KEY, [], self.db)          # link works again -> page comes back
         listed_site.build(self.db, site_dir, self.products)
         self.assertTrue((site_dir / 'listed-51' / 'index.html').is_file())
+        # Y2: only the cover may be another picture (the premium one, after the owner's yes); the pages inside stay what they are.
+        import shop_front
+        pack = next((self.products / 'upload').glob('51-*'))
+        other = pack / 'preview-1.png'
+        with mock.patch.object(shop_front, 'cover_source', return_value=other) as ask:
+            listed_site.build(self.db, site_dir, self.products)
+        self.assertEqual({call.args[0] for call in ask.call_args_list}, {51})
+        page = site_dir / 'listed-51'
+        self.assertEqual((page / 'cover.png').read_bytes(), other.read_bytes())
+        for picture in page.glob('preview*.png'):
+            self.assertEqual(picture.read_bytes(), (pack / picture.name).read_bytes(), picture.name)
 
 
 if __name__ == "__main__":

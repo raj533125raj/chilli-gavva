@@ -12,6 +12,11 @@ import mockups
 import product_builder
 from tools import sell_proof
 
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
+
+
 @unittest.skipUnless(mockups.available(),'Pillow required')
 class TwelveListingPages(unittest.TestCase):
     def test_twelve_real_buyer_packs_have_exact_contents_three_steps_and_faq(self):

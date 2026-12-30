@@ -172,6 +172,79 @@ def through():
         yield
 
 
+@contextlib.contextmanager
+def free_planners():
+    """Inside this block the 54 free planner PDFs of the website are made once per test run, then copied.
+
+    They depend on nothing but the edition, the paper and the first day of the week (planner_free._page). Making them
+    is half the time of a website build. tests/test_u3_*.py look at the files themselves and do not use this."""
+    from unittest import mock
+    import planner_free
+    real = planner_free.shop.sample
+    if getattr(real, 'from_cache', False):     # already on (a file and its base class): a second layer would wait for itself
+        yield
+        return
+
+    def shared(target, edition, size, first):
+        def make(folder):
+            real(str(folder / 'sample.pdf'), edition, size, first)
+        files, _ = keep(['free planner', edition, size, first], make)
+        shutil.copyfile(files / 'sample.pdf', target)
+    shared.from_cache = True
+    with mock.patch.object(planner_free.shop, 'sample', shared):
+        yield
+
+
+@contextlib.contextmanager
+def shop_pictures():
+    """Inside this block two packs with the same page pictures, words and colours share one set of shop pictures.
+
+    For a test with many packs of a few recipes. The pictures themselves: tests/test_*images*.py."""
+    from unittest import mock
+    import gumroad_images as shop
+    real = shop.build_gumroad_images
+
+    def shared(pack_dir, out_dir):
+        pack, out = Path(pack_dir).resolve(), Path(out_dir).resolve()
+        meta, theme = shop._product_meta(pack), shop._theme(pack)
+        pages = [[page.mode, page.size, hashlib.sha256(page.tobytes()).hexdigest()] for page in shop._pages(pack, theme, meta['name'])]
+        files, names = keep(['shop pictures', meta, repr(theme), pages], lambda folder: [os.path.basename(path) for path in real(pack, folder)])
+        copy(files, out)
+        return [str(out / name) for name in names]
+    with mock.patch.object(shop, 'build_gumroad_images', shared):
+        yield
+
+
+@contextlib.contextmanager
+def pages_read_once():
+    """Inside this block the check for private data and amounts reads each different page text once.
+
+    The answer depends on the text alone. A page that changed by one letter is read again, and a page that is refused
+    is refused every time (an error is never kept). For a test that builds the same website several times."""
+    import functools
+    from unittest import mock
+    import selltest_site
+    with mock.patch.object(selltest_site, 'public_check', functools.lru_cache(maxsize=None)(selltest_site.public_check)):
+        yield
+
+
+# Free pages with their own tests; a test about one product page, an article or a Pin does not look at them.
+BIG_PARTS = ('planner_free', 'app_pages', 'book_pages', 'template_pages', 'es_pages', 'india_pages', 'calendar_pages', 'calendar_2028')
+
+
+@contextlib.contextmanager
+def small_site(keep=()):
+    """Inside this block the website is built without the big groups of free pages (1.5 seconds instead of 3.7).
+    keep: groups that this question needs after all.
+
+    Only for tests that build the site on the way to another question. The whole site is checked by test_cxgc_catalog,
+    test_p3_launch_check and test_t4_*.py: a class says WHOLE_SITE = True when it looks at all of it."""
+    from unittest import mock
+    import site_extras
+    with mock.patch.object(site_extras, 'PARTS', tuple(part for part in site_extras.PARTS if part[0] not in BIG_PARTS or part[0] in keep)):
+        yield
+
+
 def build_product(spec, approval_id, out_dir=None, folder_name=None, real=None):
     """product_builder.build_product, but a pack that was already made in this test run is only copied."""
     import product_builder

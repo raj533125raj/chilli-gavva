@@ -15,6 +15,7 @@ import pin_factory
 import site_extras
 import site_finish
 import site_look
+import test_cache
 from tests.test_t4_a_extras import BASE, Site
 
 ASSETS = site_extras.ASSETS
@@ -106,6 +107,7 @@ class Year(Site):
             self.assertLessEqual(set(topics), set(site_extras.TOPICS))
 
     def test_home_page_changes_by_itself(self):
+        self.enterContext(test_cache.small_site(keep=('calendar_pages', 'calendar_2028')))      # eight websites for eight home pages
         site_look.set_on(True, self.db)
         for day, head in (('2026-12-25', None), ('2027-01-16', 'Exams and new terms'), ('2027-05-20', 'Weddings, trips and first jobs'), ('2027-06-30', 'Weddings, trips and first jobs'),
                           ('2027-07-01', 'Summer plans'), ('2027-08-15', 'Back to school'), ('2027-12-31', 'Ready for 2028'), ('2028-01-01', None)):

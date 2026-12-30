@@ -262,12 +262,6 @@ class TestChat(RouterTestCase):
                 result = llm_router.chat("hello")
         self.assertEqual(result, "gemini result")
 
-    def test_falls_back_to_gemini_when_groq_fails(self):
-        with patch.object(llm_router, "_groq", return_value=None):
-            with patch.object(llm_router, "_gemini", return_value="gemini result"):
-                result = llm_router.chat("hello")
-        self.assertEqual(result, "gemini result")
-
     def test_falls_back_to_cloudflare_when_groq_and_gemini_fail(self):
         with patch.object(llm_router, "_groq", return_value=None):
             with patch.object(llm_router, "_gemini", return_value=None):

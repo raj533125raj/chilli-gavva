@@ -25,5 +25,5 @@ time. "Same files" = a second build a second later gave the same bytes for every
 | email signature | 1.4 | 946 | yes |
 
 The outer ZIP carried the clock time, so 0 of 18 were the same. The seven live packs are repaired here. For all other packs
-chat T1 finds the repair in `T2-HANDOFF-same-file.patch` (tested on 7 types while applied, then undone). Left for T1:
+chat T1 finds the repair in `old/T2-HANDOFF-same-file.patch` (tested on 7 types while applied, then undone). Left for T1:
 `money_sheets.py` writes the clock time into `<name>-csv-tabs.zip`.

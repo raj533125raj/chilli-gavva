@@ -11,6 +11,7 @@ import gumroad_autolist as auto
 import guardrails
 import optional_steps
 import telegram_inbox as inbox
+import test_cache
 import tg_listed
 from marketing import captain, community, team
 from tests.test_cxla_marketing_team import listed_db
@@ -18,6 +19,10 @@ from tests.test_cxla_marketing_team import listed_db
 CHAT = str(int('1234' '5678'))
 SUNDAY = dt.datetime(2026, 11, 29, 5, tzinfo=dt.timezone.utc)
 THURSDAY = dt.datetime(2026, 11, 26, 7, tzinfo=dt.timezone.utc)
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 class Drafts(unittest.TestCase):

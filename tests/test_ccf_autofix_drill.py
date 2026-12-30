@@ -31,6 +31,7 @@ import autofix            # noqa: E402
 import autofix_retry      # noqa: E402
 import run_failure        # noqa: E402
 import run_tests_chunked  # noqa: E402
+from tests.same_steps import media_brain_patch
 
 try:
     import PIL  # noqa: F401
@@ -458,14 +459,6 @@ class FakeGitHub:
         return dict(self.pr)
 
 
-def media_brain_patch():
-    try:
-        import media_brain  # noqa: F401
-        return []
-    except Exception:
-        return [mock.patch.dict(sys.modules, {"media_brain": types.ModuleType("media_brain")})]
-
-
 class RecoveryInboxTests(unittest.TestCase):
     """While main is broken only the recovery inbox runs. It must bring the result and take the tap."""
 
@@ -639,10 +632,10 @@ def drills_can_run():
     return True, ""
 
 
-@unittest.skipUnless(*drills_can_run())
-class RealDrillTests(unittest.TestCase):
+class RealDrills:
     """tools/autofix_drill.py, drills side by side, exactly as the tool runs them."""
-    EVERY_RUN = ("failing_test", "bad_workflow_step", "flaky_test")
+    EVERY_RUN = ()
+    ALL = os.environ.get("CHILLI_DRILL_ALL") == "1"
 
     @classmethod
     def setUpClass(cls):
@@ -650,8 +643,7 @@ class RealDrillTests(unittest.TestCase):
         cls.drill = autofix_drill
         before = subprocess.run(["git", "status", "--porcelain"], cwd=str(ROOT), stdout=subprocess.PIPE,
                                 text=True, check=False).stdout
-        cls.keys = (list(autofix_drill.SCENARIO_KEYS) if os.environ.get("CHILLI_DRILL_ALL") == "1"
-                    else list(cls.EVERY_RUN))
+        cls.keys = list(autofix_drill.SCENARIO_KEYS) if cls.ALL else list(cls.EVERY_RUN)
         cls.rows = {row["key"]: row for row in autofix_drill.run_all(cls.keys)}
         after = subprocess.run(["git", "status", "--porcelain"], cwd=str(ROOT), stdout=subprocess.PIPE,
                                text=True, check=False).stdout
@@ -686,10 +678,19 @@ class RealDrillTests(unittest.TestCase):
         self.assertEqual(row["ai_prompt"], "")
         return row
 
-    def test_the_drills_ran_and_the_repo_is_untouched(self):
+    def ran_and_untouched(self):
         self.assertEqual(sorted(self.rows), sorted(self.keys))
         self.assertEqual(len(self.drill.SCENARIO_KEYS), 10)
         self.assertTrue(self.repo_unchanged)
+
+
+@unittest.skipUnless(*drills_can_run())
+class RealDrillTests(RealDrills, unittest.TestCase):
+    """On every run one drill here and two in tests/test_y2_autofix_drill_2.py; all ten here with CHILLI_DRILL_ALL=1."""
+    EVERY_RUN = ("failing_test",)
+
+    def test_the_drills_ran_and_the_repo_is_untouched(self):
+        self.ran_and_untouched()
 
     def test_01_import_error(self):
         self.fixed_alone("import_error", "test_ccb3_bundle (could not load)")

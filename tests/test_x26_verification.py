@@ -8,6 +8,12 @@ import gumroad_autolist as auto
 import google_verification as v
 import verification_paste as paste
 import site_health
+import unittest
+import test_cache
+
+
+def setUpModule():
+    unittest.enterModuleContext(test_cache.small_site())     # the website is built here, its free pages are not the question
 
 
 @only_own_tests

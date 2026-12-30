@@ -218,7 +218,7 @@ class KdOwnerTextTests(unittest.TestCase):
         # "help"
         self.sent.clear()
         self.run_updates([_upd(5, "help")])
-        self.assertTrue(any("Commands:" in t or "/today" in t for _, t, _ in self.sent))
+        self.assertTrue(any("Roju kavalsinavi:" in t and "/today" in t for _, t, _ in self.sent))
 
     # 7. Unknown plain text replies with parser's Tenglish help hint
     def test_unknown_command_returns_tenglish_hint(self):

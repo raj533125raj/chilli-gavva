@@ -1,0 +1,290 @@
+diff --git a/chat_brain.py b/chat_brain.py
+index 44359eac..96e74b8e 100644
+--- a/chat_brain.py
++++ b/chat_brain.py
+@@ -393,8 +393,10 @@ def execute_action(action, params_str, db_path=None):
+         try:
+             import publisher
+             publisher.set_global_stop(True, db_path)
+-        except Exception:
+-            pass
++        except Exception as exc:
++            print(f"Pause: the publish stop was not saved ({type(exc).__name__})")
++            return ("⏸ AI work, kotha drafts aagayi. ⚠️ Publish stop matram save avvaledu.\n"
++                    "Next: /pause malli pampandi.")
+         return "⏸ Action executed: Paused all AI work and new drafts."
+ 
+     if action == "resume":
+@@ -402,8 +404,10 @@ def execute_action(action, params_str, db_path=None):
+         try:
+             import publisher
+             publisher.set_global_stop(False, db_path)
+-        except Exception:
+-            pass
++        except Exception as exc:
++            print(f"Resume: the publish stop was not taken away ({type(exc).__name__})")
++            return ("▶️ AI work malli start ayyindi. ⚠️ Publish stop inka undi.\n"
++                    "Next: /resume malli pampandi.")
+         return "▶️ Action executed: Resumed work."
+ 
+     if action == "approve":
+diff --git a/daily_receipts.py b/daily_receipts.py
+index 8885d5a9..19b1e691 100644
+--- a/daily_receipts.py
++++ b/daily_receipts.py
+@@ -77,7 +77,9 @@ def confirm_message(day,digest,db_path=None,env=None,api=None):
+         with (directory/('sent-'+digest)).open('w',encoding='utf-8') as handle:
+             handle.write(day+'\n');handle.flush();os.fsync(handle.fileno())
+         return True
+-    except Exception:return False
++    except Exception as exc:
++        print(f'Message receipt not saved: {type(exc).__name__}')
++        return False
+ 
+ 
+ def confirmed_messages(day,db_path=None,env=None,api=None):
+diff --git a/doctor.py b/doctor.py
+index 7c1d4b6d..30348cc3 100644
+--- a/doctor.py
++++ b/doctor.py
+@@ -356,8 +356,8 @@ def _backoff_task(task_id: int, db_path=None):
+             conn.execute("UPDATE tasks SET status = 'queued', error = 'Doctor: backoff retry' WHERE id = ?", (task_id,))
+             conn.commit()
+         conn.close()
+-    except Exception:
+-        pass
++    except Exception as exc:
++        print(f"Doctor: task {task_id} not back to the queue ({type(exc).__name__})")
+ 
+ 
+ def _defer_task_24h(task_id: int, db_path=None):
+@@ -366,8 +366,8 @@ def _defer_task_24h(task_id: int, db_path=None):
+         conn.execute("UPDATE tasks SET status = 'deferred', error = 'Doctor: deferred 24h' WHERE id = ?", (task_id,))
+         conn.commit()
+         conn.close()
+-    except Exception:
+-        pass
++    except Exception as exc:
++        print(f"Doctor: task {task_id} not deferred ({type(exc).__name__})")
+ 
+ 
+ def _mark_needs_owner(task_id: int, db_path=None):
+@@ -376,8 +376,8 @@ def _mark_needs_owner(task_id: int, db_path=None):
+         conn.execute("UPDATE tasks SET status = 'needs_owner', error = 'Doctor: marked needs owner' WHERE id = ?", (task_id,))
+         conn.commit()
+         conn.close()
+-    except Exception:
+-        pass
++    except Exception as exc:
++        print(f"Doctor: task {task_id} not marked for the owner ({type(exc).__name__})")
+ 
+ 
+ def diagnose_and_remedy(agent: str, step: str, error: Exception | str,
+diff --git a/gumroad_autolist.py b/gumroad_autolist.py
+index 9a935065..e80215c8 100644
+--- a/gumroad_autolist.py
++++ b/gumroad_autolist.py
+@@ -97,7 +97,8 @@ def flush_notices(db_path=None,send=None):
+         try:
+             # S1-L-1: False also means "queued for the card" or "Telegram gave no answer"; both are told once, never daily.
+             if send(text) is False and not message_diet.accepted(text,db_path):continue
+-        except Exception:
++        except Exception as exc:
++            print(f'Listing message not sent, next run tries again: {type(exc).__name__}')
+             continue
+         with connect(db_path) as conn:conn.execute('UPDATE gumroad_notices SET sent=1 WHERE event_key=?',(key,))
+         delivered+=1
+diff --git a/gumroad_sales.py b/gumroad_sales.py
+index 1483a5cd..13a6f533 100644
+--- a/gumroad_sales.py
++++ b/gumroad_sales.py
+@@ -232,7 +232,8 @@ def deliver(db_path,rows,send,now=None):
+             text = first_sale_notice(row['title'], source, like) if first else sale_notice(
+                 row['title'], aid in sample_ids, source, bool(attribution and not attribution[1]))
+             sent,unsure=_asked(send,text.replace('\nNext:',MAYBE+'\nNext:',1) if sid in maybe else text)
+-        except Exception:
++        except Exception as exc:
++            print(f'Sale message for pack {aid} not sent, next run tries again: {type(exc).__name__}')
+             continue
+         if unsure:
+             maybe[sid]=(now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).isoformat()
+diff --git a/product_pipeline.py b/product_pipeline.py
+index 2ef6a4eb..e8168188 100644
+--- a/product_pipeline.py
++++ b/product_pipeline.py
+@@ -583,8 +583,8 @@ def run_pending(db_path=None, out_dir=None, llm=None, max_builds=DAILY_BUILDS,
+                     try:
+                         (notify_fn or (lambda text: notify.send(html.escape(text))))(
+                             f"Pack #{aid}: {reason}\nNext: /doctor lo reason chudandi; /list lo vere Draft enchukondi.")
+-                    except Exception:
+-                        pass
++                    except Exception as exc:
++                        print(f"Pack {aid}: the message about its rejection was not sent ({type(exc).__name__})")
+                 product_builder._record(db_path, aid, status, note=reason)
+                 results.append({"id": aid, "status": status, "reason": reason})
+                 continue
+diff --git a/product_repair.py b/product_repair.py
+index 95ada6f4..65367f8a 100644
+--- a/product_repair.py
++++ b/product_repair.py
+@@ -549,7 +549,8 @@ def repair_product(approval_id: int, folder_name: str, db_path: Optional[str] =
+                 rounds_after = _repair_rounds_today(log_conn, approval_id, day)
+             finally:
+                 log_conn.close()
+-        except Exception:
++        except Exception as exc:
++            logger.warning(f"Repair round for #{approval_id} not written down: {type(exc).__name__}")
+             rounds_after = 1
+         action = "+".join(actions) or "none"
+         # Backward-compatible primary action names expected by existing tests/callers.
+@@ -725,8 +726,8 @@ def run_daily(db_path: Optional[str] = None, out_dir: Optional[str] = None,
+             _save_daily_summary(conn, summary.get("day", day), summary)
+         finally:
+             conn.close()
+-    except Exception:
+-        pass
++    except Exception as exc:
++        logger.warning(f"Repair summary not saved: {type(exc).__name__}")
+     return summary
+ 
+ 
+diff --git a/selltest_auto.py b/selltest_auto.py
+index 6943f657..8b9d9234 100644
+--- a/selltest_auto.py
++++ b/selltest_auto.py
+@@ -243,17 +243,17 @@ def run(db_path=None, products_dir=None, now=None, client=None):
+                     try:
+                         if _retitle(aid, product, pack_dir, client, db_path, products_dir, now):
+                             done.append("title")
+-                    except Exception:
+-                        pass
++                    except Exception as exc:
++                        print(f"Sell test pack {aid}: new title not made ({type(exc).__name__})")
+                     try:
+                         if _queue_cover(aid, product, pack_dir, db_path, now):
+                             done.append("cover review")
+-                    except Exception:
+-                        pass
++                    except Exception as exc:
++                        print(f"Sell test pack {aid}: new cover not queued ({type(exc).__name__})")
+                 if _price_note(aid, db_path, products_dir):
+                     done.append("price advice")
+-        except Exception:
+-            done = done or []
++        except Exception as exc:
++            print(f"Sell test pack {aid}: {action} stopped ({type(exc).__name__})")
+         state = "done" if done else "retry"
+         if state == "retry":
+             continue                                # nothing confirmed: decided again at the next run
+diff --git a/tests/test_y2_quiet_faults.py b/tests/test_y2_quiet_faults.py
+new file mode 100644
+index 00000000..f6d57270
+--- /dev/null
++++ b/tests/test_y2_quiet_faults.py
+@@ -0,0 +1,77 @@
++"""Y2 endless list: a fault that hides a lost message, a lost stop or a lost receipt is written into the run log (kind only, no text)."""
++import io
++import sqlite3
++import tempfile
++import unittest
++from contextlib import redirect_stdout
++from pathlib import Path
++from unittest import mock
++
++import chat_brain
++import daily_receipts
++import doctor
++import gumroad_autolist as auto
++import gumroad_sales
++import guardrails
++import publisher
++import topic_pool
++import workforce
++
++LOCKED = sqlite3.OperationalError('private words')
++
++
++class QuietFaults(unittest.TestCase):
++    def setUp(self):
++        folder = tempfile.TemporaryDirectory()
++        self.addCleanup(folder.cleanup)
++        self.db = str(Path(folder.name) / 'robot.db')
++
++    def heard(self, action, *words):
++        out = io.StringIO()
++        with redirect_stdout(out):
++            answer = action()
++        for word in (*words, 'Error'):
++            self.assertIn(word, out.getvalue())
++        self.assertNotIn('private words', out.getvalue())
++        return answer
++
++    def test_the_owner_hears_when_the_publish_stop_was_not_saved(self):
++        with mock.patch.object(publisher, 'set_global_stop', side_effect=LOCKED):
++            for action, paused in (('pause', True), ('resume', False)):
++                answer = self.heard(lambda: chat_brain.execute_action(action, '', self.db), 'publish stop')
++                self.assertIn('⚠️', answer)
++                self.assertEqual(answer.count('Next:'), 1)
++                self.assertIs(guardrails.is_paused(self.db), paused)       # the pause itself still counts
++
++    def test_a_lost_sale_message_and_a_lost_listing_message_are_noted_and_wait(self):
++        broken = mock.Mock(side_effect=LOCKED)
++        with auto.connect(self.db) as conn:
++            gumroad_sales.schema(conn)
++            conn.execute("INSERT INTO gumroad_notices(event_key,text,sent) VALUES('k','text',0)")
++            columns = [row[1] for row in conn.execute('PRAGMA table_info(gumroad_sales)')]
++            sale = {key: value for key, value in dict(sale_id='s', aid=1, active=1, notified=0, day='2026-12-24', ts='2026-12-24', ledger_id=1).items() if key in columns}
++            conn.execute(f"INSERT INTO gumroad_sales({','.join(sale)}) VALUES({','.join('?' * len(sale))})", list(sale.values()))
++        self.assertEqual(self.heard(lambda: auto.flush_notices(self.db, broken), 'Listing message'), 0)
++        self.assertEqual(self.heard(lambda: gumroad_sales.deliver(self.db, {1: {'title': 'One'}}, broken), 'Sale message', '1'), 0)
++        with auto.connect(self.db) as conn:
++            self.assertEqual(conn.execute('SELECT sent FROM gumroad_notices').fetchone()[0], 0)
++            self.assertEqual(conn.execute('SELECT notified FROM gumroad_sales').fetchone()[0], 0)
++
++    def test_a_receipt_that_was_not_saved_is_noted(self):
++        with mock.patch.object(daily_receipts.os, 'fsync', side_effect=OSError('private words')):
++            self.assertIs(self.heard(lambda: daily_receipts.confirm_message('2026-12-24', 'a' * 64, self.db, {}), 'receipt'), False)
++
++    def test_the_doctor_says_when_a_task_was_not_marked(self):
++        with mock.patch.object(doctor, 'connect', side_effect=LOCKED):
++            for action in (doctor._backoff_task, doctor._defer_task_24h, doctor._mark_needs_owner):
++                self.heard(lambda: action(7, self.db), 'task 7')
++
++    def test_helpers_that_could_not_start_are_noted(self):
++        with mock.patch.object(workforce, 'connect', side_effect=LOCKED):
++            self.assertIs(self.heard(lambda: workforce._alert_ai_down(self.db), 'AI-down'), False)
++        with mock.patch.object(topic_pool, 'pick_topics', return_value=['a', 'b']), mock.patch.object(workforce, 'enqueue', side_effect=LOCKED):
++            self.assertEqual(self.heard(lambda: topic_pool.seed_if_idle(self.db, force=True), '0 of 2'), [])
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/topic_pool.py b/topic_pool.py
+index 2055f2f5..c4243db8 100644
+--- a/topic_pool.py
++++ b/topic_pool.py
+@@ -112,8 +112,8 @@ def seed_if_idle(db_path=None, force=False):
+             workforce.enqueue("research", {"topic": topic}, priority=3, db_path=db_path)
+             _mark_queued(topic, db_path)
+             queued.append(topic)
+-    except Exception as e:
+-        pass
++    except Exception as exc:
++        print(f"Research topics: stopped after {len(queued)} of {len(topics)} ({type(exc).__name__})")
+     return queued
+ 
+ 
+diff --git a/workforce.py b/workforce.py
+index 6f797a2a..515b43fe 100644
+--- a/workforce.py
++++ b/workforce.py
+@@ -237,7 +237,8 @@ def _alert_ai_down(db_path=None):
+         conn.commit()
+         conn.close()
+         return True
+-    except Exception:
++    except Exception as exc:
++        print(f"AI-down message not sent or not written down: {type(exc).__name__}")
+         return False
+ 
+ 

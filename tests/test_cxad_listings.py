@@ -13,18 +13,21 @@ except ImportError:
     Image=None
 import selltest
 import selltest_listings as listings
+from tests.shared_out import part
 from tests.test_cxx_selltest import NOW,CHAT
+from tools import sell_proof
 
 
 @unittest.skipUnless(Image is not None,'Pillow required')
 class EveryFormatCopyTests(unittest.TestCase):
+    KINDS=part(sell_proof.FORMAT_ORDER,0,'cxad_listings')          # the others: tests/test_y2_cxad_listings_2.py and _3.py
+
     def test_nineteen_real_buyer_archives_have_two_keyword_titles_and_exact_file_lists(self):
         import product_builder,upload_pack,format_registry
-        from tools import sell_proof
         self.assertEqual(set(listings.PROFILES),set(format_registry.list_registered_formats()))
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            for i,kind in enumerate(sell_proof.FORMAT_ORDER,1):
+            for i,kind in enumerate(self.KINDS,1):
                 with self.subTest(kind=kind):
                     name=test_cache.build_product(sell_proof.spec_for(kind),i,str(root/'products'))
                     pack=upload_pack.make(root/'products'/name,root/'upload')

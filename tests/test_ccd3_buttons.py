@@ -19,19 +19,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import guardrails
 import telegram_inbox as ti
+from tests.same_steps import media_brain_patch
 
 OWNER = int("1234" "5678")
 STRANGER = int("8765" "4321")
-
-
-def media_brain_patch():
-    """process_updates imports media_brain (-> llm_router, Python 3.10+ syntax). Text and buttons never use it,
-    so on an older local Python an empty stand-in is used; CI (3.11) loads the real module."""
-    try:
-        import media_brain  # noqa: F401
-        return []
-    except Exception:
-        return [mock.patch.dict(sys.modules, {"media_brain": types.ModuleType("media_brain")})]
 
 
 class FakeTelegram:

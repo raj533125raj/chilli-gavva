@@ -11,7 +11,7 @@
 - Only if the token permission notice appears: Cloudflare dashboard → profile icon → My Profile → API Tokens → your CF_API_TOKEN token → Edit → Account → Workers Scripts → Edit → Save; if replaced, GitHub repository → Settings → Secrets and variables → Actions → CF_API_TOKEN → Update secret.
 - All 9,400 full-suite tests and all three 2,467-test clock sweeps passed with twelve real packs; protected files are unchanged, .jobs is untracked, and nothing was pushed.
 
-See [verification](BIG-11-VERIFICATION.md) for the measured results and
+See [verification](old/BIG-11-VERIFICATION.md) for the measured results and
 [Worker update instructions](WORKER-AUTO-UPDATE.md) for the conditional permission step.
 
 Commit history before this summary commit (`git log --oneline origin/main..HEAD`):

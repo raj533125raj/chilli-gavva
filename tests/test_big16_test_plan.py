@@ -34,8 +34,8 @@ class TestSplit(unittest.TestCase):
     def test_full_parity_includes_live_shape_driver_and_sunday_clock(self):
         from tools import ci_parity
         source=Path(ci_parity.__file__).read_text()
-        self.assertIn("'tools/big16_rehearsal.py'",source)
-        self.assertIn('ok = live_ok and ok',source)
+        self.assertIn('tools/big16_rehearsal.py',[row[3][0] for row in ci_parity.REHEARSALS])
+        self.assertIn('ok = rehearsal(name, work, repo, hosted, env) and ok',source)
         self.assertIn('2026-11-29T06:30:00+00:00',ci_parity.CLOCKS)
         self.assertEqual(len(ci_parity.CLOCKS),4)
 

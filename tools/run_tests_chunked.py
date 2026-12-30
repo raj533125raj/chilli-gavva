@@ -92,15 +92,10 @@ def split_slow_chunks(chunks):
             continue
         if share and chunk == [cached[1]]:
             continue
-        if chunk == ['tests.test_cxw_product_integration']:
-            base = chunk[0]
-            result += [[base+'.CoverageTests'], [base+'.EvidenceTests']]
-            result += [[base+'.ImportedFormatsTests.test_formats_'+str(n)] for n in range(1,5)]
-        elif chunk == ['tests.test_big16_sell_day']:
+        # Long lists of product types are shared out over files of their own: tests/shared_out.py.
+        if chunk == ['tests.test_big16_sell_day']:
             result += [[chunk[0]+'.LiveSellingDay.test_normal_saved_day_with_real_schema_and_public_channel'],
                        [chunk[0]+'.LiveSellingDay.test_timeout_saved_day_with_real_schema_and_public_channel']]
-        elif chunk == ['tests.test_cce_robot_day']:
-            result += [[chunk[0]+'.ShortRobotDayTests'], [chunk[0]+'.ShortBadDayTests']]
         else:
             result.append(chunk)
     return result
@@ -230,7 +225,7 @@ def run_single_module(module, timeout=30, env=None, runner=subprocess.run):
 STACK_WAIT = 10  # seconds a stopped chunk gets to print its stack before it is killed
 
 
-def run_with_stack_on_timeout(cmd, timeout, env=None):
+def run_with_stack_on_timeout(cmd, timeout, env=None, cwd=None):
     """Run one chunk. At the time limit ask Python for its stack first (SIGABRT with the fault handler
     on prints every thread's "File ..., line N in test_x" lines), then kill it. Without this a hung
     test leaves no trace of WHICH test hung.
@@ -239,7 +234,7 @@ def run_with_stack_on_timeout(cmd, timeout, env=None):
     run_env = dict(os.environ if env is None else env)
     run_env.setdefault("PYTHONFAULTHANDLER", "1")
     process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                               errors="replace", env=run_env)
+                               errors="replace", env=run_env, cwd=cwd)
     try:
         output, _ = process.communicate(timeout=timeout)
         return process.returncode, output or "", False
@@ -284,8 +279,10 @@ def run_chunk(
     env=None,
     runner=subprocess.run,
     log_func=print,
+    python=None,
+    cwd=None,
 ):
-    """Run a chunk of modules via python3 -m unittest.
+    """Run a chunk of modules via python3 -m unittest (python and cwd: another Python, another checkout).
 
     Returns:
         dict: {
@@ -298,14 +295,14 @@ def run_chunk(
         }
     """
     t0 = time.time()
-    cmd = [sys.executable, "-m", "unittest"] + modules
+    cmd = [python or sys.executable, "-m", "unittest"] + modules
     timed_out = False
     output = ""
     rc = 0
 
     try:
         if runner is subprocess.run:
-            rc, output, timed_out = run_with_stack_on_timeout(cmd, timeout, env)
+            rc, output, timed_out = run_with_stack_on_timeout(cmd, timeout, env, cwd)
         else:
             res = runner(
                 cmd,
@@ -443,7 +440,10 @@ def write_map(target, chunks, place, repo_root):
 
 
 def _run_env(env, tests_dir, repo_root):
-    run_env = dict(os.environ if env is None else env)
+    if env is None:                          # a caller that gives its own settings knows what is in them
+        from tools import test_net
+        env = test_net.without_keys(os.environ)
+    run_env = dict(env)
     run_env.setdefault("CHILLI_TEST", "1")
     # GitHub's RUNNER_TEMP holds the real run state (robot-failure-state.json, failure.txt). Tests must never read
     # or write it; a test that needs a runner folder makes its own (found by ci_parity --github-like).
@@ -471,15 +471,21 @@ def _pick_modules(tests_dir, suite, lane, repo_root, log_func):
     return modules
 
 
-def _watch_files(run_env, temp_root, repo_root):
-    """Every chunk writes down which files its tests open."""
-    from tools import test_lanes
-    run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
-    watch = os.path.join(temp_root, "watch")
-    os.makedirs(watch)
-    Path(watch, "sitecustomize.py").write_text(test_lanes.RECORDER)
-    run_env["PYTHONPATH"] = os.pathsep.join((watch, run_env["PYTHONPATH"]))
-    run_env["V6_TOUCH_ROOT"] = repo_root
+def _watched(run_env, temp_root, repo_root, recording):
+    """The environment of every chunk: the internet is locked (tools/test_net.py); a recording run also writes down
+    which files its tests open."""
+    from tools import test_github, test_lanes, test_net
+    if recording:
+        run_env = dict(run_env, V6_TOUCH_ROOT=repo_root)
+        run_env.pop("CHILLI_TEST_CACHE")     # a finished pack from another test would hide the files that made it
+    more = test_github.MACHINE + (test_lanes.RECORDER if recording else test_net.QUICK)     # GitHub's machine only when ci_parity.py asks for it
+    return test_net.install(run_env, os.path.join(temp_root, "watch"), more)
+
+
+def _tell_net(temp_root, log_func):
+    from tools import test_net
+    for name, hosts in sorted(test_net.asked(os.path.join(temp_root, "watch")).items()):
+        log_func(f"INTERNET {name} asked {', '.join(hosts)} (refused; give this test a stand-in)")
 
 
 def _is_red(res):
@@ -531,6 +537,62 @@ def _second_runs(failed_chunks, retry, run_numbered, totals, measured_chunks, to
     return flaky, still_failed
 
 
+def _first_runs(chunks, jobs, report, run_numbered, totals, log_func):
+    """Run every chunk once and tell the results in order. Returns (seconds by name, rows for the report, red chunks)."""
+    total_chunks = len(chunks)
+    chunk_timings, measured_chunks, failed_chunks = {}, [], []
+    pool = ThreadPoolExecutor(max_workers=jobs) if jobs > 1 else None
+    futures = {}
+    if pool:
+        for index in schedule_order(chunks, report):
+            futures[index] = pool.submit(run_numbered, index+1, chunks[index])
+
+    for idx, chk in enumerate(chunks, 1):
+        chunk_name = f"chunk_{idx:02d}_{chk[0].split('.')[-1]}"
+        if not pool:
+            log_func(f"[Chunk {idx}/{total_chunks}] Running {len(chk)} modules...")
+
+        res = futures[idx - 1].result() if pool else run_numbered(idx, chk)
+
+        chunk_timings[chunk_name] = res["elapsed"]
+        measured_chunks.append({"modules":chk,"seconds":res["elapsed"],"returncode":res["returncode"],"timed_out":res["timed_out"]})
+        _add(totals, res["parsed"])
+        _tell_chunk(f"[Chunk {idx}/{total_chunks}]", res, log_func)
+        if _is_red(res) or res["parsed"]["failing_tests"]:   # a FAIL/ERROR line in a file that says OK still stops the run
+            failed_chunks.append((idx, chk, res))
+
+    if pool:
+        pool.shutdown(wait=True)
+    return chunk_timings, measured_chunks, failed_chunks
+
+
+def _tell_end(suite, jobs, total_elapsed, totals, chunk_timings, measured_chunks, flaky, any_failed, all_failing_tests, report, log_func):
+    """Print the summary, write the report file and return the exit code."""
+    summary_text = format_summary(
+        total_tests=totals["run"],
+        total_failures=totals["failures"],
+        total_errors=totals["errors"],
+        total_skipped=totals["skipped"],
+        total_time=total_elapsed,
+        chunk_timings=chunk_timings,
+        all_failing_tests=all_failing_tests,
+        failed=any_failed,
+        flaky=flaky,
+    )
+    log_func(summary_text)
+    if report:
+        from atomic_state import write_text
+        write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":totals["run"],
+            "passed":not any_failed and not all_failing_tests,"flaky":flaky,"chunks":measured_chunks}, indent=2))
+
+    # For run_failure compatibility: print explicit FAIL: and ERROR: lines so regex picks them up
+    if all_failing_tests:
+        for f in all_failing_tests:
+            log_func(f)
+
+    return 1 if (any_failed or all_failing_tests) else 0
+
+
 def run_all_chunked(
     tests_dir=None,
     chunk_size=DEFAULT_CHUNK_SIZE,
@@ -573,11 +635,7 @@ def run_all_chunked(
     )
 
     totals = {"run": 0, "failures": 0, "errors": 0, "skipped": 0}
-    chunk_timings = {}
-    measured_chunks = []
-
     start_total = time.time()
-    failed_chunks = []
 
     real_run = runner is subprocess.run
     if retry is None:
@@ -591,8 +649,8 @@ def run_all_chunked(
     if temp_root:   # V6-B: finished test packs are made once per run and shared by all files (test_cache.py)
         run_env["CHILLI_TEST_CACHE"] = os.path.join(temp_root, "packs")
     recording = bool(record and temp_root and suite == "full" and not lane)
-    if recording:
-        _watch_files(run_env, temp_root, repo_root)
+    if temp_root:
+        run_env = _watched(run_env, temp_root, repo_root, recording)
     if jobs > 1:
         log_func(f"[run_tests_chunked] Running up to {jobs} chunks side by side.")
 
@@ -612,28 +670,8 @@ def run_all_chunked(
             log_func=log_func,
         )
 
-    pool = ThreadPoolExecutor(max_workers=jobs) if jobs > 1 else None
-    futures = {}
-    if pool:
-        for index in schedule_order(chunks, report):
-            futures[index] = pool.submit(run_numbered, index+1, chunks[index])
-
-    for idx, chk in enumerate(chunks, 1):
-        chunk_name = f"chunk_{idx:02d}_{chk[0].split('.')[-1]}"
-        if not pool:
-            log_func(f"[Chunk {idx}/{total_chunks}] Running {len(chk)} modules...")
-
-        res = futures[idx - 1].result() if pool else run_numbered(idx, chk)
-
-        chunk_timings[chunk_name] = res["elapsed"]
-        measured_chunks.append({"modules":chk,"seconds":res["elapsed"],"returncode":res["returncode"],"timed_out":res["timed_out"]})
-        _add(totals, res["parsed"])
-        _tell_chunk(f"[Chunk {idx}/{total_chunks}]", res, log_func)
-        if _is_red(res) or res["parsed"]["failing_tests"]:   # a FAIL/ERROR line in a file that says OK still stops the run
-            failed_chunks.append((idx, chk, res))
-
-    if pool:
-        pool.shutdown(wait=True)
+    chunk_timings, measured_chunks, failed_chunks = _first_runs(
+        chunks, jobs, report, run_numbered, totals, log_func)
 
     flaky, still_failed = _second_runs(failed_chunks, retry, run_numbered, totals, measured_chunks, total_chunks, log_func)
     all_failing_tests = [line for _idx, _chk, res in still_failed for line in res["parsed"]["failing_tests"]]
@@ -644,32 +682,11 @@ def run_all_chunked(
         write_map(record, chunks, lambda number: os.path.join(temp_root, f"touched_{number:02d}"), repo_root)
         log_func(f"[run_tests_chunked] Wrote the map of {len(modules)} test files.")
     if temp_root:
+        _tell_net(temp_root, log_func)
         shutil.rmtree(temp_root, ignore_errors=True)
 
-    total_elapsed = time.time() - start_total
-    summary_text = format_summary(
-        total_tests=totals["run"],
-        total_failures=totals["failures"],
-        total_errors=totals["errors"],
-        total_skipped=totals["skipped"],
-        total_time=total_elapsed,
-        chunk_timings=chunk_timings,
-        all_failing_tests=all_failing_tests,
-        failed=any_failed,
-        flaky=flaky,
-    )
-    log_func(summary_text)
-    if report:
-        from atomic_state import write_text
-        write_text(report, json.dumps({"suite":suite,"jobs":jobs,"seconds":total_elapsed,"tests":totals["run"],
-            "passed":not any_failed and not all_failing_tests,"flaky":flaky,"chunks":measured_chunks}, indent=2))
-
-    # For run_failure compatibility: print explicit FAIL: and ERROR: lines so regex picks them up
-    if all_failing_tests:
-        for f in all_failing_tests:
-            log_func(f)
-
-    return 1 if (any_failed or all_failing_tests) else 0
+    return _tell_end(suite, jobs, time.time() - start_total, totals, chunk_timings, measured_chunks,
+                     flaky, any_failed, all_failing_tests, report, log_func)
 
 
 def main(argv=None):

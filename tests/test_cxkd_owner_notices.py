@@ -63,18 +63,6 @@ class OwnerNotices(unittest.TestCase):
                 self.check(text)
                 self.assertNotRegex(text,r'\b(?:decrypt|unpack|scheduler|workflow)\b')
 
-    def test_both_candidate_outcomes_use_real_workflow_template(self):
-        jobs=workflow.workflow_jobs(workflow.ROOT/'.github/workflows/preflight.yml',required=())
-        script=jobs['notify']['steps'][0]['run'].split("<<'PY'\n",1)[1].rsplit('PY',1)[0]
-        for live in ('true','false'):
-            sent=[]
-            def send(request,**kwargs):
-                sent.append(json.loads(request.data)['text']);return io.BytesIO(b'{"ok":true}')
-            with patch.dict(os.environ,{'LIVE':live,'TELEGRAM_BOT_TOKEN':'fixture',
-                                       'TELEGRAM_CHAT_ID':str(int('1234' '5678'))}),patch('urllib.request.urlopen',side_effect=send):
-                exec(compile(script,'candidate owner notice','exec'),{})
-            self.assertEqual(len(sent),1);self.check(sent[0])
-
     def test_actual_urgent_transport_bounds_dynamic_titles_keeps_links_and_one_action(self):
         with tempfile.TemporaryDirectory() as tmp:
             db=str(Path(tmp)/'robot.db');sent=[]

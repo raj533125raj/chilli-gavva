@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest import mock
@@ -166,6 +167,20 @@ class UploadReadyTests(unittest.TestCase):
         self.assertEqual(facts["pdf_sizes"], [])
 
     def test_listing_money_in_any_field_is_refused_before_listing_is_written(self):
+        # The workbook is the same twenty times: it is really built once, the other attempts get a copy of its files.
+        real, first = pb._build_sheets, []
+
+        def once(folder, spec):
+            if not first:
+                made = real(folder, copy.deepcopy(spec))
+                shutil.copytree(folder, self.root / "workbook")
+                first.append(made)
+            else:
+                shutil.copytree(self.root / "workbook", folder, dirs_exist_ok=True)
+            return copy.deepcopy(first[0])
+        patch = mock.patch.object(pb, "get_builder_dispatch", return_value=once)
+        patch.start()
+        self.addCleanup(patch.stop)
         for field in ("title", "description", "buyer", "tags"):
             for amount in ("$8", "0.00 USD", "₹499", "&#36;8", "**$**8"):
                 with self.subTest(field=field, amount=amount):

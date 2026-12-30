@@ -51,7 +51,9 @@ import telegram_inbox
 import tg_sell
 import truth_check
 import upload_pack
+from tests.shared_out import part
 from tools import sell_proof
+from tests.same_steps import _first_image, _write_small_cover, _stage_images, _buyer_files, _marketing_assets
 
 try:
     from PIL import Image
@@ -132,72 +134,6 @@ def variant_spec(kind: str, buyer_key: str) -> dict:
         spec["listing"]["description"] + " " + BUYER_SENTENCES[buyer_key]).strip()
     spec["listing"]["buyer"] = BUYER_AUDIENCE[buyer_key]
     return spec
-
-
-def _first_image(pack):
-    for pattern in ("cover*.png", "cover*.jpg", "preview*.png", "art*.png", "*.png", "*.jpg"):
-        for path in sorted(pack.glob(pattern)):
-            if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
-                return path
-    return None
-
-
-def _write_small_cover(source, cover):
-    with Image.open(source) as image:
-        image = image.convert("RGB")
-        image.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
-        image.save(cover, "PNG", compress_level=6)
-
-
-def _stage_images(pack):
-    cover = pack / "cover.png"
-    if not cover.is_file():
-        source = _first_image(pack)
-        if source is not None:
-            _write_small_cover(source, cover)
-    if not any(pack.glob("preview*")):
-        if cover.is_file():
-            shutil.copyfile(cover, pack / "preview-1.png")
-        else:
-            source = _first_image(pack)
-            if source is not None:
-                _write_small_cover(source, pack / "preview-1.png")
-
-
-def _buyer_files(kind, pack):
-    if kind == "notion":
-        return [path for path in pack.iterdir()
-                if path.is_file() and "workspace-import.zip" in path.name]
-    keep_names = {"README.md", "README.txt", "LICENSE.txt", "HOW_TO_IMPORT.md",
-                  "README-HOW-TO-INSTALL.txt", "PRINTING.txt"}
-    skip_names = {"product.zip", "listing.md", "listing.txt", "checklist.txt",
-                  "spec.json", "listing.json", "product.json", "cover_image_idea.txt"}
-    owner_prefixes = ("cover", "preview", "thumbnail", "pinterest", "mockup")
-    files = []
-    for path in sorted(pack.iterdir()):
-        if not path.is_file() or path.name in skip_names or path.name.startswith(owner_prefixes):
-            continue
-        if path.suffix.lower() in {".png", ".jpg", ".jpeg"} and path.stat().st_size > 2_000_000:
-            continue
-        if path.name in keep_names or path.suffix.lower() in {
-                ".pdf", ".xlsx", ".docx", ".zip", ".html", ".png", ".jpg", ".jpeg"}:
-            files.append(path)
-    return files
-
-
-def _marketing_assets(marketing_root, pack):
-    target = marketing_root / pack.name
-    cover = pack / "cover.png"
-    if not cover.is_file():
-        cover = _first_image(pack)
-    data = cover.read_bytes() if cover is not None else b"\x89PNG\r\n\x1a\n"
-    for folder, name in (("carousel", "slide-1.png"), ("pins", "pin-1.png"),
-                         ("reel", "frame-1.png"), ("covers", "cover-1.png")):
-        (target / folder).mkdir(parents=True, exist_ok=True)
-        (target / folder / name).write_bytes(data)
-    (target / "blog.md").write_text("Blog", encoding="utf-8")
-    (target / "LAUNCH.md").write_text("Launch", encoding="utf-8")
-    return target
 
 
 def build_variant(kind, buyer_key, root):
@@ -474,8 +410,16 @@ def _make_kind_class(kind):
     return type(name, (SweepBase,), attrs)
 
 
-for _kind in FORMAT_ORDER:
-    globals()[_make_kind_class(_kind).__name__] = _make_kind_class(_kind)
+def kind_classes(kinds, module):
+    """{name: class}, one class for each type, as tests of that module."""
+    classes = {cls.__name__: cls for cls in map(_make_kind_class, kinds)}
+    for cls in classes.values():
+        cls.__module__ = module
+    return classes
+
+
+KINDS = part(FORMAT_ORDER, 0, "och_niche_sweep")      # the other types: tests/test_y2_och_niche_sweep_2.py and _3.py
+globals().update(kind_classes(KINDS, __name__))
 
 if __name__ == "__main__":
     unittest.main()

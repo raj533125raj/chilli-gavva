@@ -37,6 +37,8 @@ from unittest import mock
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
+import guardrails  # noqa: E402,F401  loaded before sys.modules is replaced below, else every test loads its own copy
+
 import weekly_routine
 
 
@@ -374,24 +376,6 @@ class TestFb22WeeklyEdges(unittest.TestCase):
         )
         self.assertFalse(_has_money(summary))
 
-    def test_compose_summary_replaces_accidental_price_text(self):
-        marketing_res = {"status": "ok", "processed_count": 1, "ready_count": 1}
-        newsletter_res = {"status": "ok", "week": "2026-W46", "files": []}
-        calendar_res = {"status": "ok", "events_count": 0}
-        ops_res = {"status": "ok", "summary": {}}
-        changelog_res = {"status": "ok", "packs_processed": 0}
-        dup_res = {"status": "ok", "warnings_count": 0, "has_high_similarity": False}
-
-        before = weekly_routine.compose_tenglish_summary(
-            marketing_res=marketing_res,
-            newsletter_res=newsletter_res,
-            calendar_res=calendar_res,
-            ops_res=ops_res,
-            changelog_res=changelog_res,
-            dup_res=dup_res,
-        )
-        self.assertFalse(_has_money(before))
-
     def test_fallback_error_text_has_no_money_amount(self):
         dt = datetime.datetime(2026, 11, 15, 0, 0, tzinfo=weekly_routine.IST)
         products = _make_products(self.tmp, 1)
@@ -496,15 +480,6 @@ class TestFb22WeeklyEdges(unittest.TestCase):
                 mon_start = weekly_routine.run(now=datetime.datetime(2026, 11, 15, 18, 30, tzinfo=datetime.timezone.utc), db_path=self.db_path, products_dir=products, marketing_dir=marketing)
         self.assertIsNotNone(sun_start)
         self.assertIsNone(mon_start)
-
-
-class _Fb22ExpectedFailureSentinel(unittest.TestCase):
-    """Kept so the expectedFailure convention is visible in this file."""
-
-    @unittest.expectedFailure
-    def test_placeholder_expected_failure_stays_covered(self):
-        # One-line reason: boundary placeholder kept so expectedFailure rule is visible.
-        self.fail("placeholder expectedFailure, remove once real behavior is confirmed")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ def proposed_renderer(source=None):
     if "EVENING_ONLY = 'Agent board: owner choice kavali'" in source:
         return load_renderer(source)
     original = source.splitlines(True)
-    changes = (ROOT / 'docs/BIG-19-EVENING-CARD.patch').read_text().splitlines(True)
+    changes = (ROOT / 'docs/old/BIG-19-EVENING-CARD.patch').read_text().splitlines(True)
     output, cursor, index = [], 0, 2
     while index < len(changes):
         match = re.match(r'@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@', changes[index])

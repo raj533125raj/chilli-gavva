@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import gumroad_autolist as auto
 import site_extras
+import test_cache
 import site_seo
 
 BASE = 'https://shop.example.com/site'
@@ -37,6 +38,8 @@ class Site(unittest.TestCase):
         self.db, self.site, self.products = str(self.root / 'robot.db'), self.root / 'site', self.root / 'products'
         self.products.mkdir()
         self.enterContext(patch('selltest_site.base_url', lambda db=None: BASE))
+        self.enterContext(test_cache.free_planners())        # the 54 free planner files are drawn once per test run, then copied
+        self.enterContext(test_cache.pages_read_once())
         self.fresh()
 
     def fresh(self):
