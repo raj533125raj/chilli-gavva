@@ -45,6 +45,7 @@ def build(parent, aid, db_path, products_dir):
     picked=cowork_samples.fit_for(receipt['url'],folder)
     if picked:
         fields['title'],text=picked
+    fields['title']=own_title(fields['title'],parent.name,aid,db_path)
     # CUA0-1: every sample's file facts are the same 3-page PDF, so the facts-only opening alone is shared by all
     # samples ("same first sentence" truth hold). The first sentence names the paid pack it previews (true, unique).
     pages=len(free_sample.pages(Path(folder)/'sample.pdf'))
@@ -54,6 +55,22 @@ def build(parent, aid, db_path, products_dir):
     return listing_builder.Listing(aid,folder,fields['title'],description,0,parent.currency,
         ('free sample','pdf preview',parent.kind.replace('_',' ')[:20]),folder/'product.zip',folder/'cover.png',
         parent.kind,'Two real content pages and a full-version guide.',sample_parent=parent.aid)
+
+
+def own_title(title,paid,aid,db_path):
+    """Two samples never carry one name in the shop. A long paid name is cut at its end, so two packs for different
+    people can end up alike: then the end of the name is kept instead. Still alike: this sample is held."""
+    import gumroad_autolist as auto
+    import listing_truth
+    flat=lambda t:' '.join(str(t or '').split()).casefold()
+    taken={flat(r['title']) for other,r in auto.records(db_path).items() if other!=aid and r['state'] in ('working','uncertain','listed')}
+    if flat(title) not in taken:return title
+    front,end='Free sample: ',' - Preview PDF'
+    words=str(paid).split()
+    while words and (len(front+' '.join(words)+end)>listing_truth.TITLE_MAX or words[0].lower() in ('for','and','with','of','in','to','-','&')):words.pop(0)
+    other=front+' '.join(words)+end
+    if len(words)<3 or flat(other) in taken:raise ValueError('Another free sample already has this name')
+    return other
 
 
 def _kit_listing(parent,aid,folder,link):
