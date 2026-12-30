@@ -16,7 +16,7 @@
 // Nothing here posts, publishes or sells anything. Tokens are only sent in request headers / the
 // Telegram URL and are never logged or returned.
 
-const CODE_HASH = "7c163ffed509";
+const CODE_HASH = "bdad89fd6e62";
 const REPO = "raj533125raj/chilli-gavva";
 const WORKFLOW = "agent.yml";
 const MINUTE = 60 * 1000;
@@ -351,7 +351,10 @@ export async function ring(env, s, clock, change, reason, fetchFn, now) {
   const minutes = s.alarmMinutes, noted = await env.STATE.put("clock", JSON.stringify({ ...clock, ...change, lastDispatch: now })).then(() => true, () => false);
   if (!noted && Math.floor(now / MINUTE) % minutes) return "memory-full";
   if (await dispatch(env, s, reason, fetchFn, now)) return reason;
-  if (noted) await env.STATE.put("clock", JSON.stringify({ ...clock, ...change, lastDispatch: now - Math.max(0, minutes - 10) * MINUTE })).catch(() => {});
+  // A press of the owner gets one quick second try in the next minute; after that it waits ten minutes like the alarm.
+  const press = change.lastUpdateId, quick = press !== undefined && clock.failedPress !== press;
+  if (noted) await env.STATE.put("clock", JSON.stringify(quick ? { ...clock, failedPress: press }
+    : { ...clock, ...change, lastDispatch: now - Math.max(0, minutes - 10) * MINUTE })).catch(() => {});
   return reason + "-failed";
 }
 

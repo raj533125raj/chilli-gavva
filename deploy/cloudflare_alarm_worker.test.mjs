@@ -375,3 +375,14 @@ test("two ticks in the same minute start at most two runs, which GitHub puts in 
   assert.ok(f.dispatches().length <= 2);
   assert.equal((await safeTick(e, T0 + MIN, f)).action, "idle");
 });
+
+test("a press that could not start a run: one quick second try, then every ten minutes (Y5)", async () => {
+  const e = env({ TELEGRAM_CHAT_ID: "42" }), rings = [];
+  const f = async (url) => {
+    if (String(url).includes("/getUpdates")) return Response.json({ ok: true, result: [{ update_id: 5, message: { chat: { id: 42 }, text: "hello" } }] });
+    if (String(url).includes("/dispatches")) { rings.push(url); return new Response(null, { status: 503 }); }
+    return Response.json({ ok: true, result: true });
+  };
+  for (let m = 0; m < 60; m++) await tick(e, T0 + m * MIN, f);
+  assert.ok(rings.length >= 6 && rings.length <= 8, String(rings.length));
+});
