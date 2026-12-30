@@ -15,7 +15,7 @@ MAIN, SHORT_TITLE = 'templates', 60
 GROUPS = (('letters', 'Letters and forms'), ('lists', 'Checklists to print'), ('money', 'Money'), ('work', 'Work and shop'), ('school', 'School'), ('home', 'Home'), ('events', 'Events and clubs'))
 # A pack for a special group of people is offered only on a page that is about them.
 NARROW = set('pet musician gear textbook college saas maintenance wedding freelancer teacher nurse student couple'.split())
-SEARCH = '''(function(){var q=document.getElementById("find"),n=document.getElementById("found"),c=[].slice.call(document.querySelectorAll(".shelf article")),s=[].slice.call(document.querySelectorAll(".shelf"));function go(){var w=q.value.toLowerCase().split(/\\s+/).filter(Boolean),k=0;c.forEach(function(a){var t=(a.textContent+" "+(a.getAttribute("data-w")||"")).toLowerCase(),ok=w.every(function(x){return t.indexOf(x)>-1});a.hidden=!ok;if(ok)k++});s.forEach(function(x){x.hidden=!x.querySelector("article:not([hidden])")});n.textContent=w.length?(k?k+(k==1?" thing fits":" things fit"):"Nothing fits. Try a shorter word, for example list or budget."):""}q.addEventListener("input",go);q.form.addEventListener("submit",function(e){e.preventDefault();go()})})();'''
+SEARCH = '''(function(){var q=document.getElementById("find"),n=document.getElementById("found"),c=[].slice.call(document.querySelectorAll(".shelf article")),s=[].slice.call(document.querySelectorAll(".shelf"));function go(){var w=q.value.toLowerCase().split(/\\s+/).filter(Boolean),k=0;c.forEach(function(a){var t=(a.textContent+" "+(a.getAttribute("data-w")||"")).toLowerCase(),ok=w.every(function(x){return t.indexOf(x)>-1});a.hidden=!ok;if(ok)k++});s.forEach(function(x){x.hidden=!x.querySelector("article:not([hidden])")});n.textContent=w.length?(k?k+(k==1?" thing fits":" things fit"):"Nothing fits. Try a shorter word, for example list or budget."):""}q.addEventListener("input",go)})();'''
 
 
 def titled(name, *ends):
@@ -220,8 +220,8 @@ def shelf(ctx, items, online):
     letters = sum('blocks' not in i for i in items)
     fresh = sorted((i for i in items if plan.is_new(online[MAIN + '/' + i['slug']], today)), key=lambda i: online[MAIN + '/' + i['slug']], reverse=True)[:4]
     body = ('<p>Small, complete files for one job each. Every sheet comes with an empty tab and a filled example. No sign-up, free for personal use.</p>'
-            '<form class="tool-box" role="search"><label for="find">What do you need?</label><input id="find" type="search" autocomplete="off" placeholder="for example: rent, guests, hours">'
-            '<p id="found" aria-live="polite"></p></form>')
+            '<div class="tool-box" role="search"><label for="find">What do you need?</label><input id="find" type="search" autocomplete="off" placeholder="for example: rent, guests, hours">'
+            '<p id="found" aria-live="polite"></p></div>')
     if fresh and len(fresh) < len(items):
         body += '<section><h2>New this week</h2><ul>' + ''.join(f'<li><a href="{sx.e(base)}/{MAIN}/{i["slug"]}/">{sx.e(i["title"])}</a></li>' for i in fresh) + '</ul></section>'
     for group, name in GROUPS:

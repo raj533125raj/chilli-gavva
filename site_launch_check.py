@@ -21,7 +21,8 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 STATE_KEY = 'site_launch_check'
-MAX_PAGES = 80
+MAX_PAGES = 400         # the site has over 150 pages; a page above the limit is reported, never taken as fine
+SILENT_STOP = 5         # so many pages in a row without any answer: the site is down, the rest is not asked one by one
 MAX_PRODUCT_LINKS = 60
 PHONE = 375
 REQUIRED = ('index.html', 'privacy/index.html', 'contact/index.html', 'faq/index.html', 'licence/index.html',
@@ -82,11 +83,16 @@ def live_check(urls, fetch, sharing=None):
     """(ok pages, [bad page urls with code], [broken product links]) for the given public page URLs."""
     import site_health
     ok, bad, products = [], [], []
-    for url in list(urls)[:MAX_PAGES]:
+    urls, silent = list(urls), 0
+    for place, url in enumerate(urls):
+        if place >= MAX_PAGES or silent >= SILENT_STOP:
+            bad.append(f'{url} (not checked, and {len(urls) - place - 1} more)')
+            break
         try:
             code, body = fetch(url)
         except (OSError, ValueError):
             code, body = 0, ''
+        silent = 0 if code else silent + 1
         if site_health.classify(code, body) != 'live':
             bad.append(f'{url} ({code or "no answer"})')
             continue
