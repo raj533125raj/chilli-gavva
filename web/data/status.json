@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T20:18:33Z",
+ "generated_at": "2026-12-31T20:47:23Z",
  "llm": {
   "calls_today": 84,
   "cap": 500
@@ -1045,42 +1045,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-31T19:50:18Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 0; test minutes 0.39; messages today 0",
+ "robot_health": "Save 2026-12-31T20:21:02Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 0; test minutes 0.27; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-31T20:18:33Z"
+   "checked_at": "2026-12-31T20:47:23Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-31T20:18:33Z"
+   "checked_at": "2026-12-31T20:47:23Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-31T20:18:33Z"
+   "checked_at": "2026-12-31T20:47:23Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T20:18:33Z"
+   "checked_at": "2026-12-31T20:47:23Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T20:18:33Z"
+   "checked_at": "2026-12-31T20:47:23Z"
   }
  ],
  "minutes": {
@@ -1339,7 +1339,7 @@
   },
   {
    "reason": "Target audience unclear",
-   "count": 254
+   "count": 252
   },
   {
    "reason": "Product structure incomplete",
@@ -1347,7 +1347,7 @@
   },
   {
    "reason": "Unclear value over free template",
-   "count": 115
+   "count": 114
   },
   {
    "reason": "Risky or prohibited claim",
@@ -3077,16 +3077,16 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-31T20:18:33Z",
-  "last_run_end": "2026-12-31T20:18:33Z",
+  "last_run_start": "2026-12-31T20:47:23Z",
+  "last_run_end": "2026-12-31T20:47:23Z",
   "runner": "github-actions",
-  "run_id": "53030823498"
+  "run_id": "53034799473"
  },
  "changelog": [
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
+  "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
