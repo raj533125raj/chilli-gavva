@@ -51,7 +51,8 @@ def steps(db_path=None):
     tags = site_launch_check.saved(db_path).get('verify', {})
     feeds = pinterest_rss.live_feeds(db_path)   # S1-G-1: only a feed that a GET of the live site really read
     hidden = (auto.get(public_store.STATE_KEY, {}, db_path) or {}).get('hidden') or []
-    manual = [e for e in hidden if not str(e.get('reason', '')).startswith('unpublished')]
+    # Behind the 'Load more' button = on the page; there is nothing to set.
+    manual = [e for e in hidden if not str(e.get('reason', '')).startswith('unpublished') and 'load more' not in str(e.get('reason', '')).lower()]
     rows = [
         dict(key='site', done=live, ready=True, text='Website live avvali\nhttps://github.com/raj533125raj/chilli-gavva/settings/pages\nSource → GitHub Actions; robot next run lo check chestundi.\nCopy: '+base+'/'),
         dict(key='channel', done=bool(auto.get('connected_public_channel', '', db_path) or public_channel.username(db_path)), ready=True,

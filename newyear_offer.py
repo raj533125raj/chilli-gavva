@@ -50,6 +50,13 @@ def say_yes(percent, db_path=None, now=None):
     return True
 
 
+def say_no(db_path=None, now=None):
+    """An answer too: this season he is not asked again (31 Dec: "no" was said, and the card asked every morning)."""
+    if state(db_path).get('state') in ('sending', 'ready', 'stop'):
+        return stop(db_path)
+    _put({}, db_path, name=window(now)[0], state='no')
+
+
 def stop(db_path=None):
     row = state(db_path)
     if row:
@@ -132,8 +139,10 @@ def card_text(db_path=None, now=None):
     if kind in ('stop', 'unclear'):
         return ('New Year offer: ' + ('aaputunnanu; code teesestanu.' if kind == 'stop' else f'code {name} confirm kaaledu; ekkada cheppanu.')
                 + '\nNext: Gumroad → Checkout → Discounts chudandi')
+    if kind == 'no':
+        return 'New Year offer vaddu annaru ✅ Ee season malli adaganu.\nNext: /newyear yes 10 (manasu marithe)'
     return ('New Year offer (26 December – 10 January), shop antha okate code. Mee yes lekunda emi pettanu.\n'
-            + ', '.join(f'/newyear yes {p}' for p in PERCENTS) + '\n+ January lo buyers ki reason; - prathi sale lo konchem takkuva vastundi.\n'
+            + ', '.join(f'/newyear yes {p}' for p in PERCENTS) + ' · /newyear no (vaddu)\n+ January lo buyers ki reason; - prathi sale lo konchem takkuva vastundi.\n'
             'Next: okkati pampandi (percent meere enchukondi)')
 
 

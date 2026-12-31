@@ -83,6 +83,14 @@ def tell_live(engine, db_path=None, now=None):
     return True
 
 
+def already_verified(engine, db_path=None):
+    """Pinterest was claimed at 22:40 and the phone asked for the claim at 07:35 the next morning."""
+    if engine != 'pinterest':
+        return False
+    import tg_pinterest
+    return dict(tg_pinterest.progress(db_path))['claim']
+
+
 def observe(body, db_path=None, now=None, notify=True):
     """Use the existing home probe response; no second HTTP request."""
     import site_launch_check
@@ -96,7 +104,7 @@ def observe(body, db_path=None, now=None, notify=True):
         states[engine] = 'live' if tag in head else 'missing'
         code = auto.get(key, '', db_path)
         if notify and states[engine] == 'live' and auto.get('verification_told_'+engine, '', db_path) != code:
-            if tell_live(engine, db_path, now):
+            if already_verified(engine, db_path) or tell_live(engine, db_path, now):
                 auto.put('verification_told_'+engine, code, db_path)
     row['verify'] = states
     auto.put(site_launch_check.STATE_KEY, row, db_path)

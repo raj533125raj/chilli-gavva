@@ -3,12 +3,12 @@ import os
 import re
 
 COMMANDS = [{'cmd': '/newyear', 'category': 'Sell', 'words': ['newyear'],
-             'help_en': '/newyear yes 15 - one New Year code for the shop, 26 Dec to 10 Jan; /newyear stop',
+             'help_en': '/newyear yes 15 - one New Year code for the shop, 26 Dec to 10 Jan; /newyear no | stop',
              'help_te': 'January code'},
             {'cmd': '/samples', 'category': 'Sell', 'words': ['samples'],
              'help_en': '/samples on|off - the next 8 products, January kit first that get a free sample',
              'help_te': 'free samples'}]
-NEWYEAR = re.compile(r'/?newyear(?:@\w+)?(?:\s+(?:yes\s+(\d{1,2})%?|(stop|status)))?', re.I)
+NEWYEAR = re.compile(r'/?newyear(?:@\w+)?(?:\s+(?:yes\s+(\d{1,2})%?|(stop|status|no)))?', re.I)
 SAMPLES = re.compile(r'/?samples(?:@\w+)?(?:\s+(on|off|status))?', re.I)
 
 
@@ -37,4 +37,6 @@ def handle(text, ctx):
             return {'text': 'Ee percent ledu; 10, 15, 20, 25 lo okati.\nNext: /newyear yes 15'}
     elif (offer[2] or '').lower() == 'stop':
         newyear_offer.stop(db)
+    elif (offer[2] or '').lower() == 'no':
+        newyear_offer.say_no(db, now)
     return {'text': newyear_offer.card_text(db, now)}

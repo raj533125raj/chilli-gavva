@@ -175,7 +175,7 @@ def card_text(db_path=None):
     if any(s == 'off' for *_x, s in rows):
         lines.append(f'Next: "{BUTTON}" nokkandi (okkati vaddu ante: /golive no 4)')
     else:
-        lines.append('Next: /refund (refund rule okkati enchukondi)')
+        lines.append('Next: /today')
     return '\n'.join(lines)
 
 

@@ -76,8 +76,8 @@ def newyear(db, now, products):
     row = newyear_offer.state(db)
     return task('newyear', 'New Year code ki avunu cheppadam', 4.4, [step(
         'Shop antha okate code, 10 January varaku; tarvata ade aagipotundi.\nPrathi sale lo antha percent takkuva vastundi.', minutes=1,
-        choices=(('10 percent', '/newyear yes 10'), ('15 percent', '/newyear yes 15'), ('20 percent', '/newyear yes 20')), nxt='okkati nokkandi.')],
-        done=row.get('name') == name and row.get('state') not in (None, '', 'off'))
+        choices=(('10 percent', '/newyear yes 10'), ('15 percent', '/newyear yes 15'), ('20 percent', '/newyear yes 20'), ('Vaddu', '/newyear no')), nxt='okkati nokkandi.')],
+        done=row.get('name') == name and row.get('state') not in (None, ''))
 
 
 def samples(db, now, products):
