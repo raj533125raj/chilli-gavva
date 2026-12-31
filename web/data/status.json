@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T00:05:10Z",
+ "generated_at": "2026-12-31T00:34:09Z",
  "llm": {
   "calls_today": 14,
   "cap": 500
@@ -1018,7 +1018,7 @@
    {
     "name": "QA Checker",
     "team": "Quality Assurance Department",
-    "activity": "idle"
+    "activity": "off_duty"
    },
    {
     "name": "Review Worker",
@@ -1047,42 +1047,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2026-12-30T23:46:07Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer); fallbacks today 8; test minutes 0.02; messages today 0",
+ "robot_health": "Save 2026-12-31T00:07:18Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer); fallbacks today 9; test minutes 0.02; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-31T00:05:10Z"
+   "checked_at": "2026-12-31T00:34:09Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-31T00:05:10Z"
+   "checked_at": "2026-12-31T00:34:09Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-31T00:05:10Z"
+   "checked_at": "2026-12-31T00:34:09Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T00:05:10Z"
+   "checked_at": "2026-12-31T00:34:09Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T00:05:10Z"
+   "checked_at": "2026-12-31T00:34:09Z"
   }
  ],
  "minutes": {
@@ -3081,12 +3081,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-31T00:05:10Z",
-  "last_run_end": "2026-12-31T00:05:10Z",
+  "last_run_start": "2026-12-31T00:34:09Z",
+  "last_run_end": "2026-12-31T00:34:09Z",
   "runner": "github-actions",
-  "run_id": "52866477152"
+  "run_id": "52870702909"
  },
  "changelog": [
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
@@ -3105,8 +3106,7 @@
   "Lead: the card test gives a busy machine time",
   "agent: state + content update [skip ci]",
   "Lead: three more tests let the status time tick one second",
-  "Lead: the waiting-task rule uses the program's clock, not the database's; a spoken status may tick one second",
-  "agent: state + content update [skip ci]"
+  "Lead: the waiting-task rule uses the program's clock, not the database's; a spoken status may tick one second"
  ],
  "daily_report": {
   "date_ist": "2026-12-31",
