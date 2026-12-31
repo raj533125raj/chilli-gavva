@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T18:17:37Z",
+ "generated_at": "2026-12-31T18:48:14Z",
  "llm": {
   "calls_today": 83,
   "cap": 500
@@ -883,6 +883,24 @@
    "ts": "2026-12-31T01:05:00.493751+00:00",
    "kind": "public_draft",
    "title": "Draft #322"
+  },
+  {
+   "id": 324,
+   "ts": "2026-12-31T18:47:34.361067",
+   "kind": "site_article",
+   "title": "Draft #324"
+  },
+  {
+   "id": 325,
+   "ts": "2026-12-31T18:47:34.364587",
+   "kind": "site_article",
+   "title": "Draft #325"
+  },
+  {
+   "id": 326,
+   "ts": "2026-12-31T18:47:34.367939",
+   "kind": "site_article",
+   "title": "Draft #326"
   }
  ],
  "worker": {
@@ -906,13 +924,13 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "analytics": 7,
-   "site_seo": 14,
-   "short_video": 9,
+   "site_seo": 13,
+   "short_video": 8,
    "email_followers": 7,
+   "analytics": 7,
    "community_drafts": 3,
    "affiliate": 1,
-   "free_sample_funnel": 1
+   "free_sample_funnel": 2
   },
   "channels": {}
  },
@@ -1027,42 +1045,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-31T17:48:31Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 16; test minutes 0.367; messages today 6",
+ "robot_health": "Save 2026-12-31T18:20:00Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 0; test minutes 0.227; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-20b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2026-12-31T18:17:37Z"
+   "checked_at": "2026-12-31T18:48:14Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-31T18:17:37Z"
+   "checked_at": "2026-12-31T18:48:14Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-31T18:17:37Z"
+   "checked_at": "2026-12-31T18:48:14Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T18:17:37Z"
+   "checked_at": "2026-12-31T18:48:14Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T18:17:37Z"
+   "checked_at": "2026-12-31T18:48:14Z"
   }
  ],
  "minutes": {
@@ -1337,8 +1355,8 @@
   }
  ],
  "report": {
-  "drafts_made": 3,
-  "drafts_waiting": 113,
+  "drafts_made": 6,
+  "drafts_waiting": 116,
   "drafts_approved": 2,
   "products_built": 2,
   "errors": 2
@@ -3059,10 +3077,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-31T18:17:37Z",
-  "last_run_end": "2026-12-31T18:17:37Z",
+  "last_run_start": "2026-12-31T18:48:14Z",
+  "last_run_end": "2026-12-31T18:48:14Z",
   "runner": "github-actions",
-  "run_id": "53014297372"
+  "run_id": "53018576397"
  },
  "changelog": [
   "agent: state + content update [skip ci]",
@@ -3087,20 +3105,9 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2026-12-31",
-  "summary": "26 tasks completed; 3 approvals reviewed; 3 products built.",
-  "items_done": [
-   "Revision completed",
-   "Review completed",
-   "Review completed",
-   "Review completed",
-   "Research completed",
-   "Draft completed",
-   "Review completed",
-   "Review completed",
-   "Research completed",
-   "Research completed"
-  ]
+  "date_ist": "2027-01-01",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
  "sunday_letter": null,
  "cubes": [
