@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-31T14:46:35Z",
+ "generated_at": "2026-12-31T15:18:16Z",
  "llm": {
-  "calls_today": 70,
+  "calls_today": 72,
   "cap": 500
  },
  "agents": [
@@ -831,18 +831,6 @@
    "title": "Draft #310"
   },
   {
-   "id": 312,
-   "ts": "2026-12-30T15:01:16.678691+00:00",
-   "kind": "public_draft",
-   "title": "Draft #312"
-  },
-  {
-   "id": 313,
-   "ts": "2026-12-30T15:10:19.714066+00:00",
-   "kind": "public_draft",
-   "title": "Draft #313"
-  },
-  {
    "id": 314,
    "ts": "2026-12-30T18:41:20.122769",
    "kind": "site_article",
@@ -1039,42 +1027,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-31T14:18:57Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 16; test minutes 0.225; messages today 6",
+ "robot_health": "Save 2026-12-31T14:48:06Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 16; test minutes 0.294; messages today 6",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2026-12-31T14:46:35Z"
+   "checked_at": "2026-12-31T15:18:16Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-31T14:46:35Z"
+   "checked_at": "2026-12-31T15:18:16Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-31T14:46:35Z"
+   "checked_at": "2026-12-31T15:18:16Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T14:46:35Z"
+   "checked_at": "2026-12-31T15:18:16Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T14:46:35Z"
+   "checked_at": "2026-12-31T15:18:16Z"
   }
  ],
  "minutes": {
@@ -1082,6 +1070,18 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 312,
+   "short_title": "2027 Busy Adults Daily And Weekly Planner",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 311,
    "short_title": "Freelance event vendor payment t",
@@ -1312,28 +1312,16 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 89,
-   "short_title": "Skill Showcase\" - helps individuals cr",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
   {
    "reason": "Formatting or rubric issue",
-   "count": 279
+   "count": 280
   },
   {
    "reason": "Target audience unclear",
-   "count": 253
+   "count": 254
   },
   {
    "reason": "Product structure incomplete",
@@ -1341,7 +1329,7 @@
   },
   {
    "reason": "Unclear value over free template",
-   "count": 114
+   "count": 115
   },
   {
    "reason": "Risky or prohibited claim",
@@ -1350,9 +1338,9 @@
  ],
  "report": {
   "drafts_made": 3,
-  "drafts_waiting": 115,
-  "drafts_approved": 1,
-  "products_built": 1,
+  "drafts_waiting": 113,
+  "drafts_approved": 2,
+  "products_built": 2,
   "errors": 2
  },
  "workers": [
@@ -1430,7 +1418,7 @@
   },
   "product_builds": {
    "plan": 2,
-   "done": 1
+   "done": 2
   },
   "promotion": {
    "plan": 2,
@@ -1461,63 +1449,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 72,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -3071,10 +3059,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-31T14:46:34Z",
-  "last_run_end": "2026-12-31T14:46:35Z",
+  "last_run_start": "2026-12-31T15:18:16Z",
+  "last_run_end": "2026-12-31T15:18:16Z",
   "runner": "github-actions",
-  "run_id": "52983388525"
+  "run_id": "52987796342"
  },
  "changelog": [
   "agent: state + content update [skip ci]",
@@ -3100,7 +3088,7 @@
  ],
  "daily_report": {
   "date_ist": "2026-12-31",
-  "summary": "26 tasks completed; 1 approvals reviewed; 2 products built.",
+  "summary": "26 tasks completed; 3 approvals reviewed; 3 products built.",
   "items_done": [
    "Revision completed",
    "Review completed",
