@@ -38,7 +38,7 @@ class Split(unittest.TestCase):
     def test_the_long_rehearsal_is_cut_but_complete(self):
         """One machine needed 28 minutes for it, the others 6 to 18 (first run on GitHub, 31 Dec 2026)."""
         played = [row[3][-1] for row in ci_parity.REHEARSALS if row[3][0] == 'tools/workflow_rehearsal.py']
-        self.assertEqual(sorted(played), ['days', 'machines', 'timeout'])
+        self.assertEqual(sorted(played), ['days', 'go', 'timeout', 'wait'])
         times = shares.measured()
         for row in ci_parity.REHEARSALS:
             self.assertIn('rehearsal:' + row[0], times)     # an unmeasured one counts as a minute and overloads its machine

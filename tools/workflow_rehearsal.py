@@ -231,8 +231,10 @@ def push(bare, text):
     return commit
 
 
-def machines(job, repo, bare, env, ctx, logs):
-    """The four ways of new code (robot-tests.yml plays elsewhere): wait, red, green, nobody answers; pushes in between."""
+def machines(job, repo, bare, env, ctx, logs, part=''):
+    """The four ways of new code (robot-tests.yml plays elsewhere): wait, red, green, nobody answers; pushes in between.
+
+    part: '' = all; 'wait' = until the machines found a red test, 'go' = from their green answer on (two test machines share it)."""
     from datetime import datetime
     from tools.after_save_rehearsal import git
     from tools.ci_test_plan import PATIENCE
@@ -258,13 +260,17 @@ def machines(job, repo, bare, env, ctx, logs):
         if not ok:
             raise AssertionError('New code story failed: ' + title)
         return found
-    first = push(bare, 'FIRST = 1')
-    cycle('a push, the machines still play', 'waiting', 'waiting')
+    if part != 'go':
+        first = push(bare, 'FIRST = 1')
+        cycle('a push, the machines still play', 'waiting', 'waiting')
     second = push(bare, 'SECOND = 2')
-    answer(first, 'green')
-    cycle('a second push, the answer is about the first', 'waiting', 'waiting')
-    answer(second, 'red', ['FAIL: test_one_run_alone_says_nothing (tests.test_v6_old_code.OldCode)'])
-    cycle('the machines found a failing test', 'fallback', 'red')
+    if part != 'go':
+        answer(first, 'green')
+        cycle('a second push, the answer is about the first', 'waiting', 'waiting')
+        answer(second, 'red', ['FAIL: test_one_run_alone_says_nothing (tests.test_v6_old_code.OldCode)'])
+        cycle('the machines found a failing test', 'fallback', 'red')
+    if part == 'wait':
+        return story
     third = []
     answer(second, 'green')
     cycle('green, and somebody pushes in the middle of this run', 'current', 'fast',
@@ -284,7 +290,7 @@ def machines(job, repo, bare, env, ctx, logs):
 def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines')):
     from tools.after_save_rehearsal import disposable, prepare, git
     # These two need a saved green run before them; alone, one is enough.
-    if variants[0] in ('timeout', 'machines'): variants = ('once',) + tuple(variants)
+    if variants[0] in ('timeout', 'machines', 'wait', 'go'): variants = ('once',) + tuple(variants)
     repo = disposable(repo)
     work = repo.parent
     jobs = workflow_jobs(repo / '.github/workflows/agent.yml')
@@ -322,8 +328,8 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines'
                    'github': {'event_name': 'workflow_dispatch', 'event': {'inputs': {'force': 'yes'}},
                               'repository': 'rehearsal/robot', 'run_id': '1', 'run_attempt': '1'},
                    'job': {'status': 'success'}}
-            if variant == 'machines':
-                reports += machines(jobs['cycle'], repo, bare, env, ctx, logs)
+            if variant in ('machines', 'wait', 'go'):
+                reports += machines(jobs['cycle'], repo, bare, env, ctx, logs, '' if variant == 'machines' else variant)
                 continue
             for cycle in range(1 if variant == 'once' else CYCLES):
                 # Each hosted run has fresh temporary files. Only records
@@ -357,7 +363,7 @@ def rehearse(repo, products, variants=('normal', 'timeout', 'sunday', 'machines'
             if recovery['result'] != 'success':
                 raise RuntimeError('Recovery inbox rehearsal failed')
         (work / 'workflow-rehearsal.json').write_text(json.dumps(reports, indent=2))
-        print('WORKFLOW REHEARSAL: PASS (' + ', '.join(variants) + '; 3 cycles each, machines 7)', flush=True)
+        print('WORKFLOW REHEARSAL: PASS (' + ', '.join(variants) + '; 3 cycles each, machines ' + str(sum('title' in row for row in reports)) + ')', flush=True)
         return reports
     finally:
         git(repo, 'remote', 'set-url', 'origin', origin)
@@ -367,7 +373,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', required=True)
     parser.add_argument('--products')
-    parser.add_argument('--variant', choices=('all', 'days', 'normal', 'timeout', 'sunday', 'machines'), default='all')
+    parser.add_argument('--variant', choices=('all', 'days', 'normal', 'timeout', 'sunday', 'machines', 'wait', 'go'), default='all')
     args = parser.parse_args(argv)
     variants = {'all': ('normal', 'timeout', 'sunday', 'machines'), 'days': ('normal', 'sunday')}.get(args.variant, (args.variant,))
     rehearse(Path(args.repo), Path(args.products or Path(args.repo).parent / 'real-products'), variants)

@@ -1,17 +1,11 @@
 {
- "source": "Every file alone, two at a time, seconds on the clock, 30 Dec 2026; the slowest ones agree with the first GitHub run of 31 Dec (rehearsal rows from there); scheduling hints only",
+ "source": "Every file alone, two at a time, seconds on the clock, 30 Dec 2026; the slowest ones agree with the first GitHub run of 31 Dec (rehearsal rows from the second one); scheduling hints only",
  "chunks": [
   {
    "modules": [
-    "rehearsal:workflow_machines"
+    "rehearsal:workflow_go"
    ],
-   "seconds": 600.0
-  },
-  {
-   "modules": [
-    "rehearsal:workflow"
-   ],
-   "seconds": 450.0
+   "seconds": 480.0
   },
   {
    "modules": [
@@ -21,21 +15,21 @@
   },
   {
    "modules": [
+    "rehearsal:workflow_wait"
+   ],
+   "seconds": 385.0
+  },
+  {
+   "modules": [
+    "rehearsal:workflow"
+   ],
+   "seconds": 379.0
+  },
+  {
+   "modules": [
     "tests.test_y3_away"
    ],
    "seconds": 337.5
-  },
-  {
-   "modules": [
-    "rehearsal:workflow_timeout"
-   ],
-   "seconds": 300.0
-  },
-  {
-   "modules": [
-    "rehearsal:cycles"
-   ],
-   "seconds": 274.0
   },
   {
    "modules": [
@@ -45,9 +39,21 @@
   },
   {
    "modules": [
+    "rehearsal:workflow_timeout"
+   ],
+   "seconds": 257.0
+  },
+  {
+   "modules": [
     "tests.test_ocd_plugins_e2e"
    ],
    "seconds": 255.4
+  },
+  {
+   "modules": [
+    "rehearsal:cycles"
+   ],
+   "seconds": 254.0
   },
   {
    "modules": [
@@ -66,12 +72,6 @@
     "tests.test_ocg_all_commands_real_packs"
    ],
    "seconds": 224.8
-  },
-  {
-   "modules": [
-    "rehearsal:big16"
-   ],
-   "seconds": 201.0
   },
   {
    "modules": [
@@ -96,6 +96,12 @@
     "tests.test_och_niche_sweep"
    ],
    "seconds": 138.1
+  },
+  {
+   "modules": [
+    "rehearsal:big16"
+   ],
+   "seconds": 132.0
   },
   {
    "modules": [

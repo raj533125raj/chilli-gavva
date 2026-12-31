@@ -172,10 +172,11 @@ REHEARSALS = (
     ('mix', 'fallback-mix.log', 12, ('tools/fallback_mix_check.py',)),
     ('sell', 'sell-rehearsal.log', 8, ('tools/sell_rehearsal.py',)),
     ('big16', 'big16-sell-day.log', 10, ('tools/big16_rehearsal.py',)),
-    # Real robot runs, in three parts: together they kept one of the twelve machines busy for twenty minutes.
+    # Real robot runs, in four parts: together they kept one of the twelve machines busy for twenty minutes.
     ('workflow', 'workflow-rehearsal.log', 10, WORKFLOW + ('--variant', 'days')),
     ('workflow_timeout', 'workflow-timeout.log', 10, WORKFLOW + ('--variant', 'timeout')),
-    ('workflow_machines', 'workflow-machines.log', 12, WORKFLOW + ('--variant', 'machines')),
+    ('workflow_wait', 'workflow-wait.log', 10, WORKFLOW + ('--variant', 'wait')),
+    ('workflow_go', 'workflow-go.log', 10, WORKFLOW + ('--variant', 'go')),
 )
 
 
