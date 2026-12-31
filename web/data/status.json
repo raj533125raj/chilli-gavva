@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-31T04:41:31Z",
+ "generated_at": "2026-12-31T04:53:47Z",
  "llm": {
-  "calls_today": 51,
+  "calls_today": 62,
   "cap": 500
  },
  "agents": [
@@ -1039,42 +1039,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2026-12-31T04:31:03Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 16; test minutes 0.349; messages today 5",
+ "robot_health": "Save 2026-12-31T04:44:21Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 16; test minutes 0.265; messages today 5",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-120b",
-   "state": "up",
-   "reason": "Latest request succeeded",
-   "checked_at": "2026-12-31T04:41:31Z"
+   "model": "openai/gpt-oss-20b",
+   "state": "down",
+   "reason": "Provider request rate exceeded",
+   "checked_at": "2026-12-31T04:53:47Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2026-12-31T04:41:31Z"
+   "checked_at": "2026-12-31T04:53:47Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2026-12-31T04:41:31Z"
+   "checked_at": "2026-12-31T04:53:47Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T04:41:31Z"
+   "checked_at": "2026-12-31T04:53:47Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2026-12-31T04:41:31Z"
+   "checked_at": "2026-12-31T04:53:47Z"
   }
  ],
  "minutes": {
@@ -1461,63 +1461,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 51,
+   "calls_used_today": 62,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -3071,12 +3071,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2026-12-31T04:41:31Z",
-  "last_run_end": "2026-12-31T04:41:31Z",
+  "last_run_start": "2026-12-31T04:53:47Z",
+  "last_run_end": "2026-12-31T04:53:47Z",
   "runner": "github-actions",
-  "run_id": "52901945527"
+  "run_id": "52903035418"
  },
  "changelog": [
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "Merge the robot's newest saves (push142)",
@@ -3095,8 +3096,7 @@
   "agent: state + content update [skip ci]",
   "Lead: the auto-repair gets the version of its program that was tried (2.x ended at once: runs #27, #28), and says so when the program does not start",
   "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
-  "Lead: the squeeze test names both forms"
+  "agent: state + content update [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2026-12-31",
@@ -3479,8 +3479,8 @@
   "total": 0
  },
  "marketing_kits_count": {
-  "total": 53,
-  "draft": 53,
+  "total": 54,
+  "draft": 54,
   "approved": 0
  }
 }
