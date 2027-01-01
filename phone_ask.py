@@ -63,8 +63,21 @@ def owed(text, db_path=None):
     """His yes or no to the question right before; read before anything else, because "vaddu" alone is also a word of /reject."""
     said = ' '.join(str(text or '').split())
     if not _get(YES_KEY, db_path) or not (_YES.fullmatch(said) or _NO.fullmatch(said)):
-        return None
+        return _today(text, db_path)
     return refer(said, db_path)
+
+
+def _today(text, db_path=None):
+    """("no", reply) for "1 and 3 vaddu" under the card of the day: it belongs to that card, never to Draft #1."""
+    if is_button(text, db_path):
+        return None
+    try:
+        import today_said
+        said = today_said.answer(text, db_path)
+    except Exception as exc:                          # a reader that breaks never costs him the older answers
+        print(f'today_said skipped: {type(exc).__name__}')
+        return None
+    return ('no', said) if said else None
 
 
 def forget_yes(db_path=None):

@@ -1760,17 +1760,6 @@ def _process_updates(token, owner_chat_id, db_path=None, stats=None, worker_upda
             handled += 1
             continue
         pressed = not owed and phone_ask.is_button(message_text, db_path)
-        if not owed and not pressed:                 # "1 and 3 vaddu" under the card of the day belongs to that card, never to Draft #1
-            import today_said
-            try:
-                said = today_said.answer(message_text, db_path)
-            except Exception as exc:                 # a reader that breaks never costs him the older answers
-                print(f"[telegram_inbox] today_said skipped: {type(exc).__name__}")
-                said = None
-            if said:
-                _reply(token, owner_chat_id, said)
-                handled += 1
-                continue
         meant = owed[1] if owed else None if pressed else phone_words.route(message_text)      # a word from the help brings its own command, before any guess
         if isinstance(meant, str):
             message_text = meant

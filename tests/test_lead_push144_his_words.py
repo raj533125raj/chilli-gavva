@@ -66,9 +66,13 @@ class HisWords(unittest.TestCase):
         card.save(self.db, listed={'day': '2026-12-31', 'keys': ['newyear']}, plan={})
         self.assertIsNone(self.say('1 vaddu'))
 
-    def test_the_inbox_answers_with_it(self):
+    def test_the_inbox_hears_it_before_every_other_reader(self):
+        import phone_ask
+        with mock.patch.object(card, '_date', lambda _now: dt.date(2027, 1, 1)):
+            self.assertEqual(phone_ask.owed('1 vaddu', self.db)[0], 'no')
+            self.assertIsNone(phone_ask.owed('sales enni?', self.db))
         text = (Path(today_said.__file__).parent / 'telegram_inbox.py').read_text(encoding='utf-8')
-        self.assertLess(text.index('today_said.answer(message_text'), text.index('_sense(message_text, db_path)'))
+        self.assertLess(text.index('phone_ask.owed(message_text'), text.index('_sense(message_text, db_path)'))
 
     def test_a_no_without_a_thing_asks_back(self):
         import owner_talk
