@@ -1,7 +1,7 @@
 {
- "generated_at": "2027-01-01T00:48:09Z",
+ "generated_at": "2027-01-01T01:18:27Z",
  "llm": {
-  "calls_today": 28,
+  "calls_today": 29,
   "cap": 500
  },
  "agents": [
@@ -867,12 +867,6 @@
    "title": "Draft #319"
   },
   {
-   "id": 322,
-   "ts": "2026-12-31T01:05:00.493751+00:00",
-   "kind": "public_draft",
-   "title": "Draft #322"
-  },
-  {
    "id": 324,
    "ts": "2026-12-31T18:47:34.361067",
    "kind": "site_article",
@@ -1047,42 +1041,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2027-01-01T00:22:00Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 0; test minutes 0.268; messages today 0",
+ "robot_health": "Save 2027-01-01T00:50:29Z; last failed tests (Failed tests: test_autofix.DrillTests.test_drill_never_touches_main_repo, test_autofix.DrillTests.test_drill_pass_with_fix_fn, test_autofix.DrillTests.test_drill_real_loop_busy_then_success, test_v5_today_inbox.Handler.test_every_question_reaches_its_own_answer, test_y2_code_rules.TheRobot.test_nothing_new_breaks_a_rule); fallbacks today 0; test minutes 0.293; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-20b",
-   "state": "down",
-   "reason": "Provider request rate exceeded",
-   "checked_at": "2027-01-01T00:48:09Z"
+   "model": "openai/gpt-oss-120b",
+   "state": "up",
+   "reason": "Latest request succeeded",
+   "checked_at": "2027-01-01T01:18:27Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2027-01-01T00:48:09Z"
+   "checked_at": "2027-01-01T01:18:27Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Model unavailable or retired",
-   "checked_at": "2027-01-01T00:48:09Z"
+   "checked_at": "2027-01-01T01:18:27Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-01T00:48:09Z"
+   "checked_at": "2027-01-01T01:18:27Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-01T00:48:09Z"
+   "checked_at": "2027-01-01T01:18:27Z"
   }
  ],
  "minutes": {
@@ -1090,6 +1084,18 @@
   "limit": null
  },
  "products": [
+  {
+   "id": 322,
+   "short_title": "Family Budget Planner Offline App",
+   "has_image": true,
+   "listing_status": "ready",
+   "truth_check": {
+    "verdict": "READY",
+    "status": "READY",
+    "reasons": []
+   },
+   "store_url": null
+  },
   {
    "id": 320,
    "short_title": "Monthly Project Planner, sold on Gumro",
@@ -1320,18 +1326,6 @@
     "reasons": []
    },
    "store_url": null
-  },
-  {
-   "id": 109,
-   "short_title": "Client milestone payment tracker",
-   "has_image": true,
-   "listing_status": "ready",
-   "truth_check": {
-    "verdict": "READY",
-    "status": "READY",
-    "reasons": []
-   },
-   "store_url": null
   }
  ],
  "reject_reasons": [
@@ -1358,9 +1352,9 @@
  ],
  "report": {
   "drafts_made": 2,
-  "drafts_waiting": 116,
-  "drafts_approved": 1,
-  "products_built": 1,
+  "drafts_waiting": 115,
+  "drafts_approved": 2,
+  "products_built": 2,
   "errors": 0
  },
  "workers": [
@@ -1438,7 +1432,7 @@
   },
   "product_builds": {
    "plan": 2,
-   "done": 1
+   "done": 2
   },
   "promotion": {
    "plan": 2,
@@ -1469,63 +1463,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 28,
+   "calls_used_today": 29,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -3079,12 +3073,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2027-01-01T00:48:09Z",
-  "last_run_end": "2027-01-01T00:48:09Z",
+  "last_run_start": "2027-01-01T01:18:27Z",
+  "last_run_end": "2027-01-01T01:18:27Z",
   "runner": "github-actions",
-  "run_id": "53063545660"
+  "run_id": "53067023271"
  },
  "changelog": [
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
@@ -3103,12 +3098,11 @@
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
   "date_ist": "2027-01-01",
-  "summary": "13 tasks completed; 2 approvals reviewed; 1 products built.",
+  "summary": "13 tasks completed; 3 approvals reviewed; 2 products built.",
   "items_done": [
    "Research completed",
    "Draft completed",
