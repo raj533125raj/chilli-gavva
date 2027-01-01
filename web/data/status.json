@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-01T18:51:54Z",
+ "generated_at": "2027-01-01T19:18:42Z",
  "llm": {
   "calls_today": 40,
   "cap": 500
@@ -895,6 +895,24 @@
    "ts": "2027-01-01T00:14:56.880714+00:00",
    "kind": "public_draft",
    "title": "Draft #328"
+  },
+  {
+   "id": 329,
+   "ts": "2027-01-01T19:14:58.969597",
+   "kind": "site_article",
+   "title": "Draft #329"
+  },
+  {
+   "id": 330,
+   "ts": "2027-01-01T19:14:58.972924",
+   "kind": "site_article",
+   "title": "Draft #330"
+  },
+  {
+   "id": 331,
+   "ts": "2027-01-01T19:14:58.976165",
+   "kind": "site_article",
+   "title": "Draft #331"
   }
  ],
  "worker": {
@@ -917,7 +935,7 @@
    "community_drafts": 3,
    "email_followers": 7,
    "affiliate": 1,
-   "analytics": 6,
+   "analytics": 7,
    "free_sample_funnel": 2
   },
   "channels": {}
@@ -1033,42 +1051,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2027-01-01T18:19:13Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.297; messages today 0",
+ "robot_health": "Save 2027-01-01T18:54:56Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.266; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2027-01-01T18:51:54Z"
+   "checked_at": "2027-01-01T19:18:42Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2027-01-01T18:51:54Z"
+   "checked_at": "2027-01-01T19:18:42Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Model unavailable or retired",
-   "checked_at": "2027-01-01T18:51:54Z"
+   "checked_at": "2027-01-01T19:18:42Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-01T18:51:54Z"
+   "checked_at": "2027-01-01T19:18:42Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-01T18:51:54Z"
+   "checked_at": "2027-01-01T19:18:42Z"
   }
  ],
  "minutes": {
@@ -1343,8 +1361,8 @@
   }
  ],
  "report": {
-  "drafts_made": 2,
-  "drafts_waiting": 115,
+  "drafts_made": 5,
+  "drafts_waiting": 118,
   "drafts_approved": 2,
   "products_built": 2,
   "errors": 0
@@ -3065,13 +3083,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2027-01-01T18:51:54Z",
-  "last_run_end": "2027-01-01T18:51:54Z",
+  "last_run_start": "2027-01-01T19:18:42Z",
+  "last_run_end": "2027-01-01T19:18:42Z",
   "runner": "github-actions",
-  "run_id": "53182072158"
+  "run_id": "53185703755"
  },
  "changelog": [
-  "agent: state + content update [skip ci]",
+  "agent: private alarm rollback state [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
