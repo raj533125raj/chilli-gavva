@@ -197,6 +197,8 @@ def action_hint(text):
     if mapped:
         number=(legacy.get('args') or {}).get('n')
         command=mapped+((' '+str(number)) if mapped in ('/approve','/reject') and number is not None else '')
+        if mapped=='/reject' and number is None and not re.search(r'\bdrafts?\b|\breject\b',str(text),re.I):
+            return {'text':'Deniki vaddu? Peru leda number cheppandi, leda aa message kinda button nokkandi.\nNext: /today list'}
     elif found and found.get('risky'):
         command = found['command']
     else:

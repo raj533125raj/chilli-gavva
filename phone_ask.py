@@ -90,7 +90,7 @@ _NTH = re.compile(r'(?:aa\s+)?(?:(' + ')|('.join(PLACE.values()) + r'))\s*(?:di|
 _LAST = re.compile(r'(?:aa\s+)?(?:chivari|last)\s*(?:di|one)?(?:\s+(?:chupinchu|cheppu|enti))*\s*[.?!]*', re.I)
 _THAT = re.compile(r'(?:adi|aa di|daani|dani|idi)\s+(?:enti|emiti|cheppu|chupinchu|gurinchi cheppu|motham|motham cheppu|motham chupinchu|details|inka cheppu)\s*[.?!]*', re.I)
 _YES = re.compile(r'(?:avunu|avnu|aunu|yes|ha|haa|ok|okay|sare|sari|ok chey(?:e|yi|i)?|chey(?:e|yi|i)?|cheyandi|ok sare)\s*[.!]*', re.I)
-_NO = re.compile(r'(?:vaddu|voddu|no|kaadu|vaddhu|cancel|aapu)\s*[.!]*', re.I)
+_NO = re.compile(r'(?:v[ao]d+h?u|no|kaadu|cancel|aapu)\s*[.!]*', re.I)
 
 
 def _open(number, command):

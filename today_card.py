@@ -205,7 +205,7 @@ def run(db_path=None, now=None, send=None, products_dir=None):
     if kind == 'ask':
         save(db_path, asked=day, sent=day)
     else:
-        save(db_path, sent=day, silent=int(state(db_path).get('silent') or 0) + 1)
+        save(db_path, sent=day, silent=int(state(db_path).get('silent') or 0) + 1, listed=dict(state(db_path).get('plan') or {}))
         for key in (state(db_path).get('plan') or {}).get('keys') or []:
             remember(key, db_path, seen=int(memory(key, db_path).get('seen') or 0) + 1)
     return kind

@@ -221,8 +221,9 @@ def _write_form(wb: Workbook, tab: Dict[str, Any]):
 def store_values(wb: Workbook, path) -> bool:
     """Write each formula's own result into the file, so a phone preview shows zeros and words instead of empty cells.
     Cells that depend on today's date are left to the app that opens the file (same input = same file)."""
+    import datetime
     import sheet_check
-    book = sheet_check.Book(path)
+    book = sheet_check.Book(path, datetime.date(2026, 12, 24))       # a fixed day: with the day of the builder the same book was another file from 1 January to 31 March
     changing = set()
     for sheet in wb.sheets:
         for (r, c), (_value, _style, formula) in sheet['cells'].items():
@@ -231,7 +232,6 @@ def store_values(wb: Workbook, path) -> bool:
     values, _problems = book.calculate()
     later = {}
     if changing:                                      # a second day tells which results really move with the calendar
-        import datetime
         later, _problems = sheet_check.Book(path, datetime.date(2031, 7, 9)).calculate()
     for sheet in wb.sheets:
         sheet['values'] = {ref: value for (name, ref), value in values.items() if name == sheet['name']
