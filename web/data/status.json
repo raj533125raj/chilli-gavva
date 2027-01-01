@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-01T18:17:38Z",
+ "generated_at": "2027-01-01T18:51:54Z",
  "llm": {
   "calls_today": 40,
   "cap": 500
@@ -914,10 +914,10 @@
   "jobs_done": {
    "site_seo": 13,
    "short_video": 8,
-   "email_followers": 7,
-   "analytics": 7,
    "community_drafts": 3,
+   "email_followers": 7,
    "affiliate": 1,
+   "analytics": 6,
    "free_sample_funnel": 2
   },
   "channels": {}
@@ -1033,42 +1033,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2027-01-01T17:50:22Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 12; test minutes 0.231; messages today 6",
+ "robot_health": "Save 2027-01-01T18:19:13Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.297; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "up",
    "reason": "Latest request succeeded",
-   "checked_at": "2027-01-01T18:17:38Z"
+   "checked_at": "2027-01-01T18:51:54Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-flash-latest",
    "state": "down",
    "reason": "Provider request failed",
-   "checked_at": "2027-01-01T18:17:38Z"
+   "checked_at": "2027-01-01T18:51:54Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Model unavailable or retired",
-   "checked_at": "2027-01-01T18:17:38Z"
+   "checked_at": "2027-01-01T18:51:54Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-01T18:17:38Z"
+   "checked_at": "2027-01-01T18:51:54Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-01T18:17:38Z"
+   "checked_at": "2027-01-01T18:51:54Z"
   }
  ],
  "minutes": {
@@ -3065,10 +3065,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2027-01-01T18:17:38Z",
-  "last_run_end": "2027-01-01T18:17:38Z",
+  "last_run_start": "2027-01-01T18:51:54Z",
+  "last_run_end": "2027-01-01T18:51:54Z",
   "runner": "github-actions",
-  "run_id": "53178344416"
+  "run_id": "53182072158"
  },
  "changelog": [
   "agent: state + content update [skip ci]",
@@ -3093,20 +3093,9 @@
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2027-01-01",
-  "summary": "13 tasks completed; 3 approvals reviewed; 2 products built.",
-  "items_done": [
-   "Research completed",
-   "Draft completed",
-   "Research completed",
-   "Research completed",
-   "Research completed",
-   "Review completed",
-   "Research completed",
-   "Review completed",
-   "Draft completed",
-   "Research completed"
-  ]
+  "date_ist": "2027-01-02",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
  "sunday_letter": null,
  "cubes": [
