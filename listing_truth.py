@@ -514,6 +514,12 @@ def _before_is_negation(text, start):
     return bool(re.search(r"(?i)\b(?:not|never|no|without)\b(?:\W+\w+){0,3}\W*$", before))
 
 
+# Lead 1 January 2027: what a buyer sees at once on the live pages 110 ("and Small Online Shop ..."), 177 ("receipt t spreadsheet") and
+# 312 (another reader than the title). These pages are repaired before the others (listing_repairs.promise_first).
+UNREADABLE = ('title starts in the middle of a sentence', 'page is for another reader', 'word cut to one letter')
+CUT_WORD = re.compile(r"\b[A-Za-z]{4,} ([b-hj-z]) (?:spreadsheet|workbook|tracker|planner|template|pdf)\b")
+
+
 def live_text_problems(title, text, facts):
     """P2-A-1 reasons: broken articles, promises, wrong acronym case in the title, file names not in the ZIP."""
     out = [f"garbled: 'a' before a vowel: {m.group(0)}" for m in A_BEFORE_VOWEL.finditer(text)]
@@ -529,6 +535,10 @@ def live_text_problems(title, text, facts):
     if own:
         out += [f"file name not in the ZIP: {name}" for name in dict.fromkeys(NAMED_FILE.findall(text))
                 if name.casefold() not in own]
+    out += [f"word cut to one letter: {m.group(0)}" for m in CUT_WORD.finditer(NAMED_FILE.sub(" ", title + "\n" + text))]
+    reader = file_facts.old_reader(facts)        # lead 1 January 2027, live pack 312: the files keep their names, the sentences do not
+    if reader and f"for {reader}" in NAMED_FILE.sub(" ", text).lower():
+        out.append(f"page is for another reader than the title: {reader}")
     return list(dict.fromkeys(out))
 
 

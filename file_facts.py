@@ -426,7 +426,8 @@ def own_words(facts, stems):
         fits = any(w in said for w in mine if len(w) > 3)
     elif short:                                 # the name cut short, the name and its sub-title, or only words of the name
         fits = (len(cut) >= 12 and ("-".join(said) + "-").startswith(cut + "-")
-                or len(said) > 1 and (cut + "-").startswith("-".join(said) + "-") or set(short) <= set(said))
+                or len(said) > 1 and (cut + "-").startswith("-".join(said) + "-") or set(short) <= set(said)
+                or other_reader(mine, said))
     else:
         fits = any(w.rstrip("s") in tabs for w in said if len(w) > 4)
     if not fits:
@@ -439,6 +440,36 @@ def own_words(facts, stems):
         if len(shorter(name).split()) >= 2:
             name = shorter(name)
     return _lower_words(name)
+
+
+def other_reader(mine, said):
+    """Lead 1 January 2027, live pack 312: the file is still called "2027-planner-for-project-managers-remote", the product is the
+    "2027 Busy Adults Daily and Weekly Planner". What stands before "for" is in the name, the reader behind it is not."""
+    if "for" not in mine:
+        return False
+    at = mine.index("for")
+    thing, reader = mine[:at], [w for w in mine[at + 1:] if len(w) > 3]
+    return len(thing) > 1 and set(thing) <= set(said) and bool(reader) and not set(reader) & set(said)
+
+
+def old_reader(facts):
+    """The words behind "for" in the file name when the product's own name says something else ("project managers remote"), or ""."""
+    name = re.split(r"\s+[–—-]\s+|[:(|]", facts.get("product_name") or "", maxsplit=1)[0]
+    stems = list(dict.fromkeys(" ".join(_topic_words(n)) for n in _main_files(facts)
+                               if Path(n).suffix.lower() in (".xlsx", ".pdf", ".docx", ".csv", ".zip")))
+    if len(stems) != 1 or (facts.get("written") or {}).get("thing"):
+        return ""
+    mine = re.findall(r"[a-z0-9]+", stems[0].lower())
+    return " ".join(mine[mine.index("for") + 1:]) if other_reader(mine, re.findall(r"[a-z0-9]+", name.lower())) else ""
+
+
+def spoken_name(facts):
+    """thing_name for a sentence: without the reader, when the next line names him ("2027 daily and weekly planner" ... "for adults")."""
+    name, buyer = thing_name(facts), str(facts.get("buyer") or "").strip()
+    if not buyer or not old_reader(facts):
+        return name
+    inner = re.sub(rf"(?i)\b(?:busy\s+)?{re.escape(buyer)}\s+", "", name)
+    return inner if len(inner.split()) >= 2 else name
 
 
 def thing_name(facts):
@@ -516,7 +547,7 @@ def opening(facts):
     """A first sentence only THIS pack can have: it names its own files and tabs."""
     if (facts.get("written") or {}).get("opening"):
         return facts["written"]["opening"]
-    name = thing_name(facts)
+    name = spoken_name(facts)
     if is_app(facts):
         pages = max([p for p in facts.get("pages", {}).values() if p] or [0])
         sizes = f", in {_join(facts['pdf_sizes'])} size" if facts.get("pdf_sizes") else ""
@@ -579,7 +610,7 @@ def _lower_words(text):
 
 def who_line(facts, buyer=""):
     buyer = buyer or facts.get("buyer") or ""
-    thing = _ready(_lower_words(thing_name(facts)))
+    thing = _ready(_lower_words(spoken_name(facts)))
     who = (facts.get("written") or {}).get("who")
     if who:
         return f"For {who}."
@@ -631,7 +662,7 @@ def sections(facts, buyer="", job=""):
         what.append("README with the how-to steps")
     if facts.get("has_license"):
         what.append("LICENSE file (personal use)" if facts.get("license_personal") else "LICENSE file")
-    thing = thing_name(facts)
+    thing = spoken_name(facts)
     who = [f"{buyer} who want {_ready(thing)}." if buyer else f"Anyone who wants {_ready(thing)}."]
     if (facts.get("written") or {}).get("who"):
         who = [who_line(facts)]

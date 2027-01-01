@@ -350,7 +350,7 @@ def promise_first(details, folder_of, db_path=None):
     import zipfile
 
     def weight(reason):   # a service nobody gives, then a file / count that is not in the ZIP, then a big word
-        if 'not in store policy' in reason:
+        if 'not in store policy' in reason or reason.startswith(listing_truth.UNREADABLE):
             return 3
         if reason.startswith(('claim: format not in files', 'claim: count not in files', 'claim: bonus not in files')):
             return 0 if 'image file' in reason else 2
