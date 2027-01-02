@@ -185,6 +185,8 @@ def run(send_photo, db_path=None, products_dir=None, now=None):
     import meme_store
     import notification_hours
     meme_store.look(db_path)
+    import meme_coach
+    meme_coach.daily(db_path, now)
     ok, reason = due(db_path, now)
     if not ok:
         return reason
@@ -192,14 +194,15 @@ def run(send_photo, db_path=None, products_dir=None, now=None):
     folder = store_dir(products_dir)
     with connect(db_path) as conn:
         rows = conn.execute("SELECT sha, file FROM meme_queue WHERE state='waiting' ORDER BY added_ts, rowid").fetchall()
-    for sha, name in meme_store.order(rows, notification_hours.local_now(now).hour, db_path):
+    for sha, name in meme_store.order(rows, notification_hours.local_now(now).hour, db_path, meme_coach.liking(db_path, now)):
         stored = name.startswith('tg:')
         path = name if stored else folder / name
         if not stored and not path.is_file():          # lost with an old archive: never post a different image
             with connect(db_path) as conn:
                 conn.execute("UPDATE meme_queue SET state='failed' WHERE sha=?", (sha,))
             continue
-        if not send_photo(target, str(path), ""):
+        post = send_photo(target, str(path), "")
+        if not post:
             # Y6-D: a lost answer may mean that the picture IS in the channel, so it is never sent a second time
             with connect(db_path) as conn:
                 conn.execute("UPDATE meme_queue SET state='uncertain' WHERE sha=?", (sha,))
@@ -208,6 +211,7 @@ def run(send_photo, db_path=None, products_dir=None, now=None):
         with connect(db_path) as conn:
             conn.execute("UPDATE meme_queue SET state='posted', posted_ts=?, channel=? WHERE sha=?",
                          (_stamp(now), target, sha))
+        meme_coach.posted(post, sha, now, db_path)
         __import__("switch_board").note("memes", sha, "ok", target, db_path, now)
         if not stored:
             try:

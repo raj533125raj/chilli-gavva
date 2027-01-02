@@ -3,7 +3,8 @@
 A photo he sends to the bot stays on Telegram; the robot keeps only its file_id (core.telegram.org/bots/faq: "file_ids can be treated as
 persistent") and sends it on by that id. Nothing is saved in git or in the product archive, so there is no limit on how many wait.
 An AI that sees (Gemini, free) then looks at a few every run and writes down what each one is about, which part of the day suits it, and
-whether it must wait for the owner: politics, religion, adult, hate, a child, a private person, another page's name on the picture.
+whether it must wait for the owner: hate, a child, a private person, nudity. Owner 3 January 2027: his readers are all grown-ups, so politics,
+cinema, religion without insult and adult jokes go out by themselves.
 """
 import json
 import os
@@ -11,11 +12,12 @@ import re
 
 KINDS = ('work', 'study', 'family', 'friends', 'love', 'food', 'cinema', 'cricket', 'money', 'festival', 'animals', 'daily', 'other')
 TIMES = ('morning', 'noon', 'evening', 'night', 'any')
-RISKS = ('none', 'politics', 'religion', 'adult', 'hate', 'child', 'private person', 'other page name')
+RISKS = ('none', 'hate', 'child', 'private person', 'nudity')
 LOOKS = 6                       # pictures per robot run: 48 runs a day = up to 288, inside the free daily calls
 ASK = ('This picture is a meme for a public channel. Answer with one JSON object only: {"kind": one of ' + ', '.join(KINDS) +
        '; "when": one of ' + ', '.join(TIMES) + ' (the part of the day when people enjoy it most); "risk": one of ' + ', '.join(RISKS) +
-       ' (the most serious one; "other page name" = a visible watermark or @name of another page); "about": at most 8 English words}.')
+       ' (hate = insults a religion, caste, region or community, or calls for violence; child = a real child is shown or joked about; private person = a '
+       'real person who is not publicly known; jokes about politics, cinema or adult life are none); "about": at most 8 English words}.')
 
 
 def connect(db_path=None):
@@ -51,8 +53,11 @@ def send(token, target, place, caption=''):
     import telegram_inbox
     if not place.startswith('tg:'):
         return telegram_inbox.send_photo(token, target, place, caption=caption)
-    result = telegram_inbox._call(token, 'sendPhoto', {'chat_id': str(target), 'photo': place[3:]})
-    return isinstance(result, dict) and result.get('ok') is True
+    import meme_coach
+    result = telegram_inbox._call(token, 'sendPhoto', {'chat_id': str(target), 'photo': place[3:], 'reply_markup': meme_coach.button(str(target))})
+    if not isinstance(result, dict) or result.get('ok') is not True:
+        return False
+    return (result.get('result') or {}).get('message_id') or True             # the number of the post: meme_coach counts its views
 
 
 def read_answer(text):
@@ -101,8 +106,9 @@ def part_of_day(hour):
     return 'morning' if hour < 11 else 'noon' if hour < 16 else 'evening' if hour < 20 else 'night'
 
 
-def order(rows, hour, db_path=None):
-    """The waiting rows (sha, file), best first: looked at and right for this hour, another subject than the last post, oldest first.
+def order(rows, hour, db_path=None, liked=None):
+    """The waiting rows (sha, file), best first: looked at and right for this hour, another subject than the last post, what people
+    liked more (liked: {subject: place}), oldest first.
     A picture from Telegram that nobody has looked at yet is never posted."""
     with connect(db_path) as conn:
         looks = {sha: (kind, at) for sha, kind, at in conn.execute('SELECT sha, kind, at FROM meme_looks')}
@@ -110,7 +116,7 @@ def order(rows, hour, db_path=None):
     now, last = part_of_day(hour), last[0] if last else ''
     able = [r for r in rows if not r[1].startswith('tg:') or r[0] in looks]
     fits = lambda r: {now: 0, 'any': 1}.get(looks.get(r[0], ('', 'any'))[1], 2)
-    return sorted(able, key=lambda r: (fits(r), looks.get(r[0], ('',))[0] == last and last != ''))
+    return sorted(able, key=lambda r: (fits(r), looks.get(r[0], ('',))[0] == last and last != '', (liked or {}).get(looks.get(r[0], ('',))[0], len(liked or {}) / 2)))
 
 
 def release(db_path=None):

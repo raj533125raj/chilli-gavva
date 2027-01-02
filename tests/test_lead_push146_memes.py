@@ -58,7 +58,7 @@ class Store(memes.Base):
 
     def test_a_risky_one_waits_for_the_owner(self):
         meme_store.keep(photo(1), self.db)
-        meme_store.look(self.db, lambda _f: b'x', lambda _d: says(risk='politics'))
+        meme_store.look(self.db, lambda _f: b'x', lambda _d: says(risk='hate'))
         self.assertEqual(self.go(NINE), 'empty')
         self.assertIn('/memes release', meme_channel.status_text(self.db, NINE))
         self.assertEqual(meme_store.release(self.db), 1)
@@ -73,9 +73,10 @@ class Store(memes.Base):
 
     def test_it_goes_out_by_its_id(self):
         calls = []
-        with mock.patch('telegram_inbox._call', lambda token, method, fields: calls.append((method, fields)) or {'ok': True}):
-            self.assertTrue(meme_store.send('t', '@my_memes', 'tg:AgAC7'))
-        self.assertEqual(calls, [('sendPhoto', {'chat_id': '@my_memes', 'photo': 'AgAC7'})])
+        with mock.patch('telegram_inbox._call', lambda token, method, fields: calls.append((method, fields)) or {'ok': True, 'result': {'message_id': 31}}):
+            self.assertEqual(31, meme_store.send('t', '@my_memes', 'tg:AgAC7'))
+        self.assertEqual(calls[0][0], 'sendPhoto')
+        self.assertEqual((calls[0][1]['chat_id'], calls[0][1]['photo']), ('@my_memes', 'AgAC7'))
         with mock.patch('telegram_inbox._call', lambda *_a: {'ok': False}):
             self.assertFalse(meme_store.send('t', '@my_memes', 'tg:AgAC7'))
 

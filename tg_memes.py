@@ -7,6 +7,7 @@
   /meme                      then forward memes: photos in the next 10 min are saved (P4-D-1)
   /meme stats                posted today / 7 days / all, waiting, failed
   /memes limit N             memes per day (1-5, default 3)
+  /memes coach               followers, what people liked, the best part of the day
   /memes release             the ones the AI held back may go too
   /memechannel @name | off   the owner's own meme channel (bot must be admin there)
 """
@@ -32,7 +33,7 @@ COMMANDS = [
 
 _MEME = re.compile(r"^\s*/meme(?:@\w+)?\s*$", re.IGNORECASE)
 _STATS = re.compile(r"^\s*/?memes?(?:@\w+)?\s+stats\s*$", re.IGNORECASE)
-_MEMES = re.compile(r"^\s*/?memes(?:@\w+)?(?:\s+(status|on|off|release|mode\s+on|mode\s+off|limit\s+\d+))?\s*$", re.IGNORECASE)
+_MEMES = re.compile(r"^\s*/?memes(?:@\w+)?(?:\s+(status|on|off|release|coach|mode\s+on|mode\s+off|limit\s+\d+))?\s*$", re.IGNORECASE)
 _CHANNEL = re.compile(r"^\s*/?memechannel(?:@\w+)?(?:\s+(\S+))?\s*$", re.IGNORECASE)
 
 
@@ -122,6 +123,9 @@ def handle(text, ctx):
     action = " ".join((m.group(1) or "status").lower().split())
     if action in ("on", "off"):
         meme_channel.put("on", action == "on", db)
+    elif action == "coach":
+        import meme_coach
+        return {"text": meme_coach.text(db, ctx.get("now"))}
     elif action == "release":
         import meme_store
         meme_store.release(db)
