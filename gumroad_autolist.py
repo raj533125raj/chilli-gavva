@@ -982,11 +982,15 @@ def main(argv=None):
     import gumroad_sales
     gumroad_sales.watch(args.db)
     import listed_site
+    print('Shop step part: pages',flush=True)   # lead push146: the log names the part that was cut
     listed_site.prepare(args.db,args.products)
+    print('Shop step part: covers',flush=True)
     listed_site.sync_covers(args.db,args.products)
     # The Captain plans first; on a planned day the older Pinterest planner path steps aside.
+    print('Shop step part: marketing',flush=True)
     marketing_team(args.db,args.products)
     import pinterest_api
+    print('Shop step part: Pinterest',flush=True)
     pinterest_api.run(args.db,args.products)
     import site_seo
     site_seo.request(args.db)

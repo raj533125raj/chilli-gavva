@@ -141,24 +141,35 @@ def plan_day(db_path=None, products_dir=None, now=None, ctx=None):
     return team.jobs(day, db_path)
 
 
+RUNNING = 'captain_running'
+
+
 def run_day(db_path=None, products_dir=None, now=None, ctx=None):
     """Plan if needed, then run every still-planned job of today. Returns {state: count} of this run."""
     from marketing import runners
     ctx = ctx or context(db_path, products_dir, now)
     result = {}
+    import gumroad_autolist as auto
+    cut = auto.get(RUNNING, None, db_path)   # lead push146: a job that was still running when the workflow's 300 seconds were over
     for job in plan_day(db_path, products_dir, now, ctx):
         if job['state'] != 'planned' or job['cube'] == 'captain':
             continue
+        name = [job['day'], job['cube'], job['aid'], job['job']]
         if not allowed(db_path):
             break  # kill switch / pause / Captain OFF in the middle of a run stops the rest
         if not team.is_on(job['cube'], db_path):
             state, detail = 'skipped', 'cube OFF'
+        elif cut == name:
+            state, detail = 'failed', 'cut by the time limit of the step'   # not again today: it cut every later run too
         else:
+            auto.put(RUNNING, name, db_path)
+            print(f"Marketing job: {job['cube']} {job['job']} #{job['aid']}", flush=True)
             try:
                 state, detail = runners.RUNNERS[job['cube']]['run'](job, ctx)
             except Exception as exc:  # one broken cube never stops the others; the reason is kept privately
                 state, detail = 'failed', type(exc).__name__ + ': ' + str(exc)[:200]
         team.finish(job['day'], job['cube'], job['aid'], job['job'], state, detail, db_path, now)
+        auto.put(RUNNING, None, db_path)
         result[state] = result.get(state, 0) + 1
     if is_sunday(now) and allowed(db_path):
         try:   # P4-H-1: right hand proposes one improvement, left hand dry-runs it on a copy (proposal only)
