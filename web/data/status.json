@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-02T04:48:25Z",
+ "generated_at": "2027-01-02T05:18:17Z",
  "llm": {
   "calls_today": 65,
   "cap": 500
@@ -1109,42 +1109,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2027-01-02T04:22:14Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.266; messages today 3",
+ "robot_health": "Save 2027-01-02T04:50:24Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.293; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2027-01-02T04:48:25Z"
+   "checked_at": "2027-01-02T05:18:17Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2027-01-02T04:48:25Z"
+   "checked_at": "2027-01-02T05:18:17Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Model unavailable or retired",
-   "checked_at": "2027-01-02T04:48:25Z"
+   "checked_at": "2027-01-02T05:18:17Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T04:48:25Z"
+   "checked_at": "2027-01-02T05:18:17Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T04:48:25Z"
+   "checked_at": "2027-01-02T05:18:17Z"
   }
  ],
  "minutes": {
@@ -3144,10 +3144,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2027-01-02T04:48:25Z",
-  "last_run_end": "2027-01-02T04:48:25Z",
+  "last_run_start": "2027-01-02T05:18:17Z",
+  "last_run_end": "2027-01-02T05:18:17Z",
   "runner": "github-actions",
-  "run_id": "53249399374"
+  "run_id": "53252375136"
  },
  "changelog": [
   "agent: state + content update [skip ci]",
