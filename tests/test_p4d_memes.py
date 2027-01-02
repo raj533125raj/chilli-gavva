@@ -20,10 +20,10 @@ from tests.only_own import only_own_tests
 
 
 class Limits(Base):
-    def test_default_three_max_three(self):
+    def test_default_three_max_five(self):
         self.assertEqual(meme_channel.per_day(self.db), 3)
         meme_channel.put("per_day", 20, self.db)
-        self.assertEqual(meme_channel.per_day(self.db), 3)
+        self.assertEqual(meme_channel.per_day(self.db), 5)
         meme_channel.put("per_day", 0, self.db)
         self.assertEqual(meme_channel.per_day(self.db), 1)
 

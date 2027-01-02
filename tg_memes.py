@@ -6,7 +6,8 @@
   /memes mode on | off       every photo the owner sends goes to the memes (no caption needed)
   /meme                      then forward memes: photos in the next 10 min are saved (P4-D-1)
   /meme stats                posted today / 7 days / all, waiting, failed
-  /memes limit N             memes per day (1-3, default 3)
+  /memes limit N             memes per day (1-5, default 3)
+  /memes release             the ones the AI held back may go too
   /memechannel @name | off   the owner's own meme channel (bot must be admin there)
 """
 from __future__ import annotations
@@ -31,7 +32,7 @@ COMMANDS = [
 
 _MEME = re.compile(r"^\s*/meme(?:@\w+)?\s*$", re.IGNORECASE)
 _STATS = re.compile(r"^\s*/?memes?(?:@\w+)?\s+stats\s*$", re.IGNORECASE)
-_MEMES = re.compile(r"^\s*/?memes(?:@\w+)?(?:\s+(status|on|off|mode\s+on|mode\s+off|limit\s+\d+))?\s*$", re.IGNORECASE)
+_MEMES = re.compile(r"^\s*/?memes(?:@\w+)?(?:\s+(status|on|off|release|mode\s+on|mode\s+off|limit\s+\d+))?\s*$", re.IGNORECASE)
 _CHANNEL = re.compile(r"^\s*/?memechannel(?:@\w+)?(?:\s+(\S+))?\s*$", re.IGNORECASE)
 
 
@@ -83,6 +84,9 @@ def handle(text, ctx):
                                                        or meme_channel.armed(db, ctx.get("now"))))):
         if not _owner(ctx):
             return {"text": "Memes owner chat lo matrame."}
+        if message.get("photo"):
+            import meme_store
+            return meme_store.quiet_reply(meme_store.keep(max(message["photo"], key=lambda p: int(p.get("width") or 0)), db, ctx.get("now")), db)
         result = _take_image(message, ctx)
         return {"text": meme_channel.add_reply(result, db) + "\nNext: /memes status chudandi."}
     if has_image:
@@ -118,6 +122,9 @@ def handle(text, ctx):
     action = " ".join((m.group(1) or "status").lower().split())
     if action in ("on", "off"):
         meme_channel.put("on", action == "on", db)
+    elif action == "release":
+        import meme_store
+        meme_store.release(db)
     elif action.startswith("mode"):
         meme_channel.put("mode", action.endswith("on"), db)
     elif action.startswith("limit"):

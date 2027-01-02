@@ -2320,7 +2320,7 @@ def _automatic_run(token,chat_id,db_path,stats,commands,autofix_send):
     try:
         # CUC-1: at most one of the owner's own memes to the owner's meme channel per run (limits inside).
         import meme_channel
-        meme_channel.run(lambda target, path, text: send_photo(token, target, path, caption=text), db_path)
+        meme_channel.run(lambda target, path, text: __import__('meme_store').send(token, target, path, text), db_path)
     except Exception as exc:
         print(f"Meme channel skipped: {type(exc).__name__}")
     if os.environ.get("CHILLI_TEST") != "1":

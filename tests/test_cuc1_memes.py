@@ -77,8 +77,9 @@ class StoreAndScheduleTests(Base):
         self.assertEqual(self.run_at(NOON), "posted")
         self.assertEqual(self.run_at(NOON + dt.timedelta(minutes=30)), "spacing")
         self.assertEqual(self.run_at(NOON + dt.timedelta(hours=2)), "posted")
-        self.assertEqual(self.run_at(NOON + dt.timedelta(hours=4)), "posted")
-        self.assertEqual(self.run_at(NOON + dt.timedelta(hours=6)), "limit")
+        self.assertEqual(self.run_at(NOON + dt.timedelta(hours=4)), "later")       # the third one is for the evening (lead push146)
+        self.assertEqual(self.run_at(NOON + dt.timedelta(hours=7)), "posted")
+        self.assertEqual(self.run_at(NOON + dt.timedelta(hours=7, minutes=30)), "limit")
         # 23:00 IST is quiet
         self.assertEqual(self.run_at(dt.datetime(2026, 12, 9, 17, 30, tzinfo=dt.timezone.utc)), "quiet")
         self.assertEqual(self.run_at(NOON + dt.timedelta(days=1)), "posted")
@@ -163,7 +164,7 @@ class TelegramTests(Base):
             self.assertIn("@my_memes", call("/memechannel @My_Memes"))
             # P4-D-1: owner target is 1-3 memes a day, so the cap is 3 (was 20); still clamps both ways.
             self.assertIn("ee roju 0/2", call("/memes limit 2"))
-            self.assertIn("ee roju 0/3", call("/memes limit 99"))
+            self.assertIn("ee roju 0/5", call("/memes limit 99"))
             self.assertIn("Memes: OFF", call("/memes off"))
             status = call("/memes status")
         self.assertLessEqual(len(status.splitlines()), 5)

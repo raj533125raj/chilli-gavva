@@ -25,7 +25,8 @@ from pathlib import Path
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_STORE_BYTES = 60 * 1024 * 1024
 DEFAULT_PER_DAY = 3
-MAX_PER_DAY = 3
+MAX_PER_DAY = 5       # owner 2 January 2027: "five memes a day"
+HOURS = {1: (20,), 2: (13, 20), 3: (9, 13, 20), 4: (9, 13, 18, 20), 5: (9, 12, 15, 18, 20)}      # from these hours on, one more may go
 ARM_MINUTES = 10      # P4-D-1: '/meme' then forward: photos in the next 10 min are memes
 SPACING_MINUTES = 90
 USERNAME = re.compile(r"@[A-Za-z][A-Za-z0-9_]{4,31}\Z")
@@ -171,6 +172,9 @@ def due(db_path=None, now=None):
     if posted_on(notification_hours.local_now(now).date().isoformat(), db_path) >= __import__("switch_board").room("memes", per_day(db_path), db_path, now):
         return False, "limit"
     last = _last_post(db_path)
+    done = posted_on(notification_hours.local_now(now).date().isoformat(), db_path)
+    if notification_hours.local_now(now).hour < HOURS[per_day(db_path)][done]:
+        return False, "later"
     if last and now - last < dt.timedelta(minutes=SPACING_MINUTES):
         return False, "spacing"
     return True, ""
@@ -178,6 +182,9 @@ def due(db_path=None, now=None):
 
 def run(send_photo, db_path=None, products_dir=None, now=None):
     """Post at most one waiting meme. send_photo(chat, path, caption) -> bool. Returns a short result word."""
+    import meme_store
+    import notification_hours
+    meme_store.look(db_path)
     ok, reason = due(db_path, now)
     if not ok:
         return reason
@@ -185,9 +192,10 @@ def run(send_photo, db_path=None, products_dir=None, now=None):
     folder = store_dir(products_dir)
     with connect(db_path) as conn:
         rows = conn.execute("SELECT sha, file FROM meme_queue WHERE state='waiting' ORDER BY added_ts, rowid").fetchall()
-    for sha, name in rows:
-        path = folder / name
-        if not path.is_file():          # lost with an old archive: never post a different image
+    for sha, name in meme_store.order(rows, notification_hours.local_now(now).hour, db_path):
+        stored = name.startswith('tg:')
+        path = name if stored else folder / name
+        if not stored and not path.is_file():          # lost with an old archive: never post a different image
             with connect(db_path) as conn:
                 conn.execute("UPDATE meme_queue SET state='failed' WHERE sha=?", (sha,))
             continue
@@ -201,10 +209,11 @@ def run(send_photo, db_path=None, products_dir=None, now=None):
             conn.execute("UPDATE meme_queue SET state='posted', posted_ts=?, channel=? WHERE sha=?",
                          (_stamp(now), target, sha))
         __import__("switch_board").note("memes", sha, "ok", target, db_path, now)
-        try:
-            path.unlink()                # posted: only the hash is kept
-        except OSError:
-            pass
+        if not stored:
+            try:
+                path.unlink()                # posted: only the hash is kept
+            except OSError:
+                pass
         return "posted"
     return "empty"
 
@@ -215,9 +224,11 @@ def status_text(db_path=None, now=None):
     state = "ON" if is_on(db_path) else "OFF"
     mode = "ON" if get("mode", False, db_path) else "OFF"
     mb = waiting_bytes(db_path) / (1024 * 1024)
+    inside = __import__("meme_store").line(db_path)
     return (f"Memes: {state}; Channel {name}; ee roju {c['today']}/{per_day(db_path)} post ayyayi.\n"
             f"Waiting {c['waiting']} ({mb:.1f}/{MAX_STORE_BYTES // (1024 * 1024)} MB); posted {c['posted']}; memes mode {mode}.\n"
             "Quiet hours (22:00-07:30) lo post cheyanu; okka image rendu sarlu post avvadu.\n"
+            + (inside + "\n" if inside else "")
             + ("Next: /memechannel @name pampandi." if not channel(db_path)
                else "Next: photo ki caption /meme petti pampandi."))
 
