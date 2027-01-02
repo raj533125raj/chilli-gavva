@@ -141,8 +141,9 @@ class TelegramTests(Base):
         texts, brain = self.inbox({"photo": self.PHOTO, "caption": "/meme"})
         self.assertIn("Meme save chesanu (waiting 1)", texts[0])
         brain.assert_not_called()
-        stored = list((self.products / ".memes").iterdir())
-        self.assertEqual([p.read_bytes() for p in stored], [png(7)])     # the biggest photo size
+        self.assertFalse((self.products / ".memes").exists())           # lead push146: Telegram keeps the picture, the robot only its id
+        with meme_channel.connect(self.db) as conn:
+            self.assertEqual(conn.execute("SELECT file FROM meme_queue").fetchall(), [("tg:photo-big",)])     # the biggest photo size
 
     def test_memes_mode_takes_plain_and_forwarded_photos(self):
         texts, brain = self.inbox({"photo": self.PHOTO})
