@@ -4,6 +4,10 @@ through the existing channel switches (/channel set, Autolist ON, kill switch of
 3-posts-a-day channel budget), and only after the owner approved it."""
 import hashlib
 import json
+import signal
+import threading
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import gumroad_autolist as auto
@@ -53,6 +57,32 @@ PARTS = (("channel_check", "daily"),      # is the channel still connected? sile
          ("money_watch", "run"))
 
 
+# Lead push147: one of these parts used up the rest of the workflow's 300 seconds in every run since 1 January, so the parts after it and the
+# channel posts never had their turn, and the log did not say which one. Now each part has its own time, and a slow one is named.
+PART_SECONDS, LONGER = 40, {"tg_shorts": 120, "social_week": 120, "live_check": 150}
+
+
+class TooLong(Exception):
+    """This part has used its time; the others go on."""
+
+
+@contextmanager
+def within(seconds):
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def stop(*_):
+        raise TooLong
+    before = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds, 5)          # again after 5 seconds: a part that swallows the first one hears the next
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, before)
+
+
 def robot_day(db_path=None, now=None):
     """Run every part; a problem in one part never stops the others or the listings."""
     import importlib.util
@@ -60,11 +90,15 @@ def robot_day(db_path=None, now=None):
     for module, function in PARTS:
         if importlib.util.find_spec(module) is None:
             continue
+        start = time.monotonic()
         try:
-            getattr(importlib.import_module(module), function)(db_path, now)
+            with within(LONGER.get(module, PART_SECONDS)):
+                getattr(importlib.import_module(module), function)(db_path, now)
         except Exception as exc:
             failed.append(module)
             print(f"T5 part {module} skipped: {type(exc).__name__}", flush=True)
+        if time.monotonic() - start > 5:
+            print(f"Part {module}: {time.monotonic() - start:.0f} s", flush=True)
     return failed
 
 
