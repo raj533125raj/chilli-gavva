@@ -1,7 +1,7 @@
 {
- "generated_at": "2027-01-02T18:52:38Z",
+ "generated_at": "2027-01-02T19:18:49Z",
  "llm": {
-  "calls_today": 70,
+  "calls_today": 71,
   "cap": 500
  },
  "agents": [
@@ -937,6 +937,42 @@
    "ts": "2027-01-02T01:15:23.149338+00:00",
    "kind": "public_draft",
    "title": "Draft #337"
+  },
+  {
+   "id": 339,
+   "ts": "2027-01-02T18:54:02.576686+00:00",
+   "kind": "niche_proposal",
+   "title": "Draft #339"
+  },
+  {
+   "id": 340,
+   "ts": "2027-01-02T18:54:02.576686+00:00",
+   "kind": "niche_proposal",
+   "title": "Draft #340"
+  },
+  {
+   "id": 341,
+   "ts": "2027-01-02T18:54:02.576686+00:00",
+   "kind": "niche_proposal",
+   "title": "Draft #341"
+  },
+  {
+   "id": 342,
+   "ts": "2027-01-02T19:15:52.828408",
+   "kind": "site_article",
+   "title": "Draft #342"
+  },
+  {
+   "id": 343,
+   "ts": "2027-01-02T19:15:52.832199",
+   "kind": "site_article",
+   "title": "Draft #343"
+  },
+  {
+   "id": 344,
+   "ts": "2027-01-02T19:15:52.835940",
+   "kind": "site_article",
+   "title": "Draft #344"
   }
  ],
  "worker": {
@@ -978,11 +1014,13 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 12,
-   "email_followers": 6,
-   "analytics": 6,
-   "short_video": 7,
-   "free_sample_funnel": 2
+   "site_seo": 13,
+   "email_followers": 7,
+   "analytics": 7,
+   "short_video": 8,
+   "free_sample_funnel": 3,
+   "community_drafts": 3,
+   "affiliate": 1
   },
   "channels": {}
  },
@@ -1097,42 +1135,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2027-01-02T18:21:28Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.383; messages today 0",
+ "robot_health": "Save 2027-01-02T18:57:43Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.23; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
-   "model": "openai/gpt-oss-120b",
-   "state": "down",
-   "reason": "Provider request rate exceeded",
-   "checked_at": "2027-01-02T18:52:38Z"
+   "model": "openai/gpt-oss-20b",
+   "state": "up",
+   "reason": "Latest request succeeded",
+   "checked_at": "2027-01-02T19:18:49Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2027-01-02T18:52:38Z"
+   "checked_at": "2027-01-02T19:18:49Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Model unavailable or retired",
-   "checked_at": "2027-01-02T18:52:38Z"
+   "checked_at": "2027-01-02T19:18:49Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T18:52:38Z"
+   "checked_at": "2027-01-02T19:18:49Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T18:52:38Z"
+   "checked_at": "2027-01-02T19:18:49Z"
   }
  ],
  "minutes": {
@@ -1410,8 +1448,8 @@
   }
  ],
  "report": {
-  "drafts_made": 6,
-  "drafts_waiting": 122,
+  "drafts_made": 12,
+  "drafts_waiting": 128,
   "drafts_approved": 2,
   "products_built": 1,
   "errors": 3
@@ -1522,63 +1560,63 @@
   {
    "agent": "CEO",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Manager",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Content Manager",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Reviewer",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Research Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Draft Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "QA Checker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Review Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   },
   {
    "agent": "Coder Worker",
    "scope": "shared",
-   "calls_used_today": 70,
+   "calls_used_today": 71,
    "calls_limit_today": 500,
    "context_percent": null
   }
@@ -3132,22 +3170,22 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2027-01-02T18:52:38Z",
-  "last_run_end": "2027-01-02T18:52:38Z",
+  "last_run_start": "2027-01-02T19:18:49Z",
+  "last_run_end": "2027-01-02T19:18:49Z",
   "runner": "github-actions",
-  "run_id": "53340735574"
+  "run_id": "53344349478"
  },
  "changelog": [
+  "Merge the robot's newest saves (push146)",
+  "agent: private alarm rollback state [skip ci]",
+  "agent: state + content update [skip ci]",
+  "Lead push146: the older meme test knows where a photo is kept now",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
+  "Lead push146: a marketing job cut by the 300-second limit does not cut every later run too; the log names each part",
+  "Lead push146: thousands of memes, kept by Telegram, looked at by an AI, posted at the hour that suits (switches as before)",
   "agent: state + content update [skip ci]",
   "Merge the robot's newest saves (push145)",
-  "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
