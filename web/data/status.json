@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-02T18:18:57Z",
+ "generated_at": "2027-01-02T18:52:38Z",
  "llm": {
   "calls_today": 70,
   "cap": 500
@@ -978,12 +978,10 @@
  "marketing": {
   "days": 7,
   "jobs_done": {
-   "site_seo": 13,
-   "short_video": 8,
-   "community_drafts": 3,
-   "email_followers": 7,
-   "affiliate": 1,
-   "analytics": 7,
+   "site_seo": 12,
+   "email_followers": 6,
+   "analytics": 6,
+   "short_video": 7,
    "free_sample_funnel": 2
   },
   "channels": {}
@@ -1099,42 +1097,42 @@
   "meetings": [],
   "letters": []
  },
- "robot_health": "Save 2027-01-02T17:52:33Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.358; messages today 4",
+ "robot_health": "Save 2027-01-02T18:21:28Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.383; messages today 0",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2027-01-02T18:18:57Z"
+   "checked_at": "2027-01-02T18:52:38Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2027-01-02T18:18:57Z"
+   "checked_at": "2027-01-02T18:52:38Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Model unavailable or retired",
-   "checked_at": "2027-01-02T18:18:57Z"
+   "checked_at": "2027-01-02T18:52:38Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T18:18:57Z"
+   "checked_at": "2027-01-02T18:52:38Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T18:18:57Z"
+   "checked_at": "2027-01-02T18:52:38Z"
   }
  ],
  "minutes": {
@@ -1587,6 +1585,12 @@
  ],
  "loop_events": [
   {
+   "agent": "Unknown agent",
+   "kind": "error",
+   "label": "Recovery check",
+   "at": "2027-01-02T18:41:57Z"
+  },
+  {
    "agent": "Research Worker",
    "kind": "loop",
    "label": "Repeated task attempts",
@@ -1879,12 +1883,6 @@
    "kind": "error",
    "label": "Recovery check",
    "at": "2026-12-27T00:06:49Z"
-  },
-  {
-   "agent": "Unknown agent",
-   "kind": "error",
-   "label": "Recovery check",
-   "at": "2026-12-27T00:06:26Z"
   }
  ],
  "activity_events": [
@@ -3134,12 +3132,13 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2027-01-02T18:18:57Z",
-  "last_run_end": "2027-01-02T18:18:57Z",
+  "last_run_start": "2027-01-02T18:52:38Z",
+  "last_run_end": "2027-01-02T18:52:38Z",
   "runner": "github-actions",
-  "run_id": "53337030352"
+  "run_id": "53340735574"
  },
  "changelog": [
+  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "Merge the robot's newest saves (push145)",
@@ -3158,26 +3157,17 @@
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]",
-  "agent: state + content update [skip ci]",
   "agent: state + content update [skip ci]"
  ],
  "daily_report": {
-  "date_ist": "2027-01-02",
-  "summary": "25 tasks completed; 2 approvals reviewed; 1 products built.",
-  "items_done": [
-   "Review completed",
-   "Review completed",
-   "Revision completed",
-   "Review completed",
-   "Revision completed",
-   "Review completed",
-   "Review completed",
-   "Revision completed",
-   "Review completed",
-   "Review completed"
-  ]
+  "date_ist": "2027-01-03",
+  "summary": "No completed work recorded.",
+  "items_done": []
  },
- "sunday_letter": null,
+ "sunday_letter": {
+  "date_ist": "2027-01-03",
+  "summary": "116 tasks completed; 15 approvals reviewed; 9 products built."
+ },
  "cubes": [
   {
    "id": "executive",
