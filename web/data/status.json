@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-02T05:47:43Z",
+ "generated_at": "2027-01-02T06:17:58Z",
  "llm": {
   "calls_today": 65,
   "cap": 500
@@ -1086,13 +1086,6 @@
   ],
   "meetings": [
    {
-    "draft_number": 332,
-    "agents": [
-     "Draft Worker",
-     "QA Checker"
-    ]
-   },
-   {
     "draft_number": 336,
     "agents": [
      "Draft Worker",
@@ -1102,42 +1095,42 @@
   ],
   "letters": []
  },
- "robot_health": "Save 2027-01-02T05:20:32Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.229; messages today 3",
+ "robot_health": "Save 2027-01-02T05:49:20Z; last failed tests (Failed tests: test_v4_india_pages.FreeFiles.test_free_workbooks_are_drawn_from_the_words_of_today); fallbacks today 0; test minutes 0.268; messages today 3",
  "ai_health": [
   {
    "provider": "Groq",
    "model": "openai/gpt-oss-120b",
    "state": "down",
    "reason": "Provider request rate exceeded",
-   "checked_at": "2027-01-02T05:47:43Z"
+   "checked_at": "2027-01-02T06:17:58Z"
   },
   {
    "provider": "Gemini",
    "model": "gemini-3.8-flash",
    "state": "down",
    "reason": "Provider request timed out",
-   "checked_at": "2027-01-02T05:47:43Z"
+   "checked_at": "2027-01-02T06:17:58Z"
   },
   {
    "provider": "Cloudflare",
    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
    "state": "down",
    "reason": "Model unavailable or retired",
-   "checked_at": "2027-01-02T05:47:43Z"
+   "checked_at": "2027-01-02T06:17:58Z"
   },
   {
    "provider": "OpenRouter",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T05:47:43Z"
+   "checked_at": "2027-01-02T06:17:58Z"
   },
   {
    "provider": "FreeLLMAPI",
    "model": null,
    "state": "unknown",
    "reason": "No activity recorded",
-   "checked_at": "2027-01-02T05:47:43Z"
+   "checked_at": "2027-01-02T06:17:58Z"
   }
  ],
  "minutes": {
@@ -3137,10 +3130,10 @@
   }
  ],
  "cloud_heartbeat": {
-  "last_run_start": "2027-01-02T05:47:43Z",
-  "last_run_end": "2027-01-02T05:47:43Z",
+  "last_run_start": "2027-01-02T06:17:58Z",
+  "last_run_end": "2027-01-02T06:17:58Z",
   "runner": "github-actions",
-  "run_id": "53255381174"
+  "run_id": "53258336126"
  },
  "changelog": [
   "agent: state + content update [skip ci]",
